@@ -2502,7 +2502,8 @@ function sharedProgress(history, plan, environment) {
 
 function reproductionPolicy(record) {
   const approved = record.finding.reproduction
-  if (!evidenceId(approved?.check) || typeof approved.sha256 !== 'string' || !CHANGE_HASH.test(approved.sha256) ||
+  if (!evidenceId(record.finding.id) || !evidenceId(approved?.check) ||
+      typeof approved.sha256 !== 'string' || !CHANGE_HASH.test(approved.sha256) ||
       !Array.isArray(record.verification) || record.verification.length > 16) return null
   const policies = record.verification.filter(entry => entry?.id === approved.check)
   if (policies.length !== 1) return null
@@ -2740,7 +2741,7 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
   if (!Array.isArray(required) || !required.length || required.length > 16) return { status: 'invalid' }
   const ids = new Set()
   const reuse = [], run = [], fresh = new Set(), directoryScopes = new Map(), environments = {}, runReasons = {}
-  let reproductionInputs
+  let reproductionInputs, reproductionHold
   for (const policy of required) {
     if (!evidenceId(policy?.id) || ids.has(policy.id) || !evidenceCommand(policy.command) ||
         !validEvidencePaths(policy.paths)) return { status: 'invalid' }
@@ -2756,11 +2757,14 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
     const scope = reproductionCheck ? reproduction.scope : () => verificationInputs(policy.paths, localAt)
     const { files, reason } = scope()
     if (reproductionCheck && files) reproductionInputs = [...files].sort()
+    if (reproductionCheck) {
+      reproductionHold = reason || (!verifies(reproduction.relative, reproduction.sha256) ? 'approved reproduction adapter changed' : null)
+    }
     if (reason) runReasons[policy.id] = reason
     const inputs = Array.isArray(check?.inputs) && check.inputs.length <= 32 ?
       new Map(check.inputs.map(input => [input.path, input])) : null
     const verdict = check?.reproduction
-    const matchingReproduction = !reproductionCheck || (files?.has(reproduction.relative) &&
+    const matchingReproduction = !reproductionCheck || (!reproductionHold && files?.has(reproduction.relative) &&
       inputs?.get(reproduction.relative)?.sha256 === reproduction.sha256 &&
       verdict?.binding === reproduction.binding && verdict.finding === reproduction.finding &&
       check.exitCode === (verdict.outcome === 'passed' ? 0 : verdict.outcome === 'reproduced' ? 1 : -1))
@@ -2782,7 +2786,7 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
   }
   return { status: 'ready', basis, reuse, run, fresh, directoryScopes,
     ...(reproduction ? { reproduction: { check: reproduction.check, finding: reproduction.finding, binding: reproduction.binding,
-      ...(reproductionInputs ? { inputs: reproductionInputs } : {}) } } : {}),
+      ...(reproductionInputs ? { inputs: reproductionInputs } : {}), ...(reproductionHold ? { hold: reproductionHold } : {}) } } : {}),
     ...(Object.keys(runReasons).length ? { runReasons } : {}),
     ...(Object.keys(environments).length ? { environments } : {}) }
 }
@@ -2809,7 +2813,8 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval)
       [check.node, check.platform, check.arch].every(value => typeof value === 'string') &&
       (record.verification === undefined || validReceiptInputs(check.inputs)))
   const basis = crypto.createHash('sha256').update(JSON.stringify(['verification', record.id, approvals])).digest('hex')
-  const policy = record.finding?.shared === true ? reproductionPolicy(record) : undefined
+  const shared = record.finding?.shared
+  const policy = shared === true ? reproductionPolicy(record) : shared === undefined || shared === false ? undefined : null
   const reproduction = policy && { ...policy, check: policy.id, finding: record.finding.id,
     scope: () => reproductionScope(policy, root, localAt),
     binding: crypto.createHash('sha256').update(JSON.stringify([
@@ -3021,6 +3026,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
       buildReason ||= evidence.publicationHold
       evidence = { status: 'unknown' }
     }
+    buildReason ||= evidence.verification?.reproduction?.hold
     if (verificationOnly && buildReason) return hold(buildReason)
   }
   const verificationReady = stage === 'review' && !buildReason && evidence.verification?.status === 'ready'

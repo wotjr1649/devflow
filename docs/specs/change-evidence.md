@@ -94,7 +94,8 @@ or interruption leaves the attempt pending. For the verification receipt of this
 `reproduction: { binding, finding, outcome }` using the returned `evidence.verification.reproduction.binding` and
 the actual adapter result. Use `evidence.verification.reproduction.inputs` for the receipt's input set, including
 package metadata. A legacy, mismatched or failed result cannot be reused as passing. Unrelated checks keep their
-existing receipts, and previously recorded shared outcomes stay in the history. For shared finding checks, the CLI
+existing receipts, and previously recorded shared outcomes stay in the history. A changed approved adapter or unsafe
+input scope holds the verification handoff. For shared finding checks, the CLI
 executes the verified input bytes in a private temporary directory with the original relative layout. Declare local
 dependencies as inputs. Ancestor `package.json` files inside the assignment root are included in the 32-file scope.
 Run relative to the captured inputs and avoid absolute paths into the live checkout. Node uses its normal module

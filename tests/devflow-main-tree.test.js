@@ -51,7 +51,8 @@ test('assigned worktrees share reserved finding attempts without changing approv
     "if (input === 'setup-error') fs.readFileSync('missing-fixture.cjs')",
     "if (input === 'interrupted') { fs.writeSync(1, JSON.stringify({ finding: 'r-17', outcome: 'reproduced' })); process.kill(process.pid, 'SIGTERM') }",
     "let outcome = 'passed'", "try { assert.equal(input, 'pass') } catch { outcome = 'reproduced' }",
-    "console.log(JSON.stringify({ finding: 'r-17', outcome }))", ''].join('\n')
+    "console.log(JSON.stringify({ finding: 'r-17', outcome }))",
+    "if (input !== 'legacy-fail') process.exitCode = outcome === 'reproduced' ? 1 : 0", ''].join('\n')
   for (const root of [wt, third]) {
     const directory = path.join(root, 'docs', 'changes', 'example')
     fs.mkdirSync(directory, { recursive: true })

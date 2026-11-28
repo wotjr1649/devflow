@@ -269,7 +269,8 @@ const realEnv = {
     const r = spawnSync(cmd, args, {
       cwd: opts.cwd, input: opts.input, env: opts.env, encoding: 'utf8', timeout: opts.timeout || RUN_TIMEOUT_MS, windowsHide: true,
     })
-    const code = r.status ?? (r.error ? r.error.code : opts.requireExit ? (r.signal || 'NO_EXIT') : 1)
+    const code = opts.requireExit && r.error ? (r.error.code || 'NO_EXIT') :
+      r.status ?? (r.error ? r.error.code : opts.requireExit ? (r.signal || 'NO_EXIT') : 1)
     return { code, stdout: r.stdout || '', stderr: r.stderr || '' }
   },
 }
@@ -2524,18 +2525,28 @@ function reproductionInputs(policy, localAt) {
   return crypto.createHash('sha256').update(JSON.stringify(values)).digest('hex')
 }
 
+// Windows may report an interrupted Node process as exit 1 even when it printed a verdict first.
+const FINDING_EXIT_HOOK = '--import=data:text/javascript,' + encodeURIComponent(`
+  import { writeSync } from 'node:fs';
+  const marker = process.env.DEVFLOW_REPRODUCTION_EXIT;
+  delete process.env.DEVFLOW_REPRODUCTION_EXIT;
+  if (marker) process.once('exit', () => writeSync(2, marker + '\\n'));
+`)
+
 function runFindingReproduction(env, root, record, policy, localAt, before) {
   const vars = Object.fromEntries(Object.entries(env.vars || {}).filter(([name]) =>
     /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TMP|TEMP|TMPDIR)$/i.test(name)))
   for (const name of policy.environment) if (env.vars?.[name] !== undefined) vars[name] = env.vars[name]
-  const run = env.run(process.execPath, [path.join(root, policy.relative)], { cwd: root, env: vars, requireExit: true })
-  if (run.code !== 0 || run.stdout.length > 4096 || !run.stdout.trim()) return null
+  const marker = `devflow-reproduction-exit:${token()}`
+  vars.DEVFLOW_REPRODUCTION_EXIT = marker
+  const run = env.run(process.execPath, [FINDING_EXIT_HOOK, path.join(root, policy.relative)], { cwd: root, env: vars, requireExit: true })
+  if (![0, 1].includes(run.code) || run.stderr.trim() !== marker || run.stdout.length > 4096 || !run.stdout.trim()) return null
   let result
   try { result = JSON.parse(run.stdout) } catch { return null }
   if (result?.finding !== record.finding.id || Object.keys(result).length !== 2 ||
-      !['reproduced', 'passed'].includes(result.outcome) ||
+      result.outcome !== (run.code === 1 ? 'reproduced' : 'passed') ||
       before !== reproductionInputs(policy, localAt)) return null
-  return { exitCode: result.outcome === 'reproduced' ? 1 : 0, proof: { check: policy.id, inputsSha256: before } }
+  return { exitCode: run.code, proof: { check: policy.id, inputsSha256: before } }
 }
 
 function applyFindingRecovery(record, previous, worktree, id) {
@@ -2680,7 +2691,7 @@ function environmentDigest(names, vars = {}) {
     [...names].sort().map(name => [name, vars[name] ?? null]))).digest('hex') : undefined
 }
 
-function verificationPlan(required, receipt, basis, localAt, verifies, vars) {
+function verificationPlan(required, receipt, basis, localAt, verifies, vars, reproduction) {
   if (!Array.isArray(required) || !required.length || required.length > 16) return { status: 'invalid' }
   const ids = new Set()
   const reuse = [], run = [], fresh = new Set(), directoryScopes = new Map(), environments = {}, runReasons = {}
@@ -2699,7 +2710,14 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars) {
     if (reason) runReasons[policy.id] = reason
     const inputs = Array.isArray(check?.inputs) && check.inputs.length <= 32 ?
       new Map(check.inputs.map(input => [input.path, input])) : null
-    const current = files && inputs?.size === files.size && check.inputs.length === inputs.size &&
+    const reproductionCheck = reproduction?.check === policy.id
+    const verdict = check?.reproduction
+    const matchingReproduction = !reproductionCheck || (files?.has(reproduction.relative) &&
+      inputs?.get(reproduction.relative)?.sha256 === reproduction.sha256 &&
+      verdict?.binding === reproduction.binding && verdict.finding === reproduction.finding &&
+      check.exitCode === (verdict.outcome === 'passed' ? 0 : verdict.outcome === 'reproduced' ? 1 : -1))
+    if (reproductionCheck && !matchingReproduction && !reason) runReasons[policy.id] = 'missing or stale reproduction verdict'
+    const current = matchingReproduction && files && inputs?.size === files.size && check.inputs.length === inputs.size &&
       check.command === policy.command && Number.isInteger(check.exitCode) && check.exitCode >= 0 && check.node === process.version &&
       check.platform === process.platform && check.arch === process.arch &&
       (environment === undefined || check.environmentSha256 === environment) &&
@@ -2715,19 +2733,25 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars) {
     else run.push(policy.id)
   }
   return { status: 'ready', basis, reuse, run, fresh, directoryScopes,
+    ...(reproduction ? { reproduction: { check: reproduction.check, finding: reproduction.finding, binding: reproduction.binding } } : {}),
     ...(Object.keys(runReasons).length ? { runReasons } : {}),
     ...(Object.keys(environments).length ? { environments } : {}) }
 }
 
-function assignedEvidence(root, record, localAt, verifies, vars) {
+function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval) {
   const relative = `artifacts/handoff/${record.id}.json`
   const local = strictLocalPath(path.join(root, relative))
   const file = local.ok && !local.absent ? localAt(relative) : null
   const approvals = ['intent', 'spec', 'plan'].map(kind => [kind, record.approvals[kind].by, record.approvals[kind].sha256])
   const contracts = record.contracts.map(({ path, sha256 }) => JSON.stringify([path, sha256])).sort()
   const binding = crypto.createHash('sha256').update(JSON.stringify([approvals, contracts])).digest('hex')
+  const readReceipt = () => {
+    const current = localAt(relative)
+    return current && smallFile(current, 32768)
+  }
+  const publishedReceipt = readReceipt()
   let receipt
-  try { receipt = file && JSON.parse(smallFile(file, 32768)) } catch {}
+  try { receipt = JSON.parse(publishedReceipt) } catch {}
   const validReceipt = receipt?.id === record.id && typeof receipt.binding === 'string' &&
     CHANGE_HASH.test(receipt.binding) && Array.isArray(receipt.checks) && receipt.checks.length <= 16 &&
     new Set(receipt.checks.map(check => check?.id)).size === receipt.checks.length &&
@@ -2736,8 +2760,14 @@ function assignedEvidence(root, record, localAt, verifies, vars) {
       [check.node, check.platform, check.arch].every(value => typeof value === 'string') &&
       (record.verification === undefined || validReceiptInputs(check.inputs)))
   const basis = crypto.createHash('sha256').update(JSON.stringify(['verification', record.id, approvals])).digest('hex')
+  const policy = record.finding?.shared === true ? reproductionPolicy(record) : undefined
+  const reproduction = policy && { ...policy, check: policy.id, finding: record.finding.id,
+    binding: crypto.createHash('sha256').update(JSON.stringify([
+      'reproduction-exit-v1', record.finding.id, policy.binding,
+    ])).digest('hex') }
   const { fresh, directoryScopes, ...verification } = record.verification !== undefined ?
-    verificationPlan(record.verification, validReceipt ? receipt : null, basis, localAt, verifies, vars) : {}
+    (policy === null ? { status: 'invalid' } :
+      verificationPlan(record.verification, validReceipt ? receipt : null, basis, localAt, verifies, vars, reproduction)) : {}
   const recorded = validReceipt && receipt.binding === binding
   const checkInputs = inputs => {
     if (!validReceiptInputs(inputs)) return 'unknown'
@@ -2784,6 +2814,10 @@ function assignedEvidence(root, record, localAt, verifies, vars) {
   if (verification.reuse?.some(id => invalidated.has(id))) {
     verification.reuse = verification.reuse.filter(id => !invalidated.has(id))
     verification.run = record.verification.map(({ id }) => id).filter(id => !verification.reuse.includes(id))
+  }
+  if (reviewApproval) {
+    const reason = reviewApproval() || (readReceipt() !== publishedReceipt ? 'verification receipt changed during verification' : null)
+    if (reason) return { status: 'unknown', publicationHold: reason }
   }
   return { ...(local.ok && (local.absent || file) ? { path: relative, binding, ...(reviewBinding ? { reviewBinding } : {}) } : {}),
     status: !validReceipt ? 'unknown' : recorded ? 'recorded' : 'stale',
@@ -2862,19 +2896,24 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     const current = file && hashFile(file)
     return current?.sha256 === hash && (mode === undefined || current.mode === mode)
   }
-  for (const kind of required) {
-    const approval = record.approvals?.[kind]
-    if (typeof approval?.by !== 'string' || !approval.by.trim() || !verifies(artifacts[kind], approval.sha256)) {
-      return hold(`missing or stale ${kind} approval`)
+  function approvalProblem() {
+    for (const kind of required) {
+      const approval = record.approvals?.[kind]
+      if (typeof approval?.by !== 'string' || !approval.by.trim() || !verifies(artifacts[kind], approval.sha256)) {
+        return `missing or stale ${kind} approval`
+      }
     }
-  }
-  if (!Array.isArray(record.contracts) || record.contracts.length > 32) return hold('invalid contract entries')
-  for (const contract of record.contracts) {
-    if (typeof contract?.path !== 'string' || !/^docs\/specs\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md$/.test(contract.path)) {
-      return hold('invalid contract path')
+    if (!Array.isArray(record.contracts) || record.contracts.length > 32) return 'invalid contract entries'
+    for (const contract of record.contracts) {
+      if (typeof contract?.path !== 'string' || !/^docs\/specs\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md$/.test(contract.path)) {
+        return 'invalid contract path'
+      }
+      if (!verifies(contract.path, contract.sha256)) return `contract changed: ${contract.path}`
     }
-    if (!verifies(contract.path, contract.sha256)) return hold(`contract changed: ${contract.path}`)
+    return null
   }
+  const issue = approvalProblem()
+  if (issue) return hold(issue)
   if (!buildReason && (stage === 'build' || stage === 'resume' || stage === 'review') &&
       (record.contracts.length || record.auditRequired || record.audit !== undefined)) {
     const audit = record.audit
@@ -2922,8 +2961,18 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   if (stage === 'build' && buildReason) return hold(buildReason, finding ? { finding } : {})
   const planFile = stage === 'plan' ? localAt(artifacts.plan) : null
   const draftPlanHash = planFile ? hashFile(planFile)?.sha256 : null
-  const evidence = ['build', 'resume', 'review'].includes(stage)
-    ? assignedEvidence(root, record, localAt, verifies, env.vars || {}) : null
+  let evidence = ['build', 'resume', 'review'].includes(stage)
+    ? assignedEvidence(root, record, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null) : null
+  if (stage === 'review') {
+    if (!isDeepStrictEqual(record, changeRecord(root))) {
+      buildReason ||= 'operator assignment changed during verification'
+      evidence = { status: 'unknown' }
+    } else if (evidence.publicationHold) {
+      buildReason ||= evidence.publicationHold
+      evidence = { status: 'unknown' }
+    }
+    if (verificationOnly && buildReason) return hold(buildReason)
+  }
   const verificationReady = stage === 'review' && !buildReason && evidence.verification?.status === 'ready'
   const allChecksReused = verificationReady && evidence.status === 'recorded' && evidence.verification.run.length === 0
   if (verificationOnly && allChecksReused) {
@@ -2944,7 +2993,9 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     ...(stage === 'review' && buildReason ? { verificationHold: buildReason } : {}),
     ...(verificationReady && evidence.status !== 'unknown' &&
       evidence.verification.run.length > 0 ? {
-        verificationAction: 'For verification-only handoff, execute only authorized checks in evidence.verification.run and report results and reuse. The declared input comparison is already done. For independent review, drift outside declared inputs, or a wider request, continue normal review. Honor requested reruns.',
+        verificationAction: 'For verification-only handoff, execute only authorized checks in evidence.verification.run and report results and reuse. The declared input comparison is already done. For independent review, drift outside declared inputs, or a wider request, continue normal review. Honor requested reruns.' +
+          (evidence.verification.reproduction && evidence.verification.run.includes(evidence.verification.reproduction.check) ?
+            ' For the reproduction check, require the assigned finding ID and a matching outcome and exit: passed with 0 or reproduced with 1.' : ''),
       } : {}),
     artifacts, intentExists: Boolean(localAt(artifacts.intent)),
     ...(draftPlanHash ? { auditBinding: documentAuditBinding(record, draftPlanHash) } : {}),

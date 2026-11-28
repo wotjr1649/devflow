@@ -664,6 +664,92 @@ test('verification rechecks the affected inputs, execution options and environme
   assert.deepEqual(decide(), { status: 'invalid' })
 })
 
+test('review checks publications again before reporting reusable evidence', t => {
+  const f = fixture(false)
+  const input = path.join(f.root, 'sample.cjs')
+  const assignment = path.join(f.root, '.work', 'devflow', 'change.json')
+  fs.writeFileSync(input, 'module.exports = true\n')
+  f.record.verification = [{ id: 'sample', command: 'node --check sample.cjs', paths: ['sample.cjs'] }]
+  f.persist()
+  const evidence = f.check('review').evidence
+  const receipt = path.join(f.root, evidence.path)
+  fs.mkdirSync(path.dirname(receipt), { recursive: true })
+  const check = { id: 'sample', command: 'node --check sample.cjs', exitCode: 0, node: process.version,
+    platform: process.platform, arch: process.arch, inputs: [checkInput(f.root, 'sample.cjs')] }
+  const passed = { id: f.record.id, binding: evidence.binding, verificationBasis: evidence.verification.basis, checks: [check] }
+  const open = fs.openSync
+  for (const [target, changed, reason] of [
+    [assignment, { ...f.record, audit: { verdict: 'HOLD' } }, 'operator assignment changed during verification'],
+    [receipt, { ...passed, checks: [{ ...check, exitCode: 1 }] }, 'verification receipt changed during verification'],
+    [path.join(f.directory, 'plan.md'), 'modified plan', 'missing or stale plan approval'],
+    [f.contract, 'modified contract', 'contract changed: docs/specs/shared.md'],
+  ]) {
+    for (const direct of [true, false]) {
+      f.persist()
+      fs.writeFileSync(receipt, JSON.stringify(passed))
+      const original = fs.readFileSync(target)
+      assert.equal(f.check('review', 'example', '--verification-only').status, 'reported')
+      let published = false
+      const mock = t.mock.method(fs, 'openSync', (file, flags, ...args) => {
+        if (!published && file === input && typeof flags === 'number') {
+          fs.writeFileSync(target + '.new', JSON.stringify(changed))
+          fs.renameSync(target + '.new', target)
+          published = true
+        }
+        return open(file, flags, ...args)
+      })
+      let result
+      try { result = f.check('review', 'example', ...(direct ? ['--verification-only'] : [])) } finally {
+        mock.mock.restore()
+        fs.writeFileSync(target, original)
+      }
+      assert.ok(published)
+      if (direct) assert.deepEqual(result, { code: 1, status: 'hold', stage: 'review', reason })
+      else {
+        assert.equal(result.verificationHold, reason)
+        assert.deepEqual(result.evidence, { status: 'unknown' })
+        assert.equal(result.next, undefined)
+        assert.equal(result.verificationAction, undefined)
+      }
+    }
+  }
+})
+
+test('shared reproduction receipts require the matched verdict and keep unrelated reuse', () => {
+  const f = fixture()
+  fs.writeFileSync(path.join(f.root, 'repro.cjs'), 'process.exitCode = 0\n')
+  fs.writeFileSync(path.join(f.root, 'plain.cjs'), 'module.exports = true\n')
+  f.record.verification = [
+    { id: 'repro', command: 'node repro.cjs', paths: ['repro.cjs'] },
+    { id: 'plain', command: 'node --check plain.cjs', paths: ['plain.cjs'] },
+  ]
+  f.record.finding = { id: 'f-1', shared: true, attempts: [], reproduction: { check: 'repro',
+    sha256: checkInput(f.root, 'repro.cjs').sha256 } }
+  f.persist()
+  const before = f.check('review').evidence
+  const receipt = path.join(f.root, before.path)
+  fs.mkdirSync(path.dirname(receipt), { recursive: true })
+  const checks = f.record.verification.map(({ id, command, paths }) => ({ id, command, exitCode: 0,
+    node: process.version, platform: process.platform, arch: process.arch, inputs: paths.map(name => checkInput(f.root, name)) }))
+  const proof = { id: f.record.id, binding: before.binding, verificationBasis: before.verification.basis, checks }
+  const review = () => {
+    fs.writeFileSync(receipt, JSON.stringify(proof))
+    return f.check('review', 'example', '--verification-only')
+  }
+  assert.deepEqual(review().evidence.verification.reuse, ['plain'])
+  const { finding, binding } = before.verification.reproduction
+  assert.match(binding, /^[0-9a-f]{64}$/)
+  checks[0].reproduction = { binding, finding, outcome: 'reproduced' }
+  assert.deepEqual(review().evidence.verification.run, ['repro'])
+  checks[0].exitCode = 1
+  assert.deepEqual(review().evidence.checks.map(({ status, exitCode }) => [status, exitCode]), [['current', 1], ['current', 0]])
+  checks[0].reproduction.outcome = 'passed'
+  checks[0].exitCode = 0
+  assert.deepEqual(review().reused, ['repro', 'plain'])
+  checks[0].reproduction.finding = 'other'
+  assert.deepEqual(review().evidence.verification.run, ['repro'])
+})
+
 test('an input that changes while checking evidence moves its check back to run', t => {
   const f = fixture(false)
   const names = ['changed.js', 'unchanged.js']

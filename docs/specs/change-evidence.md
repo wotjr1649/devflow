@@ -37,6 +37,8 @@ with the trusted tool. A current receipt covering every declared check returns `
 and an empty `executed` list. Use that result as the report. An open document revision, audit HOLD, or missing or stale
 required document audit holds the direct report.
 Ordinary review exposes the same reason in `verificationHold` and preserves the evidence for inspection.
+Before completing a review query, recheck the published assignment and receipt after inspecting inputs. A replacement
+holds verification and discards the stale evidence for that query. A new query reads the current records.
 Other nonterminal results follow the existing review or hold path.
 Use the regular review invocation for independent review, drift outside the declared scope, or an explicit rerun.
 
@@ -86,9 +88,12 @@ history holds rather than starting over. This option applies to Git worktrees wi
 Set `finding.reproduction` to `{ check, sha256 }` using an existing `verification` ID and the approved adapter file
 hash. The verification command is `node <repo-relative-js-file>` and its inputs include the adapter, reproduction
 assertions and affected code. The adapter runs the intended assertion and emits only one JSON object with `finding`
-and `outcome`. Use `reproduced` for the specific defect or `passed` for its successful check. The adapter must exit
-cleanly with code 0 for either structured outcome. The stored exit code is a normalized verdict (1 or 0). Setup
-errors, missing assertions, unrelated failures and interruption leave the attempt pending. The CLI invokes
+and `outcome`. After normal completion, emit `reproduced` with exit code 1 for the specific defect, or `passed` with
+exit code 0 for the successful check. A different exit, diagnostic stderr, setup or cleanup error, missing assertion,
+or interruption leaves the attempt pending. For the verification receipt of this check, record
+`reproduction: { binding, finding, outcome }` using the returned `evidence.verification.reproduction.binding` and
+the actual adapter result. A legacy, mismatched or failed result cannot be reused as passing. Unrelated checks keep
+their existing receipts, and previously recorded shared outcomes stay in the history. The CLI invokes
 the approved Node file directly with the system execution environment and explicitly declared verification variables,
 excluding Node preload variables and unrelated credentials. The runner uses the command timeout. The declared input
 hashes and file set must match before and after the check. Logs stay private; only the check ID and input digest are

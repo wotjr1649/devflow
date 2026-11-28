@@ -715,7 +715,7 @@ test('review checks publications again before reporting reusable evidence', t =>
   }
 })
 
-test('shared reproduction receipts require the matched verdict and keep unrelated reuse', () => {
+test('shared reproduction receipts require the matched verdict and keep unrelated reuse', t => {
   const f = fixture()
   fs.writeFileSync(path.join(f.root, 'repro.cjs'), 'process.exitCode = 0\n')
   fs.writeFileSync(path.join(f.root, 'plain.cjs'), 'module.exports = true\n')
@@ -758,8 +758,19 @@ test('shared reproduction receipts require the matched verdict and keep unrelate
   assert.deepEqual(review().reused, ['repro', 'plain'])
   fs.writeFileSync(metadata, '{"type":"module"}')
   assert.deepEqual(review().evidence.verification.run, ['repro'])
-  fs.writeFileSync(path.join(f.root, 'repro.cjs'), 'process.exitCode = 1\n')
-  assert.equal(review().reason, 'approved reproduction adapter changed')
+  const adapter = path.join(f.root, 'repro.cjs')
+  const plain = path.join(f.root, 'plain.cjs')
+  const open = fs.openSync
+  let replaced = false
+  const mock = t.mock.method(fs, 'openSync', (file, flags, ...args) => {
+    if (!replaced && file === plain && typeof flags === 'number') {
+      replaced = true
+      fs.writeFileSync(adapter, 'process.exitCode = 1\n')
+    }
+    return open(file, flags, ...args)
+  })
+  try { assert.equal(review().reason, 'approved reproduction adapter changed') } finally { mock.mock.restore() }
+  assert.ok(replaced)
   const inspection = f.check('review')
   assert.equal(inspection.verificationHold, 'approved reproduction adapter changed')
   assert.deepEqual(inspection.evidence.verification.reuse, ['plain'])

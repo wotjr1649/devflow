@@ -2757,9 +2757,7 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
     const scope = reproductionCheck ? reproduction.scope : () => verificationInputs(policy.paths, localAt)
     const { files, reason } = scope()
     if (reproductionCheck && files) reproductionInputs = [...files].sort()
-    if (reproductionCheck) {
-      reproductionHold = reason || (!verifies(reproduction.relative, reproduction.sha256) ? 'approved reproduction adapter changed' : null)
-    }
+    if (reproductionCheck) reproductionHold = reason
     if (reason) runReasons[policy.id] = reason
     const inputs = Array.isArray(check?.inputs) && check.inputs.length <= 32 ?
       new Map(check.inputs.map(input => [input.path, input])) : null
@@ -2853,26 +2851,35 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval)
   // Finish hashing both scopes before the final directory checks, so review reads cannot hide test input changes.
   if (reviewStatus === 'current' && reviewPaths.some(input => input.endsWith('/')) && !matchesReviewScope()) reviewStatus = 'stale'
   const invalidated = new Set(checks.filter(check => check.status !== 'current').map(check => check.id))
-  for (const [id, entry] of directoryScopes ?? []) {
-    if (invalidated.has(id)) continue
-    const { files, reason } = entry.scope()
-    if (files?.size === entry.files.size && [...entry.files].every(name => files.has(name))) continue
+  const invalidateCheck = (id, reason) => {
     invalidated.add(id)
     const reasons = verification.runReasons ??= {}
-    reasons[id] = reason ?? 'verification input set changed'
+    reasons[id] = reason
     const check = checks.find(entry => entry.id === id)
     if (check) {
       check.status = 'stale'
       delete check.exitCode
     }
   }
+  for (const [id, entry] of directoryScopes ?? []) {
+    if (invalidated.has(id)) continue
+    const { files, reason } = entry.scope()
+    if (files?.size === entry.files.size && [...entry.files].every(name => files.has(name))) continue
+    invalidateCheck(id, reason ?? 'verification input set changed')
+  }
+  const approvalHold = reviewApproval?.()
+  if (approvalHold) return { status: 'unknown', publicationHold: approvalHold }
+  if (verification.reproduction && !verification.reproduction.hold && !verifies(reproduction.relative, reproduction.sha256)) {
+    const reason = 'approved reproduction adapter changed'
+    verification.reproduction.hold = reason
+    invalidateCheck(reproduction.check, reason)
+  }
+  if (reviewApproval && readReceipt() !== publishedReceipt) {
+    return { status: 'unknown', publicationHold: 'verification receipt changed during verification' }
+  }
   if (verification.reuse?.some(id => invalidated.has(id))) {
     verification.reuse = verification.reuse.filter(id => !invalidated.has(id))
     verification.run = record.verification.map(({ id }) => id).filter(id => !verification.reuse.includes(id))
-  }
-  if (reviewApproval) {
-    const reason = reviewApproval() || (readReceipt() !== publishedReceipt ? 'verification receipt changed during verification' : null)
-    if (reason) return { status: 'unknown', publicationHold: reason }
   }
   return { ...(local.ok && (local.absent || file) ? { path: relative, binding, ...(reviewBinding ? { reviewBinding } : {}) } : {}),
     status: !validReceipt ? 'unknown' : recorded ? 'recorded' : 'stale',

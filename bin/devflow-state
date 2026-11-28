@@ -116,8 +116,8 @@ function smallFile(p, maxBytes = 4096) {
   }
 }
 
-function hashFileInfo(p) {
-  let fd
+function hashFileInfo(p, copyTo, deadline = Infinity) {
+  let fd, copy
   const result = { hash: null, error: undefined }
   try {
     const local = strictLocalPath(p)
@@ -132,22 +132,28 @@ function hashFileInfo(p) {
     const hash = crypto.createHash('sha256')
     const buf = Buffer.alloc(64 * 1024)
     let size = 0n
+    if (copyTo) copy = fs.openSync(copyTo, 'wx')
     for (;;) {
+      if (deadline !== Infinity && Date.now() >= deadline) return result
       const n = fs.readSync(fd, buf, 0, buf.length, null)
       if (!n) break
-      hash.update(buf.subarray(0, n))
       size += BigInt(n)
       if (size > st.size) return result
+      const bytes = buf.subarray(0, n)
+      hash.update(bytes)
+      if (copy !== undefined) fs.writeFileSync(copy, bytes)
     }
     const current = fs.lstatSync(p, { bigint: true })
     if (!current.isFile() || current.dev !== st.dev || current.ino !== st.ino ||
         current.size !== st.size || current.mode !== st.mode || size !== st.size) return result
+    if (copy !== undefined) fs.fchmodSync(copy, Number(st.mode & 0o777n))
     result.hash = { sha256: hash.digest('hex'), size: Number(size), mode: Number(st.mode) }
   } catch (e) {
     result.error = e?.code
   } finally {
-    if (fd !== undefined) {
-      try { fs.closeSync(fd) } catch (e) {
+    for (const handle of [fd, copy]) {
+      if (handle === undefined) continue
+      try { fs.closeSync(handle) } catch (e) {
         result.hash = null
         if (!result.error || ['EACCES', 'EPERM'].includes(e?.code)) result.error = e?.code
       }
@@ -2512,13 +2518,33 @@ function reproductionPolicy(record) {
   return { id: approved.check, relative: match[1], sha256: approved.sha256, paths: policy.paths, environment, binding }
 }
 
-function reproductionInputs(policy, localAt) {
-  const { files } = verificationInputs(policy.paths, localAt)
-  if (!files?.has(policy.relative)) return null
+function reproductionScope(policy, root, localAt) {
+  const { files, reason } = verificationInputs(policy.paths, localAt)
+  if (!files?.has(policy.relative)) return { reason: reason || 'reproduction scope does not include its adapter' }
+  const directories = new Set()
+  for (const relative of files) {
+    for (let dir = path.posix.dirname(relative); !directories.has(dir); dir = path.posix.dirname(dir)) {
+      directories.add(dir)
+    }
+  }
+  for (const dir of directories) {
+    const metadata = path.posix.join(dir, 'package.json')
+    const local = strictLocalPath(path.join(root, metadata))
+    if (!local.ok || (!local.absent && !localAt(metadata))) return { reason: 'unsafe reproduction package metadata' }
+    if (!local.absent) files.add(metadata)
+  }
+  return files.size <= 32 ? { files } : { reason: 'reproduction scope exceeds 32 files with package metadata' }
+}
+
+function reproductionInputs(policy, root, localAt, snapshot, deadline) {
+  const { files } = reproductionScope(policy, root, localAt)
+  if (!files) return null
   const values = []
   for (const relative of [...files].sort()) {
     const file = localAt(relative)
-    const hash = file && hashFile(file)
+    const target = snapshot && path.join(snapshot, relative)
+    if (target) fs.mkdirSync(path.dirname(target), { recursive: true })
+    const hash = file && hashFileInfo(file, target, deadline).hash
     if (!hash || (relative === policy.relative && hash.sha256 !== policy.sha256)) return null
     values.push([relative, hash.sha256, hash.mode])
   }
@@ -2533,19 +2559,22 @@ const FINDING_EXIT_HOOK = '--import=data:text/javascript,' + encodeURIComponent(
   if (marker) process.once('exit', () => writeSync(2, marker + '\\n'));
 `)
 
-function runFindingReproduction(env, root, record, policy, localAt, before) {
+function runFindingReproduction(env, root, record, policy, localAt, before, snapshot, deadline) {
   const vars = Object.fromEntries(Object.entries(env.vars || {}).filter(([name]) =>
     /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TMP|TEMP|TMPDIR)$/i.test(name)))
   for (const name of policy.environment) if (env.vars?.[name] !== undefined) vars[name] = env.vars[name]
   const marker = `devflow-reproduction-exit:${token()}`
   vars.DEVFLOW_REPRODUCTION_EXIT = marker
-  const run = env.run(process.execPath, [FINDING_EXIT_HOOK, path.join(root, policy.relative)], { cwd: root, env: vars, requireExit: true })
+  const timeout = Math.min(RUN_TIMEOUT_MS, deadline - Date.now())
+  if (timeout <= 0) return null
+  const run = env.run(process.execPath, ['--no-global-search-paths', FINDING_EXIT_HOOK, path.join(snapshot, policy.relative)],
+    { cwd: snapshot, env: vars, requireExit: true, timeout })
   if (![0, 1].includes(run.code) || run.stderr.trim() !== marker || run.stdout.length > 4096 || !run.stdout.trim()) return null
   let result
   try { result = JSON.parse(run.stdout) } catch { return null }
   if (result?.finding !== record.finding.id || Object.keys(result).length !== 2 ||
       result.outcome !== (run.code === 1 ? 'reproduced' : 'passed') ||
-      before !== reproductionInputs(policy, localAt)) return null
+      before !== reproductionInputs(policy, root, localAt, null, deadline)) return null
   return { exitCode: run.code, proof: { check: policy.id, inputsSha256: before } }
 }
 
@@ -2598,7 +2627,7 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
           previous.exitCode === null ? 'already-pending' : 'already-recorded')
         if (progress.reason) return hold(progress.reason, detail)
         if (history.attempts.length === 64) return hold('shared finding history is full', detail)
-        if (!reproductionInputs(policy, localAt)) return hold('approved reproduction inputs are missing or changed', detail)
+        if (!reproductionInputs(policy, root, localAt, null, deadline)) return hold('approved reproduction inputs are missing or changed', detail)
         history.attempts.push({ id: action.id, exitCode: null, planSha256: plan, branch: record.git.branch, worktree,
           reproductionBinding: policy.binding, ...(environment !== undefined ? { environmentSha256: environment } : {}) })
         status = 'reserved'
@@ -2620,12 +2649,28 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
           if (previous.reproductionBinding !== policy.binding) return hold('reserved reproduction policy changed', detail)
           if (progress.environmentChanged) return hold(progress.reason, detail)
           if (progress.finding.executions) return hold('previous reproduction execution must be reconciled', detail)
-          const inputs = reproductionInputs(policy, localAt)
-          if (!inputs) return hold('approved reproduction inputs are missing or changed', detail)
-          previous.execution = token()
-          const startError = persist()
-          if (startError) return startError
-          const outcome = runFindingReproduction(env, root, record, policy, localAt, inputs)
+          const tempRoot = os.tmpdir()
+          const local = strictLocalPath(tempRoot)
+          if (!local.ok || local.absent) return hold('unsafe reproduction snapshot location', detail)
+          const temp = fs.realpathSync(tempRoot)
+          if (!strictLocalPath(temp).ok || !differs(temp, root) || samePathKey(temp).startsWith(samePathKey(root) + path.sep)) {
+            return hold('unsafe reproduction snapshot location', detail)
+          }
+          const privateDir = fs.mkdtempSync(path.join(temp, 'devflow-reproduction-'))
+          let outcome
+          try {
+            const snapshot = path.join(privateDir, 'inputs')
+            // Isolate the module type from any package.json in the temporary directory's parents.
+            fs.writeFileSync(path.join(privateDir, 'package.json'), '{}', { flag: 'wx' })
+            const inputs = reproductionInputs(policy, root, localAt, snapshot, deadline)
+            if (!inputs) return hold('approved reproduction inputs are missing or changed', detail)
+            previous.execution = token()
+            const startError = persist()
+            if (startError) return startError
+            outcome = runFindingReproduction(env, root, record, policy, localAt, inputs, snapshot, deadline)
+          } finally {
+            fs.rmSync(privateDir, { recursive: true, force: true, maxRetries: 2 })
+          }
           if (!outcome) return hold('approved reproduction did not establish a result; reconcile its execution before retry',
             { finding: sharedProgress(history, plan, environment).finding })
           if (environment !== undefined) outcome.proof.environmentSha256 = environment
@@ -2695,6 +2740,7 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
   if (!Array.isArray(required) || !required.length || required.length > 16) return { status: 'invalid' }
   const ids = new Set()
   const reuse = [], run = [], fresh = new Set(), directoryScopes = new Map(), environments = {}, runReasons = {}
+  let reproductionInputs
   for (const policy of required) {
     if (!evidenceId(policy?.id) || ids.has(policy.id) || !evidenceCommand(policy.command) ||
         !validEvidencePaths(policy.paths)) return { status: 'invalid' }
@@ -2706,11 +2752,13 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
     if (environment) environments[policy.id] = environment
     const matches = receipt?.verificationBasis === basis ? receipt.checks.filter(check => check?.id === policy.id) : []
     const check = matches.length === 1 ? matches[0] : null
-    const { files, reason } = verificationInputs(policy.paths, localAt)
+    const reproductionCheck = reproduction?.check === policy.id
+    const scope = reproductionCheck ? reproduction.scope : () => verificationInputs(policy.paths, localAt)
+    const { files, reason } = scope()
+    if (reproductionCheck && files) reproductionInputs = [...files].sort()
     if (reason) runReasons[policy.id] = reason
     const inputs = Array.isArray(check?.inputs) && check.inputs.length <= 32 ?
       new Map(check.inputs.map(input => [input.path, input])) : null
-    const reproductionCheck = reproduction?.check === policy.id
     const verdict = check?.reproduction
     const matchingReproduction = !reproductionCheck || (files?.has(reproduction.relative) &&
       inputs?.get(reproduction.relative)?.sha256 === reproduction.sha256 &&
@@ -2727,13 +2775,14 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
       })
     if (current) {
       fresh.add(policy.id)
-      if (policy.paths.some(input => input.endsWith('/'))) directoryScopes.set(policy.id, { paths: policy.paths, files })
+      if (reproductionCheck || policy.paths.some(input => input.endsWith('/'))) directoryScopes.set(policy.id, { scope, files })
     }
     if (current && check.exitCode === 0) reuse.push(policy.id)
     else run.push(policy.id)
   }
   return { status: 'ready', basis, reuse, run, fresh, directoryScopes,
-    ...(reproduction ? { reproduction: { check: reproduction.check, finding: reproduction.finding, binding: reproduction.binding } } : {}),
+    ...(reproduction ? { reproduction: { check: reproduction.check, finding: reproduction.finding, binding: reproduction.binding,
+      ...(reproductionInputs ? { inputs: reproductionInputs } : {}) } } : {}),
     ...(Object.keys(runReasons).length ? { runReasons } : {}),
     ...(Object.keys(environments).length ? { environments } : {}) }
 }
@@ -2749,7 +2798,7 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval)
     const current = localAt(relative)
     return current && smallFile(current, 32768)
   }
-  const publishedReceipt = readReceipt()
+  const publishedReceipt = file && smallFile(file, 32768)
   let receipt
   try { receipt = JSON.parse(publishedReceipt) } catch {}
   const validReceipt = receipt?.id === record.id && typeof receipt.binding === 'string' &&
@@ -2762,6 +2811,7 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval)
   const basis = crypto.createHash('sha256').update(JSON.stringify(['verification', record.id, approvals])).digest('hex')
   const policy = record.finding?.shared === true ? reproductionPolicy(record) : undefined
   const reproduction = policy && { ...policy, check: policy.id, finding: record.finding.id,
+    scope: () => reproductionScope(policy, root, localAt),
     binding: crypto.createHash('sha256').update(JSON.stringify([
       'reproduction-exit-v1', record.finding.id, policy.binding,
     ])).digest('hex') }
@@ -2798,10 +2848,10 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval)
   // Finish hashing both scopes before the final directory checks, so review reads cannot hide test input changes.
   if (reviewStatus === 'current' && reviewPaths.some(input => input.endsWith('/')) && !matchesReviewScope()) reviewStatus = 'stale'
   const invalidated = new Set(checks.filter(check => check.status !== 'current').map(check => check.id))
-  for (const [id, scope] of directoryScopes ?? []) {
+  for (const [id, entry] of directoryScopes ?? []) {
     if (invalidated.has(id)) continue
-    const { files, reason } = verificationInputs(scope.paths, localAt)
-    if (files?.size === scope.files.size && [...scope.files].every(name => files.has(name))) continue
+    const { files, reason } = entry.scope()
+    if (files?.size === entry.files.size && [...entry.files].every(name => files.has(name))) continue
     invalidated.add(id)
     const reasons = verification.runReasons ??= {}
     reasons[id] = reason ?? 'verification input set changed'

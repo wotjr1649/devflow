@@ -748,6 +748,16 @@ test('shared reproduction receipts require the matched verdict and keep unrelate
   assert.deepEqual(review().reused, ['repro', 'plain'])
   checks[0].reproduction.finding = 'other'
   assert.deepEqual(review().evidence.verification.run, ['repro'])
+  checks[0].reproduction.finding = finding
+  const metadata = path.join(f.root, 'package.json')
+  fs.writeFileSync(metadata, '{"type":"commonjs"}')
+  const changed = review().evidence.verification
+  assert.deepEqual(changed.reproduction.inputs, ['package.json', 'repro.cjs'])
+  assert.deepEqual(changed.reuse, ['plain'])
+  checks[0].inputs.push(checkInput(f.root, 'package.json'))
+  assert.deepEqual(review().reused, ['repro', 'plain'])
+  fs.writeFileSync(metadata, '{"type":"module"}')
+  assert.deepEqual(review().evidence.verification.run, ['repro'])
 })
 
 test('an input that changes while checking evidence moves its check back to run', t => {

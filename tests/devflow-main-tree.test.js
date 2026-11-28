@@ -52,7 +52,7 @@ test('assigned worktrees share reserved finding attempts without changing approv
     "if (input === 'interrupted') { fs.writeSync(1, JSON.stringify({ finding: 'r-17', outcome: 'reproduced' })); process.kill(process.pid, 'SIGTERM') }",
     "let outcome = 'passed'", "try { assert.equal(input, 'pass') } catch { outcome = 'reproduced' }",
     "console.log(JSON.stringify({ finding: 'r-17', outcome }))",
-    "if (input !== 'legacy-fail') process.exitCode = outcome === 'reproduced' ? 1 : 0", ''].join('\n')
+    "process.exitCode = outcome === 'reproduced' ? 1 : 0", ''].join('\n')
   for (const root of [wt, third]) {
     const directory = path.join(root, 'docs', 'changes', 'example')
     fs.mkdirSync(directory, { recursive: true })
@@ -266,6 +266,72 @@ test('assigned worktrees share reserved finding attempts without changing approv
   assert.match(status(third).buildReason, /unsafe shared finding history/)
   assert.equal(write(moved, 'three', 'start').status, 'hold')
   assert.equal(fs.existsSync(store), false)
+})
+
+test('shared reproduction executes the captured adapter and its captured dependencies', t => {
+  const { main, wt, base } = project('main', 'trial/snapshot')
+  const directory = path.join(wt, 'docs', 'changes', 'example')
+  const store = path.join(main, '.work', 'devflow', 'findings', 'example.json')
+  const assignment = path.join(wt, '.work', 'devflow', 'change.json')
+  const adapter = path.join(wt, 'tools', 'repro.js')
+  const dependency = path.join(wt, 'tools', 'dependency.js')
+  const ran = path.join(base, 'captured-ran')
+  const replacementRan = path.join(base, 'replacement-ran')
+  for (const dir of [directory, path.dirname(store), path.dirname(assignment), path.dirname(adapter)]) {
+    fs.mkdirSync(dir, { recursive: true })
+  }
+  const approvals = {}
+  for (const kind of ['intent', 'spec', 'plan']) {
+    const file = path.join(directory, `${kind}.md`)
+    fs.writeFileSync(file, `${kind}\n`)
+    approvals[kind] = { by: 'operator', sha256: state.hashFile(file).sha256 }
+  }
+  fs.writeFileSync(path.join(wt, 'package.json'), '{"type":"module"}')
+  const adapterSource = `import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { mode } from './dependency.js';
+if (fileURLToPath(import.meta.url) !== join(process.cwd(), 'tools', 'repro.js')) throw Error('bad module path');
+writeFileSync(${JSON.stringify(ran)}, mode);
+console.log(JSON.stringify({ finding: 'snapshot', outcome: mode === 'normal' ? 'passed' : 'reproduced' }));
+if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
+  const replacement = `\nimport {writeFileSync as marker} from 'node:fs'; marker(${JSON.stringify(replacementRan)}, 'executed');\n`
+  fs.writeFileSync(adapter, adapterSource)
+  const e = env('trial/snapshot')
+  const call = action => JSON.parse(run(e, wt, ['finding-attempt', 'example', 'one', action]).out)
+  fs.writeFileSync(assignment, JSON.stringify({ root: wt, id: 'example', approvals, contracts: [],
+    git: { common: path.join(main, '.git'), branch: 'trial/snapshot' },
+    verification: [{ id: 'repro', command: 'node tools/repro.js', paths: ['tools/repro.js', 'tools/dependency.js'] }],
+    finding: { id: 'snapshot', shared: true, attempts: [], reproduction: { check: 'repro', sha256: state.hashFile(adapter).sha256 } } }))
+  const rename = fs.renameSync
+  for (const [mode, replace] of [['normal'], ['legacy'], ['diagnostic'], ['normal', adapter], ['normal', dependency]]) {
+    fs.writeFileSync(store, JSON.stringify({ id: 'snapshot', attempts: [] }))
+    fs.writeFileSync(adapter, adapterSource)
+    fs.writeFileSync(dependency, `export const mode = ${JSON.stringify(mode)};\n`)
+    fs.rmSync(ran, { force: true })
+    assert.equal(call('start').status, 'reserved')
+    let replaced = false
+    const mock = t.mock.method(fs, 'renameSync', (from, to) => {
+      rename(from, to)
+      if (replace && !replaced && to === store && JSON.parse(fs.readFileSync(store, 'utf8')).attempts[0].execution) {
+        replaced = true
+        fs.appendFileSync(replace, replacement)
+      }
+    })
+    let result
+    try { result = call('check') } finally { mock.mock.restore() }
+    assert.equal(replaced, Boolean(replace))
+    assert.equal(fs.readFileSync(ran, 'utf8'), mode)
+    assert.equal(fs.existsSync(replacementRan), false)
+    const attempt = JSON.parse(fs.readFileSync(store, 'utf8')).attempts[0]
+    const accepted = mode === 'normal' && !replace
+    assert.equal(result.status, accepted ? 'recorded' : 'hold')
+    assert.equal(attempt.exitCode, accepted ? 0 : null)
+    assert.equal(Boolean(attempt.execution), !accepted)
+    const args = e.calls.findLast(({ cmd }) => cmd === process.execPath).args
+    assert.notEqual(args.at(-1), adapter)
+    assert.equal(fs.existsSync(path.dirname(path.dirname(args.at(-1)))), false)
+  }
 })
 
 const block = branch => ['## 현재 상태', '', '- 단계: build', `- 브랜치/PR: ${branch}`].join('\n')

@@ -92,11 +92,16 @@ and `outcome`. After normal completion, emit `reproduced` with exit code 1 for t
 exit code 0 for the successful check. A different exit, diagnostic stderr, setup or cleanup error, missing assertion,
 or interruption leaves the attempt pending. For the verification receipt of this check, record
 `reproduction: { binding, finding, outcome }` using the returned `evidence.verification.reproduction.binding` and
-the actual adapter result. A legacy, mismatched or failed result cannot be reused as passing. Unrelated checks keep
-their existing receipts, and previously recorded shared outcomes stay in the history. The CLI invokes
-the approved Node file directly with the system execution environment and explicitly declared verification variables,
-excluding Node preload variables and unrelated credentials. The runner uses the command timeout. The declared input
-hashes and file set must match before and after the check. Logs stay private; only the check ID and input digest are
+the actual adapter result. Use `evidence.verification.reproduction.inputs` for the receipt's input set, including
+package metadata. A legacy, mismatched or failed result cannot be reused as passing. Unrelated checks keep their
+existing receipts, and previously recorded shared outcomes stay in the history. For shared finding checks, the CLI
+executes the verified input bytes in a private temporary directory with the original relative layout. Declare local
+dependencies as inputs. Ancestor `package.json` files inside the assignment root are included in the 32-file scope.
+Run relative to the captured inputs and avoid absolute paths into the live checkout. Node uses its normal module
+format and relative resolution. This execution boundary assumes an approved adapter. The command environment keeps
+system and explicitly declared variables, excluding Node preload variables and unrelated credentials. The runner uses
+the command timeout and checks a normal exit. The worktree input hashes and file set must still match before the CLI
+records a terminal result. Logs stay private; only the check ID and input digest are
 kept with the result in the shared file. If verification declares environment variables, their digest is bound at
 reservation and included in the proof. A changed or unverified environment holds before execution. Restore the
 recorded environment before continuing the same retry series. Environment values are never stored in the finding.

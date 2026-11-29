@@ -102,6 +102,7 @@ for (const withGit of [false, true]) {
     const scoped = () => review('--verification-only')
     const fallback = () => {
       const result = scoped()
+      if (result.evidence?.receiptDraft) delete result.evidence.receiptDraft
       assert.deepEqual(result, review(), 'the caller receives the original review or hold result')
       return result
     }
@@ -111,6 +112,13 @@ for (const withGit of [false, true]) {
         branch: git(f.root, 'symbolic-ref', '--quiet', '--short', 'HEAD') } : { root: f.root }
       assert.fail(JSON.stringify({ result: start, checkout }))
     }
+    assert.equal(start.evidence.receiptDraft, undefined, 'review does not prepare a receipt')
+    const draft = scoped().evidence.receiptDraft
+    assert.deepEqual(draft, { id: 'example', binding: start.evidence.binding,
+      verificationBasis: start.evidence.verification.basis,
+      checks: [{ id: verification.id, command: verification.command, node: process.version,
+        platform: process.platform, arch: process.arch, inputs: verification.paths.map(name => checkInput(f.root, name)) }] })
+    assert.equal(fs.existsSync(runs), false, 'preparing the draft does not execute the check')
     assert.equal(launch('verify.cjs').status, 0)
     const receiptFile = path.join(f.root, start.evidence.path)
     fs.mkdirSync(path.dirname(receiptFile), { recursive: true })
@@ -136,6 +144,9 @@ for (const withGit of [false, true]) {
     const missing = fallback()
     assert.equal(missing.evidence.status, 'unknown')
     assert.deepEqual(missing.evidence.verification.run, ['suite'])
+    fs.renameSync(source, source + '.missing')
+    assert.equal(scoped().evidence.receiptDraft, undefined, 'an incomplete input scope cannot prepare evidence')
+    fs.renameSync(source + '.missing', source)
     fs.writeFileSync(receiptFile, receipt)
     fs.appendFileSync(f.contract, '\nUnapproved contract\n')
     assert.match(fallback().reason, /contract changed/)

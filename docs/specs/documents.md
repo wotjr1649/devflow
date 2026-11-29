@@ -28,6 +28,31 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top.
 For cross-component work, the specification links to the approved intent, and the plan links to the approved specification.
 For local work, keep the three files together in the task folder and record the approved versions by hash.
+Keep approved versions unchanged during work. A plan names a private evidence path outside the approved documents.
+Reject a draft that asks the implementer to edit its own approved documents or to record results in one of them.
+Trace agreed criteria to named assertions before approval. Test each distinct runtime path for universal requirements.
+For Node HTTP, test the `CONNECT` response over a real connection because the usual request handler never sees it.
+Missing coverage holds writes and checks until approved revision. Adding unplanned assertions during build cannot clear
+it. For an agreed mandatory audit, use an operator assignment with `auditRequired` and a current bound `READY` before
+building. A local note cannot clear this hold. Optional audit recommendations do not require assignment.
+Label proposed defaults and open decisions separately. Equivalent cases cover one path. Items outside the agreement
+do not block approval. Explicit approval can bind identified, unchanged local documents with a historical pending label.
+Reconcile already satisfied setup steps before repeating them.
+If an older approved plan asks for this, preserve it and record the result at the agreed private evidence path.
+If the local plan names no private path, use `artifacts/handoff/<id>.json`.
+For local evidence, record the executed command, exit status, complete check input set with hashes, and relevant
+execution conditions. Compare a trusted success against those inputs before executing. A missing or incomplete
+record, new check input, changed condition, or explicit rerun requires fresh proof for the affected check.
+Treat agent and shell names as provenance. Reuse a direct invocation across hosts when the effective executable,
+arguments, working directory and relevant runtime and environment match. Recheck shell-dependent commands when
+changing the shell can affect execution.
+Separate result dependencies from provenance. For disposable scratch, establish the required access and filesystem
+properties in both runs. Its generated name or container directory is provenance if the assertions do not depend on it.
+If a path identity, filesystem property or access affects the result, compare that condition and recollect proof on drift.
+Unknown relevant conditions cannot support reuse. A report-only request grants no new execution or probe permissions.
+Startup warnings and external trust inputs are material when they can affect a check's output or network assertions.
+Write evidence from the completed check's tool result. Separate hash collection and receipt writes from the check;
+neither operation reruns it.
 For Git-free delivery, use the reviewed artifact hashes as the approved delivery inputs and verify them again before and after writing.
 
 ### Assigned change directories

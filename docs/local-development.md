@@ -137,6 +137,10 @@ Complete the new profile's login and the trust choices the host asks for. Under 
 `devflow @ inline`, `Enabled` and the expected components. This method does not need a separate registration and
 installation of the `devflow-local` marketplace. After that, reuse a local launch script such as `start-claude.ps1`.
 
+In a headless test that denies reads outside the workspace, allow read access to the verified `skills/`
+directory from which the host loaded the plugin. This can be the install cache or the local marketplace
+source. Apply the same permission rule to the baseline and candidate. [Claude Code path permissions](https://code.claude.com/docs/en/permissions#how-path-patterns-match).
+
 ## Testing the next development commit
 
 1. On the Issue working branch, run the checks that fit the change and commit the change to test. Integration gates

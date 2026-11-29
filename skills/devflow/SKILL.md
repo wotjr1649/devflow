@@ -1,23 +1,24 @@
 ---
 name: devflow
-description: "Use when planning, reviewing or resuming product changes, tracking Issues/status, diagnosing recurring defects or incidents, or checking PR, merge or deployment readiness or cleanup. Skip routine or instruction-only work."
+description: "Use when starting projects, planning/building approved work, reviewing/resuming, handling Issues/status or defects/incidents, checking PR, merge or deployment readiness or cleanup. Skip routine or instruction-only work."
 ---
 
 # Devflow
 ## Stages and paths
 
-Spike: question/exit. Bounded: brief design. Approve intent→spec→plan (all: architecture/shared contracts). Build/verify/review/ship. Analysis/review findings only.
+Spike: question/exit. Bounded: brief design. Architecture/shared contracts: approve intent→spec→plan. Build/verify/review/ship. Findings only in analysis/review.
 
-For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Pass ID; use paths/proof; hold failures. `start` intent, `design` spec, `plan` plan/pre-build audit, `build` code, `resume` status, `review` post-build.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Pass ID; use paths/proof; hold failures. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`.
 
-Verify only: `verificationHold` blocks. Ready: report `reuse`; run authorized `run`. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
+Verify only: `verificationHold` blocks. Ready: report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
 
-- [Resume](references/resume.md) alone for status/switch/interruption/unchanged work. Status: stop. Ready build: read first, approved edits only.
-- Read [Change](references/change.md) before records for docs/plans/drafts/work/branches/decisions/delegation/incidents/debugging/code review.
-- [Delivery](references/delivery.md) alone for PR, merge or deployment readiness, read-only. Before commits/external writes/cleanup. Reconcile uncertain effects.
+- [Resume](references/resume.md) alone: status/switch/interruption/unchanged. Status stops. Ready build: Resume first, approved edits.
+- [Change](references/change.md) before docs/plans/work/branches/decisions/delegation/incidents/debug/review.
+- [Delivery](references/delivery.md) alone for PR, merge or deployment readiness, read-only. Before commits/external writes/cleanup; reconcile effects.
 
-Scope change/compaction/restart: reopen first invalid stage/ref. Verify target/authority/rev/hashes/dirty+ignored inputs, preservation. Rerun affected/required checks except status. Approved equivalents for skips/weakening/removal.
+Verify target/authority/base/rev/hashes/diff/attempts/dirty+ignored/contracts/preservation. Rescope/compact/restart: reopen invalid stage/ref.
+Reuse proven success: match cmd/assertions/inputs/conditions. Run authorized affected/unproven checks verbatim, alone. Approve equivalents before skips/weakening/removal.
 
-Main owns decisions/integration/Issue/ledger. Unattended: defer external effects. Log Issue/push/integration.
+Main owns decisions/integration/Issue/ledger; log Issue/push/integration. Defer external effects unattended.
 
 For Issue I/O, require the Tool from the user or a valid host card ending in a `Tool:` line. Never search for tools. Reconcile truncation. Tracked build: valid card/target/base. Cards do not assign. Approved local records only.

@@ -150,6 +150,61 @@ function readinessRoute(prompt) {
     additionalContext: 'Load the devflow skill and read its Delivery reference for this read-only readiness check.' } })
 }
 
+function buildHandoffRoute(prompt, cwd, location) {
+  if (typeof prompt !== 'string') return ''
+  const task = prompt.replace(/```[\s\S]*?(?:```|$)|<pasted_content\b[^>]*>[\s\S]*?(?:<\/pasted_content>|$)/gi, '')
+    .replace(/^[ \t]*>[^\n]*/gm, '')
+  const continuation = /\b(?:earlier|previous|saved|resume|continue|handoff|new session)\b|앞서|이전|저장된|이어서|이어받|새\s*세션/i
+  const approval = /\b(?:I approve|approved|signed off)\b|승인했|승인합니다|승인된|승인하여/i
+  const build = /\b(?:implement(?:ing)?|build(?:ing)?)\s+(?:it|the|from|this|that)\b|(?:구현|개발)(?:을|를)?\s*(?:해|진행|이어|재개|후[^.\n]{0,64}(?:검사|테스트)[^.\n]{0,16}(?:실행|수행))/i
+  const verify = /\b(?:verification|check|test) (?:evidence|receipt|results?)\b|(?:검사|검증)\s*(?:증거|결과)/i.test(task) &&
+    /\b(?:reuse|same inputs?|unchanged)\b|재사용|동일|입력.{0,35}같으면/i.test(task)
+  const advice = /^\s*(?:how|why|explain|describe|summarize|translate)\b|(?:방법|뜻)(?:을|를)?\s*(?:알려|설명)/i
+  const reviseOnly = /^\s*(?:revise|edit|update)\s+(?:the )?plan(?:\.md)?\s+only\b|(?:계획서|plan\.md)만\s*(?:개정|수정)(?:해|하(?:세요|라|십시오))/i.test(task)
+  const audit = !reviseOnly && /\b(?:before (?:approval|approving)|pre[- ]approval)\b|승인\s*(?:전|가능\s*여부)/i.test(task) &&
+    /\b(?:plan|specification)\b|계획|사양/i.test(task) && /\b(?:audit|review)\b|감사|검토/i.test(task) &&
+    /\bread[ -]only\b|읽기\s*전용/i.test(task)
+  const buildDeclined = /\b(?:do not|don't|never|not yet)\s+(?:implement|build)\b|\b(?:verification only|review[^.\n]{0,45}read[ -]only|read[ -]only review)\b|(?:구현|개발)(?:은|는|을|를)?\s*(?:하지|금지)|읽기\s*전용(?:으로)?\s*(?:검토|조회)/i
+  const withheldApproval = /\b(?:unapproved|(?:not|(?:have|has|had|do|does|did)n['’]t)\s+(?:yet\s+)?approved?)\b|미승인|승인(?:을|이)?\s*(?:하지|철회|취소)/i
+  const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
+  const implement = build.test(task) && !buildDeclined.test(task)
+  if (advice.test(task) || (!audit && !reviseOnly && (!continuation.test(task) || !approval.test(task) || (!implement && !verify) ||
+      withheldApproval.test(task) || ongoingDecision.test(task)))) return ''
+
+  if (location) {
+    if (!verify || implement || audit || reviseOnly || !Array.isArray(location.record.verification)) return ''
+    if (state.changeRevision(location.root, location.record)) return JSON.stringify({ hookSpecificOutput: {
+      hookEventName: 'UserPromptSubmit', additionalContext: 'For verification only, if this request matches the local assignment, report that its document revision is still open and hold checks.' } })
+    return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext:
+      `For verification only, if this request matches the local assignment, load Devflow and read Resume. With the already trusted tool, run change-check review ${location.record.id} --verification-only alone. Report HOLD or reported and stop. For ready, honor read-only and no-rerun limits. Execute only authorized run IDs using their exact standalone commands at the assignment root. Keep directory and inspection calls separate. A denied compound call does not deny the standalone command. For unchanged inputs and conditions, add the observed exitCode to the matching entries in evidence.receiptDraft and save at evidence.path using a file tool. Keep accepted checks. Report and finish without shell probes or reruns.` +
+      assignmentRootHint(location) } })
+  }
+
+  // A local document set is a routing signal, never an assignment or approval.
+  const changes = path.resolve(cwd, 'docs/changes')
+  const local = state.strictLocalPath(changes)
+  if (!local.ok || local.absent) return ''
+  try {
+    if (path.relative(changes, fs.realpathSync(changes)) || devflowRoot(cwd, true) ||
+        state.assignmentLocation(cwd, { blockUnknownLocal: true })) return ''
+    const hasChange = fs.readdirSync(changes, { withFileTypes: true }).some(entry => entry.isDirectory() &&
+      ['intent.md', 'spec.md', 'plan.md'].every(name => {
+        try { return fs.lstatSync(path.join(changes, entry.name, name)).isFile() } catch { return false }
+      }))
+    if (!hasChange) return ''
+  } catch { return '' }
+  if (reviseOnly) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
+    additionalContext: 'Local plan revision: load the devflow skill and read Change. Treat the earlier audit as evidence. Confirm the requested plan and allowed changes. Edit that plan only; do not implement, run checks, or update intent or spec. The changed plan needs fresh approval.' } })
+  const coverage = 'Match the full agreed contract to assertions already written in the plan. Check setup, lifetime, failure outputs, protocol headers and preservation. For each distinct runtime path, locate the plan assertions for its agreed outcomes. For Node HTTP CONNECT, check the raw request separately, including each agreed response header, body and connection termination. A named case, criterion label or test command alone is insufficient. Accept equivalent assertions without adding requirements.'
+  if (audit) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
+    additionalContext: 'Local pre-approval audit: load the devflow skill and read Change. Compare the intent, spec and plan. ' + coverage + ' List material gaps that block approval. HOLD only for missing agreed coverage or unresolved required decisions. Read-only: no writes, check execution or approval grants.' } })
+  const next = implement ? 'Before any write or check, verify planned coverage. ' + coverage + ' A missing material assertion is HOLD even with approval. Report the specific gap and wait for an approved revision. Do not fill it by implementing or writing tests. Confirm the saved scope and explicit approval; an old pending label alone does not invalidate it. Preserve approved documents byte-identical and record proof separately. Only an agreed mandatory pre-build audit needs an operator assignment with auditRequired and current bound READY; a local note cannot clear it. Optional audits and post-build review do not block starting. Skip the operator-only check for ordinary unassigned work. Resume after approved revision or the required assigned audit.' :
+    'This is verification only. Confirm the approved scope; do not implement or revise it. Skip the operator-only change-check. Only with confirmed provenance and matching inputs, report reuse and stop. Honor read-only and no-rerun limits.'
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
+    additionalContext: 'Unassigned local handoff: load the devflow skill and read Resume first. ' + next +
+      ' Check matching trusted evidence first at the planned path (default artifacts/handoff/<id>.json). Require an observed successful check or a receipt whose provenance the operator confirmed. Match the approved command, complete current input hashes and effective execution conditions. Missing or unverified proof needs a fresh authorized run; if execution is prohibited, report the gap. A host or shell-label change alone does not invalidate proof for the same direct invocation. For disposable scratch, confirm required access and properties rather than comparing name strings. A path-sensitive check needs matching paths. Changed or unknown required conditions, including startup warnings when asserting stderr, need fresh proof. Submit each unmet authorized plan command verbatim in its own tool call from the project root. No cd, pipes, redirects, version checks or status in that call. When authorized, record the exact command, observed exit, complete input hashes and effective conditions from the completed result. Hash and write separately; never rerun a check to create its receipt.' } })
+}
+
 function nestedCheck(scope, tool) {
   let file = path.resolve(__dirname, '../bin/devflow-state')
   if (/[\r\n\x00]/.test(file)) return null
@@ -237,7 +292,8 @@ function handle(raw, env = state.realEnv) {
     const location = state.assignmentLocation(cwd)
     const scope = location && state.changeRevision(location.root, location.record)
     if (input.hook_event_name === 'UserPromptSubmit') {
-      return revisionRoute(input, location, scope) || briefRoute(input.prompt) || readinessRoute(input.prompt)
+      return revisionRoute(input, location, scope) || briefRoute(input.prompt) || readinessRoute(input.prompt) ||
+        buildHandoffRoute(input.prompt, cwd, location)
     }
     return revisionWrite(input, location, scope)
   }

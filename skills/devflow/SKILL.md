@@ -13,7 +13,7 @@ Run `change-check <stage> [id]` only for a user- or project-approved local chang
 Verify only: `verificationHold` blocks. Ready: report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
 
 - [Resume](references/resume.md) alone: status/switch/interruption/unchanged. Status stops. Ready build: Resume first, approved edits.
-- [Change](references/change.md) before docs/plans/work/branches/decisions/delegation/incidents/debug/review.
+- [Change](references/change.md) before docs/plans/work/branches/decisions/incidents/debug/review and any delegation, including Issue follow-ups.
 - [Delivery](references/delivery.md) alone for PR, merge or deployment readiness, read-only. Before commits/external writes/cleanup; reconcile effects.
 
 Verify target/authority/base/rev/hashes/diff/attempts/dirty+ignored/contracts/preservation. Rescope/compact/restart: reopen invalid stage/ref.

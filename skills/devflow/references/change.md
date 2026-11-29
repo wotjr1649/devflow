@@ -8,7 +8,7 @@ Small unassigned: agree scope/checks; reuse note. No Git: local proof.
 ## Design and plan
 Issue intent/stage/decisions; ledger tasks/proof; both blockers.
 Freeze on approval. `docs/changes/<id>/`: intent.md/Issue (goal/impact/limits/decisions), spec.md (criteria/contracts/preservation), plan.md (scope/files/Git/order/risks/deps/cmd/CI/inputs/conditions/private proof).
-Pre-approval: criteria/dispatch→assertions; HOLD material gaps.
+Criteria/dispatch→input→outcome/effects→assertion. HOLD blockers.
 Read plan→spec→intent/Issue. Independent read-only audit: contracts/architecture/complexity/trust/preservation/regressions. Operator binds auditRequired/verdict. HOLD→fix/reaudit/reapprove.
 ## Execution modes
 | Mode | Work |

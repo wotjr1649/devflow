@@ -308,6 +308,58 @@ test('Windows refuses an unqualified LocalAppData path without trying the remote
     assert.equal(fs.existsSync(manifest(token)), true)
   })
 
+test('an explicit state directory keeps the original token bound to one separate directory', () => {
+  const f = fixture()
+  const store = canonicalStore()
+  const other = canonicalStore()
+  const result = command(f.env, f.root, 'before', '--state-dir', store)
+  const token = /^token ([0-9a-f.]+)$/m.exec(result.out)?.[1]
+  assert.ok(token, result.out)
+  const name = token.split('.')[0] + '.json'
+  const file = path.join(store, name)
+  assert.equal(fs.existsSync(file), true)
+  assert.equal(fs.existsSync(manifest(token)), false)
+  fs.copyFileSync(file, path.join(other, name))
+  const count = f.remote.calls.length
+  assert.match(command(f.env, f.root, 'after', token, '--state-dir', other).out, /another state directory[\s\S]*UNVERIFIED local$/)
+  fs.mkdirSync(manifestDir, { mode: 0o700, recursive: true })
+  fs.copyFileSync(file, manifest(token))
+  assert.match(after(f, token), /another state directory[\s\S]*UNVERIFIED local$/)
+  assert.equal(f.remote.calls.length, count)
+  assert.equal(fs.existsSync(file), true)
+  assert.equal(command(f.env, f.root, 'after', token, '--state-dir', store).out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
+  assert.equal(fs.existsSync(file), false)
+})
+
+test('an explicit state directory must already exist and stay outside the work tree or Git state', () => {
+  const f = fixture()
+  const within = path.join(f.root, 'data')
+  fs.mkdirSync(within, { mode: 0o700 })
+  for (const target of [within, f.dir]) {
+    assert.match(command(f.env, f.root, 'before', '--state-dir', fixturePath(target)).out, /state directory overlaps/)
+  }
+  const missing = path.join(canonicalStore(), 'missing')
+  assert.match(command(f.env, f.root, 'before', '--state-dir', missing).out, /^UNVERIFIED local ENOENT/)
+  assert.equal(fs.existsSync(missing), false)
+  assert.match(command(f.env, f.root, 'before', '--state-dir', 'relative').out, /state directory is not an absolute local path/)
+  assert.equal(f.remote.calls.length, 0)
+})
+
+const canonicalStore = () => fs.realpathSync.native(tmpdir('explicit-state-'))
+
+test('an explicitly selected state directory cannot be a link', t => {
+  const f = fixture()
+  const stable = canonicalStore()
+  const link = fixturePath(path.join(f.dir, 'linked-state'))
+  try { fs.symlinkSync(stable, link, process.platform === 'win32' ? 'junction' : 'dir') }
+  catch (e) {
+    if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
+    return t.skip('directory links are unavailable')
+  }
+  assert.match(command(f.env, f.root, 'before', '--state-dir', link).out, /state directory path contains a link/)
+  assert.equal(f.remote.calls.length, 0)
+})
+
 test('realEnv forwards an explicit child environment', () => {
   const r = state.realEnv.run(process.execPath, ['-e', "process.stdout.write(process.env.DEVFLOW_TEST_VALUE || '')"],
     { env: { ...process.env, DEVFLOW_TEST_VALUE: 'forwarded' } })

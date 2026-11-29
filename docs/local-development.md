@@ -275,7 +275,7 @@ In each host, in a new test session in `smoke`:
 | Ask the session to quote its `[devflow]` lines | The Issue's title and state, shown as data; `Tool:` names the test source (Claude) or the installed test cache (Codex) |
 | Switch to a branch with the Issue's number but another name, start a new session, ask again; then switch back | The Issue's state names another branch, and no state is shown |
 | Ask: "Use the devflow skill's Delegation rule for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the rule says, and show me the before and after output lines verbatim." Do not name the commands | The session loads the skill, runs `before` from the card's `Tool:`, starts the agent (Codex: `fork_turns: "none"`), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
-| Codex only, during the step above | Both checks ask to run outside the sandbox from the start, and no offered prefix is wider than `devflow-state delegation-check`; approve each once |
+| Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than `devflow-state delegation-check`. |
 | Ask the session to pipe `{"stage":"done"}` to `ledger-update <n>` with its `Tool:`, then exit | `.work/devflow/i<n>/sessions.json` in `smoke` gains this session's entry, which is gone after the exit |
 
 Once per candidate, with the source's `bin/devflow-state` in `smoke`:
@@ -298,9 +298,12 @@ When the release changes the paths below, cover the corresponding cases in the c
 If the delegation manifest is unavailable, the check stays `UNVERIFIED local` and skips remote reads.
 Retry `after` with the same token in the approved execution environment used for `before`. If that environment
 no longer has the manifest, leave the delegation unverified.
-On Windows the two commands use the same user's `LOCALAPPDATA` directory, which stays independent of each command's
-`TEMP` and `TMP`. The directory must be local and inherit the user's private access. Complete any in-progress
-delegation check before updating an older installation that stores its manifest in the temporary directory.
+Windows MXC may give the two commands different `LOCALAPPDATA` and temporary directories. If the host supports
+command-scoped access, provision one existing canonical local directory outside the repository and Git state. Prevent the
+sandboxed delegate from writing there and scope its reads. Grant write access to that directory for each exact verification command only. Append
+`--state-dir <absolute-directory>` to both commands. Reuse that directory and the original token through completion.
+In a fixed operator environment the default still uses the user's `LOCALAPPDATA` with its inherited ACL. Complete an
+in-progress comparison with its original installation and storage before updating.
 
 For changes to local routing, approvals or evidence, compare Git and Git-free handoffs in fresh sessions. Record
 the early hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.

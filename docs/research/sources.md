@@ -42,11 +42,13 @@ host behavior looks doubtful, check the original here again. Host documentation 
 - [Improving skill-creator](https://claude.com/ko/blog/improving-skill-creator-test-measure-and-refine-agent-skills)
   - Skills split into capability-uplift and preference-encoding kinds.
   - Evals and benchmarks, blind A/B, description trigger tuning.
-- [The AI-native SDLC playbook](https://claude.com/blog/the-ai-native-sdlc-playbook)
+- [The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook)
   - Each stage produces a committed artifact that the next stage reads.
   - One source of truth per artifact.
   - Plan mode, a short CLAUDE.md, skills as advice and hooks as enforcement.
   - Feedback loops, configuration evals, REVIEW.md.
+  - Maintain uses the service's deterministic sensing and pre-approved response policy to feed a new intent
+    into the workflow. [Devflow's operational boundary](../specs/lifecycle.md#operational-follow-up).
 - [Capture as intent.md (Academy)](https://academy.claude.com/courses/ai-native-sdlc-playbook/capture-intent)
   - Same as the playbook's Plan stage. Intent template, commit after review, measurement metrics.
 

@@ -12,9 +12,10 @@ path: a spike only runs a throwaway experiment, bounded work builds in M0 or M1,
 
 ## Plan
 
-A plan is written so that an engineer who has not seen the conversation can build from it alone, because a wrong plan
-costs a page while a wrong build costs the work. Plans are private and not committed to git; the stage-boundary checkpoint
-carries their public summary. The procedure is the [plan reference](../../skills/devflow/references/change.md#design-and-plan).
+Write the plan so an engineer who has not seen the conversation can build and verify it. Tie criteria to assertion
+examples using the [document contract](documents.md#one-source-of-truth-per-artifact). Issue-tracked plans are private;
+the stage-boundary checkpoint carries their public summary. Projects can share approved change artifacts under their
+own publication policy. The procedure is the [plan reference](../../skills/devflow/references/change.md#design-and-plan).
 
 ## Build and verification
 
@@ -33,8 +34,8 @@ Workflow is not an execution mode. The user runs it directly, outside devflow ([
 revisit](../design/current-decisions.md#execution-and-delegation)).
 
 Interactive M2 lets the main session make a one- or two-line edit itself, because one delegation (brief, fresh context,
-report) costs more than the edit; unattended runs keep a fresh context per task instead. M3 passes `isolation:
-"worktree"` on each Claude Agent call, so M2 delegation stays out of worktrees.
+report) costs more than the edit. Unattended runs use a fresh context per task. For parallel M3 on Claude Code,
+pass `isolation: "worktree"` on each Agent call. Use the serial path if that isolation is unavailable.
 
 ## What the main session owns
 

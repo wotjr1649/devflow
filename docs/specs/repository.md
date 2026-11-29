@@ -282,16 +282,17 @@ A user-instructed release follows this order.
 
 1. Bump both manifest versions per the [version policy](#version), pass checks, review and the
    [integration gate](#integration-and-ci), and integrate into main.
-2. Confirm the remote main and the integration commit, create a lightweight `v0.y.z` tag on that commit and push it.
-   If a tag with the same name exists, do not rewrite it. pre-push allows a tag only if it equals HEAD, so use a
-   lightweight tag.
+2. Confirm the remote main, its integration commit and its passing CI on that checkout. Create a lightweight
+   `v0.y.z` tag on that commit and push it. If a tag with the same name exists, do not rewrite it. The pre-push hook
+   accepts the tag only if it equals HEAD.
 3. Verify the tag and write changes, verification and limitations in that version's GitHub Release. The version, tag
    and release target commit must match.
 4. Change both entries in the shared marketplace to the same new tag, validate the manifest and publish. The catalog's
    own main is updated, and the plugin source is pinned to the release tag.
 5. On both hosts, update the marketplace and install or update the plugin ([commands](../../README.md#install)).
-   Compare a new session's components, hook trust and installed files with the tag. The user sets up automatic updates
-   separately on the host.
+   Compare the actual installed source, manifest version and files with the tag. Verify hook activation in a new
+   session on each host and carry forward any environment limits in the verification record. The user sets up
+   automatic updates separately on the host.
 
 Before mixing versions across hosts or rolling back either host, stop work on affected assignments, confirm their
 processes have exited, and reconcile any partial effects with a compatible host. Preserve the assignments, reviews,

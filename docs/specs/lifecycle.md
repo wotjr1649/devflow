@@ -7,24 +7,23 @@ values the ledger and `devflow-state` check. How work runs inside a stage is exp
 
 ## Router
 
-- One entry point, the `devflow` skill, takes new work, resuming, stage moves, review, PR and merge, and cleanup in a
-  repository with `.devflow.json`. One description then covers the whole lifecycle, so no other skill competes for
-  these requests.
+- The `devflow` skill routes consequential work, resumption, review, delivery and operational follow-up. A valid
+  configured Issue card attaches tracked state. Local work uses identified project records or an operator assignment
+  and the checks the project can run.
 - Read the applicable section in `skills/devflow/references/` when the skill routes to it. A verification-evidence-only
   handoff can finish at the assignment gate when all declared checks are reusable and the request fits that proof.
-  State the completion rule in the project instructions shared by both hosts. The authorized `change-check review <id>`
-  performs the per-check comparison. For an evidence-only handoff, honor `verificationHold` before relying on the
-  check plan. If `evidence.status` is `recorded`,
-  `evidence.verification.status` is `ready`, and its `run` is empty, report the reused IDs and that no checks ran, then
-  finish. Inspect the source records for incomplete proof or when expressly required. Review code independently when requested.
+  With the trusted tool, `change-check review <id> --verification-only` returns `reported` when all declared checks
+  can be reused. Report that result and finish. Honor `verificationHold` on the ordinary review path. Use that path when
+  reviewing code independently, checking drift outside the declared scope or rerunning explicitly requested checks.
+  [Assigned evidence contract](change-evidence.md)
 - A new work request goes through start even when a card shows another Issue, because start decides the path; a spike,
   or work whose problem and acceptance criteria are not confirmed, goes to discover
   ([rationale](../design/current-decisions.md#entry-points-and-stages)).
-- Without a valid card no Issue is read or written and the `devflow-state` path is never searched for, because a path
-  found in repository files could run code the user did not choose ([resume card](issues.md#resume-card)).
+- Issue I/O requires a tool explicitly authorized by the user or a valid host card. A discovered repository path does not
+  supply that authority. [Issue I/O](issues.md#issue-io)
 - A review-only request stays a review, because merging and deletion need their own request.
-- After compaction the router is called again and the applicable reference section reread, because the body of an invoked
-  skill is reattached after compaction but reference files are not.
+- After compaction or restart, recheck the current stage and reread its reference when needed. The host may retain
+  only part of the previous instructions.
 
 ## User navigation
 
@@ -36,9 +35,10 @@ rules are in the [sessions reference](../../skills/devflow/references/resume.md#
 
 ## Stages
 
-The ledger's `stage` and the state block's `단계` take a stage name the devflow skill defines: today the ten stages
-discover, start, design, plan, build, verify, review, ship, cleanup, learn, then `done` after ship. The tools check only
-the name's shape ([ledger](ledger.md#ledger-keys)), so the skill can add or rename a stage. Each stage's responsibility and exit remain in its routed skill section.
+Tracked work records its position in the ledger's `stage` and the Issue state block's `단계`.
+The stage vocabulary is discover, start, design, plan, build, verify, review, ship, cleanup, learn, then `done` after
+ship. The ledger checks the name's shape. The [skill](../../skills/devflow/SKILL.md) routes the work that applies to each
+change. Git-free work records local proof and any authorized delivery without the PR, hosted Git CI and Git cleanup steps.
 
 ship writes the state block as done on the Issue branch and closes the Issue. `local-merge` and `push-on-request` do this
 before integration, `pr-ci` after confirming the merged result. A partial integration with scope left does not close the
@@ -81,3 +81,14 @@ and git for history, private notes for one machine. Safety floors stay as prose
 ([documents](documents.md#text-agents-read) item 10). The executor's rules are in the
 [learn reference](../../skills/devflow/references/change.md#learn). The relationship with memory tools is defined by
 [documents](documents.md#memory-tools).
+
+## Operational follow-up
+
+The project supplies monitoring, detection policy, deployment, credentials and approved rollback. Devflow routes an
+explicit incident diagnosis to Change. The evidence must identify the observed signal and affected revision or
+artifact. Separate the observation from the diagnosis, and propose a linked intent for approval. A repeated event
+reuses the change and intent; a distinct follow-up enters the normal workflow and retains a regression check when
+the defect can be tested. Delivery uses the project's authorized artifact, health check and rollback.
+
+The plugin provides routing and verification guidance. The environment controls monitor execution and deployment
+permissions. See the [Maintain stage of Anthropic's SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook).

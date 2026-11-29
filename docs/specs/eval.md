@@ -52,4 +52,20 @@ cost went to its own case and judge defects.
 - Run the default 2-arm comparison of no plugin against the current plugin. For a change to structure, run the same
   cases on the revisions before and after the change with the same model and compare.
 
+For a change intended to reduce plan review rework, compare the same Git and Git-free requests in fresh native
+sessions per host. Hold the approved criteria and the independent review rubric fixed. Record the first audit verdict,
+material gaps, approval and revision rounds, and the final run results. Compare input, caching by the host's reported
+fields, and elapsed time separately. A shorter or cheaper result carries the same acceptance and denial checks.
+
 Write case files that contain backslashes with an edit tool, not a shell heredoc, and check the bytes.
+
+## Native closeout evidence
+
+Freeze the approved documents, implementation, check command, host permission and declared execution conditions before a
+closeout replay. Use the least privilege needed by the fixture. A local check with no network dependency should run
+without a network proxy. Approve the standalone command in the host when an unattended session cannot ask.
+
+Record the command and exit from the host trace, the receipt read back from disk, and the host's successful terminal
+event and exit. Check that the receipt binds the approved inputs and that unrelated files were preserved. Log a tool
+denial, missing receipt and timeout as distinct failures. When proving unattended closeout, an operator-run command
+or operator-written receipt can diagnose a failure but cannot qualify the case.

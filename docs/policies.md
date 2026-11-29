@@ -13,6 +13,10 @@ updates and checkpoints. Devflow's Issue writer filters messages intended for pu
 for private paths, raw prompts, logs, and secrets before posting. The host and GitHub handle model inputs, session history,
 accounts, and service data under their own settings and policies.
 
+Operational follow-up uses observations supplied by the project. Keep raw observations in approved storage and
+share only authorized evidence with the host, public Issue or PR. The project controls access, monitoring and
+deployment. [Operational follow-up](specs/lifecycle.md#operational-follow-up)
+
 - [OpenAI policies](https://openai.com/policies/)
 - [Anthropic policies and terms](https://www.anthropic.com/legal)
 - [GitHub site policies](https://docs.github.com/en/site-policy)

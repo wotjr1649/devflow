@@ -80,10 +80,16 @@ test('devflow: SKILL.md links the three references, each link names a file, and 
 })
 
 test('devflow retains the tracked start, acceptance evidence and publication protections', () => {
+  const skill = read('skills/devflow/SKILL.md')
   const change = read(`${REFS}/change.md`)
   const delivery = read(`${REFS}/delivery.md`)
+  assert.match(skill, /Ready build: Resume first, approved edits/)
+  assert.match(skill, /Reuse proven success.*Run authorized affected\/unproven checks verbatim, alone/)
   assert.match(change, /match Issue scope, pass baseline/)
   assert.match(change, /Direct runs\/targeted tests prove criteria; others stay open/i)
+  assert.match(change, /Log cmd\/rev\/scope\/exit\/hashes\/conditions\. Edit assigned rev by approval only\./)
+  assert.match(change, /deps\/tests need approval/)
+  assert.match(change, /independent read-only reviewers.*BASE\/diff\/attempts\/dirty\+ignored inputs\/contracts, no verdict/)
   assert.match(delivery, /Publish reviewed secret-free summaries only; omit raw prompts\/logs\/private paths/)
 })
 

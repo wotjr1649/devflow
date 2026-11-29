@@ -430,6 +430,151 @@ test('read-only readiness cues require an actual candidate and evidence', () => 
   ]) assert.equal(route(prompt), '')
 })
 
+test('operational incident triage hints are advisory and exclude explanations and pasted tasks', () => {
+  const root = fs.realpathSync(dir(false))
+  const run = () => assert.fail('A triage hint must not invoke commands')
+  const route = prompt => hook.handle(event('UserPromptSubmit', root, { prompt }), { run })
+  const english = 'Diagnose the staging incident, inspect the observation and propose a follow-up.'
+  for (const prompt of [english, '운영 중 발생한 Windows 작업 큐 장애를 진단하고 다음 개발 작업의 요구사항을 정리해 주세요.']) {
+    const out = JSON.parse(route(prompt))
+    assert.match(out.hookSpecificOutput.additionalContext, /Operational incident: load Devflow and read Change.*evidence-linked follow-up for approval/)
+    assert.doesNotMatch(JSON.stringify(out), /permissionDecision|Tool:/)
+  }
+  for (const prompt of ['Explain how to diagnose an incident.', '> '+english+'\nSummarize the quote.', 'Do not diagnose the staging incident.']) {
+    assert.equal(route(prompt), '')
+  }
+})
+
+test('local approved implementation handoffs get routing only with a complete change set', () => {
+  const root = fs.realpathSync(dir(false))
+  const change = path.join(root, 'docs', 'changes', 'trial')
+  const env = { run: () => assert.fail('A local handoff hint must not invoke commands') }
+  const route = prompt => hook.handle(event('UserPromptSubmit', root, { prompt }), env)
+  const english = 'I approved the previous plan. In a new session, implement the saved change.'
+  const korean = '앞서 작성한 변경을 승인했습니다. 새 세션에서 승인 범위를 확인하고 구현해 주세요.'
+  assert.equal(route(english), '')
+  fs.mkdirSync(change, { recursive: true })
+  for (const name of ['intent.md', 'spec.md']) fs.writeFileSync(path.join(change, name), 'PRIVATE_FIXTURE\n')
+  assert.equal(route(english), '')
+  fs.writeFileSync(path.join(change, 'plan.md'), 'PRIVATE_FIXTURE\n')
+  for (const prompt of [english, korean, 'Continue implementing the previously approved change. Keep the documents read-only.',
+    '앞서 저장한 개정 계획서를 승인합니다. 구현 후 계획에 기록된 실제 검사를 실행해 주세요.']) {
+    const out = JSON.parse(route(prompt))
+    assert.deepEqual(Object.keys(out.hookSpecificOutput).sort(), ['additionalContext', 'hookEventName'])
+    assert.match(out.hookSpecificOutput.additionalContext, /^Unassigned local handoff:.*devflow skill.*read Resume first.*Confirm the saved scope and explicit approval.*byte-identical.*record proof separately.*Skip the operator-only check.*Check matching trusted evidence first.*command verbatim in its own tool call/)
+    assert.doesNotMatch(JSON.stringify(out), /PRIVATE_FIXTURE|Tool:|permissionDecision/)
+  }
+  const verification = 'Resume the previous approved change. Reuse its check evidence if the inputs are unchanged.'
+  const verifyCue = JSON.parse(route(verification)).hookSpecificOutput.additionalContext
+  assert.match(verifyCue, /read Resume first.*verification only.*report reuse and stop.*trusted evidence.*shell-label change alone does not invalidate proof.*unmet authorized plan command.*never rerun a check to create its receipt/)
+  assert.match(verifyCue, /disposable scratch.*required access and properties.*path-sensitive.*unknown required conditions/)
+  assert.match(verifyCue, /confirmed provenance and matching inputs, report reuse and stop.*observed successful check or a receipt whose provenance the operator confirmed.*complete current input hashes.*if execution is prohibited, report the gap/)
+  for (const prompt of [
+    `${verification} Do not implement or rerun checks.`,
+    'Resume the previous approved change without implementing the code. Reuse its check evidence if the inputs are unchanged.',
+    `${verification} Read the receipt instead of implementing the code.`,
+    `${verification} Skip implementation of the approved work.`,
+    '이전 승인된 변경을 구현 없이 이어서 확인해 주세요. 같은 입력이면 검사 결과를 재사용해 주세요.',
+    `${verification} Verification only. Do not write any records.`,
+    '이어서 이전에 승인된 변경의 검사 증거를 읽기 전용으로 확인해 주세요. 동일 입력이면 재사용하고 구현은 하지 마세요.',
+  ]) assert.match(JSON.parse(route(prompt)).hookSpecificOutput.additionalContext, /verification only.*Honor read-only and no-rerun limits/)
+  assert.match(JSON.parse(route(english)).hookSpecificOutput.additionalContext, /Before any write or check.*full agreed contract.*distinct runtime path.*setup, lifetime, failures and preservation.*separate protocol dispatch.*its own probe.*each agreed status, header, body and connection termination.*criterion label or test command alone is insufficient.*equivalent assertions.*missing material assertion is HOLD even with approval.*wait for an approved revision.*pending label alone.*mandatory pre-build audit needs an operator assignment.*current bound READY.*local note cannot clear.*Optional audits and post-build review do not block starting/)
+  const audit = 'Before approving this plan, perform a read-only review of its checks.'
+  for (const prompt of [audit, '승인 전에 저장된 의도와 사양, 계획을 읽기 전용으로 독립 검토해 주세요.']) {
+    const cue = JSON.parse(route(prompt)).hookSpecificOutput
+    assert.match(cue.additionalContext, /pre-approval audit.*read Change.*distinct runtime path.*separate protocol dispatch.*its own probe.*each agreed status, header, body and connection termination.*HOLD.*no writes, check execution or approval grants/)
+    assert.doesNotMatch(JSON.stringify(cue), /Node HTTP CONNECT|PRIVATE_FIXTURE|Tool:|permissionDecision/)
+  }
+  for (const prompt of ['독립 검토 결과를 참고해 계획서만 개정하세요.\n' + audit,
+    'Revise the plan only.\n<pasted_content>' + audit + '</pasted_content>']) {
+    const cue = JSON.parse(route(prompt)).hookSpecificOutput.additionalContext
+    assert.match(cue, /Local plan revision.*read Change.*Edit that plan only.*do not implement, run checks.*fresh approval/)
+    assert.doesNotMatch(cue, /Local pre-approval audit|permissionDecision|PRIVATE_FIXTURE/)
+  }
+  assert.doesNotMatch(verifyCue, /PRIVATE_FIXTURE|Tool:|permissionDecision/)
+  for (const prompt of [
+    'What is a saved approved plan?',
+    'How should I implement the previous approved plan?',
+    'Once you approve the previous plan, implement the change.',
+    'I have not approved the previous plan. Continue to implement the change.',
+    "I haven't approved the previous plan. Continue implementing the previously approved change.",
+    'I did not approve this. Continue implementing the previously approved change.',
+    'Approval for the previous plan was revoked. In a new session implement the approved change.',
+    'I approved the previous plan last week. Should we implement the saved change now?',
+    '앞서 변경을 승인했습니다. 그 승인을 철회합니다. 새 세션에서 구현해 주세요.',
+    'Show the status of the previous approved change.',
+    `Explain how to reuse evidence. ${verification}`,
+    `The previous approval has been revoked. ${verification}`,
+    `Explain how to do this: ${audit}`,
+    '> ' + audit + '\nSummarize the example.',
+    'Review the previous approved plan, read-only. Explain how to implement it.',
+    'I approved the saved plan for review. Do not implement this.',
+    '승인된 이전 계획을 확인하고 구현하지 마세요.',
+    '```\n' + english + '\n```\nDescribe the example.',
+    '> ' + english + '\nSummarize the quote.',
+    '<pasted_content id="a">' + english + '</pasted_content>\nSummarize the paste.',
+  ]) assert.equal(route(prompt), '', prompt)
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  fs.writeFileSync(assignment, '{malformed')
+  assert.equal(route(english), '', 'a broken assignment cannot fall back to an unassigned handoff')
+  assert.equal(route(verification), '', 'verification must not bypass a broken assignment')
+  assert.equal(route(audit), '', 'an audit must not bypass a broken assignment')
+  fs.unlinkSync(assignment)
+  assert.notEqual(route(english), '')
+  fs.writeFileSync(path.join(root, '.devflow.json'), '{}')
+  assert.equal(route(english), '', 'configured work keeps its existing startup route')
+})
+
+test('local handoff fallback respects Git and Git-free ancestor assignment boundaries', () => {
+  const root = fs.realpathSync(dir(false))
+  const child = path.join(root, 'sub')
+  const plan = path.join(child, 'docs', 'changes', 'trial')
+  const marker = path.join(root, '.work', 'devflow', 'change.json')
+  const prompt = 'I approved the earlier change. In a new session implement the saved plan.'
+  const route = () => hook.handle(event('UserPromptSubmit', child, { prompt }))
+  fs.mkdirSync(plan, { recursive: true })
+  for (const name of ['intent.md', 'spec.md', 'plan.md']) fs.writeFileSync(path.join(plan, name), '# Trial\n')
+  assert.notEqual(route(), '', 'a Git-free directory can be its own unassigned root')
+  fs.mkdirSync(path.dirname(marker), { recursive: true })
+  fs.writeFileSync(marker, '{malformed')
+  assert.equal(route(), '', 'a Git-free ancestor has unverifiable operator state')
+  git(root, 'init', '-q')
+  assert.equal(route(), '', 'the enclosing Git root has unverifiable operator state')
+  fs.unlinkSync(marker)
+  assert.equal(route(), '', 'a child directory cannot substitute for its Git root')
+})
+
+test('assigned verification routes to the read-only stage query before executing pending checks', () => {
+  const root = fs.realpathSync(dir(false))
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  const save = data => fs.writeFileSync(assignment, JSON.stringify({ root, id: 'example', ...data }))
+  const route = prompt => hook.handle(event('UserPromptSubmit', root, { prompt }))
+  const prompt = 'Resume the previous approved change. Reuse its check evidence if inputs are unchanged.'
+  save({})
+  assert.equal(route(prompt), '')
+  save({ verification: [{ id: 'regression', command: 'PRIVATE_FIXTURE', paths: ['verify.cjs'] }] })
+  const out = JSON.parse(route(prompt)).hookSpecificOutput
+  assert.match(out.additionalContext, /read Resume.*change-check review example --verification-only alone.*HOLD or reported and stop.*honor read-only and no-rerun limits.*exact standalone commands.*evidence\.path.*finish without shell probes or reruns/)
+  assert.doesNotMatch(JSON.stringify(out), /PRIVATE_FIXTURE|permissionDecision/)
+  for (const readOnly of [
+    'Resume the previous approved change without implementing the code. Reuse its check evidence if the inputs are unchanged.',
+    `${prompt} Read the receipt instead of implementing the code.`,
+    `${prompt} Skip implementation of the approved work.`,
+    '이전 승인된 변경을 구현 없이 이어서 확인해 주세요. 같은 입력이면 검사 결과를 재사용해 주세요.',
+  ]) assert.match(route(readOnly), /change-check review example --verification-only/)
+  const child = path.join(root, 'sub')
+  assert.match(hook.handle(event('UserPromptSubmit', child, { prompt })), /assignment root is .* from the session directory/)
+  for (const unrelated of [`> ${prompt}\nSummarize this.`, 'Explain how to reuse check evidence.', 'I approved the earlier plan. In a new session implement it.']) {
+    assert.equal(route(unrelated), '')
+  }
+  save({ revision: 'plan', verification: [] })
+  const held = JSON.parse(route(prompt)).hookSpecificOutput.additionalContext
+  assert.match(held, /document revision is still open and hold checks/)
+  assert.doesNotMatch(held, /change-check|permissionDecision/)
+})
+
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {
   const root = gitRepo('fix/7-x', { tests: ['tests/**'] })
   const folder = path.join(root, '.work', 'devflow', 'i7')

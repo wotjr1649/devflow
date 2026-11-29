@@ -17,8 +17,8 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | ledger | stage, task progress, decisions and blockers, content an unattended run could not post ([keys](ledger.md#ledger-keys)) | `.work/devflow/i<issue>/ledger.json` ([main work tree](repository.md#issue-folder)) | private | until the Issue closes |
 | product contracts | lasting rules code, tests and developers rely on, and the reasons for the skill's rules | `docs/specs/` | public | when a contract changes |
 | current design decisions | current choices and reasons, alternatives not taken, conditions for revisiting | `docs/design/current-decisions.md` | public | updated in place when a choice changes |
-| change specification | agreed scope and contracts for a cross-component change | `spec.md` beside the plan | private | same as the plan |
-| plan | files, order, risks, proof, per-task interfaces | `docs/plans/` for tracked work, task folder otherwise | private | until the Issue closes for tracked work, through delivery otherwise |
+| change specification | agreed scope and contracts for a cross-component change | `spec.md` beside the plan | follows the change's visibility | same as the plan |
+| plan | files, order, risks, proof, per-task interfaces | `docs/plans/` for tracked work, task folder otherwise | private for Issue-tracked work, follows the change's visibility for shared records | until the Issue closes for tracked work, through delivery otherwise |
 | plan summary | four lines: files, order, risks, proof | PR body or checkpoint | public | permanent |
 | prompt | only new instructions and the changed part of decisions | chat or `docs/prompts/` | private | one-off |
 | handoff | not written; the state block and checkpoints replace it. Only when private evidence is truly needed | `artifacts/handoff/` | private | as needed |
@@ -27,14 +27,41 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 
 Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top.
 For cross-component work, the specification links to the approved intent, and the plan links to the approved specification.
-For local work, keep the three files together in the task folder and record the approved versions by hash.
+For local work that needs all three documents, keep them together. An operator assignment binds approval by hash.
+Otherwise, explicit approval must identify the unchanged artifacts. Keep approved versions unchanged during work,
+and put private evidence at a separate path.
+Reject a draft that asks the implementer to edit its own approved documents or to record results in one of them.
+Before approval, map each agreed criterion and distinct runtime path to a named assertion in the existing plan.
+Specify the input or variant, the expected output or observable effect, and the check that proves it. Include exit,
+error and preservation conditions when the agreement makes them relevant. Missing agreed coverage or unresolved
+required decisions hold writes and checks until approved revision. Adding unplanned assertions during build cannot
+clear the hold. For an agreed mandatory audit, use an operator assignment with `auditRequired` and a current bound
+`READY` before building. A local note cannot clear this hold. Optional audit recommendations do not require assignment.
+Label proposed defaults and open decisions separately. Equivalent cases cover one path. Items outside the agreement
+do not block approval. Explicit approval can bind identified, unchanged local documents with a historical pending label.
+Reconcile already satisfied setup steps before repeating them.
+If an older approved plan asks for this, preserve it and record the result at the agreed private evidence path.
+If the local plan names no private path, use `artifacts/handoff/<id>.json`.
+For local evidence, record the executed command, exit status, complete check input set with hashes, and relevant
+execution conditions. Compare a trusted success against those inputs before executing. A missing or incomplete
+record, new check input, changed condition, or explicit rerun requires fresh proof for the affected check.
+Treat agent and shell names as provenance. Reuse a direct invocation across hosts when the effective executable,
+arguments, working directory and relevant runtime and environment match. Recheck shell-dependent commands when
+changing the shell can affect execution.
+Separate result dependencies from provenance. For disposable scratch, establish the required access and filesystem
+properties in both runs. Its generated name or container directory is provenance if the assertions do not depend on it.
+If a path identity, filesystem property or access affects the result, compare that condition and recollect proof on drift.
+Unknown relevant conditions cannot support reuse. A report-only request grants no new execution or probe permissions.
+Startup warnings and external trust inputs are material when they can affect a check's output or network assertions.
+Write evidence from the completed check's tool result. Separate hash collection and receipt writes from the check;
+neither operation reruns it.
 For Git-free delivery, use the reviewed artifact hashes as the approved delivery inputs and verify them again before and after writing.
 
 ### Assigned change directories
 
-Projects that share approved artifacts in Git may use `docs/changes/<id>/`. Keep the existing Issue-led policy
-for tracked private records. Declared current product contracts remain in `docs/specs/`; completed change directories
-remain in place. A worktree uses its own operator-supplied, untracked `.work/devflow/change.json`. The record contains
+Projects may use `docs/changes/<id>/` for local or Git-shared artifacts. Keep the existing Issue-led policy for
+tracked private records. Declared current product contracts remain in `docs/specs/`; completed change directories
+remain in place. An assigned workspace uses its own operator-supplied, untracked `.work/devflow/change.json`. The record contains
 the change `id`, canonical absolute `root`, `git` identity (`common` directory and `branch`, or `null` for Git-free work),
 `approvals` keyed by artifact kind with `by` and `sha256`, and `contracts` with relative `path` and `sha256`.
 
@@ -95,11 +122,8 @@ correction changes a delivered decision, link a separate correction to that reco
 Record actual checks and independent review when handing off an assigned change. The [evidence contract](change-evidence.md)
 defines the record format, scope, and reuse rules.
 
-Current design decisions live by topic in `docs/design/current-decisions.md` alone; when a choice changes, update its
-section in place. Each section holds only the current choice and reason, alternatives not taken, and conditions for
-revisiting. The owner the top of this spec names (a spec or the devflow skill) holds the rules, and the summary points to it.
-Superseded choices, change dates and work history do not pile up in the current summary; they stay in Issues and git.
-Do not create history decision files or archive folders.
+Update the topic in `docs/design/current-decisions.md` in place. Record the current choice, reason, alternatives and
+conditions for revisiting. Link to the owning spec or skill for rules. Issues and Git hold the history.
 
 Write to the Issue only at stage boundaries, decisions and blockers; task-level progress goes to the ledger. This cuts
 public edits and gives content a place to stay when it cannot be posted, as in an unattended run. The ledger exists only
@@ -107,12 +131,10 @@ on its machine, so another machine continues only from the Issue's state block.
 
 ## Memory tools
 
-claude-mem, Claude auto memory and memory tools the user builds are a search layer. The sources of truth are Issues,
-git, specs, [current design decisions](../design/current-decisions.md) and AGENTS.md; when a memory tool's content
-conflicts with them, the source of truth wins. devflow does not write to memory tools directly. Memory tools work
-alongside devflow by collecting activity through hooks or indexing the sources of truth above. What a memory tool
-injects at session start shares the context with the resume card, so measure its size. When the Issue is in a public
-repository, write only a publishable summary in the Issue and point to private evidence by local file path or hash.
+Memory tools, including claude-mem and Claude auto memory, index Issues, Git, project instructions and other owning
+records. Resolve conflicts against the original record. Devflow leaves memory indexing to those tools. Measure
+material injected at startup alongside the resume card. Post publishable summaries only and keep private evidence in
+approved local storage.
 
 ## Size budgets
 
@@ -142,14 +164,12 @@ always loaded costs every turn.
 
 ## Reading, writing and caching
 
-- When continuing work, read only the Issue body, the one latest checkpoint written by someone with write access, and
-  that Issue's ledger and private plan and handoff (if any). Do not read all comments, old prompts or other Issues'
-  handoffs.
+- Resume a tracked change from the Issue body, the latest checkpoint from a writer, and the relevant ledger, plan and
+  evidence. Read older or unrelated records only when the current evidence points to them.
 - Subagents read large documents or many files and return only a summary.
-- Do not rewrite Issue content into prompts and handoffs. Output costs more than input and is reread in every later
-  session.
-- Always-loaded documents (AGENTS.md, skills, hook output formats) carry no dates or progress. They break the cache and
-  go stale quickly.
+- Link to Issue content from prompts and handoffs so each later session can read the owning record once.
+- Keep dates and progress out of shared instructions, skill invocation metadata and reusable hook guidance.
+  Record them in work artifacts; variable text goes stale and gives a repeated request less reusable context.
 - In interactive work, when a unit of work ends, finish the [handover order](ledger.md#concurrent-sessions), `/clear` and restart
   from the resume card. Compaction costs a summary and loses detail. Only the user can run `/clear`, so unattended runs
   follow [unattended run](ledger.md#unattended-runs).
@@ -175,11 +195,10 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
    messages, test messages, hook output. The same content takes fewer input tokens and reads the same on both hosts.
    Issues, checkpoints, PR bodies and reports to the owner are written in Korean. Korean literals the Issue protocol
    parses and user prompts the eval simulates stay as they are.
-10. devflow has no blocking mechanisms. Effects a test can decide go in tests and CI; the rest is left to instructions
-    and review ([why the current choice](../design/current-decisions.md#instructions-and-protections)). Sentences moved into tests are
-    deleted (the devflow skill's [learn reference](../../skills/devflow/references/change.md#learn)), but the safety floor stays. Rules that need judgment stay in
-    documents and review. Host-specific means are marked as in rule 7, and their support follows
-    [host-facts](../research/host-facts.md).
+10. Use tests and CI for verifiable effects and instructions or review for judgment. The assignment gate, scoped
+    revision hook and CLI write rules enforce their documented boundaries. Host permissions govern other surfaces.
+    Remove duplicated instructions when a test proves the rule; retain the safety floor.
+    [Why](../design/current-decisions.md#instructions-and-protections) · [Hook contract](hooks.md)
 
 ## Skill descriptions
 

@@ -1,23 +1,20 @@
 # devflow overview
 
-devflow is a personal development loop shared by Claude Code and Codex in which **GitHub Issues serve as memory, one
-main agent decides and writes code, subagents read and verify, and review and CI check the results**.
+devflow is a development workflow shared by Claude Code and Codex. One main agent owns decisions and integration.
+Independent review and the project's applicable checks verify the result. Configured GitHub work uses an Issue and
+local ledger. Local work uses project records and can run without Git.
 One repository is the single source of the plugin for both hosts.
-
-What devflow is not: a system that forces skills on every task, a team approval process, or a framework that replaces
-model judgment.
 
 ## Principles
 
-1. **Memory in the Issue.** State lives in the Issue body's state block and checkpoint comments, and per-task progress
-   lives in the local ledger. After a compact or a session change, one resume card continues the work. Reason: [State
-   and resume](current-decisions.md#state-and-resume)
+1. **Preserve the evidence needed to resume.** Tracked state is in the Issue and local ledger. Local state comes from
+   the project's approved artifacts and check evidence. A new session retrieves only the records it needs. [State and resume](current-decisions.md#state-and-resume)
 2. **Decisions and writes in one place, judgment support in many.** The main session writes, and subagents handle
    context protection and verification from a fresh viewpoint. Delegation widens only with evidence. Reason: [Execution
    and delegation](current-decisions.md#execution-and-delegation)
 3. **Guide work and enforce scoped boundaries.** Skills guide the workflow. Hooks route requests, manage sessions and restrict
    tool calls during an assigned document revision. Host permissions govern the remaining execution surfaces. Independent review
-   checks behavior and test preservation, and CI enforces the final verification gate. Reason: [Instructions and
+   checks behavior and test preservation, and the project's integration method determines the final gate. Reason: [Instructions and
    protections](current-decisions.md#instructions-and-protections)
 4. **Short instructions.** A router skill and references, size budgets. The trigger eval is run optionally when
    invocation fields change ([eval](../specs/eval.md)).
@@ -29,13 +26,13 @@ model judgment.
 | Layer | Holds | Claude Code | Codex | Enforcement |
 |---|---|---|---|---|
 | Global instructions | Safety, authority | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | Guidance |
-| Project AGENTS.md | Facts, commands, document map, boundaries | Loaded directly if there is no CLAUDE.md | Loaded | Guidance |
+| Project AGENTS.md | Facts, commands, document map, boundaries | Import via CLAUDE.md where needed | Loaded | Guidance |
 | Skills | Procedures | Plugin `skills/` | Same folder | Guidance |
 | Agents | Isolated work | `general-purpose` with the brief | `spawn_agent` with the brief | Role limits are instructions; the main session's before-and-after check around each explorer and reviewer catches visible effects and is not isolation |
 | Hooks | Session state, request routing and assigned revisions | `hooks/hooks.json` | `hooks/hooks.json` | `PreToolUse` restricts tools during assigned document revisions. The host controls other execution |
-| Scripts | Ledger, Issue I/O, resume card | `bin/devflow-state` | Skills run it by path | Public text filter. Does not block posting that bypasses it |
+| Scripts | Ledger, Issue I/O, resume card, assignment and evidence checks | `bin/devflow-state` | Same tool | Scoped checks and CLI write rules |
 | git hooks, CI | Final gate | Common | Common | Deterministic |
-| eval | Regressions in skill invocation and stage behavior (optional) | `claude plugin eval`, skill-creator | No runner | Measurement |
+| eval | Regressions in skill invocation and stage behavior | Optional plugin eval or native trial | Native trial | Measurement |
 
 ## Stages
 
@@ -71,6 +68,8 @@ Document format and budgets: [documents](../specs/documents.md).
   Pre-integration verification follows the integration method in [repository](../specs/repository.md#integration-and-ci).
 - **Scripts**: `devflow-state` handles the ledger, Issue I/O, resume cards and assigned-change verification.
   `devflow-stage` prepares an exact reviewed commit for a local plugin install.
+- **Operational follow-up**: the project's monitor and deployment tools supply signals and authorized actions.
+  Devflow routes diagnosis and subsequent work. [Lifecycle contract](../specs/lifecycle.md#operational-follow-up)
 - **Templates and eval**: Issue intent, REVIEW.md, AGENTS.md, ignore and attributes blocks, trigger eval
 
 Reason for the layout and the single source: [Single source](current-decisions.md#single-source).

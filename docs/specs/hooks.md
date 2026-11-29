@@ -6,9 +6,8 @@ Shared events, input and release. See [issues](issues.md) for Issue I/O and [led
 
 Claude Code and Codex share one definition in `hooks/hooks.json` and one entry point and policy in
 `hooks/devflow-hook.js`.
-There are no host-specific event registrations, card, continue or release policies, or file, setting or environment
-writes. Normalizing inputs with the same meaning through common checks is allowed, but moving a host-specific effect into
-another file is not making it common. Per-host packaging metadata is separate.
+Keep event registrations and policy shared. Normalize equivalent inputs through common checks. The session identity
+exception and supported tool boundaries are documented below. Per-host packaging metadata is separate.
 
 - When changing session attribution, confirm on both real hosts that the hook input and the CLI point to the same
   session, and that nested runs and concurrent writers do not write to another session or release its records. Do not
@@ -39,7 +38,7 @@ the target host's nested scenario.
 | Event | Action |
 |---|---|
 | SessionStart (`startup`, `resume`, `clear`, `compact`) | For configured work, injects a resume card and shares the session id. The recorded stage is data. A card failure shows a reason and grants no Tool. For local assignments, `startup` routes documents, implementation, status and independent review to the skill. Other sources remind the session to recheck its stage and reference |
-| UserPromptSubmit | Routes an assigned document revision to its file and stage, a combined brief to drafting and audit, or an explicit read-only release readiness check to Delivery |
+| UserPromptSubmit | Routes assigned document revisions and verification, combined briefs, read-only readiness to Delivery, local audit and plan revisions or explicit incident diagnosis to Change, and approved implementation handoff to Resume |
 | PreToolUse | For an operator-assigned single-document revision, blocks native writes to any other path, batch moves, and delegation or MCP calls. Claude shell tools are limited to the standalone stage check. Codex shell permissions remain the host's responsibility |
 | Stop | When its own Issue's unattended work is open, this session switched or reattributed it, and nothing is waiting, asks to continue at most 2 times per task. The count is added under the ledger lock, and it stops on an error or a lock conflict |
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
@@ -50,6 +49,20 @@ at the root. From a subdirectory the hook permits the exact stage command using 
 sandbox permissions for any other execution surface. PostToolUse is unregistered.
 The Issue public filter and the refusal of writes in autonomous mode through `devflow-state` are that CLI's behavior, not
 enforcement by the hooks.
+
+The unassigned local handoff cues need a matching request and a complete `intent.md`, `spec.md` and `plan.md`
+set under the current project root's `docs/changes/`. The route checks file types without reading their contents.
+The cue supplies no assignment, target selection, approval or
+permission grant. Configured and operator-assigned work keep their existing paths. A present or unreadable
+assignment marker anywhere in the applicable worktree or Git-free ancestry disables the local fallback.
+Within Git the fallback is available only at the worktree root. The cue directs approved local implementation and
+explicit evidence reuse handoffs to Resume. Use trusted existing proof before running eligible checks. The cue
+preserves approved documents and separates planned commands from other shell work.
+The read-only audit checks the assertions for agreed outcomes on each distinct runtime path and cannot approve, execute, or edit.
+For an agreed mandatory audit, the local cue holds build for an operator assignment with a current bound READY.
+Assigned verification with declared checks uses the trusted stage check before any new execution. The cue grants no host permissions. It keeps planned commands separate from ancillary queries and stops after reporting the result.
+An explicit incident diagnosis can route to Change before a change folder exists. This cue offers triage guidance
+and leaves monitoring and authorization to the project. [Operational follow-up](lifecycle.md#operational-follow-up)
 
 Assignment lookup starts from the canonical local session directory. In Git, only the nearest worktree or repository
 boundary can supply the assignment. In Git-free directories, the nearest valid root-bound record applies. Child-folder

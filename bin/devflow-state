@@ -2341,27 +2341,34 @@ function gitBoundary(dir) {
   return exists('.git') || (exists('HEAD') && exists('objects'))
 }
 
-function assignmentLocation(cwd) {
+function assignmentLocation(cwd, { blockUnknownLocal = false } = {}) {
+  const unknown = blockUnknownLocal ? { record: null } : null
   const local = strictLocalPath(cwd)
-  if (!local.ok || local.absent) return null
+  if (!local.ok || local.absent) return unknown
   try {
     const here = fs.realpathSync(cwd)
-    if (!fs.lstatSync(here).isDirectory()) return null
+    if (!fs.lstatSync(here).isDirectory()) return unknown
+    const at = root => {
+      const record = changeRecord(root)
+      if (record) return { root, cwd: here, record }
+      if (!blockUnknownLocal) return null
+      const marker = path.join(root, '.work/devflow/change.json')
+      const status = strictLocalPath(marker)
+      if (!status.ok || !status.absent) return unknown
+      // An absent target does not prove that the marker itself is absent.
+      try { fs.lstatSync(marker); return unknown } catch (error) {
+        return error.code === 'ENOENT' ? null : unknown
+      }
+    }
     let closest = null
     for (let root = here; ; root = path.dirname(root)) {
       // A repository or linked worktree cannot inherit another worktree's assignment.
-      if (gitBoundary(root)) {
-        const record = changeRecord(root)
-        return record ? { root, cwd: here, record } : null
-      }
-      if (!closest) {
-        const record = changeRecord(root)
-        if (record) closest = { root, cwd: here, record }
-      }
+      if (gitBoundary(root)) return at(root) || (root === here ? null : unknown)
+      if (!closest) closest = at(root)
       if (path.dirname(root) === root) return closest
     }
   } catch {
-    return null
+    return unknown
   }
 }
 
@@ -2806,7 +2813,7 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
     ...(Object.keys(environments).length ? { environments } : {}) }
 }
 
-function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval, sharedEvidenceHold) {
+function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval, sharedEvidenceHold, capturePending) {
   const relative = `artifacts/handoff/${record.id}.json`
   const local = strictLocalPath(path.join(root, relative))
   const file = local.ok && !local.absent ? localAt(relative) : null
@@ -2884,6 +2891,29 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval,
     if (files?.size === entry.files.size && [...entry.files].every(name => files.has(name))) continue
     invalidateCheck(id, reason ?? 'verification input set changed')
   }
+  const pending = []
+  if (capturePending && local.ok && (local.absent || file)) {
+    const deadline = Date.now() + 5000
+    for (const id of verification.run ?? []) {
+      if ((invalidated.has(id) && verification.runReasons?.[id]) || id === reproduction?.check) continue
+      const policy = record.verification.find(check => check.id === id)
+      const scope = verificationInputs(policy.paths, localAt)
+      if (!scope.files?.size) continue
+      const inputs = []
+      for (const name of scope.files) {
+        const target = localAt(name)
+        const hash = target && hashFileInfo(target, undefined, deadline).hash
+        if (!hash) break
+        inputs.push({ path: name, sha256: hash.sha256, mode: hash.mode })
+      }
+      const after = verificationInputs(policy.paths, localAt)
+      if (inputs.length !== scope.files.size || after.files?.size !== scope.files.size ||
+          inputs.some(input => !after.files.has(input.path))) continue
+      const environmentSha256 = verification.environments?.[id]
+      pending.push({ id, command: policy.command, node: process.version, platform: process.platform,
+        arch: process.arch, inputs, ...(environmentSha256 ? { environmentSha256 } : {}) })
+    }
+  }
   const approvalHold = reviewApproval?.()
   if (approvalHold) return { status: 'unknown', publicationHold: approvalHold }
   if (sharedEvidenceHold && verification.reproduction && !verification.reproduction.hold) {
@@ -2903,9 +2933,11 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval,
     verification.run = record.verification.map(({ id }) => id).filter(id => !verification.reuse.includes(id))
   }
   if (blocked) verification.run = verification.run.filter(id => id !== blocked)
+  const prepared = pending.filter(entry => verification.run.includes(entry.id))
   return { ...(local.ok && (local.absent || file) ? { path: relative, binding, ...(reviewBinding ? { reviewBinding } : {}) } : {}),
     status: !validReceipt ? 'unknown' : recorded ? 'recorded' : 'stale',
     ...(verification.status ? { verification } : {}),
+    ...(prepared.length ? { receiptDraft: { id: record.id, binding, verificationBasis: basis, checks: prepared } } : {}),
     ...(recorded ? { checks,
       review: { status: reviewStatus, ...(reviewStatus === 'current' ? { verdict: review.verdict } : {}) } } : {}) }
 }
@@ -3049,7 +3081,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     return current.finding ? null : current.reason
   } : null
   let evidence = ['build', 'resume', 'review'].includes(stage)
-    ? assignedEvidence(root, record, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, sharedEvidenceHold) : null
+    ? assignedEvidence(root, record, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, sharedEvidenceHold, verificationOnly) : null
   if (stage === 'review') {
     if (!isDeepStrictEqual(record, changeRecord(root))) {
       buildReason ||= 'operator assignment changed during verification'

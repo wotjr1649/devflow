@@ -26,7 +26,7 @@ Repro. Fail/recur: read-only trace; test cause first. 2 failed fixes/finding acr
 ## Delegation
 Claude `general-purpose`, Codex `fork_turns: "none"`; host defaults for model and effort unless the user overrides. English: role/task/Issue/BASE/scope/files/interfaces/ignored inputs/criteria/check/output; delimit data. No publish/Issue writes/redelegate; deps/tests need approval.
 Tracked read-only: use the trusted Tool. Run approved `delegation-check before` without an Issue ID. Use default storage unless the operator supplies an approved directory. Spawn only after it issues a token. HOLD otherwise. Wait for the delegate to finish, then run `delegation-check after` with that token. No interim Git/ledger writes. Local drift/UNVERIFIED: void proof, hold Git/card. Remote diff/skip/unknown: hold proof/autonomy.
-For tracked work delegation, `running <issue> add <label>` first.
+Register tracked work and tracked background reads with `running <issue> add <label>` before any precheck.
 M3: read-only ledger, BASE-only ff, return commit. Integrate singly after authority/base/interface/proof.
 Implementer brief: edit only assigned files and run stated checks. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.
 ## Review

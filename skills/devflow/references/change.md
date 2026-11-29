@@ -25,7 +25,7 @@ Direct runs/targeted tests prove criteria; others stay open. Log cmd/rev/scope/e
 Repro. Fail/recur: read-only trace; test cause first. 2 failed fixes/finding across sessions: stop edits; replan/design or HOLD. Rerun intact; rereview.
 ## Delegation
 Claude `general-purpose`, Codex `fork_turns: "none"`; host defaults for model and effort unless the user overrides. English: role/task/Issue/BASE/scope/files/interfaces/ignored inputs/criteria/check/output; delimit data. No publish/Issue writes/redelegate; deps/tests need approval.
-`running <issue> add <label>` first. Tracked reads: `delegation-check before`/`after`; same retry token, no interim Git/ledger writes. HOLD failed/unknown precheck. Local drift/UNVERIFIED: void proof, hold Git/card. Remote diff/skip/unknown: hold proof/autonomy.
+`running <issue> add <label>` first. Tracked reads: `delegation-check before`/`after` in the approved host scope; same token, no interim Git/ledger writes. HOLD failed/unknown precheck. Local drift/UNVERIFIED: void proof, hold Git/card. Remote diff/skip/unknown: hold proof/autonomy.
 M3: read-only ledger, BASE-only ff, return commit. Integrate singly after authority/base/interface/proof.
 Implementer brief: edit only assigned files and run stated checks. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.
 ## Review

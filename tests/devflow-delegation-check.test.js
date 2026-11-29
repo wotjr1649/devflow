@@ -283,6 +283,18 @@ test('a missing manifest from a different state directory preserves the original
   assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
 })
 
+test('a receipt used in another work tree is rejected before contacting GitHub', () => {
+  const f = fixture()
+  f.git('worktree', 'add', '-q', '--detach', path.join(f.dir, 'other'))
+  const token = before(f)
+  const remoteCount = f.remote.calls.length
+  const result = command(f.env, path.join(f.dir, 'other'), 'after', token)
+  assert.match(result.out, /^local: unverified manifest belongs to another work tree\nremote: skipped \(local unverified\)\n[\s\S]*UNVERIFIED local$/)
+  assert.equal(f.remote.calls.length, remoteCount)
+  assert.equal(fs.existsSync(manifest(token)), true)
+  assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
+})
+
 test('Windows uses the same manifest when command temporary directories differ',
   { skip: process.platform !== 'win32' }, t => {
     const first = tmpdir('first-command-temp-')

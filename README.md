@@ -1,11 +1,9 @@
 # devflow
 
-An Issue-driven development loop for Claude Code and Codex, shipped as one plugin
-that both hosts load.
-
-devflow keeps work state in GitHub Issues so a session can resume after compaction
-or a restart and lets one main agent decide and write code while subagents read and
-verify. Review and CI verify changes.
+A development workflow plugin for Claude Code and Codex. Plan consequential work,
+carry approvals and check evidence into new sessions, and review changes before delivery.
+Use GitHub Issues and a local ledger for tracked work, or the project's local records for
+work in a repository or directory without Issue tracking.
 
 **Status:** in use. devflow runs its own development on Claude Code and Codex.
 
@@ -19,12 +17,18 @@ verify. Review and CI verify changes.
 
 ## Use
 
-devflow works in repositories that have a `.devflow.json` ([repository contract](docs/specs/repository.md)). Open a
-session there and the SessionStart hook prints a `[devflow]` resume card with the Issue state, the ledger and the
-`Tool:` path for Issue I/O. Then ask in plain words (start new work, continue the Issue, review it, open or merge the
-PR, clean up merged branches, hand off to another session) or invoke the `devflow` skill. It routes each action to
-Change, Resume, or Delivery. Projects without this configuration can use the same skill for consequential changes and
-handoffs using their own records and checks.
+Ask in plain words to plan, implement approved work, resume, review, or check delivery readiness.
+The `devflow` skill routes eligible work to Change, Resume, or Delivery. Routine requests follow the project's normal
+workflow.
+
+- **Issue-tracked work.** A configured GitHub repository uses `.devflow.json`. A valid SessionStart card supplies
+  the Issue state, local ledger and trusted `Tool:` path. [Repository contract](docs/specs/repository.md)
+- **Local work.** Record consequential changes and checks in the project. Use a short note for bounded work and the
+  approved intent, spec and plan for shared-contract changes. Git-free work uses local verification and artifact
+  evidence. [Document contract](docs/specs/documents.md)
+- **Operational follow-up.** A project's monitoring and deployment tools supply the signal, evidence and authorized
+  rollback. Devflow routes diagnosis and the proposed follow-up through the same approval and verification workflow.
+  [Lifecycle contract](docs/specs/lifecycle.md#operational-follow-up)
 
 The four independent skills (`decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`)
 work in any repository, devflow or not.
@@ -40,9 +44,7 @@ Update any saved prompts or project instructions that use the old slash commands
 | `/prompt-generator` | `write-prompts` to draft a prompt. Ask for `audit-prompts` when the draft needs independent review. |
 | `/writing-for-agents` | `agent-instruction-design` for persistent agent instructions. |
 
-The repository configuration enables the Issue card and ledger. Without it, use local records and checks for
-consequential changes and follow the project's own start, PR, and cleanup procedures. A project without Git has no
-PR, branch cleanup, or hosted Git CI stage.
+A project without Git proves changes and authorized local delivery with local checks and artifact identities.
 
 Replace references to Claude Code's former `devflow:explorer`, `devflow:reviewer`, and `devflow:implementer` roles with
 scoped `general-purpose` briefs. Review their permissions and attempt limits when migrating existing subagent rules.
@@ -99,12 +101,11 @@ Use this path to check a clone before installing anything. Steps 1 and 2 only re
 checks. Step 3 runs against a scratch Claude Code profile, so it leaves your default profile, plugins and trust
 choices alone.
 
-1. Check the tools. Node.js must be 22 or 24, and `gh` must be signed in:
+1. Check the tools for cloning and testing. Node.js must be 22 or 24:
 
    ```bash
    node --version
    git --version
-   gh auth status
    ```
 
 2. Clone this repository and run the repository checks from its root:
@@ -115,7 +116,7 @@ choices alone.
    node --test --test-timeout=120000 tests/*.test.js
    ```
 
-   The test run takes a couple of minutes and reports `fail 0`; a few skipped tests are normal.
+   Check for `fail 0` and read any reported skip reasons. A skip does not prove the behavior.
 
 3. Confirm Claude Code loads this checkout. `CLAUDE_CONFIG_DIR` points the command at an empty scratch profile,
    so nothing is written to your default one:

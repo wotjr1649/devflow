@@ -22,9 +22,9 @@ for instruction loading or packaging changes.
 
 ## State and resume
 
-**Choice and reason.** The Issue holds the state to continue across machines and hosts, and the local ledger holds task
-progress and private content. Not duplicating the same facts in prompts and handoffs reduces what is read on resume and
-state conflicts. Memory tools are a search layer.
+**Choice and reason.** Tracked work resumes across machines and hosts from the Issue. Its local ledger holds task
+progress and private content. Local work resumes from the identified change artifacts and evidence. Avoid copying the
+same facts into prompts and handoffs so the next session can read the owning record. Memory tools are a search layer.
 [Issue contract](../specs/issues.md), [ledger](../specs/ledger.md) and [documents](../specs/documents.md) own the rules.
 The resume card protects the next action, blockers, warnings and recovery means, and a truncated display is not treated
 as complete state.
@@ -106,8 +106,8 @@ set tool limits.
 
 ## Entry points and stages
 
-**Choice and reason.** One lifecycle skill, `devflow`, is the entry point for tracked work in repositories with
-`.devflow.json`. It also supports consequential changes and handoffs with local records in other repositories.
+**Choice and reason.** One lifecycle skill, `devflow`, routes configured Issue work and consequential local changes
+and handoffs, including projects without Git.
 SKILL.md links Change, Resume, and Delivery directly. Ordinary standalone edits follow the project's normal workflow.
 One description decides invocation, so no two lifecycle descriptions compete for the same request. Each reference is
 one level from SKILL.md and finishes its procedure without reading another, so no step depends on a second hop. After
@@ -200,9 +200,9 @@ targets changes. Revisiting this decision is not authority to skip protections o
 
 **Choice and reason.** Development judgment is handled by short instructions and review, and effects a test can decide
 are checked by tests and CI.
-Hooks handle resume, unattended continuation and session release. [hooks](../specs/hooks.md) sets the limits on input,
-session handling and real host evidence, and [ledger](../specs/ledger.md#unattended-runs) the continuation conditions. The Issue
-CLI's public filter and unattended write refusal are the behavior of that path.
+Hooks handle resume, request routing, scoped document revision, unattended continuation and session release.
+[Hooks](../specs/hooks.md) defines those limits and real host evidence. [Ledger](../specs/ledger.md#unattended-runs) sets
+continuation conditions. The Issue CLI applies its public filter and unattended write refusal to its own commands.
 Direct posting is not read as a security boundary that hooks block. Review checks test changes, and the safety floor
 stays in the instructions.
 [documents](../specs/documents.md#text-agents-read) owns document rules, and

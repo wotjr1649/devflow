@@ -83,10 +83,10 @@ detached at that same SHA. The destination parent must exist. Use an ignored loc
 inside the feature worktree. If staging fails, stop before installation and inspect the diagnostic.
 If the feature branch advanced, review the new commit and use its full SHA for the next staging attempt.
 
-For a new environment, create the `codex-home`, `claude-home` and `smoke` folders outside the source. Prepare a
-separate Git repository and `.devflow.json` in `smoke`.
-A minimal profile example for session hook tests is `{}`. A minimal test project without a remote origin can test
-session start and release, but does not verify the whole development cycle that uses GitHub Issues.
+For a new environment, create the `codex-home`, `claude-home` and `smoke` folders outside the source. Use a
+separate Git repository with `.devflow.json` when testing the Issue card and ledger. A minimal settings file for
+session-hook tests is `{}`. Use a fresh directory without Git or Issue configuration for Git-free behavior.
+Testing GitHub Issue I/O requires an approved repository and credentials.
 
 Do not put extra files such as `.work`, private plans or authentication files in `source`. Codex's local installation
 can copy ignored files too. Do not copy authentication files from the existing everyday profile; log in from the test
@@ -222,8 +222,9 @@ argument again.
 | Skills, hook wiring, session handling | The checks above, plus checking real loading, the card, continuation count and session release in a new host session |
 | Install and distribution paths | Comparing installed files and testing installation and updates on that path |
 
-The synthetic input check covers the card, continuation and release of the three registered events. Input for removed
-tool events must end without output.
+Feed the synthetic input for each changed event listed in the [hook contract](specs/hooks.md#registered-events).
+Unregistered events, such as PostToolUse, end without output. An unchanged hook test covers the event and fixture
+it exercises.
 If local check files already exist, first confirm that the expected SHA, cache version and inputs fit this test.
 Checks that expect the behavior of the former blocking hook are not used as evidence of current behavior. Passing a
 direct hook check and passing the full path where the host invokes the hook are separate evidence.
@@ -282,7 +283,7 @@ Once per candidate, with the source's `bin/devflow-state` in `smoke`:
 | `delegation-check before`, change `.git/config` (for example `git config smoke.marker 1`), `delegation-check after <token>`, then restore the file | `changed: git` and `changed: config` for `.git/config`, `remote: skipped (local change)`, `LOCAL_CHANGE` |
 | `delegation-check before` in a new repository with `.devflow.json` and no origin | `UNVERIFIED remote no GitHub origin` |
 
-Not yet run in a release smoke test (2026-11-05); run them, or record them as not run:
+When the release changes the paths below, cover the corresponding cases in the candidate verification record:
 
 - Stop continuing an unattended run, and the continuation count.
 - A background delegation recorded with `running`, which the Stop hook waits for.
@@ -291,6 +292,12 @@ Not yet run in a release smoke test (2026-11-05); run them, or record them as no
 - In Codex, a sandboxed `after` whose hint says to run it again with the same token outside the sandbox.
 - Issue text writes through a test session, which need an approved test repository.
 - The POSIX-only tests on a POSIX host (CI runs them).
+
+For changes to local routing, approvals or evidence, compare Git and Git-free handoffs in fresh sessions. Record
+the early hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.
+For verification-only reuse, distinguish the stage query, reference reads and actual check execution.
+For operational routing, record the project's observer, approved artifact and rollback, and which environment
+was exercised. [Native closeout evidence](specs/eval.md#native-closeout-evidence)
 
 ## Integration and distribution
 

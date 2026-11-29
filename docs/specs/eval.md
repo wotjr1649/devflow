@@ -52,6 +52,11 @@ cost went to its own case and judge defects.
 - Run the default 2-arm comparison of no plugin against the current plugin. For a change to structure, run the same
   cases on the revisions before and after the change with the same model and compare.
 
+For a change intended to reduce plan review rework, compare the same Git and Git-free requests in fresh native
+sessions per host. Hold the approved criteria and the independent review rubric fixed. Record the first audit verdict,
+material gaps, approval and revision rounds, and the final run results. Compare input, caching by the host's reported
+fields, and elapsed time separately. A shorter or cheaper result carries the same acceptance and denial checks.
+
 Write case files that contain backslashes with an edit tool, not a shell heredoc, and check the bytes.
 
 ## Native closeout evidence

@@ -87,7 +87,7 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
   assert.match(skill, /Reuse proven success.*Run authorized affected\/unproven checks verbatim, alone/)
   assert.match(change, /match Issue scope, pass baseline/)
   assert.match(change, /Direct runs\/targeted tests prove criteria; others stay open/i)
-  assert.match(change, /independent read-only reviewers.*BASE\/diff\/attempts\/dirty\+ignored inputs\/contracts/)
+  assert.match(change, /independent read-only reviewers.*BASE\/diff\/attempts\/dirty\+ignored inputs\/contracts, no verdict/)
   assert.match(delivery, /Publish reviewed secret-free summaries only; omit raw prompts\/logs\/private paths/)
 })
 

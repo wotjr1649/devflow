@@ -21,14 +21,14 @@ Read plan→spec→intent/Issue. Independent read-only audit: contracts/architec
 Set runMode. M2/M3 review→integrate→joint check.
 ## Build and verify
 task {current,total}/base/lastCommit: proof+commit advances. current > total outside build/verify. Reopen/reset.
-Direct runs/targeted tests prove criteria; others stay open. Proof: cmd/exit/hashes/conditions. Approved docs: authorized revision only.
+Direct runs/targeted tests prove criteria; others stay open. Proof: cmd/exit/hashes/conditions. Approved docs: revise by approval only.
 Repro. Fail/recur: read-only trace; test cause first. 2 failed fixes/finding across sessions: stop edits; replan/design or HOLD. Rerun intact; rereview.
 ## Delegation
-Claude `general-purpose`, Codex `fork_turns: "none"`; host defaults for model and effort unless the user overrides. English: role/task/Issue/BASE/scope/files/interfaces/ignored inputs/criteria/check/output; delimit data. Bar publish/Issue writes/redelegation; approve deps/tests.
+Claude `general-purpose`, Codex `fork_turns: "none"`; host defaults for model and effort unless the user overrides. English: role/task/Issue/BASE/scope/files/interfaces/ignored inputs/criteria/check/output; delimit data. No publish/Issue writes/redelegate; approve deps/tests.
 `running <issue> add <label>` first. Tracked reads: `delegation-check before`/`after`; same retry token, no interim Git/ledger writes. HOLD failed/unknown precheck. Local drift/UNVERIFIED: void proof, hold Git/card. Remote diff/skip/unknown: hold proof/autonomy.
-M3: read-only ledger, BASE-only ff, return commit. Integrate singly on authority/base/interface/proof.
+M3: read-only ledger, BASE-only ff, return commit. Integrate singly after authority/base/interface/proof.
 Implementer brief: edit only assigned files and run stated checks. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.
 ## Review
-For independent read-only reviewers/M1+ verifiers: criteria/cmd/BASE/diff/attempts/dirty+ignored inputs/contracts. Check task acceptance and preservation of existing behavior and checks separately. Report lost/weaker/disabled checks, caller/authority defects, location/impact/proof/limits.
+For independent read-only reviewers/M1+ verifiers: criteria/cmd/BASE/diff/attempts/dirty+ignored inputs/contracts, no verdict. Check task acceptance and preservation of existing behavior and checks separately. Flag lost/weaker/disabled checks, caller/authority defects: location/impact/proof/limits.
 ## Learn
 Diagnose; link approved follow-up: intent/regressions/contracts.

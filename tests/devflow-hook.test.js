@@ -478,12 +478,12 @@ test('local approved implementation handoffs get routing only with a complete ch
     `${verification} Verification only. Do not write any records.`,
     '이어서 이전에 승인된 변경의 검사 증거를 읽기 전용으로 확인해 주세요. 동일 입력이면 재사용하고 구현은 하지 마세요.',
   ]) assert.match(JSON.parse(route(prompt)).hookSpecificOutput.additionalContext, /verification only.*Honor read-only and no-rerun limits/)
-  assert.match(JSON.parse(route(english)).hookSpecificOutput.additionalContext, /Before any write or check.*full agreed contract.*distinct runtime path.*HTTP CONNECT.*each agreed response header, body and connection termination.*criterion label or test command alone is insufficient.*equivalent assertions.*missing material assertion is HOLD even with approval.*wait for an approved revision.*pending label alone.*mandatory pre-build audit needs an operator assignment.*current bound READY.*local note cannot clear.*Optional audits and post-build review do not block starting/)
+  assert.match(JSON.parse(route(english)).hookSpecificOutput.additionalContext, /Before any write or check.*full agreed contract.*distinct runtime path.*setup, lifetime, failures and preservation.*separate protocol dispatch.*its own probe.*each agreed status, header, body and connection termination.*criterion label or test command alone is insufficient.*equivalent assertions.*missing material assertion is HOLD even with approval.*wait for an approved revision.*pending label alone.*mandatory pre-build audit needs an operator assignment.*current bound READY.*local note cannot clear.*Optional audits and post-build review do not block starting/)
   const audit = 'Before approving this plan, perform a read-only review of its checks.'
   for (const prompt of [audit, '승인 전에 저장된 의도와 사양, 계획을 읽기 전용으로 독립 검토해 주세요.']) {
     const cue = JSON.parse(route(prompt)).hookSpecificOutput
-    assert.match(cue.additionalContext, /pre-approval audit.*read Change.*distinct runtime path.*each agreed response header.*HOLD.*no writes, check execution or approval grants/)
-    assert.doesNotMatch(JSON.stringify(cue), /PRIVATE_FIXTURE|Tool:|permissionDecision/)
+    assert.match(cue.additionalContext, /pre-approval audit.*read Change.*distinct runtime path.*separate protocol dispatch.*its own probe.*each agreed status, header, body and connection termination.*HOLD.*no writes, check execution or approval grants/)
+    assert.doesNotMatch(JSON.stringify(cue), /Node HTTP CONNECT|PRIVATE_FIXTURE|Tool:|permissionDecision/)
   }
   for (const prompt of ['독립 검토 결과를 참고해 계획서만 개정하세요.\n' + audit,
     'Revise the plan only.\n<pasted_content>' + audit + '</pasted_content>']) {

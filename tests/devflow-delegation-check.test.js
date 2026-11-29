@@ -8,9 +8,10 @@ const spawnSync = child.spawnSync
 let spawned = 0
 child.spawnSync = (...args) => { spawned++; return spawnSync(...args) }
 const tmpdir = require('./tmpdir')
-// The command keeps its manifests in the OS temp folder; point that at this process's test folder.
+// Keep manifests in this process's test folder on both storage paths.
 const tempRoot = tmpdir('temp-')
 for (const k of ['TEMP', 'TMP', 'TMPDIR']) process.env[k] = tempRoot
+if (process.platform === 'win32') process.env.LOCALAPPDATA = tempRoot
 const manifestDir = path.join(tempRoot, 'devflow-delegation-check')
 const state = require('../bin/devflow-state')
 const sandboxHint = 'hint: a sandbox that denies reads outside the work tree or network access makes this check unverifiable; run before and after outside the sandbox'
@@ -254,6 +255,108 @@ test('invalid command shapes are usage errors; invalid tokens are unverified', (
     assert.notEqual(command(f.env, f.root, ...args).code, 0)
   }
   assert.match(after(f, 'not-a-token'), /^local: unverified .+\nremote: skipped \(local unverified\)\nUNVERIFIED local$/)
+  assert.equal(f.remote.calls.length, 0)
+})
+
+test('a missing manifest from a different state directory preserves the original token', t => {
+  const f = fixture()
+  const token = before(f)
+  const other = tmpdir('other-delegation-state-')
+  const windows = process.platform === 'win32'
+  const mock = windows ? null : t.mock.method(require('node:os'), 'tmpdir', () => other)
+  if (windows) {
+    process.env.LOCALAPPDATA = other
+    t.after(() => { process.env.LOCALAPPDATA = tempRoot })
+  }
+  const expected = [
+    'local: unverified verification manifest unavailable in this execution environment',
+    'remote: skipped (local unverified)',
+    'hint: retry after with this token in the same approved execution environment as before. If the manifest is unavailable there, keep this delegation unverified; never run a new before for it.',
+    'UNVERIFIED local',
+  ].join('\n')
+  assert.equal(after(f, token), expected)
+  fs.mkdirSync(path.join(other, 'devflow-delegation-check'), { mode: 0o700 })
+  assert.equal(after(f, token), expected)
+  assert.equal(fs.existsSync(manifest(token)), true)
+  if (windows) process.env.LOCALAPPDATA = tempRoot
+  else mock.mock.restore()
+  assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
+})
+
+test('Windows uses the same manifest when command temporary directories differ',
+  { skip: process.platform !== 'win32' }, t => {
+    const first = tmpdir('first-command-temp-')
+    const second = tmpdir('second-command-temp-')
+    const mock = t.mock.method(require('node:os'), 'tmpdir', () => first)
+    const f = fixture()
+    const token = before(f)
+    assert.equal(fs.existsSync(manifest(token)), true)
+    mock.mock.mockImplementation(() => second)
+    assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
+    assert.equal(fs.existsSync(manifest(token)), false)
+  })
+
+test('Windows refuses an unqualified LocalAppData path without trying the remote',
+  { skip: process.platform !== 'win32' }, t => {
+    const f = fixture()
+    const token = before(f)
+    const remoteCount = f.remote.calls.length
+    process.env.LOCALAPPDATA = 'relative-state'
+    t.after(() => { process.env.LOCALAPPDATA = tempRoot })
+    assert.match(after(f, token), /LOCALAPPDATA is not an absolute local path[\s\S]*UNVERIFIED local$/)
+    assert.equal(f.remote.calls.length, remoteCount)
+    assert.equal(fs.existsSync(manifest(token)), true)
+  })
+
+test('an explicit state directory keeps the original token bound to one separate directory', () => {
+  const f = fixture()
+  const store = canonicalStore()
+  const other = canonicalStore()
+  const result = command(f.env, f.root, 'before', '--state-dir', store)
+  const token = /^token ([0-9a-f.]+)$/m.exec(result.out)?.[1]
+  assert.ok(token, result.out)
+  const name = token.split('.')[0] + '.json'
+  const file = path.join(store, name)
+  assert.equal(fs.existsSync(file), true)
+  assert.equal(fs.existsSync(manifest(token)), false)
+  fs.copyFileSync(file, path.join(other, name))
+  const count = f.remote.calls.length
+  assert.match(command(f.env, f.root, 'after', token, '--state-dir', other).out, /another state directory[\s\S]*UNVERIFIED local$/)
+  fs.mkdirSync(manifestDir, { mode: 0o700, recursive: true })
+  fs.copyFileSync(file, manifest(token))
+  assert.match(after(f, token), /another state directory[\s\S]*UNVERIFIED local$/)
+  assert.equal(f.remote.calls.length, count)
+  assert.equal(fs.existsSync(file), true)
+  assert.equal(command(f.env, f.root, 'after', token, '--state-dir', store).out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
+  assert.equal(fs.existsSync(file), false)
+})
+
+test('an explicit state directory must already exist and stay outside the work tree or Git state', () => {
+  const f = fixture()
+  const within = path.join(f.root, 'data')
+  fs.mkdirSync(within, { mode: 0o700 })
+  for (const target of [within, f.dir]) {
+    assert.match(command(f.env, f.root, 'before', '--state-dir', fixturePath(target)).out, /state directory overlaps/)
+  }
+  const missing = path.join(canonicalStore(), 'missing')
+  assert.match(command(f.env, f.root, 'before', '--state-dir', missing).out, /^UNVERIFIED local ENOENT/)
+  assert.equal(fs.existsSync(missing), false)
+  assert.match(command(f.env, f.root, 'before', '--state-dir', 'relative').out, /state directory is not an absolute local path/)
+  assert.equal(f.remote.calls.length, 0)
+})
+
+const canonicalStore = () => fs.realpathSync.native(tmpdir('explicit-state-'))
+
+test('an explicitly selected state directory cannot be a link', t => {
+  const f = fixture()
+  const stable = canonicalStore()
+  const link = fixturePath(path.join(f.dir, 'linked-state'))
+  try { fs.symlinkSync(stable, link, process.platform === 'win32' ? 'junction' : 'dir') }
+  catch (e) {
+    if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
+    return t.skip('directory links are unavailable')
+  }
+  assert.match(command(f.env, f.root, 'before', '--state-dir', link).out, /state directory path contains a link/)
   assert.equal(f.remote.calls.length, 0)
 })
 

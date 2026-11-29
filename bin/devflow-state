@@ -241,6 +241,7 @@ const USAGE = `usage: devflow-state <command>
   release <n>                 when handing the Issue to another session: stop warning it about this one
   delegation-check before | delegation-check after <token>
                               compare delegation changes; after runs no git
+                              both accept --state-dir <absolute-directory>
 Issue text writes go only to the branch's Issue (create and remark excepted); sub-issue add records its explicit targets
 under the working Issue. Commands do not grant authority. Text with local paths, secrets, hidden
 characters or HTML comments is refused. While the ledger's mode is autonomous, Issue writes are refused; keep the content in ledger notes for the user.
@@ -1861,17 +1862,30 @@ function delegationPointer(p) {
   return { type: st.isDirectory() ? 'directory' : 'other' }
 }
 
-function delegationManifestDir(create) {
-  const dir = path.join(os.tmpdir(), 'devflow-delegation-check')
+function delegationManifestDir(create, supplied) {
+  let dir
+  if (supplied !== undefined) {
+    const absolute = process.platform === 'win32' ? /^[a-z]:[\\/]/i.test(supplied) : path.isAbsolute(supplied)
+    if (!absolute || isNetwork(supplied)) delegationFail('state directory is not an absolute local path')
+    const resolved = delegationResolve(supplied)
+    if (resolved.links.length) delegationFail('state directory path contains a link')
+    dir = resolved.path
+  } else {
+    const base = process.platform === 'win32' ? process.env.LOCALAPPDATA : os.tmpdir()
+    if (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(base || '')) {
+      delegationFail('LOCALAPPDATA is not an absolute local path')
+    }
+    dir = path.join(base, 'devflow-delegation-check')
+  }
   const local = delegationLocal(dir)
-  if (local.absent && create) fs.mkdirSync(dir, { mode: 0o700 })
+  if (local.absent && create && supplied === undefined) fs.mkdirSync(dir, { mode: 0o700 })
   delegationLocal(dir)
   const st = fs.lstatSync(dir)
   if (!st.isDirectory() || st.isSymbolicLink()) delegationFail('manifest directory is not a plain directory')
   if (process.platform !== 'win32' && (st.uid !== process.getuid() || (st.mode & 0o077))) {
     delegationFail('manifest directory owner or permissions')
   }
-  return dir
+  return supplied === undefined ? dir : fs.realpathSync.native(dir)
 }
 
 function delegationSnapshot(roots, configs, after = false, blocked = []) {
@@ -2101,9 +2115,10 @@ function delegationRemoteAfter(run, manifest) {
   }
 }
 
-function delegationBefore(env, cwd) {
+function delegationBefore(env, cwd, supplied) {
   try {
     delegationLocal(cwd)
+    const stateDir = supplied === undefined ? undefined : delegationManifestDir(false, supplied)
     const caller = { path: path.resolve(cwd), links: delegationResolve(path.resolve(cwd)).links }
     const hooksLink = link => !caller.links.some(known => !differs(known.path, link.path) && known.text === link.text)
     const vars = { ...(env.vars || process.env) }
@@ -2147,6 +2162,13 @@ function delegationBefore(env, cwd) {
     const roots = [{ part: 'git', path: own }, { part: 'git', path: common },
       { part: 'hooks', path: hooks }, { part: 'tree', path: root }]
     if (main && differs(main.path, root)) roots.push({ part: 'ledger', path: path.join(main.path, '.work', 'devflow') })
+    if (stateDir) {
+      const overlaps = p => delegationContains(p, stateDir) || delegationContains(stateDir, p)
+      const protectedPaths = [...new Set([...roots.map(entry => entry.path), main?.path].filter(Boolean))]
+      if (protectedPaths.some(p => overlaps(p) || !delegationLocal(p).absent && overlaps(fs.realpathSync.native(p)))) {
+        delegationFail('state directory overlaps the work tree or Git state')
+      }
+    }
 
     const configs = []
     let configuredHooks
@@ -2211,30 +2233,36 @@ function delegationBefore(env, cwd) {
       return { code: 0, out: `UNVERIFIED remote ${delegationEscape(delegationReason(e))}${delegationHint(e)}` }
     }
     // Git may return a different spelling; retain the caller's path and its links as well.
-    const manifest = { version: 1, root, caller, dotgit, dot, commondir, commonPointer,
+    const manifest = { version: 1, root, caller, dotgit, dot, commondir, commonPointer, stateDir,
       pointerChain, rootChains, roots, configs, entries, remote }
     const bytes = Buffer.from(JSON.stringify(manifest))
     const id = crypto.randomBytes(8).toString('hex')
-    const file = path.join(delegationManifestDir(true), id + '.json')
+    const file = path.join(stateDir || delegationManifestDir(true), id + '.json')
     delegationLocal(file)
     fs.writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 })
     return { code: 0, out: `token ${id}.${crypto.createHash('sha256').update(bytes).digest('hex')}\n` +
-      'limits: host code, same-user races, mapped drives, Windows temp ACL, and changes outside recorded paths' }
+      'limits: host code, same-user races, mapped drives, inherited Windows ACL, and changes outside recorded paths' }
   } catch (e) {
     return { code: 0, out: `UNVERIFIED local ${delegationEscape(delegationReason(e))}${delegationHint(e)}` }
   }
 }
 
-function delegationAfter(cwd, token, remoteRun) {
+function delegationAfter(cwd, token, remoteRun, supplied) {
   let file
   let manifest
   try {
     if (isNetwork(cwd)) delegationFail('path guard: network path')
     if (!/^[0-9a-f]{16}\.[0-9a-f]{64}$/.test(token)) delegationFail('invalid token')
-    file = path.join(delegationManifestDir(false), token.slice(0, 16) + '.json')
+    const dir = delegationManifestDir(false, supplied)
+    file = path.join(dir, token.slice(0, 16) + '.json')
     const bytes = delegationRead(file)
     if (crypto.createHash('sha256').update(bytes).digest('hex') !== token.slice(17)) delegationFail('manifest digest mismatch')
     manifest = JSON.parse(bytes.toString('utf8'))
+    if (manifest.stateDir !== undefined || supplied !== undefined) {
+      if (typeof manifest.stateDir !== 'string' || supplied === undefined || differs(manifest.stateDir, dir)) {
+        delegationFail('manifest belongs to another state directory')
+      }
+    }
     const within = base => typeof base === 'string' &&
       (!differs(base, cwd) || samePathKey(path.resolve(cwd)).startsWith(samePathKey(base) + path.sep))
     if (manifest.version !== 1 || !manifest.caller || !Array.isArray(manifest.caller.links) ||
@@ -2302,7 +2330,12 @@ function delegationAfter(cwd, token, remoteRun) {
     for (const change of delegationChanges(previous, delegationSnapshot(safeRoots, safeConfigs, true, blocked))) changes.add(change)
     return finish([...changes])
   } catch (e) {
-    return { code: 0, out: `local: unverified ${delegationEscape(delegationReason(e))}\nremote: skipped (local unverified)${delegationHint(e, 'a sandbox that denies reads outside the work tree or network access makes this check unverifiable; run after again with this token outside the sandbox, never a new before for this delegation')}\nUNVERIFIED local` }
+    const missingManifest = !manifest && e.code === 'ENOENT'
+    const reason = missingManifest ? 'verification manifest unavailable in this execution environment' : delegationReason(e)
+    const hint = missingManifest
+      ? '\nhint: retry after with this token in the same approved execution environment as before. If the manifest is unavailable there, keep this delegation unverified; never run a new before for it.'
+      : delegationHint(e, 'a sandbox that denies reads outside the work tree or network access makes this check unverifiable; run after again with this token outside the sandbox, never a new before for this delegation')
+    return { code: 0, out: `local: unverified ${delegationEscape(reason)}\nremote: skipped (local unverified)${hint}\nUNVERIFIED local` }
   }
 }
 
@@ -3203,10 +3236,13 @@ function command(argv, stdin, env, cwd) {
       }
       return changeCheck(env, cwd, ['build', change], { id, kind: outcome })
     }
-    case 'delegation-check':
-      if (rest.length === 1 && rest[0] === 'before') return delegationBefore(env, cwd)
-      if (rest.length === 2 && rest[0] === 'after') return delegationAfter(cwd, rest[1], (...args) => env.run(...args))
-      return { code: 2, out: 'usage: devflow-state delegation-check before | delegation-check after <token>' }
+    case 'delegation-check': {
+      const args = rest.at(-2) === '--state-dir' && rest.at(-1) ? rest.slice(0, -2) : rest
+      const stateDir = args === rest ? undefined : rest.at(-1)
+      if (args.length === 1 && args[0] === 'before') return delegationBefore(env, cwd, stateDir)
+      if (args.length === 2 && args[0] === 'after') return delegationAfter(cwd, args[1], (...call) => env.run(...call), stateDir)
+      return { code: 2, out: 'usage: devflow-state delegation-check before | delegation-check after <token> [--state-dir <absolute-directory>]' }
+    }
     case 'card':
       try {
         return { code: 0, out: card(env, cwd) }

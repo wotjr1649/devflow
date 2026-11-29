@@ -68,8 +68,10 @@ follows no changed link and refuses network spellings, because git run after the
 signature program for a ref format, an fsmonitor for an index read, a network include). It lists every changed path,
 so the main session can tell a brief's byproduct from the agent's change, and starts gh, by its recorded path and hash,
 only when git, config, hooks and gh's own config are unchanged; a skipped remote check counts as one it could not make.
-Its snapshot sits in the OS temp folder, checked for owner and mode on POSIX and trusted to the per-user temp folder's
-access rights on Windows; a token digest catches an edited snapshot.
+Its default snapshot location is OS temp on POSIX, checked for owner and mode, and `LOCALAPPDATA` on Windows, with
+inherited ACL. MXC can give each command a different application-data directory. A host-provisioned state directory
+keeps both checks on the same store while withholding write access from the delegate. The token digest binds the
+snapshot and its explicit storage path.
 In Codex both steps run outside the sandbox (#167): its Windows sandbox user could not inspect a global git config
 candidate's folder and had no network, and counting an unreadable path as absent would miss that path changing or
 becoming readable during the delegation, so an access error stays `UNVERIFIED` and prints the path and that hint.

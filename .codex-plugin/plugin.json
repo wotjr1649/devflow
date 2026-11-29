@@ -1,7 +1,7 @@
 {
   "name": "devflow",
   "version": "0.5.0",
-  "description": "An Issue-driven development loop for Claude Code and Codex: one lifecycle skill, devflow, resumes from Issues, delegates reads and checks, and leaves checking to review and CI in repositories with a .devflow.json. Also ships four independent skills the loop does not call: decision-interview, write-prompts, audit-prompts and agent-instruction-design.",
+  "description": "Plan, verify and hand off consequential changes in Claude Code and Codex. Use local project records with or without Git, or enable GitHub Issue tracking in a configured repository. Includes independent skills for decision interviews, writing and auditing prompts, and agent instruction design.",
   "author": {
     "name": "wotjr1649",
     "url": "https://github.com/wotjr1649"
@@ -13,8 +13,8 @@
   "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "devflow",
-    "shortDescription": "Issue-driven development loop",
-    "longDescription": "devflow supports consequential changes and handoffs through Change, Resume, and Delivery. In repositories with a .devflow.json, it resumes Issue-tracked work, delegates reads and checks to fresh-context agents, and follows the lifecycle from discovery to branch cleanup. Lifecycle hooks inject the resume card, continue autonomous work within task limits, and release sessions when they end. Four independent skills ship alongside: decision-interview, write-prompts, audit-prompts and agent-instruction-design.",
+    "shortDescription": "Plan, verify and hand off changes",
+    "longDescription": "Plan consequential changes, resume from approved work records, reuse valid check evidence, and review delivery readiness. Use local Git or Git-free project records, or GitHub Issue tracking in configured repositories. Project monitoring and deployment tools provide incident signals and authorized rollout or rollback. Four independent skills support decisions, prompts and agent instructions.",
     "developerName": "wotjr1649",
     "category": "Productivity",
     "capabilities": [
@@ -23,8 +23,8 @@
       "Write"
     ],
     "websiteURL": "https://github.com/wotjr1649/devflow",
-    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/2b05b840c57d1caba94d4b30d36b3b8416552b0c/docs/policies.md#privacy-and-data-handling",
-    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/2b05b840c57d1caba94d4b30d36b3b8416552b0c/docs/policies.md#terms-of-use",
+    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/aee21903b094232878e9b2d659485e1aca3f5d90/docs/policies.md#privacy-and-data-handling",
+    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/aee21903b094232878e9b2d659485e1aca3f5d90/docs/policies.md#terms-of-use",
     "defaultPrompt": [
       "Check the status and next action for an assigned change.",
       "Review PR readiness without making changes.",

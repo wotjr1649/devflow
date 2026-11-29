@@ -82,10 +82,10 @@ codex plugin marketplace upgrade wotjr1649
 codex plugin add devflow@wotjr1649
 ```
 
-Start a new session after updating. In Codex, check the installed hooks in `/hooks` and review and trust any hooks that
-the host asks you to approve. A new tag or GitHub Release alone does not change the catalog; the publisher
-updates both catalog entries after the release passes validation. The plugin manifest version must also change for
-Claude Code to replace its cached copy. See [release and rollback](docs/specs/repository.md#release-and-rollback).
+After updating, start a new session and check the installed version and hook activation. In Codex, use `/hooks` to
+review and trust hooks when the host asks. The publisher updates both catalog entries after verifying the release tag.
+Claude Code also needs a new manifest version to replace its cached copy.
+[Release verification and rollback](docs/specs/repository.md#release-and-rollback)
 If Codex registers a local checkout of the shared catalog, use the
 [local catalog update procedure](https://github.com/wotjr1649/marketplace#codex에-로컬-catalog-checkout을-등록한-경우).
 

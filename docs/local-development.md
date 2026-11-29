@@ -1,7 +1,9 @@
 # Running and testing a local development build
 
-Codex and Claude Code test a commit from the same clean worktree. Codex copies those files into its install cache, and
-Claude Code loads the folder directly with `--plugin-dir`. The test profiles for both hosts are prepared once and reused.
+Codex and Claude Code test a commit from the same clean worktree. This development path installs Codex from the local
+catalog and loads Claude Code directly with `--plugin-dir`. Reuse those test profiles for development checks.
+To verify distribution, install from the shared catalog in isolated profiles and check the loaded version and files.
+[Release verification](specs/repository.md#release-and-rollback)
 This guide assumes PowerShell 7 and the root of the repository's main work tree. Real Windows backend tests are run only
 with PowerShell 7, and Windows PowerShell 5 is outside the verification scope.
 

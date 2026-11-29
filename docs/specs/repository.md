@@ -270,6 +270,9 @@ Claude's `.claude-plugin/marketplace.json` and Codex's `.agents/plugins/marketpl
 of `wotjr1649/devflow` with an HTTPS `url` source.
 Other plugins are added as entries pointing to their own repositories and tags.
 
+Describe both local and Issue-tracked use in listing metadata. Policy links target an immutable public revision
+that describes the data handled by the release.
+
 The two catalogs inside the devflow repository keep the development name `devflow-local`. Distribution registers the
 shared catalog remotely or as a local clone.
 A local test marketplace uses a separate worktree with no private files, and the installed copy is compared with the
@@ -285,8 +288,9 @@ A user-instructed release follows this order.
 2. Confirm the remote main, its integration commit and its passing CI on that checkout. Create a lightweight
    `v0.y.z` tag on that commit and push it. If a tag with the same name exists, do not rewrite it. The pre-push hook
    accepts the tag only if it equals HEAD.
-3. Verify the tag and write changes, verification and limitations in that version's GitHub Release. The version, tag
-   and release target commit must match.
+3. Verify the tag and write changes, verification and limitations in that version's GitHub Release. State the
+   environments tested and link the applicable [data handling policy](../policies.md#privacy-and-data-handling).
+   The version, tag and release target commit must match.
 4. Change both entries in the shared marketplace to the same new tag, validate the manifest and publish. The catalog's
    own main is updated, and the plugin source is pinned to the release tag.
 5. On both hosts, update the marketplace and install or update the plugin ([commands](../../README.md#install)).

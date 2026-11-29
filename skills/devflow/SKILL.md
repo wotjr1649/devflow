@@ -8,12 +8,12 @@ description: "Use when starting projects, planning/building approved work, revie
 
 Spike: question/exit. Bounded: brief design. Architecture/shared contracts: approve intent→spec→plan. Build/verify/review/ship. Findings only in analysis/review.
 
-For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Pass ID; use paths/proof; hold failures. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Use only the approved local change ID and the returned paths/proof. Hold failures. Use a valid card for Issue status when available. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`.
 
 Verify only: `verificationHold` blocks. Ready: report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
 
 - [Resume](references/resume.md) alone: status/switch/interruption/unchanged. Status stops. Ready build: Resume first, approved edits.
-- [Change](references/change.md) before docs/plans/work/branches/decisions/delegation/incidents/debug/review.
+- [Change](references/change.md) before docs/plans/work/branches/decisions/incidents/debug/review and any delegation, including Issue follow-ups.
 - [Delivery](references/delivery.md) alone for PR, merge or deployment readiness, read-only. Before commits/external writes/cleanup; reconcile effects.
 
 Verify target/authority/base/rev/hashes/diff/attempts/dirty+ignored/contracts/preservation. Rescope/compact/restart: reopen invalid stage/ref.

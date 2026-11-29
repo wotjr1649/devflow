@@ -37,6 +37,9 @@ with the trusted tool. A current receipt covering every declared check returns `
 and an empty `executed` list. Use that result as the report. An open document revision, audit HOLD, or missing or stale
 required document audit holds the direct report.
 Ordinary review exposes the same reason in `verificationHold` and preserves the evidence for inspection.
+Shared reproduction also requires a verified Git worktree and readable, valid shared history before a report or run
+instruction. A blocked reproduction is excluded from both `reuse` and `run`. Other check evidence remains available.
+A valid history with a pending attempt does not itself invalidate check evidence.
 Before completing a review query, recheck the published assignment and receipt after inspecting inputs. A replacement
 holds verification and discards the stale evidence for that query. A new query reads the current records.
 Other nonterminal results follow the existing review or hold path.
@@ -83,7 +86,8 @@ worktree with `{ id, attempts: [] }` for a new finding. Any migration must prese
 attempt to its Git `branch` and `worktree` (SHA-256 of the canonical absolute worktree path, folded to lower case
 on Windows). The shared file is private. Its ID must match the opted-in finding, and the current worktree
 must match its own assignment and prove its relationship to the main worktree. Missing, unsafe or unreadable
-history holds rather than starting over. This option applies to Git worktrees with a proven main worktree.
+history holds rather than starting over. The history and its parent directories must resolve to their physical paths
+inside the proven main worktree. Linked paths and multiply linked history files are rejected.
 
 Set `finding.reproduction` to `{ check, sha256 }` using an existing `verification` ID and the approved adapter file
 hash. The verification command is `node <repo-relative-js-file>` and its inputs include the adapter, reproduction

@@ -38,7 +38,7 @@ function fixture(gitMode = true, folder = tmpdir('change-check-')) {
     run(command, args) {
       assert.equal(command, 'git')
       if (!gitMode) return { code: 128, stderr: 'fatal: not a git repository' }
-      const outputs = { '--show-toplevel': root, '--git-common-dir': common, HEAD: branch }
+      const outputs = { '--show-toplevel': root, '--git-common-dir': common, '--absolute-git-dir': common, HEAD: branch }
       assert.ok(Object.hasOwn(outputs, args.at(-1)), 'No network, revision, or write command')
       return { code: 0, stdout: outputs[args.at(-1)] }
     },
@@ -726,6 +726,10 @@ test('shared reproduction receipts require the matched verdict and keep unrelate
   f.record.finding = { id: 'f-1', shared: true, attempts: [], reproduction: { check: 'repro',
     sha256: checkInput(f.root, 'repro.cjs').sha256 } }
   f.persist()
+  const history = path.join(f.root, '.work', 'devflow', 'findings', 'example.json')
+  fs.mkdirSync(path.dirname(history), { recursive: true })
+  const historyValue = { id: 'f-1', attempts: [] }
+  fs.writeFileSync(history, JSON.stringify(historyValue))
   const before = f.check('review').evidence
   const receipt = path.join(f.root, before.path)
   fs.mkdirSync(path.dirname(receipt), { recursive: true })
@@ -746,6 +750,24 @@ test('shared reproduction receipts require the matched verdict and keep unrelate
   checks[0].reproduction.outcome = 'passed'
   checks[0].exitCode = 0
   assert.deepEqual(review().reused, ['repro', 'plain'])
+  fs.writeFileSync(history, JSON.stringify({ ...historyValue, attempts: [{ id: 'pending',
+    branch: f.record.git.branch, worktree: 'a'.repeat(64), planSha256: f.record.approvals.plan.sha256, exitCode: null }] }))
+  assert.equal(f.check('build').status, 'hold')
+  assert.deepEqual(review().reused, ['repro', 'plain'])
+  const missingHistory = 'missing, unverified or unsafe shared finding history'
+  fs.unlinkSync(history)
+  assert.equal(review().reason, missingHistory)
+  fs.writeFileSync(history, JSON.stringify({ id: 'other', attempts: [] }))
+  assert.equal(review().reason, missingHistory)
+  const held = f.check('review')
+  assert.equal(held.verificationHold, missingHistory)
+  assert.equal(held.evidence.status, 'recorded')
+  assert.deepEqual(held.evidence.verification.reuse, ['plain'])
+  assert.deepEqual(held.evidence.verification.run, [])
+  assert.deepEqual(held.evidence.checks.map(({ status, exitCode }) => [status, exitCode]), [['stale', undefined], ['current', 0]])
+  assert.equal(held.next, undefined)
+  assert.equal(held.verificationAction, undefined)
+  fs.writeFileSync(history, JSON.stringify(historyValue))
   checks[0].reproduction.finding = 'other'
   assert.deepEqual(review().evidence.verification.run, ['repro'])
   checks[0].reproduction.finding = finding
@@ -782,6 +804,44 @@ test('shared reproduction receipts require the matched verdict and keep unrelate
   f.record.finding.shared = 'true'
   f.persist()
   assert.equal(review().evidence.verification.status, 'invalid')
+})
+
+test('Git-free review holds a shared finding without hiding the receipt', () => {
+  const f = fixture(false)
+  const adapter = 'repro.cjs'
+  const command = `node ${adapter}`
+  fs.writeFileSync(path.join(f.root, adapter), "console.log(JSON.stringify({finding:'f-1', outcome:'passed'}))\n")
+  const input = checkInput(f.root, adapter)
+  f.record.verification = [{ id: 'repro', command, paths: [adapter] }]
+  f.record.finding = { id: 'f-1', shared: true, attempts: [], reproduction: { check: 'repro', sha256: input.sha256 } }
+  f.persist()
+  const before = f.check('review').evidence
+  const { binding, finding } = before.verification.reproduction
+  const result = spawnSync(process.execPath, [adapter], { cwd: f.root, encoding: 'utf8', timeout: 10000 })
+  assert.equal(result.status, 0, result.stderr)
+  const receipt = path.join(f.root, before.path)
+  fs.mkdirSync(path.dirname(receipt), { recursive: true })
+  fs.writeFileSync(receipt, JSON.stringify({ id: f.record.id, binding: before.binding, verificationBasis: before.verification.basis,
+    checks: [{ id: 'repro', command, exitCode: result.status, node: process.version, platform: process.platform, arch: process.arch,
+      inputs: [input], reproduction: { binding, finding, outcome: JSON.parse(result.stdout).outcome } }] }))
+  const reason = 'shared finding reproduction requires a verified Git worktree'
+  assert.deepEqual(f.check('review', 'example', '--verification-only'), { code: 1, status: 'hold', stage: 'review', reason })
+  const inspection = f.check('review')
+  assert.equal(inspection.verificationHold, reason)
+  assert.equal(inspection.evidence.status, 'recorded')
+  assert.deepEqual(inspection.evidence.verification.reuse, [])
+  assert.deepEqual(inspection.evidence.verification.run, [])
+  assert.equal(inspection.evidence.checks[0].status, 'stale')
+  assert.equal(inspection.evidence.checks[0].exitCode, undefined)
+  assert.equal(inspection.next, undefined)
+  assert.equal(inspection.verificationAction, undefined)
+  const resume = f.check('resume')
+  assert.equal(resume.buildStatus, 'hold')
+  assert.deepEqual(resume.evidence.verification.reuse, [])
+  assert.deepEqual(resume.evidence.verification.run, [])
+  delete f.record.finding
+  f.persist()
+  assert.deepEqual(f.check('review', 'example', '--verification-only').reused, ['repro'])
 })
 
 test('an input that changes while checking evidence moves its check back to run', t => {

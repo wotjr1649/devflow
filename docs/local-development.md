@@ -298,6 +298,9 @@ When the release changes the paths below, cover the corresponding cases in the c
 If the delegation manifest is unavailable, the check stays `UNVERIFIED local` and skips remote reads.
 Retry `after` with the same token in the approved execution environment used for `before`. If that environment
 no longer has the manifest, leave the delegation unverified.
+On Windows the two commands use the same user's `LOCALAPPDATA` directory, which stays independent of each command's
+`TEMP` and `TMP`. The directory must be local and inherit the user's private access. Complete any in-progress
+delegation check before updating an older installation that stores its manifest in the temporary directory.
 
 For changes to local routing, approvals or evidence, compare Git and Git-free handoffs in fresh sessions. Record
 the early hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.

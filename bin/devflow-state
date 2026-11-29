@@ -1862,7 +1862,11 @@ function delegationPointer(p) {
 }
 
 function delegationManifestDir(create) {
-  const dir = path.join(os.tmpdir(), 'devflow-delegation-check')
+  const base = process.platform === 'win32' ? process.env.LOCALAPPDATA : os.tmpdir()
+  if (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(base || '')) {
+    delegationFail('LOCALAPPDATA is not an absolute local path')
+  }
+  const dir = path.join(base, 'devflow-delegation-check')
   const local = delegationLocal(dir)
   if (local.absent && create) fs.mkdirSync(dir, { mode: 0o700 })
   delegationLocal(dir)
@@ -2219,7 +2223,7 @@ function delegationBefore(env, cwd) {
     delegationLocal(file)
     fs.writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 })
     return { code: 0, out: `token ${id}.${crypto.createHash('sha256').update(bytes).digest('hex')}\n` +
-      'limits: host code, same-user races, mapped drives, Windows temp ACL, and changes outside recorded paths' }
+      'limits: host code, same-user races, mapped drives, inherited Windows ACL, and changes outside recorded paths' }
   } catch (e) {
     return { code: 0, out: `UNVERIFIED local ${delegationEscape(delegationReason(e))}${delegationHint(e)}` }
   }

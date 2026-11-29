@@ -8,9 +8,10 @@ const spawnSync = child.spawnSync
 let spawned = 0
 child.spawnSync = (...args) => { spawned++; return spawnSync(...args) }
 const tmpdir = require('./tmpdir')
-// The command keeps its manifests in the OS temp folder; point that at this process's test folder.
+// Keep manifests in this process's test folder on both storage paths.
 const tempRoot = tmpdir('temp-')
 for (const k of ['TEMP', 'TMP', 'TMPDIR']) process.env[k] = tempRoot
+if (process.platform === 'win32') process.env.LOCALAPPDATA = tempRoot
 const manifestDir = path.join(tempRoot, 'devflow-delegation-check')
 const state = require('../bin/devflow-state')
 const sandboxHint = 'hint: a sandbox that denies reads outside the work tree or network access makes this check unverifiable; run before and after outside the sandbox'
@@ -257,11 +258,16 @@ test('invalid command shapes are usage errors; invalid tokens are unverified', (
   assert.equal(f.remote.calls.length, 0)
 })
 
-test('a missing manifest from a different temp directory preserves the original token', t => {
+test('a missing manifest from a different state directory preserves the original token', t => {
   const f = fixture()
   const token = before(f)
-  const other = tmpdir('other-delegation-temp-')
-  const mock = t.mock.method(require('node:os'), 'tmpdir', () => other)
+  const other = tmpdir('other-delegation-state-')
+  const windows = process.platform === 'win32'
+  const mock = windows ? null : t.mock.method(require('node:os'), 'tmpdir', () => other)
+  if (windows) {
+    process.env.LOCALAPPDATA = other
+    t.after(() => { process.env.LOCALAPPDATA = tempRoot })
+  }
   const expected = [
     'local: unverified verification manifest unavailable in this execution environment',
     'remote: skipped (local unverified)',
@@ -272,9 +278,35 @@ test('a missing manifest from a different temp directory preserves the original 
   fs.mkdirSync(path.join(other, 'devflow-delegation-check'), { mode: 0o700 })
   assert.equal(after(f, token), expected)
   assert.equal(fs.existsSync(manifest(token)), true)
-  mock.mock.restore()
+  if (windows) process.env.LOCALAPPDATA = tempRoot
+  else mock.mock.restore()
   assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
 })
+
+test('Windows uses the same manifest when command temporary directories differ',
+  { skip: process.platform !== 'win32' }, t => {
+    const first = tmpdir('first-command-temp-')
+    const second = tmpdir('second-command-temp-')
+    const mock = t.mock.method(require('node:os'), 'tmpdir', () => first)
+    const f = fixture()
+    const token = before(f)
+    assert.equal(fs.existsSync(manifest(token)), true)
+    mock.mock.mockImplementation(() => second)
+    assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
+    assert.equal(fs.existsSync(manifest(token)), false)
+  })
+
+test('Windows refuses an unqualified LocalAppData path without trying the remote',
+  { skip: process.platform !== 'win32' }, t => {
+    const f = fixture()
+    const token = before(f)
+    const remoteCount = f.remote.calls.length
+    process.env.LOCALAPPDATA = 'relative-state'
+    t.after(() => { process.env.LOCALAPPDATA = tempRoot })
+    assert.match(after(f, token), /LOCALAPPDATA is not an absolute local path[\s\S]*UNVERIFIED local$/)
+    assert.equal(f.remote.calls.length, remoteCount)
+    assert.equal(fs.existsSync(manifest(token)), true)
+  })
 
 test('realEnv forwards an explicit child environment', () => {
   const r = state.realEnv.run(process.execPath, ['-e', "process.stdout.write(process.env.DEVFLOW_TEST_VALUE || '')"],

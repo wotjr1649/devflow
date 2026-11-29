@@ -269,7 +269,7 @@ test('a missing manifest from a different temp directory preserves the original 
     'UNVERIFIED local',
   ].join('\n')
   assert.equal(after(f, token), expected)
-  fs.mkdirSync(path.join(other, 'devflow-delegation-check'))
+  fs.mkdirSync(path.join(other, 'devflow-delegation-check'), { mode: 0o700 })
   assert.equal(after(f, token), expected)
   assert.equal(fs.existsSync(manifest(token)), true)
   mock.mock.restore()

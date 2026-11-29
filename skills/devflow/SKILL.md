@@ -8,7 +8,7 @@ description: "Use when starting projects, planning/building approved work, revie
 
 Spike: question/exit. Bounded: brief design. Architecture/shared contracts: approve intent→spec→plan. Build/verify/review/ship. Findings only in analysis/review.
 
-Run `change-check <stage> [local-id]` only for an approved local change assignment, alone before records or diff. Use its paths/proof; hold failures. Use the card for Issue status. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Use only the approved local change ID and the returned paths/proof. Hold failures. Use the card for Issue status. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`.
 
 Verify only: `verificationHold` blocks. Ready: report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
 

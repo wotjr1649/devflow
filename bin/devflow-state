@@ -3119,9 +3119,25 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
     if (![0, 1].includes(inBase) || ![0, 1].includes(inCandidate)) {
       return report('hold', { reason: 'Git commit ancestry could not be verified' })
     }
-    protectedCommits.push({ sha, impact: inBase === 0 ? 'already-present' : inCandidate === 0 ? 'included' : 'separate' })
+    let impact = inBase === 0 ? 'already-present' : inCandidate === 0 ? 'included' : 'separate'
+    if (impact === 'separate') {
+      // Every shared commit is reachable from at least one common merge base.
+      const common = git(['merge-base', '--all', candidate, sha])
+      const ancestors = common.stdout?.trim()
+      if (!(common.code === 1 && !ancestors)) {
+        if (common.code !== 0 || !ancestors || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})(?:\r?\n(?:[0-9a-f]{40}|[0-9a-f]{64}))*$/.test(ancestors)) {
+          return report('hold', { reason: 'Git commit ancestry could not be verified' })
+        }
+        const shared = ancestors.split(/\r?\n/).map(commit => git(['merge-base', '--is-ancestor', commit, base]).code)
+        if (shared.some(code => code !== 0 && code !== 1)) {
+          return report('hold', { reason: 'Git commit ancestry could not be verified' })
+        }
+        if (shared.includes(1)) impact = 'overlap'
+      }
+    }
+    protectedCommits.push({ sha, impact })
   }
-  return protectedCommits.some(({ impact }) => impact === 'included')
+  return protectedCommits.some(({ impact }) => impact === 'included' || impact === 'overlap')
     ? report('hold', { reason: 'candidate includes protected commits absent from base', protectedCommits })
     : report('ready', { protectedCommits })
 }

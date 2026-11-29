@@ -44,6 +44,7 @@ test('merge impact reports protected histories and holds when local Git cannot p
   const commit = (subject, ...parents) => git(main, 'commit-tree', tree, '-m', subject, ...parents.flatMap(sha => ['-p', sha]))
   const base = commit('Base', initial)
   const protectedHead = commit('Protected PR', initial)
+  const protectedTip = commit('Protected PR tip', protectedHead)
   const separate = commit('Separate PR', initial)
   const clean = commit('Candidate only', base)
   const included = commit('Candidate carries a protected PR', clean, protectedHead)
@@ -67,6 +68,14 @@ test('merge impact reports protected histories and holds when local Git cannot p
   })
   assert.equal(launch(base, protectedHead, protectedHead).status, 'hold', 'a second PR may share the candidate head')
   assert.equal(launch(included, included, protectedHead).protectedCommits[0].impact, 'already-present')
+  assert.deepEqual(launch(base, included, protectedTip), {
+    code: 1, status: 'hold', base, candidate: included, reason: 'candidate includes protected commits absent from base',
+    protectedCommits: [impact(protectedTip, 'overlap')],
+  })
+  assert.deepEqual(launch(protectedHead, included, protectedTip), {
+    code: 0, status: 'ready', base: protectedHead, candidate: included,
+    protectedCommits: [impact(protectedTip, 'separate')],
+  })
   const interrupted = state.main(['merge-impact', base, included, protectedHead], () => '', {
     vars: cleanEnv,
     run(cmd, args, opts) {

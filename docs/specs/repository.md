@@ -224,12 +224,12 @@ and fetch the exact commits into a complete local checkout. If any protected hea
 hold. Run `node bin/devflow-state merge-impact <base-sha> <candidate-sha> <protected-sha> [...]` with the full commit
 IDs. If the operator has not designated another PR for preservation, no comparison is needed.
 
-An `included` head is reachable from the candidate but absent from the base. It blocks the operation, because a merge
-commit would bring that protected PR's history into the base. `already-present` and `separate` are reported separately.
+An `included` head is reachable from the candidate but absent from the base. An `overlap` shares commits with the
+candidate outside the base, even when the head itself is separate. Both block the operation. `already-present` and
+`separate` report that no protected commit would be added by the merge.
 A missing object, shallow clone, or Git error also holds. Use the normal CI and review conditions even when this
-preflight returns `ready`. The command compares commit ancestry. A separate head may still share earlier commits with
-the candidate, and cherry-picks or squashes can carry equivalent changes under different IDs. Compare the diffs when
-preserving the scope of another PR matters.
+preflight returns `ready`. The command compares commit ancestry. Cherry-picks or squashes can carry equivalent
+changes under different IDs. Compare the diffs when preserving the scope of another PR matters.
 
 Refresh and repeat the preflight whenever these refs change or their freshness is uncertain. `--match-head-commit`
 guards the candidate head, but GitHub does not apply an atomic condition to the base and all protected PR refs together.

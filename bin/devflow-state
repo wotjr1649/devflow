@@ -213,6 +213,7 @@ const USAGE = `usage: devflow-state <command>
   change-check <stage> [id]    verify an operator's local change assignment and approved inputs
   change-check review <id> --verification-only    report fully reusable check evidence directly
   finding-attempt <id> <attempt> start|check|recover  manage a shared finding attempt
+  merge-impact <base-sha> <candidate-sha> <protected-sha> [...]  check for indirect PR merges
   read [n]                    Issue body and latest checkpoint, writers only, as data
   state <n> < block           replace the state block; stdin starts with "## 현재 상태", at most 15 lines below it
   intent <n> [--title <t>] < intent
@@ -2457,10 +2458,19 @@ function validFindingRecoveries(attempt) {
       (step.action !== 'abandon' || (i === recoveries.length - 1 && attempt.exitCode === null && attempt.execution === undefined)))
 }
 
-function readSharedFinding(file, marker) {
-  if (!file || !strictLocalPath(file).ok) return null
+function safeSharedFindingFile(file) {
+  if (!file) return false
+  const local = strictLocalPath(file)
+  if (!local.ok || local.absent) return false
   try {
-    if (fs.lstatSync(file).nlink !== 1) return null
+    const stat = fs.lstatSync(file)
+    return stat.isFile() && stat.nlink === 1 && !differs(fs.realpathSync(file), file)
+  } catch { return false }
+}
+
+function readSharedFinding(file, marker) {
+  if (!safeSharedFindingFile(file)) return null
+  try {
     const stored = JSON.parse(smallFile(file, 16384))
     if (stored?.id === marker.id && Array.isArray(stored.attempts) && stored.attempts.every(attempt =>
       typeof attempt?.branch === 'string' && attempt.branch.length > 0 && attempt.branch.length <= 240 &&
@@ -2498,6 +2508,12 @@ function sharedProgress(history, plan, environment) {
     progress.reason = 'declared reproduction environment changed or is unverified'
   }
   return progress
+}
+
+function readSharedProgress(file, record, policy, vars) {
+  const history = readSharedFinding(file, record.finding)
+  return history ? sharedProgress(history, record.approvals.plan.sha256, environmentDigest(policy.environment, vars)) :
+    { reason: 'missing, unverified or unsafe shared finding history' }
 }
 
 function reproductionPolicy(record) {
@@ -2615,6 +2631,7 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
           const approval = recheck()
           if (approval.code !== 0) return approval
         }
+        if (!safeSharedFindingFile(file)) return hold('missing or unsafe shared finding history', detail)
         if (Date.now() >= deadline) return hold('shared finding update exceeded its lock budget', detail)
         writeJson(file, value)
         return null
@@ -2789,7 +2806,7 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
     ...(Object.keys(environments).length ? { environments } : {}) }
 }
 
-function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval) {
+function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval, sharedEvidenceHold) {
   const relative = `artifacts/handoff/${record.id}.json`
   const local = strictLocalPath(path.join(root, relative))
   const file = local.ok && !local.absent ? localAt(relative) : null
@@ -2869,11 +2886,15 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval)
   }
   const approvalHold = reviewApproval?.()
   if (approvalHold) return { status: 'unknown', publicationHold: approvalHold }
-  if (verification.reproduction && !verification.reproduction.hold && !verifies(reproduction.relative, reproduction.sha256)) {
-    const reason = 'approved reproduction adapter changed'
-    verification.reproduction.hold = reason
-    invalidateCheck(reproduction.check, reason)
+  if (sharedEvidenceHold && verification.reproduction && !verification.reproduction.hold) {
+    const reason = sharedEvidenceHold(policy)
+    if (reason) verification.reproduction.hold = reason
   }
+  if (verification.reproduction && !verification.reproduction.hold && !verifies(reproduction.relative, reproduction.sha256)) {
+    verification.reproduction.hold = 'approved reproduction adapter changed'
+  }
+  const blocked = verification.reproduction?.hold ? reproduction.check : null
+  if (blocked) invalidateCheck(blocked, verification.reproduction.hold)
   if (reviewApproval && readReceipt() !== publishedReceipt) {
     return { status: 'unknown', publicationHold: 'verification receipt changed during verification' }
   }
@@ -2881,6 +2902,7 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval)
     verification.reuse = verification.reuse.filter(id => !invalidated.has(id))
     verification.run = record.verification.map(({ id }) => id).filter(id => !verification.reuse.includes(id))
   }
+  if (blocked) verification.run = verification.run.filter(id => id !== blocked)
   return { ...(local.ok && (local.absent || file) ? { path: relative, binding, ...(reviewBinding ? { reviewBinding } : {}) } : {}),
     status: !validReceipt ? 'unknown' : recorded ? 'recorded' : 'stale',
     ...(verification.status ? { verification } : {}),
@@ -3009,9 +3031,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
           return updateSharedFinding(file, root, record, findingAction, hold, env, policy, localAt,
             () => changeCheck(env, cwd, [stage, expectedId], findingAction, { file, record }))
         }
-        const history = readSharedFinding(file, record.finding)
-        progress = history ? sharedProgress(history, record.approvals.plan.sha256, environmentDigest(policy.environment, env.vars)) :
-          { reason: 'missing, unverified or unsafe shared finding history' }
+        progress = readSharedProgress(file, record, policy, env.vars)
       }
     } else {
       if (findingAction) return hold('shared finding recording is not assigned')
@@ -3023,8 +3043,13 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   if (stage === 'build' && buildReason) return hold(buildReason, finding ? { finding } : {})
   const planFile = stage === 'plan' ? localAt(artifacts.plan) : null
   const draftPlanHash = planFile ? hashFile(planFile)?.sha256 : null
+  const sharedEvidenceHold = ['review', 'resume'].includes(stage) && record.finding?.shared === true ? policy => {
+    if (record.git === null) return 'shared finding reproduction requires a verified Git worktree'
+    const current = stage === 'resume' ? progress : readSharedProgress(sharedFindingPath(root, record, git), record, policy, env.vars)
+    return current.finding ? null : current.reason
+  } : null
   let evidence = ['build', 'resume', 'review'].includes(stage)
-    ? assignedEvidence(root, record, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null) : null
+    ? assignedEvidence(root, record, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, sharedEvidenceHold) : null
   if (stage === 'review') {
     if (!isDeepStrictEqual(record, changeRecord(root))) {
       buildReason ||= 'operator assignment changed during verification'
@@ -3067,6 +3092,40 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     ...(evidence ? { evidence } : {}) }) }
 }
 
+function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
+  const shas = [...new Set([base, candidate, ...protectedHeads])]
+  if (!protectedHeads.length || shas.some(sha => !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(sha))) {
+    return { code: 2, out: 'usage: devflow-state merge-impact <base-sha> <candidate-sha> <protected-sha> [...]' }
+  }
+  const report = (status, detail) => ({ code: status === 'hold' ? 1 : 0,
+    out: JSON.stringify({ status, base, candidate, ...detail }) })
+  const vars = Object.fromEntries(Object.entries(env.vars || {}).filter(([key]) => !/^GIT_/i.test(key)))
+  // Classify the original local commit graph without replacement history or on-demand fetches.
+  Object.assign(vars, { GIT_NO_REPLACE_OBJECTS: '1', GIT_GRAFT_FILE: os.devNull, GIT_NO_LAZY_FETCH: '1',
+    GIT_ALLOW_PROTOCOL: '', GIT_OPTIONAL_LOCKS: '0' })
+  const git = (args, input) => env.run('git', ['-c', 'core.commitGraph=false', ...args], { cwd, env: vars, input, requireExit: true })
+  const shallow = git(['rev-parse', '--is-shallow-repository'])
+  if (shallow.code !== 0 || shallow.stdout.trim() !== 'false') return report('hold', { reason: 'complete Git history required' })
+  const objects = git(['cat-file', '--batch-check=%(objectname) %(objecttype)'], shas.join('\n') + '\n')
+  if (objects.code !== 0 || objects.stdout.trim().replace(/\r\n/g, '\n') !== shas.map(sha => `${sha} commit`).join('\n')) {
+    return report('hold', { reason: 'all inputs must be exact locally available commit IDs' })
+  }
+  if (git(['rev-list', '--quiet', ...shas, '--']).code !== 0) return report('hold', { reason: 'Git commit graph could not be verified' })
+
+  const protectedCommits = []
+  for (const sha of new Set(protectedHeads)) {
+    const inBase = git(['merge-base', '--is-ancestor', sha, base]).code
+    const inCandidate = inBase === 1 ? git(['merge-base', '--is-ancestor', sha, candidate]).code : 1
+    if (![0, 1].includes(inBase) || ![0, 1].includes(inCandidate)) {
+      return report('hold', { reason: 'Git commit ancestry could not be verified' })
+    }
+    protectedCommits.push({ sha, impact: inBase === 0 ? 'already-present' : inCandidate === 0 ? 'included' : 'separate' })
+  }
+  return protectedCommits.some(({ impact }) => impact === 'included')
+    ? report('hold', { reason: 'candidate includes protected commits absent from base', protectedCommits })
+    : report('ready', { protectedCommits })
+}
+
 function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
   const r = command(argv, stdin, env, cwd)
   const me = sessionId(env.vars)
@@ -3084,6 +3143,8 @@ function command(argv, stdin, env, cwd) {
   const num = s => (s && /^\d+$/.test(s) ? Number(s) : undefined)
   const input = () => stdin()
   switch (cmd) {
+    case 'merge-impact':
+      return mergeImpact(env, cwd, rest)
     case 'change-check':
       return changeCheck(env, cwd, rest)
     case 'finding-attempt': {

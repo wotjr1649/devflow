@@ -215,6 +215,27 @@ again, and merge with the reviewed head as the expected head (`gh pr merge --mat
 after the checks cannot slip in. If the branch is behind, merge main ([review](orchestration.md#review)). After the merge, confirm the actual main
 SHA and main CI before completing and cleaning up.
 
+### Protect open PRs from indirect merges
+
+When the operator requires an open PR to stay untouched, refresh the candidate's base and head and every protected
+open PR's head from GitHub immediately before marking the candidate ready or requesting its merge. Compare PRs that
+target the same repository and base branch. Use that snapshot
+and fetch the exact commits into a complete local checkout. If any protected head or its ancestry cannot be verified,
+hold. Run `node bin/devflow-state merge-impact <base-sha> <candidate-sha> <protected-sha> [...]` with the full commit
+IDs. If the operator has not designated another PR for preservation, no comparison is needed.
+
+An `included` head is reachable from the candidate but absent from the base. It blocks the operation, because a merge
+commit would bring that protected PR's history into the base. `already-present` and `separate` are reported separately.
+A missing object, shallow clone, or Git error also holds. Use the normal CI and review conditions even when this
+preflight returns `ready`. The command compares commit ancestry. A separate head may still share earlier commits with
+the candidate, and cherry-picks or squashes can carry equivalent changes under different IDs. Compare the diffs when
+preserving the scope of another PR matters.
+
+Refresh and repeat the preflight whenever these refs change or their freshness is uncertain. `--match-head-commit`
+guards the candidate head, but GitHub does not apply an atomic condition to the base and all protected PR refs together.
+If those refs could move between the comparison and an automated merge, keep the candidate in draft or hold the merge
+until the operator can coordinate the change. Confirm protected PR states and main after integration.
+
 ### Reverting the self-integration policy
 
 Do not turn server protection off first and step out. The ruleset requires PRs, so the revert also goes through a PR

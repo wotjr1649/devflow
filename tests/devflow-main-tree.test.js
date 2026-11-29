@@ -37,6 +37,103 @@ function project(mainBranch, wtBranch) {
   return { base, main, wt }
 }
 
+test('merge impact reports protected histories and holds when local Git cannot prove them', () => {
+  const { main, wt } = project('main', 'trial/merge-impact')
+  const initial = git(main, 'rev-parse', 'HEAD')
+  const tree = git(main, 'rev-parse', 'HEAD^{tree}')
+  const commit = (subject, ...parents) => git(main, 'commit-tree', tree, '-m', subject, ...parents.flatMap(sha => ['-p', sha]))
+  const base = commit('Base', initial)
+  const protectedHead = commit('Protected PR', initial)
+  const separate = commit('Separate PR', initial)
+  const clean = commit('Candidate only', base)
+  const included = commit('Candidate carries a protected PR', clean, protectedHead)
+  const cli = path.join(__dirname, '../bin/devflow-state')
+  const refs = git(main, 'show-ref')
+  const launch = (...shas) => {
+    const r = spawnSync(process.execPath, [cli, 'merge-impact', ...shas],
+      { cwd: wt, env: cleanEnv, encoding: 'utf8', windowsHide: true, timeout: 15000 })
+    assert.ok([0, 1, 2].includes(r.status), r.stderr || r.error?.message)
+    return r.status === 2 ? { code: r.status, usage: r.stderr } :
+      { code: r.status, ...JSON.parse(r.stdout || r.stderr) }
+  }
+  const impact = (sha, value) => ({ sha, impact: value })
+  assert.deepEqual(launch(base, included, initial, protectedHead, separate), {
+    code: 1, status: 'hold', base, candidate: included, reason: 'candidate includes protected commits absent from base',
+    protectedCommits: [impact(initial, 'already-present'), impact(protectedHead, 'included'), impact(separate, 'separate')],
+  })
+  assert.deepEqual(launch(base, clean, protectedHead, initial, protectedHead), {
+    code: 0, status: 'ready', base, candidate: clean,
+    protectedCommits: [impact(protectedHead, 'separate'), impact(initial, 'already-present')],
+  })
+  assert.equal(launch(base, protectedHead, protectedHead).status, 'hold', 'a second PR may share the candidate head')
+  assert.equal(launch(included, included, protectedHead).protectedCommits[0].impact, 'already-present')
+  const interrupted = state.main(['merge-impact', base, included, protectedHead], () => '', {
+    vars: cleanEnv,
+    run(cmd, args, opts) {
+      if (args.includes('--is-ancestor') && args.at(-1) === included) {
+        return { code: opts.requireExit ? 'SIGTERM' : 1, stdout: '', stderr: '' }
+      }
+      return state.realEnv.run(cmd, args, opts)
+    },
+  }, wt)
+  assert.equal(interrupted.code, 1)
+  assert.match(JSON.parse(interrupted.out).reason, /could not be verified/)
+  assert.match(launch(base, clean, protectedHead.slice(0, 12)).usage, /usage:/)
+  assert.match(launch(base, clean).usage, /usage:/)
+  assert.match(launch(base, clean, '0'.repeat(base.length)).reason, /locally available commit/)
+  assert.match(launch(base, clean, tree).reason, /locally available commit/)
+  assert.equal(git(wt, 'status', '--porcelain'), '')
+  assert.equal(git(main, 'show-ref'), refs)
+
+  git(main, 'replace', included, clean)
+  assert.equal(launch(base, included, protectedHead).protectedCommits[0].impact, 'included', 'ignore local replace refs')
+  git(main, 'replace', '-d', included)
+  const shallow = path.join(main, '.git', 'shallow')
+  fs.writeFileSync(shallow, `${base}\n`)
+  assert.match(launch(base, included, protectedHead).reason, /complete Git history required/)
+  fs.unlinkSync(shallow)
+  fs.unlinkSync(path.join(main, '.git', 'objects', clean.slice(0, 2), clean.slice(2)))
+  assert.match(launch(base, included, protectedHead).reason, /Git commit graph could not be verified/)
+})
+
+test('a linked parent cannot move a shared finding history outside the main worktree', () => {
+  const { main, wt, base } = project('main', 'trial/history-link')
+  const folder = path.join(main, '.work', 'devflow')
+  const outside = path.join(base, 'outside-history')
+  fs.mkdirSync(folder, { recursive: true })
+  fs.mkdirSync(outside)
+  const history = path.join(outside, 'example.json')
+  const original = JSON.stringify({ id: 'finding', attempts: [] })
+  fs.writeFileSync(history, original)
+  fs.symlinkSync(outside, path.join(folder, 'findings'), process.platform === 'win32' ? 'junction' : 'dir')
+  const docs = path.join(wt, 'docs', 'changes', 'example')
+  const assignment = path.join(wt, '.work', 'devflow', 'change.json')
+  for (const dir of [docs, path.dirname(assignment)]) fs.mkdirSync(dir, { recursive: true })
+  const approvals = {}
+  for (const kind of ['intent', 'spec', 'plan']) {
+    const file = path.join(docs, `${kind}.md`)
+    fs.writeFileSync(file, kind)
+    approvals[kind] = { by: 'operator', sha256: state.hashFile(file).sha256 }
+  }
+  const adapter = path.join(wt, 'repro.cjs')
+  fs.writeFileSync(adapter, 'process.exitCode = 0\n')
+  fs.writeFileSync(assignment, JSON.stringify({ root: wt, id: 'example', approvals, contracts: [],
+    git: { common: path.join(main, '.git'), branch: 'trial/history-link' },
+    finding: { id: 'finding', attempts: [], shared: true,
+      reproduction: { check: 'repro', sha256: state.hashFile(adapter).sha256 } },
+    verification: [{ id: 'repro', command: 'node repro.cjs', paths: ['repro.cjs'] }],
+  }))
+  const e = env('trial/history-link')
+  for (const args of [['finding-attempt', 'example', 'one', 'start'], ['change-check', 'build', 'example'],
+    ['change-check', 'review', 'example', '--verification-only']]) {
+    const result = run(e, wt, args)
+    assert.equal(result.code, 1, result.out)
+    assert.match(JSON.parse(result.out).reason, /unsafe shared finding history/)
+  }
+  assert.equal(fs.readFileSync(history, 'utf8'), original)
+  assert.deepEqual(fs.readdirSync(outside), ['example.json'])
+})
+
 test('assigned worktrees share reserved finding attempts without changing approvals or counting a replay', async t => {
   const { main, wt, base } = project('main', 'trial/finding')
   const third = path.join(base, 'third')

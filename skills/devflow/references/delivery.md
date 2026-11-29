@@ -6,7 +6,7 @@ Require review/preserved assertions/declared passes. CI: bind repo/workflow/run/
 ## Ship
 Verify versions/hashes/checks; M0 independent review. Mark proven criteria only. Publish reviewed secret-free summaries only; omit raw prompts/logs/private paths.
 
-`local-merge`/`push-on-request`: local proof. `pr-ci`: refresh base/head/rules/CI/approvals/threads; verify hosted head/merge, guard head. Approved method only; partial Issue open; reopen failures.
+`local-merge`/`push-on-request`: local proof. `pr-ci`: check hosted base/head/merge, rules/CI/approvals/threads, protected PR ancestry. Pin head. Approved method; partial Issue open; reopen failures.
 
 Prefer conditional writes; read back/log. Retry: exit proof + (no effect or verified idempotency). Deploy: artifact/env/health/rollback.
 ## Cleanup

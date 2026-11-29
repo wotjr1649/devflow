@@ -87,6 +87,13 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
   assert.match(delivery, /Publish reviewed secret-free summaries only; omit raw prompts\/logs\/private paths/)
 })
 
+test('Delivery refreshes and verifies protected PR ancestry before readiness or merge', () => {
+  const delivery = read(`${REFS}/delivery.md`)
+  assert.match(delivery, /before ready\/merge, refresh hosted base\/head\/merge\/protected heads\/rules\/CI\/approvals\/threads/)
+  assert.match(delivery, /Run `merge-impact` for protected PRs\. HOLD unless ready\./)
+  assert.match(delivery, /Pin head\. Approved method only\./)
+})
+
 test('devflow: a reference links no other reference and no agents/ file', () => {
   for (const n of refNames())
     assert.deepEqual(linkTargets(read(`${REFS}/${n}`)).filter(isReferenceOrAgentsLink), [], `${n} links a reference or agents/`)

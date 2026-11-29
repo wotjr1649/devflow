@@ -154,6 +154,9 @@ function buildHandoffRoute(prompt, cwd, location) {
   if (typeof prompt !== 'string') return ''
   const task = prompt.replace(/```[\s\S]*?(?:```|$)|<pasted_content\b[^>]*>[\s\S]*?(?:<\/pasted_content>|$)/gi, '')
     .replace(/^[ \t]*>[^\n]*/gm, '')
+  const diagnose = /^\s*(?:diagnose|triage|investigate)\b[^.\n]{0,100}\b(?:incident|outage|breach)\b|^\s*운영[^.\n]{0,80}(?:장애|이상|신호)(?:을|를)?\s*(?:진단|조사)/i
+  if (diagnose.test(task)) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
+    additionalContext: 'Operational incident: load Devflow and read Change for triage. Verify authorized observations and separate causes from hypotheses. Frame an evidence-linked follow-up for approval; respect the requested read-only and write limits.' } })
   const continuation = /\b(?:earlier|previous|saved|resume|continue|handoff|new session)\b|앞서|이전|저장된|이어서|이어받|새\s*세션/i
   const approval = /\b(?:I approve|approved|signed off)\b|승인했|승인합니다|승인된|승인하여/i
   const build = /\b(?:implement(?:ing)?|build(?:ing)?)\s+(?:it|the|from|this|that)\b|(?:구현|개발)(?:을|를)?\s*(?:해|진행|이어|재개|후[^.\n]{0,64}(?:검사|테스트)[^.\n]{0,16}(?:실행|수행))/i
@@ -164,7 +167,7 @@ function buildHandoffRoute(prompt, cwd, location) {
   const audit = !reviseOnly && /\b(?:before (?:approval|approving)|pre[- ]approval)\b|승인\s*(?:전|가능\s*여부)/i.test(task) &&
     /\b(?:plan|specification)\b|계획|사양/i.test(task) && /\b(?:audit|review)\b|감사|검토/i.test(task) &&
     /\bread[ -]only\b|읽기\s*전용/i.test(task)
-  const buildDeclined = /\b(?:do not|don't|never|not yet)\s+(?:implement|build)\b|\b(?:verification only|review[^.\n]{0,45}read[ -]only|read[ -]only review)\b|(?:구현|개발)(?:은|는|을|를)?\s*(?:하지|금지)|읽기\s*전용(?:으로)?\s*(?:검토|조회)/i
+  const buildDeclined = /\b(?:do not|don['’]t|never|not yet)\s+(?:implement|build)\b|\b(?:without|instead of|skip(?:ping)?)\s+(?:implement(?:ing|ation)?|build(?:ing)?)\b|\b(?:verification only|review[^.\n]{0,45}read[ -]only|read[ -]only review)\b|(?:구현|개발)(?:은|는|을|를)?\s*(?:하지|금지|없이|생략|대신)|읽기\s*전용(?:으로)?\s*(?:검토|조회)/i
   const withheldApproval = /\b(?:unapproved|(?:not|(?:have|has|had|do|does|did)n['’]t)\s+(?:yet\s+)?approved?)\b|미승인|승인(?:을|이)?\s*(?:하지|철회|취소)/i
   const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
   const implement = build.test(task) && !buildDeclined.test(task)

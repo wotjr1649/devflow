@@ -430,6 +430,21 @@ test('read-only readiness cues require an actual candidate and evidence', () => 
   ]) assert.equal(route(prompt), '')
 })
 
+test('operational incident triage hints are advisory and exclude explanations and pasted tasks', () => {
+  const root = fs.realpathSync(dir(false))
+  const run = () => assert.fail('A triage hint must not invoke commands')
+  const route = prompt => hook.handle(event('UserPromptSubmit', root, { prompt }), { run })
+  const english = 'Diagnose the staging incident, inspect the observation and propose a follow-up.'
+  for (const prompt of [english, '운영 중 발생한 Windows 작업 큐 장애를 진단하고 다음 개발 작업의 요구사항을 정리해 주세요.']) {
+    const out = JSON.parse(route(prompt))
+    assert.match(out.hookSpecificOutput.additionalContext, /Operational incident: load Devflow and read Change.*evidence-linked follow-up for approval/)
+    assert.doesNotMatch(JSON.stringify(out), /permissionDecision|Tool:/)
+  }
+  for (const prompt of ['Explain how to diagnose an incident.', '> '+english+'\nSummarize the quote.', 'Do not diagnose the staging incident.']) {
+    assert.equal(route(prompt), '')
+  }
+})
+
 test('local approved implementation handoffs get routing only with a complete change set', () => {
   const root = fs.realpathSync(dir(false))
   const change = path.join(root, 'docs', 'changes', 'trial')
@@ -456,6 +471,10 @@ test('local approved implementation handoffs get routing only with a complete ch
   assert.match(verifyCue, /confirmed provenance and matching inputs, report reuse and stop.*observed successful check or a receipt whose provenance the operator confirmed.*complete current input hashes.*if execution is prohibited, report the gap/)
   for (const prompt of [
     `${verification} Do not implement or rerun checks.`,
+    'Resume the previous approved change without implementing the code. Reuse its check evidence if the inputs are unchanged.',
+    `${verification} Read the receipt instead of implementing the code.`,
+    `${verification} Skip implementation of the approved work.`,
+    '이전 승인된 변경을 구현 없이 이어서 확인해 주세요. 같은 입력이면 검사 결과를 재사용해 주세요.',
     `${verification} Verification only. Do not write any records.`,
     '이어서 이전에 승인된 변경의 검사 증거를 읽기 전용으로 확인해 주세요. 동일 입력이면 재사용하고 구현은 하지 마세요.',
   ]) assert.match(JSON.parse(route(prompt)).hookSpecificOutput.additionalContext, /verification only.*Honor read-only and no-rerun limits/)
@@ -539,6 +558,12 @@ test('assigned verification routes to the read-only stage query before executing
   const out = JSON.parse(route(prompt)).hookSpecificOutput
   assert.match(out.additionalContext, /read Resume.*change-check review example --verification-only alone.*HOLD or reported and stop.*honor read-only and no-rerun limits.*exact standalone commands.*evidence\.path.*finish without shell probes or reruns/)
   assert.doesNotMatch(JSON.stringify(out), /PRIVATE_FIXTURE|permissionDecision/)
+  for (const readOnly of [
+    'Resume the previous approved change without implementing the code. Reuse its check evidence if the inputs are unchanged.',
+    `${prompt} Read the receipt instead of implementing the code.`,
+    `${prompt} Skip implementation of the approved work.`,
+    '이전 승인된 변경을 구현 없이 이어서 확인해 주세요. 같은 입력이면 검사 결과를 재사용해 주세요.',
+  ]) assert.match(route(readOnly), /change-check review example --verification-only/)
   const child = path.join(root, 'sub')
   assert.match(hook.handle(event('UserPromptSubmit', child, { prompt })), /assignment root is .* from the session directory/)
   for (const unrelated of [`> ${prompt}\nSummarize this.`, 'Explain how to reuse check evidence.', 'I approved the earlier plan. In a new session implement it.']) {

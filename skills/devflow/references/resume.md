@@ -2,9 +2,9 @@
 
 Done when target/authority/proof/next agree.
 
-`buildReason`/denials: report. HOLD conflict/stale proof/missing inputs. Retry on capability change.
+`buildReason`/denials: report. HOLD conflict/stale proof/missing inputs. Retry on new capability.
 ### Tracked progress
-Mark unknowns; defer competing writes to handoff. `note`, reread. Task/post-ship: ledger only.
+Mark unknowns; defer write races to handoff. `note`, reread. Task/post-ship: ledger only.
 ## Recovery
 Timeout ≠ exit/kill authority. Retry: prove tree exit; reconcile writes/commits/checks/worktrees. Keep reservations/uncertain/rejected effects; work elsewhere. Apply owned results once at current base/plan; void stale proof; `running <issue> done <label>`.
 ## Handoff

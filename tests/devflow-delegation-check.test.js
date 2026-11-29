@@ -257,6 +257,25 @@ test('invalid command shapes are usage errors; invalid tokens are unverified', (
   assert.equal(f.remote.calls.length, 0)
 })
 
+test('a missing manifest from a different temp directory preserves the original token', t => {
+  const f = fixture()
+  const token = before(f)
+  const other = tmpdir('other-delegation-temp-')
+  const mock = t.mock.method(require('node:os'), 'tmpdir', () => other)
+  const expected = [
+    'local: unverified verification manifest unavailable in this execution environment',
+    'remote: skipped (local unverified)',
+    'hint: retry after with this token in the same approved execution environment as before. If the manifest is unavailable there, keep this delegation unverified; never run a new before for it.',
+    'UNVERIFIED local',
+  ].join('\n')
+  assert.equal(after(f, token), expected)
+  fs.mkdirSync(path.join(other, 'devflow-delegation-check'))
+  assert.equal(after(f, token), expected)
+  assert.equal(fs.existsSync(manifest(token)), true)
+  mock.mock.restore()
+  assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
+})
+
 test('realEnv forwards an explicit child environment', () => {
   const r = state.realEnv.run(process.execPath, ['-e', "process.stdout.write(process.env.DEVFLOW_TEST_VALUE || '')"],
     { env: { ...process.env, DEVFLOW_TEST_VALUE: 'forwarded' } })

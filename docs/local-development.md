@@ -295,6 +295,10 @@ When the release changes the paths below, cover the corresponding cases in the c
 - Issue text writes through a test session, which need an approved test repository.
 - The POSIX-only tests on a POSIX host (CI runs them).
 
+If the delegation manifest is unavailable, the check stays `UNVERIFIED local` and skips remote reads.
+Retry `after` with the same token in the approved execution environment used for `before`. If that environment
+no longer has the manifest, leave the delegation unverified.
+
 For changes to local routing, approvals or evidence, compare Git and Git-free handoffs in fresh sessions. Record
 the early hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.
 For verification-only reuse, distinguish the stage query, reference reads and actual check execution.

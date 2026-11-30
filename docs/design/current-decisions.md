@@ -137,10 +137,10 @@ independent skills shipped with the plugin
 the needed actions directly, and the skill bodies do not mention devflow either. This keeps them usable as they are in
 repositories without `.devflow.json`, and changing one side does not change the other side's contract. Devflow-specific
 handoff rules are owned by [sessions](../../skills/devflow/references/resume.md#handoff).
-Being in the same list, they can be invoked during the lifecycle through description matching, and this is not a
-contract. As an exception, a resume-prompt request in a devflow repository lets the router and the prompt-writing skill
-be invoked together. They complement each other: the writing skill writes the text, and the router adds the handoff
-rules from sessions (pointing to the Issue, budget, file name, releasing another session).
+The host can select them by description. The prompt hook can also cue a decision interview for an eligible question
+or after an independent review when a material decision belongs to the user. For an eligible delegation brief it cues
+writing, then auditing the saved text. Dispatch still needs explicit authority. The session's handoff rules apply
+when the brief transfers active work.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
 measured with the repository's trigger eval.

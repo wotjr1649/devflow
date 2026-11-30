@@ -2,12 +2,12 @@
 
 Done when target/authority/proof/next agree.
 
-`buildReason`/denials: report. HOLD conflict/stale proof/missing inputs. Retry on new capability.
+Report `buildReason`/denials. HOLD conflicts/stale proof/missing inputs. Retry if capable.
 ### Tracked progress
-Mark unknowns; defer write races to handoff. `note`, reread. Task/post-ship: ledger only.
+Mark unknowns, hand off races. `note`, reread. Task/post-ship: ledger only.
 ## Recovery
-Timeout ≠ exit/kill authority. Retry: prove tree exit; reconcile writes/commits/checks/worktrees. Keep reservations/uncertain/rejected effects; work elsewhere. Apply owned results once at current base/plan; void stale proof; `running <issue> done <label>`.
+Timeout ≠ exit/kill authority. Retry: prove tree exit; reconcile writes/commits/checks/worktrees. Keep reservations/uncertain/rejected effects; work elsewhere. Apply owned results once on current base/plan; void stale proof. `running <issue> done <label>`.
 ## Handoff
-Close checks/commits/records/workers. Pass target/proof/attempts/open effects/next. Owner `release <issue>` last.
+Close checks/commits/records/workers. Pass target/proof/attempts/effects/next. Owner `release <issue>` last.
 ## Unattended work
-Explicit intent, owner/open task, no blockers/decisions/workers. `mode <issue> autonomous < reason` → `mode <issue> interactive < reason` (stdin). Owner pause stays interactive. Recheck proof on resume. Approve new intent before criteria edits.
+Explicit intent/owner/open task; no blockers/decisions/workers. `mode <issue> autonomous` → `mode <issue> interactive` (stdin reason). Owner pause stays interactive. Recheck proof. Reapprove intent before criteria edits.

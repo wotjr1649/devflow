@@ -137,11 +137,13 @@ function unquoted(task) {
 }
 
 function pauseRequest(task) {
-  const pause = /^\s*(?:please\s+)?(?:(?:stop|pause)\s*[.!]?$|(?:pause|stop|hold off on|(?:do not|don['’]t) (?:continue|resume))\s+(?:(?:working|work)\s+on\s+)?(?:the |this |our |my )?(?:(?:current|ongoing|unattended|autonomous)\s+)?(?:work|task|change|implementation|build|run)\b|(?:현재|지금|진행\s*중인|기존|무인)\s*(?:작업|구현|개발|변경|실행)(?:은|는|을|를)?\s*(?:잠시|일단|지금)?\s*(?:멈춰|멈추|중단|보류|중지))/i
+  const pause = /^\s*(?:please\s+)?(?:(?:stop|pause)\s*[.!]?$|(?:pause|stop|hold off on|(?:do not|don['’]t) (?:continue|resume))\s+(?:(?:working|work)\s+on\s+)?(?:the |this |our |my )?(?:(?:current|ongoing|unattended|autonomous)\s+)?(?:work|task|change|implementation|build|run)\b)/i
+  const koreanPause = /^\s*(?:현재|지금|진행\s*중인|기존|무인)\s*(?:작업|구현|개발|변경|실행)(?:은|는|을|를)?\s*(?:잠시|일단|지금)?\s*(?:멈춰(?:\s*주(?:세요|십시오|라)|요|라)?|멈추(?:고|세요|십시오|라)|(?:중단|보류|중지)(?:해(?:\s*주(?:세요|십시오|라)|요|라)?|하(?:고|세요|십시오|라)|(?=\s*[.!]?$)))(?=\s|[.!?,]|$)/
   const separateQuestion = /^\s*(?:please\s+)?(?:ask me|interview me)\b[^.\n]{0,100}\b(?:another|a separate|an unrelated)\s+(?:question|decision|project|change)\b|^\s*(?:별도|다른)\s*(?:(?:작업|프로젝트|주제)(?:에\s*대해|의)?[^.\n]{0,45})?(?:질문|인터뷰)(?:만|을)?\s*(?:해|하세|진행)/i
   const deferred = /\?$|\b(?:if|unless|once|when|only after)\s|(?:실패|완료|승인)(?:하)?(?:면|한\s*(?:경우|후))|(?:멈추|중단하|보류하|중지하)지\s*(?:마|말|않)/i
   return (task.match(/[^.!?\n]+[.!?]?/g) || []).some(clause =>
-    !deferred.test(clause) && (pause.test(clause.replace(/^\s*before you continue,\s*/i, '')) || separateQuestion.test(clause)))
+    !deferred.test(clause) && (pause.test(clause.replace(/^\s*before you continue,\s*/i, '')) ||
+      koreanPause.test(clause) || separateQuestion.test(clause)))
 }
 
 function pauseWork(env, cwd, session) {

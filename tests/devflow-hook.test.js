@@ -433,6 +433,8 @@ test('explicit owner pause persists across hook invocations and never grants una
     'Stop the current task?', 'Pause current implementation if the build fails.',
     'Hold this change to the existing contract. Continue the approved implementation.',
     '현재 작업은 멈추지 말고 계속해 주세요.', '현재 구현을 중단하지 말고 계속 진행해 주세요.',
+    '현재 구현을 중단 안 하고 계속 진행해 주세요.', '현재 구현을 중단 없이 계속해 주세요.',
+    '현재 작업을 멈춰야 하는지 설명해 주세요.',
   ]) {
     set()
     send(prompt)
@@ -449,7 +451,8 @@ test('explicit owner pause persists across hook invocations and never grants una
   for (const prompt of [pause, 'Pause the current implementation. Ask me which timezone to use for another project.',
     'Ask me a separate question about the project.', 'Before you continue, pause this implementation and wait for me.',
     'Do not resume this implementation. Explain the check result only.',
-    '현재 구현을 멈추고 별도 프로젝트의 시간대만 물어본 다음 기다려 주세요.']) {
+    '현재 구현을 멈추고 별도 프로젝트의 시간대만 물어본 다음 기다려 주세요.',
+    '현재 작업을 중단해 주세요.', '현재 개발을 보류하세요.']) {
     set()
     assert.match(send(prompt), /owner paused the unattended task/)
     assert.equal(stop(), '')

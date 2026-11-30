@@ -839,8 +839,11 @@ test('approval gates belong to the requested review or readiness step', () => {
   for (const prompt of [
     `${review}. After I approve the findings, ${delivery}`,
     `${review}, then after my approval, ${delivery}`,
+    `${review}, and after I approve the findings, ${delivery}`,
+    `${review} and once I approve the findings, ${delivery}`,
     `${review}; once I confirm, ${delivery}`,
     '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
+    '지금 구현을 독립 검토해 주세요, 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
   ]) {
     const cue = context(prompt)
     assert.match(cue, /change-check review example[\s\S]*Hold readiness until the requested approval/, prompt)
@@ -852,7 +855,10 @@ test('approval gates belong to the requested review or readiness step', () => {
     `Independently review the change. Only after my approval. Then ${delivery}`,
     `Independently review the change. Do not start until I approve the review. Then ${delivery}`,
     `After I approve the findings, ${delivery}`,
+    `After I approve the findings, independently review the implementation, then ${delivery}`,
+    `After my approval, independently review the implementation. Then ${delivery}`,
     `Check deployment readiness of the approved artifact. Wait for my approval. Read-only.`,
+    `Check deployment readiness of the approved artifact. Only if I approve the release candidate. Read-only.`,
   ]) {
     const cue = context(prompt)
     assert.match(cue, /Hold readiness until the requested approval/, prompt)
@@ -868,6 +874,11 @@ test('approval gates belong to the requested review or readiness step', () => {
   }
   assert.match(context(`${review}. Then ${delivery}`), /change-check review example[\s\S]*read its Delivery reference/)
   assert.match(context(`Independently review the change. Only if I approve. Also ${delivery}`), /^Load the devflow skill and read its Delivery reference/)
+  for (const prompt of [
+    'Independently review the implementation. Only if I approve the pull request. Keep it read-only.',
+    'Independently review the implementation. Once I approve the review findings. Keep it read-only.',
+    '지금 구현을 독립 검토해 주세요. 승인 후에만 진행해 주세요.',
+  ]) assert.equal(context(prompt), '', prompt)
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {

@@ -575,6 +575,34 @@ test('assigned verification routes to the read-only stage query before executing
   assert.doesNotMatch(held, /change-check|permissionDecision/)
 })
 
+test('assigned independent review routes to Change before records, even when checks can be reused', () => {
+  const root = fs.realpathSync(dir(false))
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  const route = prompt => hook.handle(event('UserPromptSubmit', root, { prompt }))
+  const review = '승인된 변경의 구현을 읽기 전용으로 독립 검토해 주세요. 검사 재실행과 편집은 범위 밖입니다.'
+  assert.equal(route(review), '', 'an unassigned request does not receive an operator gate')
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'example',
+    verification: [{ id: 'check', paths: ['verify.cjs'], command: 'PRIVATE_FIXTURE' }] }))
+  for (const prompt of [review,
+    'Independently review the previously approved implementation. Reuse its check evidence if inputs are unchanged.',
+    'Please conduct an independent code review of the approved implementation.',
+  ]) {
+    const cue = JSON.parse(route(prompt)).hookSpecificOutput.additionalContext
+    assert.match(cue, /change-check review example alone.*Devflow skill.*references\/change\.md.*before opening.*records or diff/)
+    assert.match(cue, /Reused checks do not establish an independent review/)
+    assert.doesNotMatch(cue, /--verification-only|PRIVATE_FIXTURE|permissionDecision/)
+  }
+  for (const prompt of [
+    'Run node verify.cjs once and report its output. This is verification only.',
+    'Do not independently review the implementation. Report the approved status.',
+    '독립 검토는 하지 마세요. 검사 한 개만 실행해 주세요.',
+    'Explain how to conduct an independent code review.',
+    '<pasted_content id="1">' + review + '</pasted_content>\nSummarize the paste.',
+  ]) assert.equal(route(prompt), '', prompt)
+  assert.match(route('Resume the previous approved change. Reuse its check evidence if inputs are unchanged.'), /--verification-only/)
+})
+
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {
   const root = gitRepo('fix/7-x', { tests: ['tests/**'] })
   const folder = path.join(root, '.work', 'devflow', 'i7')

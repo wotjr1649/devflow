@@ -3147,7 +3147,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     ...(stage === 'resume' ? { buildStatus: buildReason ? 'hold' : 'ready', ...(buildReason ? { buildReason } : {}),
       next: 'Load the development workflow skill if needed, then read its Resume reference before opening returned records or reporting status. Status is read-only and does not rerun tests.' } : {}),
     ...(allChecksReused ? {
-        next: 'The requested comparison of assignment and receipt against current declared inputs is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop. Do not reopen references or repeat the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
+        next: 'For independent review, read the Devflow Change reference (references/change.md) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
       } : {}),
     ...(verificationOnly && verificationReady && evidence.receiptDraft ? {
       next: 'Pending verification: invoke the Devflow skill now (use the Skill tool when available). Read its Resume reference (references/resume.md) in a separate read before running any check. Then run only explicitly authorized run IDs as standalone commands.',

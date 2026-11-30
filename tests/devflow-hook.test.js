@@ -470,6 +470,8 @@ test('local approved implementation handoffs get routing only with a complete ch
   assert.match(verifyCue, /read Resume first.*verification only.*report reuse and stop.*trusted evidence.*shell-label change alone does not invalidate proof.*unmet authorized plan command.*never rerun a check to create its receipt/)
   assert.match(verifyCue, /disposable scratch.*required access and properties.*path-sensitive.*unknown required conditions/)
   assert.match(verifyCue, /confirmed provenance and matching inputs, report reuse and stop.*observed successful check or a receipt whose provenance the operator confirmed.*complete current input hashes.*if execution is prohibited, report the gap/)
+  assert.match(verifyCue, /with file tools\. With no receipt to compare, skip optional preflight shell and hash checks/)
+  assert.match(verifyCue, /Respect the approved file scope\. Write a receipt only when authorized/)
   for (const prompt of [
     `${verification} Do not implement or rerun checks.`,
     'Resume the previous approved change without implementing the code. Reuse its check evidence if the inputs are unchanged.',

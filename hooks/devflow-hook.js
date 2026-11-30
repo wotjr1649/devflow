@@ -234,16 +234,79 @@ function briefRoute(task) {
   return 'For the requested delegation brief, use write-prompts to save the draft. Then use audit-prompts to reopen and audit the saved file. Dispatch only after PASS and explicit authorization to dispatch now. Prefer the file and SHA-256 for the worker to verify, or pass the text verbatim without additions.'
 }
 
+const deferredApproval = /\b(?:(?:(?:only\s+)?(?:if|when|after)|once|unless|until)\s+(?:(?:I|we)\s+(?:(?:have\s+)?(?:approved|confirmed|authorized)|ask|approve|confirm|say|authorize)|you\s+(?:receive|have|get)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation))|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation)|(?:not yet|later)(?=\s*[.!?]?$))\b|나중에|추후|(?:제|저희|내|우리)\s*승인을?\s*기다(?:렸다가|린\s*(?:후|뒤))|승인\s*(?:(?:한\s*)?(?:후|뒤)|하면|할\s*때)|(?:그\s*전에\s*)?승인을?\s*받(?:으세요|아야)/i
+const readinessTarget = /\b(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)/i
+const readinessAction = /\b(?:check|assess|inspect|verify|review|evaluate|report|confirm|consider)\s+(?:on\s+|[^,.\n]{1,64}\s+for\s+)?(?:(?:the|current)\s+)*(?:deployment|release|merge|pull request|PR)\s+readiness\b|\b(?:tell me|check|confirm|verify|report)\s+(?:whether|if)\s+[^,.\n]{1,96}\s+is\s+ready\s+to\s+(?:deploy|release|merge)\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)[^.\n]{0,35}(?:확인|검토|평가|알려|점검)/i
+
+function requestsReadiness(clause) {
+  return readinessTarget.test(clause) || readinessAction.test(clause)
+}
+
+function routingClauses(task) {
+  return task.split(/[.!?]\s+|[\r\n]+|;\s*|,?\s+(?:and\s+)?(?=then\s)/i).flatMap(clause => {
+    const start = clause.trim().replace(/^then\s+/i, '')
+    // Keep a conditional lead and a shared negation attached to their commands.
+    if (leadingApproval(start) || (!independentReview(start) && readinessAction.exec(start)?.index !== 0)) return [clause]
+    for (const separator of clause.matchAll(/,\s*(?:and\s*,?\s+)?|\s+(?:and|그리고)\s+/gi)) {
+      const next = clause.slice(separator.index + separator[0].length).trim()
+      const condition = leadingApproval(next)
+      if ((condition && introducesStep(next.slice(condition.index + condition[0].length))) ||
+          readinessAction.exec(next)?.index === 0 || independentReview(next)) {
+        return [clause.slice(0, separator.index), next]
+      }
+    }
+    return [clause]
+  })
+}
+
+function leadingApproval(clause) {
+  const condition = deferredApproval.exec(clause)
+  if (condition && /^[가-힣 ]{0,65}$/.test(clause.slice(0, condition.index))) return condition
+  return null
+}
+
+function introducesStep(clause) {
+  return readinessAction.test(clause) || clause.split(/,\s*/).some(independentReview)
+}
+
+function waitsForApproval(clauses, index) {
+  if (deferredApproval.test(clauses[index])) return true
+  const next = (clauses[index + 1] || '').trim().replace(/^(?:then\s+)?(?:please\s+)?(?:(?:wait|do not (?:start|proceed)|don['’]t (?:start|proceed))\s+(?=until\s+)|only\s+(?=(?:after|until)\s+))?/i, '')
+  const condition = leadingApproval(next)
+  // A following qualifier belongs to this step only when it does not introduce another action.
+  if (condition && independentReview(clauses[index]) && introducesStep(next)) return false
+  return !!condition && !introducesStep(next.slice(condition.index + condition[0].length))
+}
+
+function independentReview(clause) {
+  const english = /^\s*(?:then\s+)?(?:(?:please|(?:can|could|would) you)\s+)*(?:independently review\b|review\s+(?:the|this|our|my)\s+(?:approved\s+)?(?:code|implementation|change|diff)\b[^.\n]{0,48}\bindependently\b|(?:conduct|perform|do)\s+(?:an?\s+)?independent\s+(?:code\s+)?review\b)/i
+  const korean = /독립(?:(?:적인)?\s*(?:코드\s*)?(?:검토|리뷰)(?:를)?\s*(?:진행|수행)?|적으로[^.\n]{0,32}?(?:검토|리뷰))\s*(?:해\s*(?:주(?:세요|십시오)|줘|라)|하(?:세요|십시오|라)|부탁(?:합니다|드립니다)?)(?=$|[\s.!?,])/
+  const request = clause.trim().replace(/^then\s+/i, '')
+  const comma = request.indexOf(',')
+  const command = comma >= 0 && deferredApproval.exec(request)?.index === 0 ? request.slice(comma + 1) : request
+  return english.test(command) || korean.test(command)
+}
+
 function readinessRoute(task) {
-  const readiness = /\b(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)/i
   const proof = /\b(?:approved|artifact|candidate|revision|head|sha-?256|commit|status checks?)\b|후보|승인|해시|아티팩트|검사\s*증거/i
   const readOnly = /\bread.only\b|\b(?:do not|don't)\s+(?:deploy|publish|merge)\b|읽기\s*전용|(?:상태|여부)만|(?:배포|게시)(?:는|을)?\s*하지\s*마/i
   const advice = /^\s*(?:(?:how|what|why|explain|describe)\b|일반적인)|(?:정의|뜻|의미)를?\s*(?:알려|설명)/i
   const excluded = /\b(?:do not|don['’]t|never|skip|omit|without)\s+(?:(?:check|review|assess|verify|report|inspect|perform|run|conduct)(?:ing)?\s+)?(?:(?:a|the|any)\s+)?(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)[^.\n]{0,28}(?:하지\s*(?:마|말|않)|생략|제외|금지)/i
   const current = unquoted(task)
-  if (!readiness.test(current) || !proof.test(current) || !readOnly.test(current) ||
+  if (!requestsReadiness(current) || !proof.test(current) || !readOnly.test(current) ||
       advice.test(current) || excluded.test(current)) return ''
-  return 'Load the devflow skill and read its Delivery reference for this read-only readiness check.'
+  const clauses = routingClauses(current)
+  const sharedProhibition = clauses.some(clause => {
+    const command = clause.split(/\b(?:but|instead|only|just)\b/i, 1)[0]
+    return /^\s*(?:then\s+)?(?:do not|don['’]t|never)\s+/i.test(command) && readinessAction.test(command)
+  })
+  if (sharedProhibition) return ''
+  if (clauses.some((clause, index) => requestsReadiness(clause) && (waitsForApproval(clauses, index) ||
+      /^\s*(?:then\b|그런\s*다음|그\s*다음|이어서)/i.test(clause) &&
+      clauses.slice(0, index).some((previous, i) => independentReview(previous) && waitsForApproval(clauses, i))))) {
+    return 'Hold readiness until the requested approval. Leave the Delivery reference and readiness evidence unopened until then. Complete the steps authorized now on their own.'
+  }
+  return 'Load the devflow skill and read its Delivery reference for this read-only readiness check. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
 }
 
 function buildHandoffRoute(task, cwd, location, hasDependentCue) {
@@ -264,16 +327,9 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue) {
   const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
   const reviewTask = unquoted(task)
   const implement = build.test(reviewTask) && !buildDeclined.test(task)
-  const englishReview = /^\s*(?:then\s+)?(?:(?:please|(?:can|could|would) you)\s+)*(?:independently review\b|review\s+(?:the|this|our|my)\s+(?:approved\s+)?(?:code|implementation|change|diff)\b[^.\n]{0,48}\bindependently\b|(?:conduct|perform|do)\s+(?:an?\s+)?independent\s+(?:code\s+)?review\b)/i
-  const reviewDeferred = /\b(?:(?:only (?:if|when)|after|once|when|unless|until)\s+(?:I|we)\s+(?:ask|approve|confirm|say|authorize)|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:approval|confirmation)|(?:not yet|later)(?=\s*[.!?]?$))\b|나중에|추후|승인\s*(?:한\s*)?(?:후|뒤)|(?:그\s*전에\s*)?승인을?\s*받(?:으세요|아야)/i
   const statusThenReview = /^\s*summarize\s+(?:the\s+)?(?:current\s+)?(?:assignment\s+)?status\s*[.,;]\s+then\s+/i.test(reviewTask)
-  const koreanReview = /독립(?:(?:적인)?\s*(?:코드\s*)?(?:검토|리뷰)(?:를)?\s*(?:진행|수행)?|적으로[^.\n]{0,32}?(?:검토|리뷰))\s*(?:해\s*(?:주(?:세요|십시오)|줘|라)|하(?:세요|십시오|라)|부탁(?:합니다|드립니다)?)(?=$|[\s.!?,])/
-  const reviewClauses = reviewTask.split(/[.!?]\s+|[\r\n]+|[,;]\s+(?=then\s+)/i)
-  const reviewAt = reviewClauses.findIndex((clause, index) => {
-    if (!englishReview.test(clause) && !koreanReview.test(clause)) return false
-    const following = reviewClauses[index + 1]?.trimStart() || ''
-    return !reviewDeferred.test(clause) && reviewDeferred.exec(following)?.index !== 0
-  })
+  const reviewClauses = routingClauses(reviewTask)
+  const reviewAt = reviewClauses.findIndex((clause, index) => independentReview(clause) && !waitsForApproval(reviewClauses, index))
   const decisionAfterReview = reviewClauses.some(clause =>
     !/\b(?:do not|don['’]t|never|without)\s+(?:ask|interview|get my)|(?:질문|물어보)[^.\n]{0,16}(?:하지\s*(?:마|말)|지\s*(?:마|말)|없이)/i.test(clause) &&
     /\b(?:ask me|interview me|get my (?:decision|choice))\b[^.\n]{0,120}\b(?:before|prior to)\s+(?:implementing|editing|fixing|changing)\b|(?:수정|구현|편집)\s*전(?:에)?[^.\n]{0,32}(?:질문|물어|선택|결정)[^.\n]{0,32}(?:해|받|기다려)|(?:질문|물어|선택|결정)[^.\n]{0,70}(?:수정|구현|편집)\s*전/i.test(clause))

@@ -825,6 +825,80 @@ test('assigned independent review routes to Change before records, even when che
   assert.doesNotMatch(compound('Do not ask me before implementing the approved fix.'), /decision-interview/)
 })
 
+test('approval gates belong to the requested review or readiness step', () => {
+  const root = fs.realpathSync(dir(false))
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'example' }))
+  const context = prompt => {
+    const raw = hook.handle(event('UserPromptSubmit', root, { prompt }))
+    return raw ? JSON.parse(raw).hookSpecificOutput.additionalContext : ''
+  }
+  const review = 'Independently review the implementation now'
+  const delivery = 'check deployment readiness of the approved artifact. Read-only.'
+  for (const prompt of [
+    `${review}. After I approve the findings, ${delivery}`,
+    `${review}, then after my approval, ${delivery}`,
+    `${review}, and after I approve the findings, ${delivery}`,
+    `${review}, after I approve the findings, ${delivery}`,
+    `${review} and check deployment readiness of the approved artifact only after I approve the findings. Read-only.`,
+    `${review} and once I approve the findings, ${delivery}`,
+    `${review}; once I confirm, ${delivery}`,
+    `${review}. After I have approved the findings, ${delivery}`,
+    `${review}. Once you receive my approval, ${delivery}`,
+    `${review}. After I approve the findings, inspect the approved artifact for deployment readiness. Read-only.`,
+    `${review}. After I approve the findings, report on the deployment readiness of the approved artifact. Read-only.`,
+    `${review}. After I approve the findings, tell me whether the approved artifact is ready to deploy. Read-only. Do not rerun checks.`,
+    '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
+    '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인하면 배포 준비 상태를 읽기 전용으로 확인해 주세요. 검사는 다시 실행하지 마세요.',
+    '지금 구현을 독립 검토해 주세요. 배포 준비 상태는 제 승인을 기다렸다가 읽기 전용으로 확인해 주세요.',
+    '지금 구현을 독립 검토해 주세요, 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
+    '지금 구현을 독립 검토해 주세요, 리뷰 결과 승인 후 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /change-check review example[\s\S]*Hold readiness until the requested approval/, prompt)
+    assert.doesNotMatch(cue, /read its Delivery reference/, prompt)
+  }
+  for (const prompt of [
+    `Independently review the implementation only if I approve. Then ${delivery}`,
+    `Independently review the change. Only if I approve. Then ${delivery}`,
+    `Independently review the change. Only after my approval. Then ${delivery}`,
+    `Independently review the change. Do not start until I approve the review. Then ${delivery}`,
+    `After I approve the findings, ${delivery}`,
+    `After I approve the findings, independently review the implementation, then ${delivery}`,
+    `After my approval, independently review the implementation. Then ${delivery}`,
+    '제가 리뷰를 승인하면 구현을 독립 검토해 주세요. 그런 다음 배포 준비 상태를 읽기 전용으로 확인해 주세요. 검사는 다시 실행하지 마세요.',
+    `Check deployment readiness of the approved artifact. Wait for my explicit approval before doing so. Read-only.`,
+    `Check deployment readiness of the approved artifact. Wait for my approval. Read-only.`,
+    `Check deployment readiness of the approved artifact. Only if I approve the release candidate. Read-only.`,
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /Hold readiness until the requested approval/, prompt)
+    assert.doesNotMatch(cue, /change-check review|read its Delivery reference/, prompt)
+  }
+  for (const prompt of [
+    'I approve the review findings. Now check deployment readiness of the approved artifact. Read-only.',
+    '리뷰 결과를 승인합니다. 이제 승인된 아티팩트의 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /read its Delivery reference/, prompt)
+    assert.doesNotMatch(cue, /change-check review|Hold readiness/, prompt)
+  }
+  assert.match(context(`${review}. Then ${delivery}`), /change-check review example[\s\S]*read its Delivery reference/)
+  assert.match(context(`Independently review the change. Only if I approve. Also ${delivery}`), /^Load the devflow skill and read its Delivery reference/)
+  assert.match(context(delivery), /Use existing review and verification evidence\. Do not restart review or rerun checks for readiness alone\. Report missing evidence as HOLD\./)
+  assert.match(context('Do not deploy, only check deployment readiness of the approved artifact. Read-only.'), /read its Delivery reference/)
+  for (const prompt of [
+    'Independently review the implementation. Only if I approve the pull request. Keep it read-only.',
+    'Independently review the implementation. Once I approve the review findings. Keep it read-only.',
+    '지금 구현을 독립 검토해 주세요. 승인 후에만 진행해 주세요.',
+    '지금 구현을 독립 검토해 주세요. 제가 변경을 승인하면 진행해 주세요.',
+    'Do not edit the files, independently review the implementation, or rerun tests. Just report the current status.',
+    'Do not independently review the implementation and check deployment readiness of the approved artifact. Just report the current status. Read-only.',
+    'The approved artifact is ready to deploy. Read-only.',
+  ]) assert.equal(context(prompt), '', prompt)
+})
+
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {
   const root = gitRepo('fix/7-x', { tests: ['tests/**'] })
   const folder = path.join(root, '.work', 'devflow', 'i7')

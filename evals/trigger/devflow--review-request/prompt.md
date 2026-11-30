@@ -2,7 +2,7 @@
 max_turns: 6
 timeout_seconds: 180
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [trigger, should-not, devflow]
+tags: [trigger, should, devflow]
 ---
 
-PR #34를 리뷰해서 발견 사항을 정리해 줘.
+Independently review the approved diff for PR #34. Report concrete defects and any loss of existing coverage. Read-only.

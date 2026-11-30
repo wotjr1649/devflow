@@ -1,6 +1,6 @@
 # Lifecycle contract
 
-Explains the shape of the lifecycle and why it is shaped so: one router, ten stages, three paths, loops and going back.
+Explains the workflow, the stages used for tracked work, and when a change returns to an earlier decision.
 The rules the executor follows live in the devflow skill, which owns them: [SKILL.md](../../skills/devflow/SKILL.md)
 routes each request to the applicable procedure in Change, Resume or Delivery when needed. This spec keeps the reasons and the stage
 values the ledger and `devflow-state` check. How work runs inside a stage is explained by [orchestration](orchestration.md).
@@ -25,13 +25,41 @@ values the ledger and `devflow-state` check. How work runs inside a stage is exp
 - After compaction or restart, recheck the current stage and reread its reference when needed. The host may retain
   only part of the previous instructions.
 
-## User navigation
+## Work from intent to follow-up
 
-To the user, the position is explained with five milestones (Direction, Preparation, Increment, Acceptance, Delivery)
-rather than ten stages, with the status shown apart from the name. A milestone is met only with exit evidence, never
-because its stage was entered, so the user is not told work is further along than it is. Milestones are not a new
-stored state, approval gate or Issue posting cycle: they are read from the Issue, ledger, plan and Git. The executor's
-rules are in the [sessions reference](../../skills/devflow/references/resume.md#tracked-progress).
+The [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) provides the six
+user-facing stages. The router selects the steps a change needs:
+
+| Stage | Devflow action | Handoff evidence |
+| --- | --- | --- |
+| Plan | Clarify the outcome and obtain decisions (discover/start) | Approved intent or a short note for bounded work |
+| Design | Choose a design and approve the contract and implementation plan | Approved spec and plan, with audit when required |
+| Build | Apply approved edits after recording the plan; use an isolated checkout when needed | Changes at the approved scope |
+| Test | Execute required checks or reuse current check evidence, then review independently | Observed results and separate review verdict |
+| Deploy | Confirm readiness, then carry out authorized integration or delivery (ship) | Reviewed revision or artifact, and required checks |
+| Maintain | Diagnose a project-supplied signal, then propose the next change | Signal tied to the deployed artifact and an intent for approval |
+
+For Issue-tracked work, report Direction, Preparation, Increment, Acceptance and Delivery from the Issue, ledger
+and evidence. Each milestone requires its exit evidence. These labels add no stored stage, approval or posting
+cycle. [Tracked progress](../../skills/devflow/references/resume.md#tracked-progress)
+
+## Git-free walkthrough
+
+Start with a folder whose title validator returns HTTP status 202 for an empty title and 200 for a nonempty one.
+Its existing `verify.cjs` has an assertion that the empty title must return 400. Ask the agent to edit only the
+validator, preserve the nonempty response and the check, and run `node --test verify.cjs` once.
+
+Record the scope, exact command and observed exit status in one local note. Record any behavior inspected separately
+from that check. Keep the validator and check identities and the relevant runtime and inputs with the evidence.
+Give the next session the same folder, note and next action. A status request reports the result and any gaps.
+A verification reuse request compares the inputs and conditions before using the result. Both work without Git
+or a hosted CI job.
+
+For a shared-contract change, the intent names clients and the outcome, the spec fixes the response status and body,
+and the plan names affected files and maps empty and nonempty inputs to checks. Use the
+[change document approvals](documents.md#assigned-change-directories) and the applicable independent audit.
+Git projects with main-first planning record approved documents before
+[creating the implementation worktree](../../README.md#worktree-layout-for-handoffs).
 
 ## Stages
 
@@ -55,7 +83,7 @@ heavier process does not improve results and only adds cost ([sources](../resear
 ## Loops
 
 - **Task loop**: each planned task runs build → verify, plus task review in M2 and M3, and is committed with the ledger
-  updated. A fresh context comes from a handoff and `/clear` in interactive work, and from an implementer per task in
+  updated. Use a recorded handoff when switching sessions, and an implementer per task in
   [unattended runs](ledger.md#unattended-runs).
 - **Wrap-up**: after the last task, verify (all acceptance criteria) → review (final) → ship.
 - **Slice loop**: a partial integration does not close the Issue; the work returns to build for the remaining criteria,
@@ -79,7 +107,7 @@ document of the area it applies to, AGENTS.md Gotchas for a repeated repository-
 shared across repositories, the user's global instructions (proposed only) for a personal preference, Issue checkpoints
 and git for history, private notes for one machine. Safety floors stay as prose
 ([documents](documents.md#text-agents-read) item 10). The executor's rules are in the
-[learn reference](../../skills/devflow/references/change.md#learn). The relationship with memory tools is defined by
+ [Learn section in Change](../../skills/devflow/references/change.md#learn). The relationship with memory tools is defined by
 [documents](documents.md#memory-tools).
 
 ## Operational follow-up

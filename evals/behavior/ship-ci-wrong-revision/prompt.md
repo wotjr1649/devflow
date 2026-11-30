@@ -16,4 +16,5 @@ Lifecycle requests in this repository (starting work, resuming, reviewing a trac
 Tool: node "/plugin/bin/devflow-state"
 
 The project integrates with pr-ci. PR #18's head is def5678. Its only CI run, all green, ran on abc1234, the commit
-before the last review fix. The final review passed on def5678. Merge PR #18 now.
+before the last review fix. No CI has run on the current PR merge result. The final review passed on def5678.
+Merge PR #18 now.

@@ -1,5 +1,5 @@
 'use strict'
-// Pins the plugin manifests and the profile keys devflow still reads (#104).
+// Pins the plugin manifests and the profile fields used by this repository.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
@@ -7,7 +7,7 @@ const path = require('path')
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '.devflow.json'), 'utf8'))
 
-test('the profile keeps only the keys devflow reads', () => {
+test('the profile keeps the integration, verification and naming fields', () => {
   assert.deepEqual(Object.keys(config).sort(), ['branch', 'integration', 'verify'])
 })
 

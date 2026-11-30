@@ -166,6 +166,19 @@ and compare the source SHA with the cache contents. Do not run the development `
 
 ## Verifying installation and behavior
 
+### Verify a checkout before installation
+
+From a Git clone, confirm Git and Node.js 22, 24 or 26 are available, then run:
+
+```powershell
+node --test --test-timeout=120000 tests/*.test.js
+```
+
+Read the skip reasons as well as the failure count. To check Claude Code discovery without a model call, use a
+scratch `CLAUDE_CONFIG_DIR` and `claude --plugin-dir "$devflowSource" plugin list` as shown under
+[files and loading source](#files-and-loading-source). Discovery
+and the source checks leave runtime hook behavior to a fresh session.
+
 ### Windows shell and read output
 
 A terminal that opened the TUI being PowerShell 7 is not evidence that the model's tools chose the same shell.
@@ -189,6 +202,10 @@ This method passed an explicit PowerShell 7 local comparison and an original-tex
 Do not replace the check in a new environment with console setting changes or sandbox or hook relaxation. In version
 comparisons, apply the same reading conditions to both sides, and separate the effect of preparing those conditions
 from the effect of the skill change.
+
+Use a short test profile path on Windows when installing from a remote catalog. A deeply nested profile can exceed
+Git's temporary checkout path limit. The public v0.5.0 trial recovered in a new isolated profile by enabling
+Git long paths for the install process only.
 
 ### Files and loading source
 
@@ -322,6 +339,12 @@ Delegation comparisons use a local state directory outside all checked trees and
 comparison consumes its token. Keep an unverified local comparison for the same-token retry. After confirming process
 exit and checking for remaining recovery use, the operator can remove the specific abandoned state file or
 `devflow-reproduction-*` scratch directory.
+
+### Host session recovery
+
+Complete the [tracked handoff](specs/ledger.md#concurrent-sessions) before switching sessions. If you use Codex's
+`/clear`, release the finished session's record first. The new thread can start before the previous runtime ends.
+An unreleased record can still warn for up to 30 minutes. Preserve any other session's record.
 
 ## Integration and distribution
 

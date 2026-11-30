@@ -42,8 +42,8 @@ guarantees the previous session's identifier and its end.
 
 ## Execution and delegation
 
-**Choice and reason.** Decisions and writes are gathered in the main session, and subagents serve context protection
-and verification from a separate viewpoint.
+**Choice and reason.** The main session owns decisions, Issue and ledger writes, and integration. Subagents serve
+context protection and independent verification, or edit the files assigned in an approved implementation brief.
 Implementation is delegated when there is a reason to protect the main session's context, such as workload or an
 unattended run, and parallel writes are used only when files do not overlap and interfaces are fixed. The devflow
 skill's Execution modes set the conditions per mode ([why](../specs/orchestration.md#execution-modes)). The host supplies
@@ -72,12 +72,10 @@ Its default snapshot location is OS temp on POSIX, checked for owner and mode, a
 inherited ACL. MXC can give each command a different application-data directory. A host-provisioned state directory
 keeps both checks on the same store while withholding write access from the delegate. The token digest binds the
 snapshot and its explicit storage path.
-In Codex both steps run outside the sandbox (#167): its Windows sandbox user could not inspect a global git config
-candidate's folder and had no network, and counting an unreadable path as absent would miss that path changing or
-becoming readable during the delegation, so an access error stays `UNVERIFIED` and prints the path and that hint.
-After the agent has run, the hint offers only `after` again with the same token, never a new `before`, whose baseline
-would include the agent's changes; and approval is asked for the `delegation-check` prefix only, because other
-devflow-state commands run git, which outside the sandbox could start a program an agent planted.
+The host must give the comparison enough access to examine the required inputs. When access is denied,
+`UNVERIFIED` preserves the gap. In the Windows elevated backend observed in #167, that required an authorized
+execution path. If `after` needs a retry, use the original token and the same approved state directory. The
+[release smoke checklist](../local-development.md#release-smoke-checklist) records platform-specific handling.
 It is not isolation, and the owner accepted what it does not see: host configuration, the plugin installation and the
 runtimes it starts (node, gh), which the agent's account can write, same-user races between a check and an open,
 mapped network drives or mounts that look local, a pull request review with no inline comment (seen only if GitHub

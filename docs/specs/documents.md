@@ -172,9 +172,9 @@ always loaded costs every turn.
 - Link to Issue content from prompts and handoffs so each later session can read the owning record once.
 - Keep dates and progress out of shared instructions, skill invocation metadata and reusable hook guidance.
   Record them in work artifacts; variable text goes stale and gives a repeated request less reusable context.
-- In interactive work, when a unit of work ends, finish the [handover order](ledger.md#concurrent-sessions), `/clear` and restart
-  from the resume card. Compaction costs a summary and loses detail. Only the user can run `/clear`, so unattended runs
-  follow [unattended run](ledger.md#unattended-runs).
+- At handoff, record evidence and the next action. For tracked work, finish the [ledger handoff](ledger.md#concurrent-sessions)
+  before switching sessions. The next session uses the valid Issue card or the approved local records for its path.
+  After compaction, confirm the stage and reread the needed section and records.
 
 ## Text agents read
 

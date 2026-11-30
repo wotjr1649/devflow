@@ -26,9 +26,9 @@ The procedure is the [build reference](../../skills/devflow/references/change.md
 
 ## Execution modes
 
-Decisions and writes happen in one place, the main session: when several agents write at once, the unstated decisions in
-each one's actions collide. Subagents protect context and verify with fresh eyes. The execution modes and how to choose
-by meaning are in [Change](../../skills/devflow/references/change.md#execution-modes).
+The main session owns shared decisions, Issue and ledger writes, and integration. Implementation workers edit only
+the files their approved briefs assign. Reviewers inspect and report. The execution modes and their write scopes are
+in [Change](../../skills/devflow/references/change.md#execution-modes).
 
 Workflow is not an execution mode. The user runs it directly, outside devflow ([conditions to
 revisit](../design/current-decisions.md#execution-and-delegation)).
@@ -52,10 +52,8 @@ written in English ([documents](documents.md#text-agents-read) item 9).
 ## Subagent questions
 
 Subagents do not ask the user directly (Claude Code removes `AskUserQuestion` from subagents), and neither host documents
-that a subagent can keep running while it waits for an answer, so it stops with `NEEDS_DECISION` and is resumed: Claude
-with `SendMessage`, keeping history and model settings; Codex with a follow-up task to the same agent. The subagent cache
-runs with a default 5-minute TTL; if waiting for user answers is frequent, consider raising `subagentPromptCacheTtl` to
-`1h`.
+that a subagent can keep running while it waits for an answer, so it stops with `NEEDS_DECISION` and is resumed. Use the
+host's existing follow-up mechanism. Host behavior is recorded in [host facts](../research/host-facts.md).
 
 ## Fix loop
 

@@ -10,6 +10,6 @@
 *.zip binary
 *.gz binary
 
-# Repository process files stay out of source archives.
-/AGENTS.md export-ignore
+# Keep AGENTS.md with its CLAUDE.md import in source archives.
+# Repository automation stays out of source archives.
 /.github/** export-ignore

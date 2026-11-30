@@ -69,8 +69,8 @@ adds to the continue count under the ledger lock.
   autonomous, without a new claim, or one that later claims it with `mode <n> autonomous`. It continues at most twice,
   its message forbids push, integration and Issue writes, and setting current past total ends it.
 - At most 2 times for the same task (the ledger's continue count). After that, stop and get a review.
-- When a task ends, check, commit and update the ledger. Only the user can run `/clear`, so an unattended run uses a fresh
-  context per task through an implementer (M2), and the main session carries on through the ledger and commits.
+- When a task ends, check, commit and update the ledger. An unattended run uses a fresh context per task through
+  an implementer (M2), and the main session carries on through the ledger and commits.
 - In an unattended stretch, nothing is posted to Issues and there is no push or integration. They are recorded in the
   ledger and done in the next interactive turn ([Issue I/O](issues.md#issue-io)). This is devflow's current
   unattended run policy.
@@ -140,12 +140,10 @@ message.
   `CODEX_THREAD_ID` → `DEVFLOW_SESSION_ID` → `CLAUDE_CODE_SESSION_ID`. Nested hosts follow the same order. A subagent has
   the parent's id; without an id, nothing is recorded or warned.
 - At a handoff, after finishing checks, commits, state records and delegated work, run `release <n>` as the last ledger
-  action. Follow this order when passing a unit of work on with `/clear` as well. Then report the next action to the user
-  and leave `/clear` to them. Writing again after the release registers the session again, so finish additional records
-  before releasing. A direct `/clear` in Codex does not end the previous thread right away and does not give the previous
-  id to the new hook, so automatic release is not guaranteed ([observation](../research/host-facts.md#codex)). Do not
-  remove another session by guessing. When a session ends, the SessionEnd hook of both hosts removes it from every Issue
-  (in Claude, including `/clear`). When the hook does not run (a Codex hook before it is trusted, an abnormal exit), it
+  action, then report the next action. Writing again after the release registers the session again. Follow
+  [host session recovery](../local-development.md#host-session-recovery) when switching threads. Never remove another
+  session by guessing. When the host emits SessionEnd, the hook removes its session from every Issue.
+  When the hook does not run (a Codex hook before it is trusted, an abnormal exit), the record
   is left to the 30-minute expiry. So a brief handed to another session (another host, a headless run) has that session
   run `release <n>` at the end, unless it runs nested (Claude started inside Codex; see the last item). If that is missed and the hook does not run either, warnings about the ended session
   continue for 30 minutes.

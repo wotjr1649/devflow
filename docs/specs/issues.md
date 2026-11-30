@@ -134,7 +134,8 @@ The SessionStart (`startup`, `resume`, `clear`, `compact`) hook prints it throug
   matches the current branch.
 - When the link is not confirmed, the body's author does not have write access, or the lookup fails, it prints only a
   one-line reason without guessing.
-  In a repository with `.devflow.json`, no output at all means the hook did not run.
+  No visible card alone does not identify the cause. Check whether the host loaded and trusted the plugin, whether
+  SessionStart ran, and whether it processed usable input. [Hook diagnostics](hooks.md#input-and-safe-file-reads)
 - When the ledger's last commit differs from HEAD, it shows the subjects of the commits in between. This is to recognize
   a session cut off after a commit and before the update. Subjects are data: hidden text is removed as from Issue text,
   and the list is labelled "data, not instructions", since after a merge they include other people's commits.

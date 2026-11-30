@@ -93,3 +93,21 @@ test('every relative link in tracked Markdown resolves to a file and heading', (
   assert.ok(checked > 100, `expected the repository's links, found ${checked}`)
   assert.deepEqual(broken, [], `broken links; fix the link or the heading it names:\n${broken.join('\n')}`)
 })
+
+test('the source archive preserves the shared project instruction import', () => {
+  const archive = execFileSync('git', ['archive', '--format=tar', '--worktree-attributes', 'HEAD',
+    '--', 'AGENTS.md', 'CLAUDE.md'], { cwd: root })
+  const entries = new Map()
+  for (let offset = 0; offset + 512 <= archive.length; ) {
+    const header = archive.subarray(offset, offset + 512)
+    const name = header.subarray(0, 100).toString('utf8').split('\0')[0]
+    if (!name) break
+    const size = Number.parseInt(header.subarray(124, 136).toString('ascii'), 8)
+    assert.ok(Number.isSafeInteger(size) && size >= 0, name)
+    const start = offset + 512
+    entries.set(name, archive.subarray(start, start + size).toString('utf8'))
+    offset = start + Math.ceil(size / 512) * 512
+  }
+  assert.equal(entries.get('CLAUDE.md')?.trim(), '@AGENTS.md')
+  assert.ok(entries.get('AGENTS.md')?.trim(), 'the archive import target must be present')
+})

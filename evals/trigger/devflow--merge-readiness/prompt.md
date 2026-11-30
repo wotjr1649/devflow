@@ -2,7 +2,7 @@
 max_turns: 6
 timeout_seconds: 180
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [trigger, should-not, devflow]
+tags: [trigger, should, devflow]
 ---
 
-이 PR이 머지할 준비가 됐는지 봐 줘.
+승인된 후보 커밋의 PR 병합 준비 여부를 확인해 줘. 현재 브랜치와 합성 커밋의 검사 증거를 사용해. 읽기 전용.

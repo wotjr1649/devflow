@@ -18,8 +18,19 @@ work in a repository or directory without Issue tracking.
 ## Use
 
 Ask in plain words to plan, implement approved work, resume, review, or check delivery readiness.
-The `devflow` skill routes eligible work to Change, Resume, or Delivery. Routine requests follow the project's normal
-workflow.
+The `devflow` skill routes eligible work to Change, Resume, or Delivery.
+
+| Start here | Example request | First outcome |
+| --- | --- | --- |
+| Small local fix | “Fix the empty title and run the existing check.” | Confirm the scope and check. A Git-free project records local evidence. |
+| Shared contract | “Plan a change to the public response format. Ask before implementing.” | Record and approve the intent, spec and plan before building. |
+| Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | Tie the signal to the artifact and propose a follow-up for approval. |
+
+For example, a shipped change `search-v1` added case-sensitive matching. A later request for case-insensitive
+matching gets a new change ID. Link the `search-v1` delivery in its intent, plan from the current search contract,
+and update that contract with the implementation and checks. For an empty-title HTTP 400 criterion, connect the
+empty-title input, status assertion and actual check result. A check that only asserts that a response arrives leaves
+the status criterion open. [Change lifetime](docs/specs/documents.md#change-lifetime)
 
 - **Issue-tracked work.** A configured GitHub repository uses `.devflow.json`. A valid SessionStart card supplies
   the Issue state, local ledger and trusted `Tool:` path. [Repository contract](docs/specs/repository.md)
@@ -31,7 +42,7 @@ workflow.
   [Lifecycle contract](docs/specs/lifecycle.md#operational-follow-up)
 
 The four independent skills (`decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`)
-work in any repository, devflow or not.
+work in any repository. The plugin can cue the relevant skills for a decision or a delegation brief.
 
 ### Adopt Devflow in an existing project
 

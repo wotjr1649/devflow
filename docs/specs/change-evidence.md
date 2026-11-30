@@ -65,6 +65,10 @@ Environment values stay out of the result. An older receipt missing the declared
 
 ## Repeated findings on an assignment
 
+Example: a repeated request still creates two rows after a client-side retry fix. Keep the failing duplicate-row
+check. Hypothesize that the server uses a different request key on each attempt. A trace showing the same key
+would rule that out. Record the observed result and the attempted fix for the next session to continue diagnosis.
+
 The operator can set `finding: { id, attempts }` in the root-bound assignment. A result is
 `{ id, exitCode, planSha256 }`, with a stable attempt ID, `null` while the outcome is unknown and a terminal
 reproduction exit code from 0 to 255 when observed. Bind it to the approved plan in force for that attempt.

@@ -54,7 +54,7 @@ Document format and budgets: [documents](../specs/documents.md).
     `.devflow.json` uses Issue tracking; other projects can use local records for
     consequential changes and handoffs. Choice and reason: [Entry
     points and stages](current-decisions.md#entry-points-and-stages).
-  - Independent skills: `decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`. The lifecycle does not invoke them, and they are used on their own in any repository. Reason: [Independent skills](current-decisions.md#independent-skills).
+  - Independent skills: `decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`. Each can be used in any repository. The prompt hook can cue interviews or brief writing and audit when a request calls for them. Reason: [Independent skills](current-decisions.md#independent-skills).
   - [Moving from v0.4.0](../../README.md#moving-from-v040) maps the old commands to the current routes.
 - **Delegation**: the Change reference defines scoped briefs for research, review, and implementation. Each brief
   carries its task permissions, files, and verification criteria. Claude Code uses `general-purpose`,

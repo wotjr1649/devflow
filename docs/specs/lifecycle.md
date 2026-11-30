@@ -92,3 +92,7 @@ the defect can be tested. Delivery uses the project's authorized artifact, healt
 
 The plugin provides routing and verification guidance. The environment controls monitor execution and deployment
 permissions. See the [Maintain stage of Anthropic's SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook).
+
+For example, a project's health observer reports an error for a deployed artifact. Its handler can start a read-only
+diagnosis with the signal and artifact ID. A repeated report links to the same draft intent. After the owner approves
+the follow-up, preserve a regression check for the failed health behavior and verify the project's rollout or rollback.

@@ -850,6 +850,7 @@ test('approval gates belong to the requested review or readiness step', () => {
     `${review}. After I approve the findings, report on the deployment readiness of the approved artifact. Read-only.`,
     '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
     '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인하면 배포 준비 상태를 읽기 전용으로 확인해 주세요. 검사는 다시 실행하지 마세요.',
+    '지금 구현을 독립 검토해 주세요. 배포 준비 상태는 제 승인을 기다렸다가 읽기 전용으로 확인해 주세요.',
     '지금 구현을 독립 검토해 주세요, 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
     '지금 구현을 독립 검토해 주세요, 리뷰 결과 승인 후 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
   ]) {
@@ -889,6 +890,7 @@ test('approval gates belong to the requested review or readiness step', () => {
     'Independently review the implementation. Once I approve the review findings. Keep it read-only.',
     '지금 구현을 독립 검토해 주세요. 승인 후에만 진행해 주세요.',
     '지금 구현을 독립 검토해 주세요. 제가 변경을 승인하면 진행해 주세요.',
+    'Do not edit the files, independently review the implementation, or rerun tests. Just report the current status.',
   ]) assert.equal(context(prompt), '', prompt)
 })
 

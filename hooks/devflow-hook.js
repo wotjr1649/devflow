@@ -234,13 +234,15 @@ function briefRoute(task) {
   return 'For the requested delegation brief, use write-prompts to save the draft. Then use audit-prompts to reopen and audit the saved file. Dispatch only after PASS and explicit authorization to dispatch now. Prefer the file and SHA-256 for the worker to verify, or pass the text verbatim without additions.'
 }
 
-const deferredApproval = /\b(?:(?:(?:only\s+)?(?:if|when|after)|once|unless|until)\s+(?:(?:I|we)\s+(?:(?:have\s+)?(?:approved|confirmed|authorized)|ask|approve|confirm|say|authorize)|you\s+(?:receive|have|get)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation))|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation)|(?:not yet|later)(?=\s*[.!?]?$))\b|나중에|추후|승인\s*(?:(?:한\s*)?(?:후|뒤)|하면|할\s*때)|(?:그\s*전에\s*)?승인을?\s*받(?:으세요|아야)/i
+const deferredApproval = /\b(?:(?:(?:only\s+)?(?:if|when|after)|once|unless|until)\s+(?:(?:I|we)\s+(?:(?:have\s+)?(?:approved|confirmed|authorized)|ask|approve|confirm|say|authorize)|you\s+(?:receive|have|get)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation))|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation)|(?:not yet|later)(?=\s*[.!?]?$))\b|나중에|추후|(?:제|저희|내|우리)\s*승인을?\s*기다(?:렸다가|린\s*(?:후|뒤))|승인\s*(?:(?:한\s*)?(?:후|뒤)|하면|할\s*때)|(?:그\s*전에\s*)?승인을?\s*받(?:으세요|아야)/i
 const readinessTarget = /\b(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)/i
 const readinessAction = /\b(?:check|assess|inspect|verify|review|evaluate|report|confirm|consider)\s+(?:on\s+|[^,.\n]{1,64}\s+for\s+)?(?:(?:the|current)\s+)*(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)[^.\n]{0,35}(?:확인|검토|평가|알려|점검)/i
 
 function routingClauses(task) {
   return task.split(/[.!?]\s+|[\r\n]+|;\s*|,?\s+(?:and\s+)?(?=then\s)/i).flatMap(clause => {
-    if (leadingApproval(clause.trim().replace(/^then\s+/i, ''))) return [clause]
+    const start = clause.trim().replace(/^then\s+/i, '')
+    // Keep a conditional lead and a shared negation attached to their commands.
+    if (leadingApproval(start) || (!independentReview(start) && readinessAction.exec(start)?.index !== 0)) return [clause]
     for (const separator of clause.matchAll(/,\s*(?:and\s*,?\s+)?|\s+(?:and|그리고)\s+/gi)) {
       const next = clause.slice(separator.index + separator[0].length).trim()
       const condition = leadingApproval(next)
@@ -268,6 +270,7 @@ function waitsForApproval(clauses, index) {
   const next = (clauses[index + 1] || '').trim().replace(/^(?:then\s+)?(?:please\s+)?(?:(?:wait|do not (?:start|proceed)|don['’]t (?:start|proceed))\s+(?=until\s+)|only\s+(?=(?:after|until)\s+))?/i, '')
   const condition = leadingApproval(next)
   // A following qualifier belongs to this step only when it does not introduce another action.
+  if (condition && independentReview(clauses[index]) && readinessAction.test(next)) return false
   return !!condition && !introducesStep(next.slice(condition.index + condition[0].length))
 }
 

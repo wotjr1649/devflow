@@ -154,7 +154,7 @@ Use this path to check a clone before installing anything. Steps 1 and 2 only re
 checks. Step 3 runs against a scratch Claude Code profile, so it leaves your default profile, plugins and trust
 choices alone.
 
-1. Check the tools for cloning and testing. Node.js must be 22 or 24:
+1. Check that Node.js is version 22, 24, or 26 and that Git is available.
 
    ```bash
    node --version
@@ -190,7 +190,7 @@ ledger behavior; see the [repository contract](docs/specs/repository.md).
 
 ## Prerequisites and limits
 
-- The installed plugin's hooks and `devflow-state` commands require Node.js 22 or 24 (the CI matrix). The standalone
+- The installed plugin's hooks and `devflow-state` commands require Node.js 22, 24, or 26 (the CI matrix). The standalone
   Markdown skills and unassigned local workflow can run without `devflow-state`.
 - Issue-tracked work also needs Git, an authenticated GitHub CLI (`gh`), a `github.com` origin and appropriate repository
   access. Local assignment checks can run without Git or `gh`. Shared finding records require a Git repository with a

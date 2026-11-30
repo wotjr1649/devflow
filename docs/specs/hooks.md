@@ -44,9 +44,9 @@ the target host's nested scenario.
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
 
 Outside an assigned revision the tool hook stays quiet. During a revision it supplies no permission grants. Claude
-uses the operator's standalone `node bin/devflow-state`, `node devflow/bin/devflow-state` or `devflow-state` invocation
-at the root. From a subdirectory the hook permits the exact stage command using the packaged CLI instead. Use host
-sandbox permissions for any other execution surface. PostToolUse is unregistered.
+uses the exact standalone stage command with the packaged CLI from the root or a subdirectory. At the root,
+the hook also recognizes the existing project-relative invocations. The operator supplies the trusted command
+and host permissions govern execution. PostToolUse is unregistered.
 The Issue public filter and the refusal of writes in autonomous mode through `devflow-state` are that CLI's behavior, not
 enforcement by the hooks.
 

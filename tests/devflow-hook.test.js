@@ -625,6 +625,16 @@ test('assigned revisions route the right stage and protect the one native write 
   deny(use('mcp__filesystem__write_file', { path: plan }))
   const claude = { permission_mode: 'acceptEdits' }
   assert.equal(use('Bash', { command: 'node devflow/bin/devflow-state change-check design example' }, claude), '')
+  const installed = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/')
+  for (const tool of ['Bash', 'PowerShell']) {
+    const file = tool === 'PowerShell' ? installed.replace(/['\u2018-\u201b]/g, '$&$&') : installed.replaceAll("'", "'\\''")
+    const command = `node '${file}' change-check design example`
+    assert.equal(use(tool, { command }, claude), '')
+    deny(use(tool, { command: command.replace('design example', 'design other') }, claude))
+    deny(use(tool, { command: command.replace('design example', 'plan example') }, claude))
+    deny(use(tool, { command: command.replace(installed, path.join(root, 'other').replaceAll('\\', '/')) }, claude))
+    deny(use(tool, { command: `${command}; echo extra` }, claude))
+  }
   deny(use('PowerShell', { command: 'node devflow/bin/devflow-state change-check design example; Set-Content plan.md x' }, claude))
   deny(use('Bash', { command: 'node devflow/bin/devflow-state change-check spec example' }, claude))
   assert.equal(use('Bash', { command: 'git status --short' }, { turn_id: 'turn' }), '')

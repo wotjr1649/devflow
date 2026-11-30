@@ -44,6 +44,9 @@ Keep permanent contracts and ordinary change records in the project's existing d
 and `plan.md` under `docs/changes/<id>/` and give both hosts the exact trusted command. Explicitly direct
 status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
 then report without rerunning checks. Record the approved scope, observed checks and next step for handoff.
+Use the helper in each installed plugin. Verify its path and authorize the exact standalone invocation in the
+host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> <id>`.
+Project checkouts only need their own tools and records.
 
 Use the [project ignore rules](docs/specs/repository.md#gitignore-managed-block) for local records and check
 the staged file list before committing. Add the optional [Issue profile](docs/specs/repository.md#devflowjson)
@@ -59,7 +62,10 @@ project-workspace/
   delegation-state/           # optional private directory for before and after
 ```
 
-Create the linked worktree with Git. Both hosts open that checkout and confirm its branch, revision and change ID.
+Resolve material decisions and approve the plan in the existing checkout. When isolation or parallel writes
+are needed, create the linked worktree from the approved base before implementation. Projects that reserve
+`.work/` for local files can instead use `.work/worktrees/<change-id>/` and ignore `/.work/`.
+Both hosts open the assigned checkout and confirm its branch, revision and change ID.
 Transfer write ownership at handoff and give concurrent writers separate worktrees. Host-managed worktrees follow
 the host's retention and permission rules. Follow [delivery cleanup](skills/devflow/references/delivery.md#cleanup).
 

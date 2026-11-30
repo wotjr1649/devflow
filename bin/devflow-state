@@ -2298,6 +2298,12 @@ function delegationAfter(cwd, token, remoteRun, supplied) {
       const base = within(manifest.caller.path) ? manifest.caller : tree
       treeChange = delegationResolve(path.resolve(cwd), base.links).changed
       if (treeChange) changed('tree', treeChange)
+      else {
+        // A directory inside the recorded path can be the root of a different checkout.
+        for (let at = path.resolve(cwd); differs(at, base.path); at = path.dirname(at)) {
+          if (!delegationLocal(path.join(at, '.git')).absent) delegationFail('manifest belongs to another work tree')
+        }
+      }
     }
     if (treeChange) changes.add(delegationChange('git', treeChange))
     if (!treeChange && !obstruction(manifest.dotgit) && JSON.stringify(delegationPointer(manifest.dotgit)) !== JSON.stringify(manifest.dot)) {

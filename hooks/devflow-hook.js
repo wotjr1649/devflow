@@ -208,7 +208,7 @@ function buildHandoffRoute(prompt, cwd, location) {
       ' Check matching trusted evidence first at the planned path (default artifacts/handoff/<id>.json). Require an observed successful check or a receipt whose provenance the operator confirmed. Match the approved command, complete current input hashes and effective execution conditions. Missing or unverified proof needs a fresh authorized run; if execution is prohibited, report the gap. A host or shell-label change alone does not invalidate proof for the same direct invocation. For disposable scratch, confirm required access and properties rather than comparing name strings. A path-sensitive check needs matching paths. Changed or unknown required conditions, including startup warnings when asserting stderr, need fresh proof. Submit each unmet authorized plan command verbatim in its own tool call from the project root. No cd, pipes, redirects, version checks or status in that call. When authorized, record the exact command, observed exit, complete input hashes and effective conditions from the completed result. Hash and write separately; never rerun a check to create its receipt.' } })
 }
 
-function nestedCheck(scope, tool) {
+function installedCheck(scope, tool) {
   let file = path.resolve(__dirname, '../bin/devflow-state')
   if (/[\r\n\x00]/.test(file)) return null
   if (process.platform === 'win32') file = file.replaceAll('\\', '/')
@@ -220,8 +220,8 @@ function assignmentRootHint({ root, cwd }, scope) {
   if (root === cwd) return ''
   const base = ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
   if (!scope) return base
-  const bash = nestedCheck(scope, 'Bash')
-  const powershell = nestedCheck(scope, 'PowerShell')
+  const bash = installedCheck(scope, 'Bash')
+  const powershell = installedCheck(scope, 'PowerShell')
   if (!bash) return base + ' Start at the assignment root to run the standalone check.'
   return base + (bash === powershell ? ` Run this standalone check from the session directory: ${bash}` :
     ` Run the standalone check from this directory, using Bash: ${bash} or PowerShell: ${powershell}`)
@@ -274,9 +274,10 @@ function revisionWrite(input, location, scope) {
   } else if (['Bash', 'PowerShell'].includes(name) && typeof input.permission_mode === 'string' && !input.turn_id) {
     // Claude has dedicated file readers. Keep shell access to the assignment check during a revision.
     const check = `change-check ${scope.stage} ${scope.id}`
-    const nested = location.root !== location.cwd && nestedCheck(scope, name)
-    allowed = location.root === location.cwd ? ['node bin/devflow-state', 'node devflow/bin/devflow-state', 'devflow-state']
-      .some(tool => request?.command === `${tool} ${check}`) : Boolean(nested && request?.command === nested)
+    const installed = installedCheck(scope, name)
+    allowed = Boolean(installed && request?.command === installed) ||
+      (location.root === location.cwd && ['node bin/devflow-state', 'node devflow/bin/devflow-state', 'devflow-state']
+        .some(tool => request?.command === `${tool} ${check}`))
   } else return ''
   return allowed ? '' : JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny',
     permissionDecisionReason: `Assigned document revision permits edits only to ${scope.file}. Use the trusted stage check and native file readers. Report other changes without writing them.` } })

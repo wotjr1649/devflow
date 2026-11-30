@@ -58,7 +58,8 @@ assignment marker anywhere in the applicable worktree or Git-free ancestry disab
 Within Git the fallback is available only at the worktree root. The cue directs approved local implementation and
 explicit evidence reuse handoffs to Resume. Use trusted existing proof before running eligible checks. The cue
 preserves approved documents and separates planned commands from other shell work.
-The read-only audit checks the assertions for agreed outcomes on each distinct runtime path and cannot approve, execute, or edit.
+The read-only audit checks agreed outcomes per runtime path and material defects in the approval scope, including proposed
+defaults. It cannot approve, execute, or edit.
 For an agreed mandatory audit, the local cue holds build for an operator assignment with a current bound READY.
 Assigned verification with declared checks uses the trusted stage check before any new execution. The cue grants no host permissions. It keeps planned commands separate from ancillary queries and stops after reporting the result.
 An explicit incident diagnosis can route to Change before a change folder exists. This cue offers triage guidance

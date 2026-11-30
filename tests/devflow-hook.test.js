@@ -458,6 +458,7 @@ test('local approved implementation handoffs get routing only with a complete ch
   assert.equal(route(english), '')
   fs.writeFileSync(path.join(change, 'plan.md'), 'PRIVATE_FIXTURE\n')
   for (const prompt of [english, korean, 'Continue implementing the previously approved change. Keep the documents read-only.',
+    'I approve the saved jobs change. Continue in this fresh session. Implement only the approved files and run the approved standalone check.',
     '앞서 저장한 개정 계획서를 승인합니다. 구현 후 계획에 기록된 실제 검사를 실행해 주세요.']) {
     const out = JSON.parse(route(prompt))
     assert.deepEqual(Object.keys(out.hookSpecificOutput).sort(), ['additionalContext', 'hookEventName'])
@@ -483,6 +484,7 @@ test('local approved implementation handoffs get routing only with a complete ch
   for (const prompt of [audit, '승인 전에 저장된 의도와 사양, 계획을 읽기 전용으로 독립 검토해 주세요.']) {
     const cue = JSON.parse(route(prompt)).hookSpecificOutput
     assert.match(cue.additionalContext, /pre-approval audit.*read Change.*distinct runtime path.*separate protocol dispatch.*its own probe.*each agreed status, header, body and connection termination.*HOLD.*no writes, check execution or approval grants/)
+    assert.match(cue.additionalContext, /HOLD for missing agreed coverage, unresolved required decisions, or material defects in the approval scope, including proposed defaults.*Optional proposals explicitly excluded from approval and implementation do not block it/)
     assert.doesNotMatch(JSON.stringify(cue), /Node HTTP CONNECT|PRIVATE_FIXTURE|Tool:|permissionDecision/)
   }
   for (const prompt of ['독립 검토 결과를 참고해 계획서만 개정하세요.\n' + audit,
@@ -509,6 +511,8 @@ test('local approved implementation handoffs get routing only with a complete ch
     '> ' + audit + '\nSummarize the example.',
     'Review the previous approved plan, read-only. Explain how to implement it.',
     'I approved the saved plan for review. Do not implement this.',
+    'I approved the saved change. Do not implement only the approved files yet.',
+    'I approved the saved plan for discussion. The example request is "Implement only the approved files."',
     '승인된 이전 계획을 확인하고 구현하지 마세요.',
     '```\n' + english + '\n```\nDescribe the example.',
     '> ' + english + '\nSummarize the quote.',

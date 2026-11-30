@@ -37,7 +37,9 @@ error and preservation conditions when the agreement makes them relevant. Missin
 required decisions hold writes and checks until approved revision. Adding unplanned assertions during build cannot
 clear the hold. For an agreed mandatory audit, use an operator assignment with `auditRequired` and a current bound
 `READY` before building. A local note cannot clear this hold. Optional audit recommendations do not require assignment.
-Label proposed defaults and open decisions separately. Equivalent cases cover one path. Items outside the agreement
+Label proposed defaults and open decisions separately. A material defect in any item submitted for approval,
+including a proposed default, holds approval until corrected or explicitly excluded from both approval and implementation.
+Equivalent assertions cover one path. Items outside the agreement
 do not block approval. Explicit approval can bind identified, unchanged local documents with a historical pending label.
 Reconcile already satisfied setup steps before repeating them.
 If an older approved plan asks for this, preserve it and record the result at the agreed private evidence path.

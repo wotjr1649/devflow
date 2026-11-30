@@ -172,13 +172,13 @@ function buildHandoffRoute(prompt, cwd, location) {
   const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
   const implement = build.test(task) && !buildDeclined.test(task)
   const reviewTask = task.replace(/"[^"\r\n]*"|“[^”\r\n]*”|‘[^’\r\n]*’|`[^`\r\n]*`/g, ' ')
-  const englishReview = /(?:^\s*(?:then\s+)?|[.!?,;]\s+then\s+)(?:(?:please|(?:can|could|would) you)\s+)*(?:independently review\b|review\s+(?:the|this|our|my)\s+(?:approved\s+)?(?:code|implementation|change|diff)\b[^.\n]{0,48}\bindependently\b|(?:conduct|perform|do)\s+(?:an?\s+)?independent\s+(?:code\s+)?review\b)/i
+  const englishReview = /(?:^\s*(?:then\s+)?|[.!?,;]\s+then\s+)(?:(?:please|(?:can|could|would) you)\s+)*(?:independently review\b|review\s+(?:the|this|our|my)\s+(?:approved\s+)?(?:code|implementation|change|diff)\b[^.\n]{0,48}\bindependently\b|(?:conduct|perform|do)\s+(?:an?\s+)?independent\s+(?:code\s+)?review\b)(?![^.!?\n]*\bonly (?:if|when)\s+(?:I|we)\s+(?:ask|approve|confirm)\b)/i
   const statusThenReview = /^\s*summarize\s+(?:the\s+)?(?:current\s+)?(?:assignment\s+)?status\s*[.,;]\s+then\s+/i.test(reviewTask)
   const koreanReview = /독립(?:(?:적인)?\s*(?:코드\s*)?(?:검토|리뷰)(?:를)?\s*(?:진행|수행)?|적으로[^.\n]{0,32}?(?:검토|리뷰))\s*(?:해\s*(?:주(?:세요|십시오)|줘|라)|하(?:세요|십시오|라)|부탁(?:합니다|드립니다)?)(?=$|[\s.!?,])/
   if (location && !audit && !reviseOnly && !implement && (!advice.test(task) || statusThenReview) &&
       (englishReview.test(reviewTask) || koreanReview.test(reviewTask))) {
     return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext:
-      `Assigned independent review: use the already trusted tool to run change-check review ${location.record.id} alone. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.` +
+      'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
       assignmentRootHint(location, { stage: 'review', id: location.record.id }) } })
   }
   if (advice.test(task) || (!audit && !reviseOnly && (!continuation.test(task) || !approval.test(task) || (!implement && !verify) ||
@@ -189,8 +189,8 @@ function buildHandoffRoute(prompt, cwd, location) {
     if (state.changeRevision(location.root, location.record)) return JSON.stringify({ hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit', additionalContext: 'For verification only, if this request matches the local assignment, report that its document revision is still open and hold checks.' } })
     return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext:
-      `For verification only, if this request matches the local assignment, use the already trusted tool to run change-check review ${location.record.id} --verification-only alone. Report HOLD or reported and stop. For ready with pending checks, load Devflow and read Resume before running them. Honor read-only and no-rerun limits. Execute only authorized run IDs using their exact standalone commands at the assignment root. Keep directory and inspection calls separate. A denied compound call does not deny the standalone command. For unchanged inputs and conditions, add the observed exitCode to the matching entries in evidence.receiptDraft and save at evidence.path using a file tool. Keep accepted checks. Report and finish without shell probes or reruns.` +
-      assignmentRootHint(location) } })
+      'For verification only, if this request matches the local assignment, run the trusted standalone verification check. Report HOLD or reported and stop. For ready with pending checks, load Devflow and read Resume before running them. Honor read-only and no-rerun limits. Execute only authorized run IDs using their exact standalone commands at the assignment root. Keep directory and inspection calls separate. A denied compound call does not deny the standalone command. For unchanged inputs and conditions, add the observed exitCode to the matching entries in evidence.receiptDraft and save at evidence.path using a file tool. Keep accepted checks. Report and finish without shell probes or reruns.' +
+      assignmentRootHint(location, { stage: 'review', id: location.record.id, verificationOnly: true }) } })
   }
 
   // A local document set is a routing signal, never an assignment or approval.
@@ -223,12 +223,11 @@ function installedCheck(scope, tool) {
   if (/[\r\n\x00]/.test(file)) return null
   if (process.platform === 'win32') file = file.replaceAll('\\', '/')
   const quoted = tool === 'PowerShell' ? file.replace(/['\u2018-\u201b]/g, '$&$&') : file.replaceAll("'", "'\\''")
-  return `node '${quoted}' change-check ${scope.stage} ${scope.id}`
+  return `node '${quoted}' change-check ${scope.stage} ${scope.id}${scope.verificationOnly ? ' --verification-only' : ''}`
 }
 
 function assignmentRootHint({ root, cwd }, scope) {
-  if (root === cwd) return ''
-  const base = ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
+  const base = root === cwd ? '' : ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
   if (!scope) return base
   const bash = installedCheck(scope, 'Bash')
   const powershell = installedCheck(scope, 'PowerShell')

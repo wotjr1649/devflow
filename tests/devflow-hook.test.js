@@ -556,7 +556,9 @@ test('assigned verification routes to the read-only stage query before executing
   assert.equal(route(prompt), '')
   save({ verification: [{ id: 'regression', command: 'PRIVATE_FIXTURE', paths: ['verify.cjs'] }] })
   const out = JSON.parse(route(prompt)).hookSpecificOutput
-  assert.match(out.additionalContext, /change-check review example --verification-only alone.*HOLD or reported and stop.*For ready with pending checks.*load Devflow and read Resume.*Honor read-only and no-rerun limits.*exact standalone commands.*evidence\.path.*finish without shell probes or reruns/)
+  assert.match(out.additionalContext, /standalone verification check.*HOLD or reported and stop.*For ready with pending checks.*load Devflow and read Resume.*Honor read-only and no-rerun limits.*exact standalone commands.*evidence\.path.*finish without shell probes or reruns/)
+  const check = /node '[^\r\n]+\/bin\/devflow-state' change-check review example --verification-only/
+  assert.match(out.additionalContext, check)
   assert.doesNotMatch(JSON.stringify(out), /PRIVATE_FIXTURE|permissionDecision/)
   for (const readOnly of [
     'Resume the previous approved change without implementing the code. Reuse its check evidence if the inputs are unchanged.',
@@ -565,7 +567,9 @@ test('assigned verification routes to the read-only stage query before executing
     '이전 승인된 변경을 구현 없이 이어서 확인해 주세요. 같은 입력이면 검사 결과를 재사용해 주세요.',
   ]) assert.match(route(readOnly), /change-check review example --verification-only/)
   const child = path.join(root, 'sub')
-  assert.match(hook.handle(event('UserPromptSubmit', child, { prompt })), /assignment root is .* from the session directory/)
+  const nested = hook.handle(event('UserPromptSubmit', child, { prompt }))
+  assert.match(nested, /assignment root is .* from the session directory/)
+  assert.match(nested, check)
   for (const unrelated of [`> ${prompt}\nSummarize this.`, 'Explain how to reuse check evidence.', 'I approved the earlier plan. In a new session implement it.']) {
     assert.equal(route(unrelated), '')
   }
@@ -596,7 +600,8 @@ test('assigned independent review routes to Change before records, even when che
     '승인된 코드를 독립적으로 검토해 주세요. 변경 없이 결함만 알려주세요.',
   ]) {
     const cue = JSON.parse(route(prompt)).hookSpecificOutput.additionalContext
-    assert.match(cue, /change-check review example alone.*Devflow skill.*references\/change\.md.*before opening.*records or diff/)
+    assert.match(cue, /standalone review check.*Devflow skill.*references\/change\.md.*before opening.*records or diff/)
+    assert.match(cue, /node '[^\r\n]+\/bin\/devflow-state' change-check review example\b/)
     assert.match(cue, /Reused checks do not establish an independent review/)
     assert.doesNotMatch(cue, /--verification-only|PRIVATE_FIXTURE|permissionDecision/)
   }
@@ -607,6 +612,7 @@ test('assigned independent review routes to Change before records, even when che
     'Explain how to conduct an independent code review.',
     'Explain an example workflow, then independently review the wording of the example.',
     'Summarize the status, then do not independently review the implementation.',
+    'Report the status. Then do an independent review only if I ask.',
     'Summarize the status, then repeat the example "independently review the implementation".',
     'Review whether we should handle this independently. Only explain the options.',
     '예시 문장 ‘독립 검토해 주세요’가 무슨 의미인지 설명만 해 주세요.',
@@ -616,7 +622,7 @@ test('assigned independent review routes to Change before records, even when che
   ]) assert.equal(route(prompt), '', prompt)
   const nested = JSON.parse(hook.handle(event('UserPromptSubmit', path.join(root, 'sub'), { prompt: review })))
     .hookSpecificOutput.additionalContext
-  assert.match(nested, /assignment root.*node '[^'\r\n]+\/bin\/devflow-state' change-check review example/)
+  assert.match(nested, /assignment root.*node '[^\r\n]+\/bin\/devflow-state' change-check review example/)
   assert.match(route('Resume the previous approved change. Reuse its check evidence if inputs are unchanged.'), /--verification-only/)
 })
 

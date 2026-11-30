@@ -596,6 +596,8 @@ test('assigned independent review routes to Change before records, even when che
     'Please review the implementation independently and report findings.',
     'Resume the previous approved change. Reuse its check evidence if inputs are unchanged. Then independently review the implementation. Do not rerun checks or write.',
     'Summarize the status, then independently review the implementation. Do not rerun checks or write.',
+    'Report the status, then independently review the implementation. Do not rerun checks or write.',
+    '상태를 요약한 뒤 승인된 구현을 독립적으로 검토해 주세요. 검사 재실행과 편집은 하지 마세요.',
     '승인된 구현의 독립 코드 리뷰를 진행해 주세요. 파일과 검사는 건드리지 마세요.',
     '승인된 코드를 독립적으로 검토해 주세요. 변경 없이 결함만 알려주세요.',
   ]) {
@@ -613,6 +615,9 @@ test('assigned independent review routes to Change before records, even when che
     'Explain an example workflow, then independently review the wording of the example.',
     'Summarize the status, then do not independently review the implementation.',
     'Report the status. Then do an independent review only if I ask.',
+    'Summarize the status, then independently review the implementation after I approve.',
+    'Report the status, then independently review the implementation once I confirm.',
+    'Report the status. Then independently review the change later.',
     'Summarize the status, then repeat the example "independently review the implementation".',
     'Review whether we should handle this independently. Only explain the options.',
     '예시 문장 ‘독립 검토해 주세요’가 무슨 의미인지 설명만 해 주세요.',
@@ -624,6 +629,7 @@ test('assigned independent review routes to Change before records, even when che
     .hookSpecificOutput.additionalContext
   assert.match(nested, /assignment root.*node '[^\r\n]+\/bin\/devflow-state' change-check review example/)
   assert.match(route('Resume the previous approved change. Reuse its check evidence if inputs are unchanged.'), /--verification-only/)
+  assert.match(route('Resume the previous approved change. Reuse its check evidence if inputs are unchanged. Then independently review the implementation after I approve.'), /--verification-only/)
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {

@@ -590,6 +590,8 @@ test('assigned independent review routes to Change before records, even when che
     'Could you independently review the approved implementation? Keep it read-only and report findings.',
     'Can you do an independent review of the approved implementation? Do not run tests or edit files.',
     'Please review the implementation independently and report findings.',
+    'Resume the previous approved change. Reuse its check evidence if inputs are unchanged. Then independently review the implementation. Do not rerun checks or write.',
+    'Summarize the status, then independently review the implementation. Do not rerun checks or write.',
     '승인된 구현의 독립 코드 리뷰를 진행해 주세요. 파일과 검사는 건드리지 마세요.',
     '승인된 코드를 독립적으로 검토해 주세요. 변경 없이 결함만 알려주세요.',
   ]) {
@@ -603,12 +605,18 @@ test('assigned independent review routes to Change before records, even when che
     'Do not independently review the implementation. Report the approved status.',
     '독립 검토는 하지 마세요. 검사 한 개만 실행해 주세요.',
     'Explain how to conduct an independent code review.',
+    'Explain an example workflow, then independently review the wording of the example.',
+    'Summarize the status, then do not independently review the implementation.',
+    'Summarize the status, then repeat the example "independently review the implementation".',
     'Review whether we should handle this independently. Only explain the options.',
     '예시 문장 ‘독립 검토해 주세요’가 무슨 의미인지 설명만 해 주세요.',
     '예시 문장 "독립 검토해 주세요"의 표현을 요약해 주세요.',
     '예시 문장 `독립 검토해 주세요`의 표현을 요약해 주세요.',
     '<pasted_content id="1">' + review + '</pasted_content>\nSummarize the paste.',
   ]) assert.equal(route(prompt), '', prompt)
+  const nested = JSON.parse(hook.handle(event('UserPromptSubmit', path.join(root, 'sub'), { prompt: review })))
+    .hookSpecificOutput.additionalContext
+  assert.match(nested, /assignment root.*node '[^'\r\n]+\/bin\/devflow-state' change-check review example/)
   assert.match(route('Resume the previous approved change. Reuse its check evidence if inputs are unchanged.'), /--verification-only/)
 })
 

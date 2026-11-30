@@ -306,7 +306,7 @@ function readinessRoute(task) {
       clauses.slice(0, index).some((previous, i) => independentReview(previous) && waitsForApproval(clauses, i))))) {
     return 'Hold readiness until the requested approval. Leave the Delivery reference and readiness evidence unopened until then. Complete the steps authorized now on their own.'
   }
-  return 'Load the devflow skill and read its Delivery reference for this read-only readiness check.'
+  return 'Load the devflow skill and read its Delivery reference for this read-only readiness check. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
 }
 
 function buildHandoffRoute(task, cwd, location, hasDependentCue) {

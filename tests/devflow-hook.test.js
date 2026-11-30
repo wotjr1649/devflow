@@ -886,6 +886,7 @@ test('approval gates belong to the requested review or readiness step', () => {
   }
   assert.match(context(`${review}. Then ${delivery}`), /change-check review example[\s\S]*read its Delivery reference/)
   assert.match(context(`Independently review the change. Only if I approve. Also ${delivery}`), /^Load the devflow skill and read its Delivery reference/)
+  assert.match(context(delivery), /Use existing review and verification evidence\. Do not restart review or rerun checks for readiness alone\. Report missing evidence as HOLD\./)
   assert.match(context('Do not deploy, only check deployment readiness of the approved artifact. Read-only.'), /read its Delivery reference/)
   for (const prompt of [
     'Independently review the implementation. Only if I approve the pull request. Keep it read-only.',

@@ -37,11 +37,11 @@ work in any repository, devflow or not.
 
 Install the plugin in the host and open the existing checkout in a fresh session. Keep the project's layout,
 instructions and check commands. Compare `git status --short --untracked-files=all` before installation and
-after opening the session to confirm the checkout is unchanged.
+after opening the session to confirm tracked and non-ignored paths are unchanged.
 
-Keep permanent contracts in the project's existing documentation. Use the project convention or
-[a change folder](docs/specs/documents.md#assigned-change-directories) for shared intent, spec and plan records.
-For operator-assigned work, put the exact trusted command in shared project instructions. Explicitly direct
+Keep permanent contracts and ordinary change records in the project's existing documentation. For an
+[operator-assigned change](docs/specs/documents.md#assigned-change-directories), put `intent.md`, `spec.md`
+and `plan.md` under `docs/changes/<id>/` and give both hosts the exact trusted command. Explicitly direct
 status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
 then report without rerunning checks. Record the approved scope, observed checks and next step for handoff.
 

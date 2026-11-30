@@ -66,6 +66,7 @@ An explicit incident diagnosis can route to Change before a change folder exists
 and leaves monitoring and authorization to the project. [Operational follow-up](lifecycle.md#operational-follow-up)
 An independent review finishes before a requested follow-up interview. Wait for the user's current answer and separate
 implementation authority on unresolved decisions. A later dependent step waits for the preceding gate.
+Pause and Stop bind to the input checkout even when the host inherits Git location overrides from another repository.
 
 Assignment lookup starts from the canonical local session directory. In Git, only the nearest worktree or repository
 boundary can supply the assignment. In Git-free directories, the nearest valid root-bound record applies. Child-folder

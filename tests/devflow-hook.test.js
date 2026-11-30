@@ -408,6 +408,7 @@ test('brief routing advises ordered audit and dispatch only for a combined reque
     '작업자를 시작해 표시만 반환받아 주세요. 새 문안이나 감사 파일은 만들 필요가 없습니다.',
     'Launch a worker now. Do not write a brief or audit anything.',
     '초안 작성과 감사 뒤 위임한 기록은 링크만 알려 주세요.', `How should I ${english.toLowerCase()}`,
+    'Independently review the implementation. Cite the example "draft a worker brief, audit it, and dispatch an agent". Keep it read-only.',
     `Explain this example without doing it.\n\`\`\`\n${english}\n\`\`\``, `> ${english}\nSummarize the quote.`]) {
     assert.equal(route(prompt), '', String(prompt))
   }
@@ -462,6 +463,29 @@ test('explicit owner pause persists across hook invocations and never grants una
     assert.equal(stop(), '')
     assert.deepEqual(read(), paused)
   }
+})
+
+test('pause and Stop use the input checkout despite inherited Git identity', () => {
+  const root = gitRepo('feat/1-local')
+  const other = gitRepo('feat/1-other')
+  const ledger = { mode: 'autonomous', modeChanged: { to: 'autonomous', session: hashOf(SID) }, task: { current: 1, total: 1 } }
+  const files = [root, other].map(dir => path.join(dir, '.work/devflow/i1/ledger.json'))
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify(ledger))
+  }
+  const state = require('../bin/devflow-state')
+  const vars = { ...process.env, GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other }
+  const env = { vars, run: (command, args, options) => state.realEnv.run(command, args, { ...options, env: options?.env || vars }) }
+  const send = (name, more) => hook.handle(event(name, root, { session_id: SID, ...more }), env)
+  const read = index => JSON.parse(fs.readFileSync(files[index]))
+  assert.equal(JSON.parse(send('Stop')).decision, 'block')
+  assert.equal(read(0).counts['1'].continue, 1)
+  assert.deepEqual(read(1), ledger)
+  assert.match(send('UserPromptSubmit', { prompt: 'Pause the current implementation.' }), /owner paused/)
+  assert.equal(read(0).mode, 'interactive')
+  assert.equal(send('Stop'), '')
+  assert.deepEqual(read(1), ledger)
 })
 
 test('read-only readiness cues require an actual candidate and evidence', () => {

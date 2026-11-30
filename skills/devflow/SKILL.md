@@ -12,7 +12,7 @@ For assignments, run `change-check <stage> [id]` as authorized by project instru
 
 Verify only: `verificationHold` blocks. Ready: report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
 
-- [Resume](references/resume.md) for status, switching, interruption or unchanged approved work. Status stops. Resume ready build within approval.
+- [Resume](references/resume.md) for status, switching, interruption or unchanged approved work. Status stops. Ready build: Resume first, approved edits.
 - [Change](references/change.md) for new work, changed scope/contracts/approval, planning/branches/decisions/incidents/debug/review or delegation, including Issue follow-ups.
 - [Delivery](references/delivery.md) alone for PR, merge or deployment readiness, read-only. Before commits/external writes/cleanup; reconcile effects.
 

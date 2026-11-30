@@ -77,7 +77,7 @@ project/                         # primary checkout, normally on main
 Existing projects keep their document and checkout conventions. Both hosts open the same absolute checkout
 for a sequential handoff and confirm its branch, revision and change ID. Transfer write ownership at handoff.
 Use separate worktrees for concurrent writers. Git-free projects hand off the approved local documents and check evidence.
-See [workspace records and cleanup](docs/specs/repository.md#workspace-records-and-cleanup) for what to retain before
+See [workspace records and cleanup](docs/local-development.md#workspace-records-and-cleanup) for what to retain before
 removing a worktree.
 
 Keep the optional [delegation state directory](docs/local-development.md#release-smoke-checklist) outside the

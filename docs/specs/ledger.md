@@ -46,7 +46,7 @@ to interactive under its ledger lock. It preserves the task and evidence, append
 current session in `modeChanged`. If it cannot record the pause, the hook asks the owner to retry. On requested resume,
 recheck approval and evidence. Unattended work needs fresh authorization and the `mode` command.
 When the person otherwise returns, switch with `devflow-state mode <n> interactive < reason` and show any post candidates
-in the notes. The command requires the reason on stdin and records the switch under the lock.
+in the notes. The command takes the reason on the first line of stdin and records the switch under the lock.
 A switch to the same value is refused. But when `mode <n> autonomous` is run on a task another session already made
 autonomous, it is not refused and only `modeChanged.session` changes to this session (reattribution, with the reason in
 the notes). When a new session takes over an autonomous task, switch it to interactive if the user is present, and

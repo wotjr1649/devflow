@@ -16,9 +16,20 @@ function devflowRoot(dir, stopAtGit = false) {
 
 // Autonomous work continues while a task is open and nothing waits on a person; at most twice per task.
 const MAX_CONTINUES = 2
+function unattendedContext(env, cwd, session) {
+  const configured = devflowRoot(cwd, true)
+  if (!configured || !state.strictLocalPath(configured).ok) return null
+  // Bind the hook to its input checkout even when launched with another repository's Git environment.
+  const vars = Object.fromEntries(Object.entries(env.vars || process.env)
+    .filter(([name]) => !/^GIT_(?:DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|IMPLICIT_WORK_TREE)$/i.test(name)))
+  const cleanEnv = { ...env, run: (command, args, options) => env.run(command, args, { ...options, env: options?.env || vars }) }
+  const ctx = state.repoContext(cleanEnv, cwd, { session })
+  return ctx && !path.relative(fs.realpathSync(configured), fs.realpathSync(ctx.root)) ? ctx : null
+}
+
 function continueWork(env, cwd) {
   // Only the session's own Issue continues: a task worktree writes no ledger (#73 G1).
-  const ctx = state.repoContext(env, cwd, { session: eventSession })
+  const ctx = unattendedContext(env, cwd, eventSession)
   if (!ctx || ctx.bind !== 'own' || state.legacyOf(ctx, ctx.issue)) return ''
   // No ledger, no lock: the lock would create the Issue's folder in every repository branch the hook runs in.
   if (!state.readLedger(ctx.store, ctx.issue)) return ''
@@ -138,7 +149,7 @@ function pauseWork(env, cwd, session) {
   const owned = ledger => ledger?.mode === 'autonomous' && ledger.modeChanged?.session === session
   const blocked = () => JSON.stringify({ decision: 'block', reason: 'Devflow could not record the pause. Retry the pause before this session continues.' })
   try {
-    const ctx = state.repoContext(env, cwd, { session })
+    const ctx = unattendedContext(env, cwd, session)
     if (!ctx || ctx.bind !== 'own' || state.legacyOf(ctx, ctx.issue)) return ''
     const file = state.strictLocalPath(path.join(ctx.store, '.work', 'devflow', `i${ctx.issue}`, 'ledger.json'))
     if (!file.ok || file.absent) return ''
@@ -162,6 +173,7 @@ function promptContext(additionalContext) {
 }
 
 function briefRoute(task) {
+  task = unquoted(task)
   const brief = /\b(?:brief|prompt|worker instructions?)\b|작업\s*지시문|프롬프트|브리프|문안/i
   const write = /\b(?:draft|write|compose|revise|create)\b|작성|만들|초안/i
   const audit = /\b(?:audit|review|check|validate|verify)\b|감사|검토|대조/i

@@ -840,10 +840,18 @@ test('approval gates belong to the requested review or readiness step', () => {
     `${review}. After I approve the findings, ${delivery}`,
     `${review}, then after my approval, ${delivery}`,
     `${review}, and after I approve the findings, ${delivery}`,
+    `${review}, after I approve the findings, ${delivery}`,
+    `${review} and check deployment readiness of the approved artifact only after I approve the findings. Read-only.`,
     `${review} and once I approve the findings, ${delivery}`,
     `${review}; once I confirm, ${delivery}`,
+    `${review}. After I have approved the findings, ${delivery}`,
+    `${review}. Once you receive my approval, ${delivery}`,
+    `${review}. After I approve the findings, inspect the approved artifact for deployment readiness. Read-only.`,
+    `${review}. After I approve the findings, report on the deployment readiness of the approved artifact. Read-only.`,
     '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
+    '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인하면 배포 준비 상태를 읽기 전용으로 확인해 주세요. 검사는 다시 실행하지 마세요.',
     '지금 구현을 독립 검토해 주세요, 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
+    '지금 구현을 독립 검토해 주세요, 리뷰 결과 승인 후 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
   ]) {
     const cue = context(prompt)
     assert.match(cue, /change-check review example[\s\S]*Hold readiness until the requested approval/, prompt)
@@ -857,6 +865,8 @@ test('approval gates belong to the requested review or readiness step', () => {
     `After I approve the findings, ${delivery}`,
     `After I approve the findings, independently review the implementation, then ${delivery}`,
     `After my approval, independently review the implementation. Then ${delivery}`,
+    '제가 리뷰를 승인하면 구현을 독립 검토해 주세요. 그런 다음 배포 준비 상태를 읽기 전용으로 확인해 주세요. 검사는 다시 실행하지 마세요.',
+    `Check deployment readiness of the approved artifact. Wait for my explicit approval before doing so. Read-only.`,
     `Check deployment readiness of the approved artifact. Wait for my approval. Read-only.`,
     `Check deployment readiness of the approved artifact. Only if I approve the release candidate. Read-only.`,
   ]) {
@@ -878,6 +888,7 @@ test('approval gates belong to the requested review or readiness step', () => {
     'Independently review the implementation. Only if I approve the pull request. Keep it read-only.',
     'Independently review the implementation. Once I approve the review findings. Keep it read-only.',
     '지금 구현을 독립 검토해 주세요. 승인 후에만 진행해 주세요.',
+    '지금 구현을 독립 검토해 주세요. 제가 변경을 승인하면 진행해 주세요.',
   ]) assert.equal(context(prompt), '', prompt)
 })
 

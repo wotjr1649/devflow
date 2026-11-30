@@ -33,6 +33,59 @@ workflow.
 The four independent skills (`decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`)
 work in any repository, devflow or not.
 
+### Adopt Devflow in an existing project
+
+Install the plugin in the host and open the existing checkout in a fresh session. Keep the project's layout,
+instructions and check commands. Compare `git status --short --untracked-files=all` before installation and
+after opening the session to confirm tracked and non-ignored paths are unchanged.
+
+Keep permanent contracts and ordinary change records in the project's existing documentation. For an
+[operator-assigned change](docs/specs/documents.md#assigned-change-directories), put `intent.md`, `spec.md`
+and `plan.md` under `docs/changes/<id>/` and give both hosts the exact trusted command. Explicitly direct
+status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
+then report without rerunning checks. Record the approved scope, observed checks and next step for handoff.
+Use the helper in each installed plugin. Verify its path and authorize the exact standalone invocation in the
+host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> <id>`.
+Project checkouts only need their own tools and records.
+
+Use the [project ignore rules](docs/specs/repository.md#gitignore-managed-block) for local records and check
+the staged file list before committing. Add the optional [Issue profile](docs/specs/repository.md#devflowjson)
+after the full verification command runs from a fresh checkout and covers the project's required checks.
+Keep the project's existing CI and review gates in effect.
+
+#### Worktree layout for handoffs
+
+In a new Git project using main-first planning, open the primary checkout for decisions, design and plan approval.
+Land the approved documents in `main` through the project's normal approval path. When isolation or parallel writes
+are needed, create a change branch and worktree from that exact document commit before implementation.
+Set the document line endings before approval (for example, `docs/changes/**/*.md text eol=lf` in `.gitattributes`).
+Verify the new checkout has the approved document bytes.
+
+```text
+project/                         # primary checkout, normally on main
+  .git/
+  .gitattributes                # preserves approved document bytes across checkouts
+  .gitignore                    # ignores /.work/
+  AGENTS.md
+  CLAUDE.md                     # imports AGENTS.md when both hosts need it
+  docs/changes/<id>/            # approved intent.md, spec.md and plan.md
+  .work/
+    worktrees/<id>/             # linked implementation checkout
+    devflow/                    # private Issue state when Issue tracking is enabled
+```
+
+Existing projects keep their document and checkout conventions. Both hosts open the same absolute checkout
+for a sequential handoff and confirm its branch, revision and change ID. Transfer write ownership at handoff.
+Use separate worktrees for concurrent writers. Git-free projects hand off the approved local documents and check evidence.
+See [workspace records and cleanup](docs/local-development.md#workspace-records-and-cleanup) for what to retain before
+removing a worktree.
+
+Keep the optional [delegation state directory](docs/local-development.md#release-smoke-checklist) outside the
+primary and linked checkouts and their Git metadata. Allow writes there only for the approved comparison.
+Pass the same canonical `--state-dir` to `before` and `after`, and use the original token for `after`.
+A nested worktree can be included in a snapshot of its parent checkout even when Git ignores it.
+Compare in a quiet interval when no other writer can change the snapshot or shared Git state.
+
 ### Moving from v0.4.0
 
 Update any saved prompts or project instructions that use the old slash commands.
@@ -142,9 +195,8 @@ ledger behavior; see the [repository contract](docs/specs/repository.md).
 - Issue-tracked work also needs Git, an authenticated GitHub CLI (`gh`), a `github.com` origin and appropriate repository
   access. Local assignment checks can run without Git or `gh`. Shared finding records require a Git repository with a
   verifiable main worktree.
-- Installing the plugin does not configure a project. Add its `.devflow.json` and project files using the
-  [repository contract](docs/specs/repository.md) for Issue tracking. Combined brief requests and valid local
-  assignments can receive hook guidance without that file.
+- Installing the plugin does not configure a project. See [existing project setup](#adopt-devflow-in-an-existing-project).
+  Combined brief requests and valid local assignments can receive hook guidance without a project profile.
 - Hooks resume work, track sessions and restrict supported editing tools during an assigned document revision.
   Host permissions govern other execution surfaces. `devflow-state` filters its own Issue writes, and review
   checks changes to tests.

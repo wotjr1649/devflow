@@ -16,9 +16,20 @@ function devflowRoot(dir, stopAtGit = false) {
 
 // Autonomous work continues while a task is open and nothing waits on a person; at most twice per task.
 const MAX_CONTINUES = 2
+function unattendedContext(env, cwd, session) {
+  const configured = devflowRoot(cwd, true)
+  if (!configured || !state.strictLocalPath(configured).ok) return null
+  // Bind the hook to its input checkout even when launched with another repository's Git environment.
+  const vars = Object.fromEntries(Object.entries(env.vars || process.env)
+    .filter(([name]) => !/^GIT_(?:DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|IMPLICIT_WORK_TREE)$/i.test(name)))
+  const cleanEnv = { ...env, run: (command, args, options) => env.run(command, args, { ...options, env: options?.env || vars }) }
+  const ctx = state.repoContext(cleanEnv, cwd, { session })
+  return ctx && !path.relative(fs.realpathSync(configured), fs.realpathSync(ctx.root)) ? ctx : null
+}
+
 function continueWork(env, cwd) {
   // Only the session's own Issue continues: a task worktree writes no ledger (#73 G1).
-  const ctx = state.repoContext(env, cwd, { session: eventSession })
+  const ctx = unattendedContext(env, cwd, eventSession)
   if (!ctx || ctx.bind !== 'own' || state.legacyOf(ctx, ctx.issue)) return ''
   // No ledger, no lock: the lock would create the Issue's folder in every repository branch the hook runs in.
   if (!state.readLedger(ctx.store, ctx.issue)) return ''
@@ -101,6 +112,8 @@ function gitLocation(root) {
       const m = /^gitdir:\s*(.+)$/m.exec(smallFile(dotGit) || '')
       if (!m || isNetwork(m[1].trim())) return null
       own = path.resolve(root, m[1].trim())
+      const local = state.strictLocalPath(own)
+      if (!local.ok || local.absent) return null
       const commondir = smallFile(path.join(own, 'commondir'))
       common = commondir ? path.resolve(own, commondir.trim()) : own
     } else if (!st.isDirectory()) return null
@@ -113,9 +126,93 @@ function gitLocation(root) {
 let eventSession = null
 const sessionHash = id => (typeof id === 'string' && id ? crypto.createHash('sha256').update(id).digest('hex').slice(0, 12) : null)
 
-function briefRoute(prompt) {
-  if (typeof prompt !== 'string') return ''
-  const task = prompt.replace(/```[\s\S]*?(?:```|$)/g, '').replace(/^[ \t]*>[^\n]*/gm, '')
+function promptBody(prompt) {
+  return typeof prompt === 'string' ? prompt
+    .replace(/```[\s\S]*?(?:```|$)|<pasted_content\b[^>]*>[\s\S]*?(?:<\/pasted_content>|$)/gi, '')
+    .replace(/^[ \t]*>[^\n]*/gm, '') : ''
+}
+
+function unquoted(task) {
+  return task.replace(/"[^"\r\n]*"|“[^”\r\n]*”|‘[^’\r\n]*’|(?<!\w)'[^'\r\n]*'(?!\w)|`[^`\r\n]*`/g, ' ')
+}
+
+function pauseRequest(task) {
+  const pause = /^\s*(?:please\s+)?(?:(?:stop|pause)(?:\s+(?:here|now|for a moment))?(?:\s+and wait for me)?\s*[.!]?$|(?:pause|stop|hold off on|(?:do not|don['’]t) (?:continue|resume))\s+(?:(?:working|work)\s+on\s+)?(?:the |this |our |my )?(?:(?:current|ongoing|unattended|autonomous)\s+)?(?:work|task|change|implementation|build|run)\b)/i
+  const koreanPause = /^\s*(?:(?:(?:현재|지금|진행\s*중인|기존|무인)\s*)?(?:작업|구현|개발|변경|실행)(?:은|는|을|를)?\s*)?(?:잠시|일단|일시|지금)?\s*(?:멈춰(?:\s*주(?:세요|십시오|라)|요|라|(?=\s*(?:[.!?,]|$)))|멈추(?:고|세요|십시오|라)|(?:중단|보류|중지)(?:해(?:\s*주(?:세요|십시오|라)|요|라)?|하(?:고|세요|십시오|라)|(?=\s*[.!]?$)))(?=\s|[.!?,]|$)/
+  const separateQuestion = /^\s*(?:please\s+)?(?:ask me|interview me)\b[^.\n]{0,100}\b(?:another|a separate|an unrelated)\s+(?:question|decision|project|change)\b|^\s*(?:별도|다른)\s*(?:(?:작업|프로젝트|주제)(?:에\s*대해|의)?[^.\n]{0,45})?(?:질문|인터뷰)(?:만|을)?\s*(?:해|하세|진행)/i
+  const deferred = /\b(?:if|unless|once|when|only after)\s|(?:실패|완료|승인)(?:하)?(?:면|한\s*(?:경우|후))|(?:멈추|중단하|보류하|중지하)(?:지\s*(?:마|말|않)|고\s*싶)/i
+  // Only a direct instruction to wait for the owner separates a restart condition from the pause.
+  const noResume = /^\s*(?:please\s+)?(?:do not|don['’]t)\s+(?:continue|resume)\b/i
+  const resumePermission = /\b(?:unless|until)\s+(?:I|we)\s+(?:explicitly\s+)?(?:(?:ask|tell)\s+you\s+to\s+(?:resume|continue)|tell\s+you\s+otherwise|say\s+so)\b/i
+  const waitForApproval = /\band wait\s+(?:until\s+(?:I|we)\s+(?:approve|authorize|confirm|tell|ask|say)|for\s+(?:my|our)\s+(?:approval|authorization|confirmation))\b/i
+  const trailingCondition = /\b(?:if|unless)\b|\b(?:but\s+(?:only\s+)?|only\s+)(?:after|once|when)\b|[,;]\s*(?:after|once|when)\b/i
+  const koreanRestart = /(?:(?:제가|내가|사용자가)\s*)?(?:다시\s*)?(?:승인|허락|요청)한\s*(?:후|뒤)\s*(?:다시\s*)?(?:재개|계속|이어)/
+  return (task.match(/[^.!?\n]+[.!?]?/g) || []).some(clause => {
+    if (clause.endsWith('?')) return false
+    const restart = noResume.test(clause) ? resumePermission : waitForApproval
+    const [instruction, restartTail = ''] = clause.split(restart, 2)
+    const immediate = instruction.replace(koreanRestart, '')
+    if (deferred.test(immediate) || trailingCondition.test(restartTail)) return false
+    const english = immediate.replace(/^\s*before you continue,\s*/i, '')
+    const command = pause.exec(english)
+    const later = command && /^\s*,?\s*(?:(?:only|immediately)\s+)?after\b/i.test(english.slice(command[0].length))
+    return (command && !later) || koreanPause.test(immediate) || separateQuestion.test(immediate)
+  })
+}
+
+function pauseWork(env, cwd, session) {
+  if (!session || !devflowRoot(cwd, true)) return ''
+  const owned = ledger => ledger?.mode === 'autonomous' && ledger.modeChanged?.session === session
+  const blocked = () => JSON.stringify({ decision: 'block', reason: 'Devflow could not record the pause. Retry the pause before this session continues.' })
+  try {
+    const ctx = unattendedContext(env, cwd, session)
+    if (!ctx || ctx.bind !== 'own' || state.legacyOf(ctx, ctx.issue)) return ''
+    const file = state.strictLocalPath(path.join(ctx.store, '.work', 'devflow', `i${ctx.issue}`, 'ledger.json'))
+    if (!file.ok || file.absent) return ''
+    if (!owned(state.readLedger(ctx.store, ctx.issue))) return ''
+    const result = state.updateLedger(ctx.store, ctx.issue, ledger => {
+      if (!owned(ledger)) return { result: false }
+      const notes = [...(Array.isArray(ledger.notes) ? ledger.notes : []), 'mode interactive: owner paused the unattended task']
+      return { ledger: { ...ledger, mode: 'interactive', modeChanged: { to: 'interactive', at: new Date().toISOString(), session }, notes },
+        result: true }
+    })
+    if (!result.ok) return blocked()
+    if (!result.result) return ''
+    return promptContext('The owner paused the unattended task. Leave its code, checks and commits untouched on this turn. Handle only separately authorized requests. On explicit resume, recheck current approval and evidence. Resume in interactive mode unless the owner separately authorizes unattended work.')
+  } catch {
+    return blocked()
+  }
+}
+
+function promptContext(additionalContext) {
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext } })
+}
+
+function questionOnlyInterview(task) {
+  const current = unquoted(task)
+  const ownedDecision = /\bI\s+(?:(?:need|have)\s+to\s+decide|(?:own|will\s+make)\s+(?:the|this)\s+(?:choice|decision)|will\s+(?:decide|choose))\b|(?:제가|내가|저만)\s*(?:결정|선택)/i
+  const questionOnly = /(?:^|[.!?;]\s*)(?:please\s+)?(?:ask me and\s+)?(?:output|return|write|give|ask)\s+(?:me\s+)?(?:(?:just|only)\s+(?:the|one|a)\s+question|(?:the|one|a)\s+(?:question\s+only|one[- ]line\s+question))\b|질문(?:\s*문장)?(?:을|를|은)?\s*(?:하나|한\s*줄)\s*(?:로)?만|한\s*줄(?:짜리)?\s*질문\s*(?:문장)?만/i
+  const excluded = /\b(?:copyedit|copyediting|rewrite|translate)\b|\b(?:do not|don['’]t|never)\s+(?:(?:ask|interview)\s+me|(?:ask|output|return|write|give)\b[^.\n]{0,60}\bquestion)\b|\band\s+(?:\w+\s+)?numbered\s+options\b|문구\s*(?:교정|수정)|번역|설문[^.\n]{0,30}(?:넣|쓸|사용)|(?:질문|인터뷰)(?:은|는|을|를)?\s*하지\s*(?:마|말)/i
+  if (!ownedDecision.test(current) || !questionOnly.test(current) || excluded.test(current)) return ''
+  const leadingTime = /^\s*((?:(?:다음|첫|정식|실제|최종)\s+)?(?:배포|출시|회의|검토|착수|공개)\s*전에)\s+([^.!?\r\n]{1,160}?)\s+수\s+있는지\s+(?:제가|내가)\s*(?:결정|선택)해야/.exec(current)
+  const words = leadingTime?.[2].split(/\s+/) || []
+  const subjects = words.flatMap((word, index) => /[이가]$/.test(word) ? [index] : [])
+  // Embedded subjects or Korean adnominal endings can attach timing to the event.
+  const simpleSubject = task === current && subjects.length === 1 && words.slice(0, subjects[0]).every(word => {
+    const syllable = word.charCodeAt(word.length - 1) - 0xac00
+    return syllable >= 0 && syllable < 11172 && ![4, 8].includes(syllable % 28)
+  })
+  const frame = simpleSubject
+    ? ` For this deadline construction, omit the opening ${leadingTime[1].split(/\s+/).length} words. The action to ask about consists of the next ${words.length} words, ending right before the phrase meaning “can.” Start the final question with that action span and complete it as a permission question. Do not repeat the opening time phrase.`
+    : ' Keep timing only when it limits the policy itself.' + (leadingTime
+      ? ' When the opening time qualifies the subject, copy the complete subject from the opening time phrase through the subject noun. Preserve the original qualifying words as written.'
+      : '')
+  return 'Load decision-interview by itself using the host skill tool or its SKILL.md. Copy only the original policy or alternatives.' + frame +
+    ' Ask one line with no new actions, conditions, or unrequested text. If the choice is stated, the skill is the only lookup needed. Wait for the answer.'
+}
+
+function briefRoute(task) {
+  task = unquoted(task)
   const brief = /\b(?:brief|prompt|worker instructions?)\b|작업\s*지시문|프롬프트|브리프|문안/i
   const write = /\b(?:draft|write|compose|revise|create)\b|작성|만들|초안/i
   const audit = /\b(?:audit|review|check|validate|verify)\b|감사|검토|대조/i
@@ -134,32 +231,27 @@ function briefRoute(prompt) {
     /(?:링크|위치)만\s*(?:답|전달|공유|알려)|\b(?:only|just)\s+(?:share|send|return)\s+(?:the |a )?link\b/i,
   ]
   if (excluded.some(rule => rule.test(task))) return ''
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
-    additionalContext: 'For the requested delegation brief, use write-prompts to save the draft. Then use audit-prompts to reopen and audit the saved file. Dispatch only after PASS and explicit authorization to dispatch now. Prefer the file and SHA-256 for the worker to verify, or pass the text verbatim without additions.' } })
+  return 'For the requested delegation brief, use write-prompts to save the draft. Then use audit-prompts to reopen and audit the saved file. Dispatch only after PASS and explicit authorization to dispatch now. Prefer the file and SHA-256 for the worker to verify, or pass the text verbatim without additions.'
 }
 
-function readinessRoute(prompt) {
-  if (typeof prompt !== 'string') return ''
-  const task = prompt.replace(/```[\s\S]*?(?:```|$)/g, '').replace(/^[ \t]*>[^\n]*/gm, '')
+function readinessRoute(task) {
   const readiness = /\b(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)/i
   const proof = /\b(?:approved|artifact|candidate|revision|head|sha-?256|commit|status checks?)\b|후보|승인|해시|아티팩트|검사\s*증거/i
   const readOnly = /\bread.only\b|\b(?:do not|don't)\s+(?:deploy|publish|merge)\b|읽기\s*전용|(?:상태|여부)만|(?:배포|게시)(?:는|을)?\s*하지\s*마/i
   const advice = /^\s*(?:(?:how|what|why|explain|describe)\b|일반적인)|(?:정의|뜻|의미)를?\s*(?:알려|설명)/i
-  if (!readiness.test(task) || !proof.test(task) || !readOnly.test(task) || advice.test(task)) return ''
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
-    additionalContext: 'Load the devflow skill and read its Delivery reference for this read-only readiness check.' } })
+  const excluded = /\b(?:do not|don['’]t|never|skip|omit|without)\s+(?:(?:check|review|assess|verify|report|inspect|perform|run|conduct)(?:ing)?\s+)?(?:(?:a|the|any)\s+)?(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)[^.\n]{0,28}(?:하지\s*(?:마|말|않)|생략|제외|금지)/i
+  const current = unquoted(task)
+  if (!readiness.test(current) || !proof.test(current) || !readOnly.test(current) ||
+      advice.test(current) || excluded.test(current)) return ''
+  return 'Load the devflow skill and read its Delivery reference for this read-only readiness check.'
 }
 
-function buildHandoffRoute(prompt, cwd, location) {
-  if (typeof prompt !== 'string') return ''
-  const task = prompt.replace(/```[\s\S]*?(?:```|$)|<pasted_content\b[^>]*>[\s\S]*?(?:<\/pasted_content>|$)/gi, '')
-    .replace(/^[ \t]*>[^\n]*/gm, '')
+function buildHandoffRoute(task, cwd, location, hasDependentCue) {
   const diagnose = /^\s*(?:diagnose|triage|investigate)\b[^.\n]{0,100}\b(?:incident|outage|breach)\b|^\s*운영[^.\n]{0,80}(?:장애|이상|신호)(?:을|를)?\s*(?:진단|조사)/i
-  if (diagnose.test(task)) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
-    additionalContext: 'Operational incident: load Devflow and read Change for triage. Verify authorized observations and separate causes from hypotheses. Frame an evidence-linked follow-up for approval; respect the requested read-only and write limits.' } })
+  if (diagnose.test(task)) return 'Operational incident: load Devflow and read Change for triage. Verify authorized observations and separate causes from hypotheses. Frame an evidence-linked follow-up for approval; respect the requested read-only and write limits.'
   const continuation = /\b(?:earlier|previous|saved|resume|continue|handoff|new session)\b|앞서|이전|저장된|이어서|이어받|새\s*세션/i
   const approval = /\b(?:I approve|approved|signed off)\b|승인했|승인합니다|승인된|승인하여/i
-  const build = /\b(?:implement(?:ing)?|build(?:ing)?)\s+(?:it|the|from|this|that)\b|(?:구현|개발)(?:을|를)?\s*(?:해|진행|이어|재개|후[^.\n]{0,64}(?:검사|테스트)[^.\n]{0,16}(?:실행|수행))/i
+  const build = /\b(?:implement(?:ing)?|build(?:ing)?)\s+(?:only\s+)?(?:it|the|from|this|that)\b|(?:구현|개발)(?:을|를)?\s*(?:해|진행|이어|재개|후[^.\n]{0,64}(?:검사|테스트)[^.\n]{0,16}(?:실행|수행))/i
   const verify = /\b(?:verification|check|test) (?:evidence|receipt|results?)\b|(?:검사|검증)\s*(?:증거|결과)/i.test(task) &&
     /\b(?:reuse|same inputs?|unchanged)\b|재사용|동일|입력.{0,35}같으면/i.test(task)
   const advice = /^\s*(?:how|why|explain|describe|summarize|translate)\b|(?:방법|뜻)(?:을|를)?\s*(?:알려|설명)/i
@@ -170,59 +262,82 @@ function buildHandoffRoute(prompt, cwd, location) {
   const buildDeclined = /\b(?:do not|don['’]t|never|not yet)\s+(?:implement|build)\b|\b(?:without|instead of|skip(?:ping)?)\s+(?:implement(?:ing|ation)?|build(?:ing)?)\b|\b(?:verification only|review[^.\n]{0,45}read[ -]only|read[ -]only review)\b|(?:구현|개발)(?:은|는|을|를)?\s*(?:하지|금지|없이|생략|대신)|읽기\s*전용(?:으로)?\s*(?:검토|조회)/i
   const withheldApproval = /\b(?:unapproved|(?:not|(?:have|has|had|do|does|did)n['’]t)\s+(?:yet\s+)?approved?)\b|미승인|승인(?:을|이)?\s*(?:하지|철회|취소)/i
   const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
-  const implement = build.test(task) && !buildDeclined.test(task)
+  const reviewTask = unquoted(task)
+  const implement = build.test(reviewTask) && !buildDeclined.test(task)
+  const englishReview = /^\s*(?:then\s+)?(?:(?:please|(?:can|could|would) you)\s+)*(?:independently review\b|review\s+(?:the|this|our|my)\s+(?:approved\s+)?(?:code|implementation|change|diff)\b[^.\n]{0,48}\bindependently\b|(?:conduct|perform|do)\s+(?:an?\s+)?independent\s+(?:code\s+)?review\b)/i
+  const reviewDeferred = /\b(?:(?:only (?:if|when)|after|once|when|unless|until)\s+(?:I|we)\s+(?:ask|approve|confirm|say|authorize)|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:approval|confirmation)|(?:not yet|later)(?=\s*[.!?]?$))\b|나중에|추후|승인\s*(?:한\s*)?(?:후|뒤)|(?:그\s*전에\s*)?승인을?\s*받(?:으세요|아야)/i
+  const statusThenReview = /^\s*summarize\s+(?:the\s+)?(?:current\s+)?(?:assignment\s+)?status\s*[.,;]\s+then\s+/i.test(reviewTask)
+  const koreanReview = /독립(?:(?:적인)?\s*(?:코드\s*)?(?:검토|리뷰)(?:를)?\s*(?:진행|수행)?|적으로[^.\n]{0,32}?(?:검토|리뷰))\s*(?:해\s*(?:주(?:세요|십시오)|줘|라)|하(?:세요|십시오|라)|부탁(?:합니다|드립니다)?)(?=$|[\s.!?,])/
+  const reviewClauses = reviewTask.split(/[.!?]\s+|[\r\n]+|[,;]\s+(?=then\s+)/i)
+  const reviewAt = reviewClauses.findIndex((clause, index) => {
+    if (!englishReview.test(clause) && !koreanReview.test(clause)) return false
+    const following = reviewClauses[index + 1]?.trimStart() || ''
+    return !reviewDeferred.test(clause) && reviewDeferred.exec(following)?.index !== 0
+  })
+  const decisionAfterReview = reviewClauses.some(clause =>
+    !/\b(?:do not|don['’]t|never|without)\s+(?:ask|interview|get my)|(?:질문|물어보)[^.\n]{0,16}(?:하지\s*(?:마|말)|지\s*(?:마|말)|없이)/i.test(clause) &&
+    /\b(?:ask me|interview me|get my (?:decision|choice))\b[^.\n]{0,120}\b(?:before|prior to)\s+(?:implementing|editing|fixing|changing)\b|(?:수정|구현|편집)\s*전(?:에)?[^.\n]{0,32}(?:질문|물어|선택|결정)[^.\n]{0,32}(?:해|받|기다려)|(?:질문|물어|선택|결정)[^.\n]{0,70}(?:수정|구현|편집)\s*전/i.test(clause))
+  const buildAt = reviewClauses.findIndex(clause => build.test(clause))
+  if (reviewAt >= 0 && !audit && !reviseOnly && (!implement || buildAt > reviewAt) && (!advice.test(task) || statusThenReview)) {
+    const interview = decisionAfterReview
+      ? ' After reporting findings, use decision-interview only for a material unresolved choice the user owns. Wait for its current answer and separate implementation authority before changing anything.' : ''
+    if (location) return 'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
+      assignmentRootHint(location, { stage: 'review', id: location.record.id }) + interview
+    if (decisionAfterReview || hasDependentCue) return 'For this independent review, load Devflow and read Change before reviewing. Respect read-only and no-rerun limits.' + interview
+  }
   if (advice.test(task) || (!audit && !reviseOnly && (!continuation.test(task) || !approval.test(task) || (!implement && !verify) ||
       withheldApproval.test(task) || ongoingDecision.test(task)))) return ''
 
   if (location) {
     if (!verify || implement || audit || reviseOnly || !Array.isArray(location.record.verification)) return ''
-    if (state.changeRevision(location.root, location.record)) return JSON.stringify({ hookSpecificOutput: {
-      hookEventName: 'UserPromptSubmit', additionalContext: 'For verification only, if this request matches the local assignment, report that its document revision is still open and hold checks.' } })
-    return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext:
-      `For verification only, if this request matches the local assignment, load Devflow and read Resume. With the already trusted tool, run change-check review ${location.record.id} --verification-only alone. Report HOLD or reported and stop. For ready, honor read-only and no-rerun limits. Execute only authorized run IDs using their exact standalone commands at the assignment root. Keep directory and inspection calls separate. A denied compound call does not deny the standalone command. For unchanged inputs and conditions, add the observed exitCode to the matching entries in evidence.receiptDraft and save at evidence.path using a file tool. Keep accepted checks. Report and finish without shell probes or reruns.` +
-      assignmentRootHint(location) } })
+    if (state.changeRevision(location.root, location.record)) return 'For verification only, if this request matches the local assignment, report that its document revision is still open and hold checks.'
+    return 'For verification only, if this request matches the local assignment, run the trusted standalone verification check. Report HOLD or reported and stop. For ready with pending checks, load Devflow and read Resume before running them. Honor read-only and no-rerun limits. Execute only authorized run IDs using their exact standalone commands at the assignment root. Keep directory and inspection calls separate. A denied compound call does not deny the standalone command. For unchanged inputs and conditions, add the observed exitCode to the matching entries in evidence.receiptDraft and save at evidence.path using a file tool. Keep accepted checks. Report and finish without shell probes or reruns.' +
+      assignmentRootHint(location, { stage: 'review', id: location.record.id, verificationOnly: true })
   }
 
   // A local document set is a routing signal, never an assignment or approval.
-  const changes = path.resolve(cwd, 'docs/changes')
+  const fallback = state.assignmentLocation(cwd, { blockUnknownLocal: true, includeUnassignedGitRoot: true })
+  if (fallback && (!fallback.root || fallback.record)) return ''
+  const root = fallback?.root || path.resolve(cwd)
+  if (fallback) {
+    const git = gitLocation(root)
+    if (!git || !smallFile(path.join(git.own, 'HEAD'))) return ''
+  }
+  const changes = path.join(root, 'docs', 'changes')
   const local = state.strictLocalPath(changes)
   if (!local.ok || local.absent) return ''
   try {
-    if (path.relative(changes, fs.realpathSync(changes)) || devflowRoot(cwd, true) ||
-        state.assignmentLocation(cwd, { blockUnknownLocal: true })) return ''
+    if (path.relative(changes, fs.realpathSync(changes)) || devflowRoot(cwd, true)) return ''
     const hasChange = fs.readdirSync(changes, { withFileTypes: true }).some(entry => entry.isDirectory() &&
       ['intent.md', 'spec.md', 'plan.md'].every(name => {
         try { return fs.lstatSync(path.join(changes, entry.name, name)).isFile() } catch { return false }
       }))
     if (!hasChange) return ''
   } catch { return '' }
-  if (reviseOnly) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
-    additionalContext: 'Local plan revision: load the devflow skill and read Change. Treat the earlier audit as evidence. Confirm the requested plan and allowed changes. Edit that plan only; do not implement, run checks, or update intent or spec. The changed plan needs fresh approval.' } })
+  const rootHint = fallback && root !== fallback.cwd ? ` The worktree root is ${path.relative(fallback.cwd, root)} from the session directory; work paths are relative to that root.` : ''
+  if (reviseOnly) return 'Local plan revision: load the devflow skill and read Change. Treat the earlier audit as evidence. Confirm the requested plan and allowed changes. Edit that plan only; do not implement, run checks, or update intent or spec. The changed plan needs fresh approval.' + rootHint
   const coverage = 'Match the full agreed contract to plan assertions per distinct runtime path. Include inputs, setup, lifetime, failures and preservation. For separate protocol dispatch, require its own probe and each agreed status, header, body and connection termination. A named case, criterion label or test command alone is insufficient. Accept equivalent assertions without adding requirements.'
-  if (audit) return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
-    additionalContext: 'Local pre-approval audit: load the devflow skill and read Change. Compare the intent, spec and plan. ' + coverage + ' List material gaps that block approval. HOLD only for missing agreed coverage or unresolved required decisions. Read-only: no writes, check execution or approval grants.' } })
+  if (audit) return 'Local pre-approval audit: load the devflow skill and read Change. Compare the intent, spec and plan. ' + coverage + ' HOLD for missing agreed coverage, unresolved required decisions, or material defects in the approval scope, including proposed defaults. READY applies only to a sound approval scope. Optional proposals explicitly excluded from approval and implementation do not block it. Read-only: no writes, check execution or approval grants.' + rootHint
   const next = implement ? 'Before any write or check, verify planned coverage. ' + coverage + ' A missing material assertion is HOLD even with approval. Report the specific gap and wait for an approved revision. Do not fill it by implementing or writing tests. Confirm the saved scope and explicit approval; an old pending label alone does not invalidate it. Preserve approved documents byte-identical and record proof separately. Only an agreed mandatory pre-build audit needs an operator assignment with auditRequired and current bound READY; a local note cannot clear it. Optional audits and post-build review do not block starting. Skip the operator-only check for ordinary unassigned work. Resume after approved revision or the required assigned audit.' :
     'This is verification only. Confirm the approved scope; do not implement or revise it. Skip the operator-only change-check. Only with confirmed provenance and matching inputs, report reuse and stop. Honor read-only and no-rerun limits.'
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
-    additionalContext: 'Unassigned local handoff: load the devflow skill and read Resume first. ' + next +
-      ' Check matching trusted evidence first at the planned path (default artifacts/handoff/<id>.json). Require an observed successful check or a receipt whose provenance the operator confirmed. Match the approved command, complete current input hashes and effective execution conditions. Missing or unverified proof needs a fresh authorized run; if execution is prohibited, report the gap. A host or shell-label change alone does not invalidate proof for the same direct invocation. For disposable scratch, confirm required access and properties rather than comparing name strings. A path-sensitive check needs matching paths. Changed or unknown required conditions, including startup warnings when asserting stderr, need fresh proof. Submit each unmet authorized plan command verbatim in its own tool call from the project root. No cd, pipes, redirects, version checks or status in that call. When authorized, record the exact command, observed exit, complete input hashes and effective conditions from the completed result. Hash and write separately; never rerun a check to create its receipt.' } })
+  return 'Unassigned local handoff: load the devflow skill and read Resume first. ' + next + rootHint +
+    ' Check matching trusted evidence first at the planned path (default artifacts/handoff/<id>.json) with file tools. With no receipt to compare, skip optional preflight shell and hash checks. Require an observed successful check or a receipt whose provenance the operator confirmed. Match the approved command, complete current input hashes and effective execution conditions. Missing or unverified proof needs a fresh authorized run; if execution is prohibited, report the gap. A host or shell-label change alone does not invalidate proof for the same direct invocation. For disposable scratch, confirm required access and properties rather than comparing name strings. A path-sensitive check needs matching paths. Changed or unknown required conditions, including startup warnings when asserting stderr, need fresh proof. Submit each unmet authorized plan command verbatim in its own tool call from the project root. No cd, pipes, redirects, version checks or status in that call. Respect the approved file scope. Write a receipt only when authorized. Record the exact command, observed exit, complete input hashes and effective conditions from the completed result. Hash and write separately; never rerun a check to create its receipt.'
 }
 
-function nestedCheck(scope, tool) {
+function installedCheck(scope, tool) {
   let file = path.resolve(__dirname, '../bin/devflow-state')
   if (/[\r\n\x00]/.test(file)) return null
   if (process.platform === 'win32') file = file.replaceAll('\\', '/')
   const quoted = tool === 'PowerShell' ? file.replace(/['\u2018-\u201b]/g, '$&$&') : file.replaceAll("'", "'\\''")
-  return `node '${quoted}' change-check ${scope.stage} ${scope.id}`
+  return `node '${quoted}' change-check ${scope.stage} ${scope.id}${scope.verificationOnly ? ' --verification-only' : ''}`
 }
 
 function assignmentRootHint({ root, cwd }, scope) {
-  if (root === cwd) return ''
-  const base = ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
+  const base = root === cwd ? '' : ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
   if (!scope) return base
-  const bash = nestedCheck(scope, 'Bash')
-  const powershell = nestedCheck(scope, 'PowerShell')
-  if (!bash) return base + ' Start at the assignment root to run the standalone check.'
+  const bash = installedCheck(scope, 'Bash')
+  const powershell = installedCheck(scope, 'PowerShell')
+  if (!bash) return base + ' No safe installed command can be supplied for this path. Report the routing blocker and stop.'
   return base + (bash === powershell ? ` Run this standalone check from the session directory: ${bash}` :
     ` Run the standalone check from this directory, using Bash: ${bash} or PowerShell: ${powershell}`)
 }
@@ -238,8 +353,7 @@ function assignedChangeContext(cwd, source) {
     additionalContext: additionalContext + assignmentRootHint(location) } })
 }
 
-function revisionRoute(input, location, scope) {
-  const task = typeof input.prompt === 'string' ? input.prompt.replace(/```[\s\S]*?(?:```|$)/g, '') : ''
+function revisionRoute(task, location, scope) {
   if (!scope || !/\b(?:edit|revise|fix|update|correct|rewrite)\b|수정|개정|고쳐|다듬|정리/i.test(task) ||
       !/\b(?:intent|spec|plan)\.md\b|의도서|사양서|계획서|초안|문서/i.test(task)) return ''
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
@@ -274,9 +388,10 @@ function revisionWrite(input, location, scope) {
   } else if (['Bash', 'PowerShell'].includes(name) && typeof input.permission_mode === 'string' && !input.turn_id) {
     // Claude has dedicated file readers. Keep shell access to the assignment check during a revision.
     const check = `change-check ${scope.stage} ${scope.id}`
-    const nested = location.root !== location.cwd && nestedCheck(scope, name)
-    allowed = location.root === location.cwd ? ['node bin/devflow-state', 'node devflow/bin/devflow-state', 'devflow-state']
-      .some(tool => request?.command === `${tool} ${check}`) : Boolean(nested && request?.command === nested)
+    const installed = installedCheck(scope, name)
+    allowed = Boolean(installed && request?.command === installed) ||
+      (location.root === location.cwd && ['node bin/devflow-state', 'node devflow/bin/devflow-state', 'devflow-state']
+        .some(tool => request?.command === `${tool} ${check}`))
   } else return ''
   return allowed ? '' : JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny',
     permissionDecisionReason: `Assigned document revision permits edits only to ${scope.file}. Use the trusted stage check and native file readers. Report other changes without writing them.` } })
@@ -295,8 +410,29 @@ function handle(raw, env = state.realEnv) {
     const location = state.assignmentLocation(cwd)
     const scope = location && state.changeRevision(location.root, location.record)
     if (input.hook_event_name === 'UserPromptSubmit') {
-      return revisionRoute(input, location, scope) || briefRoute(input.prompt) || readinessRoute(input.prompt) ||
-        buildHandoffRoute(input.prompt, cwd, location)
+      const task = promptBody(input.prompt)
+      if (pauseRequest(unquoted(task))) {
+        const paused = pauseWork(env, cwd, sessionHash(input.session_id))
+        if (paused) return paused
+      }
+      const revision = revisionRoute(task, location, scope)
+      if (revision) return revision
+      const readiness = readinessRoute(task)
+      const brief = briefRoute(task)
+      const routes = [buildHandoffRoute(task, cwd, location, Boolean(readiness || brief)), readiness, brief].filter(Boolean)
+      if (routes.length === 0) {
+        const interview = questionOnlyInterview(task)
+        if (!interview) return ''
+        const request = unquoted(task)
+        const wait = /\bwait for (?:my|our) (?:answer|reply|response|choice)\b|(?:답(?:변)?|응답|선택)(?:을|를)?\s*기다(?:려|리)/i.test(request) &&
+          !/\b(?:do not|don['’]t|never)\s+wait\b|기다리지\s*(?:마|말|않)/i.test(request)
+        const paused = wait ? pauseWork(env, cwd, sessionHash(input.session_id)) : ''
+        if (!paused) return promptContext(interview)
+        const result = JSON.parse(paused)
+        return result.decision === 'block' ? paused : promptContext(`${result.hookSpecificOutput.additionalContext}\n${interview}`)
+      }
+      const order = routes.length === 1 ? '' : 'Follow the requested order. Complete each prerequisite before any dependent step. A hold or a request to stop for a decision prevents dependent work. These cues grant no additional authority.\n'
+      return promptContext(order + routes.join('\n'))
     }
     return revisionWrite(input, location, scope)
   }

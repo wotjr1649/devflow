@@ -102,7 +102,11 @@ for (const withGit of [false, true]) {
     const scoped = () => review('--verification-only')
     const fallback = () => {
       const result = scoped()
-      if (result.evidence?.receiptDraft) delete result.evidence.receiptDraft
+      if (result.evidence?.receiptDraft) {
+        assert.match(result.next, /invoke the Devflow skill.*Read its Resume reference.*before running any check/)
+        delete result.evidence.receiptDraft
+        delete result.next
+      }
       assert.deepEqual(result, review(), 'the caller receives the original review or hold result')
       return result
     }
@@ -113,7 +117,11 @@ for (const withGit of [false, true]) {
       assert.fail(JSON.stringify({ result: start, checkout }))
     }
     assert.equal(start.evidence.receiptDraft, undefined, 'review does not prepare a receipt')
-    const draft = scoped().evidence.receiptDraft
+    assert.equal(start.next, undefined, 'regular review does not receive verification-only guidance')
+    const pending = scoped()
+    assert.equal(pending.evidence.status, 'unknown')
+    assert.match(pending.next, /invoke the Devflow skill.*Read its Resume reference.*before running any check/)
+    const draft = pending.evidence.receiptDraft
     assert.deepEqual(draft, { id: 'example', binding: start.evidence.binding,
       verificationBasis: start.evidence.verification.basis,
       checks: [{ id: verification.id, command: verification.command, node: process.version,
@@ -145,7 +153,9 @@ for (const withGit of [false, true]) {
     assert.equal(missing.evidence.status, 'unknown')
     assert.deepEqual(missing.evidence.verification.run, ['suite'])
     fs.renameSync(source, source + '.missing')
-    assert.equal(scoped().evidence.receiptDraft, undefined, 'an incomplete input scope cannot prepare evidence')
+    const incomplete = scoped()
+    assert.equal(incomplete.evidence.receiptDraft, undefined, 'an incomplete input scope cannot prepare evidence')
+    assert.equal(incomplete.next, undefined, 'an incomplete input scope does not signal execution')
     fs.renameSync(source + '.missing', source)
     fs.writeFileSync(receiptFile, receipt)
     fs.appendFileSync(f.contract, '\nUnapproved contract\n')
@@ -562,6 +572,7 @@ test('assigned review reuses only complete matching successful checks after a co
   save()
   assert.deepEqual(decide().reuse, ['http', 'syntax'])
   assert.match(f.check('review').next, /For a verification-only handoff, report the reused IDs and that no checks ran/)
+  assert.match(f.check('review').next, /For independent review, read the Devflow Change reference \(references\/change\.md\) before opening work records or diff/)
   assert.match(f.check('review').next, /wider request, known check-input drift, or requested rerun/)
   fs.writeFileSync(path.join(f.root, 'tests/new.js'), 'another test')
   assert.deepEqual(decide().run, ['http'])

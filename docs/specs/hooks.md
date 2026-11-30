@@ -66,6 +66,8 @@ An explicit incident diagnosis can route to Change before a change folder exists
 and leaves monitoring and authorization to the project. [Operational follow-up](lifecycle.md#operational-follow-up)
 An independent review finishes before a requested follow-up interview. Wait for the user's current answer and separate
 implementation authority on unresolved decisions. A later dependent step waits for the preceding gate.
+An approval condition on a readiness request holds that request and its reference. A separate review authorized now
+keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review.
 An explicit question-only request about a decision the user owns cues the interview skill. The cue does not echo the
 prompt, supply any answer or authorize further work. A leading milestone that sets when the choice must be made stays
 outside the question. Preserve timing that expressly restricts the event or policy being decided.

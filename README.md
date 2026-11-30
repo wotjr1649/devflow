@@ -33,6 +33,49 @@ workflow.
 The four independent skills (`decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`)
 work in any repository, devflow or not.
 
+### Adopt Devflow in an existing project
+
+Install the plugin in the host and open the existing checkout in a fresh session. Keep the project's layout,
+instructions and check commands. Compare `git status --short --untracked-files=all` before installation and
+after opening the session to confirm tracked and non-ignored paths are unchanged.
+
+Keep permanent contracts and ordinary change records in the project's existing documentation. For an
+[operator-assigned change](docs/specs/documents.md#assigned-change-directories), put `intent.md`, `spec.md`
+and `plan.md` under `docs/changes/<id>/` and give both hosts the exact trusted command. Explicitly direct
+status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
+then report without rerunning checks. Record the approved scope, observed checks and next step for handoff.
+Use the helper in each installed plugin. Verify its path and authorize the exact standalone invocation in the
+host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> <id>`.
+Project checkouts only need their own tools and records.
+
+Use the [project ignore rules](docs/specs/repository.md#gitignore-managed-block) for local records and check
+the staged file list before committing. Add the optional [Issue profile](docs/specs/repository.md#devflowjson)
+after the full verification command runs from a fresh checkout and covers the project's required checks.
+Keep the project's existing CI and review gates in effect.
+
+#### Worktree layout for handoffs
+
+```text
+project-workspace/
+  project/                    # primary checkout
+  worktrees/<change-id>/      # linked checkout of the change branch
+  delegation-state/           # optional private directory for before and after
+```
+
+Resolve material decisions and approve the plan in the existing checkout. When isolation or parallel writes
+are needed, create the linked worktree from the approved base before implementation. Projects that reserve
+`.work/` for local files can instead use `.work/worktrees/<change-id>/` and ignore `/.work/`.
+When approved documents must be visible on `main` before implementation, land the documents first using the
+project's normal approval path. Create the change branch and worktree from the resulting `main` commit.
+Both hosts open the assigned checkout and confirm its branch, revision and change ID.
+Transfer write ownership at handoff and give concurrent writers separate worktrees. Host-managed worktrees follow
+the host's retention and permission rules. Follow [delivery cleanup](skills/devflow/references/delivery.md#cleanup).
+
+Keep the optional [delegation state directory](docs/local-development.md#release-smoke-checklist) outside the
+primary and linked checkouts and their Git metadata. Allow writes there only for the approved comparison.
+Pass the same canonical `--state-dir` to `before` and `after`, and use the original token for `after`.
+A nested worktree can be included in a snapshot of its parent checkout even when Git ignores it.
+
 ### Moving from v0.4.0
 
 Update any saved prompts or project instructions that use the old slash commands.
@@ -142,9 +185,8 @@ ledger behavior; see the [repository contract](docs/specs/repository.md).
 - Issue-tracked work also needs Git, an authenticated GitHub CLI (`gh`), a `github.com` origin and appropriate repository
   access. Local assignment checks can run without Git or `gh`. Shared finding records require a Git repository with a
   verifiable main worktree.
-- Installing the plugin does not configure a project. Add its `.devflow.json` and project files using the
-  [repository contract](docs/specs/repository.md) for Issue tracking. Combined brief requests and valid local
-  assignments can receive hook guidance without that file.
+- Installing the plugin does not configure a project. See [existing project setup](#adopt-devflow-in-an-existing-project).
+  Combined brief requests and valid local assignments can receive hook guidance without a project profile.
 - Hooks resume work, track sessions and restrict supported editing tools during an assigned document revision.
   Host permissions govern other execution surfaces. `devflow-state` filters its own Issue writes, and review
   checks changes to tests.

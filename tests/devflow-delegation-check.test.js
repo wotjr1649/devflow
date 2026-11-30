@@ -295,6 +295,41 @@ test('a receipt used in another work tree is rejected before contacting GitHub',
   assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
 })
 
+test('a nested worktree receipt stays with its checkout and external state directory', () => {
+  const f = fixture()
+  const worktrees = path.join(f.root, '.work', 'worktrees')
+  const first = path.join(worktrees, 'first')
+  const second = path.join(worktrees, 'second')
+  fs.mkdirSync(worktrees, { recursive: true })
+  f.git('worktree', 'add', '-q', '--detach', first)
+  f.git('worktree', 'add', '-q', '--detach', second)
+  const store = canonicalStore()
+  const started = command(f.env, first, 'before', '--state-dir', store)
+  const token = /^token ([0-9a-f.]+)$/m.exec(started.out)?.[1]
+  assert.ok(token, started.out)
+  const receipt = path.join(store, token.split('.')[0] + '.json')
+  assert.ok(fs.existsSync(receipt))
+
+  const remoteReads = f.remote.calls.length
+  const wrong = command(f.env, second, 'after', token, '--state-dir', store)
+  assert.match(wrong.out, /^local: unverified manifest belongs to another work tree\nremote: skipped \(local unverified\)\n[\s\S]*UNVERIFIED local$/)
+  assert.equal(f.remote.calls.length, remoteReads)
+  assert.ok(fs.existsSync(receipt))
+
+  const correct = command(f.env, first, 'after', token, '--state-dir', store)
+  assert.equal(correct.out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
+  assert.equal(fs.existsSync(receipt), false)
+
+  const primaryToken = before(f)
+  const beforeNestedRead = f.remote.calls.length
+  const child = command(f.env, second, 'after', primaryToken)
+  assert.match(child.out, /^local: unverified manifest belongs to another work tree\nremote: skipped \(local unverified\)\n[\s\S]*UNVERIFIED local$/)
+  assert.equal(f.remote.calls.length, beforeNestedRead)
+  assert.ok(fs.existsSync(manifest(primaryToken)))
+  assert.equal(command(f.env, path.dirname(first), 'after', primaryToken).out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
+  assert.equal(fs.existsSync(manifest(primaryToken)), false)
+})
+
 test('Windows uses the same manifest when command temporary directories differ',
   { skip: process.platform !== 'win32' }, t => {
     const first = tmpdir('first-command-temp-')

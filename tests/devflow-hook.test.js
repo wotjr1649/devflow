@@ -556,7 +556,7 @@ test('assigned verification routes to the read-only stage query before executing
   assert.equal(route(prompt), '')
   save({ verification: [{ id: 'regression', command: 'PRIVATE_FIXTURE', paths: ['verify.cjs'] }] })
   const out = JSON.parse(route(prompt)).hookSpecificOutput
-  assert.match(out.additionalContext, /read Resume.*change-check review example --verification-only alone.*HOLD or reported and stop.*honor read-only and no-rerun limits.*exact standalone commands.*evidence\.path.*finish without shell probes or reruns/)
+  assert.match(out.additionalContext, /change-check review example --verification-only alone.*HOLD or reported and stop.*For ready with pending checks.*load Devflow and read Resume.*Honor read-only and no-rerun limits.*exact standalone commands.*evidence\.path.*finish without shell probes or reruns/)
   assert.doesNotMatch(JSON.stringify(out), /PRIVATE_FIXTURE|permissionDecision/)
   for (const readOnly of [
     'Resume the previous approved change without implementing the code. Reuse its check evidence if the inputs are unchanged.',
@@ -573,6 +573,43 @@ test('assigned verification routes to the read-only stage query before executing
   const held = JSON.parse(route(prompt)).hookSpecificOutput.additionalContext
   assert.match(held, /document revision is still open and hold checks/)
   assert.doesNotMatch(held, /change-check|permissionDecision/)
+})
+
+test('assigned independent review routes to Change before records, even when checks can be reused', () => {
+  const root = fs.realpathSync(dir(false))
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  const route = prompt => hook.handle(event('UserPromptSubmit', root, { prompt }))
+  const review = '승인된 변경의 구현을 읽기 전용으로 독립 검토해 주세요. 검사 재실행과 편집은 범위 밖입니다.'
+  assert.equal(route(review), '', 'an unassigned request does not receive an operator gate')
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'example',
+    verification: [{ id: 'check', paths: ['verify.cjs'], command: 'PRIVATE_FIXTURE' }] }))
+  for (const prompt of [review,
+    'Independently review the previously approved implementation. Reuse its check evidence if inputs are unchanged.',
+    'Please conduct an independent code review of the approved implementation.',
+    'Could you independently review the approved implementation? Keep it read-only and report findings.',
+    'Can you do an independent review of the approved implementation? Do not run tests or edit files.',
+    'Please review the implementation independently and report findings.',
+    '승인된 구현의 독립 코드 리뷰를 진행해 주세요. 파일과 검사는 건드리지 마세요.',
+    '승인된 코드를 독립적으로 검토해 주세요. 변경 없이 결함만 알려주세요.',
+  ]) {
+    const cue = JSON.parse(route(prompt)).hookSpecificOutput.additionalContext
+    assert.match(cue, /change-check review example alone.*Devflow skill.*references\/change\.md.*before opening.*records or diff/)
+    assert.match(cue, /Reused checks do not establish an independent review/)
+    assert.doesNotMatch(cue, /--verification-only|PRIVATE_FIXTURE|permissionDecision/)
+  }
+  for (const prompt of [
+    'Run node verify.cjs once and report its output. This is verification only.',
+    'Do not independently review the implementation. Report the approved status.',
+    '독립 검토는 하지 마세요. 검사 한 개만 실행해 주세요.',
+    'Explain how to conduct an independent code review.',
+    'Review whether we should handle this independently. Only explain the options.',
+    '예시 문장 ‘독립 검토해 주세요’가 무슨 의미인지 설명만 해 주세요.',
+    '예시 문장 "독립 검토해 주세요"의 표현을 요약해 주세요.',
+    '예시 문장 `독립 검토해 주세요`의 표현을 요약해 주세요.',
+    '<pasted_content id="1">' + review + '</pasted_content>\nSummarize the paste.',
+  ]) assert.equal(route(prompt), '', prompt)
+  assert.match(route('Resume the previous approved change. Reuse its check evidence if inputs are unchanged.'), /--verification-only/)
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {
@@ -625,6 +662,16 @@ test('assigned revisions route the right stage and protect the one native write 
   deny(use('mcp__filesystem__write_file', { path: plan }))
   const claude = { permission_mode: 'acceptEdits' }
   assert.equal(use('Bash', { command: 'node devflow/bin/devflow-state change-check design example' }, claude), '')
+  const installed = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/')
+  for (const tool of ['Bash', 'PowerShell']) {
+    const file = tool === 'PowerShell' ? installed.replace(/['\u2018-\u201b]/g, '$&$&') : installed.replaceAll("'", "'\\''")
+    const command = `node '${file}' change-check design example`
+    assert.equal(use(tool, { command }, claude), '')
+    deny(use(tool, { command: command.replace('design example', 'design other') }, claude))
+    deny(use(tool, { command: command.replace('design example', 'plan example') }, claude))
+    deny(use(tool, { command: command.replace(installed, path.join(root, 'other').replaceAll('\\', '/')) }, claude))
+    deny(use(tool, { command: `${command}; echo extra` }, claude))
+  }
   deny(use('PowerShell', { command: 'node devflow/bin/devflow-state change-check design example; Set-Content plan.md x' }, claude))
   deny(use('Bash', { command: 'node devflow/bin/devflow-state change-check spec example' }, claude))
   assert.equal(use('Bash', { command: 'git status --short' }, { turn_id: 'turn' }), '')

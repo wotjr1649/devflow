@@ -1,7 +1,6 @@
 # Repository contract
 
-This spec sets the layout, ignore and attributes blocks, AGENTS.md format and machine profile devflow recommends for a
-project. No runner checks them ([why](../design/current-decisions.md#instructions-and-protections)).
+This spec describes the layout, ignore rules, project instructions and machine profile Devflow recommends.
 
 ## Folders
 
@@ -43,7 +42,12 @@ when a worktree is removed, and sessions in any worktree use the same ledger and
 
 ## .gitignore managed block
 
-The content between the markers is devflow's recommendation; everything outside the block belongs to the project.
+In an existing project, add `/.work/devflow/` if the local assignment and ledger paths are not already ignored.
+Check the actual paths with `git check-ignore -v` and check the staged paths with `git diff --cached --name-only`.
+Preserve existing rules and exceptions for tracked documentation and publishable evidence. Add
+`/.claude/worktrees/` if the project uses Claude's default in-repository worktree location.
+
+The block below is an example for repositories that reserve these paths for private files.
 
 ```gitignore
 # >>> devflow (managed)
@@ -58,7 +62,7 @@ CLAUDE.local.md
 # <<< devflow
 ```
 
-The block cannot hide private paths that are already tracked. Check with `git ls-files`.
+Check existing tracked paths with `git ls-files`. Ignore rules apply to untracked paths.
 
 ## .gitattributes defaults
 

@@ -38,15 +38,15 @@ the target host's nested scenario.
 | Event | Action |
 |---|---|
 | SessionStart (`startup`, `resume`, `clear`, `compact`) | For configured work, injects a resume card and shares the session id. The recorded stage is data. A card failure shows a reason and grants no Tool. For local assignments, `startup` routes documents, implementation, status and independent review to the skill. Other sources remind the session to recheck its stage and reference |
-| UserPromptSubmit | Routes assigned document revisions and verification, combined briefs, read-only readiness to Delivery, local audit and plan revisions or explicit incident diagnosis to Change, and approved implementation handoff to Resume |
+| UserPromptSubmit | Routes assigned document revisions and verification, combined briefs, read-only readiness to Delivery, assigned independent review, local audit and plan revisions or explicit incident diagnosis to Change, and approved implementation handoff to Resume |
 | PreToolUse | For an operator-assigned single-document revision, blocks native writes to any other path, batch moves, and delegation or MCP calls. Claude shell tools are limited to the standalone stage check. Codex shell permissions remain the host's responsibility |
 | Stop | When its own Issue's unattended work is open, this session switched or reattributed it, and nothing is waiting, asks to continue at most 2 times per task. The count is added under the ledger lock, and it stops on an error or a lock conflict |
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
 
 Outside an assigned revision the tool hook stays quiet. During a revision it supplies no permission grants. Claude
-uses the operator's standalone `node bin/devflow-state`, `node devflow/bin/devflow-state` or `devflow-state` invocation
-at the root. From a subdirectory the hook permits the exact stage command using the packaged CLI instead. Use host
-sandbox permissions for any other execution surface. PostToolUse is unregistered.
+uses the exact standalone stage command with the packaged CLI from the root or a subdirectory. At the root,
+the hook also recognizes the existing project-relative invocations. The operator supplies the trusted command
+and host permissions govern execution. PostToolUse is unregistered.
 The Issue public filter and the refusal of writes in autonomous mode through `devflow-state` are that CLI's behavior, not
 enforcement by the hooks.
 

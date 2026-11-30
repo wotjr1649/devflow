@@ -8,7 +8,7 @@ Small unassigned: agree scope/checks, reuse note. No Git: local proof.
 ## Design and plan
 Issue intent/stage/decisions; ledger tasks/proof; both blockers.
 Freeze approved `docs/changes/<id>/`: intent/Issue=goal/impact/limits/decisions; spec=criteria/contracts/preservation; plan=files/Git/order/risks/deps/cmd/CI/inputs/conditions/private proof.
-Audit path→input→effect→assertion. HOLD agreed gaps/required decisions/material defects/defaults. Exclude deferrals from approval/build.
+Audit path→input→effect→assertion. HOLD agreed gaps/required decisions/material flaws incl. defaults. Defer outside approval/build.
 Independent read-only audit, plan→spec→intent/Issue: design/contracts/complexity/trust/preservation/regressions. Operator binds auditRequired/verdict. HOLD→fix/reaudit/reapprove.
 ## Execution modes
 | Mode | Work |

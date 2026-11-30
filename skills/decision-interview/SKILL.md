@@ -1,6 +1,6 @@
 ---
 name: decision-interview
-description: Use when interviewing, resuming from a decision record, or asked to challenge a proposal. Load before asking even one question on an open choice. Skip settled choices, routine clarification, review and execution.
+description: Use before asking the user to resolve an open decision, even if they want only the question. Also use for interviews, decision-record handoffs and challenges to proposals. Skip wording-only edits, settled choices, routine clarification, review and execution.
 ---
 
 # Decision interview

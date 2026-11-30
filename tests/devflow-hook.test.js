@@ -848,6 +848,7 @@ test('approval gates belong to the requested review or readiness step', () => {
     `${review}. Once you receive my approval, ${delivery}`,
     `${review}. After I approve the findings, inspect the approved artifact for deployment readiness. Read-only.`,
     `${review}. After I approve the findings, report on the deployment readiness of the approved artifact. Read-only.`,
+    `${review}. After I approve the findings, tell me whether the approved artifact is ready to deploy. Read-only. Do not rerun checks.`,
     '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인한 뒤 배포 준비 상태를 읽기 전용으로 확인해 주세요.',
     '지금 구현을 독립 검토해 주세요. 제가 리뷰 결과를 승인하면 배포 준비 상태를 읽기 전용으로 확인해 주세요. 검사는 다시 실행하지 마세요.',
     '지금 구현을 독립 검토해 주세요. 배포 준비 상태는 제 승인을 기다렸다가 읽기 전용으로 확인해 주세요.',
@@ -885,12 +886,15 @@ test('approval gates belong to the requested review or readiness step', () => {
   }
   assert.match(context(`${review}. Then ${delivery}`), /change-check review example[\s\S]*read its Delivery reference/)
   assert.match(context(`Independently review the change. Only if I approve. Also ${delivery}`), /^Load the devflow skill and read its Delivery reference/)
+  assert.match(context('Do not deploy, only check deployment readiness of the approved artifact. Read-only.'), /read its Delivery reference/)
   for (const prompt of [
     'Independently review the implementation. Only if I approve the pull request. Keep it read-only.',
     'Independently review the implementation. Once I approve the review findings. Keep it read-only.',
     '지금 구현을 독립 검토해 주세요. 승인 후에만 진행해 주세요.',
     '지금 구현을 독립 검토해 주세요. 제가 변경을 승인하면 진행해 주세요.',
     'Do not edit the files, independently review the implementation, or rerun tests. Just report the current status.',
+    'Do not independently review the implementation and check deployment readiness of the approved artifact. Just report the current status. Read-only.',
+    'The approved artifact is ready to deploy. Read-only.',
   ]) assert.equal(context(prompt), '', prompt)
 })
 

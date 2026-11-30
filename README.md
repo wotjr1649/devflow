@@ -24,7 +24,7 @@ The `devflow` skill routes eligible work to Change, Resume, or Delivery.
 | --- | --- | --- |
 | Small local fix | “Fix the empty title and run the existing check.” | Confirm the scope and check. A Git-free project records local evidence. |
 | Shared contract | “Plan a change to the public response format. Ask before implementing.” | Record and approve the intent, spec and plan before building. |
-| Operational signal | “Diagnose the elevated error rate for this deployed revision. Read-only.” | Tie the observed signal to the artifact and propose a follow-up for approval. |
+| Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | Tie the signal to the artifact and propose a follow-up for approval. |
 
 For example, a shipped change `search-v1` added case-sensitive matching. A later request for case-insensitive
 matching gets a new change ID. Link the `search-v1` delivery in its intent, plan from the current search contract,

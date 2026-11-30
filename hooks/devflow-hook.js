@@ -171,13 +171,18 @@ function buildHandoffRoute(prompt, cwd, location) {
   const withheldApproval = /\b(?:unapproved|(?:not|(?:have|has|had|do|does|did)n['’]t)\s+(?:yet\s+)?approved?)\b|미승인|승인(?:을|이)?\s*(?:하지|철회|취소)/i
   const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
   const implement = build.test(task) && !buildDeclined.test(task)
-  const reviewTask = task.replace(/"[^"\r\n]*"|“[^”\r\n]*”|‘[^’\r\n]*’|`[^`\r\n]*`/g, ' ')
-  const englishReview = /(?:^\s*(?:then\s+)?|[.!?,;]\s+then\s+)(?:(?:please|(?:can|could|would) you)\s+)*(?:independently review\b|review\s+(?:the|this|our|my)\s+(?:approved\s+)?(?:code|implementation|change|diff)\b[^.\n]{0,48}\bindependently\b|(?:conduct|perform|do)\s+(?:an?\s+)?independent\s+(?:code\s+)?review\b)[^.!?\n]*/i.exec(reviewTask)
-  const reviewDeferred = /\b(?:(?:only (?:if|when)|after|once|unless|until)\s+(?:I|we)\s+(?:ask|approve|confirm|say|authorize)|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:approval|confirmation)|not yet|later)\b/i
+  const reviewTask = task.replace(/"[^"\r\n]*"|“[^”\r\n]*”|‘[^’\r\n]*’|(?<!\w)'[^'\r\n]*'(?!\w)|`[^`\r\n]*`/g, ' ')
+  const englishReview = /^\s*(?:then\s+)?(?:(?:please|(?:can|could|would) you)\s+)*(?:independently review\b|review\s+(?:the|this|our|my)\s+(?:approved\s+)?(?:code|implementation|change|diff)\b[^.\n]{0,48}\bindependently\b|(?:conduct|perform|do)\s+(?:an?\s+)?independent\s+(?:code\s+)?review\b)/i
+  const reviewDeferred = /\b(?:(?:only (?:if|when)|after|once|unless|until)\s+(?:I|we)\s+(?:ask|approve|confirm|say|authorize)|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:approval|confirmation)|(?:not yet|later)(?=\s*[.!?]?$))\b|나중에|추후|승인\s*(?:한\s*)?(?:후|뒤)|(?:그\s*전에\s*)?승인을?\s*받(?:으세요|아야)/i
   const statusThenReview = /^\s*summarize\s+(?:the\s+)?(?:current\s+)?(?:assignment\s+)?status\s*[.,;]\s+then\s+/i.test(reviewTask)
   const koreanReview = /독립(?:(?:적인)?\s*(?:코드\s*)?(?:검토|리뷰)(?:를)?\s*(?:진행|수행)?|적으로[^.\n]{0,32}?(?:검토|리뷰))\s*(?:해\s*(?:주(?:세요|십시오)|줘|라)|하(?:세요|십시오|라)|부탁(?:합니다|드립니다)?)(?=$|[\s.!?,])/
-  if (location && !audit && !reviseOnly && !implement && (!advice.test(task) || statusThenReview) &&
-      ((englishReview && !reviewDeferred.test(englishReview[0])) || koreanReview.test(reviewTask))) {
+  const reviewClauses = reviewTask.split(/[.!?]\s+|[\r\n]+|[,;]\s+(?=then\s+)/i)
+  const reviewNow = reviewClauses.some((clause, index) => {
+    if (!englishReview.test(clause) && !koreanReview.test(clause)) return false
+    const following = reviewClauses[index + 1]?.trimStart() || ''
+    return !reviewDeferred.test(clause) && reviewDeferred.exec(following)?.index !== 0
+  })
+  if (location && !audit && !reviseOnly && !implement && (!advice.test(task) || statusThenReview) && reviewNow) {
     return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext:
       'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
       assignmentRootHint(location, { stage: 'review', id: location.record.id }) } })

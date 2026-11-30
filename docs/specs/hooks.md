@@ -38,9 +38,9 @@ the target host's nested scenario.
 | Event | Action |
 |---|---|
 | SessionStart (`startup`, `resume`, `clear`, `compact`) | For configured work, injects a resume card and shares the session id. The recorded stage is data. A card failure shows a reason and grants no Tool. For local assignments, `startup` routes documents, implementation, status and independent review to the skill. Other sources remind the session to recheck its stage and reference |
-| UserPromptSubmit | Routes assigned document revisions and verification, combined briefs, read-only readiness to Delivery, assigned independent review, local audit and plan revisions or explicit incident diagnosis to Change, and approved implementation handoff to Resume |
+| UserPromptSubmit | Records an explicit pause by the owning unattended session, or routes the current request to revision, verification, review, interview, incident, handoff, delivery or delegation guidance in the requested order |
 | PreToolUse | For an operator-assigned single-document revision, blocks native writes to any other path, batch moves, and delegation or MCP calls. Claude shell tools are limited to the standalone stage check. Codex shell permissions remain the host's responsibility |
-| Stop | When its own Issue's unattended work is open, this session switched or reattributed it, and nothing is waiting, asks to continue at most 2 times per task. The count is added under the ledger lock, and it stops on an error or a lock conflict |
+| Stop | When its own Issue's unattended work is open, this session switched or reattributed it, and nothing is waiting, asks to continue at most 2 times per task. An owner's recorded pause switches to interactive, so Stop allows the turn to end |
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
 
 Outside an assigned revision the tool hook stays quiet. During a revision it supplies no permission grants. Claude
@@ -55,7 +55,7 @@ set under the current project root's `docs/changes/`. The route checks file type
 The cue supplies no assignment, target selection, approval or
 permission grant. Configured and operator-assigned work keep their existing paths. A present or unreadable
 assignment marker anywhere in the applicable worktree or Git-free ancestry disables the local fallback.
-Within Git the fallback is available only at the worktree root. The cue directs approved local implementation and
+Within Git the fallback resolves the nearest verified checkout root, including from a subdirectory. The cue directs approved local implementation and
 explicit evidence reuse handoffs to Resume. Use trusted existing proof before running eligible checks. The cue
 preserves approved documents and separates planned commands from other shell work.
 The read-only audit checks agreed outcomes per runtime path and material defects in the approval scope, including proposed
@@ -64,6 +64,8 @@ For an agreed mandatory audit, the local cue holds build for an operator assignm
 Assigned verification with declared checks uses the trusted stage check before any new execution. The cue grants no host permissions. It keeps planned commands separate from ancillary queries and stops after reporting the result.
 An explicit incident diagnosis can route to Change before a change folder exists. This cue offers triage guidance
 and leaves monitoring and authorization to the project. [Operational follow-up](lifecycle.md#operational-follow-up)
+An independent review finishes before a requested follow-up interview. Wait for the user's current answer and separate
+implementation authority on unresolved decisions. A later dependent step waits for the preceding gate.
 
 Assignment lookup starts from the canonical local session directory. In Git, only the nearest worktree or repository
 boundary can supply the assignment. In Git-free directories, the nearest valid root-bound record applies. Child-folder

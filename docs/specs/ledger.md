@@ -15,8 +15,8 @@ hyphens up to 30 characters, and `runMode` starts with `M` and a digit.
 | Key | Holds |
 |---|---|
 | `stage`, `path` | The lifecycle stage and path (spike, bounded, architectural). Stage records follow the post-ship exception in [lifecycle](lifecycle.md#stages) and the [task loop](lifecycle.md#loops) |
-| `mode` | `interactive` or `autonomous`. The only criterion for an unattended stretch. A new ledger may set it with `ledger-update`; an existing ledger switches only with `devflow-state mode <n> autonomous\|interactive < reason` ([unattended runs](#unattended-runs)) |
-| `modeChanged` | `{to, at, session}` of the last mode switch. The `mode` command (including a `ledger-update` that starts a new ledger as autonomous) records the ISO time and the id hash of the session that switched it, and reattribution changes only `session` ([unattended runs](#unattended-runs)). The resume card shows it as `Mode: <to> since <at>` |
+| `mode` | `interactive` or `autonomous`. Start a new ledger with `ledger-update`, switch with `devflow-state mode <n> autonomous\|interactive < reason`, or record the owner's explicit pause with the prompt hook ([unattended runs](#unattended-runs)) |
+| `modeChanged` | `{to, at, session}` of the last mode switch. The switch records the ISO time and the id hash of the owning session. Reattribution changes only `session`. The resume card shows it as `Mode: <to> since <at>` |
 | `runMode` | Starts with `M` and the mode number of the skill's Execution modes (a description may follow) |
 | `task` | `{current, total}`, integers of 1 or more. Build opens it at the first task; verify moves current on when a task passes; a verify failure sent back to build keeps it open; leaving build and verify moves current past total; a return to build from review or ship reopens `{current: total, total: total}` and clears `counts`, so the fix gets its own continues. The Stop hook continues only while current is at most total |
 | `base`, `lastCommit` | The BASE before delegation, the last commit the ledger recorded |
@@ -41,9 +41,12 @@ Test locks, metrics commands, a post queue or signing keys, delegation binding a
 An unattended stretch exists only when the ledger's `mode` is `autonomous` (a user decision). When the user steps away or
 orders an unattended run, or when a prompt launched non-interactively says so, the router switches it with
 `devflow-state mode <n> autonomous < reason`.
-When the person returns, switch it back with `devflow-state mode <n> interactive < reason`, then show the user the post
-candidates in the notes. The reason is required as the first line of stdin, and the command changes the
-mode under the lock, appends `mode <value>: <reason>` to the notes and leaves the value and time in `modeChanged`.
+When the owner explicitly pauses the work or requests a separate interview, the prompt hook switches the owning Issue
+to interactive under its ledger lock. It preserves the task and evidence, appends a fixed pause note and records the
+current session in `modeChanged`. If it cannot record the pause, the hook asks the owner to retry. On requested resume,
+recheck approval and evidence. Unattended work needs fresh authorization and the `mode` command.
+When the person otherwise returns, switch with `devflow-state mode <n> interactive < reason` and show any post candidates
+in the notes. The command requires the reason on stdin and records the switch under the lock.
 A switch to the same value is refused. But when `mode <n> autonomous` is run on a task another session already made
 autonomous, it is not refused and only `modeChanged.session` changes to this session (reattribution, with the reason in
 the notes). When a new session takes over an autonomous task, switch it to interactive if the user is present, and

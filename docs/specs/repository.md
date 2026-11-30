@@ -16,7 +16,7 @@ This spec describes the layout, ignore rules, project instructions and machine p
 │   ├── design/current-decisions.md  current design decisions (tracked)
 │   ├── prompts/  plans/       private (ignored)
 ├── artifacts/                 evidence, handoff (ignored)
-├── .work/                     temporary, large (ignored)
+├── .work/                     local worktrees, state and temporary files (ignored)
 └── _ref/                      read-only references (ignored)
 ```
 
@@ -63,6 +63,19 @@ CLAUDE.local.md
 ```
 
 Check existing tracked paths with `git ls-files`. Ignore rules apply to untracked paths.
+
+## Workspace records and cleanup
+
+An assigned checkout owns its local `.work/devflow/change.json` and checkout-bound evidence. A linked checkout uses
+the primary checkout's shared Issue ledger only when its Issue binding permits it. The approved change documents
+stay in `docs/changes/<id>/` or the project's established document path. Before removing a checkout, verify integration
+and preserve authorized private evidence needed for recovery or audit outside that checkout. Follow
+[delivery cleanup](../../skills/devflow/references/delivery.md#cleanup). Host-managed worktrees follow host retention rules.
+
+Delegation comparisons use the separate local state directory, outside the checked trees and Git metadata. A completed
+comparison consumes its token. When local comparison is unverified, preserve the file for the same-token retry.
+After a confirmed process exit, the operator can remove the specific abandoned state or `devflow-reproduction-*` scratch
+directory after confirming it has no remaining recovery use. See the [delegation checklist](../local-development.md#release-smoke-checklist).
 
 ## .gitattributes defaults
 

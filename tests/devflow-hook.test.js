@@ -413,6 +413,57 @@ test('brief routing advises ordered audit and dispatch only for a combined reque
   }
 })
 
+test('explicit owner pause persists across hook invocations and never grants unattended resume', () => {
+  const root = gitRepo('feat/1-example')
+  fs.mkdirSync(path.join(root, 'sub'))
+  const ledgerDir = path.join(root, '.work/devflow/i1')
+  const ledgerFile = path.join(ledgerDir, 'ledger.json')
+  fs.mkdirSync(ledgerDir, { recursive: true })
+  const open = { mode: 'autonomous', modeChanged: { to: 'autonomous', session: hashOf(SID) },
+    task: { current: 1, total: 2 }, counts: { '1': { continue: 1 } }, notes: ['existing proof'] }
+  const set = () => fs.writeFileSync(ledgerFile, JSON.stringify(open))
+  const read = () => JSON.parse(fs.readFileSync(ledgerFile))
+  const send = (prompt, session_id = SID) => hook.handle(event('UserPromptSubmit', path.join(root, 'sub'), { prompt, session_id }))
+  const stop = () => hook.handle(event('Stop', root, { session_id: SID }))
+  const pause = 'Stop working on the current change now. Answer only what HTTP status 204 means.'
+  for (const prompt of [
+    '> ' + pause, '<pasted_content>' + pause + '</pasted_content> Translate the example.',
+    '"Stop the current task." What does this sentence mean?',
+    'Stop the current task?', 'Pause current implementation if the build fails.',
+    'Hold this change to the existing contract. Continue the approved implementation.',
+    '현재 작업은 멈추지 말고 계속해 주세요.', '현재 구현을 중단하지 말고 계속 진행해 주세요.',
+  ]) {
+    set()
+    send(prompt)
+    assert.deepEqual(read(), open, prompt)
+  }
+  set()
+  assert.equal(send(pause, 'another-host-session'), '')
+  assert.deepEqual(read(), open)
+  fs.writeFileSync(path.join(ledgerDir, 'ledger.lock'), 'another writer')
+  const refused = JSON.parse(send(pause))
+  assert.equal(refused.decision, 'block')
+  assert.deepEqual(read(), open)
+  fs.unlinkSync(path.join(ledgerDir, 'ledger.lock'))
+  for (const prompt of [pause, 'Pause the current implementation. Ask me which timezone to use for another project.',
+    'Ask me a separate question about the project.', 'Before you continue, pause this implementation and wait for me.',
+    'Do not resume this implementation. Explain the check result only.',
+    '현재 구현을 멈추고 별도 프로젝트의 시간대만 물어본 다음 기다려 주세요.']) {
+    set()
+    assert.match(send(prompt), /owner paused the unattended task/)
+    assert.equal(stop(), '')
+    const paused = read()
+    assert.equal(paused.mode, 'interactive')
+    assert.equal(paused.modeChanged.session, hashOf(SID))
+    assert.deepEqual(paused.task, open.task)
+    assert.deepEqual(paused.counts, open.counts)
+    assert.deepEqual(paused.notes.slice(0, 1), open.notes)
+    send('Resume the current approved implementation in this session.')
+    assert.equal(stop(), '')
+    assert.deepEqual(read(), paused)
+  }
+})
+
 test('read-only readiness cues require an actual candidate and evidence', () => {
   const root = tmpdir('devflow-readiness-')
   const route = prompt => hook.handle(event('UserPromptSubmit', root, { prompt }),
@@ -442,6 +493,13 @@ test('operational incident triage hints are advisory and exclude explanations an
   }
   for (const prompt of ['Explain how to diagnose an incident.', '> '+english+'\nSummarize the quote.', 'Do not diagnose the staging incident.']) {
     assert.equal(route(prompt), '')
+  }
+  const combined = JSON.parse(route('Diagnose the staging incident. Then check deployment readiness for the approved artifact, read-only.')).hookSpecificOutput.additionalContext
+  assert.match(combined, /Follow the requested order[\s\S]*Operational incident[\s\S]*Delivery reference/)
+  for (const exclusion of ['Do not check deployment readiness', 'Do not perform a deployment readiness check']) {
+    const diagnoseOnly = JSON.parse(route(`Diagnose the staging incident. ${exclusion} for the approved artifact. Keep it read-only.`)).hookSpecificOutput.additionalContext
+    assert.match(diagnoseOnly, /Operational incident/)
+    assert.doesNotMatch(diagnoseOnly, /Delivery reference/)
   }
 })
 
@@ -549,6 +607,22 @@ test('local handoff fallback respects Git and Git-free ancestor assignment bound
   assert.equal(route(), '', 'the enclosing Git root has unverifiable operator state')
   fs.unlinkSync(marker)
   assert.equal(route(), '', 'a child directory cannot substitute for its Git root')
+  const rootPlan = path.join(root, 'docs', 'changes', 'trial')
+  fs.mkdirSync(rootPlan, { recursive: true })
+  for (const name of ['intent.md', 'spec.md', 'plan.md']) fs.writeFileSync(path.join(rootPlan, name), '# Root trial\n')
+  assert.match(route(), /Unassigned local handoff.*worktree root is \.\. from the session directory/)
+  git(root, 'add', 'docs')
+  git(root, 'commit', '-q', '-m', 'approved root plan')
+  const linked = sibling()
+  git(root, 'worktree', 'add', '-q', '-b', 'trial', linked)
+  const linkedChild = path.join(linked, 'src')
+  fs.mkdirSync(linkedChild)
+  assert.match(hook.handle(event('UserPromptSubmit', linkedChild, { prompt })), /worktree root is \.\./)
+  fs.mkdirSync(path.dirname(marker), { recursive: true })
+  fs.writeFileSync(marker, JSON.stringify({ root, id: 'elsewhere' }))
+  assert.match(hook.handle(event('UserPromptSubmit', linkedChild, { prompt })), /Unassigned local handoff/)
+  fs.unlinkSync(path.join(linked, 'docs', 'changes', 'trial', 'plan.md'))
+  assert.equal(hook.handle(event('UserPromptSubmit', linkedChild, { prompt })), '', 'a missing worktree plan cannot borrow the primary one')
 })
 
 test('assigned verification routes to the read-only stage query before executing pending checks', () => {
@@ -641,6 +715,12 @@ test('assigned independent review routes to Change before records, even when che
   assert.match(nested, /assignment root.*node '[^\r\n]+\/bin\/devflow-state' change-check review example/)
   assert.match(route('Resume the previous approved change. Reuse its check evidence if inputs are unchanged.'), /--verification-only/)
   assert.match(route('Resume the previous approved change. Reuse its check evidence if inputs are unchanged. Then independently review the implementation after I approve.'), /--verification-only/)
+  const compound = suffix => JSON.parse(route('Independently review the implementation. Keep it read-only and report findings. ' + suffix)).hookSpecificOutput.additionalContext
+  assert.match(compound('Then check deployment readiness of the approved artifact.'), /change-check review[\s\S]*Delivery reference/)
+  assert.match(compound('Then draft a worker brief, audit it and dispatch an agent.'), /change-check review[\s\S]*write-prompts/)
+  const interview = compound('If you find a defect, ask me to choose which outcome to preserve before implementing the fix.')
+  assert.match(interview, /standalone review check[\s\S]*After reporting findings, use decision-interview.*separate implementation authority/)
+  assert.doesNotMatch(compound('Do not ask me before implementing the approved fix.'), /decision-interview/)
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {

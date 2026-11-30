@@ -2380,7 +2380,7 @@ function gitBoundary(dir) {
   return exists('.git') || (exists('HEAD') && exists('objects'))
 }
 
-function assignmentLocation(cwd, { blockUnknownLocal = false } = {}) {
+function assignmentLocation(cwd, { blockUnknownLocal = false, includeUnassignedGitRoot = false } = {}) {
   const unknown = blockUnknownLocal ? { record: null } : null
   const local = strictLocalPath(cwd)
   if (!local.ok || local.absent) return unknown
@@ -2402,7 +2402,12 @@ function assignmentLocation(cwd, { blockUnknownLocal = false } = {}) {
     let closest = null
     for (let root = here; ; root = path.dirname(root)) {
       // A repository or linked worktree cannot inherit another worktree's assignment.
-      if (gitBoundary(root)) return at(root) || (root === here ? null : unknown)
+      if (gitBoundary(root)) {
+        const located = at(root)
+        if (located) return located
+        if (includeUnassignedGitRoot) return { root, cwd: here, record: null }
+        return root === here ? null : unknown
+      }
       if (!closest) closest = at(root)
       if (path.dirname(root) === root) return closest
     }

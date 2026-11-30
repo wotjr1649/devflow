@@ -55,26 +55,36 @@ Keep the project's existing CI and review gates in effect.
 
 #### Worktree layout for handoffs
 
+In a new Git project using main-first planning, open the primary checkout for decisions, design and plan approval.
+Land the approved documents in `main` through the project's normal approval path. When isolation or parallel writes
+are needed, create a change branch and worktree from that exact document commit before implementation.
+Set the document line endings before approval (for example, `docs/changes/**/*.md text eol=lf` in `.gitattributes`).
+Verify the new checkout has the approved document bytes.
+
 ```text
-project-workspace/
-  project/                    # primary checkout
-  worktrees/<change-id>/      # linked checkout of the change branch
-  delegation-state/           # optional private directory for before and after
+project/                         # primary checkout, normally on main
+  .git/
+  .gitattributes                # preserves approved document bytes across checkouts
+  .gitignore                    # ignores /.work/
+  AGENTS.md
+  CLAUDE.md                     # imports AGENTS.md when both hosts need it
+  docs/changes/<id>/            # approved intent.md, spec.md and plan.md
+  .work/
+    worktrees/<id>/             # linked implementation checkout
+    devflow/                    # private Issue state when Issue tracking is enabled
 ```
 
-Resolve material decisions and approve the plan in the existing checkout. When isolation or parallel writes
-are needed, create the linked worktree from the approved base before implementation. Projects that reserve
-`.work/` for local files can instead use `.work/worktrees/<change-id>/` and ignore `/.work/`.
-When approved documents must be visible on `main` before implementation, land the documents first using the
-project's normal approval path. Create the change branch and worktree from the resulting `main` commit.
-Both hosts open the assigned checkout and confirm its branch, revision and change ID.
-Transfer write ownership at handoff and give concurrent writers separate worktrees. Host-managed worktrees follow
-the host's retention and permission rules. Follow [delivery cleanup](skills/devflow/references/delivery.md#cleanup).
+Existing projects keep their document and checkout conventions. Both hosts open the same absolute checkout
+for a sequential handoff and confirm its branch, revision and change ID. Transfer write ownership at handoff.
+Use separate worktrees for concurrent writers. Git-free projects hand off the approved local documents and check evidence.
+See [workspace records and cleanup](docs/specs/repository.md#workspace-records-and-cleanup) for what to retain before
+removing a worktree.
 
 Keep the optional [delegation state directory](docs/local-development.md#release-smoke-checklist) outside the
 primary and linked checkouts and their Git metadata. Allow writes there only for the approved comparison.
 Pass the same canonical `--state-dir` to `before` and `after`, and use the original token for `after`.
 A nested worktree can be included in a snapshot of its parent checkout even when Git ignores it.
+Compare in a quiet interval when other writers can change the snapshot or shared Git state.
 
 ### Moving from v0.4.0
 

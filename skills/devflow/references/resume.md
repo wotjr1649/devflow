@@ -10,4 +10,4 @@ Timeout ≠ exit/kill authority. Retry: prove tree exit; reconcile writes/commit
 ## Handoff
 Close checks/commits/records/workers. Pass target/proof/attempts/open effects/next. Owner `release <issue>` last.
 ## Unattended work
-Explicit intent, owner/open task, no blockers/decisions/workers. `mode <issue> autonomous < reason` → `mode <issue> interactive < reason` (stdin). Approve new intent before criteria edits.
+Explicit intent, owner/open task, no blockers/decisions/workers. Pause on owner request. Recheck proof on resume, interactive until separately authorized. `mode <issue> autonomous|interactive < reason` (stdin). Approve new intent before criteria edits.

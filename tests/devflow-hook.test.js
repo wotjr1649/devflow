@@ -556,7 +556,7 @@ test('assigned verification routes to the read-only stage query before executing
   assert.equal(route(prompt), '')
   save({ verification: [{ id: 'regression', command: 'PRIVATE_FIXTURE', paths: ['verify.cjs'] }] })
   const out = JSON.parse(route(prompt)).hookSpecificOutput
-  assert.match(out.additionalContext, /read Resume.*change-check review example --verification-only alone.*HOLD or reported and stop.*honor read-only and no-rerun limits.*exact standalone commands.*evidence\.path.*finish without shell probes or reruns/)
+  assert.match(out.additionalContext, /change-check review example --verification-only alone.*HOLD or reported and stop.*For ready with pending checks.*load Devflow and read Resume.*Honor read-only and no-rerun limits.*exact standalone commands.*evidence\.path.*finish without shell probes or reruns/)
   assert.doesNotMatch(JSON.stringify(out), /PRIVATE_FIXTURE|permissionDecision/)
   for (const readOnly of [
     'Resume the previous approved change without implementing the code. Reuse its check evidence if the inputs are unchanged.',

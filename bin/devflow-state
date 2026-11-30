@@ -3149,6 +3149,9 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     ...(allChecksReused ? {
         next: 'The requested comparison of assignment and receipt against current declared inputs is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop. Do not reopen references or repeat the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
       } : {}),
+    ...(verificationOnly && verificationReady && evidence.receiptDraft ? {
+      next: 'Pending verification: invoke the Devflow skill now (use the Skill tool when available). Read its Resume reference (references/resume.md) in a separate read before running any check. Then run only explicitly authorized run IDs as standalone commands.',
+    } : {}),
     ...(stage === 'review' && buildReason ? { verificationHold: buildReason } : {}),
     ...(verificationReady && evidence.status !== 'unknown' &&
       evidence.verification.run.length > 0 ? {

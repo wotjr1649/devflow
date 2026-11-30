@@ -40,6 +40,9 @@ The [devflow skill](skills/devflow/SKILL.md) routes eligible work to Change, Res
 | Shared contract | “Plan a change to the public response format. Ask before implementing.” | Record and approve the intent, spec and plan before building. |
 | Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | Tie the signal to the artifact and propose a follow-up for approval. |
 
+For PR readiness, identify the repository and reviewed commit, or provide the evidence to inspect. If the target
+or required checks cannot be verified, the result is HOLD.
+
 ### First local change
 
 Open a folder with an existing script and check. A Git repository and an Issue are optional. For example, ask

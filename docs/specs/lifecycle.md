@@ -47,7 +47,8 @@ cycle. [Tracked progress](../../skills/devflow/references/resume.md#tracked-prog
 
 Start with a folder whose title validator returns HTTP status 202 for an empty title and 200 for a nonempty one.
 Its existing `verify.cjs` has an assertion that the empty title must return 400. Ask the agent to edit only the
-validator, preserve the nonempty response and the check, and run `node --test verify.cjs` once.
+validator, preserve the nonempty response and the check, and run `node --test verify.cjs` once as its own command.
+Use the exit result captured by the host. A denied call produces no new test result.
 
 Record the scope, exact command and observed exit status in one local note. Record any behavior inspected separately
 from that check. Keep the validator and check identities and the relevant runtime and inputs with the evidence.

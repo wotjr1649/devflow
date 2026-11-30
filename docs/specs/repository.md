@@ -173,7 +173,7 @@ separately. CI success does not replace per-criterion run evidence or independen
 
 ## Integration and CI
 
-devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22 and 24 for every push and every PR
+devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22, 24, and 26 for every push and every PR
 targeting main. A branch push checks the branch HEAD; a PR checks the latest merge result of the current base and head.
 The integration conditions are: all of these two CI runs succeed, a merge commit, and the PR head is the SHA that got
 independent review (including M0) or a later SHA that adds only main merges and has the same diff.
@@ -205,9 +205,8 @@ main has one active ruleset with no bypass actors. Its rules are:
 | `test (macos-latest, 22)` |
 | `test (macos-latest, 24)` |
 
-The Windows jobs are not required checks in the ruleset, but they count toward "all CI succeeds" in the integration
-conditions. Making them required checks is a ruleset change, so it takes a separate user instruction. A solo operator
-does not require self-approval, and independent review from another host is not disguised as a GitHub approval.
+Every matrix job counts toward the integration conditions. The server requires the four checks in the table. Changes
+to that list require a separate user instruction. A solo operator uses independent review evidence recorded in the PR.
 If the server protection differs from this standard, do not integrate.
 
 The local pre-push is the integration gate for `local-merge`. In `pr-ci` the hook need not be on; only in clones where

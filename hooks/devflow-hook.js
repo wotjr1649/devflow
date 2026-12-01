@@ -525,13 +525,9 @@ function handle(raw, env = state.realEnv) {
   }
   if (!input) return ''
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd()
-  if (input.hook_event_name === 'UserPromptSubmit' || input.hook_event_name === 'PreToolUse' ||
-      input.hook_event_name === 'PostToolUse') {
+  if (input.hook_event_name === 'PostToolUse') return reviewTurn.after(input)
+  if (input.hook_event_name === 'UserPromptSubmit' || input.hook_event_name === 'PreToolUse') {
     const location = state.assignmentLocation(cwd)
-    if (input.hook_event_name === 'PostToolUse') {
-      if (location) reviewTurn.after(input, location)
-      return ''
-    }
     const scope = location && state.changeRevision(location.root, location.record)
     if (input.hook_event_name === 'UserPromptSubmit') {
       reviewTurn.clear(input, location)
@@ -565,8 +561,9 @@ function handle(raw, env = state.realEnv) {
         const request = routingClauses(task).find(clause => readinessAction.test(clause)) || ''
         const turn = reviewTurn.start(input, location, withStatus ? 'resume' : 'review', conditional, request)
         if (conditional) {
+          if (turn?.holdReason) return promptContext(turn.holdReason)
           readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +
-            (turn ? `On any blocker or incomplete review, report HOLD and omit the line below. For a completed clean review, include the verdict "No blocking findings." or "차단 결함 없음." in the report. End with this exact line and stop so the hook can continue:\n${turn.marker}`
+            (turn ? `Use literal reviewed file paths in Git diffs. On any blocker or incomplete review, report HOLD and omit the line below. For a completed clean review, include the verdict "No blocking findings." or "차단 결함 없음." in the report. End with this exact line and stop so the hook can continue:\n${turn.marker}`
               : 'Report readiness HOLD pending a separate request because the review boundary could not be recorded.')
         }
       }

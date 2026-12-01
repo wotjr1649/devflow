@@ -1026,7 +1026,13 @@ test('an assigned review keeps status records and readiness proof in their own s
   const folder = path.join(root, '.work', 'devflow')
   fs.mkdirSync(folder, { recursive: true })
   const record = path.join(folder, 'change.json')
-  fs.writeFileSync(record, JSON.stringify({ root, id: 'example' }))
+  fs.writeFileSync(record, JSON.stringify({ root, id: 'example', git: null,
+    verification: [{ paths: ['service.cjs'] }] }))
+  const documents = path.join(root, 'docs/changes/example')
+  fs.mkdirSync(documents, { recursive: true })
+  for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(documents, kind + '.md'), kind)
+  const service = path.join(root, 'service.cjs')
+  fs.writeFileSync(service, 'original')
   fs.mkdirSync(path.join(root, 'bin'))
   fs.copyFileSync(path.join(__dirname, '../bin/devflow-state'), path.join(root, 'bin/devflow-state'))
   const prompt = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
@@ -1070,8 +1076,9 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
   fs.mkdirSync(path.join(root, 'other/bin'), { recursive: true })
   fs.writeFileSync(path.join(root, 'other/bin/devflow-state'), 'fake')
-  call('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'node other/bin/devflow-state change-check review example' },
-    tool_response: '{"status":"ready","id":"example","stage":"review"}' })
+  assert.match(call('PostToolUse', { tool_name: 'Bash',
+    tool_input: { command: 'node other/bin/devflow-state change-check review example' },
+    tool_response: '{"status":"ready","id":"example","stage":"review"}' }), /current installed CLI.*Obtain approval/)
   assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
   const reviewResult = { stdout: '{"status":"ready","id":"example","stage":"review"}' }
   call('PostToolUse', { tool_name: 'Bash', tool_input: { command: review, workdir: sibling() }, tool_response: reviewResult })
@@ -1080,7 +1087,8 @@ test('an assigned review keeps status records and readiness proof in their own s
     tool_input: { command: `& '${process.execPath}' 'bin/devflow-state' change-check review example` }, tool_response: reviewResult })
   assert.equal(open('docs/changes/example/plan.md'), '')
   assert.equal(open('service.cjs'), '')
-  assert.equal(bash('git diff'), '')
+  assert.match(bash('git diff'), /defer Delivery/)
+  assert.equal(bash('git diff -- service.cjs'), '')
   assert.match(open('release-proofs.json'), /defer Delivery/)
   assert.equal(call('Stop', { last_assistant_message: '409 missing. HOLD.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'Blocking finding: the 409 route is missing.\n' + marker }), '')
@@ -1110,6 +1118,29 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다. 409 is a blocker.\n차단 결함 없음.\n' + korean }), '')
   assert.match(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다.\n완료된 리뷰에서 차단 결과는 없었습니다.\n' + korean }),
     /Continue only the already requested read-only readiness check/)
+
+  const drift = arm()
+  checked('resume')
+  checked('review')
+  fs.writeFileSync(service, 'changed after review prepared')
+  assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + drift }), /readiness HOLD.*inputs changed/)
+  assert.match(open('release-proofs.json'), /defer Delivery/)
+  const rerun = arm()
+  checked('resume')
+  checked('review')
+  assert.equal(bash(review), '')
+  checked('review', 'hold')
+  assert.equal(call('Stop', { last_assistant_message: 'No blocking findings.\n' + rerun }), '')
+  assert.match(open('release-proofs.json'), /defer Delivery/)
+  assert.equal(bash(review), '')
+  checked('review')
+  assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + rerun }), /Continue only/)
+
+  const long = Array.from({ length: 12 }, (_, i) => `reports/${'한'.repeat(165)}-${i}.json`).join(', ')
+  const over = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', long) })
+  assert.match(over, /readiness HOLD.*review boundary is too large/)
+  assert.doesNotMatch(over, /DEVFLOW_REVIEW_CLEAR_/)
+  assert.match(open('reports/any.json'), /review boundary is too large/)
 
   arm()
   call('UserPromptSubmit', { prompt: 'Check merge readiness of the approved candidate. Read-only.' })

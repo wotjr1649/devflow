@@ -4,9 +4,14 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const { assignmentLocation, hashFile, smallFile, strictLocalPath } = require('../bin/devflow-state')
+const { namedPaths, blocksReadiness } = require('./review-scope')
+const { reviewInputs } = require('./review-inputs')
 
 const normalize = value => value.replaceAll('\\', '/').toLowerCase()
 const digest = value => crypto.createHash('sha256').update(value).digest('hex')
+const TURN_BYTES = 4096
+const scopeHold = 'Devflow: readiness HOLD because the review boundary is too large. Request a review with narrower evidence paths.'
+const inputHold = 'Devflow: readiness HOLD because the reviewed inputs changed or could not be bound. Recheck the current target before continuing.'
 const turnFile = (input, location) => {
   if (typeof input.session_id !== 'string' || !input.session_id) return null
   const relative = `.work/devflow/review-turn-${digest(input.session_id).slice(0, 24)}.json`
@@ -28,9 +33,11 @@ function clear(input, location) {
 }
 
 function save(file, turn) {
+  const data = JSON.stringify(turn)
+  if (Buffer.byteLength(data) > TURN_BYTES || !strictLocalPath(file).ok) return false
   const temp = file + '.' + crypto.randomBytes(8).toString('hex') + '.tmp'
   try {
-    fs.writeFileSync(temp, JSON.stringify(turn), { flag: 'wx', mode: 0o600 })
+    fs.writeFileSync(temp, data, { flag: 'wx', mode: 0o600 })
     fs.renameSync(temp, file)
     return true
   } catch {
@@ -44,9 +51,13 @@ function start(input, location, phase, readiness, request) {
   const file = turnFile(input, location)
   if (!file) return null
   const marker = readiness ? `DEVFLOW_REVIEW_CLEAR_${crypto.randomBytes(8).toString('hex')} completed=true findings=[]` : null
-  const names = [...new Set((request.match(/[\p{L}\p{N}_.-]+\.[a-z0-9]{2,12}\b/giu) || [])
-    .map(normalize))].slice(0, 12)
+  const names = namedPaths(request)
   const turn = { binding: binding(location), turnId: input.turn_id || null, phase, marker, names }
+  // Reserve space for the longest later phase and its SHA-256 review binding.
+  if (Buffer.byteLength(JSON.stringify({ ...turn, phase: 'reviewing', reviewed: '0'.repeat(64) })) > TURN_BYTES) {
+    const held = { ...turn, phase: 'held', marker: null, names: [], holdReason: scopeHold }
+    return save(file, held) ? held : null
+  }
   return save(file, turn) ? turn : null
 }
 
@@ -54,7 +65,7 @@ function current(input, location) {
   const file = turnFile(input, location)
   if (!file || !strictLocalPath(file).ok) return null
   try {
-    const turn = JSON.parse(smallFile(file, 4096))
+    const turn = JSON.parse(smallFile(file, TURN_BYTES))
     if (!turn || turn.turnId !== (input.turn_id || null)) return null
     return { file, turn, unchanged: Boolean(location && turn.binding === binding(location)) }
   } catch {
@@ -66,18 +77,18 @@ const shell = /^(?:Bash|PowerShell|exec_command)$/i
 const token = /"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s]+)/.source
 const stageCommand = new RegExp(`^(?:&\\s+)?(?:${token})(?:\\s+(?:${token}))?\\s+change-check\\s+(resume|review)\\s+([a-z0-9-]+)\\s*$`, 'i')
 
-function stage(input, location) {
+function stage(input) {
   if (!shell.test(input.tool_name || '')) return ''
   const command = input.tool_input?.command
   if (typeof command !== 'string') return ''
   const tokens = stageCommand.exec(command)
-  if (!tokens || tokens[8] !== location.record.id) return ''
+  if (!tokens) return ''
   const first = tokens[1] || tokens[2] || tokens[3]
   const second = tokens[4] || tokens[5] || tokens[6]
   if (second && !/(?:^|\/)node(?:\.exe)?$/i.test(normalize(first))) return ''
   const bin = second || first
   if (!/(?:^|\/)devflow-state$/.test(normalize(bin)) || /[\r\n\0]/.test(bin)) return ''
-  return { stage: tokens[7].toLowerCase(), bin, node: second && first }
+  return { stage: tokens[7].toLowerCase(), id: tokens[8], bin, node: second && first }
 }
 
 function knownInvocation(check, input, location) {
@@ -140,8 +151,10 @@ function before(input, location) {
   if (query.includes('review-turn-')) return deny('Devflow: the current review turn record belongs to the workflow hook.')
   if (!/^(?:Read|Glob|Grep|Bash|PowerShell|exec_command|mcp__.*)$/i.test(input.tool_name || '')) return ''
   if (!unchanged) return deny('Devflow: the assignment changed during this review. Stop and recheck the current assignment.')
-  const check = stage(input, location)
-  if (check?.stage === 'review' && (turn.phase === 'status' || turn.phase === 'resume')) {
+  if (turn.phase === 'held') return deny(turn.holdReason)
+  const check = stage(input)
+  const review = check?.stage === 'review' && check.id === location.record.id
+  if (review && (turn.phase === 'status' || turn.phase === 'resume')) {
     return deny(turn.phase === 'status' ? 'Devflow: this request authorizes only the current status.' :
       'Devflow: finish the standalone status check before starting the review check.')
   }
@@ -151,25 +164,40 @@ function before(input, location) {
   const broadSearch = /^glob$/i.test(input.tool_name) && broadPattern.test(String(args.pattern || '')) ||
     /^grep$/i.test(input.tool_name) && (!args.path || pathAtRoot || /^(?:\.|[.\/]?\/)$/i.test(args.path)) &&
       (!args.glob || broadPattern.test(args.glob))
-  if (turn.marker && (broadSearch || /(?:^|[^\w-])(?:delivery\.md|(?:pr|merge|deployment|release)[-_.](?:evidence|proof)\.[\w]+)\b/.test(query) ||
-      turn.names.some(name => query.includes(name)))) {
-    return deny('Devflow: defer Delivery and its evidence until the independent review outcome. Keep those paths out of review searches and mixed commands.')
+  const stageRecords = /(?:\b(?:intent|spec|plan)\.md\b|docs\/changes\b|artifacts\/handoff\b|\bgit(?:\.exe)?\s+diff\b)/
+  const deferEvidence = turn.marker && blocksReadiness(input, location, turn.names, query)
+  if (deferEvidence && !(turn.phase !== 'reviewing' && /\bgit(?:\.exe)?\s+diff\b/.test(query))) {
+    return deny('Devflow: defer Delivery and its evidence until the independent review outcome. Use literal review paths and keep readiness evidence out of searches and diffs.')
   }
   if (turn.phase !== 'reviewing' &&
-      (broadSearch || /(?:\b(?:intent|spec|plan)\.md\b|docs\/changes\b|artifacts\/handoff\b|\bgit(?:\.exe)?\s+diff\b)/.test(query))) {
+      (broadSearch || stageRecords.test(query))) {
     return deny(turn.phase === 'status' ? 'Devflow: report the resume status without opening work records.' :
       'Devflow: report status from the resume result. Open change records only after the standalone review check succeeds.')
   }
+  // A rerun must earn a fresh result, including when the host reports failures separately.
+  if (turn.marker && review && turn.phase === 'reviewing' &&
+      !save(active.file, { ...turn, phase: 'review', reviewed: null })) return deny(inputHold)
   return ''
 }
 
-function after(input, location) {
-  const check = stage(input, location)
-  if (!check) return
+const context = additionalContext => JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } })
+
+function after(input) {
+  const check = stage(input)
+  if (!check || typeof input.session_id !== 'string' || !input.session_id) return ''
+  const location = assignmentLocation(input.cwd || process.cwd())
+  if (check.id !== location?.record.id) return ''
   const active = current(input, location)
-  if (!active?.unchanged || active.turn.phase !== check.stage ||
-      !readyResult(input, check.stage, location.record.id) || !knownInvocation(check, input, location)) return
-  save(active.file, { ...active.turn, phase: check.stage === 'resume' ? 'review' : 'reviewing' })
+  if (!active?.unchanged || active.turn.phase !== check.stage) return ''
+  if (!readyResult(input, check.stage, check.id)) return ''
+  if (!knownInvocation(check, input, location)) {
+    return context('Devflow: this stage result did not come from the current installed CLI at the assigned location. Obtain approval for that exact CLI command and repeat this stage. Existing permissions remain unchanged.')
+  }
+  const reviewed = check.stage === 'review' && active.turn.marker ? reviewInputs(location, active.turn.names) : null
+  if (!save(active.file, { ...active.turn, phase: check.stage === 'resume' ? 'review' : 'reviewing', reviewed })) {
+    return context('Devflow: the completed stage could not be recorded. Stop dependent work and recheck the assignment.')
+  }
+  return check.stage === 'review' && active.turn.marker && !reviewed ? context(inputHold) : ''
 }
 
 function stop(input, location) {
@@ -193,6 +221,7 @@ function stop(input, location) {
   if (marker !== turn.marker || !body.some(line => clearLabel.test(line) || clearReport.test(line)) ||
       body.some(line => incompleteReview.test(line) ||
         !clearLabel.test(line) && contradicts.test(line.replace(noStatusHold, '')))) return ''
+  if (!turn.reviewed || reviewInputs(location, turn.names) !== turn.reviewed) return JSON.stringify({ systemMessage: inputHold })
   clear(input, location)
   return JSON.stringify({ decision: 'block', reason: 'Devflow: the independent review has reported no blockers. Continue only the already requested read-only readiness check. Read Delivery and its supplied evidence. Use the original target and limits; do not rerun or perform delivery.' })
 }

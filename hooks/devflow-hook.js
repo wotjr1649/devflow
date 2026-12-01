@@ -244,7 +244,7 @@ function requestsReadiness(clause) {
 }
 
 function routingClauses(task) {
-  return task.split(/[.!?]\s+|[\r\n]+|;\s*|,?\s+(?:and\s+)?(?=then\s)/i).flatMap(clause => {
+  return task.split(/[.!?]\s+|[\r\n]+|;\s*|,?\s+(?:and\s+)?(?=then\s)|,\s*(?=이어서\s|그\s*다음\s)/i).flatMap(clause => {
     const start = clause.trim().replace(/^then\s+/i, '')
     // Keep a conditional lead and a shared negation attached to their commands.
     if (leadingApproval(start) || (!independentReview(start) && readinessAction.exec(start)?.index !== 0)) return [clause]
@@ -291,7 +291,7 @@ function independentReview(clause) {
 function statusRequest(clause) {
   const approval = leadingApproval(clause.trim())
   const action = approval ? clause.trim().slice(approval.index + approval[0].length).replace(/^[\s,]+/, '') : clause
-  return /^\s*(?:(?:first|please)\s+)*(?:summarize|report|check|show)\s+(?:the\s+)?(?:current\s+)?(?:(?:assignment|assigned (?:work|change)|work|change)\s+)?status\b|^\s*(?:먼저\s*)?(?:(?:현재|할당된|할당|작업|변경|진행)\s*)*상태(?:를|만)?\s*(?:확인|요약|보고)(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라))/i.test(action)
+  return /^\s*(?:(?:first|please)\s+)*(?:summarize|report|check|show)\s+(?:the\s+)?(?:current\s+)?(?:(?:assignment|assigned (?:work|change)|work|change)\s+)?status\b|^\s*(?:먼저\s*)?(?:(?:현재|저장된|할당된|할당|작업|변경|진행)(?:의)?\s*)*상태(?:를|만|부터)?\s*(?:확인|요약|보고)(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라|고\s*$))/i.test(action)
 }
 
 function statusOnly(clauses) {

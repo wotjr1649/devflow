@@ -6,7 +6,7 @@ const path = require('node:path')
 const assert = require('node:assert/strict')
 const { test } = require('node:test')
 const tmpdir = require('./tmpdir')
-const { namedPaths, isReadinessPath, blocksReadiness } = require('../hooks/review-scope')
+const { namedPaths, isReadinessPath, isReadinessFile, overlapsSearch, blocksReadiness } = require('../hooks/review-scope')
 
 function deferred(location, paths, tool_name, tool_input) {
   const query = (tool_input.command || JSON.stringify(tool_input)).toLowerCase().replace(/[\\/]+/g, '/')
@@ -35,6 +35,7 @@ test('native searches defer overlapping evidence directories and allow isolated 
   const glob = toolInput => deferred(location, paths, 'Glob', toolInput)
   assert.equal(grep({ path: 'reports' }), true)
   assert.equal(grep({ path: path.join(root, 'reports', 'deep'), glob: '*.json' }), true)
+  assert.equal(grep({ path: 'reports/deep/gate-record.json', glob: '*.cjs' }), true)
   assert.equal(glob({ pattern: 'reports/**/*.json' }), true)
   assert.equal(glob({ path: 'reports', pattern: '**/*' }), true)
   assert.equal(glob({ pattern: '**/*.md' }), true)
@@ -46,6 +47,33 @@ test('native searches defer overlapping evidence directories and allow isolated 
   assert.equal(glob({ pattern: '**/*.cjs' }), false)
   assert.equal(deferred(location, paths, 'Read', { file_path: 'references/delivery.md' }), true)
   assert.equal(deferred(location, paths, 'Read', { file_path: 'reports/deep/gate-record.json' }), true)
+})
+
+test('known native and Git paths distinguish matching basenames, with conservative raw shell matching', () => {
+  const root = tmpdir('same-basename-')
+  const location = { root, cwd: root }
+  const paths = namedPaths('Check readiness with dist/package.json.')
+  assert.equal(isReadinessFile('server/package.json', paths, location), false)
+  assert.equal(isReadinessFile('dist/package.json', paths, location), true)
+  assert.equal(isReadinessFile('dist/package.json', ['package.json'], location), true)
+  assert.equal(deferred(location, paths, 'Read', { file_path: 'server/package.json' }), false)
+  assert.equal(deferred(location, paths, 'Grep', { path: 'server/package.json', pattern: 'package.json' }), false)
+  assert.equal(deferred(location, paths, 'Glob', { pattern: 'server/**/package.json' }), false)
+  assert.equal(deferred(location, paths, 'Bash', { command: 'git diff -- server/package.json' }), false)
+  assert.equal(deferred(location, paths, 'Bash', { command: 'cat dist/package.json' }), true)
+  assert.equal(deferred(location, paths, 'Bash', { command: 'cat ../package.json' }), true)
+})
+
+test('a scoped native search can overlap assignment documents before review', () => {
+  const root = tmpdir('status-search-')
+  const location = { root, cwd: root }
+  const documents = ['intent', 'spec', 'plan'].map(file => 'docs/changes/example/' + file + '.md')
+  const grep = (path, glob) => overlapsSearch({ tool_name: 'Grep', tool_input: { pattern: 'plan', path, glob } },
+    location, documents)
+  assert.equal(grep('docs', '**/*plan*'), true)
+  assert.equal(grep('docs/changes/example/plan.md', '*.cjs'), true)
+  assert.equal(grep('docs', '**/*.cjs'), false)
+  assert.equal(grep('src', '**/*'), false)
 })
 
 test('a staged diff can return readiness proof alongside code unless restricted to isolated literal paths', () => {

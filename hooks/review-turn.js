@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const { assignmentLocation, hashFile, smallFile, strictLocalPath } = require('../bin/devflow-state')
-const { namedPaths, blocksReadiness } = require('./review-scope')
+const { namedPaths, isReadinessFile, blocksReadiness, overlapsSearch } = require('./review-scope')
 const { reviewInputs } = require('./review-inputs')
 
 const normalize = value => value.replaceAll('\\', '/').toLowerCase()
@@ -12,10 +12,11 @@ const digest = value => crypto.createHash('sha256').update(value).digest('hex')
 const TURN_BYTES = 4096
 const scopeHold = 'Devflow: readiness HOLD because the review boundary is too large. Request a review with narrower evidence paths.'
 const inputHold = 'Devflow: readiness HOLD because the reviewed inputs changed or could not be bound. Recheck the current target before continuing.'
-const turnFile = (input, location) => {
+const turnFile = (input, location, create = false) => {
   if (typeof input.session_id !== 'string' || !input.session_id) return null
   const relative = `.work/devflow/review-turn-${digest(input.session_id).slice(0, 24)}.json`
-  if (location) return path.join(location.root, relative)
+  const preferred = location && path.join(location.root, relative)
+  if (preferred && (create || fs.existsSync(preferred))) return preferred
   if (typeof input.cwd !== 'string' || !strictLocalPath(input.cwd).ok) return null
   for (let dir = path.resolve(input.cwd); ; dir = path.dirname(dir)) {
     const candidate = path.join(dir, relative)
@@ -48,14 +49,16 @@ function save(file, turn) {
 }
 
 function start(input, location, phase, readiness, request) {
-  const file = turnFile(input, location)
+  const file = turnFile(input, location, true)
   if (!file) return null
   const marker = readiness ? `DEVFLOW_REVIEW_CLEAR_${crypto.randomBytes(8).toString('hex')} completed=true findings=[]` : null
   const names = namedPaths(request)
   const turn = { binding: binding(location), turnId: input.turn_id || null, phase, marker, names }
-  // Reserve space for the longest later phase and its SHA-256 review binding.
-  if (Buffer.byteLength(JSON.stringify({ ...turn, phase: 'reviewing', reviewed: '0'.repeat(64) })) > TURN_BYTES) {
-    const held = { ...turn, phase: 'held', marker: null, names: [], holdReason: scopeHold }
+  // Reserve space for the pending tool invocation and SHA-256 review binding.
+  const overlap = readiness && isReadinessFile(`artifacts/handoff/${location.record.id}.json`, names, location)
+  if (overlap || Buffer.byteLength(JSON.stringify({ ...turn, reviewed: '0'.repeat(64), invocation: '0'.repeat(64) })) > TURN_BYTES) {
+    const holdReason = overlap ? 'Devflow: readiness HOLD because the review check also reads the supplied readiness evidence. Request the review and readiness separately.' : scopeHold
+    const held = { ...turn, phase: 'held', marker: null, names: [], holdReason }
     return save(file, held) ? held : null
   }
   return save(file, turn) ? turn : null
@@ -141,6 +144,7 @@ function readyResult(input, stageName, id) {
 
 const deny = reason => JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse',
   permissionDecision: 'deny', permissionDecisionReason: reason } })
+const invocation = input => digest(JSON.stringify([input.tool_use_id ?? null, input.tool_input?.command]))
 
 function before(input, location) {
   const active = current(input, location)
@@ -164,19 +168,22 @@ function before(input, location) {
   const broadSearch = /^glob$/i.test(input.tool_name) && broadPattern.test(String(args.pattern || '')) ||
     /^grep$/i.test(input.tool_name) && (!args.path || pathAtRoot || /^(?:\.|[.\/]?\/)$/i.test(args.path)) &&
       (!args.glob || broadPattern.test(args.glob))
-  const stageRecords = /(?:\b(?:intent|spec|plan)\.md\b|docs\/changes\b|artifacts\/handoff\b|\bgit(?:\.exe)?\s+diff\b)/
+  const stageRecords = /(?:\b(?:intent|spec|plan)\.md\b|docs\/changes\b|artifacts\/handoff\b|\.work\/devflow\b|\bgit(?:\.exe)?\s+diff\b)/
   const deferEvidence = turn.marker && blocksReadiness(input, location, turn.names, query)
   if (deferEvidence && !(turn.phase !== 'reviewing' && /\bgit(?:\.exe)?\s+diff\b/.test(query))) {
     return deny('Devflow: defer Delivery and its evidence until the independent review outcome. Use literal review paths and keep readiness evidence out of searches and diffs.')
   }
-  if (turn.phase !== 'reviewing' &&
-      (broadSearch || stageRecords.test(query))) {
+  const workRecords = ['.work/devflow/change.json', `artifacts/handoff/${location.record.id}.json`,
+    ...['intent', 'spec', 'plan'].map(kind => `docs/changes/${location.record.id}/${kind}.md`)]
+  if (turn.phase !== 'reviewing' && (broadSearch || stageRecords.test(query) || overlapsSearch(input, location, workRecords))) {
     return deny(turn.phase === 'status' ? 'Devflow: report the resume status without opening work records.' :
       'Devflow: report status from the resume result. Open change records only after the standalone review check succeeds.')
   }
-  // A rerun must earn a fresh result, including when the host reports failures separately.
-  if (turn.marker && review && turn.phase === 'reviewing' &&
-      !save(active.file, { ...turn, phase: 'review', reviewed: null })) return deny(inputHold)
+  if (turn.marker && review) {
+    // Bind the inputs before the CLI runs. A failed or different invocation cannot reuse a prior pass.
+    const reviewed = reviewInputs(location, turn.names)
+    if (!save(active.file, { ...turn, phase: 'review', reviewed, invocation: invocation(input) })) return deny(inputHold)
+  }
   return ''
 }
 
@@ -189,12 +196,14 @@ function after(input) {
   if (check.id !== location?.record.id) return ''
   const active = current(input, location)
   if (!active?.unchanged || active.turn.phase !== check.stage) return ''
+  const { invocation: pending, ...turn } = active.turn
+  if (turn.marker && check.stage === 'review' && pending !== invocation(input)) return ''
   if (!readyResult(input, check.stage, check.id)) return ''
   if (!knownInvocation(check, input, location)) {
     return context('Devflow: this stage result did not come from the current installed CLI at the assigned location. Obtain approval for that exact CLI command and repeat this stage. Existing permissions remain unchanged.')
   }
-  const reviewed = check.stage === 'review' && active.turn.marker ? reviewInputs(location, active.turn.names) : null
-  if (!save(active.file, { ...active.turn, phase: check.stage === 'resume' ? 'review' : 'reviewing', reviewed })) {
+  const reviewed = check.stage === 'review' ? turn.reviewed ?? null : null
+  if (!save(active.file, { ...turn, phase: check.stage === 'resume' ? 'review' : 'reviewing', reviewed })) {
     return context('Devflow: the completed stage could not be recorded. Stop dependent work and recheck the assignment.')
   }
   return check.stage === 'review' && active.turn.marker && !reviewed ? context(inputHold) : ''

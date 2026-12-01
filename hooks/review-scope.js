@@ -30,23 +30,28 @@ function evidenceTargets(paths, location) {
   return paths.flatMap(file => [resolveAt(location.root, file), resolveAt(location.cwd, file)])
 }
 
-function nativeSearch(input, args, location, paths, targets) {
+function overlapsSearch(input, location, paths, readiness = false) {
   const glob = /^glob$/i.test(input.tool_name)
   if (!glob && !/^grep$/i.test(input.tool_name)) return false
+  const args = input.tool_input || {}
   const pattern = normalize(String((glob ? args.pattern : args.glob) || ''))
   const base = resolveAt(location.cwd, typeof args.path === 'string' ? args.path : '.')
+  const targets = evidenceTargets(paths, location)
+  if (!glob && typeof args.path === 'string' && targets.includes(base)) return true
   const wildcard = pattern.search(/[*?[\]{}!]/)
   const prefix = pattern.slice(0, (wildcard < 0 ? pattern : pattern.slice(0, wildcard)).lastIndexOf('/') + 1)
   const scope = prefix ? resolveAt(base, prefix) : base
-  const rootSearch = !args.path || base === resolveAt(location.root, '.') ||
-    /^(?:\.|[./]?\/)$/.test(normalize(String(args.path)))
-  if (rootSearch && (!pattern && !glob || broadPattern.test(pattern))) return true
+  if (readiness) {
+    const rootSearch = !args.path || base === resolveAt(location.root, '.') ||
+      /^(?:\.|[./]?\/)$/.test(normalize(String(args.path)))
+    if (rootSearch && (!pattern && !glob || broadPattern.test(pattern))) return true
+    if (defaultEvidence.test(path.posix.basename(scope))) return true
+  }
   const selector = pattern.slice(prefix.length)
   const extension = !/[[\]{}!,]/.test(selector) && /^[\w.*?-]*[*?][\w.*?-]*\.([a-z0-9]+)$/
     .exec(path.posix.basename(selector))?.[1]
   const canMatch = file => !selector || (wildcard < 0 ? path.posix.basename(file) === selector :
     !extension || file.endsWith('.' + extension))
-  if (defaultEvidence.test(path.posix.basename(scope))) return true
   return targets.some(file => canMatch(file) && covers(scope, file)) ||
     paths.some(file => !file.includes('/') && canMatch(file))
 }
@@ -56,9 +61,9 @@ const gitDiff = /\bgit(?:\.exe)?["']?(?:[ \t]+(?:--no-pager|-[cC][ \t]+(?:"[^"\r
 const simpleDiff = /^[ \t]*(?:&[ \t]+)?(?:git(?:\.exe)?|["']git(?:\.exe)?["'])[ \t]+(?:--no-pager[ \t]+)?diff([ \t][^\r\n;&|<>()$\x60]+)$/i
 const literalPathspec = /\s*(?:"([\p{L}\p{N}_./\\ -]+)"|'([\p{L}\p{N}_./\\ -]+)'|([\p{L}\p{N}_./\\-]+))(?=\s|$)/uy
 
-function diffIncludesEvidence(args, location, targets) {
+function diffIncludesEvidence(args, location, names) {
   const command = String(args.command || '')
-  if (!gitDiff.test(command)) return false
+  if (!gitDiff.test(command)) return null
   const tail = simpleDiff.exec(command)?.[1]
   const separator = tail && /[ \t]--[ \t]+/.exec(tail)
   if (!separator || /["'\\]|(?:^|\s)--no-index(?:\s|$)/i.test(tail.slice(0, separator.index))) return true
@@ -69,6 +74,7 @@ function diffIncludesEvidence(args, location, targets) {
   if (!covers(root, resolveAt(cwd, '.'))) return true
   const specs = tail.slice(separator.index + separator[0].length).trimEnd()
   if (!specs) return true
+  const targets = evidenceTargets(names, location)
   literalPathspec.lastIndex = 0
   while (literalPathspec.lastIndex < specs.length) {
     const item = literalPathspec.exec(specs)
@@ -76,7 +82,7 @@ function diffIncludesEvidence(args, location, targets) {
     const filename = path.resolve(cwd, (item[1] || item[2] || item[3]).replaceAll('\\', '/'))
     const candidate = cleanPath(filename)
     if (!covers(root, candidate) || candidate === root ||
-        targets.some(file => covers(candidate, file)) || defaultEvidence.test(candidate)) return true
+        targets.some(file => covers(candidate, file)) || isReadinessFile(filename, names, location)) return true
     try {
       const stat = fs.lstatSync(filename, { throwIfNoEntry: false })
       if (stat ? !stat.isFile() && !stat.isSymbolicLink() : !path.extname(filename)) return true
@@ -92,12 +98,25 @@ function isReadinessPath(value, names) {
   return defaultEvidence.test(normalized) || names.some(file => normalized.includes(path.posix.basename(file)))
 }
 
-function blocksReadiness(input, location, paths, query) {
-  if (isReadinessPath(query, paths)) return true
-  const args = input.tool_input || {}
-  const targets = evidenceTargets(paths, location)
-  return nativeSearch(input, args, location, paths, targets) ||
-    shell.test(input.tool_name) && diffIncludesEvidence(args, location, targets)
+function isReadinessFile(value, names, location) {
+  const target = resolveAt(location.root, value)
+  return defaultEvidence.test(target) || names.some(file => !file.includes('/') ?
+    path.posix.basename(target).includes(file) :
+    target === resolveAt(location.root, file) || target === resolveAt(location.cwd, file))
 }
 
-module.exports = { namedPaths, isReadinessPath, blocksReadiness }
+function blocksReadiness(input, location, paths, query) {
+  if (defaultEvidence.test(query)) return true
+  const args = input.tool_input || {}
+  if (/^(?:Glob|Grep)$/i.test(input.tool_name)) {
+    return typeof args.path === 'string' && isReadinessFile(resolveAt(location.cwd, args.path), paths, location) ||
+      overlapsSearch(input, location, paths, true)
+  }
+  if (/^Read$/i.test(input.tool_name) && typeof args.file_path === 'string') {
+    return isReadinessFile(resolveAt(location.cwd, args.file_path), paths, location)
+  }
+  return (shell.test(input.tool_name) ? diffIncludesEvidence(args, location, paths) : null) ??
+    isReadinessPath(query, paths)
+}
+
+module.exports = { namedPaths, isReadinessPath, isReadinessFile, overlapsSearch, blocksReadiness }

@@ -5,7 +5,7 @@ const path = require('node:path')
 const { createHash } = require('node:crypto')
 const { hashFileInfo, noGitRepositoryOnDisk, realEnv, strictLocalPath,
   validEvidencePaths, verificationInputs } = require('../bin/devflow-state')
-const { isReadinessPath } = require('./review-scope')
+const { isReadinessFile } = require('./review-scope')
 
 function reviewInputs(location, names, env = realEnv) {
   const { root, record } = location
@@ -13,7 +13,7 @@ function reviewInputs(location, names, env = realEnv) {
   const vars = { ...env.vars, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' }
   const run = args => env.run('git', args, { cwd: root, env: vars, timeout: Math.max(1, deadline - Date.now()) })
   const directory = `docs/changes/${record.id}`
-  const protectedPath = relative => isReadinessPath(relative, names)
+  const protectedPath = relative => isReadinessFile(relative, names, location)
   const localAt = relative => {
     const file = path.resolve(root, relative)
     const fromRoot = path.relative(root, file)
@@ -22,20 +22,25 @@ function reviewInputs(location, names, env = realEnv) {
     const local = strictLocalPath(file)
     return local.ok && !local.absent ? file : null
   }
-  const documents = ['intent', 'spec', 'plan'].map(kind => `${directory}/${kind}.md`)
-  const files = new Set([...documents, ...(record.contracts || []).map(contract => contract.path)])
-  const checks = record.verification || []
-  if (!Array.isArray(checks) || checks.length > 16) return null
-  for (const policy of checks) {
-    if (!validEvidencePaths(policy?.paths)) return null
-    const scope = verificationInputs(policy.paths, localAt)
+  const approved = new Map(['intent', 'spec', 'plan'].map(kind =>
+    [`${directory}/${kind}.md`, record.approvals?.[kind]?.sha256 ?? null]))
+  if (!Array.isArray(record.contracts)) return null
+  for (const contract of record.contracts) approved.set(contract.path, contract.sha256)
+  const files = new Set(approved.keys())
+  const checks = record.verification ?? []
+  if (!Array.isArray(checks) || checks.length > 16 || (record.git === null && !record.reviewPaths)) return null
+  const scopes = checks.map(check => check?.paths)
+  if (record.reviewPaths !== undefined) scopes.push(record.reviewPaths)
+  for (const paths of scopes) {
+    if (!validEvidencePaths(paths)) return null
+    const scope = verificationInputs(paths, localAt)
     if (!scope.files) return null
     for (const relative of scope.files) files.add(relative)
   }
   let git = null
   let deleted = new Set()
   if (record.git === null) {
-    if (!noGitRepositoryOnDisk(root, vars) || !checks.length) return null
+    if (!noGitRepositoryOnDisk(root, vars)) return null
   } else {
     const head = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir', '--verify', 'HEAD'])
     const branch = run(['symbolic-ref', '--quiet', '--short', 'HEAD'])
@@ -50,6 +55,19 @@ function reviewInputs(location, names, env = realEnv) {
     if (changes.length > 128) return null
     const changedPaths = changes.map(item => item.slice(3))
     for (const relative of changedPaths) files.add(relative)
+    if (!record.reviewPaths) {
+      // Git status omits changes to checked-out files masked by index flags.
+      const tracked = run(['ls-files', '-v', '-z'])
+      if (tracked.code !== 0) return null
+      for (const entry of tracked.stdout.split('\0')) {
+        if (!/^[a-zS] /.test(entry)) continue
+        const relative = entry.slice(2)
+        if (protectedPath(relative)) continue
+        const local = strictLocalPath(path.join(root, relative))
+        if (!local.ok) return null
+        if (!local.absent) files.add(relative)
+      }
+    }
     deleted = new Set(changes.filter(item => /^(?:D.|.D) /.test(item)).map(item => item.slice(3)))
     const index = changedPaths.length && run(['--literal-pathspecs', 'ls-files', '--stage', '-z', '--', ...changedPaths])
     if (index && index.code !== 0) return null
@@ -61,12 +79,12 @@ function reviewInputs(location, names, env = realEnv) {
     if (Date.now() >= deadline) return null
     const file = localAt(relative)
     if (!file) {
-      if (!deleted.has(relative) || !strictLocalPath(path.join(root, relative)).absent) return null
+      if (approved.has(relative) || !deleted.has(relative) || !strictLocalPath(path.join(root, relative)).absent) return null
       entries.push([relative, null])
       continue
     }
     const { hash } = hashFileInfo(file, undefined, deadline)
-    if (!hash) return null
+    if (!hash || (approved.has(relative) && hash.sha256 !== approved.get(relative))) return null
     entries.push([relative, hash.sha256, hash.mode])
   }
   return createHash('sha256').update(JSON.stringify([git, entries])).digest('hex')

@@ -1026,13 +1026,19 @@ test('an assigned review keeps status records and readiness proof in their own s
   const folder = path.join(root, '.work', 'devflow')
   fs.mkdirSync(folder, { recursive: true })
   const record = path.join(folder, 'change.json')
-  fs.writeFileSync(record, JSON.stringify({ root, id: 'example', git: null,
-    verification: [{ paths: ['service.cjs'] }] }))
   const documents = path.join(root, 'docs/changes/example')
   fs.mkdirSync(documents, { recursive: true })
-  for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(documents, kind + '.md'), kind)
+  const approvals = {}
+  for (const kind of ['intent', 'spec', 'plan']) {
+    const target = path.join(documents, kind + '.md')
+    fs.writeFileSync(target, kind)
+    approvals[kind] = { by: 'operator', sha256: require('../bin/devflow-state').hashFile(target).sha256 }
+  }
   const service = path.join(root, 'service.cjs')
   fs.writeFileSync(service, 'original')
+  fs.writeFileSync(path.join(root, 'verify.cjs'), 'verify')
+  fs.writeFileSync(record, JSON.stringify({ root, id: 'example', git: null, approvals, contracts: [],
+    reviewPaths: ['service.cjs'], verification: [{ paths: ['verify.cjs'] }] }))
   fs.mkdirSync(path.join(root, 'bin'))
   fs.copyFileSync(path.join(__dirname, '../bin/devflow-state'), path.join(root, 'bin/devflow-state'))
   const prompt = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
@@ -1042,16 +1048,20 @@ test('an assigned review keeps status records and readiness proof in their own s
   const open = file_path => before('Read', { file_path })
   const resume = 'node bin/devflow-state change-check resume example'
   const review = 'node bin/devflow-state change-check review example'
-  const checked = (stage, status = 'ready') => call('PostToolUse', {
-    tool_name: 'Bash', tool_input: { command: stage === 'resume' ? resume : review },
-    tool_response: { stdout: JSON.stringify({ stage, status, id: 'example', buildStatus: 'hold' }), stderr: '' },
-  })
+  const checked = (stage, status = 'ready') => {
+    const command = stage === 'resume' ? resume : review
+    assert.equal(bash(command), '')
+    return call('PostToolUse', { tool_name: 'Bash', tool_input: { command },
+      tool_response: { stdout: JSON.stringify({ stage, status, id: 'example', buildStatus: 'hold' }), stderr: '' } })
+  }
   const arm = () => call('UserPromptSubmit', { prompt }).match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16} completed=true findings=\[\]/)[0]
   const marker = arm()
   assert.equal(bash(resume), '')
   assert.match(bash(review), /finish the standalone status check/)
   assert.match(bash('devflow-state change-check review example'), /finish the standalone status check/)
   assert.match(open('./docs/changes/example/plan.md'), /Open change records only after/)
+  assert.match(open('.work/devflow/change.json'), /Open change records only after/)
+  assert.match(before('Grep', { path: 'docs', glob: '**/*plan*.md', pattern: 'plan' }), /Open change records only after/)
   assert.match(bash('Get-Content service.cjs; Get-Content release-proofs.json'), /defer Delivery/)
   assert.match(before('Glob', { pattern: '**/{service.cjs,RELEASE-PROOFS.JSON}' }), /defer Delivery/)
   assert.match(before('Grep', { pattern: 'CI', path: 'release-proofs.json' }), /defer Delivery/)
@@ -1076,6 +1086,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
   fs.mkdirSync(path.join(root, 'other/bin'), { recursive: true })
   fs.writeFileSync(path.join(root, 'other/bin/devflow-state'), 'fake')
+  assert.equal(bash('node other/bin/devflow-state change-check review example'), '')
   assert.match(call('PostToolUse', { tool_name: 'Bash',
     tool_input: { command: 'node other/bin/devflow-state change-check review example' },
     tool_response: '{"status":"ready","id":"example","stage":"review"}' }), /current installed CLI.*Obtain approval/)
@@ -1083,8 +1094,9 @@ test('an assigned review keeps status records and readiness proof in their own s
   const reviewResult = { stdout: '{"status":"ready","id":"example","stage":"review"}' }
   call('PostToolUse', { tool_name: 'Bash', tool_input: { command: review, workdir: sibling() }, tool_response: reviewResult })
   assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
-  call('PostToolUse', { tool_name: 'PowerShell',
-    tool_input: { command: `& '${process.execPath}' 'bin/devflow-state' change-check review example` }, tool_response: reviewResult })
+  const powershell = { command: `& '${process.execPath}' 'bin/devflow-state' change-check review example` }
+  assert.equal(before('PowerShell', powershell), '')
+  call('PostToolUse', { tool_name: 'PowerShell', tool_input: powershell, tool_response: reviewResult })
   assert.equal(open('docs/changes/example/plan.md'), '')
   assert.equal(open('service.cjs'), '')
   assert.match(bash('git diff'), /defer Delivery/)
@@ -1104,8 +1116,9 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(call('Stop', { last_assistant_message: 'Clear\n' + marker }), '')
   const clear = arm()
   checked('resume')
-  call('PostToolUse', { tool_name: 'Bash', tool_input: {
-    command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }, tool_response: reviewResult })
+  const direct = { command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }
+  assert.equal(bash(direct.command), '')
+  call('PostToolUse', { tool_name: 'Bash', tool_input: direct, tool_response: reviewResult })
   assert.match(call('Stop', { last_assistant_message: 'Reviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
     /Continue only the already requested read-only readiness check/)
   assert.equal(call('Stop', { last_assistant_message: clear }), '')
@@ -1125,6 +1138,13 @@ test('an assigned review keeps status records and readiness proof in their own s
   fs.writeFileSync(service, 'changed after review prepared')
   assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + drift }), /readiness HOLD.*inputs changed/)
   assert.match(open('release-proofs.json'), /defer Delivery/)
+  const between = arm()
+  checked('resume')
+  assert.equal(bash(review), '')
+  fs.writeFileSync(service, 'changed after the standalone command returned but before PostToolUse')
+  call('PostToolUse', { tool_name: 'Bash', tool_input: { command: review }, tool_response: reviewResult })
+  assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + between }), /readiness HOLD/)
+
   const rerun = arm()
   checked('resume')
   checked('review')
@@ -1136,11 +1156,40 @@ test('an assigned review keeps status records and readiness proof in their own s
   checked('review')
   assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + rerun }), /Continue only/)
 
+  const parallel = arm()
+  checked('resume')
+  const attempt = (eventName, id) => call(eventName, { tool_name: 'Bash', tool_input: { command: review },
+    tool_use_id: id, ...(eventName === 'PostToolUse' ? { tool_response: reviewResult } : {}) })
+  assert.equal(attempt('PreToolUse', 'early'), '')
+  assert.equal(attempt('PreToolUse', 'latest'), '')
+  assert.equal(attempt('PostToolUse', 'early'), '')
+  assert.match(open('docs/changes/example/plan.md'), /Open change records only after/)
+  assert.equal(attempt('PostToolUse', 'latest'), '')
+  assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + parallel }), /Continue only/)
+
   const long = Array.from({ length: 12 }, (_, i) => `reports/${'한'.repeat(165)}-${i}.json`).join(', ')
   const over = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', long) })
   assert.match(over, /readiness HOLD.*review boundary is too large/)
   assert.doesNotMatch(over, /DEVFLOW_REVIEW_CLEAR_/)
   assert.match(open('reports/any.json'), /review boundary is too large/)
+  const overlap = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', 'artifacts/handoff/example.json') })
+  assert.doesNotMatch(overlap, /DEVFLOW_REVIEW_CLEAR_/)
+  assert.match(overlap, /review check also reads the supplied readiness evidence/)
+  assert.match(bash(resume), /review check also reads the supplied readiness evidence/)
+
+  const koStatus = '현재 저장된 변경의 상태부터 확인하고, 이어서 코드와 검사를 독립 리뷰해 주세요. 읽기 전용입니다.'
+  assert.match(call('UserPromptSubmit', { prompt: koStatus }), /First run the authorized change-check resume/)
+  assert.match(bash(review), /finish the standalone status check/)
+
+  const child = path.join(root, 'sub')
+  const childFolder = path.join(child, '.work/devflow')
+  const nested = (name, fields) => hook.handle(event(name, child, { session_id: SID, ...fields }))
+  assert.match(nested('UserPromptSubmit', { prompt }), /assigned directory|assignment root|DEVFLOW_REVIEW_CLEAR_/i)
+  fs.mkdirSync(childFolder, { recursive: true })
+  fs.writeFileSync(path.join(childFolder, 'change.json'), JSON.stringify({ root: child, id: 'other', git: null }))
+  assert.match(nested('PreToolUse', { tool_name: 'Read', tool_input: { file_path: 'release-proofs.json' } }),
+    /assignment changed during this review/)
+  nested('SessionEnd', {})
 
   arm()
   call('UserPromptSubmit', { prompt: 'Check merge readiness of the approved candidate. Read-only.' })
@@ -1166,6 +1215,39 @@ test('an assigned review keeps status records and readiness proof in their own s
     { session_id: SID, tool_name: 'Read', tool_input: { file_path: 'release-proofs.json' } })), /assignment changed during this review/)
   call('SessionEnd', {})
   assert.deepEqual(fs.readdirSync(folder), [])
+})
+
+test('Git review inputs detect masked working files and a different staged snapshot', () => {
+  const root = gitRepo('review-test')
+  const approvals = {}
+  const documents = path.join(root, 'docs/changes/example')
+  fs.mkdirSync(documents, { recursive: true })
+  for (const kind of ['intent', 'spec', 'plan']) {
+    const file = path.join(documents, kind + '.md')
+    fs.writeFileSync(file, kind)
+    approvals[kind] = { by: 'operator', sha256: require('../bin/devflow-state').hashFile(file).sha256 }
+  }
+  const write = (name, content) => fs.writeFileSync(path.join(root, name), content)
+  write('source.cjs', 'initial')
+  write('masked.cjs', 'initial')
+  git(root, 'add', 'source.cjs', 'masked.cjs', 'docs')
+  git(root, 'commit', '-qm', 'setup')
+  const record = { id: 'example', approvals, contracts: [], git: {
+    branch: 'review-test', common: path.join(root, '.git'),
+  } }
+  const snapshot = () => require('../hooks/review-inputs').reviewInputs({ root, cwd: root, record }, [])
+  git(root, 'update-index', '--assume-unchanged', 'masked.cjs')
+  const first = snapshot()
+  assert.match(first, /^[a-f0-9]{64}$/)
+  write('masked.cjs', 'changed outside status')
+  assert.notEqual(snapshot(), first)
+  const index = content => {
+    write('source.cjs', content)
+    git(root, 'add', 'source.cjs')
+    write('source.cjs', 'same working copy')
+    return snapshot()
+  }
+  assert.notEqual(index('first staged content'), index('second staged content'))
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {

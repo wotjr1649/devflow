@@ -1145,7 +1145,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   const direct = { command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }
   assert.equal(bash(direct.command), '')
   call('PostToolUse', { tool_name: 'Bash', tool_input: direct, tool_response: reviewResult })
-  assert.match(call('Stop', { last_assistant_message: 'The status check reported no hold reason.\nReviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
+  assert.match(call('Stop', { last_assistant_message: 'The status check reported no `HOLD` reason.\nReviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
     /Continue only the already requested read-only readiness check/)
   assert.equal(call('Stop', { last_assistant_message: clear }), '')
   assert.equal(open('release-proofs.json'), '')

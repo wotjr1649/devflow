@@ -249,7 +249,7 @@ function stop(input, location) {
   const unformat = line => line.replace(/[*_]/g, '').trim()
   const verdictLine = report.findLast(line => line.trim())
   const verdict = verdictLine && !/^(?: {4}| {0,3}\t)/.test(verdictLine) && unformat(verdictLine)
-  const body = report.map(unformat)
+  const body = report.map(line => unformat(line.replace(/`/g, '')))
   const clearReport = /^(?:no\s+(?:(?:blocking|material)\s+)?(?:blockers?|findings?|defects?|issues?)|(?:완료된\s+리뷰에서\s+)?차단\s*(?:결함|사유|항목|결과|사항)(?:은|는|이|가)?\s*없(?:음|습니다|었습니다))[.!]?$/i
   const clearLabel = /^(?:blocking\s+(?:findings?|defects?|issues?)|차단\s*(?:결함|사유|항목|결과|사항))\s*:\s*(?:none|없음)[.!]?$/i
   const contradicts = /\b(?:HOLD|BLOCKED|incomplete|so far|(?:unable to|could not|cannot|did not) complete|is a blocker)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유|항목|결과|사항)(?:이|가)?\s*있/i

@@ -1018,6 +1018,67 @@ test('an assigned pre-approval audit uses only its plan stage before opening evi
   assert.doesNotMatch(auditThenWait, /Hold the plan audit/)
 })
 
+test('an assigned review keeps status records and readiness proof in their own stages', () => {
+  const root = fs.realpathSync(dir(false))
+  const folder = path.join(root, '.work', 'devflow')
+  fs.mkdirSync(folder, { recursive: true })
+  const record = path.join(folder, 'change.json')
+  fs.writeFileSync(record, JSON.stringify({ root, id: 'example' }))
+  const prompt = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
+  const call = (name, fields, session = SID) => hook.handle(event(name, root, { session_id: session, ...fields }))
+  const before = (tool_name, tool_input, session) => call('PreToolUse', { tool_name, tool_input }, session)
+  const bash = (command, session) => before('Bash', { command }, session)
+  const open = file_path => before('Read', { file_path })
+  const resume = 'node bin/devflow-state change-check resume example'
+  const review = 'node bin/devflow-state change-check review example'
+  const checked = (stage, status = 'ready') => call('PostToolUse', {
+    tool_name: 'Bash', tool_input: { command: stage === 'resume' ? resume : review },
+    tool_response: { stdout: JSON.stringify({ stage, status, id: 'example', buildStatus: 'hold' }), stderr: '' },
+  })
+  const arm = () => call('UserPromptSubmit', { prompt }).match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16}/)[0]
+  const marker = arm()
+  assert.equal(bash(resume), '')
+  assert.match(bash(review), /finish the standalone status check/)
+  assert.match(open('./docs/changes/example/plan.md'), /Open change records only after/)
+  assert.match(bash('Get-Content service.cjs; Get-Content release-proofs.json'), /defer Delivery/)
+  assert.match(before('Glob', { pattern: '**/{service.cjs,RELEASE-PROOFS.JSON}' }), /defer Delivery/)
+  assert.match(before('Grep', { pattern: 'CI', path: 'release-proofs.json' }), /defer Delivery/)
+  assert.match(open('references/delivery.md'), /defer Delivery/)
+  assert.equal(bash('git diff'), '')
+  assert.equal(before('Read', { file_path: 'release-proofs.json' }, 'other-session'), '')
+  checked('resume', 'hold')
+  assert.match(bash(review), /finish the standalone status check/)
+  checked('resume')
+  assert.equal(bash(review), '')
+  checked('review', 'hold')
+  assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
+  checked('review')
+  assert.equal(open('docs/changes/example/plan.md'), '')
+  assert.equal(open('service.cjs'), '')
+  assert.match(open('release-proofs.json'), /defer Delivery/)
+  assert.equal(call('Stop', { last_assistant_message: '409 missing. HOLD.' }), '')
+  assert.equal(call('Stop', { last_assistant_message: marker }), '')
+  assert.deepEqual(fs.readdirSync(folder), ['change.json'])
+
+  const next = arm()
+  checked('resume')
+  checked('review')
+  assert.equal(call('Stop', { last_assistant_message: 'Clear\n' + marker }), '')
+  const clear = arm()
+  checked('resume')
+  checked('review')
+  assert.match(call('Stop', { last_assistant_message: 'No blockers\n' + clear }), /Continue only the already requested read-only readiness check/)
+  assert.equal(call('Stop', { last_assistant_message: clear }), '')
+  assert.equal(open('release-proofs.json'), '')
+
+  arm()
+  call('UserPromptSubmit', { prompt: 'Check merge readiness of the approved candidate. Read-only.' })
+  assert.equal(open('release-proofs.json'), '')
+  arm()
+  call('SessionEnd', {})
+  assert.deepEqual(fs.readdirSync(folder), ['change.json'])
+})
+
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {
   const root = gitRepo('fix/7-x', { tests: ['tests/**'] })
   const folder = path.join(root, '.work', 'devflow', 'i7')

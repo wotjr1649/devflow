@@ -74,6 +74,12 @@ When an assigned request explicitly puts status before independent review, the c
 `resume` stage and Resume. Report general status from that result. A deferred status holds its dependent steps.
 Conditional readiness waits for the audit or review outcome before opening Delivery or looking up its evidence,
 including in parallel calls. Keep distinct readiness targets independent.
+For an assigned compound request the hooks recognize, a turn record in `.work/devflow/` tracks the completed status
+and review checks. The pre-tool hook defers change records until the review check succeeds. If readiness depends on a
+fresh review, it also defers named readiness evidence and Delivery. The review check only prepares the review.
+The Stop hook can continue the requested readiness once after a completed review reports its per-turn no-blockers
+line. Findings, an incomplete result, or a changed assignment leave readiness on hold. The next user prompt and
+session end discard prior turn state. The guard covers matching tool calls and paths. Host permissions still apply.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only
 request uses existing review and verification evidence and holds on gaps without restarting either stage. Open

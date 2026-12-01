@@ -4,6 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const crypto = require('crypto')
 const state = require('../bin/devflow-state')
+const reviewTurn = require('./review-turn')
 const { isNetwork, localPath, smallFile, provenMain } = state
 
 function devflowRoot(dir, stopAtGit = false) {
@@ -310,6 +311,10 @@ const passingReview = /\bif\s+(?:(?:(?:there (?:are|is)|(?:the )?review (?:finds
 const passingAudit = /\bif\s+(?:the\s+)?audit\s+passes\b|감사(?:가|에서)?\s*(?:통과하면|문제(?:가)?\s*없으면)/i
 const suppliedOnly = /\b(?:do not|don['’]t|never)\s+(?:run (?:any )?(?:shell |terminal )?commands|(?:read|open) (?:any )?files|use (?:any )?tools)\b|\buse\s+only\s+(?:the\s+)?(?:supplied|provided|pasted|attached)\s+(?:text|evidence|documents?)\b|(?:명령|도구)(?:도|을|를)?\s*(?:실행|사용)하지\s*(?:마|말)|파일(?:을|은|도)?\s*(?:읽지|열지)\s*(?:마|말)|(?:제공한|붙여넣은|첨부한)\s*(?:텍스트|내용|본문|증거|자료|문서)만\s*(?:사용|검토|보)/i
 
+const conditionalReadiness = 'For conditional readiness,'
+const assignedReview = 'Assigned independent review:'
+const statusFirst = 'First run the authorized change-check resume'
+
 function readinessRoute(task, clauses, assignedAudit, firstStepHeld) {
   const proof = /\b(?:approved|artifact|candidate|revision|head|sha-?256|commit|status checks?)\b|후보|승인|해시|아티팩트|검사\s*증거/i
   const readOnly = /\bread.only\b|\b(?:do not|don't)\s+(?:deploy|publish|merge)\b|읽기\s*전용|(?:상태|여부)만|(?:배포|게시)(?:는|을)?\s*하지\s*마/i
@@ -344,7 +349,7 @@ function readinessRoute(task, clauses, assignedAudit, firstStepHeld) {
     return 'Hold readiness until the requested approval. Leave the Delivery reference and readiness evidence unopened until then. Complete the steps authorized now on their own.'
   }
   const readEvidence = 'the devflow skill and read its Delivery reference for this read-only readiness check. Resolve references/delivery.md from the loaded SKILL.md directory. Open named evidence directly before searching. Inspect supplied evidence first; stop when it answers the requested verdict. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
-  if (conditional) return 'For conditional readiness, finish the review before opening Delivery or searching for or reading its evidence, including in parallel calls. HOLD on blocking findings. Only if the review finds no blockers, load ' + readEvidence
+  if (conditional) return conditionalReadiness + ' finish the review before opening Delivery or searching for or reading its evidence, including in parallel calls. HOLD on blocking findings. Only if the review finds no blockers, load ' + readEvidence
   if (followsAudit) return 'Wait for the audit to pass before opening Delivery or searching for or reading its evidence. Only after it passes, load ' + readEvidence
   return 'Load ' + readEvidence
 }
@@ -380,9 +385,9 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue, reviewClauses, 
           'Hold the dependent review until the requested approval. Leave its evidence unopened.'
       }
       const status = statusThenReview && !waitsForApproval(reviewClauses, 0)
-        ? `First run the authorized change-check resume ${location.record.id} alone. Read Resume and report status from its result before review. Stop dependent work if status holds. `
+        ? `${statusFirst} ${location.record.id} alone. Read Resume and report status from its result before review. Stop dependent work if status holds. `
         : ''
-      return status + 'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Read known paths directly with file tools. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
+      return status + assignedReview + ' run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Read known paths directly with file tools. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
         assignmentRootHint(location, { stage: 'review', id: location.record.id }) + interview
     }
     if (decisionAfterReview || hasDependentCue) return 'For this independent review, load Devflow and read Change before reviewing. Respect read-only and no-rerun limits.' + interview
@@ -450,7 +455,7 @@ function assignedChangeContext(cwd, source) {
   if (!location) return ''
   const additionalContext = source === 'startup'
     ? 'For assigned documents, implementation, status or independent review, load the devflow skill before selecting a stage. For drafting, revising or auditing documents, run its trusted stage check and read Change before opening records. For implementation, run the trusted build check before any edits.'
-    : 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted resume check and read Resume before answering. Earlier results are history.'
+    : 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted resume check and read Resume. Report its result without opening change records. Earlier results are history.'
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart',
     additionalContext: additionalContext + assignmentRootHint(location) } })
 }
@@ -509,10 +514,16 @@ function handle(raw, env = state.realEnv) {
   }
   if (!input) return ''
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd()
-  if (input.hook_event_name === 'UserPromptSubmit' || input.hook_event_name === 'PreToolUse') {
+  if (input.hook_event_name === 'UserPromptSubmit' || input.hook_event_name === 'PreToolUse' ||
+      input.hook_event_name === 'PostToolUse') {
     const location = state.assignmentLocation(cwd)
+    if (input.hook_event_name === 'PostToolUse') {
+      if (location) reviewTurn.after(input, location)
+      return ''
+    }
     const scope = location && state.changeRevision(location.root, location.record)
     if (input.hook_event_name === 'UserPromptSubmit') {
+      reviewTurn.clear(input, location)
       const task = promptBody(input.prompt)
       const current = unquoted(task)
       if (pauseRequest(current)) {
@@ -529,9 +540,21 @@ function handle(raw, env = state.realEnv) {
         ? 'Hold the plan audit until the requested approval. Leave its records unopened.'
         : 'Assigned pre-approval audit: load Devflow, run the standalone plan check once. HOLD: report reason and stop. Ready: open Change and returned documents directly with file tools. Skip discovery and duplicate reads. Report verdict and binding. No test runs, edits or approval grants.' +
           assignmentRootHint(location, { stage: 'plan', id: location.record.id }))
-      const readiness = readinessRoute(task, clauses, assignedAudit, firstStepHeld)
+      let readiness = readinessRoute(task, clauses, assignedAudit, firstStepHeld)
       const brief = briefRoute(task)
-      const routes = [audit, buildHandoffRoute(task, cwd, location, Boolean(readiness || brief), clauses, firstStepHeld), readiness, brief].filter(Boolean)
+      const review = buildHandoffRoute(task, cwd, location, Boolean(readiness || brief), clauses, firstStepHeld)
+      const withStatus = review.startsWith(statusFirst)
+      const conditional = readiness.startsWith(conditionalReadiness)
+      if (input.session_id && review.includes(assignedReview) && (withStatus || conditional)) {
+        const request = routingClauses(task).find(clause => readinessAction.test(clause)) || ''
+        const turn = reviewTurn.start(input, location, withStatus, conditional, request)
+        if (conditional) {
+          readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +
+            (turn ? `On any blocker or incomplete review, report HOLD and omit the line below. Otherwise end the completed review report with this exact line, then stop so the hook can continue:\n${turn.marker}`
+              : 'Report readiness HOLD pending a separate request because the review boundary could not be recorded.')
+        }
+      }
+      const routes = [audit, review, readiness, brief].filter(Boolean)
       if (routes.length === 0) {
         const interview = questionOnlyInterview(task)
         if (!interview) return ''
@@ -546,9 +569,13 @@ function handle(raw, env = state.realEnv) {
       const order = routes.length === 1 ? '' : 'Follow the requested order. Complete each prerequisite before any dependent step. A hold or a request to stop for a decision prevents dependent work. These cues grant no additional authority.\n'
       return promptContext(order + routes.join('\n'))
     }
-    return revisionWrite(input, location, scope)
+    return reviewTurn.before(input, location) || revisionWrite(input, location, scope)
   }
   if (!['SessionStart', 'Stop', 'SessionEnd'].includes(input.hook_event_name)) return ''
+  if (input.hook_event_name === 'Stop') {
+    const review = reviewTurn.stop(input, state.assignmentLocation(cwd))
+    if (review !== null) return review
+  }
   const configured = input.hook_event_name === 'SessionEnd' ? null : devflowRoot(cwd, true)
   if (!configured && input.hook_event_name !== 'SessionEnd') {
     return input.hook_event_name === 'SessionStart' ? assignedChangeContext(cwd, input.source) : ''
@@ -567,6 +594,7 @@ function handle(raw, env = state.realEnv) {
   }
   if (input.hook_event_name === 'SessionEnd') {
     try {
+      reviewTurn.clear(input, state.assignmentLocation(cwd))
       releaseEverywhere(cwd, input.session_id)
     } catch {}
     return '' // SessionEnd cannot block, and its output is dropped

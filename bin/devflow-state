@@ -3150,7 +3150,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing.' +
       (record.finding?.shared === true ? ' Run finding-attempt <change-id> <attempt-id> start. Only reserved allows a new edit. Then use check with that command and ID to run and record the approved reproduction.' : '') } : {}),
     ...(stage === 'resume' ? { buildStatus: buildReason ? 'hold' : 'ready', ...(buildReason ? { buildReason } : {}),
-      next: 'Load the development workflow skill if needed, then read its Resume reference before opening returned records or reporting status. Status is read-only and does not rerun tests.' } : {}),
+      next: 'Load the development workflow skill if needed and read its Resume reference. Report status and any buildReason from this result. Status is read-only and does not rerun tests or open work records. Use returned paths only after the next authorized stage check.' } : {}),
     ...(allChecksReused ? {
         next: 'For independent review, read the Devflow Change reference (references/change.md) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
       } : {}),

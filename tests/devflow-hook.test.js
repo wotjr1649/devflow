@@ -1057,10 +1057,11 @@ test('an assigned review keeps status records and readiness proof in their own s
   const arm = () => {
     const context = call('UserPromptSubmit', { prompt })
     assert.match(context, /Git-free assignment.*approved local files/)
-    assert.match(context, /End the response there and wait for the Stop hook to continue readiness/)
-    return context.match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16} completed=true findings=\[\]/)[0]
+    assert.match(context, /End this request after the review. Check readiness only on a separate request/)
+    assert.doesNotMatch(context, /DEVFLOW_REVIEW_CLEAR_/)
   }
-  const marker = arm()
+  const stop = (report, fields = {}) => call('Stop', { last_assistant_message: report, ...fields })
+  arm()
   assert.equal(bash(resume), '')
   assert.match(bash(review), /finish the standalone status check/)
   assert.match(bash('devflow-state change-check review example'), /finish the standalone status check/)
@@ -1110,14 +1111,18 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(bash('git diff'), /defer Delivery/)
   assert.equal(bash('git diff -- service.cjs'), '')
   assert.match(open('release-proofs.json'), /defer Delivery/)
-  assert.equal(call('Stop', { last_assistant_message: '409 missing. HOLD.\n' + marker }), '')
-  assert.equal(call('Stop', { last_assistant_message: 'No HOLD reason in status. The review remains HOLD.\nNo blocking findings.\n' + marker }), '')
-  assert.equal(call('Stop', { last_assistant_message: 'Blocking finding: the 409 route is missing.\n' + marker }), '')
-  assert.equal(call('Stop', { last_assistant_message: 'I could not complete the independent review.\n' + marker }), '')
-  assert.equal(call('Stop', { last_assistant_message: 'I was unable to complete the independent review.\nNo blocking findings so far.\n' + marker }), '')
-  assert.equal(call('Stop', { last_assistant_message: 'Reviewed the files.\n' + marker }), '')
-  assert.equal(call('Stop', { last_assistant_message: 'No blockers so far.\n' + marker }), '')
   for (const report of [
+    '409 missing. HOLD.',
+    'No HOLD reason in status. The review remains HOLD.\nNo blocking findings.',
+    'Blocking finding: the 409 route is missing.',
+    'I could not complete the independent review.',
+    'I was unable to complete the independent review.\nNo blocking findings so far.',
+    'Reviewed the files.',
+    'No blockers so far.',
+    'The independent review is not complete.\nNo blocking findings.',
+    '독립 검토를 끝내지 않았습니다.\n차단 결함 없음.',
+    'The regression confirms that duplicate writes are blocked as intended.\nNo blocking findings.',
+    'No blocking findings.\nDEVFLOW_REVIEW_CLEAR_0123456789abcdef completed=true findings=[]',
     'I cannot conclude there are no blocking findings.',
     '차단 결함이 없다고 판단할 수 없습니다.',
     'The status was “no blocking findings” and the implementation still needs inspection.',
@@ -1133,62 +1138,59 @@ test('an assigned review keeps status records and readiness proof in their own s
     'The sample verdict was shown below.\n\n    No blocking findings.',
     '> 차단 결함 없음.',
   ]) {
-    assert.equal(call('Stop', { last_assistant_message: report + '\n' + marker }), '', report)
+    assert.equal(stop(report), '', report)
   }
   assert.match(open('release-proofs.json'), /defer Delivery/)
+  assert.equal(stop('No blocking findings.', { stop_hook_active: true }), '')
+  assert.match(open('release-proofs.json'), /defer Delivery/)
 
-  const next = arm()
-  checked('resume')
-  checked('review')
-  assert.equal(call('Stop', { last_assistant_message: 'Clear\n' + marker }), '')
-  const clear = arm()
+  arm()
   checked('resume')
   const direct = { command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }
   assert.equal(bash(direct.command), '')
   call('PostToolUse', { tool_name: 'Bash', tool_input: direct, tool_response: reviewResult })
-  assert.match(call('Stop', { last_assistant_message: 'The status check reported no `HOLD` reason.\nReviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
-    /Continue only the already requested read-only readiness check/)
-  assert.equal(call('Stop', { last_assistant_message: clear }), '')
+  assert.equal(open('service.cjs'), '')
+  assert.equal(stop('The status check reported no `HOLD` reason.\nReviewed the implementation.\n**Blocking findings:** none.'), '')
+  assert.match(open('release-proofs.json'), /defer Delivery/)
+  const readiness = call('UserPromptSubmit', { prompt: 'Check merge readiness of the approved candidate using release-proofs.json. Read-only.' })
+  assert.match(readiness, /read its Delivery reference.*Open named evidence directly/)
+  assert.match(readiness, /Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD/)
   assert.equal(open('release-proofs.json'), '')
-  const korean = arm()
+  arm()
   checked('resume')
   checked('review')
-  assert.equal(call('Stop', { last_assistant_message: '차단 결함 없음.\n차단 항목이 있습니다.\n' + korean }), '')
-  assert.equal(call('Stop', { last_assistant_message: '독립 리뷰를 완료하지 못했습니다.\n차단 결함 없음.\n' + korean }), '')
-  assert.equal(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다. 409 is a blocker.\n차단 결함 없음.\n' + korean }), '')
-  assert.match(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다.\n완료된 리뷰에서 차단 결과는 없었습니다.\n' + korean }),
-    /Continue only the already requested read-only readiness check/)
-  const koreanVerdict = arm()
-  checked('resume')
-  checked('review')
-  assert.match(call('Stop', { last_assistant_message: '검토 범위 밖의 변경은 보류했습니다.\n**차단 결함 없음.**\n' + koreanVerdict }),
-    /Continue only the already requested read-only readiness check/)
+  assert.equal(stop('차단 결함 없음.\n차단 항목이 있습니다.'), '')
+  assert.equal(stop('독립 리뷰를 완료하지 못했습니다.\n차단 결함 없음.'), '')
+  assert.equal(stop('보류(HOLD) 사유는 없어서 리뷰를 진행했습니다. 409 is a blocker.\n차단 결함 없음.'), '')
+  assert.equal(stop('보류(HOLD) 사유는 없어서 리뷰를 진행했습니다.\n완료된 리뷰에서 차단 결과는 없었습니다.'), '')
+  assert.equal(stop('검토 범위 밖의 변경은 보류했습니다.\n**차단 결함 없음.**'), '')
 
-  const drift = arm()
+  arm()
   checked('resume')
   checked('review')
   fs.writeFileSync(service, 'changed after review prepared')
-  assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + drift }), /readiness HOLD.*inputs changed/)
+  assert.match(stop('No blocking findings.'), /readiness HOLD.*inputs changed/)
   assert.match(open('release-proofs.json'), /defer Delivery/)
-  const between = arm()
+  arm()
   checked('resume')
   assert.equal(bash(review), '')
   fs.writeFileSync(service, 'changed after the standalone command returned but before PostToolUse')
   call('PostToolUse', { tool_name: 'Bash', tool_input: { command: review }, tool_response: reviewResult })
-  assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + between }), /readiness HOLD/)
+  assert.match(stop('No blocking findings.'), /readiness HOLD/)
 
-  const rerun = arm()
+  arm()
   checked('resume')
   checked('review')
   assert.equal(bash(review), '')
   checked('review', 'hold')
-  assert.equal(call('Stop', { last_assistant_message: 'No blocking findings.\n' + rerun }), '')
+  assert.equal(stop('No blocking findings.'), '')
   assert.match(open('release-proofs.json'), /defer Delivery/)
   assert.equal(bash(review), '')
   checked('review')
-  assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + rerun }), /Continue only/)
+  assert.equal(stop('No blocking findings.'), '')
+  assert.equal(open('service.cjs'), '')
 
-  const parallel = arm()
+  arm()
   checked('resume')
   const attempt = (eventName, id) => call(eventName, { tool_name: 'Bash', tool_input: { command: review },
     tool_use_id: id, ...(eventName === 'PostToolUse' ? { tool_response: reviewResult } : {}) })
@@ -1197,16 +1199,21 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(attempt('PostToolUse', 'early'), '')
   assert.match(open('docs/changes/example/plan.md'), /Open change records only after/)
   assert.equal(attempt('PostToolUse', 'latest'), '')
-  assert.match(call('Stop', { last_assistant_message: 'The resume check reported no hold and marked handoff evidence status as unknown.\nNo blocking findings.\n' + parallel }), /Continue only/)
+  assert.equal(open('docs/changes/example/plan.md'), '')
+  assert.equal(stop('The resume check reported no hold and marked handoff evidence status as unknown.\nNo blocking findings.'), '')
 
   const long = Array.from({ length: 12 }, (_, i) => `reports/${'한'.repeat(165)}-${i}.json`).join(', ')
   const over = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', long) })
   assert.match(over, /readiness HOLD.*review boundary is too large/)
-  assert.doesNotMatch(over, /DEVFLOW_REVIEW_CLEAR_/)
+  assert.doesNotMatch(over, /Check readiness only on a separate request/)
+  assert.match(open('reports/any.json'), /review boundary is too large/)
+  assert.equal(stop('The review is on hold.'), '')
   assert.match(open('reports/any.json'), /review boundary is too large/)
   const overlap = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', 'artifacts/handoff/example.json') })
-  assert.doesNotMatch(overlap, /DEVFLOW_REVIEW_CLEAR_/)
+  assert.doesNotMatch(overlap, /Check readiness only on a separate request/)
   assert.match(overlap, /stage check also reads the supplied readiness evidence/)
+  assert.match(bash(resume), /stage check also reads the supplied readiness evidence/)
+  assert.equal(stop('The review is on hold.'), '')
   assert.match(bash(resume), /stage check also reads the supplied readiness evidence/)
   const declaredOverlap = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', 'verify.cjs') })
   assert.match(declaredOverlap, /stage check also reads the supplied readiness evidence/)
@@ -1237,13 +1244,13 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(call('UserPromptSubmit', { prompt: koStatus }), /First run the authorized change-check resume/)
   assert.match(bash(review), /finish the standalone status check/)
   const koReadiness = koStatus + ' 차단 결함이 없으면 승인된 후보 c0ffee12의 병합 준비 상태를 reports/pr-evidence.md에서 확인해 주세요.'
-  assert.match(call('UserPromptSubmit', { prompt: koReadiness }), /DEVFLOW_REVIEW_CLEAR_/)
+  assert.match(call('UserPromptSubmit', { prompt: koReadiness }), /Check readiness only on a separate request/)
   assert.match(open('reports/pr-evidence.md'), /defer Delivery/)
   const splitProof = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate.'
   for (const evidence of ['Use reports/custom-gate.json only as readiness evidence.',
     '- **Readiness evidence:** reports/custom-gate.json', 'The readiness evidence is reports/custom-gate.json',
     'For readiness, use reports/custom-gate.json']) {
-    assert.match(call('UserPromptSubmit', { prompt: splitProof + '\n' + evidence + '\nRead-only.' }), /DEVFLOW_REVIEW_CLEAR_/)
+    assert.match(call('UserPromptSubmit', { prompt: splitProof + '\n' + evidence + '\nRead-only.' }), /Check readiness only on a separate request/)
     assert.match(open('reports/custom-gate.json'), /defer Delivery/)
   }
   assert.equal(open('other/custom-gate.json'), '')
@@ -1251,7 +1258,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   const child = path.join(root, 'sub')
   const childFolder = path.join(child, '.work/devflow')
   const nested = (name, fields) => hook.handle(event(name, child, { session_id: SID, ...fields }))
-  assert.match(nested('UserPromptSubmit', { prompt }), /assigned directory|assignment root|DEVFLOW_REVIEW_CLEAR_/i)
+  assert.match(nested('UserPromptSubmit', { prompt }), /Check readiness only on a separate request/)
   fs.mkdirSync(childFolder, { recursive: true })
   fs.writeFileSync(path.join(childFolder, 'change.json'), JSON.stringify({ root: child, id: 'other', git: null }))
   assert.match(nested('PreToolUse', { tool_name: 'Read', tool_input: { file_path: 'release-proofs.json' } }),

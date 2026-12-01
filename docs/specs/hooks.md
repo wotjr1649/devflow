@@ -39,7 +39,7 @@ the target host's nested scenario.
 | UserPromptSubmit | Records an explicit pause by the owning unattended session, or routes the current request to revision, verification, review, interview, incident, handoff, delivery or delegation guidance in the requested order |
 | PreToolUse | Keeps recognized compound requests within the current review stage. For an operator-assigned single-document revision, limits writes to that document and blocks delegation. The host controls permissions |
 | PostToolUse | Recognizes successful standalone status and review checks for an active compound review |
-| Stop | Can continue a completed nonblocking review to requested readiness once. For the session's own unattended Issue, asks to continue at most twice per open task with nothing waiting. A recorded pause ends that continuation |
+| Stop | Checks input drift at the end of a review paired with readiness. For the session's own unattended Issue, asks to continue at most twice per open task with nothing waiting. A recorded pause ends that continuation |
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
 
 The tool hooks act only for assigned revisions, explicit status checks or recognized compound reviews. They supply no permission grants. Claude
@@ -78,17 +78,15 @@ including in parallel calls. Keep distinct readiness targets independent.
 For an assigned compound request the hooks recognize, a turn record in `.work/devflow/` tracks the completed status
 and review checks. The pre-tool hook defers change records until the review check succeeds. If readiness depends on a
 fresh review, it also defers named readiness evidence, overlapping searches, broad Git diffs and Delivery. Use
-literal individual file paths for Git diffs during this review. Split the request if a prerequisite stage check
-also reads the supplied readiness evidence. The review check only prepares the review.
-The Stop hook can continue the requested readiness once after the report ends with a standalone no-findings verdict
-followed by the current turn's marker and the review inputs still match. It compares approved documents and contracts, assigned
-verification inputs, and the active Git branch, commit, and local tracked or untracked changes where applicable.
-Git-free continuation requires the assignment's complete `reviewPaths`. The hook captures the scope before the
-standalone review check, then accepts only that invocation's successful result. Findings, incomplete or changed
-inputs, and an oversized turn record leave readiness on hold. A stage result from a helper differing from the
-installed CLI asks the operator to approve the current helper. The next prompt and session end
-discard prior turn state. The verdict line does not constitute durable review proof or approval. Explicit status-only
-requests keep work records closed. The guard applies to matching tools and recognized paths. Host permissions control
+literal individual file paths for Git diffs during this review. If a prerequisite stage check also reads the
+supplied readiness evidence, submit a review-only request first. The review check only prepares the review.
+End the request after the review report. Check readiness on a separate request using current review and verification
+evidence. The Stop hook compares approved documents and contracts, assigned verification inputs, and the active Git
+branch, commit, and local tracked or untracked changes where applicable. Git-free input binding needs the assignment's complete
+`reviewPaths`. The hook captures the scope before the standalone review check and accepts only that invocation's successful
+result. Missing or changed inputs produce a hold. A stage result from a helper differing from the installed CLI asks
+the operator to approve the current helper. The readiness guard remains in place until the next prompt or session end.
+Explicit status-only requests keep work records closed. The guard applies to matching tools and recognized paths. Host permissions control
 access through other tools, programs, attachments, and data already in context.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only

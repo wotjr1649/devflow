@@ -1057,6 +1057,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   const arm = () => {
     const context = call('UserPromptSubmit', { prompt })
     assert.match(context, /Git-free assignment.*approved local files/)
+    assert.match(context, /End the response there and wait for the Stop hook to continue readiness/)
     return context.match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16} completed=true findings=\[\]/)[0]
   }
   const marker = arm()

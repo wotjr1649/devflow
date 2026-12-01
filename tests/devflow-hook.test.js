@@ -1059,6 +1059,8 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(bash(resume), '')
   assert.match(bash(review), /finish the standalone status check/)
   assert.match(bash('devflow-state change-check review example'), /finish the standalone status check/)
+  assert.match(bash('devflow-state change-check review'), /finish the standalone status check/)
+  assert.match(bash('devflow-state change-check review example --verification-only'), /finish the standalone status check/)
   assert.match(open('./docs/changes/example/plan.md'), /Open change records only after/)
   assert.match(open('.work/devflow/change.json'), /Open change records only after/)
   assert.match(before('Grep', { path: 'docs', glob: '**/*plan*.md', pattern: 'plan' }), /Open change records only after/)
@@ -1082,6 +1084,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(bash(review), /finish the standalone status check/)
   checked('resume')
   assert.equal(bash(review), '')
+  assert.match(bash('devflow-state change-check review example --verification-only'), /finish the independent review/)
   checked('review', 'hold')
   assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
   fs.mkdirSync(path.join(root, 'other/bin'), { recursive: true })
@@ -1103,6 +1106,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(bash('git diff -- service.cjs'), '')
   assert.match(open('release-proofs.json'), /defer Delivery/)
   assert.equal(call('Stop', { last_assistant_message: '409 missing. HOLD.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'No HOLD reason in status. The review remains HOLD.\nNo blocking findings.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'Blocking finding: the 409 route is missing.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'I could not complete the independent review.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'I was unable to complete the independent review.\nNo blocking findings so far.\n' + marker }), '')
@@ -1119,7 +1123,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   const direct = { command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }
   assert.equal(bash(direct.command), '')
   call('PostToolUse', { tool_name: 'Bash', tool_input: direct, tool_response: reviewResult })
-  assert.match(call('Stop', { last_assistant_message: 'Reviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
+  assert.match(call('Stop', { last_assistant_message: 'The status check reported no hold reason.\nReviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
     /Continue only the already requested read-only readiness check/)
   assert.equal(call('Stop', { last_assistant_message: clear }), '')
   assert.equal(open('release-proofs.json'), '')
@@ -1174,8 +1178,17 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(open('reports/any.json'), /review boundary is too large/)
   const overlap = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', 'artifacts/handoff/example.json') })
   assert.doesNotMatch(overlap, /DEVFLOW_REVIEW_CLEAR_/)
-  assert.match(overlap, /review check also reads the supplied readiness evidence/)
-  assert.match(bash(resume), /review check also reads the supplied readiness evidence/)
+  assert.match(overlap, /stage check also reads the supplied readiness evidence/)
+  assert.match(bash(resume), /stage check also reads the supplied readiness evidence/)
+  const declaredOverlap = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', 'verify.cjs') })
+  assert.match(declaredOverlap, /stage check also reads the supplied readiness evidence/)
+  const receiptDir = path.join(root, 'artifacts/handoff')
+  fs.mkdirSync(receiptDir, { recursive: true })
+  const receipt = path.join(receiptDir, 'example.json')
+  fs.writeFileSync(receipt, JSON.stringify({ checks: [{ inputs: [{ path: 'release-proofs.json' }] }] }))
+  arm()
+  assert.match(bash(resume), /stage check also reads the supplied readiness evidence/)
+  fs.unlinkSync(receipt)
 
   const koStatus = '현재 저장된 변경의 상태부터 확인하고, 이어서 코드와 검사를 독립 리뷰해 주세요. 읽기 전용입니다.'
   assert.match(call('UserPromptSubmit', { prompt: koStatus }), /First run the authorized change-check resume/)
@@ -1236,6 +1249,13 @@ test('Git review inputs detect masked working files and a different staged snaps
     branch: 'review-test', common: path.join(root, '.git'),
   } }
   const snapshot = () => require('../hooks/review-inputs').reviewInputs({ root, cwd: root, record }, [])
+  record.contracts.push(null)
+  assert.equal(snapshot(), null)
+  record.contracts.pop()
+  const common = record.git.common
+  record.git.common = 42
+  assert.equal(snapshot(), null)
+  record.git.common = common
   git(root, 'update-index', '--assume-unchanged', 'masked.cjs')
   const first = snapshot()
   assert.match(first, /^[a-f0-9]{64}$/)

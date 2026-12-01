@@ -204,17 +204,27 @@ comparisons, apply the same reading conditions to both sides, and separate the e
 from the effect of the skill change.
 
 Use a short test profile path on Windows when installing from a remote catalog. A deeply nested profile can exceed
-Git's temporary checkout path limit. The public v0.5.0 trial recovered in a new isolated profile by enabling
-Git long paths for the install process only.
+Git's temporary checkout path limit. If necessary, enable Git long paths for the isolated install process.
 
 ### Files and loading source
 
-From the main work tree, compare the cache path of the Codex installation result. The manifest `version` and the object
-ids of the changed files must match the test commit.
+Record the host version, source commit, plugin identity and actual loaded root for each test. Use the host's installed
+path for a cached install or the verified plugin root for an in-place development load. From a Devflow Git checkout,
+compare the host manifest, hook configuration, hook scripts, standalone helper and any other changed runtime files
+with the test commit. The manifest's `version` and the file bytes must match.
 
 ```powershell
-git rev-parse "$($devflowRef):hooks/devflow-hook.js"
-git hash-object '<installedPath>/hooks/devflow-hook.js'
+$loadedRoot = '<loaded plugin root>'
+$manifest = '.codex-plugin/plugin.json' # Use .claude-plugin/plugin.json for Claude Code.
+$files = @($manifest, 'hooks/hooks.json', 'bin/devflow-state')
+$files += git ls-tree -r --name-only $devflowRef -- hooks | Where-Object { $_.EndsWith('.js') }
+if ($LASTEXITCODE -ne 0) { throw "Cannot enumerate the runtime hooks for $devflowRef" }
+foreach ($path in $files) {
+    $expected = git rev-parse --verify "$($devflowRef):$path"
+    if ($LASTEXITCODE -ne 0) { throw "Missing expected file $path" }
+    $actual = git hash-object --no-filters -- (Join-Path $loadedRoot $path)
+    if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) { throw "Loaded file differs from the test commit: $path" }
+}
 ```
 
 Also check that the cache has no private or unexpected files. The worktree's `.git` link file is not a tracked file but
@@ -228,9 +238,28 @@ settings.
 claude --plugin-dir "$devflowSource" plugin list
 ```
 
-Check `devflow@inline`, the given source path and `loaded`. In the session, also check Installed and Errors in
-`/plugin`. If only the remote `devflow@wotjr1649` was loaded, check the test session's profile and the `--plugin-dir`
-argument again.
+For direct loading, check `devflow@inline`, the given source path and `loaded`. In the session, also check Installed and
+Errors in `/plugin`. In either host, check that one Devflow copy supplies the [registered hooks](specs/hooks.md#registered-events).
+In Codex, review and trust changed hook definitions or bundled scripts in `/hooks` before the fresh session.
+[Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+
+### Verify a release update and rollback
+
+In isolated host profiles, confirm the current published package from the shared catalog. Use a test catalog that
+pins the candidate and previous package to exact refs. Check that the test baseline matches the published package,
+then keep the same plugin identity across the update and rollback. Use the host's install or update mechanism and
+a distinct candidate version for cached updates. Changing an in-place plugin exercises development loading only.
+[Claude Code versioned updates](https://code.claude.com/docs/en/plugins/host-marketplace#release-a-new-version)
+
+At baseline, after updating and after rolling back, check the loaded files and open a fresh session. Verify startup,
+a changed workflow path and session-end cleanup. Restore the pinned baseline through the test install path and record
+the observed ref, version, hook activity and cleanup at each step. Recheck the host's hook trust after each transition,
+including rollback. Review changed trust entries before the fresh session.
+
+If a stage check runs using a different plugin copy, verify the expected helper path and bytes from the active hook's
+package. Obtain any required authorization for that exact command before rerunning the stage check. If an upgrade removed
+the previous executable, use a verified baseline archive to test the legacy result diagnostic. Leave hook trust in
+effect and keep the everyday profile and public catalog outside the trial.
 
 ### Checks that fit the change
 
@@ -239,10 +268,11 @@ argument again.
 | Docs, descriptions | Check links, commands, format and facts |
 | Scripts, decision logic | Related tests, and a check that feeds synthetic input to the real hook command in the install cache |
 | Skills, hook wiring, session handling | The checks above, plus checking real loading, the card, continuation count and session release in a new host session |
-| Install and distribution paths | Comparing installed files and testing installation and updates on that path |
+| Install and distribution paths | Comparing installed files and testing installation, update and rollback on that path |
 
 Feed the synthetic input for each changed event listed in the [hook contract](specs/hooks.md#registered-events).
-Unregistered events end without output. The review PostToolUse hook records successful stage checks and stays silent.
+Unregistered events end without output. The review PostToolUse hook records successful stage checks. Verify its
+reapproval cue when a previous package's helper returns READY.
 An unchanged hook test covers the event and fixture
 it exercises.
 If local check files already exist, first confirm that the expected SHA, cache version and inputs fit this test.
@@ -325,6 +355,8 @@ in-progress comparison with its original installation and storage before updatin
 
 For changes to local routing, approvals or evidence, compare Git and Git-free handoffs in fresh sessions. Record
 the early hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.
+For assigned reviews, confirm status alone leaves work records unread, review precedes readiness evidence, and a
+changed checkout or review input requires a fresh stage check before the prior result can be used.
 For verification-only reuse, distinguish the stage query, reference reads and actual check execution.
 For operational routing, record the project's observer, approved artifact and rollback, and which environment
 was exercised. [Native closeout evidence](specs/eval.md#native-closeout-evidence)

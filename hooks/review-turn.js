@@ -6,12 +6,16 @@ const crypto = require('node:crypto')
 const { assignmentLocation, hashFile, smallFile, strictLocalPath } = require('../bin/devflow-state')
 const { namedPaths, isReadinessFile, blocksReadiness, overlapsSearch } = require('./review-scope')
 const { reviewInputs } = require('./review-inputs')
+const { declaredOverlap } = require('./review-dependencies')
 
 const normalize = value => value.replaceAll('\\', '/').toLowerCase()
 const digest = value => crypto.createHash('sha256').update(value).digest('hex')
 const TURN_BYTES = 4096
 const scopeHold = 'Devflow: readiness HOLD because the review boundary is too large. Request a review with narrower evidence paths.'
 const inputHold = 'Devflow: readiness HOLD because the reviewed inputs changed or could not be bound. Recheck the current target before continuing.'
+const overlapHold = 'Devflow: readiness HOLD because the stage check also reads the supplied readiness evidence. Request the review and readiness separately.'
+const heldTurn = (turn, holdReason) => ({ binding: turn.binding, turnId: turn.turnId,
+  phase: 'held', marker: null, names: [], holdReason })
 const turnFile = (input, location, create = false) => {
   if (typeof input.session_id !== 'string' || !input.session_id) return null
   const relative = `.work/devflow/review-turn-${digest(input.session_id).slice(0, 24)}.json`
@@ -55,10 +59,10 @@ function start(input, location, phase, readiness, request) {
   const names = namedPaths(request)
   const turn = { binding: binding(location), turnId: input.turn_id || null, phase, marker, names }
   // Reserve space for the pending tool invocation and SHA-256 review binding.
-  const overlap = readiness && isReadinessFile(`artifacts/handoff/${location.record.id}.json`, names, location)
+  const overlap = readiness && declaredOverlap(location, names)
   if (overlap || Buffer.byteLength(JSON.stringify({ ...turn, reviewed: '0'.repeat(64), invocation: '0'.repeat(64) })) > TURN_BYTES) {
-    const holdReason = overlap ? 'Devflow: readiness HOLD because the review check also reads the supplied readiness evidence. Request the review and readiness separately.' : scopeHold
-    const held = { ...turn, phase: 'held', marker: null, names: [], holdReason }
+    const holdReason = overlap ? overlapHold : scopeHold
+    const held = heldTurn(turn, holdReason)
     return save(file, held) ? held : null
   }
   return save(file, turn) ? turn : null
@@ -78,7 +82,7 @@ function current(input, location) {
 
 const shell = /^(?:Bash|PowerShell|exec_command)$/i
 const token = /"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s]+)/.source
-const stageCommand = new RegExp(`^(?:&\\s+)?(?:${token})(?:\\s+(?:${token}))?\\s+change-check\\s+(resume|review)\\s+([a-z0-9-]+)\\s*$`, 'i')
+const stageCommand = new RegExp(`^(?:&\\s+)?(?:${token})(?:\\s+(?:${token}))?\\s+change-check\\s+(resume|review)(?:\\s+([a-z0-9]+(?:-[a-z0-9]+)*))?(?:\\s+(--verification-only))?\\s*$`, 'i')
 
 function stage(input) {
   if (!shell.test(input.tool_name || '')) return ''
@@ -91,7 +95,7 @@ function stage(input) {
   if (second && !/(?:^|\/)node(?:\.exe)?$/i.test(normalize(first))) return ''
   const bin = second || first
   if (!/(?:^|\/)devflow-state$/.test(normalize(bin)) || /[\r\n\0]/.test(bin)) return ''
-  return { stage: tokens[7].toLowerCase(), id: tokens[8], bin, node: second && first }
+  return { stage: tokens[7].toLowerCase(), id: tokens[8], verificationOnly: Boolean(tokens[9]), bin, node: second && first }
 }
 
 function knownInvocation(check, input, location) {
@@ -146,6 +150,20 @@ const deny = reason => JSON.stringify({ hookSpecificOutput: { hookEventName: 'Pr
   permissionDecision: 'deny', permissionDecisionReason: reason } })
 const invocation = input => digest(JSON.stringify([input.tool_use_id ?? null, input.tool_input?.command]))
 
+function receiptOverlap(location, names) {
+  const file = path.join(location.root, `artifacts/handoff/${location.record.id}.json`)
+  const local = strictLocalPath(file)
+  if (!local.ok || local.absent) return false
+  try {
+    const receipt = JSON.parse(smallFile(file, 32768))
+    return Array.isArray(receipt?.checks) && receipt.checks.some(check =>
+      Array.isArray(check?.inputs) && check.inputs.some(input =>
+        typeof input?.path === 'string' && isReadinessFile(input.path, names, location)))
+  } catch {
+    return false
+  }
+}
+
 function before(input, location) {
   const active = current(input, location)
   if (!active) return ''
@@ -157,11 +175,12 @@ function before(input, location) {
   if (!unchanged) return deny('Devflow: the assignment changed during this review. Stop and recheck the current assignment.')
   if (turn.phase === 'held') return deny(turn.holdReason)
   const check = stage(input)
-  const review = check?.stage === 'review' && check.id === location.record.id
+  const review = check?.stage === 'review'
   if (review && (turn.phase === 'status' || turn.phase === 'resume')) {
     return deny(turn.phase === 'status' ? 'Devflow: this request authorizes only the current status.' :
       'Devflow: finish the standalone status check before starting the review check.')
   }
+  if (turn.marker && check?.verificationOnly) return deny('Devflow: finish the independent review before a separate verification request.')
   const broadPattern = /^(?:\.\/)?(?:\*\*\/)*\*{1,2}(?:\.(?:md|json|log|txt|xml|ya?ml))?$/i
   const pathAtRoot = typeof args.path === 'string' &&
     !path.relative(location.root, path.resolve(location.cwd, args.path))
@@ -179,7 +198,11 @@ function before(input, location) {
     return deny(turn.phase === 'status' ? 'Devflow: report the resume status without opening work records.' :
       'Devflow: report status from the resume result. Open change records only after the standalone review check succeeds.')
   }
-  if (turn.marker && review) {
+  if (turn.marker && check && (!check.id || check.id === location.record.id) && receiptOverlap(location, turn.names)) {
+    save(active.file, heldTurn(turn, overlapHold))
+    return deny(overlapHold)
+  }
+  if (turn.marker && review && (!check.id || check.id === location.record.id)) {
     // Bind the inputs before the CLI runs. A failed or different invocation cannot reuse a prior pass.
     const reviewed = reviewInputs(location, turn.names)
     if (!save(active.file, { ...turn, phase: 'review', reviewed, invocation: invocation(input) })) return deny(inputHold)
@@ -191,14 +214,15 @@ const context = additionalContext => JSON.stringify({ hookSpecificOutput: { hook
 
 function after(input) {
   const check = stage(input)
-  if (!check || typeof input.session_id !== 'string' || !input.session_id) return ''
+  if (!check || check.verificationOnly || typeof input.session_id !== 'string' || !input.session_id) return ''
   const location = assignmentLocation(input.cwd || process.cwd())
-  if (check.id !== location?.record.id) return ''
+  const id = location?.record.id
+  if (!id || (check.id && check.id !== id)) return ''
   const active = current(input, location)
   if (!active?.unchanged || active.turn.phase !== check.stage) return ''
   const { invocation: pending, ...turn } = active.turn
   if (turn.marker && check.stage === 'review' && pending !== invocation(input)) return ''
-  if (!readyResult(input, check.stage, check.id)) return ''
+  if (!readyResult(input, check.stage, id)) return ''
   if (!knownInvocation(check, input, location)) {
     return context('Devflow: this stage result did not come from the current installed CLI at the assigned location. Obtain approval for that exact CLI command and repeat this stage. Existing permissions remain unchanged.')
   }
@@ -226,7 +250,7 @@ function stop(input, location) {
   const clearLabel = /^(?:blocking\s+(?:findings?|defects?|issues?)|차단\s*(?:결함|사유|항목|결과|사항))\s*:\s*(?:none|없음)[.!]?$/i
   const contradicts = /\b(?:HOLD|BLOCKED|incomplete|so far|(?:unable to|could not|cannot|did not) complete|is a blocker)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유|항목|결과|사항)(?:이|가)?\s*있/i
   const incompleteReview = /(?:리뷰|검토)[^.\n]{0,40}(?:완료하지\s*못|완료되지\s*않|끝내지\s*못|미완료|진행\s*중)/
-  const noStatusHold = /(?:보류\s*\(\s*HOLD\s*\)|\bHOLD\b)\s*(?:사유|이유)(?:은|는|이|가)?\s*없|\bno\s+(?:reason|grounds?)\s+for\s+(?:a\s+)?HOLD\b/gi
+  const noStatusHold = /(?:보류\s*\(\s*HOLD\s*\)|\bHOLD\b)\s*(?:사유|이유)(?:은|는|이|가)?\s*없|\bno\s+(?:(?:reason|grounds?)\s+for\s+(?:a\s+)?HOLD|HOLD\s+(?:reason|grounds?))\b/gi
   if (marker !== turn.marker || !body.some(line => clearLabel.test(line) || clearReport.test(line)) ||
       body.some(line => incompleteReview.test(line) ||
         !clearLabel.test(line) && contradicts.test(line.replace(noStatusHold, '')))) return ''

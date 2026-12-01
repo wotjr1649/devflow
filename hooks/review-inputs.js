@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
 const { hashFileInfo, noGitRepositoryOnDisk, realEnv, strictLocalPath,
-  validEvidencePaths, verificationInputs } = require('../bin/devflow-state')
+  validContractPath, validEvidencePaths, verificationInputs } = require('../bin/devflow-state')
 const { isReadinessFile } = require('./review-scope')
 
 function reviewInputs(location, names, env = realEnv) {
@@ -24,7 +24,8 @@ function reviewInputs(location, names, env = realEnv) {
   }
   const approved = new Map(['intent', 'spec', 'plan'].map(kind =>
     [`${directory}/${kind}.md`, record.approvals?.[kind]?.sha256 ?? null]))
-  if (!Array.isArray(record.contracts)) return null
+  if (!Array.isArray(record.contracts) || record.contracts.length > 32 ||
+      !record.contracts.every(contract => validContractPath(contract?.path))) return null
   for (const contract of record.contracts) approved.set(contract.path, contract.sha256)
   const files = new Set(approved.keys())
   const checks = record.verification ?? []
@@ -42,10 +43,12 @@ function reviewInputs(location, names, env = realEnv) {
   if (record.git === null) {
     if (!noGitRepositoryOnDisk(root, vars)) return null
   } else {
+    if (typeof record.git?.common !== 'string' || !path.isAbsolute(record.git.common) ||
+        typeof record.git.branch !== 'string') return null
     const head = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir', '--verify', 'HEAD'])
     const branch = run(['symbolic-ref', '--quiet', '--short', 'HEAD'])
     const [top, common, commit] = head.stdout.trimEnd().split(/\r?\n/)
-    if (head.code !== 0 || branch.code !== 0 || !record.git?.common ||
+    if (head.code !== 0 || branch.code !== 0 || typeof common !== 'string' ||
         path.relative(root, top) || path.relative(record.git.common, common) ||
         branch.stdout.trim() !== record.git.branch || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) return null
     const status = run(['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all',

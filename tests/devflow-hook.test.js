@@ -1107,7 +1107,8 @@ test('an assigned review keeps status records and readiness proof in their own s
   checked('review')
   assert.equal(call('Stop', { last_assistant_message: '차단 결함 없음.\n차단 항목이 있습니다.\n' + korean }), '')
   assert.equal(call('Stop', { last_assistant_message: '독립 리뷰를 완료하지 못했습니다.\n차단 결함 없음.\n' + korean }), '')
-  assert.match(call('Stop', { last_assistant_message: '완료된 리뷰에서 차단 결과는 없었습니다.\n' + korean }),
+  assert.equal(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다. 409 is a blocker.\n차단 결함 없음.\n' + korean }), '')
+  assert.match(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다.\n완료된 리뷰에서 차단 결과는 없었습니다.\n' + korean }),
     /Continue only the already requested read-only readiness check/)
 
   arm()

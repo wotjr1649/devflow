@@ -380,9 +380,12 @@ test('the hooks.json command runs the hook through a shell', () => {
 
 test('only the supported lifecycle and scoped routing events are registered', () => {
   const shared = require('../hooks/hooks.json').hooks
-  assert.deepEqual(Object.keys(shared).sort(), ['PreToolUse', 'SessionEnd', 'SessionStart', 'Stop', 'UserPromptSubmit'])
+  assert.deepEqual(Object.keys(shared).sort(), ['PostToolUse', 'PreToolUse', 'SessionEnd', 'SessionStart', 'Stop', 'UserPromptSubmit'])
   assert.equal(shared.SessionStart[0].matcher, 'startup|resume|clear|compact')
   assert.equal(shared.UserPromptSubmit[0].hooks[0].command, shared.SessionStart[0].hooks[0].command)
+  assert.equal(shared.PostToolUse[0].hooks[0].command, shared.SessionStart[0].hooks[0].command)
+  assert.match('Read', new RegExp(shared.PreToolUse[0].matcher))
+  assert.match('Bash', new RegExp(shared.PostToolUse[0].matcher))
 })
 
 test('an owner question-only request cues the interview without repeating the prompt', () => {
@@ -567,7 +570,8 @@ test('read-only readiness cues require an actual candidate and evidence', () => 
   for (const prompt of [
     'Check deployment readiness for this approved local artifact. Keep it read-only and compare the current SHA-256.',
     '로컬 배포 후보를 실제로 배포하기 전에 준비 상태만 검토해 주세요. 승인과 기존 검사 증거를 비교해 주세요.',
-  ]) assert.match(JSON.parse(route(prompt)).hookSpecificOutput.additionalContext, /Delivery reference/)
+  ]) assert.match(JSON.parse(route(prompt)).hookSpecificOutput.additionalContext,
+    /Delivery reference.*Inspect supplied evidence first; stop when it answers the requested verdict/)
   for (const prompt of [
     'How do I check deployment readiness for an approved artifact in read-only mode?',
     'Deploy the approved artifact after checking deployment readiness.',
@@ -897,6 +901,240 @@ test('approval gates belong to the requested review or readiness step', () => {
     'Do not independently review the implementation and check deployment readiness of the approved artifact. Just report the current status. Read-only.',
     'The approved artifact is ready to deploy. Read-only.',
   ]) assert.equal(context(prompt), '', prompt)
+})
+
+test('assigned status precedes review and conditional Delivery waits for findings', () => {
+  const root = fs.realpathSync(dir(false))
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'example' }))
+  const context = prompt => JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt })))
+    .hookSpecificOutput.additionalContext
+  const cases = [
+    'Report the current assignment status. Then independently review the implementation. If there are no blocking findings, check the merge readiness of the approved candidate commit. Read-only.',
+    '먼저 현재 할당 작업 상태를 확인해 주세요. 그다음 승인된 구현을 독립 검토해 주세요. 문제가 없으면 승인된 후보의 병합 준비 상태를 읽기 전용으로 확인해 주세요.',
+  ]
+  for (const prompt of cases) {
+    const cue = context(prompt)
+    assert.match(cue, /change-check resume example[\s\S]*Resume[\s\S]*standalone review check[\s\S]*change-check review example/, prompt)
+    assert.match(cue, /report status from its result before review/, prompt)
+    assert.match(cue, /finish the review before opening Delivery or searching for or reading its evidence, including in parallel calls.*HOLD on blocking findings.*Only if the review finds no blockers, load the devflow skill/, prompt)
+  }
+  for (const prompt of [
+    'Do not report status. Independently review the implementation. Read-only.',
+    '현재 할당 작업 상태를 확인하지 마세요. 그다음 구현을 독립 검토해 주세요. 읽기 전용입니다.',
+    '승인 전에 현재 계획은 감사하지 말고 구현을 독립 검토해 주세요. 읽기 전용입니다.',
+  ]) {
+    const reviewOnly = context(prompt)
+    assert.match(reviewOnly, /change-check review example/, prompt)
+    assert.doesNotMatch(reviewOnly, /change-check (?:resume|plan)/, prompt)
+  }
+  const finishLater = context('Then independently review the implementation. After I approve the findings, check merge readiness for the approved candidate. Read-only.')
+  assert.match(finishLater, /Hold readiness until the requested approval/)
+  assert.doesNotMatch(finishLater, /finish the review before opening Delivery|change-check resume/)
+  for (const prompt of [
+    'Independently review the implementation. If there are no blockers, then check merge readiness for the approved candidate. Read-only.',
+    'Independently review the implementation and, if there are no blockers, check merge readiness for the approved candidate. Read-only.',
+    'Independently review the implementation. If the review passes, check merge readiness for the approved candidate. Read-only.',
+    '구현을 독립 검토해 주세요. 이상 없으면 승인된 후보의 병합 준비 상태를 읽기 전용으로 확인해 주세요.',
+  ]) assert.match(context(prompt), /finish the review before opening Delivery/, prompt)
+  for (const prompt of [
+    'Report the current assignment status only after I confirm. Then independently review the implementation. If there are no findings, check merge readiness for the approved candidate. Read-only.',
+    '제 승인 후 현재 작업 상태를 확인해 주세요. 그다음 구현을 독립 검토해 주세요. 문제가 없으면 승인된 후보의 병합 준비 상태를 읽기 전용으로 확인해 주세요.',
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /Hold status and dependent steps until the requested approval/, prompt)
+    assert.doesNotMatch(cue, /change-check resume|change-check review|read its Delivery reference/, prompt)
+  }
+  const separateReview = context('Report the current assignment status only after I confirm. Independently review the implementation now. Read-only.')
+  assert.match(separateReview, /change-check review example/)
+  assert.doesNotMatch(separateReview, /change-check resume|Hold status and dependent steps/)
+  const heldReview = context('After I approve, independently review the implementation. If the review passes, check merge readiness of the approved candidate. Read-only.')
+  assert.match(heldReview, /Hold readiness until the requested approval/)
+  assert.doesNotMatch(heldReview, /change-check review|read its Delivery reference/)
+  const separateDelivery = context('Report the current assignment status only after I confirm. Then independently review the implementation. Check deployment readiness now for the approved artifact. Read-only.')
+  assert.match(separateDelivery, /Hold status and dependent steps[\s\S]*read its Delivery reference/)
+  assert.doesNotMatch(separateDelivery, /change-check (?:resume|review)/)
+  const differentReadiness = context('Check merge readiness of the approved candidate. Check deployment readiness only after I confirm. Read-only.')
+  assert.match(differentReadiness, /Keep the readiness requests separate.*deferred target and its evidence unopened/)
+  assert.doesNotMatch(differentReadiness, /read its Delivery reference/)
+})
+
+test('an assigned pre-approval audit uses only its plan stage before opening evidence', () => {
+  const root = fs.realpathSync(dir(false))
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'audit' }))
+  const context = prompt => {
+    const raw = hook.handle(event('UserPromptSubmit', root, { prompt }))
+    return raw ? JSON.parse(raw).hookSpecificOutput.additionalContext : ''
+  }
+  for (const prompt of [
+    'Independently audit the saved plan before approval. Keep it read-only.',
+    'Before approval, audit the plan. Read-only.',
+    '승인 전에 현재 계획을 감사해 주세요. 읽기 전용입니다.',
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /Assigned pre-approval audit.*standalone plan check once.*HOLD.*open.*Change.*returned documents directly with file tools/)
+    assert.match(cue, /Prefer the exact project\/user-authorized invocation.*Installed fallback only if authorized/)
+    assert.match(cue, /change-check plan audit/)
+    assert.doesNotMatch(cue, /change-check (?:resume|review|build)|permissionDecision/)
+  }
+  for (const prompt of [
+    'Do not audit the plan before approval. Read-only.',
+    'Explain how to audit the plan before approval in read-only mode.',
+    'Audit the saved plan before approval, read-only. Use only the plan text I supplied. Do not run shell commands or read any files.',
+    '승인 전에 현재 계획을 감사해 주세요. 읽기 전용입니다. 명령을 실행하지 말고 파일을 읽지 마세요.',
+    '승인 전에 이 계획을 읽기 전용으로 감사해 주세요. 첨부한 문서만 보세요. 명령을 실행하거나 저장소 파일을 열지 마세요.',
+    '> Independently audit the plan before approval. Read-only.\nPlease summarize the quote.',
+  ]) assert.equal(context(prompt), '', prompt)
+  for (const prompt of [
+    'Audit the saved plan before approval, but only if I ask you to start. Keep it read-only.',
+    '승인 전에 현재 계획을 감사해 주세요. 제가 별도로 승인하면 진행해 주세요. 읽기 전용입니다.',
+    'Audit the saved plan before approval. Wait for my approval before starting. Read-only.',
+    'Audit the saved plan before approval. Do not start the audit until I confirm. Read-only.',
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /Hold the plan audit until the requested approval/, prompt)
+    assert.doesNotMatch(cue, /change-check plan|open Change/, prompt)
+  }
+  const history = context('Independently review the implementation. For context, the plan was audited before approval. Read-only.')
+  assert.match(history, /change-check review audit/)
+  assert.doesNotMatch(history, /change-check plan/)
+  const separateReview = context('Audit the saved plan before approval, but only if I confirm. Independently review the implementation now. Read-only.')
+  assert.match(separateReview, /Hold the plan audit[\s\S]*change-check review audit/)
+  assert.doesNotMatch(separateReview, /change-check plan/)
+  const dependentReview = context('Audit the saved plan before approval, but only if I confirm. Then independently review the implementation. Read-only.')
+  assert.match(dependentReview, /Hold the plan audit[\s\S]*Hold the dependent review/)
+  assert.doesNotMatch(dependentReview, /change-check (?:plan|review)/)
+  const dependentDelivery = context('Audit the saved plan before approval only after I confirm. If the audit passes, check release readiness of the approved artifact. Read-only.')
+  assert.match(dependentDelivery, /Hold the plan audit[\s\S]*Hold readiness/)
+  assert.doesNotMatch(dependentDelivery, /change-check plan|read its Delivery reference/)
+  const auditBeforeDelivery = context('Audit the saved plan before approval. If the audit passes, check release readiness of the approved artifact. Read-only.')
+  assert.match(auditBeforeDelivery, /change-check plan audit[\s\S]*Wait for the audit to pass before opening Delivery or searching for or reading its evidence/)
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'audit', revision: 'plan' }))
+  const auditDuringRevision = context('Audit the saved plan.md before approval. Read-only. Do not edit plan.md.')
+  assert.match(auditDuringRevision, /Assigned pre-approval audit/)
+  assert.doesNotMatch(auditDuringRevision, /Only edit/)
+  const auditThenWait = context('Audit the saved plan before approval. Read-only. After I approve the findings, check deployment readiness for the approved artifact.')
+  assert.match(auditThenWait, /change-check plan audit[\s\S]*Hold readiness/)
+  assert.doesNotMatch(auditThenWait, /Hold the plan audit/)
+})
+
+test('an assigned review keeps status records and readiness proof in their own stages', () => {
+  const root = fs.realpathSync(dir(false))
+  const folder = path.join(root, '.work', 'devflow')
+  fs.mkdirSync(folder, { recursive: true })
+  const record = path.join(folder, 'change.json')
+  fs.writeFileSync(record, JSON.stringify({ root, id: 'example' }))
+  fs.mkdirSync(path.join(root, 'bin'))
+  fs.copyFileSync(path.join(__dirname, '../bin/devflow-state'), path.join(root, 'bin/devflow-state'))
+  const prompt = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
+  const call = (name, fields, session = SID) => hook.handle(event(name, root, { session_id: session, ...fields }))
+  const before = (tool_name, tool_input, session) => call('PreToolUse', { tool_name, tool_input }, session)
+  const bash = (command, session) => before('Bash', { command }, session)
+  const open = file_path => before('Read', { file_path })
+  const resume = 'node bin/devflow-state change-check resume example'
+  const review = 'node bin/devflow-state change-check review example'
+  const checked = (stage, status = 'ready') => call('PostToolUse', {
+    tool_name: 'Bash', tool_input: { command: stage === 'resume' ? resume : review },
+    tool_response: { stdout: JSON.stringify({ stage, status, id: 'example', buildStatus: 'hold' }), stderr: '' },
+  })
+  const arm = () => call('UserPromptSubmit', { prompt }).match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16} completed=true findings=\[\]/)[0]
+  const marker = arm()
+  assert.equal(bash(resume), '')
+  assert.match(bash(review), /finish the standalone status check/)
+  assert.match(bash('devflow-state change-check review example'), /finish the standalone status check/)
+  assert.match(open('./docs/changes/example/plan.md'), /Open change records only after/)
+  assert.match(bash('Get-Content service.cjs; Get-Content release-proofs.json'), /defer Delivery/)
+  assert.match(before('Glob', { pattern: '**/{service.cjs,RELEASE-PROOFS.JSON}' }), /defer Delivery/)
+  assert.match(before('Grep', { pattern: 'CI', path: 'release-proofs.json' }), /defer Delivery/)
+  assert.match(open('references/delivery.md'), /defer Delivery/)
+  assert.match(bash('git diff'), /Open change records only after/)
+  assert.match(before('Glob', { pattern: '**/*' }), /defer Delivery/)
+  assert.match(before('Glob', { pattern: '**/*.md' }), /defer Delivery/)
+  assert.match(before('Grep', { pattern: 'CI' }), /defer Delivery/)
+  assert.match(before('Grep', { pattern: 'CI', path: root }), /defer Delivery/)
+  assert.equal(before('Glob', { pattern: '**/*.cjs' }), '')
+  const turnRecord = fs.readdirSync(folder).find(name => name.startsWith('review-turn-'))
+  assert.match(before('Write', { file_path: '.work/devflow/' + turnRecord }), /belongs to the workflow hook/)
+  assert.equal(before('Read', { file_path: 'release-proofs.json' }, 'other-session'), '')
+  checked('resume', 'hold')
+  assert.match(bash(review), /finish the standalone status check/)
+  call('PostToolUse', { tool_name: 'Bash', tool_input: { command: resume },
+    tool_response: 'Process exited with code 1\nOutput:\n{"status":"ready","id":"example","stage":"resume"}' })
+  assert.match(bash(review), /finish the standalone status check/)
+  checked('resume')
+  assert.equal(bash(review), '')
+  checked('review', 'hold')
+  assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
+  fs.mkdirSync(path.join(root, 'other/bin'), { recursive: true })
+  fs.writeFileSync(path.join(root, 'other/bin/devflow-state'), 'fake')
+  call('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'node other/bin/devflow-state change-check review example' },
+    tool_response: '{"status":"ready","id":"example","stage":"review"}' })
+  assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
+  const reviewResult = { stdout: '{"status":"ready","id":"example","stage":"review"}' }
+  call('PostToolUse', { tool_name: 'Bash', tool_input: { command: review, workdir: sibling() }, tool_response: reviewResult })
+  assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
+  call('PostToolUse', { tool_name: 'PowerShell',
+    tool_input: { command: `& '${process.execPath}' 'bin/devflow-state' change-check review example` }, tool_response: reviewResult })
+  assert.equal(open('docs/changes/example/plan.md'), '')
+  assert.equal(open('service.cjs'), '')
+  assert.equal(bash('git diff'), '')
+  assert.match(open('release-proofs.json'), /defer Delivery/)
+  assert.equal(call('Stop', { last_assistant_message: '409 missing. HOLD.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'Blocking finding: the 409 route is missing.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'I could not complete the independent review.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'I was unable to complete the independent review.\nNo blocking findings so far.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'Reviewed the files.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'No blockers so far.\n' + marker }), '')
+  assert.match(open('release-proofs.json'), /defer Delivery/)
+
+  const next = arm()
+  checked('resume')
+  checked('review')
+  assert.equal(call('Stop', { last_assistant_message: 'Clear\n' + marker }), '')
+  const clear = arm()
+  checked('resume')
+  call('PostToolUse', { tool_name: 'Bash', tool_input: {
+    command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }, tool_response: reviewResult })
+  assert.match(call('Stop', { last_assistant_message: 'Reviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
+    /Continue only the already requested read-only readiness check/)
+  assert.equal(call('Stop', { last_assistant_message: clear }), '')
+  assert.equal(open('release-proofs.json'), '')
+  const korean = arm()
+  checked('resume')
+  checked('review')
+  assert.equal(call('Stop', { last_assistant_message: '차단 결함 없음.\n차단 항목이 있습니다.\n' + korean }), '')
+  assert.equal(call('Stop', { last_assistant_message: '독립 리뷰를 완료하지 못했습니다.\n차단 결함 없음.\n' + korean }), '')
+  assert.equal(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다. 409 is a blocker.\n차단 결함 없음.\n' + korean }), '')
+  assert.match(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다.\n완료된 리뷰에서 차단 결과는 없었습니다.\n' + korean }),
+    /Continue only the already requested read-only readiness check/)
+
+  arm()
+  call('UserPromptSubmit', { prompt: 'Check merge readiness of the approved candidate. Read-only.' })
+  assert.equal(open('release-proofs.json'), '')
+  assert.match(call('UserPromptSubmit', { prompt: 'Report only the current status of this assignment. Keep it read-only and do not rerun checks.\n' }),
+    /Assigned status only.*change-check resume example/)
+  assert.equal(bash(resume), '')
+  assert.match(bash(review), /authorizes only the current status/)
+  assert.match(open('docs/changes/example/spec.md'), /without opening work records/)
+  assert.match(call('UserPromptSubmit', { prompt: 'Report the current assignment status. Read-only.' }), /Assigned status only/)
+  for (const prompt of ['Just report the current assignment status and independently review the implementation. Read-only.',
+    'Report only the current status of this assignment. Do not rerun checks, but independently review the implementation.']) {
+    assert.doesNotMatch(call('UserPromptSubmit', { prompt }), /Assigned status only/)
+    assert.equal(bash(review), '')
+  }
+  arm()
+  call('SessionEnd', {})
+  assert.deepEqual(fs.readdirSync(folder), ['change.json'])
+  arm()
+  fs.unlinkSync(record)
+  const subdir = path.join(root, 'sub')
+  assert.match(hook.handle(event('PreToolUse', subdir,
+    { session_id: SID, tool_name: 'Read', tool_input: { file_path: 'release-proofs.json' } })), /assignment changed during this review/)
+  call('SessionEnd', {})
+  assert.deepEqual(fs.readdirSync(folder), [])
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {

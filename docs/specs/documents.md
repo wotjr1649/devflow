@@ -80,11 +80,11 @@ architecture, complex plans or trust-boundary work even when there are no declar
 build even with a matching plan approval. Missing, invalid or stale required audit data also holds build.
 Only an operator attaches a new verdict to the reviewed binding. Reaudit changed inputs before building.
 
-Provide the exact trusted invocation in the handoff or project instructions that each participating session loads.
-If Claude Code does not load the shared `AGENTS.md`, import it with `@AGENTS.md` in the project's `CLAUDE.md`.
-Run approved commands separately when the host grants permission for individual commands. For status-only requests,
-use `resume` without rerunning verification. Its `buildStatus` and optional `buildReason` report implementation
-readiness separately. Follow document stage `next` to read Change before opening records. Use `plan` for pre-build audit.
+Give each host the exact trusted invocation in its handoff or project instructions. Import shared `AGENTS.md` as
+`@AGENTS.md` in `CLAUDE.md` if needed. Run individually authorized commands separately. For status, use `resume`;
+report `buildStatus` and any `buildReason` without opening records or rerunning verification. Finish status before dependent
+review and stop only dependent steps on hold. Follow document stage `next` to read Change first. For pre-build audit, use
+`plan`. Report a stage hold directly; when ready, read its returned records and reuse unchanged reads.
 
 Projects that want the skill to load for these requests can add this scoped rule to their shared `AGENTS.md`:
 
@@ -96,7 +96,8 @@ Projects that want the skill to load for these requests can add this scoped rule
 The trusted `devflow-state change-check <stage> [id]` returns root-relative ready paths or a hold, and includes
 `assignmentRoot` relative to a subdirectory launch. Start lists paths
 and existing intent; design verifies intent, plan verifies intent and spec, and build, resume and review verify all
-three. Ready build and status checks point to Resume before work records, edits or a status reply. All stages check declared
+three. Ready build points to Resume before work records or edits. Status points to Resume before reporting the result,
+and keeps work records for the next authorized stage. All stages check declared
 contracts. An explicit change ID must match the assignment. For Git-free assignments with Git unavailable, the tool
 checks the root and its ancestors for repository markers and refuses explicit Git directory overrides. Git checks the checkout
 and branch without using its moving HEAD as the approval version. The operator establishes approval authority;

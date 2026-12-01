@@ -29,7 +29,7 @@ One repository is the source of the plugin. [Verified hosts and installation](..
 | Project AGENTS.md | Facts, commands, document map, boundaries | Import via CLAUDE.md where needed | Loaded | Guidance |
 | Skills | Procedures | Plugin `skills/` | Same folder | Guidance |
 | Agents | Isolated work | `general-purpose` with the brief | `spawn_agent` with the brief | Role limits are instructions; the main session's before-and-after check around each explorer and reviewer catches visible effects and is not isolation |
-| Hooks | Session state, request routing and assigned revisions | `hooks/hooks.json` | `hooks/hooks.json` | `PreToolUse` restricts tools during assigned document revisions. The host controls other execution |
+| Hooks | Session state, request routing, assigned revisions and review stages | `hooks/hooks.json` | `hooks/hooks.json` | Tool hooks guard scoped revisions and compound reviews. The host controls permissions |
 | Scripts | Ledger, Issue I/O, resume card, assignment and evidence checks | `bin/devflow-state` | Same tool | Scoped checks and CLI write rules |
 | git hooks, CI | Final gate | Common | Common | Deterministic |
 | eval | Regressions in skill invocation and stage behavior | Optional plugin eval or native trial | Native trial | Measurement |
@@ -58,8 +58,9 @@ Small local changes use the applicable subset. Scope or contract changes may ret
   Models and effort follow the host or an explicit user override ([why](../specs/orchestration.md#models-and-effort)).
 - **Claude Workflows**: devflow does not ship them and does not keep them as an execution mode. The user runs them
   directly outside devflow ([execution modes](../specs/orchestration.md#execution-modes))
-- **Hooks**: SessionStart for resume or assignment context, UserPromptSubmit for routing, PreToolUse for the assigned
-  document boundary, Stop for bounded unattended continuation, and SessionEnd for release. The [hook contract](../specs/hooks.md)
+- **Hooks**: SessionStart for resume or assignment context, UserPromptSubmit for routing, PreToolUse for scoped
+  document and review stages, PostToolUse for completed stage checks, Stop for bounded continuation, and SessionEnd for
+  release. The [hook contract](../specs/hooks.md)
   describes what each event can enforce.
   Pre-integration verification follows the integration method in [repository](../specs/repository.md#integration-and-ci).
 - **Scripts**: `devflow-state` handles the ledger, Issue I/O, resume cards and assigned-change verification.

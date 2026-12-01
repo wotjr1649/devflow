@@ -19,10 +19,10 @@ own publication policy. The procedure is the [plan reference](../../skills/devfl
 
 ## Build and verification
 
-A change is done only after a check that executes it, because a syntax check or a check that never started proves
-nothing. A test not seen failing does not prove the change, and a bug fix keeps its reproduction test as written. There
-is no test lock; review reads test changes instead ([rationale](../design/current-decisions.md#instructions-and-protections)).
-The procedure is the [build reference](../../skills/devflow/references/change.md#build-and-verify).
+A behavior change needs a check that exercises the changed behavior. For a new regression check, prove that its
+assertion detects the original defect and preserve the reproduction. Reuse trusted passing evidence that still
+matches the inputs and conditions ([evidence contract](change-evidence.md)). Review checks test changes for weakened
+assertions. [Build and verify](../../skills/devflow/references/change.md#build-and-verify)
 
 ## Execution modes
 
@@ -30,8 +30,8 @@ The main session owns shared decisions, Issue and ledger writes, and integration
 the files their approved briefs assign. Reviewers inspect and report. The execution modes and their write scopes are
 in [Change](../../skills/devflow/references/change.md#execution-modes).
 
-Workflow is not an execution mode. The user runs it directly, outside devflow ([conditions to
-revisit](../design/current-decisions.md#execution-and-delegation)).
+Claude Code Workflows run separately from Devflow's M0–M3 execution modes
+([conditions to revisit](../design/current-decisions.md#execution-and-delegation)).
 
 Interactive M2 lets the main session make a one- or two-line edit itself, because one delegation (brief, fresh context,
 report) costs more than the edit. Unattended runs use a fresh context per task. For parallel M3 on Claude Code,

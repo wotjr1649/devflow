@@ -72,7 +72,7 @@ no Issue text.
   `sub-issue list <parent>` looks up only the list of numbers and examines up to 100 per page and 10 pages. A repository
   mismatch, duplicate numbers, a partial response, a cursor that does not advance or exceeding the limit is a failure,
   and an incomplete list is never output as success. The list and completion are observations at lookup time.
-  API sources: [GraphQL Issue](https://docs.github.com/en/graphql/reference/issues#issue),
+  API sources: [GraphQL Issues](https://docs.github.com/en/graphql/reference/issues),
   [REST sub-issues](https://docs.github.com/en/rest/issues/sub-issues). The reasons for the choice are in
   [authority and boundaries](../design/current-decisions.md#authority-and-boundaries).
 - In an unattended stretch (when the ledger's `mode` is `autonomous`, [unattended runs](ledger.md#unattended-runs)) every Issue

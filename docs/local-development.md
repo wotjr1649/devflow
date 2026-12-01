@@ -54,7 +54,7 @@ user's changes.
 
 Keeping the same profile reuses the saved login and settings. Do not reset the login or hook trust for every test.
 [Codex auth storage](https://learn.chatgpt.com/docs/auth#login-caching),
-[Claude direct loading for development](https://code.claude.com/docs/en/plugins/create#load-a-plugin-for-one-session).
+[Claude direct loading for development](https://code.claude.com/docs/en/plugins/create#load-a-plugin-from-a-directory-or-zip).
 
 ## First-time setup
 

@@ -78,9 +78,8 @@ adds to the continue count under the ledger lock.
   user in the ledger notes.
   It does not create pending posts or post automatically.
 
-The executor's rules for unattended work are in the
-[sessions reference](../../skills/devflow/references/resume.md#unattended-work) and, for integration, the
-[ship reference](../../skills/devflow/references/delivery.md#ship). In interactive work this hook is off.
+For execution, see [Unattended work in Resume](../../skills/devflow/references/resume.md#unattended-work) and
+[Ship in Delivery](../../skills/devflow/references/delivery.md#ship). Stop continuation applies to unattended work.
 
 ## task worktree
 

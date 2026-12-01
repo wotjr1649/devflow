@@ -85,8 +85,8 @@ after opening the session to confirm tracked and non-ignored paths are unchanged
 
 Keep permanent contracts and ordinary change records in the project's existing documentation. For an
 [operator-assigned change](docs/specs/documents.md#assigned-change-directories), put `intent.md`, `spec.md`
-and `plan.md` under `docs/changes/<id>/` and give both hosts the exact trusted command. Explicitly direct
-status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
+and `plan.md` under `docs/changes/<id>/` and give each participating session the exact trusted command.
+Explicitly direct status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
 then report without rerunning checks. Record the approved scope, observed checks and next step for handoff.
 Use the helper in each installed plugin. Verify its path and authorize the exact standalone invocation in the
 host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> <id>`.
@@ -111,15 +111,16 @@ project/                         # primary checkout, normally on main
   .gitattributes                # preserves approved document bytes across checkouts
   .gitignore                    # ignores /.work/
   AGENTS.md
-  CLAUDE.md                     # imports AGENTS.md when both hosts need it
+  CLAUDE.md                     # imports AGENTS.md when needed
   docs/changes/<id>/            # approved intent.md, spec.md and plan.md
   .work/
     worktrees/<id>/             # linked implementation checkout
     devflow/                    # private Issue state when Issue tracking is enabled
 ```
 
-Existing projects keep their document and checkout conventions. Both hosts open the same absolute checkout
-for a sequential handoff and confirm its branch, revision and change ID. Transfer write ownership at handoff.
+Existing projects keep their document and checkout conventions. For a sequential handoff, each participating
+session opens the same absolute checkout and confirms its branch, revision and change ID. Transfer write ownership
+at handoff.
 Use separate worktrees for concurrent writers. Git-free projects hand off the approved local documents and check evidence.
 See [workspace records and cleanup](docs/local-development.md#workspace-records-and-cleanup) for what to retain before
 removing a worktree.

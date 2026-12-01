@@ -3,7 +3,7 @@
 Material used as design evidence. Originals are not copied; only links and our own summaries are kept. If a claim about
 host behavior looks doubtful, check the original here again. Host documentation changes often.
 
-## Sources the user specified
+## Workflow and skill design sources
 
 - [OpenAI: Rethinking skills and prompts for GPT-6 Astra](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)
   - Write skill descriptions short and with non-overlapping scope.
@@ -39,6 +39,9 @@ host behavior looks doubtful, check the original here again. Host documentation 
 - [Skills explained](https://claude.com/ko/blog/skills-explained)
   - Progressive disclosure: metadata, body (under 5,000 tokens), files when needed.
   - How skills differ in role from prompts, projects, subagents and MCP.
+- [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#progressive-disclosure-patterns)
+  - Keep the main skill concise and link directly to supporting files that are read as needed.
+  - Devflow sets its own combined 2,000-token budget for the main skill and references.
 - [Improving skill-creator](https://claude.com/ko/blog/improving-skill-creator-test-measure-and-refine-agent-skills)
   - Skills split into capability-uplift and preference-encoding kinds.
   - Evals and benchmarks, blind A/B, description trigger tuning.
@@ -78,7 +81,7 @@ host behavior looks doubtful, check the original here again. Host documentation 
   - [Models overview](https://platform.claude.com/docs/en/about-claude/models/overview),
     [Effort](https://platform.claude.com/docs/en/build-with-claude/effort): price, use and recommended effort per model
     (haiku starts at `medium`; `low` tends to skip searching and checking in long agentic work).
-  - Built-in [agents-md plugin](https://github.com/anthropics/claude-code/tree/main/mods/agents-md) (2282079,
+  - Built-in [agents-md plugin](https://github.com/anthropics/claude-code/tree/2282079d6ac8824ec4b72a432a03e0c636e0512f/mods/agents-md) (2282079,
     2026-09-30): how AGENTS.md is looked up again for each context, and recomputation after compact.
 - Codex
   - [Skills](https://learn.chatgpt.com/docs/build-skills): locations, implicit invocation, `agents/openai.yaml`,

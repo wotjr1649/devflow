@@ -915,7 +915,7 @@ test('assigned status precedes review and conditional Delivery waits for finding
     const cue = context(prompt)
     assert.match(cue, /change-check resume example[\s\S]*Resume[\s\S]*standalone review check[\s\S]*change-check review example/, prompt)
     assert.match(cue, /report status from its result before review/, prompt)
-    assert.match(cue, /finish the review before opening Delivery or its evidence.*HOLD on blocking findings/, prompt)
+    assert.match(cue, /finish the review before opening Delivery or its evidence, including in parallel reads.*HOLD on blocking findings.*Only if the review finds no blockers, load the devflow skill/, prompt)
   }
   for (const prompt of [
     'Do not report status. Independently review the implementation. Read-only.',

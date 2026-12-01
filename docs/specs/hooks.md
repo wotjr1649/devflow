@@ -71,8 +71,9 @@ and leaves monitoring and authorization to the project. [Operational follow-up](
 An independent review finishes before a requested follow-up interview. Wait for the user's current answer and separate
 implementation authority on unresolved decisions. A later dependent step waits for the preceding gate.
 When an assigned request explicitly puts status before independent review, the cue starts with the standalone
-`resume` stage and Resume. Report general status from that result. A deferred status holds its dependent steps. Readiness conditioned on a passing audit or
-review waits for that result before opening Delivery or its evidence. Keep distinct readiness targets independent.
+`resume` stage and Resume. Report general status from that result. A deferred status holds its dependent steps.
+Conditional readiness waits for the audit or review outcome before opening Delivery or its evidence, including in
+parallel reads. Keep distinct readiness targets independent.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only
 request uses existing review and verification evidence and holds on gaps without restarting either stage. Start with any

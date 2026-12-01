@@ -343,10 +343,10 @@ function readinessRoute(task, clauses, assignedAudit, firstStepHeld) {
       firstStepHeld && (followsAudit || dependentStep.test(readiness) && reviews.length === 0)) {
     return 'Hold readiness until the requested approval. Leave the Delivery reference and readiness evidence unopened until then. Complete the steps authorized now on their own.'
   }
-  const sequence = conditional ? 'For conditional readiness, finish the review before opening Delivery or its evidence. HOLD on blocking findings. ' :
-    followsAudit ? 'Wait for the audit to pass before opening Delivery or its evidence. ' : ''
-  return sequence +
-    'Load the devflow skill and read its Delivery reference for this read-only readiness check. Inspect supplied evidence first; stop when it answers the requested verdict. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
+  const readEvidence = 'the devflow skill and read its Delivery reference for this read-only readiness check. Inspect supplied evidence first; stop when it answers the requested verdict. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
+  if (conditional) return 'For conditional readiness, finish the review before opening Delivery or its evidence, including in parallel reads. HOLD on blocking findings. Only if the review finds no blockers, load ' + readEvidence
+  if (followsAudit) return 'Wait for the audit to pass before opening Delivery or its evidence. Only after it passes, load ' + readEvidence
+  return 'Load ' + readEvidence
 }
 
 function buildHandoffRoute(task, cwd, location, hasDependentCue, reviewClauses, firstStepHeld) {
@@ -382,7 +382,7 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue, reviewClauses, 
       const status = statusThenReview && !waitsForApproval(reviewClauses, 0)
         ? `First run the authorized change-check resume ${location.record.id} alone. Read Resume and report status from its result before review. Stop dependent work if status holds. `
         : ''
-      return status + 'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
+      return status + 'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Read known paths directly with file tools. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
         assignmentRootHint(location, { stage: 'review', id: location.record.id }) + interview
     }
     if (decisionAfterReview || hasDependentCue) return 'For this independent review, load Devflow and read Change before reviewing. Respect read-only and no-rerun limits.' + interview

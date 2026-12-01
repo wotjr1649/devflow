@@ -9,6 +9,7 @@ spec keeps the rationale, policy boundaries and host facts delegation and tests 
 
 [lifecycle](lifecycle.md) explains stages, paths, loops and going back; the skill states them. Execution modes follow the
 path: a spike only runs a throwaway experiment, bounded work builds in M0 or M1, architectural work in M1 to M3.
+Trust boundary and contract changes are outside M0, regardless of patch size.
 
 ## Plan
 

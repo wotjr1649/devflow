@@ -13,7 +13,7 @@ Independent read-only audit, plan→spec→intent/Issue: design/contracts/comple
 ## Execution modes
 | Mode | Work |
 |---|---|
-|M0|Simple; preserve trust/contracts|
+|M0|Simple; no trust/contract changes|
 |M1|Default lead build/check/review|
 |M2|Large/unattended: 1 worker|
 |M3|Fixed contracts/disjoint writes; Claude `isolation: "worktree"` or serial|

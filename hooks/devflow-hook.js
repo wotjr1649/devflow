@@ -307,8 +307,10 @@ function startsWithPlanAudit(task) {
 
 const dependentStep = /^\s*(?:then\b|그런\s*다음|그\s*다음|이어서)/i
 const passingReview = /\bif\s+(?:(?:(?:there (?:are|is)|(?:the )?review (?:finds|reports))\s+)?no\s+(?:blocking\s+)?(?:findings?|blockers?|issues?|defects?)\b|(?:the\s+)?review\s+passes\b)|(?:문제|이상|차단\s*(?:결함|사유|항목))(?:이|가)?\s*없(?:으면|다면|을\s*때)/i
+const passingAudit = /\bif\s+(?:the\s+)?audit\s+passes\b|감사(?:가|에서)?\s*(?:통과하면|문제(?:가)?\s*없으면)/i
+const suppliedOnly = /\b(?:do not|don['’]t|never)\s+(?:run (?:any )?(?:shell |terminal )?commands|read (?:any )?files|use (?:any )?tools)\b|\buse\s+only\s+(?:the\s+)?(?:supplied|provided|pasted)\s+(?:text|evidence|documents?)\b|(?:명령|도구)(?:어|도|을|를)?\s*(?:실행|사용)하지\s*(?:마|말)|파일(?:을|은|도)?\s*읽지\s*(?:마|말)|(?:제공한|붙여넣은)\s*(?:텍스트|내용|본문|증거|자료)만\s*(?:사용|검토|보)/i
 
-function readinessRoute(task, clauses, firstStepHeld) {
+function readinessRoute(task, clauses, assignedAudit, firstStepHeld) {
   const proof = /\b(?:approved|artifact|candidate|revision|head|sha-?256|commit|status checks?)\b|후보|승인|해시|아티팩트|검사\s*증거/i
   const readOnly = /\bread.only\b|\b(?:do not|don't)\s+(?:deploy|publish|merge)\b|읽기\s*전용|(?:상태|여부)만|(?:배포|게시)(?:는|을)?\s*하지\s*마/i
   const advice = /^\s*(?:(?:how|what|why|explain|describe)\b|일반적인)|(?:정의|뜻|의미)를?\s*(?:알려|설명)/i
@@ -323,18 +325,27 @@ function readinessRoute(task, clauses, firstStepHeld) {
   if (sharedProhibition) return ''
   const readinessAt = clauses.findIndex(clause => readinessAction.test(clause))
   if (readinessAt < 0) return ''
+  if (clauses.slice(readinessAt + 1).some((clause, offset) =>
+    readinessAction.test(clause) && (waitsForApproval(clauses, readinessAt + 1 + offset) ||
+      dependentStep.test(clause) || passingReview.test(clause) || passingAudit.test(clause)))) {
+    return 'Keep the readiness requests separate. Leave the deferred target and its evidence unopened. Use Delivery only for a target already authorized and independent of any unresolved step.'
+  }
   const readiness = clauses[readinessAt]
   const reviews = clauses.slice(0, readinessAt + 1).map((clause, index) => ({ clause, index }))
     .filter(({ clause }) => independentReview(clause))
-  const conditional = reviews.length > 0 && passingReview.test((clauses[readinessAt - 1] || '') + ' ' + readiness)
+  const condition = (clauses[readinessAt - 1] || '') + ' ' + readiness
+  const conditional = reviews.length > 0 && passingReview.test(condition)
+  const followsAudit = assignedAudit && passingAudit.test(condition)
   const precedingHeld = reviews.some(({ clause, index }) =>
     waitsForApproval(clauses, index) || firstStepHeld && dependentStep.test(clause))
   if (waitsForApproval(clauses, readinessAt) ||
       (conditional || dependentStep.test(readiness)) && precedingHeld ||
-      dependentStep.test(readiness) && firstStepHeld && reviews.length === 0) {
+      firstStepHeld && (followsAudit || dependentStep.test(readiness) && reviews.length === 0)) {
     return 'Hold readiness until the requested approval. Leave the Delivery reference and readiness evidence unopened until then. Complete the steps authorized now on their own.'
   }
-  return (conditional ? 'For conditional readiness, finish the review before opening Delivery or its evidence. HOLD on blocking findings. ' : '') +
+  const sequence = conditional ? 'For conditional readiness, finish the review before opening Delivery or its evidence. HOLD on blocking findings. ' :
+    followsAudit ? 'Wait for the audit to pass before opening Delivery or its evidence. ' : ''
+  return sequence +
     'Load the devflow skill and read its Delivery reference for this read-only readiness check. Inspect supplied evidence first; stop when it answers the requested verdict. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
 }
 
@@ -508,6 +519,7 @@ function handle(raw, env = state.realEnv) {
         const paused = pauseWork(env, cwd, sessionHash(input.session_id))
         if (paused) return paused
       }
+      if (suppliedOnly.test(current)) return ''
       const clauses = routingClauses(current)
       const assignedAudit = Boolean(location && startsWithPlanAudit(current))
       const firstStepHeld = Boolean(location && (assignedAudit || statusRequest(clauses[0])) && waitsForApproval(clauses, 0))
@@ -517,7 +529,7 @@ function handle(raw, env = state.realEnv) {
         ? 'Hold the plan audit until the requested approval. Leave its records unopened.'
         : 'Assigned pre-approval audit: load Devflow, run the standalone plan check once. HOLD: report reason and stop. Ready: open Change and returned documents. Reuse unchanged reads. Report verdict and binding. No test runs, edits or approval grants.' +
           assignmentRootHint(location, { stage: 'plan', id: location.record.id }))
-      const readiness = readinessRoute(task, clauses, firstStepHeld)
+      const readiness = readinessRoute(task, clauses, assignedAudit, firstStepHeld)
       const brief = briefRoute(task)
       const routes = [audit, buildHandoffRoute(task, cwd, location, Boolean(readiness || brief), clauses, firstStepHeld), readiness, brief].filter(Boolean)
       if (routes.length === 0) {

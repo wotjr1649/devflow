@@ -951,6 +951,9 @@ test('assigned status precedes review and conditional Delivery waits for finding
   const separateDelivery = context('Report the current assignment status only after I confirm. Then independently review the implementation. Check deployment readiness now for the approved artifact. Read-only.')
   assert.match(separateDelivery, /Hold status and dependent steps[\s\S]*read its Delivery reference/)
   assert.doesNotMatch(separateDelivery, /change-check (?:resume|review)/)
+  const differentReadiness = context('Check merge readiness of the approved candidate. Check deployment readiness only after I confirm. Read-only.')
+  assert.match(differentReadiness, /Keep the readiness requests separate.*deferred target and its evidence unopened/)
+  assert.doesNotMatch(differentReadiness, /read its Delivery reference/)
 })
 
 test('an assigned pre-approval audit uses only its plan stage before opening evidence', () => {
@@ -975,6 +978,8 @@ test('an assigned pre-approval audit uses only its plan stage before opening evi
   for (const prompt of [
     'Do not audit the plan before approval. Read-only.',
     'Explain how to audit the plan before approval in read-only mode.',
+    'Audit the saved plan before approval, read-only. Use only the plan text I supplied. Do not run shell commands or read any files.',
+    '승인 전에 현재 계획을 감사해 주세요. 읽기 전용입니다. 명령을 실행하지 말고 파일을 읽지 마세요.',
     '> Independently audit the plan before approval. Read-only.\nPlease summarize the quote.',
   ]) assert.equal(context(prompt), '', prompt)
   for (const prompt of [
@@ -996,6 +1001,11 @@ test('an assigned pre-approval audit uses only its plan stage before opening evi
   const dependentReview = context('Audit the saved plan before approval, but only if I confirm. Then independently review the implementation. Read-only.')
   assert.match(dependentReview, /Hold the plan audit[\s\S]*Hold the dependent review/)
   assert.doesNotMatch(dependentReview, /change-check (?:plan|review)/)
+  const dependentDelivery = context('Audit the saved plan before approval only after I confirm. If the audit passes, check release readiness of the approved artifact. Read-only.')
+  assert.match(dependentDelivery, /Hold the plan audit[\s\S]*Hold readiness/)
+  assert.doesNotMatch(dependentDelivery, /change-check plan|read its Delivery reference/)
+  const auditBeforeDelivery = context('Audit the saved plan before approval. If the audit passes, check release readiness of the approved artifact. Read-only.')
+  assert.match(auditBeforeDelivery, /change-check plan audit[\s\S]*Wait for the audit to pass before opening Delivery/)
   fs.writeFileSync(assignment, JSON.stringify({ root, id: 'audit', revision: 'plan' }))
   const auditDuringRevision = context('Audit the saved plan.md before approval. Read-only. Do not edit plan.md.')
   assert.match(auditDuringRevision, /Assigned pre-approval audit/)

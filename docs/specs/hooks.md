@@ -60,6 +60,8 @@ The read-only audit checks agreed outcomes per runtime path and material defects
 defaults. For an assigned pre-approval audit, run the standalone plan check once. Report a stage hold; otherwise read
 Change and the returned documents. Reuse unchanged reads. Wait if the user deferred the audit. A read-only audit stays an
 audit during a document revision. It reports the verdict and binding and cannot approve, run tests, or edit.
+When a request limits analysis to supplied text or prohibits the required tool or file access, the hook leaves that
+analysis to the host and supplies no command or file cue.
 For an agreed mandatory audit, the local cue holds build for an operator assignment with a current bound READY.
 Assigned verification with declared checks uses the trusted stage check before any new execution. The cue grants no host permissions. It keeps planned commands separate from ancillary queries and stops after reporting the result.
 An explicit incident diagnosis can route to Change before a change folder exists. This cue offers triage guidance
@@ -67,8 +69,8 @@ and leaves monitoring and authorization to the project. [Operational follow-up](
 An independent review finishes before a requested follow-up interview. Wait for the user's current answer and separate
 implementation authority on unresolved decisions. A later dependent step waits for the preceding gate.
 When an assigned request explicitly puts status before independent review, the cue starts with the standalone
-`resume` stage and Resume. A deferred status holds its dependent steps. A readiness check conditioned on finding no blocker waits for the review before opening
-Delivery or its evidence.
+`resume` stage and Resume. A deferred status holds its dependent steps. Readiness conditioned on a passing audit or
+review waits for that result before opening Delivery or its evidence. Keep distinct readiness targets independent.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only
 request uses existing review and verification evidence and holds on gaps without restarting either stage. Start with any

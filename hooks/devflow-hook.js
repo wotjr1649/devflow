@@ -294,6 +294,14 @@ function statusRequest(clause) {
   return /^\s*(?:(?:first|please)\s+)*(?:summarize|report|check|show)\s+(?:the\s+)?(?:current\s+)?(?:(?:assignment|assigned (?:work|change)|work|change)\s+)?status\b|^\s*(?:먼저\s*)?(?:(?:현재|할당된|할당|작업|변경|진행)\s*)*상태(?:를|만)?\s*(?:확인|요약|보고)(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라))/i.test(action)
 }
 
+function statusOnly(clauses) {
+  const [first, ...rest] = clauses
+  const limit = /\b(?:only|just)\b|상태만|상태를?\s*(?:확인|보고|요약)만/i
+  const request = first.replace(/\b(?:only|just)\b/gi, ' ')
+  return limit.test(first) && statusRequest(request) && rest.every(clause =>
+    /^\s*(?:keep it read.only|read.only|do not|don['’]t|no\b|읽기\s*전용|(?:검사|테스트)[^.\n]{0,25}(?:재실행|실행)[^.\n]{0,16}(?:하지|금지))/i.test(clause))
+}
+
 function preApprovalAudit(task) {
   return /\b(?:before (?:approval|approving)|pre[- ]approval)\b|승인\s*(?:전|가능\s*여부)/i.test(task) &&
     /\b(?:plan|specification)\b|계획|사양/i.test(task) && /\b(?:audit|review)\b|감사|검토/i.test(task) &&
@@ -455,7 +463,7 @@ function assignedChangeContext(cwd, source) {
   if (!location) return ''
   const additionalContext = source === 'startup'
     ? 'For assigned documents, implementation, status or independent review, load the devflow skill before selecting a stage. For drafting, revising or auditing documents, run its trusted stage check and read Change before opening records. For implementation, run the trusted build check before any edits.'
-    : 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted resume check and read Resume. Report its result without opening change records. Earlier results are history.'
+    : 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted resume check and read Resume before answering. Report its result without opening change records. Earlier results are history.'
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart',
     additionalContext: additionalContext + assignmentRootHint(location) } })
 }
@@ -532,6 +540,11 @@ function handle(raw, env = state.realEnv) {
       }
       if (suppliedOnly.test(current)) return ''
       const clauses = routingClauses(current)
+      if (location && statusOnly(clauses) && !waitsForApproval(clauses, 0)) {
+        reviewTurn.start(input, location, 'status', false, '')
+        return promptContext('Assigned status only: load Devflow and use the authorized standalone resume status check. It reads the current status without rerunning tests or verification. Read Resume, report the result and stop. Do not open work records.' +
+          assignmentRootHint(location, { stage: 'resume', id: location.record.id }))
+      }
       const assignedAudit = Boolean(location && startsWithPlanAudit(current))
       const firstStepHeld = Boolean(location && (assignedAudit || statusRequest(clauses[0])) && waitsForApproval(clauses, 0))
       const revision = revisionRoute(task, location, scope)
@@ -547,7 +560,7 @@ function handle(raw, env = state.realEnv) {
       const conditional = readiness.startsWith(conditionalReadiness)
       if (input.session_id && review.includes(assignedReview) && (withStatus || conditional)) {
         const request = routingClauses(task).find(clause => readinessAction.test(clause)) || ''
-        const turn = reviewTurn.start(input, location, withStatus, conditional, request)
+        const turn = reviewTurn.start(input, location, withStatus ? 'resume' : 'review', conditional, request)
         if (conditional) {
           readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +
             (turn ? `On any blocker or incomplete review, report HOLD and omit the line below. Otherwise end the completed review report with this exact line, then stop so the hook can continue:\n${turn.marker}`

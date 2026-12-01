@@ -380,9 +380,12 @@ test('the hooks.json command runs the hook through a shell', () => {
 
 test('only the supported lifecycle and scoped routing events are registered', () => {
   const shared = require('../hooks/hooks.json').hooks
-  assert.deepEqual(Object.keys(shared).sort(), ['PreToolUse', 'SessionEnd', 'SessionStart', 'Stop', 'UserPromptSubmit'])
+  assert.deepEqual(Object.keys(shared).sort(), ['PostToolUse', 'PreToolUse', 'SessionEnd', 'SessionStart', 'Stop', 'UserPromptSubmit'])
   assert.equal(shared.SessionStart[0].matcher, 'startup|resume|clear|compact')
   assert.equal(shared.UserPromptSubmit[0].hooks[0].command, shared.SessionStart[0].hooks[0].command)
+  assert.equal(shared.PostToolUse[0].hooks[0].command, shared.SessionStart[0].hooks[0].command)
+  assert.match('Read', new RegExp(shared.PreToolUse[0].matcher))
+  assert.match('Bash', new RegExp(shared.PostToolUse[0].matcher))
 })
 
 test('an owner question-only request cues the interview without repeating the prompt', () => {
@@ -1098,6 +1101,11 @@ test('an assigned review keeps status records and readiness proof in their own s
   arm()
   call('UserPromptSubmit', { prompt: 'Check merge readiness of the approved candidate. Read-only.' })
   assert.equal(open('release-proofs.json'), '')
+  assert.match(call('UserPromptSubmit', { prompt: 'Report only the current status of this assignment. Keep it read-only and do not rerun checks.' }),
+    /Assigned status only.*change-check resume example/)
+  assert.equal(bash(resume), '')
+  assert.match(bash(review), /authorizes only the current status/)
+  assert.match(open('docs/changes/example/spec.md'), /without opening work records/)
   arm()
   call('SessionEnd', {})
   assert.deepEqual(fs.readdirSync(folder), ['change.json'])

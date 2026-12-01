@@ -40,14 +40,13 @@ function save(file, turn) {
   }
 }
 
-function start(input, location, status, readiness, request) {
+function start(input, location, phase, readiness, request) {
   const file = turnFile(input, location)
   if (!file) return null
   const marker = readiness ? `DEVFLOW_REVIEW_CLEAR_${crypto.randomBytes(8).toString('hex')} completed=true findings=[]` : null
   const names = [...new Set((request.match(/[\p{L}\p{N}_.-]+\.[a-z0-9]{2,12}\b/giu) || [])
     .map(normalize))].slice(0, 12)
-  const turn = { binding: binding(location), turnId: input.turn_id || null,
-    phase: status ? 'resume' : 'review', marker, names }
+  const turn = { binding: binding(location), turnId: input.turn_id || null, phase, marker, names }
   return save(file, turn) ? turn : null
 }
 
@@ -142,7 +141,10 @@ function before(input, location) {
   if (!/^(?:Read|Glob|Grep|Bash|PowerShell|exec_command|mcp__.*)$/i.test(input.tool_name || '')) return ''
   if (!unchanged) return deny('Devflow: the assignment changed during this review. Stop and recheck the current assignment.')
   const check = stage(input, location)
-  if (check?.stage === 'review' && turn.phase === 'resume') return deny('Devflow: finish the standalone status check before starting the review check.')
+  if (check?.stage === 'review' && (turn.phase === 'status' || turn.phase === 'resume')) {
+    return deny(turn.phase === 'status' ? 'Devflow: this request authorizes only the current status.' :
+      'Devflow: finish the standalone status check before starting the review check.')
+  }
   const broadPattern = /^(?:\.\/)?(?:\*\*\/)*\*{1,2}(?:\.(?:md|json|log|txt|xml|ya?ml))?$/i
   const broadSearch = /^glob$/i.test(input.tool_name) && broadPattern.test(String(args.pattern || '')) ||
     /^grep$/i.test(input.tool_name) && (!args.path || /^(?:\.|[.\/]?\/)$/i.test(args.path)) &&
@@ -151,9 +153,10 @@ function before(input, location) {
       turn.names.some(name => query.includes(name)))) {
     return deny('Devflow: defer Delivery and its evidence until the independent review outcome. Keep those paths out of review searches and mixed commands.')
   }
-  if ((turn.phase === 'resume' || turn.phase === 'review') &&
+  if (turn.phase !== 'reviewing' &&
       (broadSearch || /(?:\b(?:intent|spec|plan)\.md\b|docs\/changes\b|artifacts\/handoff\b|\bgit(?:\.exe)?\s+diff\b)/.test(query))) {
-    return deny('Devflow: report status from the resume result. Open change records only after the standalone review check succeeds.')
+    return deny(turn.phase === 'status' ? 'Devflow: report the resume status without opening work records.' :
+      'Devflow: report status from the resume result. Open change records only after the standalone review check succeeds.')
   }
   return ''
 }

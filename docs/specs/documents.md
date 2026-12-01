@@ -80,14 +80,11 @@ architecture, complex plans or trust-boundary work even when there are no declar
 build even with a matching plan approval. Missing, invalid or stale required audit data also holds build.
 Only an operator attaches a new verdict to the reviewed binding. Reaudit changed inputs before building.
 
-Provide the exact trusted invocation in the handoff or project instructions that each participating session loads.
-If Claude Code does not load the shared `AGENTS.md`, import it with `@AGENTS.md` in the project's `CLAUDE.md`.
-Run approved commands separately when the host grants permission for individual commands. For status-only requests,
-use `resume` without rerunning verification or opening work records. Report from the stage result, including its
-`buildStatus` and optional `buildReason`. In a chained request, finish status before any authorized dependent review.
-Stop only the dependent steps when a prerequisite holds. Follow document stage `next` to read Change before opening records.
-Use the `plan` result for pre-build audit. Report a stage hold directly. When ready, review the returned records and
-reuse their contents while they remain unchanged.
+Give each host the exact trusted invocation in its handoff or project instructions. Import shared `AGENTS.md` as
+`@AGENTS.md` in `CLAUDE.md` if needed. Run individually authorized commands separately. For status, use `resume`;
+report `buildStatus` and any `buildReason` without opening records or rerunning verification. Finish status before dependent
+review and stop only dependent steps on hold. Follow document stage `next` to read Change first. For pre-build audit, use
+`plan`. Report a stage hold directly; when ready, read its returned records and reuse unchanged reads.
 
 Projects that want the skill to load for these requests can add this scoped rule to their shared `AGENTS.md`:
 

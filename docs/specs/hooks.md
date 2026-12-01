@@ -42,7 +42,7 @@ the target host's nested scenario.
 | Stop | Can continue a completed nonblocking review to requested readiness once. For the session's own unattended Issue, asks to continue at most twice per open task with nothing waiting. A recorded pause ends that continuation |
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
 
-Outside an assigned revision or a recognized compound review the tool hooks stay quiet. They supply no permission grants. Claude
+The tool hooks act only for assigned revisions, explicit status checks or recognized compound reviews. They supply no permission grants. Claude
 uses the exact standalone stage command with the packaged CLI from the root or a subdirectory. At the root,
 the hook also recognizes the existing project-relative invocations. The operator supplies the trusted command
 and host permissions govern execution.
@@ -81,7 +81,8 @@ fresh review, it also defers named readiness evidence and Delivery. The review c
 The Stop hook can continue the requested readiness once after the report supplies the current turn's completed,
 no-findings verdict line. Findings, an incomplete result, or a changed assignment leave readiness on hold. The next
 user prompt and session end discard prior turn state. The verdict line does not constitute durable review proof or
-approval. The guard covers matching tool calls and paths, including recognized broad searches. Host permissions
+approval. Explicit status-only requests keep work records closed. The guard covers matching tools and known paths,
+including recognized broad searches. Host permissions
 control access through other tool paths, programs, attachments and data already in context.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only

@@ -65,7 +65,7 @@ test('known native and Git paths distinguish matching basenames, with conservati
 })
 
 test('standalone literal shell reads distinguish an existing unrelated file from the named readiness proof', () => {
-  const root = tmpdir('literal-read-')
+  const root = fs.realpathSync.native(tmpdir('literal-read-'))
   const location = { root, cwd: root }
   const paths = namedPaths('Check readiness using reports/custom-gate.json.')
   const file = path.join(root, 'other', 'custom-gate.json')

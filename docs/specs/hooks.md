@@ -72,12 +72,12 @@ An independent review finishes before a requested follow-up interview. Wait for 
 implementation authority on unresolved decisions. A later dependent step waits for the preceding gate.
 When an assigned request explicitly puts status before independent review, the cue starts with the standalone
 `resume` stage and Resume. Report general status from that result. A deferred status holds its dependent steps.
-Conditional readiness waits for the audit or review outcome before opening Delivery or its evidence, including in
-parallel reads. Keep distinct readiness targets independent.
+Conditional readiness waits for the audit or review outcome before opening Delivery or looking up its evidence,
+including in parallel calls. Keep distinct readiness targets independent.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only
-request uses existing review and verification evidence and holds on gaps without restarting either stage. Start with any
-evidence supplied for the candidate. Stop when it answers the requested verdict.
+request uses existing review and verification evidence and holds on gaps without restarting either stage. Open
+Delivery relative to the loaded skill and open named evidence directly. Stop when it answers the requested verdict.
 An explicit question-only request about a decision the user owns cues the interview skill. The cue does not echo the
 prompt, supply any answer or authorize further work. A leading milestone that sets when the choice must be made stays
 outside the question. Preserve timing that expressly restricts the event or policy being decided.

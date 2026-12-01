@@ -915,7 +915,7 @@ test('assigned status precedes review and conditional Delivery waits for finding
     const cue = context(prompt)
     assert.match(cue, /change-check resume example[\s\S]*Resume[\s\S]*standalone review check[\s\S]*change-check review example/, prompt)
     assert.match(cue, /report status from its result before review/, prompt)
-    assert.match(cue, /finish the review before opening Delivery or its evidence, including in parallel reads.*HOLD on blocking findings.*Only if the review finds no blockers, load the devflow skill/, prompt)
+    assert.match(cue, /finish the review before opening Delivery or searching for or reading its evidence, including in parallel calls.*HOLD on blocking findings.*Only if the review finds no blockers, load the devflow skill/, prompt)
   }
   for (const prompt of [
     'Do not report status. Independently review the implementation. Read-only.',
@@ -1008,7 +1008,7 @@ test('an assigned pre-approval audit uses only its plan stage before opening evi
   assert.match(dependentDelivery, /Hold the plan audit[\s\S]*Hold readiness/)
   assert.doesNotMatch(dependentDelivery, /change-check plan|read its Delivery reference/)
   const auditBeforeDelivery = context('Audit the saved plan before approval. If the audit passes, check release readiness of the approved artifact. Read-only.')
-  assert.match(auditBeforeDelivery, /change-check plan audit[\s\S]*Wait for the audit to pass before opening Delivery/)
+  assert.match(auditBeforeDelivery, /change-check plan audit[\s\S]*Wait for the audit to pass before opening Delivery or searching for or reading its evidence/)
   fs.writeFileSync(assignment, JSON.stringify({ root, id: 'audit', revision: 'plan' }))
   const auditDuringRevision = context('Audit the saved plan.md before approval. Read-only. Do not edit plan.md.')
   assert.match(auditDuringRevision, /Assigned pre-approval audit/)

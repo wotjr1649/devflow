@@ -343,9 +343,9 @@ function readinessRoute(task, clauses, assignedAudit, firstStepHeld) {
       firstStepHeld && (followsAudit || dependentStep.test(readiness) && reviews.length === 0)) {
     return 'Hold readiness until the requested approval. Leave the Delivery reference and readiness evidence unopened until then. Complete the steps authorized now on their own.'
   }
-  const readEvidence = 'the devflow skill and read its Delivery reference for this read-only readiness check. Inspect supplied evidence first; stop when it answers the requested verdict. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
-  if (conditional) return 'For conditional readiness, finish the review before opening Delivery or its evidence, including in parallel reads. HOLD on blocking findings. Only if the review finds no blockers, load ' + readEvidence
-  if (followsAudit) return 'Wait for the audit to pass before opening Delivery or its evidence. Only after it passes, load ' + readEvidence
+  const readEvidence = 'the devflow skill and read its Delivery reference for this read-only readiness check. Resolve references/delivery.md from the loaded SKILL.md directory. Open named evidence directly before searching. Inspect supplied evidence first; stop when it answers the requested verdict. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
+  if (conditional) return 'For conditional readiness, finish the review before opening Delivery or searching for or reading its evidence, including in parallel calls. HOLD on blocking findings. Only if the review finds no blockers, load ' + readEvidence
+  if (followsAudit) return 'Wait for the audit to pass before opening Delivery or searching for or reading its evidence. Only after it passes, load ' + readEvidence
   return 'Load ' + readEvidence
 }
 

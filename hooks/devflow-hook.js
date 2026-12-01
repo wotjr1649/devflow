@@ -237,7 +237,7 @@ function briefRoute(task) {
 
 const deferredApproval = /\b(?:(?:(?:only\s+)?(?:if|when|after)|once|unless|until)\s+(?:(?:I|we)\s+(?:(?:have\s+)?(?:approved|confirmed|authorized)|ask|approve|confirm|say|authorize)|you\s+(?:receive|have|get)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation))|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation)|(?:not yet|later)(?=\s*[.!?]?$))\b|나중에|추후|(?:제|저희|내|우리)\s*승인을?\s*기다(?:렸다가|린\s*(?:후|뒤))|승인\s*(?:(?:한\s*)?(?:후|뒤)|하면|할\s*때)|(?:그\s*전에\s*)?승인을?\s*받(?:으세요|아야)/i
 const readinessTarget = /\b(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)/i
-const readinessAction = /\b(?:check|assess|inspect|verify|review|evaluate|report|confirm|consider)\s+(?:on\s+|[^,.\n]{1,64}\s+for\s+)?(?:(?:the|current)\s+)*(?:deployment|release|merge|pull request|PR)\s+readiness\b|\b(?:tell me|check|confirm|verify|report)\s+(?:whether|if)\s+[^,.\n]{1,96}\s+is\s+ready\s+to\s+(?:deploy|release|merge)\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)[^.\n]{0,35}(?:확인|검토|평가|알려|점검)/i
+const readinessAction = /\b(?:check|assess|inspect|verify|review|evaluate|report|confirm|consider)\s+(?:on\s+|[^,.\n]{1,64}\s+for\s+)?(?:(?:the|current)\s+)*(?:deployment|release|merge|pull request|PR)\s+readiness\b|\b(?:tell me|check|confirm|verify|report)\s+(?:whether|if)\s+[^,.\n]{1,96}\s+is\s+ready\s+to\s+(?:deploy|release|merge)\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)(?:[^.\n]|\.(?=\S)){0,120}(?:확인|검토|평가|알려|점검)/i
 
 function requestsReadiness(clause) {
   return readinessTarget.test(clause) || readinessAction.test(clause)

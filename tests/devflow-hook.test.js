@@ -1193,6 +1193,9 @@ test('an assigned review keeps status records and readiness proof in their own s
   const koStatus = '현재 저장된 변경의 상태부터 확인하고, 이어서 코드와 검사를 독립 리뷰해 주세요. 읽기 전용입니다.'
   assert.match(call('UserPromptSubmit', { prompt: koStatus }), /First run the authorized change-check resume/)
   assert.match(bash(review), /finish the standalone status check/)
+  const koReadiness = koStatus + ' 차단 결함이 없으면 승인된 후보 c0ffee12의 병합 준비 상태를 reports/pr-evidence.md에서 확인해 주세요.'
+  assert.match(call('UserPromptSubmit', { prompt: koReadiness }), /DEVFLOW_REVIEW_CLEAR_/)
+  assert.match(open('reports/pr-evidence.md'), /defer Delivery/)
 
   const child = path.join(root, 'sub')
   const childFolder = path.join(child, '.work/devflow')

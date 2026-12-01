@@ -1109,6 +1109,12 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(bash(resume), '')
   assert.match(bash(review), /authorizes only the current status/)
   assert.match(open('docs/changes/example/spec.md'), /without opening work records/)
+  assert.match(call('UserPromptSubmit', { prompt: 'Report the current assignment status. Read-only.' }), /Assigned status only/)
+  for (const prompt of ['Just report the current assignment status and independently review the implementation. Read-only.',
+    'Report only the current status of this assignment. Do not rerun checks, but independently review the implementation.']) {
+    assert.doesNotMatch(call('UserPromptSubmit', { prompt }), /Assigned status only/)
+    assert.equal(bash(review), '')
+  }
   arm()
   call('SessionEnd', {})
   assert.deepEqual(fs.readdirSync(folder), ['change.json'])

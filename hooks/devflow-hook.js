@@ -296,10 +296,13 @@ function statusRequest(clause) {
 
 function statusOnly(clauses) {
   const [first, ...rest] = clauses
-  const limit = /\b(?:only|just)\b|상태만|상태를?\s*(?:확인|보고|요약)만/i
-  const request = first.replace(/\b(?:only|just)\b/gi, ' ')
-  return limit.test(first) && statusRequest(request) && rest.every(clause =>
-    /^\s*(?:keep it read.only|read.only|do not|don['’]t|no\b|읽기\s*전용|(?:검사|테스트)[^.\n]{0,25}(?:재실행|실행)[^.\n]{0,16}(?:하지|금지))/i.test(clause))
+  const words = clause => clause.trim().replace(/[.!?]+$/, '')
+  const request = words(first).replace(/\b(?:only|just)\s+|\s+(?:only|just)$/gi, '')
+  const subject = /\bstatus(?:\s+of\s+(?:this|the\s+current)\s+(?:assignment|change|work))?$|(?:확인|보고|요약)(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라))$/i
+  const limits = /^(?:(?:keep it\s+)?read.only|(?:keep it\s+)?read.only\s+and\s+(?:do not|don['’]t)\s+(?:re)?run\s+(?:tests|checks|verification)|(?:do not|don['’]t)\s+(?:re)?run\s+(?:tests|checks|verification)|읽기\s*전용(?:입니다|으로)?|(?:검사|테스트)(?:는|를)?\s*(?:재실행|실행)하지\s*마세요)$/i
+  return statusRequest(request) && subject.test(request) &&
+    !/[,;]|\b(?:and|then|but)\b|그리고|그리고는|그\s*다음|이어서/i.test(request) &&
+    rest.every(clause => limits.test(words(clause)))
 }
 
 function preApprovalAudit(task) {
@@ -540,7 +543,7 @@ function handle(raw, env = state.realEnv) {
       }
       if (suppliedOnly.test(current)) return ''
       const clauses = routingClauses(current)
-      if (location && statusOnly(clauses) && !waitsForApproval(clauses, 0)) {
+      if (input.session_id && location && statusOnly(clauses) && !waitsForApproval(clauses, 0)) {
         reviewTurn.start(input, location, 'status', false, '')
         return promptContext('Assigned status only: load Devflow and use the authorized standalone resume status check. It reads the current status without rerunning tests or verification. Read Resume, report the result and stop. Do not open work records.' +
           assignmentRootHint(location, { stage: 'resume', id: location.record.id }))

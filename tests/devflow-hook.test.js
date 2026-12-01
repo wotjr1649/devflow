@@ -1102,6 +1102,11 @@ test('an assigned review keeps status records and readiness proof in their own s
     /Continue only the already requested read-only readiness check/)
   assert.equal(call('Stop', { last_assistant_message: clear }), '')
   assert.equal(open('release-proofs.json'), '')
+  const korean = arm()
+  checked('resume')
+  checked('review')
+  assert.match(call('Stop', { last_assistant_message: '완료된 리뷰에서 차단 결과는 없었습니다.\n' + korean }),
+    /Continue only the already requested read-only readiness check/)
 
   arm()
   call('UserPromptSubmit', { prompt: 'Check merge readiness of the approved candidate. Read-only.' })

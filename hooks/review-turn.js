@@ -185,9 +185,9 @@ function stop(input, location) {
   const report = input.last_assistant_message.trimEnd().split('\n')
   const marker = report.pop().trim()
   const body = report.map(line => line.replace(/[*_`]/g, '').trim())
-  const clearReport = /\bno\s+(?:(?:blocking|material)\s+)?(?:blockers?|findings?|defects?|issues?)\b|(?:차단\s*(?:결함|사유|항목)|문제)(?:은|는|이|가)?\s*없/i
-  const clearLabel = /^(?:blocking\s+(?:findings?|defects?|issues?)|차단\s*(?:결함|사유|항목))\s*:\s*(?:none|없음)[.!]?$/i
-  const contradicts = /\b(?:HOLD|BLOCKED|incomplete|so far|(?:unable to|could not|cannot|did not) complete|is a blocker)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유)(?:이|가)?\s*있/i
+  const clearReport = /\bno\s+(?:(?:blocking|material)\s+)?(?:blockers?|findings?|defects?|issues?)\b|(?:차단\s*(?:결함|사유|항목|결과|사항)|문제)(?:은|는|이|가)?\s*없/i
+  const clearLabel = /^(?:blocking\s+(?:findings?|defects?|issues?)|차단\s*(?:결함|사유|항목|결과|사항))\s*:\s*(?:none|없음)[.!]?$/i
+  const contradicts = /\b(?:HOLD|BLOCKED|incomplete|so far|(?:unable to|could not|cannot|did not) complete|is a blocker)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유|결과|사항)(?:이|가)?\s*있/i
   if (marker !== turn.marker || !body.some(line => clearLabel.test(line) || clearReport.test(line)) ||
       body.some(line => !clearLabel.test(line) && contradicts.test(line))) return ''
   clear(input, location)

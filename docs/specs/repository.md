@@ -280,9 +280,19 @@ Install paths and runners read and use the manifest's version.
 
 The shared public marketplace is [wotjr1649/marketplace](https://github.com/wotjr1649/marketplace), named `wotjr1649`.
 The plugin is named `devflow` and its install identifier is `devflow@wotjr1649`. The plugin root stays as it is.
-Claude's `.claude-plugin/marketplace.json` and Codex's `.agents/plugins/marketplace.json` point to the same `v0.y.z` tag
-of `wotjr1649/devflow` with an HTTPS `url` source.
+Claude's `.claude-plugin/marketplace.json` and Codex's `.agents/plugins/marketplace.json` point to the same immutable
+tag. For lightweight releases, both entries use the HTTPS `git-subdir` source with `path: "./plugin"` and pin its
+`package-v0.y.z` tag in a dedicated distribution repository. This keeps Git metadata out of the active plugin files,
+where changing metadata can invalidate Codex hook trust. Earlier releases can still point to their source tag in
+`wotjr1649/devflow` with a root `url` source.
 Other plugins are added as entries pointing to their own repositories and tags.
+
+From the source repository, run `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>`.
+It prints a reproducible parentless Git commit whose message records the source SHA. The `plugin/` tree contains both host
+manifests, tracked skills, shared hooks, `bin/devflow-state`, and the distribution README and license files.
+The source checkout retains tests, Git hooks and development tools.
+The builder writes Git objects locally. The publisher moves the verified commit to the distribution repository only
+after review and release approval.
 
 Describe both local and Issue-tracked use in listing metadata. Policy links target an immutable public revision
 that describes the data handled by the release.
@@ -302,11 +312,13 @@ A user-instructed release follows this order.
 2. Confirm the remote main, its integration commit and its passing CI on that checkout. Create a lightweight
    `v0.y.z` tag on that commit and push it. If a tag with the same name exists, do not rewrite it. The pre-push hook
    accepts the tag only if it equals HEAD.
-3. Verify the tag and write changes, verification and limitations in that version's GitHub Release. State the
+3. Verify the source tag and build the package from it. Confirm repeat generation yields the same commit, verify its
+   paths, object hashes and executable mode against the source, and pin that commit as `package-v0.y.z` in the
+   distribution repository. Write changes, verification and limitations in that version's GitHub Release. State the
    environments tested and link the applicable [data handling policy](../policies.md#privacy-and-data-handling).
    The version, tag and release target commit must match.
-4. Change both entries in the shared marketplace to the same new tag, validate the manifest and publish. The catalog's
-   own main is updated, and the plugin source is pinned to the release tag.
+4. Change both entries in the shared marketplace to the same verified package URL and tag, validate both entries and
+   publish the catalog.
 5. On both hosts, update the marketplace and install or update the plugin ([commands](../../README.md#install)).
    Compare the actual installed source, manifest version and files with the tag. Verify hook activation in a new
    session on each host and carry forward any environment limits in the verification record. The user sets up
@@ -319,7 +331,7 @@ read, and pause unattended workers and delivery. An older host can ignore newer 
 assignment check entirely. Resume affected assignments only on a compatible host after it revalidates the
 preserved work and the operator authorizes resumption.
 
-Revert both catalogs' references to the previous verified tag together and publish, then the user updates the
+Restore the previous verified source object in both catalogs together and publish, then the user updates the
 marketplace and plugin again. Verify both installed versions and hook activation from fresh sessions. Keep the
 workspace hold in force wherever the previous version cannot verify the preserved work.
 On a host that refuses an older version by comparing versions, remove and reinstall only that plugin. Keep other

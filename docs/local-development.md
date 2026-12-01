@@ -251,10 +251,11 @@ then keep the same plugin identity across the update and rollback. Use the host'
 a distinct candidate version for cached updates. Changing an in-place plugin exercises development loading only.
 [Claude Code versioned updates](https://code.claude.com/docs/en/plugins/host-marketplace#release-a-new-version)
 
-At baseline, after updating and after rolling back, check the loaded files and open a fresh session. Verify startup,
-a changed workflow path and session-end cleanup. Restore the pinned baseline through the test install path and record
-the observed ref, version, hook activity and cleanup at each step. Recheck the host's hook trust after each transition,
-including rollback. Review changed trust entries before the fresh session.
+At baseline, after updating and after rolling back, verify the installed SHA and files before reviewing hook trust.
+In Codex, review the exact installed hooks after each transition and start the first session without mutating its package
+cache. Use each host's default session settings. Check hook dispatch and successful exit during a normal session close.
+Then try a representative workflow handoff, record the last completed step on timeout, and confirm that the host exited.
+Restore the pinned baseline through the test catalog and record the installed version, hook activity and preserved work.
 
 If a stage check runs using a different plugin copy, verify the expected helper path and bytes from the active hook's
 package. Obtain any required authorization for that exact command before rerunning the stage check. If an upgrade removed

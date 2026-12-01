@@ -33,7 +33,7 @@ user-facing stages. The router selects the steps a change needs:
 | Stage | Devflow action | Handoff evidence |
 | --- | --- | --- |
 | Plan | Clarify the outcome and obtain decisions (discover/start) | Approved intent or a short note for bounded work |
-| Design | Choose a design and approve the contract and implementation plan | Approved spec and plan, with audit when required |
+| Design | Choose a design and approve the contract and implementation plan | Approved spec and plan. Trust-boundary, architecture and shared-contract changes require audit before build |
 | Build | Apply approved edits after recording the plan; use an isolated checkout when needed | Changes at the approved scope |
 | Test | Execute required checks or reuse current check evidence, then review independently | Observed results and separate review verdict |
 | Deploy | Confirm readiness, then carry out authorized integration or delivery (ship) | Reviewed revision or artifact, and required checks |

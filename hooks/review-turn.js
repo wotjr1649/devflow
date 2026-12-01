@@ -246,14 +246,19 @@ function stop(input, location) {
       typeof input.last_assistant_message !== 'string') return ''
   const report = input.last_assistant_message.trimEnd().split('\n')
   const marker = report.pop().trim()
-  const body = report.map(line => line.replace(/[*_`]/g, '').trim())
-  const clearReport = /\bno\s+(?:(?:blocking|material)\s+)?(?:blockers?|findings?|defects?|issues?)\b|(?:차단\s*(?:결함|사유|항목|결과|사항)|문제)(?:은|는|이|가)?\s*없/i
+  const unformat = line => line.replace(/[*_]/g, '').trim()
+  const verdictLine = report.findLast(line => line.trim())
+  const verdict = verdictLine && !/^(?: {4}| {0,3}\t)/.test(verdictLine) && unformat(verdictLine)
+  const body = report.map(line => unformat(line.replace(/`/g, '')))
+  const clearReport = /^(?:no\s+(?:(?:blocking|material)\s+)?(?:blockers?|findings?|defects?|issues?)|(?:완료된\s+리뷰에서\s+)?차단\s*(?:결함|사유|항목|결과|사항)(?:은|는|이|가)?\s*없(?:음|습니다|었습니다))[.!]?$/i
   const clearLabel = /^(?:blocking\s+(?:findings?|defects?|issues?)|차단\s*(?:결함|사유|항목|결과|사항))\s*:\s*(?:none|없음)[.!]?$/i
   const contradicts = /\b(?:HOLD|BLOCKED|incomplete|so far|(?:unable to|could not|cannot|did not) complete|is a blocker)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유|항목|결과|사항)(?:이|가)?\s*있/i
   const incompleteReview = /(?:리뷰|검토)[^.\n]{0,40}(?:완료하지\s*못|완료되지\s*않|끝내지\s*못|미완료|진행\s*중)/
+  const pendingVerdict = /\b(?:independent\s+review|review\s+(?:verdict|result))\s+(?:(?:is|remains)\s+)?(?:still\s+)?(?:pending|not\s+(?:confirmed|final(?:ized)?))\b|(?:(?:리뷰|검토)(?:\s*(?:결과|판정))?|최종\s*판정)(?:은|는|을|를|이|가)?\s*(?:아직\s*)?(?:보류(?:합니다|했습니다|됨)|확정되지\s*않)/i
+  const uncertainReview = /\b(?:cannot|can't|could not|unable to)\s+(?:conclude|confirm|determine)\b[^.\n]*\bno\s+(?:blocking\s+)?(?:findings?|blockers?)\b|차단\s*(?:결함|항목)(?:이|가)?\s*없다고[^.\n]{0,32}(?:판단|확인)\s*할\s*수\s*없/i
   const noStatusHold = /(?:보류\s*\(\s*HOLD\s*\)|\bHOLD\b)\s*(?:사유|이유)(?:은|는|이|가)?\s*없|\bno\s+(?:(?:reason|grounds?)\s+for\s+(?:a\s+)?)?HOLD\b/gi
-  if (marker !== turn.marker || !body.some(line => clearLabel.test(line) || clearReport.test(line)) ||
-      body.some(line => incompleteReview.test(line) ||
+  if (marker !== turn.marker || !(clearLabel.test(verdict) || clearReport.test(verdict)) ||
+      body.some(line => incompleteReview.test(line) || pendingVerdict.test(line) || uncertainReview.test(line) ||
         !clearLabel.test(line) && contradicts.test(line.replace(noStatusHold, '')))) return ''
   if (!turn.reviewed || reviewInputs(location, turn.names) !== turn.reviewed) return JSON.stringify({ systemMessage: inputHold })
   clear(input, location)

@@ -1057,6 +1057,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   const arm = () => {
     const context = call('UserPromptSubmit', { prompt })
     assert.match(context, /Git-free assignment.*approved local files/)
+    assert.match(context, /End the response there and wait for the Stop hook to continue readiness/)
     return context.match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16} completed=true findings=\[\]/)[0]
   }
   const marker = arm()
@@ -1116,6 +1117,24 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(call('Stop', { last_assistant_message: 'I was unable to complete the independent review.\nNo blocking findings so far.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'Reviewed the files.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'No blockers so far.\n' + marker }), '')
+  for (const report of [
+    'I cannot conclude there are no blocking findings.',
+    '차단 결함이 없다고 판단할 수 없습니다.',
+    'The status was “no blocking findings” and the implementation still needs inspection.',
+    '상태에는 차단 결함 없음으로 나왔고 구현은 추가 확인이 필요합니다.',
+    'No blocking findings.\nThe review verdict is still pending.',
+    '차단 결함 없음.\n최종 판정은 아직 확정되지 않았습니다.',
+    'The review verdict is still pending.\nNo blocking findings.',
+    '검토 판정은 아직 확정되지 않았습니다.\n차단 결함 없음.',
+    'I cannot conclude there are no blocking findings.\nNo blocking findings.',
+    '차단 결함이 없다고 판단할 수 없습니다.\n차단 결함 없음.',
+    '리뷰 판정을 보류합니다.\n차단 결함 없음.',
+    'The sample verdict was shown below.\n`No blocking findings.`',
+    'The sample verdict was shown below.\n\n    No blocking findings.',
+    '> 차단 결함 없음.',
+  ]) {
+    assert.equal(call('Stop', { last_assistant_message: report + '\n' + marker }), '', report)
+  }
   assert.match(open('release-proofs.json'), /defer Delivery/)
 
   const next = arm()
@@ -1127,7 +1146,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   const direct = { command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }
   assert.equal(bash(direct.command), '')
   call('PostToolUse', { tool_name: 'Bash', tool_input: direct, tool_response: reviewResult })
-  assert.match(call('Stop', { last_assistant_message: 'The status check reported no hold reason.\nReviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
+  assert.match(call('Stop', { last_assistant_message: 'The status check reported no `HOLD` reason.\nReviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
     /Continue only the already requested read-only readiness check/)
   assert.equal(call('Stop', { last_assistant_message: clear }), '')
   assert.equal(open('release-proofs.json'), '')
@@ -1138,6 +1157,11 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(call('Stop', { last_assistant_message: '독립 리뷰를 완료하지 못했습니다.\n차단 결함 없음.\n' + korean }), '')
   assert.equal(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다. 409 is a blocker.\n차단 결함 없음.\n' + korean }), '')
   assert.match(call('Stop', { last_assistant_message: '보류(HOLD) 사유는 없어서 리뷰를 진행했습니다.\n완료된 리뷰에서 차단 결과는 없었습니다.\n' + korean }),
+    /Continue only the already requested read-only readiness check/)
+  const koreanVerdict = arm()
+  checked('resume')
+  checked('review')
+  assert.match(call('Stop', { last_assistant_message: '검토 범위 밖의 변경은 보류했습니다.\n**차단 결함 없음.**\n' + koreanVerdict }),
     /Continue only the already requested read-only readiness check/)
 
   const drift = arm()

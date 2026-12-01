@@ -1,6 +1,6 @@
 {
   "name": "devflow",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Plan, verify and hand off consequential software changes with AI agents. Use local project records with or without Git, or enable GitHub Issue tracking in a configured repository. Includes independent skills for decision interviews, writing and auditing prompts, and agent instruction design.",
   "author": {
     "name": "wotjr1649",
@@ -23,8 +23,8 @@
       "Write"
     ],
     "websiteURL": "https://github.com/wotjr1649/devflow",
-    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/aee21903b094232878e9b2d659485e1aca3f5d90/docs/policies.md#privacy-and-data-handling",
-    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/aee21903b094232878e9b2d659485e1aca3f5d90/docs/policies.md#terms-of-use",
+    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/550126b91a791dd520f6e6971b19ac2c61b2e390/docs/policies.md#privacy-and-data-handling",
+    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/550126b91a791dd520f6e6971b19ac2c61b2e390/docs/policies.md#terms-of-use",
     "defaultPrompt": [
       "Check the status and next action for an assigned change.",
       "Review PR readiness without making changes.",

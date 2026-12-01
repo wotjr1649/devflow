@@ -80,8 +80,8 @@ and review checks. The pre-tool hook defers change records until the review chec
 fresh review, it also defers named readiness evidence, overlapping searches, broad Git diffs and Delivery. Use
 literal individual file paths for Git diffs during this review. Split the request if a prerequisite stage check
 also reads the supplied readiness evidence. The review check only prepares the review.
-The Stop hook can continue the requested readiness once after the report supplies the current turn's completed,
-no-findings verdict line and the review inputs still match. It compares approved documents and contracts, assigned
+The Stop hook can continue the requested readiness once after the report ends with a standalone no-findings verdict
+followed by the current turn's marker and the review inputs still match. It compares approved documents and contracts, assigned
 verification inputs, and the active Git branch, commit, and local tracked or untracked changes where applicable.
 Git-free continuation requires the assignment's complete `reviewPaths`. The hook captures the scope before the
 standalone review check, then accepts only that invocation's successful result. Findings, incomplete or changed

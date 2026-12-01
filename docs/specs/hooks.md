@@ -37,14 +37,15 @@ the target host's nested scenario.
 |---|---|
 | SessionStart (`startup`, `resume`, `clear`, `compact`) | For configured work, injects a resume card and shares the session id. The recorded stage is data. A card failure shows a reason and grants no Tool. For local assignments, `startup` routes documents, implementation, status and independent review to the skill. Other sources remind the session to recheck its stage and reference |
 | UserPromptSubmit | Records an explicit pause by the owning unattended session, or routes the current request to revision, verification, review, interview, incident, handoff, delivery or delegation guidance in the requested order |
-| PreToolUse | For an operator-assigned single-document revision, blocks native writes to any other path, batch moves, and delegation or MCP calls. Claude shell tools are limited to the standalone stage check. Codex shell permissions remain the host's responsibility |
-| Stop | When its own Issue's unattended work is open, this session switched or reattributed it, and nothing is waiting, asks to continue at most 2 times per task. An owner's recorded pause switches to interactive, so Stop allows the turn to end |
+| PreToolUse | Keeps recognized compound requests within the current review stage. For an operator-assigned single-document revision, limits writes to that document and blocks delegation. The host controls permissions |
+| PostToolUse | Recognizes successful standalone status and review checks for an active compound review |
+| Stop | Can continue a completed nonblocking review to requested readiness once. For the session's own unattended Issue, asks to continue at most twice per open task with nothing waiting. A recorded pause ends that continuation |
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
 
-Outside an assigned revision the tool hook stays quiet. During a revision it supplies no permission grants. Claude
+Outside an assigned revision or a recognized compound review the tool hooks stay quiet. They supply no permission grants. Claude
 uses the exact standalone stage command with the packaged CLI from the root or a subdirectory. At the root,
 the hook also recognizes the existing project-relative invocations. The operator supplies the trusted command
-and host permissions govern execution. PostToolUse is unregistered.
+and host permissions govern execution.
 The Issue public filter and the refusal of writes in autonomous mode through `devflow-state` are that CLI's behavior, not
 enforcement by the hooks.
 

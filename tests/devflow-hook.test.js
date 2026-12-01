@@ -1105,6 +1105,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   const korean = arm()
   checked('resume')
   checked('review')
+  assert.equal(call('Stop', { last_assistant_message: '차단 결함 없음.\n차단 항목이 있습니다.\n' + korean }), '')
   assert.match(call('Stop', { last_assistant_message: '완료된 리뷰에서 차단 결과는 없었습니다.\n' + korean }),
     /Continue only the already requested read-only readiness check/)
 

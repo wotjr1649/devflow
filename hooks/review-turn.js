@@ -188,8 +188,9 @@ function stop(input, location) {
   const clearReport = /\bno\s+(?:(?:blocking|material)\s+)?(?:blockers?|findings?|defects?|issues?)\b|(?:차단\s*(?:결함|사유|항목|결과|사항)|문제)(?:은|는|이|가)?\s*없/i
   const clearLabel = /^(?:blocking\s+(?:findings?|defects?|issues?)|차단\s*(?:결함|사유|항목|결과|사항))\s*:\s*(?:none|없음)[.!]?$/i
   const contradicts = /\b(?:HOLD|BLOCKED|incomplete|so far|(?:unable to|could not|cannot|did not) complete|is a blocker)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유|항목|결과|사항)(?:이|가)?\s*있/i
+  const incompleteReview = /(?:리뷰|검토)[^.\n]{0,40}(?:완료하지\s*못|완료되지\s*않|끝내지\s*못|미완료|진행\s*중)/
   if (marker !== turn.marker || !body.some(line => clearLabel.test(line) || clearReport.test(line)) ||
-      body.some(line => !clearLabel.test(line) && contradicts.test(line))) return ''
+      body.some(line => incompleteReview.test(line) || !clearLabel.test(line) && contradicts.test(line))) return ''
   clear(input, location)
   return JSON.stringify({ decision: 'block', reason: 'Devflow: the independent review has reported no blockers. Continue only the already requested read-only readiness check. Read Delivery and its supplied evidence. Use the original target and limits; do not rerun or perform delivery.' })
 }

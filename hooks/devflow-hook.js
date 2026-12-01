@@ -380,7 +380,7 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue, reviewClauses, 
           'Hold the dependent review until the requested approval. Leave its evidence unopened.'
       }
       const status = statusThenReview && !waitsForApproval(reviewClauses, 0)
-        ? `First run change-check resume ${location.record.id} alone with the trusted executable below. Read Resume and report status before review. Stop dependent work if the status check holds. `
+        ? `First run the authorized change-check resume ${location.record.id} alone. Read Resume and report status from its result before review. Stop dependent work if status holds. `
         : ''
       return status + 'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
         assignmentRootHint(location, { stage: 'review', id: location.record.id }) + interview
@@ -440,8 +440,8 @@ function assignmentRootHint({ root, cwd }, scope) {
   const bash = installedCheck(scope, 'Bash')
   const powershell = installedCheck(scope, 'PowerShell')
   if (!bash) return base + ' No safe installed command can be supplied for this path. Report the routing blocker and stop.'
-  return base + (bash === powershell ? ` Run this standalone check from the session directory: ${bash}` :
-    ` Run the standalone check from this directory, using Bash: ${bash} or PowerShell: ${powershell}`)
+  return base + ' Prefer the exact project/user-authorized invocation. Installed fallback only if authorized, run from this directory: ' +
+    (bash === powershell ? bash : `Bash: ${bash} or PowerShell: ${powershell}`)
 }
 
 function assignedChangeContext(cwd, source) {
@@ -527,7 +527,7 @@ function handle(raw, env = state.realEnv) {
       if (revision) return revision
       const audit = assignedAudit && (firstStepHeld
         ? 'Hold the plan audit until the requested approval. Leave its records unopened.'
-        : 'Assigned pre-approval audit: load Devflow, run the standalone plan check once. HOLD: report reason and stop. Ready: open Change and returned documents. Reuse unchanged reads. Report verdict and binding. No test runs, edits or approval grants.' +
+        : 'Assigned pre-approval audit: load Devflow, run the standalone plan check once. HOLD: report reason and stop. Ready: open Change and returned documents directly with file tools. Skip discovery and duplicate reads. Report verdict and binding. No test runs, edits or approval grants.' +
           assignmentRootHint(location, { stage: 'plan', id: location.record.id }))
       const readiness = readinessRoute(task, clauses, assignedAudit, firstStepHeld)
       const brief = briefRoute(task)

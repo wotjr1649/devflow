@@ -914,6 +914,7 @@ test('assigned status precedes review and conditional Delivery waits for finding
   for (const prompt of cases) {
     const cue = context(prompt)
     assert.match(cue, /change-check resume example[\s\S]*Resume[\s\S]*standalone review check[\s\S]*change-check review example/, prompt)
+    assert.match(cue, /report status from its result before review/, prompt)
     assert.match(cue, /finish the review before opening Delivery or its evidence.*HOLD on blocking findings/, prompt)
   }
   for (const prompt of [
@@ -971,7 +972,8 @@ test('an assigned pre-approval audit uses only its plan stage before opening evi
     '승인 전에 현재 계획을 감사해 주세요. 읽기 전용입니다.',
   ]) {
     const cue = context(prompt)
-    assert.match(cue, /Assigned pre-approval audit.*standalone plan check once.*HOLD.*open.*Change.*returned documents/)
+    assert.match(cue, /Assigned pre-approval audit.*standalone plan check once.*HOLD.*open.*Change.*returned documents directly with file tools/)
+    assert.match(cue, /Prefer the exact project\/user-authorized invocation.*Installed fallback only if authorized/)
     assert.match(cue, /change-check plan audit/)
     assert.doesNotMatch(cue, /change-check (?:resume|review|build)|permissionDecision/)
   }

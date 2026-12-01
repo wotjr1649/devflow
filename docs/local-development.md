@@ -387,3 +387,18 @@ Ordinary Issue integration and version changes are distinguished in the [version
 when distributing, follow the order of tags, Release, common catalog and everyday-install verification in [Release and
 rollback](specs/repository.md#release-and-rollback).
 Running a development build per this guide is not an update of the everyday channel.
+
+### Build the distribution package
+
+From the source repository root, run `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>`.
+It prints a reproducible parentless Git commit that names the source SHA. Its `plugin/` tree contains both host manifests,
+tracked skills, shared hooks, `bin/devflow-state`, and the distribution README and license files. Tests, Git hooks and
+development tools stay in the source checkout.
+
+Rebuild from the same source SHA and verify the package paths, object hashes and executable mode. After release approval,
+fetch that exact package commit from the local source into a separate distribution checkout. Publish `package-v0.y.z`
+from that checkout, keeping the source repository's pre-push gate intact.
+
+Pin both marketplace entries to the distribution HTTPS URL, `source: "git-subdir"`, `path: "./plugin"` and the package
+tag. Keeping Git metadata outside the installed plugin prevents metadata changes from invalidating Codex hook trust.
+Earlier releases can still point to their source tag using a root `url` source.

@@ -4,16 +4,15 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
-const os = require('node:os')
 const path = require('node:path')
+const tmpdir = require('./tmpdir')
 
 const buildScript = path.resolve(__dirname, '../scripts/build-plugin-package.cjs')
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 const build = (cwd, source) => execFileSync(process.execPath, [buildScript, source], { cwd, encoding: 'utf8' }).trim()
 
-test('the plugin package is a reproducible root commit using only approved published paths', t => {
-  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-package-test-'))
-  t.after(() => fs.rmSync(repo, { recursive: true, force: true }))
+test('the plugin package is a reproducible root commit using only approved published paths', () => {
+  const repo = tmpdir('package-')
   git(repo, 'init', '-q')
   const packageFiles = ['.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md',
     '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md', 'LICENSES/upstream.txt', 'bin/devflow-state', 'hooks/hooks.json',
@@ -25,7 +24,7 @@ test('the plugin package is a reproducible root commit using only approved publi
     fs.mkdirSync(path.dirname(dest), { recursive: true })
     fs.writeFileSync(dest, name.endsWith('/plugin.json') ? '{"version":"0.6.2"}\n' : name + '\n')
   }
-  git(repo, 'add', '.')
+  git(repo, '-c', 'core.autocrlf=false', 'add', '.')
   git(repo, 'update-index', '--chmod=+x', 'bin/devflow-state')
   git(repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
     '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.git/hooks', 'commit', '-qm', 'Test source')

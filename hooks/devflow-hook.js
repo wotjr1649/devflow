@@ -310,7 +310,7 @@ function readinessRoute(task) {
     /\bif\s+(?:(?:there (?:are|is)|(?:the )?review (?:finds|reports))\s+)?no\s+(?:blocking\s+)?(?:findings?|blockers?|issues?|defects?)\b|(?:문제|차단\s*(?:결함|사유))(?:이|가)?\s*없(?:으면|다면|을\s*때)/i.test(clause) &&
     clauses.slice(0, index).some(independentReview))
   return (conditional ? 'For conditional readiness, finish the review before opening Delivery or its evidence. HOLD on blocking findings. ' : '') +
-    'Load the devflow skill and read its Delivery reference for this read-only readiness check. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
+    'Load the devflow skill and read its Delivery reference for this read-only readiness check. Inspect supplied evidence first; stop when it answers the requested verdict. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
 }
 
 function buildHandoffRoute(task, cwd, location, hasDependentCue) {
@@ -330,6 +330,11 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue) {
   const withheldApproval = /\b(?:unapproved|(?:not|(?:have|has|had|do|does|did)n['’]t)\s+(?:yet\s+)?approved?)\b|미승인|승인(?:을|이)?\s*(?:하지|철회|취소)/i
   const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
   const reviewTask = unquoted(task)
+  if (location && audit &&
+      /^\s*(?:before (?:approval|approving)[,:]?\s+)?(?:(?:please|independently)\s+)*(?:audit|review)\b|^\s*승인\s*전(?:에)?[^.\n]{0,60}(?:감사|검토)(?:를)?\s*(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라))/i.test(reviewTask)) {
+    return 'Assigned pre-approval audit: load Devflow and run the trusted standalone plan check once. On HOLD report its reason; on ready open Change and the returned documents. Reuse unchanged reads. Report the audit verdict and binding. Read-only: no test runs, edits or approval grants.' +
+      assignmentRootHint(location, { stage: 'plan', id: location.record.id })
+  }
   const implement = build.test(reviewTask) && !buildDeclined.test(task)
   const reviewClauses = routingClauses(reviewTask)
   const reviewAt = reviewClauses.findIndex((clause, index) => independentReview(clause) && !waitsForApproval(reviewClauses, index))

@@ -86,7 +86,8 @@ Run approved commands separately when the host grants permission for individual 
 use `resume` without rerunning verification. Its `buildStatus` and optional `buildReason` report implementation
 readiness separately. In a chained request, finish the requested status step before any authorized dependent review.
 Stop only the dependent steps when a prerequisite holds. Follow document stage `next` to read Change before opening records.
-Use `plan` for pre-build audit.
+Use the `plan` result for pre-build audit. Report a stage hold directly. When ready, review the returned records and
+reuse their contents while they remain unchanged.
 
 Projects that want the skill to load for these requests can add this scoped rule to their shared `AGENTS.md`:
 

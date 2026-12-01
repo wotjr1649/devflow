@@ -57,7 +57,9 @@ Within Git the fallback resolves the nearest verified checkout root, including f
 explicit evidence reuse handoffs to Resume. Use trusted existing proof before running eligible checks. The cue
 preserves approved documents and separates planned commands from other shell work.
 The read-only audit checks agreed outcomes per runtime path and material defects in the approval scope, including proposed
-defaults. It cannot approve, execute, or edit.
+defaults. For an assigned pre-approval audit, run the standalone plan check once. Report a stage hold; otherwise read
+Change and the returned documents. Reuse unchanged reads. The audit reports the verdict and binding and cannot approve,
+execute, or edit.
 For an agreed mandatory audit, the local cue holds build for an operator assignment with a current bound READY.
 Assigned verification with declared checks uses the trusted stage check before any new execution. The cue grants no host permissions. It keeps planned commands separate from ancillary queries and stops after reporting the result.
 An explicit incident diagnosis can route to Change before a change folder exists. This cue offers triage guidance
@@ -69,7 +71,8 @@ When an assigned request explicitly puts status before independent review, the c
 Delivery or its evidence.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only
-request uses existing review and verification evidence and holds on gaps without restarting either stage.
+request uses existing review and verification evidence and holds on gaps without restarting either stage. Start with any
+evidence supplied for the candidate. Stop when it answers the requested verdict.
 An explicit question-only request about a decision the user owns cues the interview skill. The cue does not echo the
 prompt, supply any answer or authorize further work. A leading milestone that sets when the choice must be made stays
 outside the question. Preserve timing that expressly restricts the event or policy being decided.

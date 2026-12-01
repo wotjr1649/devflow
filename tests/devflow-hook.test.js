@@ -567,7 +567,8 @@ test('read-only readiness cues require an actual candidate and evidence', () => 
   for (const prompt of [
     'Check deployment readiness for this approved local artifact. Keep it read-only and compare the current SHA-256.',
     '로컬 배포 후보를 실제로 배포하기 전에 준비 상태만 검토해 주세요. 승인과 기존 검사 증거를 비교해 주세요.',
-  ]) assert.match(JSON.parse(route(prompt)).hookSpecificOutput.additionalContext, /Delivery reference/)
+  ]) assert.match(JSON.parse(route(prompt)).hookSpecificOutput.additionalContext,
+    /Delivery reference.*Inspect supplied evidence first; stop when it answers the requested verdict/)
   for (const prompt of [
     'How do I check deployment readiness for an approved artifact in read-only mode?',
     'Deploy the approved artifact after checking deployment readiness.',
@@ -920,6 +921,32 @@ test('assigned status precedes review and conditional Delivery waits for finding
   const finishLater = context('Then independently review the implementation. After I approve the findings, check merge readiness for the approved candidate. Read-only.')
   assert.match(finishLater, /Hold readiness until the requested approval/)
   assert.doesNotMatch(finishLater, /finish the review before opening Delivery|change-check resume/)
+})
+
+test('an assigned pre-approval audit uses only its plan stage before opening evidence', () => {
+  const root = fs.realpathSync(dir(false))
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'audit' }))
+  const context = prompt => {
+    const raw = hook.handle(event('UserPromptSubmit', root, { prompt }))
+    return raw ? JSON.parse(raw).hookSpecificOutput.additionalContext : ''
+  }
+  for (const prompt of [
+    'Independently audit the saved plan before approval. Keep it read-only.',
+    'Before approval, audit the plan. Read-only.',
+    '승인 전에 현재 계획을 감사해 주세요. 읽기 전용입니다.',
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /Assigned pre-approval audit.*standalone plan check once.*HOLD.*open.*Change.*returned documents/)
+    assert.match(cue, /change-check plan audit/)
+    assert.doesNotMatch(cue, /change-check (?:resume|review|build)|permissionDecision/)
+  }
+  for (const prompt of [
+    'Do not audit the plan before approval. Read-only.',
+    'Explain how to audit the plan before approval in read-only mode.',
+    '> Independently audit the plan before approval. Read-only.\nPlease summarize the quote.',
+  ]) assert.equal(context(prompt), '', prompt)
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {

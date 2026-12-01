@@ -3,7 +3,6 @@
 Done when target/authority/proof/next agree.
 
 `buildReason`/denials: report. HOLD conflict/stale proof/input gaps. Retry on new capability.
-Status: report the stage result. Open work records only after the next authorized check.
 ### Tracked progress
 Mark unknowns, hand off races. `note`, reread. Task/post-ship: ledger only.
 ## Recovery

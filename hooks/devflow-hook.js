@@ -563,7 +563,7 @@ function handle(raw, env = state.realEnv) {
         const turn = reviewTurn.start(input, location, withStatus ? 'resume' : 'review', conditional, request)
         if (conditional) {
           readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +
-            (turn ? `On any blocker or incomplete review, report HOLD and omit the line below. Otherwise end the completed review report with this exact line, then stop so the hook can continue:\n${turn.marker}`
+            (turn ? `On any blocker or incomplete review, report HOLD and omit the line below. Otherwise state that the completed review found no blocking findings, end with this exact line, and stop so the hook can continue:\n${turn.marker}`
               : 'Report readiness HOLD pending a separate request because the review boundary could not be recorded.')
         }
       }

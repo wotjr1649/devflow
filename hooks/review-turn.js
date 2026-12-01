@@ -146,8 +146,10 @@ function before(input, location) {
       'Devflow: finish the standalone status check before starting the review check.')
   }
   const broadPattern = /^(?:\.\/)?(?:\*\*\/)*\*{1,2}(?:\.(?:md|json|log|txt|xml|ya?ml))?$/i
+  const pathAtRoot = typeof args.path === 'string' &&
+    !path.relative(location.root, path.resolve(location.cwd, args.path))
   const broadSearch = /^glob$/i.test(input.tool_name) && broadPattern.test(String(args.pattern || '')) ||
-    /^grep$/i.test(input.tool_name) && (!args.path || /^(?:\.|[.\/]?\/)$/i.test(args.path)) &&
+    /^grep$/i.test(input.tool_name) && (!args.path || pathAtRoot || /^(?:\.|[.\/]?\/)$/i.test(args.path)) &&
       (!args.glob || broadPattern.test(args.glob))
   if (turn.marker && (broadSearch || /(?:^|[^\w-])(?:delivery\.md|(?:pr|merge|deployment|release)[-_.](?:evidence|proof)\.[\w]+)\b/.test(query) ||
       turn.names.some(name => query.includes(name)))) {
@@ -183,8 +185,9 @@ function stop(input, location) {
   const report = input.last_assistant_message.trimEnd().split('\n')
   const marker = report.pop().trim()
   const body = report.join('\n').trim()
-  const contradicts = /\b(?:HOLD|BLOCKED|(?:could not|cannot|did not) complete)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유)(?:이|가)?\s*있/i
-  if (marker !== turn.marker || !body || contradicts.test(body)) return ''
+  const clearReport = /\bno\s+(?:(?:blocking|material)\s+)?(?:blockers?|findings?|defects?|issues?)\b|(?:차단\s*(?:결함|사유|항목)|문제)(?:은|는|이|가)?\s*없/i
+  const contradicts = /\b(?:HOLD|BLOCKED|incomplete|(?:unable to|could not|cannot|did not) complete)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유)(?:이|가)?\s*있/i
+  if (marker !== turn.marker || !clearReport.test(body) || contradicts.test(body)) return ''
   clear(input, location)
   return JSON.stringify({ decision: 'block', reason: 'Devflow: the independent review has reported no blockers. Continue only the already requested read-only readiness check. Read Delivery and its supplied evidence. Use the original target and limits; do not rerun or perform delivery.' })
 }

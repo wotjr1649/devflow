@@ -1054,6 +1054,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(before('Glob', { pattern: '**/*' }), /defer Delivery/)
   assert.match(before('Glob', { pattern: '**/*.md' }), /defer Delivery/)
   assert.match(before('Grep', { pattern: 'CI' }), /defer Delivery/)
+  assert.match(before('Grep', { pattern: 'CI', path: root }), /defer Delivery/)
   assert.equal(before('Glob', { pattern: '**/*.cjs' }), '')
   const turnRecord = fs.readdirSync(folder).find(name => name.startsWith('review-turn-'))
   assert.match(before('Write', { file_path: '.work/devflow/' + turnRecord }), /belongs to the workflow hook/)
@@ -1084,6 +1085,8 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(call('Stop', { last_assistant_message: '409 missing. HOLD.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'Blocking finding: the 409 route is missing.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'I could not complete the independent review.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'I was unable to complete the independent review.\nNo blocking findings so far.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'Reviewed the files.\n' + marker }), '')
   assert.match(open('release-proofs.json'), /defer Delivery/)
 
   const next = arm()

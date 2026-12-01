@@ -3,14 +3,20 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
-const { hashFile, smallFile, strictLocalPath } = require('../bin/devflow-state')
+const { assignmentLocation, hashFile, smallFile, strictLocalPath } = require('../bin/devflow-state')
 
 const normalize = value => value.replaceAll('\\', '/').toLowerCase()
 const digest = value => crypto.createHash('sha256').update(value).digest('hex')
 const turnFile = (input, location) => {
-  const root = location?.root || input.cwd
-  return typeof root === 'string' && root && typeof input.session_id === 'string' && input.session_id
-    ? path.join(root, '.work/devflow', `review-turn-${digest(input.session_id).slice(0, 24)}.json`) : null
+  if (typeof input.session_id !== 'string' || !input.session_id) return null
+  const relative = `.work/devflow/review-turn-${digest(input.session_id).slice(0, 24)}.json`
+  if (location) return path.join(location.root, relative)
+  if (typeof input.cwd !== 'string' || !strictLocalPath(input.cwd).ok) return null
+  for (let dir = path.resolve(input.cwd); ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, relative)
+    if (fs.existsSync(candidate)) return candidate
+    if (fs.existsSync(path.join(dir, '.git')) || path.dirname(dir) === dir) return null
+  }
 }
 const binding = location => digest(JSON.stringify(location.record))
 
@@ -37,7 +43,7 @@ function save(file, turn) {
 function start(input, location, status, readiness, request) {
   const file = turnFile(input, location)
   if (!file) return null
-  const marker = readiness ? `DEVFLOW_REVIEW_CLEAR_${crypto.randomBytes(8).toString('hex')}` : null
+  const marker = readiness ? `DEVFLOW_REVIEW_CLEAR_${crypto.randomBytes(8).toString('hex')} completed=true findings=[]` : null
   const names = [...new Set((request.match(/[\p{L}\p{N}_.-]+\.[a-z0-9]{2,12}\b/giu) || [])
     .map(normalize))].slice(0, 12)
   const turn = { binding: binding(location), turnId: input.turn_id || null,
@@ -58,20 +64,44 @@ function current(input, location) {
 }
 
 const shell = /^(?:Bash|PowerShell|exec_command)$/i
+const token = /"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s]+)/.source
+const stageCommand = new RegExp(`^(?:&\\s+)?(?:${token})(?:\\s+(?:${token}))?\\s+change-check\\s+(resume|review)\\s+([a-z0-9-]+)\\s*$`, 'i')
 
 function stage(input, location) {
   if (!shell.test(input.tool_name || '')) return ''
   const command = input.tool_input?.command
   if (typeof command !== 'string') return ''
-  const tokens = /^(?:&\s+)?(?:node(?:\.exe)?|"[^"\r\n]+[/\\]node(?:\.exe)?"|'[^'\r\n]+[/\\]node(?:\.exe)?'|[^\s]+[/\\]node(?:\.exe)?)\s+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s]+))\s+change-check\s+(resume|review)\s+([a-z0-9-]+)\s*$/i.exec(command)
-  if (!tokens || tokens[5] !== location.record.id) return ''
-  const bin = tokens[1] || tokens[2] || tokens[3]
-  if (!/(?:^|\/)bin\/devflow-state$/.test(normalize(bin)) || /[\r\n\0]/.test(bin)) return ''
-  return { stage: tokens[4].toLowerCase(), bin }
+  const tokens = stageCommand.exec(command)
+  if (!tokens || tokens[8] !== location.record.id) return ''
+  const first = tokens[1] || tokens[2] || tokens[3]
+  const second = tokens[4] || tokens[5] || tokens[6]
+  if (second && !/(?:^|\/)node(?:\.exe)?$/i.test(normalize(first))) return ''
+  const bin = second || first
+  if (!/(?:^|\/)devflow-state$/.test(normalize(bin)) || /[\r\n\0]/.test(bin)) return ''
+  return { stage: tokens[7].toLowerCase(), bin, node: second && first }
 }
 
-function knownBin(bin, cwd) {
-  const target = path.resolve(cwd, bin)
+function knownInvocation(check, input, location) {
+  const workdir = input.tool_input?.workdir ?? input.tool_input?.cwd
+  if (workdir != null && typeof workdir !== 'string') return false
+  const cwd = workdir ? path.resolve(location.cwd, workdir) : location.cwd
+  if (workdir && assignmentLocation(cwd)?.root !== location.root) return false
+  if (check.node && !/^node(?:\.exe)?$/i.test(check.node)) {
+    const node = path.resolve(cwd, check.node)
+    if (!strictLocalPath(node).ok) return false
+    try {
+      if (normalize(fs.realpathSync(node)) !== normalize(fs.realpathSync(process.execPath))) return false
+    } catch {
+      return false
+    }
+  }
+  const bin = check.bin
+  const direct = !check.node && bin === 'devflow-state'
+  const target = direct
+    ? (process.env.PATH || '').split(path.delimiter).filter(path.isAbsolute).map(dir => path.join(dir, bin))
+      .find(file => strictLocalPath(file).ok && fs.existsSync(file))
+    : path.resolve(cwd, bin)
+  if (!target) return false
   const local = strictLocalPath(target)
   if (!local.ok || local.absent) return false
   try {
@@ -113,13 +143,16 @@ function before(input, location) {
   if (!unchanged) return deny('Devflow: the assignment changed during this review. Stop and recheck the current assignment.')
   const check = stage(input, location)
   if (check?.stage === 'review' && turn.phase === 'resume') return deny('Devflow: finish the standalone status check before starting the review check.')
-  const broadGlob = /^glob$/i.test(input.tool_name) && /^(?:[.\/]*\*+\/?)+$/.test(String(args.pattern || ''))
-  if (turn.marker && (broadGlob || /(?:^|[^\w-])(?:delivery\.md|(?:pr|merge|deployment|release)[-_.](?:evidence|proof)\.[\w]+)\b/.test(query) ||
+  const broadPattern = /^(?:\.\/)?(?:\*\*\/)*\*{1,2}(?:\.(?:md|json|log|txt|xml|ya?ml))?$/i
+  const broadSearch = /^glob$/i.test(input.tool_name) && broadPattern.test(String(args.pattern || '')) ||
+    /^grep$/i.test(input.tool_name) && (!args.path || /^(?:\.|[.\/]?\/)$/i.test(args.path)) &&
+      (!args.glob || broadPattern.test(args.glob))
+  if (turn.marker && (broadSearch || /(?:^|[^\w-])(?:delivery\.md|(?:pr|merge|deployment|release)[-_.](?:evidence|proof)\.[\w]+)\b/.test(query) ||
       turn.names.some(name => query.includes(name)))) {
     return deny('Devflow: defer Delivery and its evidence until the independent review outcome. Keep those paths out of review searches and mixed commands.')
   }
   if ((turn.phase === 'resume' || turn.phase === 'review') &&
-      (broadGlob || /(?:\b(?:intent|spec|plan)\.md\b|docs\/changes\b|artifacts\/handoff\b|\bgit(?:\.exe)?\s+diff\b)/.test(query))) {
+      (broadSearch || /(?:\b(?:intent|spec|plan)\.md\b|docs\/changes\b|artifacts\/handoff\b|\bgit(?:\.exe)?\s+diff\b)/.test(query))) {
     return deny('Devflow: report status from the resume result. Open change records only after the standalone review check succeeds.')
   }
   return ''
@@ -130,7 +163,7 @@ function after(input, location) {
   if (!check) return
   const active = current(input, location)
   if (!active?.unchanged || active.turn.phase !== check.stage ||
-      !readyResult(input, check.stage, location.record.id) || !knownBin(check.bin, location.cwd)) return
+      !readyResult(input, check.stage, location.record.id) || !knownInvocation(check, input, location)) return
   save(active.file, { ...active.turn, phase: check.stage === 'resume' ? 'review' : 'reviewing' })
 }
 
@@ -147,7 +180,8 @@ function stop(input, location) {
   const report = input.last_assistant_message.trimEnd().split('\n')
   const marker = report.pop().trim()
   const body = report.join('\n').trim()
-  if (marker !== turn.marker || !body || /\b(?:HOLD|BLOCKED)\b|차단\s*(?:결함|사유)(?:이|가)?\s*있/i.test(body)) return ''
+  const contradicts = /\b(?:HOLD|BLOCKED|(?:could not|cannot|did not) complete)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유)(?:이|가)?\s*있/i
+  if (marker !== turn.marker || !body || contradicts.test(body)) return ''
   clear(input, location)
   return JSON.stringify({ decision: 'block', reason: 'Devflow: the independent review has reported no blockers. Continue only the already requested read-only readiness check. Read Delivery and its supplied evidence. Use the original target and limits; do not rerun or perform delivery.' })
 }

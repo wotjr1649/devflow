@@ -1037,10 +1037,11 @@ test('an assigned review keeps status records and readiness proof in their own s
     tool_name: 'Bash', tool_input: { command: stage === 'resume' ? resume : review },
     tool_response: { stdout: JSON.stringify({ stage, status, id: 'example', buildStatus: 'hold' }), stderr: '' },
   })
-  const arm = () => call('UserPromptSubmit', { prompt }).match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16}/)[0]
+  const arm = () => call('UserPromptSubmit', { prompt }).match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16} completed=true findings=\[\]/)[0]
   const marker = arm()
   assert.equal(bash(resume), '')
   assert.match(bash(review), /finish the standalone status check/)
+  assert.match(bash('devflow-state change-check review example'), /finish the standalone status check/)
   assert.match(open('./docs/changes/example/plan.md'), /Open change records only after/)
   assert.match(bash('Get-Content service.cjs; Get-Content release-proofs.json'), /defer Delivery/)
   assert.match(before('Glob', { pattern: '**/{service.cjs,RELEASE-PROOFS.JSON}' }), /defer Delivery/)
@@ -1048,6 +1049,9 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(open('references/delivery.md'), /defer Delivery/)
   assert.match(bash('git diff'), /Open change records only after/)
   assert.match(before('Glob', { pattern: '**/*' }), /defer Delivery/)
+  assert.match(before('Glob', { pattern: '**/*.md' }), /defer Delivery/)
+  assert.match(before('Grep', { pattern: 'CI' }), /defer Delivery/)
+  assert.equal(before('Glob', { pattern: '**/*.cjs' }), '')
   const turnRecord = fs.readdirSync(folder).find(name => name.startsWith('review-turn-'))
   assert.match(before('Write', { file_path: '.work/devflow/' + turnRecord }), /belongs to the workflow hook/)
   assert.equal(before('Read', { file_path: 'release-proofs.json' }, 'other-session'), '')
@@ -1065,13 +1069,18 @@ test('an assigned review keeps status records and readiness proof in their own s
   call('PostToolUse', { tool_name: 'Bash', tool_input: { command: 'node other/bin/devflow-state change-check review example' },
     tool_response: '{"status":"ready","id":"example","stage":"review"}' })
   assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
-  call('PostToolUse', { tool_name: 'PowerShell', tool_input: { command: "& 'C:/Program Files/nodejs/node.exe' 'bin/devflow-state' change-check review example" },
-    tool_response: { stdout: '{"status":"ready","id":"example","stage":"review"}' } })
+  const reviewResult = { stdout: '{"status":"ready","id":"example","stage":"review"}' }
+  call('PostToolUse', { tool_name: 'Bash', tool_input: { command: review, workdir: sibling() }, tool_response: reviewResult })
+  assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
+  call('PostToolUse', { tool_name: 'PowerShell',
+    tool_input: { command: `& '${process.execPath}' 'bin/devflow-state' change-check review example` }, tool_response: reviewResult })
   assert.equal(open('docs/changes/example/plan.md'), '')
   assert.equal(open('service.cjs'), '')
   assert.equal(bash('git diff'), '')
   assert.match(open('release-proofs.json'), /defer Delivery/)
   assert.equal(call('Stop', { last_assistant_message: '409 missing. HOLD.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'Blocking finding: the 409 route is missing.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'I could not complete the independent review.\n' + marker }), '')
   assert.match(open('release-proofs.json'), /defer Delivery/)
 
   const next = arm()
@@ -1080,7 +1089,8 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(call('Stop', { last_assistant_message: 'Clear\n' + marker }), '')
   const clear = arm()
   checked('resume')
-  checked('review')
+  call('PostToolUse', { tool_name: 'Bash', tool_input: {
+    command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }, tool_response: reviewResult })
   assert.match(call('Stop', { last_assistant_message: 'No blockers\n' + clear }), /Continue only the already requested read-only readiness check/)
   assert.equal(call('Stop', { last_assistant_message: clear }), '')
   assert.equal(open('release-proofs.json'), '')
@@ -1093,7 +1103,9 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.deepEqual(fs.readdirSync(folder), ['change.json'])
   arm()
   fs.unlinkSync(record)
-  assert.match(open('release-proofs.json'), /assignment changed during this review/)
+  const subdir = path.join(root, 'sub')
+  assert.match(hook.handle(event('PreToolUse', subdir,
+    { session_id: SID, tool_name: 'Read', tool_input: { file_path: 'release-proofs.json' } })), /assignment changed during this review/)
   call('SessionEnd', {})
   assert.deepEqual(fs.readdirSync(folder), [])
 })

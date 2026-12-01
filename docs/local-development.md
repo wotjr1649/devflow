@@ -251,10 +251,11 @@ then keep the same plugin identity across the update and rollback. Use the host'
 a distinct candidate version for cached updates. Changing an in-place plugin exercises development loading only.
 [Claude Code versioned updates](https://code.claude.com/docs/en/plugins/host-marketplace#release-a-new-version)
 
-At baseline, after updating and after rolling back, check the loaded files and open a fresh session. Verify startup,
-a changed workflow path and session-end cleanup. Restore the pinned baseline through the test install path and record
-the observed ref, version, hook activity and cleanup at each step. Recheck the host's hook trust after each transition,
-including rollback. Review changed trust entries before the fresh session.
+At baseline, after updating and after rolling back, verify the installed SHA and files before reviewing hook trust.
+In Codex, review the exact installed hooks after each transition and start the first session without mutating its package
+cache. Use each host's default session settings. Check hook dispatch and successful exit during a normal session close.
+Then try a representative workflow handoff, record the last completed step on timeout, and confirm that the host exited.
+Restore the pinned baseline through the test catalog and record the installed version, hook activity and preserved work.
 
 If a stage check runs using a different plugin copy, verify the expected helper path and bytes from the active hook's
 package. Obtain any required authorization for that exact command before rerunning the stage check. If an upgrade removed
@@ -386,3 +387,19 @@ Ordinary Issue integration and version changes are distinguished in the [version
 when distributing, follow the order of tags, Release, common catalog and everyday-install verification in [Release and
 rollback](specs/repository.md#release-and-rollback).
 Running a development build per this guide is not an update of the everyday channel.
+
+### Build the distribution package
+
+From the source repository root, run `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>`.
+It prints a reproducible parentless Git commit that names the source SHA. Its `plugin/` tree contains both host manifests,
+tracked skills, shared hooks, `bin/devflow-state`, and the distribution README and license files. Source-document links
+in the packaged credits point to the exact source commit. Tests, Git hooks and development tools stay in the source
+checkout.
+
+Rebuild from the same source SHA and verify the package paths, object hashes and executable mode. After release approval,
+fetch that exact package commit from the local source into a separate distribution checkout. Publish `package-v0.y.z`
+from that checkout, keeping the source repository's pre-push gate intact.
+
+Pin both marketplace entries to the distribution HTTPS URL, `source: "git-subdir"`, `path: "./plugin"` and the package
+tag. Keeping Git metadata outside the installed plugin prevents metadata changes from invalidating Codex hook trust.
+Earlier releases can still point to their source tag using a root `url` source.

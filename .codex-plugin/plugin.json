@@ -1,6 +1,6 @@
 {
   "name": "devflow",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Plan, verify and hand off consequential software changes with AI agents. Use local project records with or without Git, or enable GitHub Issue tracking in a configured repository. Includes independent skills for decision interviews, writing and auditing prompts, and agent instruction design.",
   "author": {
     "name": "wotjr1649",

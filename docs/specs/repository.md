@@ -278,11 +278,8 @@ Install paths and runners read and use the manifest's version.
 
 ## Distribution
 
-The shared public marketplace is [wotjr1649/marketplace](https://github.com/wotjr1649/marketplace), named `wotjr1649`.
-The plugin is named `devflow` and its install identifier is `devflow@wotjr1649`. The plugin root stays as it is.
-Claude's `.claude-plugin/marketplace.json` and Codex's `.agents/plugins/marketplace.json` point to the same `v0.y.z` tag
-of `wotjr1649/devflow` with an HTTPS `url` source.
-Other plugins are added as entries pointing to their own repositories and tags.
+Both catalogs in [wotjr1649/marketplace](https://github.com/wotjr1649/marketplace) give the plugin the ID
+`devflow@wotjr1649` and pin the same immutable HTTPS source. See [package generation and pinning](../local-development.md#build-the-distribution-package).
 
 Describe both local and Issue-tracked use in listing metadata. Policy links target an immutable public revision
 that describes the data handled by the release.
@@ -302,11 +299,12 @@ A user-instructed release follows this order.
 2. Confirm the remote main, its integration commit and its passing CI on that checkout. Create a lightweight
    `v0.y.z` tag on that commit and push it. If a tag with the same name exists, do not rewrite it. The pre-push hook
    accepts the tag only if it equals HEAD.
-3. Verify the tag and write changes, verification and limitations in that version's GitHub Release. State the
+3. Verify the source tag and its reproducible distribution package. Write changes, verification and limitations in
+   that version's GitHub Release. State the
    environments tested and link the applicable [data handling policy](../policies.md#privacy-and-data-handling).
    The version, tag and release target commit must match.
-4. Change both entries in the shared marketplace to the same new tag, validate the manifest and publish. The catalog's
-   own main is updated, and the plugin source is pinned to the release tag.
+4. Change both entries in the shared marketplace to the same verified package URL and tag, validate both entries and
+   publish the catalog.
 5. On both hosts, update the marketplace and install or update the plugin ([commands](../../README.md#install)).
    Compare the actual installed source, manifest version and files with the tag. Verify hook activation in a new
    session on each host and carry forward any environment limits in the verification record. The user sets up
@@ -319,7 +317,7 @@ read, and pause unattended workers and delivery. An older host can ignore newer 
 assignment check entirely. Resume affected assignments only on a compatible host after it revalidates the
 preserved work and the operator authorizes resumption.
 
-Revert both catalogs' references to the previous verified tag together and publish, then the user updates the
+Restore the previous verified source object in both catalogs together and publish, then the user updates the
 marketplace and plugin again. Verify both installed versions and hook activation from fresh sessions. Keep the
 workspace hold in force wherever the previous version cannot verify the preserved work.
 On a host that refuses an older version by comparing versions, remove and reinstall only that plugin. Keep other

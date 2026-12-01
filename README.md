@@ -25,10 +25,9 @@ claude plugin install devflow@wotjr1649
 Open a new session. In Codex, review and trust this plugin's hooks in `/hooks` before running them.
 If migrating from `devflow@devflow`, confirm the new install and hook trust before disabling the old plugin.
 
-**Verified hosts.** Public `v0.6.0` was verified on Windows with Codex and Claude Code for fresh installation,
-update from `v0.5.1`, and startup and shutdown hooks.
-Git and Git-free handoffs were tested with both hosts in isolated Windows projects.
-[Release and CI evidence](https://github.com/wotjr1649/devflow/releases/tag/v0.6.0)
+**Verified hosts.** Release validation uses Codex and Claude Code in isolated Windows profiles for installation,
+updates, rollback, and session hooks. Git and Git-free handoffs are checked in separate workspaces.
+[Version-specific release and CI evidence](https://github.com/wotjr1649/devflow/releases)
 
 ## Use
 

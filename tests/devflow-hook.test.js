@@ -899,6 +899,29 @@ test('approval gates belong to the requested review or readiness step', () => {
   ]) assert.equal(context(prompt), '', prompt)
 })
 
+test('assigned status precedes review and conditional Delivery waits for findings', () => {
+  const root = fs.realpathSync(dir(false))
+  const assignment = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(assignment), { recursive: true })
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'example' }))
+  const context = prompt => JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt })))
+    .hookSpecificOutput.additionalContext
+  const cases = [
+    'Report the current assignment status. Then independently review the implementation. If there are no blocking findings, check the merge readiness of the approved candidate commit. Read-only.',
+    '먼저 현재 할당 작업 상태를 확인해 주세요. 그다음 승인된 구현을 독립 검토해 주세요. 문제가 없으면 승인된 후보의 병합 준비 상태를 읽기 전용으로 확인해 주세요.',
+  ]
+  for (const prompt of cases) {
+    const cue = context(prompt)
+    assert.match(cue, /change-check resume example[\s\S]*Resume[\s\S]*standalone review check[\s\S]*change-check review example/, prompt)
+    assert.match(cue, /finish the review before opening Delivery or its evidence.*HOLD on blocking findings/, prompt)
+  }
+  const reviewOnly = context('Do not report status. Independently review the implementation. Read-only.')
+  assert.doesNotMatch(reviewOnly, /change-check resume/)
+  const finishLater = context('Then independently review the implementation. After I approve the findings, check merge readiness for the approved candidate. Read-only.')
+  assert.match(finishLater, /Hold readiness until the requested approval/)
+  assert.doesNotMatch(finishLater, /finish the review before opening Delivery|change-check resume/)
+})
+
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {
   const root = gitRepo('fix/7-x', { tests: ['tests/**'] })
   const folder = path.join(root, '.work', 'devflow', 'i7')

@@ -8,11 +8,11 @@ description: "Use when starting/planning/building approved work, resuming/review
 
 Spike: question/exit. Bounded: design. Shared contracts/architecture: approve intent→spec→plan. Build/verify/review/ship. Analysis/review: findings only.
 
-For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Require operator assignment; docs alone don't assign. Use approved ID/paths/proof or HOLD. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`.
+Assigned: run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Require operator assignment; docs alone don't assign. Use approved ID/paths/proof or HOLD. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`.
 
 Verify only: `verificationHold` blocks. Report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
 
-- [Resume](references/resume.md) status/handoff/interruption/unchanged approvals. Status stops. Ready build: Resume first, approved edits.
+- [Resume](references/resume.md) status/handoff/interruption/unchanged approvals. Status-only stops. Ready build: Resume first, approved edits.
 - [Change](references/change.md) new work/Issues, scope/contract/approval changes, plan/branch/decision/incident/debug/review/delegation.
 - [Delivery](references/delivery.md) alone for PR, merge or deployment readiness, read-only. Reconcile before commit/external write/cleanup.
 

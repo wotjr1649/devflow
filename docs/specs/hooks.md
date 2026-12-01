@@ -64,6 +64,9 @@ An explicit incident diagnosis can route to Change before a change folder exists
 and leaves monitoring and authorization to the project. [Operational follow-up](lifecycle.md#operational-follow-up)
 An independent review finishes before a requested follow-up interview. Wait for the user's current answer and separate
 implementation authority on unresolved decisions. A later dependent step waits for the preceding gate.
+When an assigned request explicitly puts status before independent review, the cue starts with the standalone
+`resume` stage and Resume. A readiness check conditioned on finding no blocker waits for the review before opening
+Delivery or its evidence.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only
 request uses existing review and verification evidence and holds on gaps without restarting either stage.

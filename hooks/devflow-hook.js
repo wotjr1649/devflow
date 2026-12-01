@@ -306,7 +306,11 @@ function readinessRoute(task) {
       clauses.slice(0, index).some((previous, i) => independentReview(previous) && waitsForApproval(clauses, i))))) {
     return 'Hold readiness until the requested approval. Leave the Delivery reference and readiness evidence unopened until then. Complete the steps authorized now on their own.'
   }
-  return 'Load the devflow skill and read its Delivery reference for this read-only readiness check. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
+  const conditional = clauses.some((clause, index) => requestsReadiness(clause) &&
+    /\bif\s+(?:(?:there (?:are|is)|(?:the )?review (?:finds|reports))\s+)?no\s+(?:blocking\s+)?(?:findings?|blockers?|issues?|defects?)\b|(?:문제|차단\s*(?:결함|사유))(?:이|가)?\s*없(?:으면|다면|을\s*때)/i.test(clause) &&
+    clauses.slice(0, index).some(independentReview))
+  return (conditional ? 'For conditional readiness, finish the review before opening Delivery or its evidence. HOLD on blocking findings. ' : '') +
+    'Load the devflow skill and read its Delivery reference for this read-only readiness check. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
 }
 
 function buildHandoffRoute(task, cwd, location, hasDependentCue) {
@@ -327,9 +331,10 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue) {
   const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
   const reviewTask = unquoted(task)
   const implement = build.test(reviewTask) && !buildDeclined.test(task)
-  const statusThenReview = /^\s*summarize\s+(?:the\s+)?(?:current\s+)?(?:assignment\s+)?status\s*[.,;]\s+then\s+/i.test(reviewTask)
   const reviewClauses = routingClauses(reviewTask)
   const reviewAt = reviewClauses.findIndex((clause, index) => independentReview(clause) && !waitsForApproval(reviewClauses, index))
+  const statusThenReview = reviewAt > 0 &&
+    /^\s*(?:(?:first|please)\s+)*(?:summarize|report|check|show)\s+(?:the\s+)?(?:current\s+)?(?:(?:assignment|assigned (?:work|change)|work|change)\s+)?status\b|^\s*(?:먼저\s*)?(?:(?:현재|할당된|할당|작업|변경|진행)\s*)*상태(?:를|만)?\s*(?:확인|요약|보고|알려)/i.test(reviewClauses[0])
   const decisionAfterReview = reviewClauses.some(clause =>
     !/\b(?:do not|don['’]t|never|without)\s+(?:ask|interview|get my)|(?:질문|물어보)[^.\n]{0,16}(?:하지\s*(?:마|말)|지\s*(?:마|말)|없이)/i.test(clause) &&
     /\b(?:ask me|interview me|get my (?:decision|choice))\b[^.\n]{0,120}\b(?:before|prior to)\s+(?:implementing|editing|fixing|changing)\b|(?:수정|구현|편집)\s*전(?:에)?[^.\n]{0,32}(?:질문|물어|선택|결정)[^.\n]{0,32}(?:해|받|기다려)|(?:질문|물어|선택|결정)[^.\n]{0,70}(?:수정|구현|편집)\s*전/i.test(clause))
@@ -337,8 +342,13 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue) {
   if (reviewAt >= 0 && !audit && !reviseOnly && (!implement || buildAt > reviewAt) && (!advice.test(task) || statusThenReview)) {
     const interview = decisionAfterReview
       ? ' After reporting findings, use decision-interview only for a material unresolved choice the user owns. Wait for its current answer and separate implementation authority before changing anything.' : ''
-    if (location) return 'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
-      assignmentRootHint(location, { stage: 'review', id: location.record.id }) + interview
+    if (location) {
+      const status = statusThenReview
+        ? `First run change-check resume ${location.record.id} alone with the trusted executable below. Read Resume and report status before review. Stop dependent work if the status check holds. `
+        : ''
+      return status + 'Assigned independent review: run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
+        assignmentRootHint(location, { stage: 'review', id: location.record.id }) + interview
+    }
     if (decisionAfterReview || hasDependentCue) return 'For this independent review, load Devflow and read Change before reviewing. Respect read-only and no-rerun limits.' + interview
   }
   if (advice.test(task) || (!audit && !reviseOnly && (!continuation.test(task) || !approval.test(task) || (!implement && !verify) ||

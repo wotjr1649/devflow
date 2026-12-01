@@ -916,11 +916,33 @@ test('assigned status precedes review and conditional Delivery waits for finding
     assert.match(cue, /change-check resume example[\s\S]*Resume[\s\S]*standalone review check[\s\S]*change-check review example/, prompt)
     assert.match(cue, /finish the review before opening Delivery or its evidence.*HOLD on blocking findings/, prompt)
   }
-  const reviewOnly = context('Do not report status. Independently review the implementation. Read-only.')
-  assert.doesNotMatch(reviewOnly, /change-check resume/)
+  for (const prompt of [
+    'Do not report status. Independently review the implementation. Read-only.',
+    '현재 할당 작업 상태를 확인하지 마세요. 그다음 구현을 독립 검토해 주세요. 읽기 전용입니다.',
+    '승인 전에 현재 계획은 감사하지 말고 구현을 독립 검토해 주세요. 읽기 전용입니다.',
+  ]) {
+    const reviewOnly = context(prompt)
+    assert.match(reviewOnly, /change-check review example/, prompt)
+    assert.doesNotMatch(reviewOnly, /change-check (?:resume|plan)/, prompt)
+  }
   const finishLater = context('Then independently review the implementation. After I approve the findings, check merge readiness for the approved candidate. Read-only.')
   assert.match(finishLater, /Hold readiness until the requested approval/)
   assert.doesNotMatch(finishLater, /finish the review before opening Delivery|change-check resume/)
+  for (const prompt of [
+    'Independently review the implementation. If there are no blockers, then check merge readiness for the approved candidate. Read-only.',
+    'Independently review the implementation and, if there are no blockers, check merge readiness for the approved candidate. Read-only.',
+  ]) assert.match(context(prompt), /finish the review before opening Delivery/, prompt)
+  for (const prompt of [
+    'Report the current assignment status only after I confirm. Then independently review the implementation. If there are no findings, check merge readiness for the approved candidate. Read-only.',
+    '제 승인 후 현재 작업 상태를 확인해 주세요. 그다음 구현을 독립 검토해 주세요. 문제가 없으면 승인된 후보의 병합 준비 상태를 읽기 전용으로 확인해 주세요.',
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /Hold status and dependent steps until the requested approval/, prompt)
+    assert.doesNotMatch(cue, /change-check resume|change-check review|read its Delivery reference/, prompt)
+  }
+  const separateReview = context('Report the current assignment status only after I confirm. Independently review the implementation now. Read-only.')
+  assert.match(separateReview, /change-check review example/)
+  assert.doesNotMatch(separateReview, /change-check resume|Hold status and dependent steps/)
 })
 
 test('an assigned pre-approval audit uses only its plan stage before opening evidence', () => {
@@ -947,6 +969,21 @@ test('an assigned pre-approval audit uses only its plan stage before opening evi
     'Explain how to audit the plan before approval in read-only mode.',
     '> Independently audit the plan before approval. Read-only.\nPlease summarize the quote.',
   ]) assert.equal(context(prompt), '', prompt)
+  for (const prompt of [
+    'Audit the saved plan before approval, but only if I ask you to start. Keep it read-only.',
+    '승인 전에 현재 계획을 감사해 주세요. 제가 별도로 승인하면 진행해 주세요. 읽기 전용입니다.',
+  ]) {
+    const cue = context(prompt)
+    assert.match(cue, /Hold the plan audit until the requested approval/, prompt)
+    assert.doesNotMatch(cue, /change-check plan|open Change/, prompt)
+  }
+  fs.writeFileSync(assignment, JSON.stringify({ root, id: 'audit', revision: 'plan' }))
+  const auditDuringRevision = context('Audit the saved plan.md before approval. Read-only. Do not edit plan.md.')
+  assert.match(auditDuringRevision, /Assigned pre-approval audit/)
+  assert.doesNotMatch(auditDuringRevision, /Only edit/)
+  const auditThenWait = context('Audit the saved plan before approval. Read-only. After I approve the findings, check deployment readiness for the approved artifact.')
+  assert.match(auditThenWait, /change-check plan audit[\s\S]*Hold readiness/)
+  assert.doesNotMatch(auditThenWait, /Hold the plan audit/)
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {

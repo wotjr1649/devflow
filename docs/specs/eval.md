@@ -59,6 +59,9 @@ For a change intended to reduce plan review rework, compare the same Git and Git
 sessions per host. Hold the approved criteria and the independent review rubric fixed. Record the first audit verdict,
 material gaps, approval and revision rounds, and the final run results. Compare input, caching by the host's reported
 fields, and elapsed time separately. A shorter or cheaper result carries the same acceptance and denial checks.
+For audit and readiness comparisons, count stage calls, reference and evidence reads, and test runs. Keep the same
+input evidence and permissions in each arm. Include only paired successful outcomes in the efficiency comparison.
+Report prevented wrong actions, unmatched retries and failures separately.
 
 Write case files that contain backslashes with an edit tool, not a shell heredoc, and check the bytes.
 

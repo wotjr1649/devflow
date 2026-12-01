@@ -271,7 +271,7 @@ function introducesStep(clause) {
 
 function waitsForApproval(clauses, index) {
   if (deferredApproval.test(clauses[index])) return true
-  const next = (clauses[index + 1] || '').trim().replace(/^(?:then\s+)?(?:please\s+)?(?:(?:wait|do not (?:start|proceed)|don['’]t (?:start|proceed))\s+(?=until\s+)|only\s+(?=(?:after|until)\s+))?/i, '')
+  const next = (clauses[index + 1] || '').trim().replace(/^(?:then\s+)?(?:please\s+)?(?:(?:wait|(?:do not|don['’]t) (?:start|proceed)(?: the audit)?)\s+(?=until\s+)|only\s+(?=(?:after|until)\s+))?/i, '')
   const condition = leadingApproval(next)
   // A following qualifier belongs to this step only when it does not introduce another action.
   if (condition && independentReview(clauses[index]) && introducesStep(next)) return false
@@ -302,10 +302,13 @@ function preApprovalAudit(task) {
 
 function startsWithPlanAudit(task) {
   return preApprovalAudit(task) &&
-    /^\s*(?:before (?:approval|approving)[,:]?\s+)?(?:(?:please|independently)\s+)*(?:audit|review)\b|^\s*승인\s*전(?:에)?[^.\n]{0,60}(?:감사|검토)(?:를)?\s*(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라))/i.test(task)
+    /^\s*(?:before (?:approval|approving)[,:]?\s+)?(?:(?:please|independently)\s+)*(?:audit|review)\s+(?:(?:the|this|my)\s+)?(?:(?:saved|current|draft)\s+)*(?:plan|spec(?:ification)?)\b|^\s*승인\s*전(?:에)?[^.\n]{0,40}(?:계획|사양)[^.\n]{0,20}(?:감사|검토)(?:를)?\s*(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라))/i.test(task)
 }
 
-function readinessRoute(task) {
+const dependentStep = /^\s*(?:then\b|그런\s*다음|그\s*다음|이어서)/i
+const passingReview = /\bif\s+(?:(?:(?:there (?:are|is)|(?:the )?review (?:finds|reports))\s+)?no\s+(?:blocking\s+)?(?:findings?|blockers?|issues?|defects?)\b|(?:the\s+)?review\s+passes\b)|(?:문제|이상|차단\s*(?:결함|사유|항목))(?:이|가)?\s*없(?:으면|다면|을\s*때)/i
+
+function readinessRoute(task, clauses, firstStepHeld) {
   const proof = /\b(?:approved|artifact|candidate|revision|head|sha-?256|commit|status checks?)\b|후보|승인|해시|아티팩트|검사\s*증거/i
   const readOnly = /\bread.only\b|\b(?:do not|don't)\s+(?:deploy|publish|merge)\b|읽기\s*전용|(?:상태|여부)만|(?:배포|게시)(?:는|을)?\s*하지\s*마/i
   const advice = /^\s*(?:(?:how|what|why|explain|describe)\b|일반적인)|(?:정의|뜻|의미)를?\s*(?:알려|설명)/i
@@ -313,25 +316,29 @@ function readinessRoute(task) {
   const current = unquoted(task)
   if (!requestsReadiness(current) || !proof.test(current) || !readOnly.test(current) ||
       advice.test(current) || excluded.test(current)) return ''
-  const clauses = routingClauses(current)
   const sharedProhibition = clauses.some(clause => {
     const command = clause.split(/\b(?:but|instead|only|just)\b/i, 1)[0]
     return /^\s*(?:then\s+)?(?:do not|don['’]t|never)\s+/i.test(command) && readinessAction.test(command)
   })
   if (sharedProhibition) return ''
-  if (clauses.some((clause, index) => requestsReadiness(clause) && (waitsForApproval(clauses, index) ||
-      /^\s*(?:then\b|그런\s*다음|그\s*다음|이어서)/i.test(clause) &&
-      clauses.slice(0, index).some((previous, i) => independentReview(previous) && waitsForApproval(clauses, i))))) {
+  const readinessAt = clauses.findIndex(clause => readinessAction.test(clause))
+  if (readinessAt < 0) return ''
+  const readiness = clauses[readinessAt]
+  const reviews = clauses.slice(0, readinessAt + 1).map((clause, index) => ({ clause, index }))
+    .filter(({ clause }) => independentReview(clause))
+  const conditional = reviews.length > 0 && passingReview.test((clauses[readinessAt - 1] || '') + ' ' + readiness)
+  const precedingHeld = reviews.some(({ clause, index }) =>
+    waitsForApproval(clauses, index) || firstStepHeld && dependentStep.test(clause))
+  if (waitsForApproval(clauses, readinessAt) ||
+      (conditional || dependentStep.test(readiness)) && precedingHeld ||
+      dependentStep.test(readiness) && firstStepHeld && reviews.length === 0) {
     return 'Hold readiness until the requested approval. Leave the Delivery reference and readiness evidence unopened until then. Complete the steps authorized now on their own.'
   }
-  const conditional = clauses.some((clause, index) => requestsReadiness(clause) &&
-    /\bif\s+(?:(?:there (?:are|is)|(?:the )?review (?:finds|reports))\s+)?no\s+(?:blocking\s+)?(?:findings?|blockers?|issues?|defects?)\b|(?:문제|차단\s*(?:결함|사유))(?:이|가)?\s*없(?:으면|다면|을\s*때)/i.test((clauses[index - 1] || '') + ' ' + clause) &&
-    clauses.slice(0, index + 1).some(independentReview))
   return (conditional ? 'For conditional readiness, finish the review before opening Delivery or its evidence. HOLD on blocking findings. ' : '') +
     'Load the devflow skill and read its Delivery reference for this read-only readiness check. Inspect supplied evidence first; stop when it answers the requested verdict. Use existing review and verification evidence. Do not restart review or rerun checks for readiness alone. Report missing evidence as HOLD.'
 }
 
-function buildHandoffRoute(task, cwd, location, hasDependentCue) {
+function buildHandoffRoute(task, cwd, location, hasDependentCue, reviewClauses, firstStepHeld) {
   const diagnose = /^\s*(?:diagnose|triage|investigate)\b[^.\n]{0,100}\b(?:incident|outage|breach)\b|^\s*운영[^.\n]{0,80}(?:장애|이상|신호)(?:을|를)?\s*(?:진단|조사)/i
   if (diagnose.test(task)) return 'Operational incident: load Devflow and read Change for triage. Verify authorized observations and separate causes from hypotheses. Frame an evidence-linked follow-up for approval; respect the requested read-only and write limits.'
   const continuation = /\b(?:earlier|previous|saved|resume|continue|handoff|new session)\b|앞서|이전|저장된|이어서|이어받|새\s*세션/i
@@ -342,16 +349,11 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue) {
   const advice = /^\s*(?:how|why|explain|describe|summarize|translate)\b|(?:방법|뜻)(?:을|를)?\s*(?:알려|설명)/i
   const reviseOnly = /^\s*(?:revise|edit|update)\s+(?:the )?plan(?:\.md)?\s+only\b|(?:계획서|plan\.md)만\s*(?:개정|수정)(?:해|하(?:세요|라|십시오))/i.test(task)
   const reviewTask = unquoted(task)
-  const audit = !reviseOnly && preApprovalAudit(reviewTask)
+  const audit = !location && !reviseOnly && preApprovalAudit(reviewTask)
   const buildDeclined = /\b(?:do not|don['’]t|never|not yet)\s+(?:implement|build)\b|\b(?:without|instead of|skip(?:ping)?)\s+(?:implement(?:ing|ation)?|build(?:ing)?)\b|\b(?:verification only|review[^.\n]{0,45}read[ -]only|read[ -]only review)\b|(?:구현|개발)(?:은|는|을|를)?\s*(?:하지|금지|없이|생략|대신)|읽기\s*전용(?:으로)?\s*(?:검토|조회)/i
   const withheldApproval = /\b(?:unapproved|(?:not|(?:have|has|had|do|does|did)n['’]t)\s+(?:yet\s+)?approved?)\b|미승인|승인(?:을|이)?\s*(?:하지|철회|취소)/i
   const ongoingDecision = /\b(?:approval[^.\n]{0,30}(?:revoked|withdrawn|rescinded)|(?:revoke[ds]?|withdrawn?|withdrew|rescind(?:ed)?)\s+(?:the |my )?approval|should (?:we|I)\s+(?:now\s+)?(?:implement|build))\b|(?:구현|개발)해도/i
-  if (location && audit && startsWithPlanAudit(reviewTask)) {
-    return 'Assigned pre-approval audit: load Devflow, run the standalone plan check once. HOLD: report reason and stop. Ready: open Change and returned documents. Reuse unchanged reads. Report verdict and binding. No test runs, edits or approval grants.' +
-      assignmentRootHint(location, { stage: 'plan', id: location.record.id })
-  }
   const implement = build.test(reviewTask) && !buildDeclined.test(task)
-  const reviewClauses = routingClauses(reviewTask)
   const reviewAt = reviewClauses.findIndex((clause, index) => independentReview(clause) && !waitsForApproval(reviewClauses, index))
   const statusThenReview = reviewAt > 0 && statusRequest(reviewClauses[0])
   const decisionAfterReview = reviewClauses.some(clause =>
@@ -362,6 +364,10 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue) {
     const interview = decisionAfterReview
       ? ' After reporting findings, use decision-interview only for a material unresolved choice the user owns. Wait for its current answer and separate implementation authority before changing anything.' : ''
     if (location) {
+      if (firstStepHeld && dependentStep.test(reviewClauses[reviewAt])) {
+        return statusThenReview ? 'Hold status and dependent steps until the requested approval. Leave their evidence unopened.' :
+          'Hold the dependent review until the requested approval. Leave its evidence unopened.'
+      }
       const status = statusThenReview && !waitsForApproval(reviewClauses, 0)
         ? `First run change-check resume ${location.record.id} alone with the trusted executable below. Read Resume and report status before review. Stop dependent work if the status check holds. `
         : ''
@@ -502,26 +508,18 @@ function handle(raw, env = state.realEnv) {
         const paused = pauseWork(env, cwd, sessionHash(input.session_id))
         if (paused) return paused
       }
-      if (location && deferredApproval.test(current)) {
-        const clauses = routingClauses(current)
-        if (startsWithPlanAudit(current)) {
-          const following = (clauses[1] || '').trim().replace(/^\s*(?:wait\s+)?(?=until\b)/i, '')
-          const condition = leadingApproval(following)
-          const remainder = condition && following.slice(condition.index + condition[0].length)
-          if (deferredApproval.test(clauses[0]) || remainder !== null && /^[\s,.]*(?:(?:start|begin|proceed)(?:\s+(?:with\s+)?the audit)?|진행해\s*주세요)?[\s.!?]*$/i.test(remainder)) {
-            return promptContext('Hold the plan audit until the requested approval. Leave its records unopened.')
-          }
-        }
-        if (statusRequest(clauses[0]) && waitsForApproval(clauses, 0) && clauses.slice(1).some(clause =>
-          /^\s*(?:then\b|그런\s*다음|그\s*다음|이어서)/i.test(clause) && independentReview(clause))) {
-          return promptContext('Hold status and dependent steps until the requested approval. Leave their evidence unopened.')
-        }
-      }
+      const clauses = routingClauses(current)
+      const assignedAudit = Boolean(location && startsWithPlanAudit(current))
+      const firstStepHeld = Boolean(location && (assignedAudit || statusRequest(clauses[0])) && waitsForApproval(clauses, 0))
       const revision = revisionRoute(task, location, scope)
       if (revision) return revision
-      const readiness = readinessRoute(task)
+      const audit = assignedAudit && (firstStepHeld
+        ? 'Hold the plan audit until the requested approval. Leave its records unopened.'
+        : 'Assigned pre-approval audit: load Devflow, run the standalone plan check once. HOLD: report reason and stop. Ready: open Change and returned documents. Reuse unchanged reads. Report verdict and binding. No test runs, edits or approval grants.' +
+          assignmentRootHint(location, { stage: 'plan', id: location.record.id }))
+      const readiness = readinessRoute(task, clauses, firstStepHeld)
       const brief = briefRoute(task)
-      const routes = [buildHandoffRoute(task, cwd, location, Boolean(readiness || brief)), readiness, brief].filter(Boolean)
+      const routes = [audit, buildHandoffRoute(task, cwd, location, Boolean(readiness || brief), clauses, firstStepHeld), readiness, brief].filter(Boolean)
       if (routes.length === 0) {
         const interview = questionOnlyInterview(task)
         if (!interview) return ''

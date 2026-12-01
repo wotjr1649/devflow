@@ -12,8 +12,8 @@ For assignments, run `change-check <stage> [id]` as authorized by project instru
 
 Verify only: `verificationHold` blocks. Report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
 
-- [Resume](references/resume.md) status/handoff/interruption/unchanged approvals. Status-only stops. Ready build: Resume→approved edits.
-- [Change](references/change.md) new work/Issues, changed scope/contracts/approval, plan/mode/branch/decision/incident/debug/review/delegation.
+- [Resume](references/resume.md) status/handoff/interruption/unchanged approvals. Status-only stops. Ready build: Resume first, approved edits.
+- [Change](references/change.md) work/Issues, scope/contracts/approval, plan/mode/branch/decision/incident/debug/review/delegation.
 - [Delivery](references/delivery.md) alone for PR, merge or deployment readiness, read-only. Reconcile before commit/external write/cleanup.
 
 Verify target/authority/base/rev/hashes/diff/attempts/dirty+ignored/contracts/preservation. Reopen stale stage/ref.

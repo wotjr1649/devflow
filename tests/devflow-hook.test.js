@@ -931,6 +931,8 @@ test('assigned status precedes review and conditional Delivery waits for finding
   for (const prompt of [
     'Independently review the implementation. If there are no blockers, then check merge readiness for the approved candidate. Read-only.',
     'Independently review the implementation and, if there are no blockers, check merge readiness for the approved candidate. Read-only.',
+    'Independently review the implementation. If the review passes, check merge readiness for the approved candidate. Read-only.',
+    '구현을 독립 검토해 주세요. 이상 없으면 승인된 후보의 병합 준비 상태를 읽기 전용으로 확인해 주세요.',
   ]) assert.match(context(prompt), /finish the review before opening Delivery/, prompt)
   for (const prompt of [
     'Report the current assignment status only after I confirm. Then independently review the implementation. If there are no findings, check merge readiness for the approved candidate. Read-only.',
@@ -943,6 +945,12 @@ test('assigned status precedes review and conditional Delivery waits for finding
   const separateReview = context('Report the current assignment status only after I confirm. Independently review the implementation now. Read-only.')
   assert.match(separateReview, /change-check review example/)
   assert.doesNotMatch(separateReview, /change-check resume|Hold status and dependent steps/)
+  const heldReview = context('After I approve, independently review the implementation. If the review passes, check merge readiness of the approved candidate. Read-only.')
+  assert.match(heldReview, /Hold readiness until the requested approval/)
+  assert.doesNotMatch(heldReview, /change-check review|read its Delivery reference/)
+  const separateDelivery = context('Report the current assignment status only after I confirm. Then independently review the implementation. Check deployment readiness now for the approved artifact. Read-only.')
+  assert.match(separateDelivery, /Hold status and dependent steps[\s\S]*read its Delivery reference/)
+  assert.doesNotMatch(separateDelivery, /change-check (?:resume|review)/)
 })
 
 test('an assigned pre-approval audit uses only its plan stage before opening evidence', () => {
@@ -972,11 +980,22 @@ test('an assigned pre-approval audit uses only its plan stage before opening evi
   for (const prompt of [
     'Audit the saved plan before approval, but only if I ask you to start. Keep it read-only.',
     '승인 전에 현재 계획을 감사해 주세요. 제가 별도로 승인하면 진행해 주세요. 읽기 전용입니다.',
+    'Audit the saved plan before approval. Wait for my approval before starting. Read-only.',
+    'Audit the saved plan before approval. Do not start the audit until I confirm. Read-only.',
   ]) {
     const cue = context(prompt)
     assert.match(cue, /Hold the plan audit until the requested approval/, prompt)
     assert.doesNotMatch(cue, /change-check plan|open Change/, prompt)
   }
+  const history = context('Independently review the implementation. For context, the plan was audited before approval. Read-only.')
+  assert.match(history, /change-check review audit/)
+  assert.doesNotMatch(history, /change-check plan/)
+  const separateReview = context('Audit the saved plan before approval, but only if I confirm. Independently review the implementation now. Read-only.')
+  assert.match(separateReview, /Hold the plan audit[\s\S]*change-check review audit/)
+  assert.doesNotMatch(separateReview, /change-check plan/)
+  const dependentReview = context('Audit the saved plan before approval, but only if I confirm. Then independently review the implementation. Read-only.')
+  assert.match(dependentReview, /Hold the plan audit[\s\S]*Hold the dependent review/)
+  assert.doesNotMatch(dependentReview, /change-check (?:plan|review)/)
   fs.writeFileSync(assignment, JSON.stringify({ root, id: 'audit', revision: 'plan' }))
   const auditDuringRevision = context('Audit the saved plan.md before approval. Read-only. Do not edit plan.md.')
   assert.match(auditDuringRevision, /Assigned pre-approval audit/)

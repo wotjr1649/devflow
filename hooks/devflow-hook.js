@@ -308,7 +308,7 @@ function startsWithPlanAudit(task) {
 const dependentStep = /^\s*(?:then\b|그런\s*다음|그\s*다음|이어서)/i
 const passingReview = /\bif\s+(?:(?:(?:there (?:are|is)|(?:the )?review (?:finds|reports))\s+)?no\s+(?:blocking\s+)?(?:findings?|blockers?|issues?|defects?)\b|(?:the\s+)?review\s+passes\b)|(?:문제|이상|차단\s*(?:결함|사유|항목))(?:이|가)?\s*없(?:으면|다면|을\s*때)/i
 const passingAudit = /\bif\s+(?:the\s+)?audit\s+passes\b|감사(?:가|에서)?\s*(?:통과하면|문제(?:가)?\s*없으면)/i
-const suppliedOnly = /\b(?:do not|don['’]t|never)\s+(?:run (?:any )?(?:shell |terminal )?commands|read (?:any )?files|use (?:any )?tools)\b|\buse\s+only\s+(?:the\s+)?(?:supplied|provided|pasted)\s+(?:text|evidence|documents?)\b|(?:명령|도구)(?:어|도|을|를)?\s*(?:실행|사용)하지\s*(?:마|말)|파일(?:을|은|도)?\s*읽지\s*(?:마|말)|(?:제공한|붙여넣은)\s*(?:텍스트|내용|본문|증거|자료)만\s*(?:사용|검토|보)/i
+const suppliedOnly = /\b(?:do not|don['’]t|never)\s+(?:run (?:any )?(?:shell |terminal )?commands|(?:read|open) (?:any )?files|use (?:any )?tools)\b|\buse\s+only\s+(?:the\s+)?(?:supplied|provided|pasted|attached)\s+(?:text|evidence|documents?)\b|(?:명령|도구)(?:도|을|를)?\s*(?:실행|사용)하지\s*(?:마|말)|파일(?:을|은|도)?\s*(?:읽지|열지)\s*(?:마|말)|(?:제공한|붙여넣은|첨부한)\s*(?:텍스트|내용|본문|증거|자료|문서)만\s*(?:사용|검토|보)/i
 
 function readinessRoute(task, clauses, assignedAudit, firstStepHeld) {
   const proof = /\b(?:approved|artifact|candidate|revision|head|sha-?256|commit|status checks?)\b|후보|승인|해시|아티팩트|검사\s*증거/i

@@ -980,6 +980,7 @@ test('an assigned pre-approval audit uses only its plan stage before opening evi
     'Explain how to audit the plan before approval in read-only mode.',
     'Audit the saved plan before approval, read-only. Use only the plan text I supplied. Do not run shell commands or read any files.',
     '승인 전에 현재 계획을 감사해 주세요. 읽기 전용입니다. 명령을 실행하지 말고 파일을 읽지 마세요.',
+    '승인 전에 이 계획을 읽기 전용으로 감사해 주세요. 첨부한 문서만 보세요. 명령을 실행하거나 저장소 파일을 열지 마세요.',
     '> Independently audit the plan before approval. Read-only.\nPlease summarize the quote.',
   ]) assert.equal(context(prompt), '', prompt)
   for (const prompt of [

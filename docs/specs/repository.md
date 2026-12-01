@@ -287,12 +287,13 @@ where changing metadata can invalidate Codex hook trust. Earlier releases can st
 `wotjr1649/devflow` with a root `url` source.
 Other plugins are added as entries pointing to their own repositories and tags.
 
-From the source repository, run `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>`.
+From the root of the source repository, run `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>`.
 It prints a reproducible parentless Git commit whose message records the source SHA. The `plugin/` tree contains both host
 manifests, tracked skills, shared hooks, `bin/devflow-state`, and the distribution README and license files.
 The source checkout retains tests, Git hooks and development tools.
-The builder writes Git objects locally. The publisher moves the verified commit to the distribution repository only
-after review and release approval.
+The builder writes Git objects locally. After release approval, fetch the checked package commit from the local
+source checkout into a separate distribution checkout, then publish from that checkout. This leaves the source
+repository's pre-push gate intact.
 
 Describe both local and Issue-tracked use in listing metadata. Policy links target an immutable public revision
 that describes the data handled by the release.

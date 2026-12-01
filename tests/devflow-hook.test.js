@@ -1087,6 +1087,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(call('Stop', { last_assistant_message: 'I could not complete the independent review.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'I was unable to complete the independent review.\nNo blocking findings so far.\n' + marker }), '')
   assert.equal(call('Stop', { last_assistant_message: 'Reviewed the files.\n' + marker }), '')
+  assert.equal(call('Stop', { last_assistant_message: 'No blockers so far.\n' + marker }), '')
   assert.match(open('release-proofs.json'), /defer Delivery/)
 
   const next = arm()
@@ -1097,14 +1098,15 @@ test('an assigned review keeps status records and readiness proof in their own s
   checked('resume')
   call('PostToolUse', { tool_name: 'Bash', tool_input: {
     command: `'${path.join(root, 'bin/devflow-state')}' change-check review example` }, tool_response: reviewResult })
-  assert.match(call('Stop', { last_assistant_message: 'No blockers\n' + clear }), /Continue only the already requested read-only readiness check/)
+  assert.match(call('Stop', { last_assistant_message: 'Reviewed the implementation.\n**Blocking findings:** none.\n' + clear }),
+    /Continue only the already requested read-only readiness check/)
   assert.equal(call('Stop', { last_assistant_message: clear }), '')
   assert.equal(open('release-proofs.json'), '')
 
   arm()
   call('UserPromptSubmit', { prompt: 'Check merge readiness of the approved candidate. Read-only.' })
   assert.equal(open('release-proofs.json'), '')
-  assert.match(call('UserPromptSubmit', { prompt: 'Report only the current status of this assignment. Keep it read-only and do not rerun checks.' }),
+  assert.match(call('UserPromptSubmit', { prompt: 'Report only the current status of this assignment. Keep it read-only and do not rerun checks.\n' }),
     /Assigned status only.*change-check resume example/)
   assert.equal(bash(resume), '')
   assert.match(bash(review), /authorizes only the current status/)

@@ -2,6 +2,7 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
+const { strictLocalPath } = require('../bin/devflow-state')
 
 const normalize = value => value.replaceAll('\\', '/').toLowerCase()
 const cleanPath = value => {
@@ -59,7 +60,8 @@ function overlapsSearch(input, location, paths, readiness = false) {
 // Accept standalone diffs with individual literal paths. Hold broad, compound, and ambiguous forms.
 const gitDiff = /\bgit(?:\.exe)?["']?(?:[ \t]+(?:--no-pager|-[cC][ \t]+(?:"[^"\r\n]+"|'[^'\r\n]+'|[^\s;&|]+)))*[ \t]+diff(?=\s|$)/i
 const simpleDiff = /^[ \t]*(?:&[ \t]+)?(?:git(?:\.exe)?|["']git(?:\.exe)?["'])[ \t]+(?:--no-pager[ \t]+)?diff([ \t][^\r\n;&|<>()$\x60]+)$/i
-const literalPathspec = /\s*(?:"([\p{L}\p{N}_./\\ -]+)"|'([\p{L}\p{N}_./\\ -]+)'|([\p{L}\p{N}_./\\-]+))(?=\s|$)/uy
+const literalPathspec = /\s*(?:"((?:[a-z]:[/\\])?[\p{L}\p{N}_./\\#{}! -]+)"|'((?:[a-z]:[/\\])?[\p{L}\p{N}_./\\#{}! -]+)'|((?:[a-z]:[/\\])?[\p{L}\p{N}_./\\-]+))(?=\s|$)/iuy
+const singleReadStart = /^[ \t]*(?:cat(?:[ \t]+--)?[ \t]+|(get-content)[ \t]+(?:-raw[ \t]+)?-literalpath[ \t]+)/i
 
 function diffIncludesEvidence(args, location, names) {
   const command = String(args.command || '')
@@ -105,6 +107,37 @@ function isReadinessFile(value, names, location) {
     target === resolveAt(location.root, file) || target === resolveAt(location.cwd, file))
 }
 
+function readIncludesEvidence(args, location, names) {
+  const command = String(args.command || '')
+  if (/[\r\n]/.test(command)) return null
+  const start = singleReadStart.exec(command)
+  if (!start) return null
+  literalPathspec.lastIndex = start[0].length
+  const item = literalPathspec.exec(command)
+  if (!item) return null
+  const end = command.slice(literalPathspec.lastIndex).trim()
+  if (end && (!start[1] || !/^-raw$/i.test(end))) return null
+  const relative = item[1] || item[2] || item[3]
+  if (relative.startsWith('-') || (!start[1] && relative.includes('\\'))) return null
+  const workdir = args.workdir ?? args.cwd
+  if (workdir != null && typeof workdir !== 'string') return null
+  const file = path.resolve(location.cwd, workdir || '.', relative.replaceAll('\\', '/'))
+  const root = resolveAt(location.root, '.')
+  if (!covers(root, cleanPath(file))) return null
+  if (isReadinessFile(file, names, location)) return true
+  // Only narrow an existing same-name denial if the local file resolves within this checkout.
+  if (!isReadinessPath(file, names)) return false
+  const local = strictLocalPath(file)
+  if (!local.ok || local.absent) return null
+  try {
+    const actual = fs.realpathSync(file)
+    return covers(root, cleanPath(actual)) && fs.lstatSync(actual).isFile() ?
+      isReadinessFile(actual, names, location) : null
+  } catch {
+    return null
+  }
+}
+
 function blocksReadiness(input, location, paths, query) {
   if (defaultEvidence.test(query)) return true
   const args = input.tool_input || {}
@@ -115,7 +148,8 @@ function blocksReadiness(input, location, paths, query) {
   if (/^Read$/i.test(input.tool_name) && typeof args.file_path === 'string') {
     return isReadinessFile(resolveAt(location.cwd, args.file_path), paths, location)
   }
-  return (shell.test(input.tool_name) ? diffIncludesEvidence(args, location, paths) : null) ??
+  return (shell.test(input.tool_name) ?
+    diffIncludesEvidence(args, location, paths) ?? readIncludesEvidence(args, location, paths) : null) ??
     isReadinessPath(query, paths)
 }
 

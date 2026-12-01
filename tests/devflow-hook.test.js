@@ -1054,7 +1054,11 @@ test('an assigned review keeps status records and readiness proof in their own s
     return call('PostToolUse', { tool_name: 'Bash', tool_input: { command },
       tool_response: { stdout: JSON.stringify({ stage, status, id: 'example', buildStatus: 'hold' }), stderr: '' } })
   }
-  const arm = () => call('UserPromptSubmit', { prompt }).match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16} completed=true findings=\[\]/)[0]
+  const arm = () => {
+    const context = call('UserPromptSubmit', { prompt })
+    assert.match(context, /Git-free assignment.*approved local files/)
+    return context.match(/DEVFLOW_REVIEW_CLEAR_[a-f0-9]{16} completed=true findings=\[\]/)[0]
+  }
   const marker = arm()
   assert.equal(bash(resume), '')
   assert.match(bash(review), /finish the standalone status check/)
@@ -1169,7 +1173,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.equal(attempt('PostToolUse', 'early'), '')
   assert.match(open('docs/changes/example/plan.md'), /Open change records only after/)
   assert.equal(attempt('PostToolUse', 'latest'), '')
-  assert.match(call('Stop', { last_assistant_message: 'No blocking findings.\n' + parallel }), /Continue only/)
+  assert.match(call('Stop', { last_assistant_message: 'The resume check reported no hold and marked handoff evidence status as unknown.\nNo blocking findings.\n' + parallel }), /Continue only/)
 
   const long = Array.from({ length: 12 }, (_, i) => `reports/${'한'.repeat(165)}-${i}.json`).join(', ')
   const over = call('UserPromptSubmit', { prompt: prompt.replace('release-proofs.json', long) })
@@ -1211,9 +1215,13 @@ test('an assigned review keeps status records and readiness proof in their own s
   const koReadiness = koStatus + ' 차단 결함이 없으면 승인된 후보 c0ffee12의 병합 준비 상태를 reports/pr-evidence.md에서 확인해 주세요.'
   assert.match(call('UserPromptSubmit', { prompt: koReadiness }), /DEVFLOW_REVIEW_CLEAR_/)
   assert.match(open('reports/pr-evidence.md'), /defer Delivery/)
-  const splitProof = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate. Use reports/custom-gate.json only as readiness evidence. Read-only.'
-  assert.match(call('UserPromptSubmit', { prompt: splitProof }), /DEVFLOW_REVIEW_CLEAR_/)
-  assert.match(open('reports/custom-gate.json'), /defer Delivery/)
+  const splitProof = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate.'
+  for (const evidence of ['Use reports/custom-gate.json only as readiness evidence.',
+    '- **Readiness evidence:** reports/custom-gate.json', 'The readiness evidence is reports/custom-gate.json',
+    'For readiness, use reports/custom-gate.json']) {
+    assert.match(call('UserPromptSubmit', { prompt: splitProof + '\n' + evidence + '\nRead-only.' }), /DEVFLOW_REVIEW_CLEAR_/)
+    assert.match(open('reports/custom-gate.json'), /defer Delivery/)
+  }
   assert.equal(open('other/custom-gate.json'), '')
 
   const child = path.join(root, 'sub')

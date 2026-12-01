@@ -64,6 +64,28 @@ test('known native and Git paths distinguish matching basenames, with conservati
   assert.equal(deferred(location, paths, 'Bash', { command: 'cat ../package.json' }), true)
 })
 
+test('standalone literal shell reads distinguish an existing unrelated file from the named readiness proof', () => {
+  const root = tmpdir('literal-read-')
+  const location = { root, cwd: root }
+  const paths = namedPaths('Check readiness using reports/custom-gate.json.')
+  const file = path.join(root, 'other', 'custom-gate.json')
+  fs.mkdirSync(path.dirname(file))
+  fs.writeFileSync(file, '{}')
+  const shell = (command, workdir) => deferred(location, paths, 'exec_command', { command, workdir })
+  assert.equal(shell('Get-Content -LiteralPath other/custom-gate.json'), false)
+  assert.equal(shell("Get-Content -Raw -LiteralPath '.\\other\\custom-gate.json'"), false)
+  assert.equal(shell('Get-Content -LiteralPath "' + file + '" -Raw'), false)
+  assert.equal(shell('Get-Content -LiteralPath custom-gate.json', 'other'), false)
+  assert.equal(shell("cat -- 'other/custom-gate.json'"), false)
+  assert.equal(shell('Get-Content -LiteralPath reports/custom-gate.json'), true)
+  assert.equal(shell("cat 'reports/custom-gate.json'"), true)
+  assert.equal(shell('Get-Content -LiteralPath ../custom-gate.json'), true)
+  assert.equal(shell('Get-Content -LiteralPath $path/custom-gate.json'), true)
+  assert.equal(shell('Get-Content -LiteralPath */custom-gate.json'), true)
+  assert.equal(shell('cat other/custom-gate.json reports/custom-gate.json'), true)
+  assert.equal(shell('cat other/custom-gate.json; cat reports/custom-gate.json'), true)
+})
+
 test('a scoped native search can overlap assignment documents before review', () => {
   const root = tmpdir('status-search-')
   const location = { root, cwd: root }

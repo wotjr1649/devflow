@@ -325,7 +325,7 @@ const suppliedOnly = /\b(?:do not|don['’]t|never)\s+(?:run (?:any )?(?:shell |
 const conditionalReadiness = 'For conditional readiness,'
 const assignedReview = 'Assigned independent review:'
 const statusFirst = 'First run the authorized change-check resume'
-const readinessEvidence = /^\s*(?:(?:use|read|open|consult)\b[^\n]{1,200}\b(?:as|for)\s+(?:(?:the|only|sole|readiness)\s+)*(?:evidence|proof)\b|(?:readiness\s+)?(?:evidence|proof)\s*[:：]|(?:(?:준비\s*(?:상태\s*)?)?증거|근거)(?:는|로|\s*[:：]))/i
+const readinessEvidence = /^\s*(?:(?:use|read|open|consult)\b[^\n]{1,200}\b(?:as|for)\s+(?:(?:the|only|sole|readiness)\s+)*(?:evidence|proof)\b|(?:the\s+)?(?:readiness\s+)?(?:evidence|proof)\s*(?:[:：]|\bis\b)|for\s+(?:the\s+)?readiness(?:\s+check)?\s*,?\s+(?:use|read|open|consult)\b|(?:(?:준비\s*(?:상태\s*)?)?증거|근거)(?:는|로|\s*[:：]))/i
 
 function readinessRoute(task, clauses, assignedAudit, firstStepHeld) {
   const proof = /\b(?:approved|artifact|candidate|revision|head|sha-?256|commit|status checks?)\b|후보|승인|해시|아티팩트|검사\s*증거/i
@@ -400,6 +400,7 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue, reviewClauses, 
         ? `${statusFirst} ${location.record.id} alone. Read Resume and report status from its result before review. Stop dependent work if status holds. `
         : ''
       return status + assignedReview + ' run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Read known paths directly with file tools. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
+        (location.record.git === null ? ' This is a Git-free assignment. Use the approved local files as the review basis.' : '') +
         assignmentRootHint(location, { stage: 'review', id: location.record.id }) + interview
     }
     if (decisionAfterReview || hasDependentCue) return 'For this independent review, load Devflow and read Change before reviewing. Respect read-only and no-rerun limits.' + interview
@@ -559,10 +560,11 @@ function handle(raw, env = state.realEnv) {
       const withStatus = review.startsWith(statusFirst)
       const conditional = readiness.startsWith(conditionalReadiness)
       if (input.session_id && review.includes(assignedReview) && (withStatus || conditional)) {
-        const rawClauses = routingClauses(task)
+        const rawClauses = conditional ? routingClauses(task) : []
         const target = rawClauses.findIndex(clause => readinessAction.test(clause))
         const request = target < 0 ? '' : [rawClauses[target],
-          ...rawClauses.slice(target + 1).filter(clause => readinessEvidence.test(clause))].join('\n')
+          ...rawClauses.slice(target + 1).filter(clause =>
+            readinessEvidence.test(clause.replace(/^\s*(?:[-+*]\s+)?/, '').replace(/[*_]{2,3}/g, '')))].join('\n')
         const turn = reviewTurn.start(input, location, withStatus ? 'resume' : 'review', conditional, request)
         if (conditional) {
           if (turn?.holdReason) return promptContext(turn.holdReason)

@@ -251,7 +251,7 @@ function stop(input, location) {
   const clearLabel = /^(?:blocking\s+(?:findings?|defects?|issues?)|차단\s*(?:결함|사유|항목|결과|사항))\s*:\s*(?:none|없음)[.!]?$/i
   const contradicts = /\b(?:HOLD|BLOCKED|incomplete|so far|(?:unable to|could not|cannot|did not) complete|is a blocker)\b|\bblocking\s+(?:finding|defect|issue)s?\s*:|차단\s*(?:결함|사유|항목|결과|사항)(?:이|가)?\s*있/i
   const incompleteReview = /(?:리뷰|검토)[^.\n]{0,40}(?:완료하지\s*못|완료되지\s*않|끝내지\s*못|미완료|진행\s*중)/
-  const noStatusHold = /(?:보류\s*\(\s*HOLD\s*\)|\bHOLD\b)\s*(?:사유|이유)(?:은|는|이|가)?\s*없|\bno\s+(?:(?:reason|grounds?)\s+for\s+(?:a\s+)?HOLD|HOLD\s+(?:reason|grounds?))\b/gi
+  const noStatusHold = /(?:보류\s*\(\s*HOLD\s*\)|\bHOLD\b)\s*(?:사유|이유)(?:은|는|이|가)?\s*없|\bno\s+(?:(?:reason|grounds?)\s+for\s+(?:a\s+)?)?HOLD\b/gi
   if (marker !== turn.marker || !body.some(line => clearLabel.test(line) || clearReport.test(line)) ||
       body.some(line => incompleteReview.test(line) ||
         !clearLabel.test(line) && contradicts.test(line.replace(noStatusHold, '')))) return ''

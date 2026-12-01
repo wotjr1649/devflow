@@ -9,8 +9,8 @@ with `--keep-temp` (`out/trace.jsonl`), and a run that errored or lacks those re
 Cases live in `evals/`, and results go in that change's checkpoint with the model, the Claude Code version and the cost.
 Pin models by full ID, not alias, in `--model` and `--judge-model`. An alias changes its target when a new model ships,
 which breaks before-and-after comparison.
-Run it in an authenticated terminal (Bash child processes have no authentication and hang). Do not publish the report;
-use `--no-publish`.
+Run it from a terminal where the evaluation processes can authenticate. In a session that strips subprocess
+credentials, use an authenticated terminal outside that session. Keep the report private with `--no-publish`.
 The target is a clean worktree of a committed revision. Given a path as the target, it also finds plugin copies below it
 and runs their cases too, so in a work tree with a copy in an ignored folder such as `.work/` it measures another
 plugin.
@@ -23,6 +23,9 @@ plugin.
 - Keep plugin discovery and project behavior separate. The tool's isolated plugin arm does not load project
   instructions. For a routing change in `AGENTS.md`, its imports, or hooks that supply context, also compare fresh
   native sessions with the actual project configuration. Record selection, reference reads and the outcome separately.
+- Use positive examples of consequential local planning and read-only readiness without an Issue card. Keep
+  concept questions, standalone code snippets and unauthorized Issue setup as negative cases. A trigger result
+  demonstrates selection only. Read-only behavior and native runs establish whether the workflow respects authority.
 - The Skill grader does not count toward the score in a 2-arm run, so run with `--ablation none`. The verdict, excluding
   runs that errored, is a trigger rate of 80% or more and a false-positive rate of 10% or less.
 

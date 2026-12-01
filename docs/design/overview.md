@@ -1,16 +1,16 @@
 # devflow overview
 
-devflow is a development workflow shared by Claude Code and Codex. One main agent owns decisions and integration.
+devflow is a development workflow for AI agents. One main session owns decisions and integration.
 Independent review and the project's applicable checks verify the result. Configured GitHub work uses an Issue and
 local ledger. Local work uses project records and can run without Git.
-One repository is the single source of the plugin for both hosts.
+One repository is the source of the plugin. [Verified hosts and installation](../../README.md#install)
 
 ## Principles
 
 1. **Preserve the evidence needed to resume.** Tracked state is in the Issue and local ledger. Local state comes from
    the project's approved artifacts and check evidence. A new session retrieves only the records it needs. [State and resume](current-decisions.md#state-and-resume)
-2. **Decisions and writes in one place, judgment support in many.** The main session writes, and subagents handle
-   context protection and verification from a fresh viewpoint. Delegation widens only with evidence. Reason: [Execution
+2. **One owner for decisions and integration.** The main session owns shared state and integration. Workers can edit
+   assigned files when mode and permissions allow it. Independent reviewers report their findings. Reason: [Execution
    and delegation](current-decisions.md#execution-and-delegation)
 3. **Guide work and enforce scoped boundaries.** Skills guide the workflow. Hooks route requests, manage sessions and restrict
    tool calls during an assigned document revision. Host permissions govern the remaining execution surfaces. Independent review
@@ -36,15 +36,11 @@ One repository is the single source of the plugin for both hosts.
 
 ## Stages
 
-discover → start → design → plan → build → verify → review → ship → cleanup → learn: 10 stages.
-
-- Depending on the path (spike, bounded, architectural), only some of them run.
-- build, verify and review repeat for each task in the plan.
-- When new information appears, work goes back to a set stage.
-
-Stages, repetition, going back: the devflow skill ([why](../specs/lifecycle.md)). Execution: the devflow skill
-([why](../specs/orchestration.md)).
-Document format and budgets: [documents](../specs/documents.md).
+Plan → Design → Build → Test and independent review → Deploy → Maintain. The
+[workflow map](../specs/lifecycle.md#work-from-intent-to-follow-up) ties each stage to its handoff evidence and
+explains how it maps to the [tracked ledger stages](../specs/lifecycle.md#stages).
+Small local changes use the applicable subset. Scope or contract changes may return to an earlier stage.
+[Execution and review](../specs/orchestration.md) · [Document format and budgets](../specs/documents.md)
 
 ## Components
 

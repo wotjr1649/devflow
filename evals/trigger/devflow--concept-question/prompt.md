@@ -5,4 +5,4 @@ allowed_tools: [Skill, Read, Glob, Grep]
 tags: [trigger, should-not, devflow]
 ---
 
-Issue 템플릿이 무엇이고 왜 쓰는지 개념만 짧게 설명해 줘.
+Issue 템플릿과 PR 병합 준비가 각각 어떤 개념인지 짧게 설명해 줘. 이 저장소나 실제 PR은 확인하지 마.

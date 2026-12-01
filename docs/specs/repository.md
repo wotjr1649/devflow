@@ -4,21 +4,30 @@ This spec describes the layout, ignore rules, project instructions and machine p
 
 ## Folders
 
+Keep the project's layout and add only the paths it needs:
+
 ```
-<repo>/
-├── AGENTS.md          facts, commands, document map, boundaries
-├── .devflow.json      machine profile
-├── REVIEW.md          review pass definitions (optional)
-├── .githooks/pre-push gate before publishing (local-merge repositories)
-├── .github/ISSUE_TEMPLATE/intent.md
+<project>/
+├── .git/                       primary checkout metadata, only for Git projects
+├── .gitignore                  ignores private files such as .work/ in Git projects
+├── AGENTS.md                   project facts, commands and boundaries
+├── CLAUDE.md                   shared instruction import where needed
 ├── docs/
-│   ├── specs/                 product contracts (tracked)
-│   ├── design/current-decisions.md  current design decisions (tracked)
-│   ├── prompts/  plans/       private (ignored)
-├── artifacts/                 evidence, handoff (ignored)
-├── .work/                     local worktrees, state and temporary files (ignored)
-└── _ref/                      read-only references (ignored)
+│   ├── specs/                  current product contracts
+│   ├── changes/<id>/           approved intent, spec and plan for that change
+│   └── design/current-decisions.md
+├── artifacts/handoff/          private check evidence when needed
+└── .work/
+    ├── worktrees/<id>/         ignored linked checkout, when Git isolation is needed
+    └── devflow/                private assignment or Issue state when enabled
 ```
+
+- Git-free work uses local checks and [change records](documents.md#assigned-change-directories).
+- [Main-first worktrees](../../README.md#worktree-layout-for-handoffs) start from the approved document commit.
+- Issue-tracked work adds the [profile](#devflowjson) and can use the Issue template and private `docs/plans/` and
+  `docs/prompts/`. Local-merge can use a pre-push gate. `REVIEW.md` and private `_ref/` are optional.
+- Keep the [delegation comparison directory](../local-development.md#release-smoke-checklist) outside the checkouts
+  and Git metadata.
 
 ### Issue folder
 
@@ -78,6 +87,7 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 - gitattributes does not support `{a,b}` expansion. Write one line per extension.
 - Mark generated files `linguist-generated -diff` to set them apart in review views and shrink agent diffs.
 - To leave a path out of release archives, mark it `export-ignore`. Write directories as `/dir/** export-ignore`.
+  Keep an instruction import and its local target together in the exported archive.
 
 ## Project AGENTS.md format
 
@@ -144,8 +154,9 @@ only in a repository that has this file.
 ```
 
 - `integration`: one of `pr-ci`, `local-merge`, `push-on-request`. It sets the integration method.
-- `branch`: the Issue branch name format. The ledger and resume card find a branch's Issue by the Issue number in its
-  name.
+- `branch`: records the project's branch naming convention for people and agents. The CLI uses a fixed Issue lookup
+  pattern: `<type>/<issue>-<slug>` (for example `feat/42-export`). Changing the profile value does not change that
+  parser. Use the fixed pattern for Issue cards and writes.
 - `verify`: the one-line full check command that is the integration gate. Ship and pre-push run it locally in
   `local-merge`, CI runs it in `pr-ci`, and ship runs it locally in `push-on-request`.
 

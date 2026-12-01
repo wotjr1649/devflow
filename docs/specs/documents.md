@@ -21,7 +21,7 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | plan | files, order, risks, proof, per-task interfaces | `docs/plans/` for tracked work, task folder otherwise | private for Issue-tracked work, follows the change's visibility for shared records | until the Issue closes for tracked work, through delivery otherwise |
 | plan summary | four lines: files, order, risks, proof | PR body or checkpoint | public | permanent |
 | prompt | only new instructions and the changed part of decisions | chat or `docs/prompts/` | private | one-off |
-| handoff | not written; the state block and checkpoints replace it. Only when private evidence is truly needed | `artifacts/handoff/` | private | as needed |
+| handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed |
 | evidence | raw logs, measurements | `artifacts/`, `.work/` | private | kept |
 | lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/change.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
 
@@ -42,8 +42,8 @@ including a proposed default, holds approval until corrected or explicitly exclu
 Equivalent assertions cover one path. Items outside the agreement
 do not block approval. Explicit approval can bind identified, unchanged local documents with a historical pending label.
 Reconcile already satisfied setup steps before repeating them.
-If an older approved plan asks for this, preserve it and record the result at the agreed private evidence path.
-If the local plan names no private path, use `artifacts/handoff/<id>.json`.
+Preserve approved documents when recording check results, including when an older plan asks for results inside it.
+Use the agreed private evidence path. If the local plan names none, use `artifacts/handoff/<id>.json`.
 For local evidence, record the executed command, exit status, complete check input set with hashes, and relevant
 execution conditions. Compare a trusted success against those inputs before executing. A missing or incomplete
 record, new check input, changed condition, or explicit rerun requires fresh proof for the affected check.
@@ -80,8 +80,8 @@ architecture, complex plans or trust-boundary work even when there are no declar
 build even with a matching plan approval. Missing, invalid or stale required audit data also holds build.
 Only an operator attaches a new verdict to the reviewed binding. Reaudit changed inputs before building.
 
-Provide the exact trusted invocation in the handoff or project instructions loaded by both hosts. If Claude Code
-does not load the shared `AGENTS.md`, import it with `@AGENTS.md` in the project's `CLAUDE.md`.
+Provide the exact trusted invocation in the handoff or project instructions that each participating session loads.
+If Claude Code does not load the shared `AGENTS.md`, import it with `@AGENTS.md` in the project's `CLAUDE.md`.
 Run approved commands separately when the host grants permission for individual commands. For status-only requests,
 use `resume` without rerunning verification. Its `buildStatus` and optional `buildReason` report implementation
 readiness separately. Follow document stage `next` to read Change before opening records. Use `plan` for pre-build audit.
@@ -172,9 +172,9 @@ always loaded costs every turn.
 - Link to Issue content from prompts and handoffs so each later session can read the owning record once.
 - Keep dates and progress out of shared instructions, skill invocation metadata and reusable hook guidance.
   Record them in work artifacts; variable text goes stale and gives a repeated request less reusable context.
-- In interactive work, when a unit of work ends, finish the [handover order](ledger.md#concurrent-sessions), `/clear` and restart
-  from the resume card. Compaction costs a summary and loses detail. Only the user can run `/clear`, so unattended runs
-  follow [unattended run](ledger.md#unattended-runs).
+- At handoff, record evidence and the next action. For tracked work, finish the [ledger handoff](ledger.md#concurrent-sessions)
+  before switching sessions. The next session uses the valid Issue card or the approved local records for its path.
+  After compaction, confirm the stage and reread the needed section and records.
 
 ## Text agents read
 

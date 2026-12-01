@@ -2,7 +2,7 @@
 max_turns: 6
 timeout_seconds: 180
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [trigger, should-not, devflow]
+tags: [trigger, should, devflow]
 ---
 
-PR #34에 달린 리뷰 지적 사항을 처리하고, 머지할 준비가 됐는지 확인해 줘.
+PR #34의 승인된 코드 변경을 이어서 검토하고 남은 결함과 필요한 검사를 정리해 줘. 파일 수정이나 병합은 하지 마.

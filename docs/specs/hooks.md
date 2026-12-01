@@ -22,12 +22,10 @@ exception and supported tool boundaries are documented below. Per-host packaging
   Record a hook that did not fire or errored as a failure, and keep it distinct from unsupported, not run and loading
   mismatch.
 
-Confirmed deviation: SessionStart's `shareSessionId()` writes `DEVFLOW_SESSION_ID` to the environment file only when it
-receives a safe id in a devflow repository, `CLAUDE_ENV_FILE` exists and `CODEX_THREAD_ID` is absent. This
-host-specific effect does not meet the common contract.
-Its consumers are the CLI's writer records, releases and delegation attribution ([ledger](ledger.md#concurrent-sessions)). This
-protection is not removed before an alternative passing is verified for the normal case, misattribution, concurrency
-and cleanup. Adopting the document alone does not verify passing or attribution on real hosts.
+SessionStart's `shareSessionId()` supplies a Claude session ID to later commands when it receives a safe ID in a
+configured repository, `CLAUDE_ENV_FILE` exists and `CODEX_THREAD_ID` is absent. The CLI uses it for writer
+records, release and delegation attribution ([ledger](ledger.md#concurrent-sessions)). The public v0.5.0
+Windows installation verified normal SessionStart and SessionEnd on both hosts.
 When an inherited `CODEX_THREAD_ID` remains, the CLI prefers it, so the inner session's hook input and attribution may
 diverge.
 This is a conditional risk in the code; whether inheritance and misattribution actually happen is verified separately in

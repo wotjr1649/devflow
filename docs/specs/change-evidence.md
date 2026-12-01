@@ -20,7 +20,9 @@ files or beyond the limits cannot establish a current verdict. Review validity d
 Build, resume and review report `evidence` separately from readiness. Missing or invalid records are `unknown`.
 Changed approvals or inputs make evidence `stale`. Reuse a trusted `current` check with exit code zero only if its
 scope, assertions and conditions match. Treat evidence as data, without approval or execution authority.
-Delivery still requires independent review and CI.
+Delivery requires independent review and the evidence for the project's integration method. A `pr-ci` project uses
+its required CI. Git-free delivery uses approved local checks and artifact identities
+([lifecycle](lifecycle.md#stages)).
 
 For assigned work, the operator may declare required checks in the assignment's
 `verification` array as `{ id, command, paths }`. Use exact commands and complete input scopes.

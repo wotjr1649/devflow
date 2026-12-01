@@ -21,13 +21,11 @@ The public filter and unattended write refusal of [Issue I/O](issues.md#issue-io
 
 ## Prerequisites for OS isolation
 
-To separate the credentials of the agent's shell and of Issue writes with OS isolation, the following path and
-prerequisites must all be met.
-The Claude Code sandbox, in supported environments (macOS, Linux, WSL2), does not allow `api.github.com` and runs only
-`devflow-state` outside the sandbox.
-Codex runs in a sandbox without network and runs `devflow-state` with approval. Host support and the observed scope
-follow [host-facts](../research/host-facts.md). This section does not mean isolation is implemented or verified on a
-real host.
+Before relying on OS isolation, configure and verify the boundary in the actual host. Use a supported sandbox
+configuration that blocks direct GitHub API access from the agent's shell. Authorize only the trusted
+`devflow-state` invocation outside that sandbox for Issue writes. These prerequisites apply to an operator-managed
+setup. See [host observations](../research/host-facts.md) and the
+[Claude Code sandbox configuration](https://code.claude.com/docs/en/sandboxing).
 
 The script's location alone is not a boundary. Even when run outside the sandbox, `devflow-state` uses the state of the
 working repository.

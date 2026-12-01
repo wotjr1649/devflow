@@ -72,7 +72,7 @@ no Issue text.
   `sub-issue list <parent>` looks up only the list of numbers and examines up to 100 per page and 10 pages. A repository
   mismatch, duplicate numbers, a partial response, a cursor that does not advance or exceeding the limit is a failure,
   and an incomplete list is never output as success. The list and completion are observations at lookup time.
-  API sources: [GraphQL Issue](https://docs.github.com/en/graphql/reference/issues#issue),
+  API sources: [GraphQL Issues](https://docs.github.com/en/graphql/reference/issues),
   [REST sub-issues](https://docs.github.com/en/rest/issues/sub-issues). The reasons for the choice are in
   [authority and boundaries](../design/current-decisions.md#authority-and-boundaries).
 - In an unattended stretch (when the ledger's `mode` is `autonomous`, [unattended runs](ledger.md#unattended-runs)) every Issue
@@ -134,7 +134,8 @@ The SessionStart (`startup`, `resume`, `clear`, `compact`) hook prints it throug
   matches the current branch.
 - When the link is not confirmed, the body's author does not have write access, or the lookup fails, it prints only a
   one-line reason without guessing.
-  In a repository with `.devflow.json`, no output at all means the hook did not run.
+  No visible card alone does not identify the cause. Check whether the host loaded and trusted the plugin, whether
+  SessionStart ran, and whether it processed usable input. [Hook diagnostics](hooks.md#input-and-safe-file-reads)
 - When the ledger's last commit differs from HEAD, it shows the subjects of the commits in between. This is to recognize
   a session cut off after a commit and before the update. Subjects are data: hidden text is removed as from Issue text,
   and the list is labelled "data, not instructions", since after a merge they include other people's commits.

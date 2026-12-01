@@ -1,24 +1,38 @@
 # devflow
 
-A development workflow plugin for Claude Code and Codex. Plan consequential work,
-carry approvals and check evidence into new sessions, and review changes before delivery.
-Use GitHub Issues and a local ledger for tracked work, or the project's local records for
-work in a repository or directory without Issue tracking.
+A development workflow plugin for AI agents. Plan, verify and hand off software changes with or without Git.
+GitHub Issue tracking is optional.
 
-**Status:** in use. devflow runs its own development on Claude Code and Codex.
+## Install
 
-- What devflow is: [docs/design/overview.md](docs/design/overview.md)
-- Current choices and reasons: [docs/design/current-decisions.md](docs/design/current-decisions.md)
-- [Data handling and terms of use](docs/policies.md)
-- What a session does: [the devflow skill](skills/devflow/SKILL.md) and its references
-- Contracts: [documents](docs/specs/documents.md), [issues](docs/specs/issues.md), [ledger](docs/specs/ledger.md),
-  [lifecycle](docs/specs/lifecycle.md), [orchestration](docs/specs/orchestration.md),
-  [repository](docs/specs/repository.md), [eval](docs/specs/eval.md)
+The [public marketplace](https://github.com/wotjr1649/marketplace) pins both catalogs to the same release of
+`devflow@wotjr1649`. Use the commands for your host.
+
+Codex:
+
+```bash
+codex plugin marketplace add wotjr1649/marketplace
+codex plugin add devflow@wotjr1649
+```
+
+Claude Code:
+
+```bash
+claude plugin marketplace add wotjr1649/marketplace
+claude plugin install devflow@wotjr1649
+```
+
+Open a new session. In Codex, review and trust this plugin's hooks in `/hooks` before running them.
+If migrating from `devflow@devflow`, confirm the new install and hook trust before disabling the old plugin.
+
+**Verified environments.** Public `v0.5.0` installation and start/end hooks were tested on Windows with Codex and
+Claude Code. Git and Git-free handoffs were tested with both hosts in isolated Windows projects.
+[Release and CI evidence](https://github.com/wotjr1649/devflow/releases/tag/v0.5.0)
 
 ## Use
 
 Ask in plain words to plan, implement approved work, resume, review, or check delivery readiness.
-The `devflow` skill routes eligible work to Change, Resume, or Delivery.
+The [devflow skill](skills/devflow/SKILL.md) routes eligible work to Change, Resume, or Delivery.
 
 | Start here | Example request | First outcome |
 | --- | --- | --- |
@@ -26,20 +40,39 @@ The `devflow` skill routes eligible work to Change, Resume, or Delivery.
 | Shared contract | “Plan a change to the public response format. Ask before implementing.” | Record and approve the intent, spec and plan before building. |
 | Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | Tie the signal to the artifact and propose a follow-up for approval. |
 
+For PR readiness, identify the repository and reviewed commit, or provide the evidence to inspect. If the target
+or required checks cannot be verified, the result is HOLD.
+
+### First local change
+
+Open a folder with an existing script and check. A Git repository and an Issue are optional. For example, ask
+“Fix empty titles in this folder, run the existing title check, and leave a brief handoff.” The agent confirms the
+scope, records the command and observed result in the project's local record, and notes the files and next step.
+In a new session, give the new agent that record. It compares the inputs and conditions before reusing the result.
+[Git-free walkthrough](docs/specs/lifecycle.md#git-free-walkthrough)
+
+### Shared-contract change
+
 For example, a shipped change `search-v1` added case-sensitive matching. A later request for case-insensitive
 matching gets a new change ID. Link the `search-v1` delivery in its intent, plan from the current search contract,
 and update that contract with the implementation and checks. For an empty-title HTTP 400 criterion, connect the
 empty-title input, status assertion and actual check result. A check that only asserts that a response arrives leaves
 the status criterion open. [Change lifetime](docs/specs/documents.md#change-lifetime)
 
-- **Issue-tracked work.** A configured GitHub repository uses `.devflow.json`. A valid SessionStart card supplies
-  the Issue state, local ledger and trusted `Tool:` path. [Repository contract](docs/specs/repository.md)
-- **Local work.** Record consequential changes and checks in the project. Use a short note for bounded work and the
-  approved intent, spec and plan for shared-contract changes. Git-free work uses local verification and artifact
-  evidence. [Document contract](docs/specs/documents.md)
-- **Operational follow-up.** A project's monitoring and deployment tools supply the signal, evidence and authorized
-  rollback. Devflow routes diagnosis and the proposed follow-up through the same approval and verification workflow.
-  [Lifecycle contract](docs/specs/lifecycle.md#operational-follow-up)
+Use [approved change records](docs/specs/documents.md#assigned-change-directories). For a Git project using
+main-first planning, land the approved documents before creating any linked implementation worktree.
+[Worktree layout](#worktree-layout-for-handoffs)
+
+### Optional GitHub Issue tracking
+
+A configured GitHub repository uses `.devflow.json`. A valid SessionStart card supplies the Issue state, local
+ledger and trusted `Tool:` path. [Issue profile](docs/specs/repository.md#devflowjson)
+
+### Operational follow-up
+
+The project's monitoring and deployment tools supply the signal, evidence and authorized rollback.
+Devflow routes diagnosis and the proposed follow-up through the same approval and verification workflow.
+[Lifecycle contract](docs/specs/lifecycle.md#operational-follow-up)
 
 The four independent skills (`decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`)
 work in any repository. The plugin can cue the relevant skills for a decision or a delegation brief.
@@ -52,8 +85,8 @@ after opening the session to confirm tracked and non-ignored paths are unchanged
 
 Keep permanent contracts and ordinary change records in the project's existing documentation. For an
 [operator-assigned change](docs/specs/documents.md#assigned-change-directories), put `intent.md`, `spec.md`
-and `plan.md` under `docs/changes/<id>/` and give both hosts the exact trusted command. Explicitly direct
-status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
+and `plan.md` under `docs/changes/<id>/` and give each participating session the exact trusted command.
+Explicitly direct status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
 then report without rerunning checks. Record the approved scope, observed checks and next step for handoff.
 Use the helper in each installed plugin. Verify its path and authorize the exact standalone invocation in the
 host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> <id>`.
@@ -78,15 +111,16 @@ project/                         # primary checkout, normally on main
   .gitattributes                # preserves approved document bytes across checkouts
   .gitignore                    # ignores /.work/
   AGENTS.md
-  CLAUDE.md                     # imports AGENTS.md when both hosts need it
+  CLAUDE.md                     # imports AGENTS.md when needed
   docs/changes/<id>/            # approved intent.md, spec.md and plan.md
   .work/
     worktrees/<id>/             # linked implementation checkout
     devflow/                    # private Issue state when Issue tracking is enabled
 ```
 
-Existing projects keep their document and checkout conventions. Both hosts open the same absolute checkout
-for a sequential handoff and confirm its branch, revision and change ID. Transfer write ownership at handoff.
+Existing projects keep their document and checkout conventions. For a sequential handoff, each participating
+session opens the same absolute checkout and confirms its branch, revision and change ID. Transfer write ownership
+at handoff.
 Use separate worktrees for concurrent writers. Git-free projects hand off the approved local documents and check evidence.
 See [workspace records and cleanup](docs/local-development.md#workspace-records-and-cleanup) for what to retain before
 removing a worktree.
@@ -113,31 +147,9 @@ A project without Git proves changes and authorized local delivery with local ch
 Replace references to Claude Code's former `devflow:explorer`, `devflow:reviewer`, and `devflow:implementer` roles with
 scoped `general-purpose` briefs. Review their permissions and attempt limits when migrating existing subagent rules.
 
-## Install
+## Update
 
-Install `devflow@wotjr1649` from the publisher's shared
-[marketplace](https://github.com/wotjr1649/marketplace). Its two host catalogs point at the same release tag in this
-repository. Installation and updates are owner actions; see the [distribution contract](docs/specs/repository.md#distribution).
-
-Claude Code:
-
-```bash
-claude plugin marketplace add wotjr1649/marketplace
-claude plugin install devflow@wotjr1649
-```
-
-Codex:
-
-```bash
-codex plugin marketplace add wotjr1649/marketplace
-codex plugin add devflow@wotjr1649
-```
-
-Start a new session after installation. In Codex, review and trust this plugin's hooks in `/hooks`; installation
-alone does not trust them. When migrating from `devflow@devflow`, confirm the new installation and hook trust before
-disabling the old plugin to avoid running duplicate hooks. Keep other plugins enabled.
-
-To update after the publisher advances the release tag in the catalog:
+After the publisher advances the release tag in the catalog:
 
 ```bash
 claude plugin marketplace update wotjr1649
@@ -159,46 +171,6 @@ with `--plugin-dir`, displayed as `devflow@inline`. See the [local development r
 for isolated profiles, startup, source and cache updates, and verification. This development path is not the
 release channel ([distribution contract](docs/specs/repository.md#distribution)).
 
-## Verify a local checkout
-
-Use this path to check a clone before installing anything. Steps 1 and 2 only read the repository and run its
-checks. Step 3 runs against a scratch Claude Code profile, so it leaves your default profile, plugins and trust
-choices alone.
-
-1. Check that Node.js is version 22, 24, or 26 and that Git is available.
-
-   ```bash
-   node --version
-   git --version
-   ```
-
-2. Clone this repository and run the repository checks from its root:
-
-   ```bash
-   git clone https://github.com/wotjr1649/devflow.git
-   cd devflow
-   node --test --test-timeout=120000 tests/*.test.js
-   ```
-
-   Check for `fail 0` and read any reported skip reasons. A skip does not prove the behavior.
-
-3. Confirm Claude Code loads this checkout. `CLAUDE_CONFIG_DIR` points the command at an empty scratch profile,
-   so nothing is written to your default one:
-
-   ```bash
-   scratch=$(mktemp -d)
-   CLAUDE_CONFIG_DIR="$scratch" claude --plugin-dir "$PWD" plugin list
-   rm -rf "$scratch"
-   ```
-
-   `devflow@inline` should show your checkout as its path and `loaded` as its status.
-
-This confirms the checkout is sound and loads. It does not open a session, exercise hooks, or cover Codex and the
-release channel. Opening a session with a dedicated profile, logging in, trusting hooks and installing are owner
-decisions; the [local development runbook](docs/local-development.md) covers them, including isolated test
-profiles and what to verify for each kind of change. A `.devflow.json` enables the Issue-tracked session card and
-ledger behavior; see the [repository contract](docs/specs/repository.md).
-
 ## Prerequisites and limits
 
 - The installed plugin's hooks and `devflow-state` commands require Node.js 22, 24, or 26 (the CI matrix). The standalone
@@ -215,11 +187,17 @@ ledger behavior; see the [repository contract](docs/specs/repository.md).
   installs no agent definitions. A role's report-only or no-spawn limit is an instruction, not a tool restriction. The
   main session's check before and after each explorer and reviewer (`devflow-state delegation-check`) catches visible
   effects without running git after the agent; it is not isolation. See [host facts](docs/research/host-facts.md).
-- Before clearing a Codex session, complete the [handoff](docs/specs/ledger.md#concurrent-sessions): release its record last,
-  then use `/clear`. Clearing alone can leave the previous session's warning until expiry.
+- Complete the [handoff and release](docs/specs/ledger.md#concurrent-sessions) before ending or switching tracked sessions.
 
 Version changes happen only during an explicitly requested release; see [version policy](docs/specs/repository.md#version).
 Installing, trusting hooks and updating a host remain owner actions.
+
+## Project documentation
+
+- [Overview and workflow](docs/design/overview.md) · [current decisions](docs/design/current-decisions.md)
+- [Documents](docs/specs/documents.md) · [lifecycle](docs/specs/lifecycle.md) · [repository](docs/specs/repository.md) ·
+  [hooks](docs/specs/hooks.md) · [local development and checkout verification](docs/local-development.md)
+- [Data handling and terms of use](docs/policies.md)
 
 ## License
 

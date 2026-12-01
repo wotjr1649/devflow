@@ -179,8 +179,9 @@ original in [sources](sources.md) again and fix this document.
 
 **Hooks**
 
-- When a PreToolUse command ends with exit code 2, the action is blocked and stderr is passed to Claude. Other non-zero
-  exits and a timeout (default 600 seconds) do not block and proceed as is. devflow does not register this event.
+- Current Devflow registers PreToolUse for assigned document revisions. See the
+  [hook contract](../specs/hooks.md#registered-events) for the tools and effects. Earlier releases without the
+  registration are historical.
 - To add context, use `hookSpecificOutput.additionalContext`. A SessionStart value is limited to 10,000 characters per
   string; beyond that it is saved to a file and only the path and the first 2,000 characters are inserted.
 - Stop prevents ending with decision `block` and a reason (or exit 2). The input's `stop_hook_active` prevents loops.
@@ -287,10 +288,10 @@ original in [sources](sources.md) again and fix this document.
   reinstalling the same plugin made the cache equal to the deployment worktree. If a worktree is registered as the
   marketplace, the cache's `.git` is a file pointing to that worktree's gitdir. For the current development install
   command, follow [Running and testing a local development build](../local-development.md#installing-and-running-codex).
-- Hook trust is recorded as `trusted_hash` in
-  `[hooks.state."<plugin>@<marketplace>:<hook file>:<event>:<i>:<j>"]` of `config.toml`. Observation (2026-10-01): when
-  the `hooks.json` entry was left as is and only the script the hook runs was changed and reinstalled, the new script
-  ran without asking again. Trust is bound to the command line and not to the contents of the files that command calls.
+- Current [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks) requires another review
+  after a bundled script changes. The Windows v0.5.0 public install reported both definition and content hashes
+  for all five Devflow hooks. Historical observation (2026-10-01): that version ran an updated script without
+  another review when the definition stayed the same.
 - Observation (2026-10-01, installed copy): the `additionalContext` of a trusted SessionStart hook enters the session
   record as a `developer` message and does not appear on screen. The `CLAUDE_PLUGIN_ROOT` the hook receives is the cache
   copy, not the original. `--dangerously-bypass-hook-trust` runs hooks without trust for that run only.

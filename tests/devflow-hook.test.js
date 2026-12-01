@@ -1188,7 +1188,22 @@ test('an assigned review keeps status records and readiness proof in their own s
   fs.writeFileSync(receipt, JSON.stringify({ checks: [{ inputs: [{ path: 'release-proofs.json' }] }] }))
   arm()
   assert.match(bash(resume), /stage check also reads the supplied readiness evidence/)
+  fs.writeFileSync(receipt, JSON.stringify({ checks: [], review: { inputs: [{ path: 'release-proofs.json' }] } }))
+  arm()
+  assert.match(bash(resume), /stage check also reads the supplied readiness evidence/)
   fs.unlinkSync(receipt)
+
+  const original = fs.readFileSync(record)
+  const growing = JSON.parse(original)
+  growing.reviewPaths = ['src/']
+  fs.writeFileSync(record, JSON.stringify(growing))
+  const src = path.join(root, 'src')
+  fs.mkdirSync(src)
+  fs.writeFileSync(path.join(src, 'first.cjs'), 'actual code')
+  arm()
+  fs.writeFileSync(path.join(src, 'release-proofs.json'), '{}')
+  assert.match(bash(resume), /stage check also reads the supplied readiness evidence/)
+  fs.writeFileSync(record, original)
 
   const koStatus = '현재 저장된 변경의 상태부터 확인하고, 이어서 코드와 검사를 독립 리뷰해 주세요. 읽기 전용입니다.'
   assert.match(call('UserPromptSubmit', { prompt: koStatus }), /First run the authorized change-check resume/)

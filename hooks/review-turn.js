@@ -156,9 +156,9 @@ function receiptOverlap(location, names) {
   if (!local.ok || local.absent) return false
   try {
     const receipt = JSON.parse(smallFile(file, 32768))
-    return Array.isArray(receipt?.checks) && receipt.checks.some(check =>
-      Array.isArray(check?.inputs) && check.inputs.some(input =>
-        typeof input?.path === 'string' && isReadinessFile(input.path, names, location)))
+    const checks = Array.isArray(receipt?.checks) ? receipt.checks : []
+    return [...checks, receipt?.review].some(entry => Array.isArray(entry?.inputs) &&
+      entry.inputs.some(input => typeof input?.path === 'string' && isReadinessFile(input.path, names, location)))
   } catch {
     return false
   }
@@ -198,7 +198,8 @@ function before(input, location) {
     return deny(turn.phase === 'status' ? 'Devflow: report the resume status without opening work records.' :
       'Devflow: report status from the resume result. Open change records only after the standalone review check succeeds.')
   }
-  if (turn.marker && check && (!check.id || check.id === location.record.id) && receiptOverlap(location, turn.names)) {
+  if (turn.marker && check && (!check.id || check.id === location.record.id) &&
+      (declaredOverlap(location, turn.names) || receiptOverlap(location, turn.names))) {
     save(active.file, heldTurn(turn, overlapHold))
     return deny(overlapHold)
   }

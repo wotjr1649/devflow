@@ -569,7 +569,7 @@ function handle(raw, env = state.realEnv) {
         if (conditional) {
           if (turn?.holdReason) return promptContext(turn.holdReason)
           readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +
-            (turn ? `Use literal reviewed file paths in Git diffs. On any blocker or incomplete review, report HOLD and omit the line below. For a completed clean review, include the verdict "No blocking findings." or "차단 결함 없음." in the report. End with this exact line and stop so the hook can continue:\n${turn.marker}`
+            (turn ? `Use literal reviewed file paths in Git diffs. If the review is incomplete, uncertain, or finds a blocker, report HOLD and omit the marker. For a completed clean review, put "No blocking findings." or "차단 결함 없음." on its own line immediately before this exact final marker:\n${turn.marker}`
               : 'Report readiness HOLD pending a separate request because the review boundary could not be recorded.')
         }
       }

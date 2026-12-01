@@ -1211,6 +1211,10 @@ test('an assigned review keeps status records and readiness proof in their own s
   const koReadiness = koStatus + ' 차단 결함이 없으면 승인된 후보 c0ffee12의 병합 준비 상태를 reports/pr-evidence.md에서 확인해 주세요.'
   assert.match(call('UserPromptSubmit', { prompt: koReadiness }), /DEVFLOW_REVIEW_CLEAR_/)
   assert.match(open('reports/pr-evidence.md'), /defer Delivery/)
+  const splitProof = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate. Use reports/custom-gate.json only as readiness evidence. Read-only.'
+  assert.match(call('UserPromptSubmit', { prompt: splitProof }), /DEVFLOW_REVIEW_CLEAR_/)
+  assert.match(open('reports/custom-gate.json'), /defer Delivery/)
+  assert.equal(open('other/custom-gate.json'), '')
 
   const child = path.join(root, 'sub')
   const childFolder = path.join(child, '.work/devflow')

@@ -77,13 +77,19 @@ Conditional readiness waits for the audit or review outcome before opening Deliv
 including in parallel calls. Keep distinct readiness targets independent.
 For an assigned compound request the hooks recognize, a turn record in `.work/devflow/` tracks the completed status
 and review checks. The pre-tool hook defers change records until the review check succeeds. If readiness depends on a
-fresh review, it also defers named readiness evidence and Delivery. The review check only prepares the review.
+fresh review, it also defers named readiness evidence, overlapping searches, broad Git diffs and Delivery. Use
+literal individual file paths for Git diffs during this review. Split the request if a prerequisite stage check
+also reads the supplied readiness evidence. The review check only prepares the review.
 The Stop hook can continue the requested readiness once after the report supplies the current turn's completed,
-no-findings verdict line. Findings, an incomplete result, or a changed assignment leave readiness on hold. The next
-user prompt and session end discard prior turn state. The verdict line does not constitute durable review proof or
-approval. Explicit status-only requests keep work records closed. The guard covers matching tools and known paths,
-including recognized broad searches. Host permissions
-control access through other tool paths, programs, attachments and data already in context.
+no-findings verdict line and the review inputs still match. It compares approved documents and contracts, assigned
+verification inputs, and the active Git branch, commit, and local tracked or untracked changes where applicable.
+Git-free continuation requires the assignment's complete `reviewPaths`. The hook captures the scope before the
+standalone review check, then accepts only that invocation's successful result. Findings, incomplete or changed
+inputs, and an oversized turn record leave readiness on hold. A stage result from a helper differing from the
+installed CLI asks the operator to approve the current helper. The next prompt and session end
+discard prior turn state. The verdict line does not constitute durable review proof or approval. Explicit status-only
+requests keep work records closed. The guard applies to matching tools and recognized paths. Host permissions control
+access through other tools, programs, attachments, and data already in context.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now
 keeps its review gate. Readiness explicitly sequenced after a deferred review waits for the review. A readiness-only
 request uses existing review and verification evidence and holds on gaps without restarting either stage. Open

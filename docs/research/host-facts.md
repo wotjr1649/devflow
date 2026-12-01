@@ -57,6 +57,9 @@ original in [sources](sources.md) again and fix this document.
   plugin at the marketplace root, so the root itself is the plugin.
 - A relative-path plugin in a local directory marketplace is loaded in place. Edits take effect with `/reload-plugins`
   and the version need not be raised. `--plugin-dir` replaces an installed copy of the same name for that session only.
+- Cached marketplace installs fetch a new copy when the computed version changes. The plugin manifest takes precedence
+  over the marketplace entry. Use a cached install to verify distribution updates and rollbacks.
+  [Claude Code release versions](https://code.claude.com/docs/en/plugins/host-marketplace#release-a-new-version)
 - Observation (2026-10-01): for a plugin installed at user scope in the middle of a session, running `/reload-plugins`
   in that session makes its skills and agents usable at once. Before that, calling them by name gives "Unknown skill".
 - Observation (2026-10-01, temporary `CLAUDE_CONFIG_DIR`): installing with `source: "./"` creates a copy (excluding
@@ -288,10 +291,9 @@ original in [sources](sources.md) again and fix this document.
   reinstalling the same plugin made the cache equal to the deployment worktree. If a worktree is registered as the
   marketplace, the cache's `.git` is a file pointing to that worktree's gitdir. For the current development install
   command, follow [Running and testing a local development build](../local-development.md#installing-and-running-codex).
-- Current [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks) requires another review
-  after a bundled script changes. The Windows v0.5.0 public install reported both definition and content hashes
-  for all five Devflow hooks. Historical observation (2026-10-01): that version ran an updated script without
-  another review when the definition stayed the same.
+- Codex requires another review after a hook definition or bundled script changes. Use the current hook listing and
+  the loaded plugin path to verify the copy that will run after an update or rollback.
+  [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 - Observation (2026-10-01, installed copy): the `additionalContext` of a trusted SessionStart hook enters the session
   record as a `developer` message and does not appear on screen. The `CLAUDE_PLUGIN_ROOT` the hook receives is the cache
   copy, not the original. `--dangerously-bypass-hook-trust` runs hooks without trust for that run only.

@@ -237,14 +237,14 @@ function briefRoute(task) {
 
 const deferredApproval = /\b(?:(?:(?:only\s+)?(?:if|when|after)|once|unless|until)\s+(?:(?:I|we)\s+(?:(?:have\s+)?(?:approved|confirmed|authorized)|ask|approve|confirm|say|authorize)|you\s+(?:receive|have|get)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation))|(?:pending|wait for|after|until)\s+(?:my|our)\s+(?:explicit\s+)?(?:approval|confirmation)|(?:not yet|later)(?=\s*[.!?]?$))\b|나중에|추후|(?:제|저희|내|우리)\s*승인을?\s*기다(?:렸다가|린\s*(?:후|뒤))|승인\s*(?:(?:한\s*)?(?:후|뒤)|하면|할\s*때)|(?:그\s*전에\s*)?승인을?\s*받(?:으세요|아야)/i
 const readinessTarget = /\b(?:deployment|release|merge|pull request|PR)\s+readiness\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)/i
-const readinessAction = /\b(?:check|assess|inspect|verify|review|evaluate|report|confirm|consider)\s+(?:on\s+|[^,.\n]{1,64}\s+for\s+)?(?:(?:the|current)\s+)*(?:deployment|release|merge|pull request|PR)\s+readiness\b|\b(?:tell me|check|confirm|verify|report)\s+(?:whether|if)\s+[^,.\n]{1,96}\s+is\s+ready\s+to\s+(?:deploy|release|merge)\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)[^.\n]{0,35}(?:확인|검토|평가|알려|점검)/i
+const readinessAction = /\b(?:check|assess|inspect|verify|review|evaluate|report|confirm|consider)\s+(?:on\s+|[^,.\n]{1,64}\s+for\s+)?(?:(?:the|current)\s+)*(?:deployment|release|merge|pull request|PR)\s+readiness\b|\b(?:tell me|check|confirm|verify|report)\s+(?:whether|if)\s+[^,.\n]{1,96}\s+is\s+ready\s+to\s+(?:deploy|release|merge)\b|(?:배포|릴리스|병합)[^.\n]{0,24}준비\s*(?:상태|여부)(?:[^.\n]|\.(?=\S)){0,120}(?:확인|검토|평가|알려|점검)/i
 
 function requestsReadiness(clause) {
   return readinessTarget.test(clause) || readinessAction.test(clause)
 }
 
 function routingClauses(task) {
-  return task.split(/[.!?]\s+|[\r\n]+|;\s*|,?\s+(?:and\s+)?(?=then\s)/i).flatMap(clause => {
+  return task.split(/[.!?]\s+|[\r\n]+|;\s*|,?\s+(?:and\s+)?(?=then\s)|,\s*(?=이어서\s|그\s*다음\s)/i).flatMap(clause => {
     const start = clause.trim().replace(/^then\s+/i, '')
     // Keep a conditional lead and a shared negation attached to their commands.
     if (leadingApproval(start) || (!independentReview(start) && readinessAction.exec(start)?.index !== 0)) return [clause]
@@ -291,7 +291,7 @@ function independentReview(clause) {
 function statusRequest(clause) {
   const approval = leadingApproval(clause.trim())
   const action = approval ? clause.trim().slice(approval.index + approval[0].length).replace(/^[\s,]+/, '') : clause
-  return /^\s*(?:(?:first|please)\s+)*(?:summarize|report|check|show)\s+(?:the\s+)?(?:current\s+)?(?:(?:assignment|assigned (?:work|change)|work|change)\s+)?status\b|^\s*(?:먼저\s*)?(?:(?:현재|할당된|할당|작업|변경|진행)\s*)*상태(?:를|만)?\s*(?:확인|요약|보고)(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라))/i.test(action)
+  return /^\s*(?:(?:first|please)\s+)*(?:summarize|report|check|show)\s+(?:the\s+)?(?:current\s+)?(?:(?:assignment|assigned (?:work|change)|work|change)\s+)?status\b|^\s*(?:먼저\s*)?(?:(?:현재|저장된|할당된|할당|작업|변경|진행)(?:의)?\s*)*상태(?:를|만|부터)?\s*(?:확인|요약|보고)(?:해\s*(?:주세요|주십시오|줘|라)|하(?:세요|십시오|라|고\s*$))/i.test(action)
 }
 
 function statusOnly(clauses) {
@@ -325,6 +325,7 @@ const suppliedOnly = /\b(?:do not|don['’]t|never)\s+(?:run (?:any )?(?:shell |
 const conditionalReadiness = 'For conditional readiness,'
 const assignedReview = 'Assigned independent review:'
 const statusFirst = 'First run the authorized change-check resume'
+const readinessEvidence = /^\s*(?:(?:use|read|open|consult)\b[^\n]{1,200}\b(?:as|for)\s+(?:(?:the|only|sole|readiness)\s+)*(?:evidence|proof)\b|(?:the\s+)?(?:readiness\s+)?(?:evidence|proof)\s*(?:[:：]|\bis\b)|for\s+(?:the\s+)?readiness(?:\s+check)?\s*,?\s+(?:use|read|open|consult)\b|(?:(?:준비\s*(?:상태\s*)?)?증거|근거)(?:는|로|\s*[:：]))/i
 
 function readinessRoute(task, clauses, assignedAudit, firstStepHeld) {
   const proof = /\b(?:approved|artifact|candidate|revision|head|sha-?256|commit|status checks?)\b|후보|승인|해시|아티팩트|검사\s*증거/i
@@ -399,6 +400,7 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue, reviewClauses, 
         ? `${statusFirst} ${location.record.id} alone. Read Resume and report status from its result before review. Stop dependent work if status holds. `
         : ''
       return status + assignedReview + ' run the trusted standalone review check. After ready, load the Devflow skill if needed and read its Change reference (references/change.md) in a separate call before opening any work records or diff. Read known paths directly with file tools. Reused checks do not establish an independent review. Respect read-only and no-rerun limits.' +
+        (location.record.git === null ? ' This is a Git-free assignment. Use the approved local files as the review basis.' : '') +
         assignmentRootHint(location, { stage: 'review', id: location.record.id }) + interview
     }
     if (decisionAfterReview || hasDependentCue) return 'For this independent review, load Devflow and read Change before reviewing. Respect read-only and no-rerun limits.' + interview
@@ -525,13 +527,9 @@ function handle(raw, env = state.realEnv) {
   }
   if (!input) return ''
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd()
-  if (input.hook_event_name === 'UserPromptSubmit' || input.hook_event_name === 'PreToolUse' ||
-      input.hook_event_name === 'PostToolUse') {
+  if (input.hook_event_name === 'PostToolUse') return reviewTurn.after(input)
+  if (input.hook_event_name === 'UserPromptSubmit' || input.hook_event_name === 'PreToolUse') {
     const location = state.assignmentLocation(cwd)
-    if (input.hook_event_name === 'PostToolUse') {
-      if (location) reviewTurn.after(input, location)
-      return ''
-    }
     const scope = location && state.changeRevision(location.root, location.record)
     if (input.hook_event_name === 'UserPromptSubmit') {
       reviewTurn.clear(input, location)
@@ -562,11 +560,16 @@ function handle(raw, env = state.realEnv) {
       const withStatus = review.startsWith(statusFirst)
       const conditional = readiness.startsWith(conditionalReadiness)
       if (input.session_id && review.includes(assignedReview) && (withStatus || conditional)) {
-        const request = routingClauses(task).find(clause => readinessAction.test(clause)) || ''
+        const rawClauses = conditional ? routingClauses(task) : []
+        const target = rawClauses.findIndex(clause => readinessAction.test(clause))
+        const request = target < 0 ? '' : [rawClauses[target],
+          ...rawClauses.slice(target + 1).filter(clause =>
+            readinessEvidence.test(clause.replace(/^\s*(?:[-+*]\s+)?/, '').replace(/[*_]{2,3}/g, '')))].join('\n')
         const turn = reviewTurn.start(input, location, withStatus ? 'resume' : 'review', conditional, request)
         if (conditional) {
+          if (turn?.holdReason) return promptContext(turn.holdReason)
           readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +
-            (turn ? `On any blocker or incomplete review, report HOLD and omit the line below. For a completed clean review, include the verdict "No blocking findings." or "차단 결함 없음." in the report. End with this exact line and stop so the hook can continue:\n${turn.marker}`
+            (turn ? `Use literal reviewed file paths in Git diffs. On any blocker or incomplete review, report HOLD and omit the line below. For a completed clean review, include the verdict "No blocking findings." or "차단 결함 없음." in the report. End with this exact line and stop so the hook can continue:\n${turn.marker}`
               : 'Report readiness HOLD pending a separate request because the review boundary could not be recorded.')
         }
       }

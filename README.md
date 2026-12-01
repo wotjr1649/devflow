@@ -25,9 +25,9 @@ claude plugin install devflow@wotjr1649
 Open a new session. In Codex, review and trust this plugin's hooks in `/hooks` before running them.
 If migrating from `devflow@devflow`, confirm the new install and hook trust before disabling the old plugin.
 
-**Verified environments.** Public `v0.5.0` installation and start/end hooks were tested on Windows with Codex and
-Claude Code. Git and Git-free handoffs were tested with both hosts in isolated Windows projects.
-[Release and CI evidence](https://github.com/wotjr1649/devflow/releases/tag/v0.5.0)
+**Verified hosts.** The public `v0.5.1` package was installed and tested with Codex and Claude Code on Windows.
+Git and Git-free handoffs were tested with both hosts in isolated Windows projects.
+[Release and CI evidence](https://github.com/wotjr1649/devflow/releases/tag/v0.5.1)
 
 ## Use
 
@@ -86,8 +86,10 @@ after opening the session to confirm tracked and non-ignored paths are unchanged
 Keep permanent contracts and ordinary change records in the project's existing documentation. For an
 [operator-assigned change](docs/specs/documents.md#assigned-change-directories), put `intent.md`, `spec.md`
 and `plan.md` under `docs/changes/<id>/` and give each participating session the exact trusted command.
-Explicitly direct status-only requests to run the standalone `change-check resume <id>` before reading work records or the diff,
-then report without rerunning checks. Record the approved scope, observed checks and next step for handoff.
+For status-only requests, run the authorized standalone `change-check resume <id>` and report its result without
+opening work records or the diff or rerunning checks. An assigned independent review runs its own standalone
+`change-check review <id>` and follows the Change reference before inspecting the approved scope.
+Record the approved scope, observed checks and next step for handoff.
 Use the helper in each installed plugin. Verify its path and authorize the exact standalone invocation in the
 host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> <id>`.
 Project checkouts only need their own tools and records.

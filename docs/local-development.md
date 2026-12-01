@@ -392,8 +392,9 @@ Running a development build per this guide is not an update of the everyday chan
 
 From the source repository root, run `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>`.
 It prints a reproducible parentless Git commit that names the source SHA. Its `plugin/` tree contains both host manifests,
-tracked skills, shared hooks, `bin/devflow-state`, and the distribution README and license files. Tests, Git hooks and
-development tools stay in the source checkout.
+tracked skills, shared hooks, `bin/devflow-state`, and the distribution README and license files. Source-document links
+in the packaged credits point to the exact source commit. Tests, Git hooks and development tools stay in the source
+checkout.
 
 Rebuild from the same source SHA and verify the package paths, object hashes and executable mode. After release approval,
 fetch that exact package commit from the local source into a separate distribution checkout. Publish `package-v0.y.z`

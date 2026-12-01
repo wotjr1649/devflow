@@ -24,6 +24,12 @@ function build(source) {
   if (!/^\d+\.\d+\.\d+$/.test(release) || release !== version(claude)) {
     throw new Error('Both host manifests must carry the same release version.')
   }
+  const sourceUrl = 'https://github.com/wotjr1649/devflow/blob/' + source + '/'
+  const credits = git(['show', source + ':SOURCES.md']).replace(
+    /\]\((docs\/[^\s)]+|README\.md(?:#[^\s)]+)?)\)/g,
+    (_, target) => '](' + sourceUrl + target + ')'
+  )
+  const creditsBlob = git(['hash-object', '-w', '--stdin'], { input: credits }).trim()
   const paths = ['LICENSES', 'hooks', 'skills', ...required]
   const records = git(['ls-tree', '-r', '-z', source, '--', ...paths]).split('\0').filter(Boolean)
   const included = new Set()
@@ -32,7 +38,8 @@ function build(source) {
     if (!entry) throw new Error('Package paths must be regular Git files with portable names.')
     const [, mode, object, name] = entry
     included.add(name)
-    return mode + ' ' + object + '\tplugin/' + (name === readme ? 'README.md' : name) + '\0'
+    const blob = name === 'SOURCES.md' ? creditsBlob : object
+    return mode + ' ' + blob + '\tplugin/' + (name === readme ? 'README.md' : name) + '\0'
   })
   if (required.some(name => !included.has(name)) ||
       !records.some(record => record.startsWith('100755 blob ') && record.endsWith('\tbin/devflow-state'))) {

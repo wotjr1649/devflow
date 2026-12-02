@@ -75,3 +75,8 @@ Record the command and exit from the host trace, the receipt read back from disk
 event and exit. Check that the receipt binds the approved inputs and that unrelated files were preserved. Log a tool
 denial, missing receipt and timeout as distinct failures. When proving unattended closeout, an operator-run command
 or operator-written receipt can diagnose a failure but cannot qualify the case.
+
+Record provider capacity notices, stream failures and client deadline expiry separately. Before recovery, confirm
+the original turn ended and reconcile tool effects. If capacity persists, use a host-supported model switch in the
+same session. For reporting-only recovery, use current successful check evidence without rerunning the check.
+Record the recovery model and its outcome separately from the original run.

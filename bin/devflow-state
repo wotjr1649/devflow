@@ -5,10 +5,11 @@
 const fs = require('fs')
 const path = require('path')
 const os = require('os')
-const { spawnSync } = require('child_process')
 const { isDeepStrictEqual } = require('util')
 const crypto = require('crypto')
-const { MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile, provenMain,
+const { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
+  sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale, withDirectoryLock,
+  MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile, provenMain,
   samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, gitBoundary, assignmentLocation, changeRevision } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
@@ -23,7 +24,7 @@ const MAX_CARD_TOKENS = 1000
 // ponytail: fixed caps for created Issues; move them to .devflow.json if a project needs others
 const MAX_TITLE_CHARS = 120
 const MAX_BODY_CHARS = 8000
-const RUN_TIMEOUT_MS = 10000
+
 const QUERY = 'query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){' +
   'number title state url body authorAssociation comments(last:30){nodes{body authorAssociation url createdAt}}}}}'
 
@@ -96,18 +97,6 @@ const LEAKS = [
   ['HTML comment', /<!--/],
   ['invisible character', INVISIBLE],
 ]
-
-const realEnv = {
-  vars: process.env,
-  run(cmd, args, opts = {}) {
-    const r = spawnSync(cmd, args, {
-      cwd: opts.cwd, input: opts.input, env: opts.env, encoding: 'utf8', timeout: opts.timeout || RUN_TIMEOUT_MS, windowsHide: true,
-    })
-    const code = opts.requireExit && r.error ? (r.error.code || 'NO_EXIT') :
-      r.status ?? (r.error ? r.error.code : opts.requireExit ? (r.signal || 'NO_EXIT') : 1)
-    return { code, stdout: r.stdout || '', stderr: r.stderr || '' }
-  },
-}
 
 const COMMENTS = /<!--[\s\S]*?(?:-->|$)/g
 const stripComments = s => s.replace(COMMENTS, '')
@@ -296,9 +285,6 @@ const isLinkOrOther = p => { try { return !fs.lstatSync(p).isDirectory() } catch
 
 // A whole new file under a temporary name, then one rename: a reader never sees half a ledger. Windows refuses the rename
 // while another process has the file open, so a few short retries.
-const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-const token = () => crypto.randomBytes(8).toString('hex')
-const TRANSIENT = ['EPERM', 'EBUSY', 'EACCES']
 function writeLedger(root, n, ledger) {
   if (Buffer.byteLength(JSON.stringify(ledger, null, 2) + '\n') > MAX_LEDGER_BYTES) {
     throw new Error(`Issue #${n}'s ledger would grow past 1 MiB, so this write was refused and the ledger is unchanged`)
@@ -325,72 +311,15 @@ function writeJson(p, value) {
 // Every ledger write holds one short lock (Issue #10): sessions, devflow-state and the Stop hook each read, change and
 // write the whole file, so without it a later write drops an earlier one. Nothing slow runs under the lock, no network
 // in particular, so a lock older than LOCK_STALE_MS was left by an exit mid-write.
-const LOCK_STALE_MS = 10000
-const LOCK_WAIT_MS = 2000
 // The folders up to the Issue's own must be real folders: through a link the lock and the files would land outside .work.
 const issueDirOk = (root, n) =>
   ![path.join(root, '.work'), path.join(root, '.work', 'devflow'), path.join(root, '.work', 'devflow', `i${n}`)].some(isLinkOrOther)
-
-// Drops a lock judged stale by moving it aside under a unique name. If what was moved is not the lock that was judged
-// (another waiter dropped it and took a new one in between), the new one is put back; link fails if the name is taken.
-function dropStale(lock, judged) {
-  const aside = `${lock}.${token()}.stale`
-  try {
-    fs.renameSync(lock, aside)
-  } catch {
-    return false
-  }
-  let moved = null
-  try { moved = fs.readFileSync(aside, 'utf8') } catch {}
-  if (moved !== judged) try { fs.linkSync(aside, lock) } catch {}
-  fs.rmSync(aside, { force: true })
-  return moved === judged
-}
 
 // { ok: true, value } or { ok: false, why: 'busy' | 'unsafe' }.
 function withLock(root, n, fn, { waitMs = LOCK_WAIT_MS } = {}) {
   if (!issueDirOk(root, n)) return { ok: false, why: 'unsafe' }
   const dir = path.join(root, '.work', 'devflow', `i${n}`)
   return withDirectoryLock(dir, 'ledger.lock', fn, waitMs)
-}
-
-function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS, staleMs = LOCK_STALE_MS) {
-  fs.mkdirSync(dir, { recursive: true })
-  const lock = path.join(dir, name)
-  const mine = token()
-  const until = Date.now() + waitMs
-  for (;;) {
-    try {
-      fs.writeFileSync(lock, mine, { flag: 'wx' })
-      break
-    } catch (e) {
-      // Windows answers EPERM for a name whose file is still being deleted: wait as for a held lock.
-      if (!['EEXIST', ...TRANSIENT].includes(e.code)) return { ok: false, why: 'unsafe' }
-    }
-    let judged = null
-    try {
-      if (!fs.lstatSync(lock).isFile()) return { ok: false, why: 'unsafe' }
-      // Time and token come from one open file, so the lock judged stale is the lock whose time was read. A time far
-      // ahead of now is as wrong as one far behind it: an archive can carry any mtime.
-      const fd = fs.openSync(lock, 'r')
-      try {
-        if (Math.abs(Date.now() - fs.fstatSync(fd).mtimeMs) > staleMs) judged = fs.readFileSync(fd, 'utf8')
-      } finally {
-        fs.closeSync(fd)
-      }
-    } catch {}
-    // A stale lock moved aside is retried at once. One that cannot be moved (Windows refuses to rename a file another
-    // process holds open) is waited on like a held lock, so the wait limit still ends the loop (Issue #15).
-    if (judged !== null && dropStale(lock, judged)) continue
-    if (Date.now() >= until) return { ok: false, why: 'busy' }
-    sleep(10)
-  }
-  try {
-    return { ok: true, value: fn() }
-  } finally {
-    // Only the holder releases: a lock taken over after it went stale belongs to someone else now.
-    try { if (fs.readFileSync(lock, 'utf8') === mine) fs.rmSync(lock) } catch {}
-  }
 }
 
 // Reads, changes and writes the ledger under the lock. fn gets the ledger ({} when there is none) and returns
@@ -1268,7 +1197,7 @@ function post(ctx, op, n, text, title) {
 const WRITE_OPS = new Set(['state', 'intent', 'comment', 'remark', 'check', 'close', 'reopen', 'create', 'sub-issue-add'])
 
 // Keep refusal ids internal to the command; no guard-event file is written.
-function guarded(ctx, r, n) {
+function guarded(r) {
   if (!r.guard) return r
   return { code: r.code, out: r.out }
 }
@@ -1279,16 +1208,16 @@ function guarded(ctx, r, n) {
 // middle of a rebase.
 function ledgerGate(ctx, n, what, { append }) {
   if (!ctx) return { code: 1, out: `refused: ${what} go only to the branch's Issue #?` }
-  if (taskWorktree(ctx)) return guarded(ctx, TASK_LEDGER(ctx))
+  if (taskWorktree(ctx)) return guarded(TASK_LEDGER())
   if (legacyOf(ctx, n)) return LEGACY(n)
   if (ctx.issue && n !== ctx.issue) {
-    return guarded(ctx, { code: 1, out: `refused: ${what} go only to the branch's Issue #${ctx.issue}`, guard: 'state-other-issue' })
+    return guarded({ code: 1, out: `refused: ${what} go only to the branch's Issue #${ctx.issue}`, guard: 'state-other-issue' })
   }
   if (!ctx.issue && ctx.linked) {
-    return guarded(ctx, { code: 1, out: `refused: ${what} from a worktree need an Issue branch here`, guard: 'state-other-issue' }, n)
+    return guarded({ code: 1, out: `refused: ${what} from a worktree need an Issue branch here`, guard: 'state-other-issue' })
   }
   if (!ctx.issue && !ctx.branch) {
-    return guarded(ctx, { code: 1, out: `refused: ${what} need a branch, not a detached HEAD`, guard: 'state-detached' }, n)
+    return guarded({ code: 1, out: `refused: ${what} need a branch, not a detached HEAD`, guard: 'state-detached' })
   }
   if (!ctx.issue && append && !fs.existsSync(ledgerPath(ctx.store, n))) return NO_LEDGER(n)
   return null
@@ -1304,11 +1233,11 @@ const MISSING = Symbol('missing ledger')
 const ZERO = Symbol('nothing to remove')
 const gone = (ctx, n) => !ctx.issue && !fs.existsSync(ledgerPath(ctx.store, n))
 
-function write(env, cwd, op, n, text = '', title) {
+function write(env, cwd, op, n, text = '', title, context = () => repoContext(env, cwd)) {
   if (!WRITE_OPS.has(op)) return { code: 1, out: `refused: ${op} is not a devflow-state write` }
-  const ctx = repoContext(env, cwd)
-  if (op === 'remark') return guarded(ctx, remark(ctx, n, text), n)
-  return guarded(ctx, attempt(ctx, op, n, text, title))
+  const ctx = context()
+  if (op === 'remark') return guarded(remark(ctx, n, text))
+  return guarded(attempt(ctx, op, n, text, title))
 }
 
 // A remark (Issue #77) is a plain comment on any existing Issue of this repository: no checkpoint, so read and the card
@@ -1491,10 +1420,10 @@ function attempt(ctx, op, n, text, title) {
 }
 
 const RUNNING_USAGE = 'usage: devflow-state running <issue> add <label> | running <issue> done <label>'
-function running(env, cwd, n, op, label) {
+function running(env, cwd, n, op, label, context = () => repoContext(env, cwd)) {
   const name = String(label || '').trim()
   if (!['add', 'done'].includes(op) || !name || /[\r\n]/.test(name)) return { code: 2, out: RUNNING_USAGE }
-  const ctx = repoContext(env, cwd)
+  const ctx = context()
   const no = ledgerGate(ctx, n, 'running', { append: true })
   if (no) return no
   const r = updateLedger(ctx.store, n, ledger => {
@@ -1511,15 +1440,15 @@ function running(env, cwd, n, op, label) {
   })
   if (r.ok && r.result === MISSING) return NO_LEDGER(n)
   if (r.ok && r.result === ZERO) return { code: 1, out: `refused: "${name}" is not running for Issue #${n}` }
-  return r.ok ? { code: 0, out: `running ${r.result.length}` } : guarded(ctx, LOCKED(n, r.why), n)
+  return r.ok ? { code: 0, out: `running ${r.result.length}` } : guarded(LOCKED(n, r.why))
 }
 
 // Mode changes keep their reason and time under the ledger lock.
 const MODE_USAGE = 'usage: devflow-state mode <issue> autonomous|interactive < reason'
-function mode(env, cwd, n, value, reason) {
+function mode(env, cwd, n, value, reason, context = () => repoContext(env, cwd)) {
   const line = String(reason || '').split(/\r?\n/)[0].trim()
   if (!['autonomous', 'interactive'].includes(value) || !line) return { code: 2, out: MODE_USAGE }
-  const ctx = repoContext(env, cwd)
+  const ctx = context()
   const no = ledgerGate(ctx, n, 'mode changes', { append: true })
   if (no) return no
   const r = updateLedger(ctx.store, n, ledger => {
@@ -1539,7 +1468,7 @@ function mode(env, cwd, n, value, reason) {
   if (r.ok && r.result === MISSING) return NO_LEDGER(n)
   if (r.ok && r.result === ZERO) return { code: 1, out: `refused: mode is already ${value} for Issue #${n}` }
   if (r.ok && r.result === 'claimed') return { code: 0, out: 'mode autonomous, claimed by this session' }
-  return r.ok ? { code: 0, out: `mode ${value}` } : guarded(ctx, LOCKED(n, r.why), n)
+  return r.ok ? { code: 0, out: `mode ${value}` } : guarded(LOCKED(n, r.why))
 }
 
 // The keys the router and the Stop hook decide by are checked against docs/specs/ledger.md (Issue #34: another
@@ -1563,10 +1492,10 @@ function ledgerValueError(patch) {
   return null
 }
 
-function note(env, cwd, n, text) {
+function note(env, cwd, n, text, context = () => repoContext(env, cwd)) {
   const line = String(text || '').trim().split(/\r?\n/)[0].trim()
   if (!line) return { code: 2, out: 'usage: devflow-state note <issue> < line' }
-  const ctx = repoContext(env, cwd)
+  const ctx = context()
   const no = ledgerGate(ctx, n, 'notes', { append: true })
   if (no) return no
   const r = updateLedger(ctx.store, n, ledger => {
@@ -1575,7 +1504,7 @@ function note(env, cwd, n, text) {
     return { ledger: { ...ledger, notes }, result: notes.length }
   })
   if (r.ok && r.result === MISSING) return NO_LEDGER(n)
-  return r.ok ? { code: 0, out: `notes ${r.result}` } : guarded(ctx, LOCKED(n, r.why), n)
+  return r.ok ? { code: 0, out: `notes ${r.result}` } : guarded(LOCKED(n, r.why))
 }
 
 // Delegation checks keep the before paths and never ask git to interpret a changed repository afterward.
@@ -2180,7 +2109,7 @@ const CHANGE_STAGES = new Map([
 ])
 
 const CHANGE_HASH = /^[0-9a-f]{64}$/
-const validContractPath = value => typeof value === 'string' && /^docs\/specs\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md$/.test(value)
+
 const CHECK_ENVIRONMENT = new Set(['CI', 'LANG', 'LC_ALL', 'LC_CTYPE', 'NODE_ENV', 'NODE_OPTIONS', 'TZ'])
 const CHANGE_USAGE = 'usage: devflow-state change-check <start|design|plan|build|resume|review> [change-id]'
 const FINDING_USAGE = 'usage: devflow-state finding-attempt <change-id> <attempt-id> start|check|recover'
@@ -2192,11 +2121,6 @@ function documentAuditBinding(record, planHash) {
     'document-audit', record.id, record.approvals.intent.sha256, record.approvals.spec.sha256, planHash, contracts,
     ...(record.auditRequired ? ['audit-required'] : []),
   ])).digest('hex')
-}
-
-function evidencePath(value) {
-  return typeof value === 'string' && value.length <= 240 && /^[\p{L}\p{N}._ /-]+$/u.test(value) &&
-    value.split('/').every(part => part && !/[. ]$/.test(part) && !/^\.git$/i.test(part))
 }
 
 function evidenceCommand(value) {
@@ -2393,17 +2317,16 @@ const FINDING_EXIT_HOOK = '--import=data:text/javascript,' + encodeURIComponent(
 `)
 
 // Run outside the synchronous caller so its death and a blocked adapter can both be observed.
-function superviseReproduction() {
-  const fs = require('node:fs')
+function superviseReproduction(cleanSnapshot) {
   const path = require('node:path')
   const { spawn } = require('node:child_process')
-  const [owner, timeout, exitHook, snapshot, adapter] = process.argv.slice(1)
+  const [owner, timeout, exitHook, ownership, snapshot, adapter] = process.argv.slice(1)
   const privateDir = path.dirname(snapshot)
   const ownerAlive = () => {
     if (process.ppid !== Number(owner)) return false
     try { process.kill(Number(owner), 0); return true } catch (error) { return error.code !== 'ESRCH' }
   }
-  const removeSnapshot = () => fs.rmSync(privateDir, { recursive: true, force: true, maxRetries: 2 })
+  const removeSnapshot = () => cleanSnapshot(privateDir, ownership)
   if (!ownerAlive()) { removeSnapshot(); return }
   // Automatic reproduction runs one approved Node program. Keep I/O and module resolution, with no child or addon grant.
   const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission'
@@ -2438,7 +2361,7 @@ function superviseReproduction() {
     clearInterval(ownerWatch)
     process.removeListener('SIGTERM', stop)
     process.removeListener('SIGINT', stop)
-    removeSnapshot()
+    if (!removeSnapshot()) return
     if (interrupted || signal || !ownerAlive()) return
     const prefix = '(node:' + child.pid + ') ExperimentalWarning: '
     const startupWarnings = new Set([
@@ -2453,14 +2376,14 @@ function superviseReproduction() {
   })
 }
 
-function runFindingReproduction(env, root, record, policy, localAt, before, snapshot, deadline, timeout) {
+function runFindingReproduction(env, root, record, policy, localAt, before, snapshot, deadline, timeout, ownership) {
   const vars = Object.fromEntries(Object.entries(env.vars || {}).filter(([name]) =>
     /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TMP|TEMP|TMPDIR)$/i.test(name)))
   for (const name of policy.environment) if (env.vars?.[name] !== undefined) vars[name] = env.vars[name]
   const marker = `devflow-reproduction-exit:${token()}`
   vars.DEVFLOW_REPRODUCTION_EXIT = marker
-  const invocation = env.run(process.execPath, ['-e', '(' + superviseReproduction.toString() + ')()',
-    String(process.pid), String(timeout - 1000), FINDING_EXIT_HOOK, snapshot, path.join(snapshot, policy.relative)],
+  const invocation = env.run(process.execPath, ['-e', `(${superviseReproduction})(${cleanReproductionFiles})`,
+    String(process.pid), String(timeout - 1000), FINDING_EXIT_HOOK, ownership, snapshot, path.join(snapshot, policy.relative)],
     { cwd: path.dirname(path.dirname(snapshot)), env: vars, requireExit: true, timeout })
   if (invocation.code !== 0) return null
   let run
@@ -2489,6 +2412,65 @@ function applyFindingRecovery(record, previous, worktree, id) {
   previous.worktree = worktree
   delete previous.execution
   return grant.action === 'abandon' ? 'abandoned' : 'recovered'
+}
+
+function reproductionDirectory(root, execution) {
+  const tempRoot = os.tmpdir()
+  const local = strictLocalPath(tempRoot)
+  if (!local.ok || local.absent) return null
+  const temp = fs.realpathSync(tempRoot)
+  if (!strictLocalPath(temp).ok || !differs(temp, root) || samePathKey(temp).startsWith(samePathKey(root) + path.sep)) return null
+  return path.join(temp, `devflow-reproduction-${execution}`)
+}
+
+const reproductionOwner = (record, attempt, worktree, execution) => ({
+  change: record.id, finding: record.finding.id, attempt, worktree, execution,
+})
+
+function cleanReproductionFiles(directory, ownership) {
+  const fs = require('node:fs')
+  const path = require('node:path')
+  try {
+    const status = fs.lstatSync(directory, { throwIfNoEntry: false })
+    if (!status) return true
+    const canonical = file => {
+      const actual = fs.realpathSync.native(file)
+      return !path.relative(file, actual)
+    }
+    if (!status.isDirectory() || !canonical(directory)) return false
+    const marker = path.join(directory, 'owner.json')
+    const identity = fs.lstatSync(marker)
+    if (!identity.isFile() || identity.size !== Buffer.byteLength(ownership) ||
+        fs.readFileSync(marker, 'utf8') !== ownership) return false
+    if (fs.readdirSync(directory).some(name => !['owner.json', 'inputs', 'package.json'].includes(name))) return false
+    const inputs = path.join(directory, 'inputs')
+    const inputStatus = fs.lstatSync(inputs, { throwIfNoEntry: false })
+    if (inputStatus && (!inputStatus.isDirectory() || !canonical(inputs))) return false
+    fs.rmSync(inputs, { recursive: true, force: true, maxRetries: 2 })
+    fs.rmSync(path.join(directory, 'package.json'), { force: true })
+    fs.unlinkSync(marker)
+    try { fs.rmdirSync(directory) } catch {
+      if (canonical(directory)) fs.writeFileSync(marker, ownership, { flag: 'wx', mode: 0o600 })
+      return false
+    }
+    return true
+  } catch { return false }
+}
+
+function cleanRecoveredReproduction(root, record) {
+  const { attempt, fromWorktree, execution } = record.finding.recovery
+  if (execution === undefined) return true
+  const directory = reproductionDirectory(root, execution)
+  if (!directory) return false
+  try {
+    const status = fs.lstatSync(directory, { throwIfNoEntry: false })
+    if (!status) return true
+    if (!status.isDirectory() || !canonicalLocalPath(directory)) return false
+    const marker = path.join(directory, 'owner.json')
+    const ownership = canonicalLocalPath(marker) && smallFile(marker)
+    if (!ownership || !isDeepStrictEqual(JSON.parse(ownership), reproductionOwner(record, attempt, fromWorktree, execution))) return false
+    return cleanReproductionFiles(directory, ownership)
+  } catch { return false }
 }
 
 function updateSharedFinding(file, root, record, action, hold, env, policy, localAt, recheck) {
@@ -2537,6 +2519,11 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
           status = applyFindingRecovery(record, previous, worktree, action.id)
           if (!status) return hold('missing or mismatched operator finding recovery', detail)
           if (status === 'already-recovered') return saved(status)
+          if (record.finding.recovery.execution !== undefined) {
+            const approval = recheck()
+            if (approval.code !== 0) return approval
+            if (!cleanRecoveredReproduction(root, record)) return hold('could not safely clean the recovered reproduction snapshot', detail)
+          }
           if (status === 'recovered') previous.reproductionBinding = policy.binding
         } else {
           if (abandonment(previous)) return saved('already-abandoned')
@@ -2547,19 +2534,16 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
           if (previous.reproductionBinding !== policy.binding) return hold('reserved reproduction policy changed', detail)
           if (progress.environmentChanged) return hold(progress.reason, detail)
           if (progress.finding.executions) return hold('previous reproduction execution must be reconciled', detail)
-          const tempRoot = os.tmpdir()
-          const local = strictLocalPath(tempRoot)
-          if (!local.ok || local.absent) return hold('unsafe reproduction snapshot location', detail)
-          const temp = fs.realpathSync(tempRoot)
-          if (!strictLocalPath(temp).ok || !differs(temp, root) || samePathKey(temp).startsWith(samePathKey(root) + path.sep)) {
-            return hold('unsafe reproduction snapshot location', detail)
-          }
           const execution = token()
-          const privateDir = fs.mkdtempSync(path.join(temp, `devflow-reproduction-${execution}-`))
+          const privateDir = reproductionDirectory(root, execution)
+          if (!privateDir) return hold('unsafe reproduction snapshot location', detail)
+          fs.mkdirSync(privateDir, { mode: 0o700 })
+          const ownership = JSON.stringify(reproductionOwner(record, action.id, worktree, execution))
           let outcome
           let dispatched = false
           try {
             const snapshot = path.join(privateDir, 'inputs')
+            fs.writeFileSync(path.join(privateDir, 'owner.json'), ownership, { flag: 'wx', mode: 0o600 })
             // Isolate the module type from any package.json in the temporary directory's parents.
             fs.writeFileSync(path.join(privateDir, 'package.json'), '{}', { flag: 'wx' })
             const inputs = reproductionInputs(policy, root, localAt, snapshot, deadline)
@@ -2570,10 +2554,10 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
             const timeout = Math.min(RUN_TIMEOUT_MS, deadline - Date.now())
             if (timeout > 1000) {
               dispatched = true
-              outcome = runFindingReproduction(env, root, record, policy, localAt, inputs, snapshot, deadline, timeout)
+              outcome = runFindingReproduction(env, root, record, policy, localAt, inputs, snapshot, deadline, timeout, ownership)
             }
           } finally {
-            if (!dispatched) fs.rmSync(privateDir, { recursive: true, force: true, maxRetries: 2 })
+            if (!dispatched) cleanReproductionFiles(privateDir, ownership)
           }
           if (!outcome) return hold('approved reproduction did not establish a result; reconcile its execution before retry',
             { finding: sharedProgress(history, plan, environment).finding })
@@ -2592,48 +2576,11 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
   } catch { return hold('could not update shared finding history') }
 }
 
-function verificationInputs(scope, localAt, deadline = Infinity) {
-  const files = new Set()
-  let visited = 0
-  function visit(relative, directory) {
-    if (Date.now() >= deadline) return 'verification input enumeration timed out'
-    if (++visited > 64) return 'scope exceeds 64 entries'
-    if (!evidencePath(relative)) return 'invalid verification input'
-    const local = localAt(relative)
-    if (!local) return 'missing or unsafe verification input'
-    const stat = fs.statSync(local)
-    if (directory && stat.isDirectory()) {
-      const entries = fs.opendirSync(local)
-      try {
-        for (let entry; (entry = entries.readSync());) {
-          const reason = visit(relative + '/' + entry.name, entry.isDirectory())
-          if (reason) return reason
-        }
-      } finally { entries.closeSync() }
-    } else if (!directory && stat.isFile()) {
-      files.add(relative)
-      if (files.size > 32) return 'scope exceeds 32 files'
-    } else return 'invalid verification input type'
-  }
-  try {
-    for (const input of scope) {
-      const reason = visit(input.replace(/\/$/, ''), input.endsWith('/'))
-      if (reason) return { reason }
-    }
-  } catch { return { reason: 'verification inputs could not be enumerated' } }
-  return files.size ? { files } : { reason: 'scope has no files' }
-}
-
 function validReceiptInputs(inputs) {
   return Array.isArray(inputs) && inputs.length > 0 && inputs.length <= 32 &&
     inputs.every(input => evidencePath(input?.path) && typeof input.sha256 === 'string' && CHANGE_HASH.test(input.sha256) &&
       (input.mode === undefined || (Number.isInteger(input.mode) && input.mode >= 0o100000 && input.mode <= 0o107777))) &&
     new Set(inputs.map(input => input.path)).size === inputs.length
-}
-
-function validEvidencePaths(paths) {
-  return Array.isArray(paths) && paths.length > 0 && paths.length <= 32 &&
-    paths.every(input => typeof input === 'string' && evidencePath(input.replace(/\/$/, '')))
 }
 
 function environmentDigest(names, vars = {}) {
@@ -2820,16 +2767,6 @@ function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval,
     ...(prepared.length ? { receiptDraft: { id: record.id, binding, verificationBasis: basis, checks: prepared } } : {}),
     ...(recorded ? { checks,
       review: { status: reviewStatus, ...(reviewStatus === 'current' ? { verdict: review.verdict } : {}) } } : {}) }
-}
-
-function noGitRepositoryOnDisk(root, vars = {}) {
-  if (vars.GIT_DIR || vars.GIT_WORK_TREE || vars.GIT_COMMON_DIR) return false
-  try {
-    for (let dir = root; ; dir = path.dirname(dir)) {
-      if (gitBoundary(dir)) return false
-      if (path.dirname(dir) === dir) return true
-    }
-  } catch { return false }
 }
 
 function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, lockedFinding) {
@@ -3058,10 +2995,12 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
 }
 
 function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
-  const r = command(argv, stdin, env, cwd)
+  let bound
+  const context = () => bound === undefined ? (bound = repoContext(env, cwd)) : bound
+  const r = command(argv, stdin, env, cwd, context)
   const me = sessionId(env.vars)
   if (r.code !== 0 || !ACTIVITY.has(argv[0]) || (argv[0] === 'sub-issue' && argv[1] !== 'add') || !me) return r
-  const ctx = repoContext(env, cwd)
+  const ctx = context()
   const n = /^\d+$/.test(argv[1] || '') ? Number(argv[1]) : ctx && ctx.issue
   if (!ctx || !n) return r
   recordWrite(ctx.store, n, env.vars)
@@ -3069,7 +3008,7 @@ function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
   return others.length ? { ...r, out: [r.out, ...others].join('\n') } : r
 }
 
-function command(argv, stdin, env, cwd) {
+function command(argv, stdin, env, cwd, context) {
   const [cmd, ...rest] = argv
   const num = s => (s && /^\d+$/.test(s) ? Number(s) : undefined)
   const input = () => stdin()
@@ -3106,35 +3045,35 @@ function command(argv, stdin, env, cwd) {
       const [op, parent, child] = rest
       if (op === 'list' && rest.length === 2 && number(parent)) return listSubIssues(env, cwd, number(parent))
       if (op === 'add' && rest.length === 3 && number(parent) && number(child)) {
-        const ctx = repoContext(env, cwd)
-        return write(env, cwd, 'sub-issue-add', ctx?.branchIssue, JSON.stringify([1, number(parent), number(child)]))
+        const ctx = context()
+        return write(env, cwd, 'sub-issue-add', ctx?.branchIssue, JSON.stringify([1, number(parent), number(child)]), undefined, context)
       }
       return { code: 2, out: 'usage: devflow-state sub-issue add <parent> <child> | sub-issue list <parent>' }
     }
     case 'state':
     case 'comment':
-      return num(rest[0]) ? write(env, cwd, cmd, num(rest[0]), input()) : { code: 2, out: `usage: devflow-state ${cmd} <issue> < text` }
+      return num(rest[0]) ? write(env, cwd, cmd, num(rest[0]), input(), undefined, context) : { code: 2, out: `usage: devflow-state ${cmd} <issue> < text` }
     case 'remark':
       return num(rest[0]) && rest.length === 1 ? write(env, cwd, 'remark', num(rest[0]), input()) : { code: 2, out: 'usage: devflow-state remark <issue> < text' }
     case 'check': {
       const ks = rest.slice(1)
-      return num(rest[0]) && ks.length && ks.every(k => num(k)) ? write(env, cwd, 'check', num(rest[0]), ks.join(' '))
+      return num(rest[0]) && ks.length && ks.every(k => num(k)) ? write(env, cwd, 'check', num(rest[0]), ks.join(' '), undefined, context)
         : { code: 2, out: 'usage: devflow-state check <issue> <criterion>...' }
     }
     case 'intent': {
       const titled = rest.length === 3 && rest[1] === '--title'
-      return num(rest[0]) && (rest.length === 1 || titled) ? write(env, cwd, 'intent', num(rest[0]), input(), titled ? rest[2] : undefined)
+      return num(rest[0]) && (rest.length === 1 || titled) ? write(env, cwd, 'intent', num(rest[0]), input(), titled ? rest[2] : undefined, context)
         : { code: 2, out: 'usage: devflow-state intent <issue> [--title <title>] < intent' }
     }
     case 'close':
     case 'reopen':
-      return num(rest[0]) ? write(env, cwd, cmd, num(rest[0])) : { code: 2, out: `usage: devflow-state ${cmd} <issue>` }
+      return num(rest[0]) ? write(env, cwd, cmd, num(rest[0]), '', undefined, context) : { code: 2, out: `usage: devflow-state ${cmd} <issue>` }
     case 'create':
       return rest[0] === '--title' && rest[1] ? write(env, cwd, 'create', undefined, input(), rest[1])
         : { code: 2, out: 'usage: devflow-state create --title <title> < body' }
     case 'ledger':
     case 'ledger-update': {
-      const ctx = repoContext(env, cwd)
+      const ctx = context()
       const n = num(rest[0]) || (ctx && ctx.issue)
       if (!ctx || !n) return { code: 1, out: 'refused: no devflow Issue' }
       if (cmd === 'ledger') return { code: 0, out: JSON.stringify(readLedger(ctx.store, n), null, 2) }
@@ -3173,15 +3112,15 @@ function command(argv, stdin, env, cwd) {
       if (r.ok && r.result === ZERO) return { code: 1, out: 'refused: notes only grow; add a line with devflow-state note' }
       if (r.ok && r.result === MISSING) return { code: 1, out: 'refused: running has a delegation in it; take each one out with devflow-state running <issue> done <label> ' +
           '(an entry without a label goes with any add and done of one label)' }
-      return r.ok ? { code: 0, out: 'ledger updated' } : guarded(ctx, LOCKED(n, r.why), n)
+      return r.ok ? { code: 0, out: 'ledger updated' } : guarded(LOCKED(n, r.why))
     }
     case 'note':
-      return num(rest[0]) ? note(env, cwd, num(rest[0]), input()) : { code: 2, out: 'usage: devflow-state note <issue> < line' }
+      return num(rest[0]) ? note(env, cwd, num(rest[0]), input(), context) : { code: 2, out: 'usage: devflow-state note <issue> < line' }
     case 'running':
       return num(rest[0]) && rest.length === 3
-        ? running(env, cwd, num(rest[0]), rest[1], rest[2]) : { code: 2, out: RUNNING_USAGE }
+        ? running(env, cwd, num(rest[0]), rest[1], rest[2], context) : { code: 2, out: RUNNING_USAGE }
     case 'mode':
-      return num(rest[0]) && rest.length === 2 ? mode(env, cwd, num(rest[0]), rest[1], input()) : { code: 2, out: MODE_USAGE }
+      return num(rest[0]) && rest.length === 2 ? mode(env, cwd, num(rest[0]), rest[1], input(), context) : { code: 2, out: MODE_USAGE }
     case 'release': {
       const n = num(rest[0])
       if (!n) return { code: 2, out: 'usage: devflow-state release <issue>' }
@@ -3195,7 +3134,7 @@ function command(argv, stdin, env, cwd) {
       if (!ctx || !me) return { code: 1, out: 'refused: no devflow repository or no session id to release' }
       // A delegate shares its parent's session id, so its release would take the parent's entry out.
       if (taskWorktree(ctx)) return { code: 1, out: 'refused: a task worktree releases nothing; the main session does' }
-      const failed = () => guarded(ctx, {
+      const failed = () => guarded({
         code: 1, out: `refused: could not safely release this session from Issue #${n}; inspect its ledger lock and sessions.json before retrying`,
         guard: 'state-session-release-failed',
       })
@@ -3221,4 +3160,4 @@ if (require.main === module) {
   process.exitCode = r.code
 }
 
-module.exports = { PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, smallFile, hashFile, hashFileInfo, fileStamp, noGitRepositoryOnDisk, validContractPath, validEvidencePaths, verificationInputs, assignmentLocation, changeRevision, provenMain, running, mainTree, bindingOf, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, dropStale, note, main, sessionId, issueFolders, releaseSessions, readSessions, carryChecks, replaceIntent, realEnv, repoContext, readLedger, writeLedger, card, cardFailure, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, stripComments, stateBlock, replaceState, checkCriteria, isCheckpoint, estTokens }
+module.exports = { PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, smallFile, hashFile, hashFileInfo, fileStamp, noGitRepositoryOnDisk, validContractPath, validEvidencePaths, verificationInputs, assignmentLocation, changeRevision, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, dropStale, note, main, sessionId, issueFolders, releaseSessions, readSessions, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens }

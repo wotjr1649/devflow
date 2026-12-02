@@ -189,6 +189,12 @@ function provenMain(root, own, common) {
 
 const samePathKey = p => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p))
 const differs = (a, b) => samePathKey(a) !== samePathKey(b)
+function canonicalLocalPath(file) {
+  const local = strictLocalPath(file)
+  if (!local.ok || local.absent) return null
+  try { return differs(fs.realpathSync(file), file) ? null : file } catch { return null }
+}
+const scopeKey = paths => JSON.stringify([...paths].sort())
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DOCUMENT_STAGES = new Map([['intent', 'start'], ['spec', 'design'], ['plan', 'plan']])
@@ -261,4 +267,159 @@ function changeRevision(root, record = changeRecord(root)) {
   return stage ? { id: record.id, stage, file: `docs/changes/${record.id}/${record.revision}.md` } : null
 }
 
-module.exports = { MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile, provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, gitBoundary, assignmentLocation, changeRevision }
+const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+const token = () => crypto.randomBytes(8).toString('hex')
+const TRANSIENT = ['EPERM', 'EBUSY', 'EACCES']
+const LOCK_STALE_MS = 10000
+const LOCK_WAIT_MS = 2000
+
+// Drops a lock judged stale by moving it aside under a unique name. If what was moved is not the lock that was judged
+// (another waiter dropped it and took a new one in between), the new one is put back; link fails if the name is taken.
+function dropStale(lock, judged) {
+  const aside = `${lock}.${token()}.stale`
+  try {
+    fs.renameSync(lock, aside)
+  } catch {
+    return false
+  }
+  let moved = null
+  try { moved = fs.readFileSync(aside, 'utf8') } catch {}
+  if (moved !== judged) try { fs.linkSync(aside, lock) } catch {}
+  fs.rmSync(aside, { force: true })
+  return moved === judged
+}
+
+function exitedLockOwner(value) {
+  const pid = Number(/^([1-9]\d*):[a-f0-9]{16}$/.exec(value)?.[1])
+  if (!Number.isSafeInteger(pid) || pid > 0x7fffffff) return false
+  try { process.kill(pid, 0); return false } catch (error) { return error.code === 'ESRCH' }
+}
+
+function dropExitedLock(lock, owner) {
+  if (!exitedLockOwner(owner)) return false
+  // Only one waiter can remove this dead owner's token. A subsequent owner has a different token.
+  const claim = lock + '.' + owner.replace(':', '-') + '.recover'
+  try { fs.writeFileSync(claim, '', { flag: 'wx' }) } catch { return false }
+  try {
+    if (smallFile(lock, 128) !== owner) return false
+    fs.unlinkSync(lock)
+    return true
+  } catch { return false } finally {
+    try { fs.unlinkSync(claim) } catch {}
+  }
+}
+
+function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS, staleMs = LOCK_STALE_MS, checkOwner = false) {
+  fs.mkdirSync(dir, { recursive: true })
+  const lock = path.join(dir, name)
+  const mine = checkOwner ? `${process.pid}:${token()}` : token()
+  const until = Date.now() + waitMs
+  for (;;) {
+    try {
+      fs.writeFileSync(lock, mine, { flag: 'wx' })
+      break
+    } catch (e) {
+      // Windows answers EPERM for a name whose file is still being deleted: wait as for a held lock.
+      if (!['EEXIST', ...TRANSIENT].includes(e.code)) return { ok: false, why: 'unsafe' }
+    }
+    let judged = null
+    try {
+      if (!fs.lstatSync(lock).isFile()) return { ok: false, why: 'unsafe' }
+      // Time and token come from one open file, so the lock judged stale is the lock whose time was read. A time far
+      // ahead of now is as wrong as one far behind it: an archive can carry any mtime.
+      const fd = fs.openSync(lock, 'r')
+      try {
+        if (Math.abs(Date.now() - fs.fstatSync(fd).mtimeMs) > staleMs) judged = fs.readFileSync(fd, 'utf8')
+      } finally {
+        fs.closeSync(fd)
+      }
+    } catch {}
+    // A stale lock moved aside is retried at once. One that cannot be moved (Windows refuses to rename a file another
+    // process holds open) is waited on like a held lock, so the wait limit still ends the loop (Issue #15).
+    if (judged !== null && (checkOwner ? dropExitedLock(lock, judged) : dropStale(lock, judged))) continue
+    if (Date.now() >= until) return { ok: false, why: 'busy' }
+    sleep(10)
+  }
+  try {
+    return { ok: true, value: fn() }
+  } finally {
+    // Only the holder releases: a lock taken over after it went stale belongs to someone else now.
+    try { if (fs.readFileSync(lock, 'utf8') === mine) fs.rmSync(lock) } catch {}
+  }
+}
+
+const RUN_TIMEOUT_MS = 10000
+const realEnv = {
+  vars: process.env,
+  run(cmd, args, opts = {}) {
+    if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
+    const r = require('node:child_process').spawnSync(cmd, args, {
+      cwd: opts.cwd, input: opts.input, env: opts.env, encoding: 'utf8', timeout: opts.timeout || RUN_TIMEOUT_MS, windowsHide: true,
+    })
+    const code = opts.requireExit && r.error ? (r.error.code || 'NO_EXIT') :
+      r.status ?? (r.error ? r.error.code : opts.requireExit ? (r.signal || 'NO_EXIT') : 1)
+    return { code, stdout: r.stdout || '', stderr: r.stderr || '' }
+  },
+}
+
+
+const validContractPath = value => typeof value === 'string' && /^docs\/specs\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md$/.test(value)
+function evidencePath(value) {
+  return typeof value === 'string' && value.length <= 240 && /^[\p{L}\p{N}._ /-]+$/u.test(value) &&
+    value.split('/').every(part => part && !/[. ]$/.test(part) && !/^\.git$/i.test(part))
+}
+
+
+function verificationInputs(scope, localAt, deadline = Infinity) {
+  const files = new Set()
+  let visited = 0
+  function visit(relative, directory) {
+    if (Date.now() >= deadline) return 'verification input enumeration timed out'
+    if (++visited > 64) return 'scope exceeds 64 entries'
+    if (!evidencePath(relative)) return 'invalid verification input'
+    const local = localAt(relative)
+    if (!local) return 'missing or unsafe verification input'
+    const stat = fs.statSync(local)
+    if (directory && stat.isDirectory()) {
+      const entries = fs.opendirSync(local)
+      try {
+        for (let entry; (entry = entries.readSync());) {
+          const reason = visit(relative + '/' + entry.name, entry.isDirectory())
+          if (reason) return reason
+        }
+      } finally { entries.closeSync() }
+    } else if (!directory && stat.isFile()) {
+      files.add(relative)
+      if (files.size > 32) return 'scope exceeds 32 files'
+    } else return 'invalid verification input type'
+  }
+  try {
+    for (const input of scope) {
+      const reason = visit(input.replace(/\/$/, ''), input.endsWith('/'))
+      if (reason) return { reason }
+    }
+  } catch { return { reason: 'verification inputs could not be enumerated' } }
+  return files.size ? { files } : { reason: 'scope has no files' }
+}
+
+
+function validEvidencePaths(paths) {
+  return Array.isArray(paths) && paths.length > 0 && paths.length <= 32 &&
+    paths.every(input => typeof input === 'string' && evidencePath(input.replace(/\/$/, '')))
+}
+
+
+function noGitRepositoryOnDisk(root, vars = {}) {
+  if (vars.GIT_DIR || vars.GIT_WORK_TREE || vars.GIT_COMMON_DIR) return false
+  try {
+    for (let dir = root; ; dir = path.dirname(dir)) {
+      if (gitBoundary(dir)) return false
+      if (path.dirname(dir) === dir) return true
+    }
+  } catch { return false }
+}
+
+module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, scopeKey, validContractPath, evidencePath, validEvidencePaths,
+  verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
+  withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile,
+  provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, gitBoundary, assignmentLocation, changeRevision }

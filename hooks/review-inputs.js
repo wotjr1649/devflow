@@ -3,11 +3,11 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
-const { fileStamp, hashFileInfo, strictLocalPath } = require('./local-state.js')
+const { fileStamp, hashFileInfo, strictLocalPath, canonicalLocalPath, noGitRepositoryOnDisk, realEnv,
+  scopeKey, validContractPath, validEvidencePaths, verificationInputs } = require('./local-state.js')
 const { readinessMatcher } = require('./review-scope')
 
 function reviewInputs(location, names, env, eventDeadline = Infinity) {
-  const { noGitRepositoryOnDisk, realEnv, validContractPath, validEvidencePaths, verificationInputs } = require('../bin/devflow-state')
   env ??= realEnv
   const { root, record } = location
   const deadline = Math.min(Date.now() + 3000, eventDeadline)
@@ -24,8 +24,7 @@ function reviewInputs(location, names, env, eventDeadline = Infinity) {
     const fromRoot = path.relative(root, file)
     if (!fromRoot || path.isAbsolute(fromRoot) || fromRoot === '..' || fromRoot.startsWith('..' + path.sep) ||
         protectedPath(fromRoot)) return null
-    const local = strictLocalPath(file)
-    try { return local.ok && !local.absent && !path.relative(file, fs.realpathSync(file)) ? file : null } catch { return null }
+    return canonicalLocalPath(file)
   }
   const approved = new Map(['intent', 'spec', 'plan'].map(kind =>
     [`${directory}/${kind}.md`, record.approvals?.[kind]?.sha256 ?? null]))
@@ -41,7 +40,7 @@ function reviewInputs(location, names, env, eventDeadline = Infinity) {
   const seen = new Set()
   for (const paths of scopes) {
     if (!validEvidencePaths(paths)) return null
-    const key = JSON.stringify([...paths].sort())
+    const key = scopeKey(paths)
     if (seen.has(key)) continue
     seen.add(key)
     const scope = verificationInputs(paths, localAt, deadline)
@@ -52,12 +51,13 @@ function reviewInputs(location, names, env, eventDeadline = Infinity) {
   const gitInputs = () => {
     if (typeof record.git?.common !== 'string' || !path.isAbsolute(record.git.common) ||
         typeof record.git.branch !== 'string') return null
-    const head = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir', '--verify', 'HEAD'])
-    const branch = run(['symbolic-ref', '--quiet', '--short', 'HEAD'])
-    const [top, common, commit] = head.stdout.trimEnd().split(/\r?\n/)
-    if (head.code !== 0 || branch.code !== 0 || !top || !common ||
+    const head = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir',
+      'HEAD', '--symbolic-full-name', 'HEAD', '--abbrev-ref=loose', 'HEAD'])
+    const [top, common, commit, branch, shortBranch, extra] = head.stdout.trimEnd().split(/\r?\n/)
+    if (head.code !== 0 || !top || !common || extra !== undefined ||
         path.relative(root, top) || path.relative(record.git.common, common) ||
-        branch.stdout.trim() !== record.git.branch || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) return null
+        !branch?.startsWith('refs/heads/') || shortBranch !== record.git.branch ||
+        !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) return null
     const status = run(['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all',
       '--', '.', ':(exclude,top).work'])
     if (status.code !== 0) return null

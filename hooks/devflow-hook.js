@@ -4,7 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const state = () => require('../bin/devflow-state')
 const reviewTurn = require('./review-turn')
-const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, changeRevision } = require('./local-state.js')
+const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, changeRevision, realEnv } = require('./local-state.js')
 
 function devflowRoot(dir, stopAtGit = false) {
   if (!strictLocalPath(dir).ok) return null
@@ -534,7 +534,7 @@ function handle(raw, providedEnv, started = performance.now()) {
   const env = { ...providedEnv, vars, run(command, args, options) {
     const timeout = Math.min(options?.timeout ?? 10000, remaining())
     if (timeout <= 0) return { code: 'ETIMEDOUT', stdout: '', stderr: '' }
-    return (providedEnv || state().realEnv).run(command, args, { ...options, env: options?.env || vars, timeout })
+    return (providedEnv || realEnv).run(command, args, { ...options, env: options?.env || vars, timeout })
   } }
   const deadline = Date.now() + remaining()
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd()
@@ -542,63 +542,68 @@ function handle(raw, providedEnv, started = performance.now()) {
     const location = assignmentLocation(cwd)
     const scope = location && changeRevision(location.root, location.record)
     if (input.hook_event_name === 'UserPromptSubmit') {
-      reviewTurn.clear(input, location)
-      const task = promptBody(input.prompt)
-      const current = unquoted(task)
-      if (pauseRequest(current)) {
-        const paused = pauseWork(env, cwd, sessionHash(input.session_id))
-        if (paused) return paused
-      }
-      if (suppliedOnly.test(current)) return ''
-      const clauses = routingClauses(current)
-      if (input.session_id && location && statusOnly(clauses) && !waitsForApproval(clauses, 0)) {
-        if (!reviewTurn.start(input, location, 'status', false, '')) {
-          return promptContext('Devflow: status HOLD because the workflow could not record its read-only boundary. Leave work records unopened.')
+      const claim = reviewTurn.begin(input, location)
+      if (!claim) return promptContext('Devflow: HOLD because the review boundary could not be reserved. Leave work records unopened.')
+      try {
+        const task = promptBody(input.prompt)
+        const current = unquoted(task)
+        if (pauseRequest(current)) {
+          const paused = pauseWork(env, cwd, sessionHash(input.session_id))
+          if (paused) return paused
         }
-        return promptContext('Assigned status only: load Devflow and use the authorized standalone resume status check. It reads the current status without rerunning tests or verification. Read Resume, report the result and stop. Do not open work records.' +
-          assignmentRootHint(location, { stage: 'resume', id: location.record.id }))
-      }
-      const assignedAudit = Boolean(location && startsWithPlanAudit(current))
-      const firstStepHeld = Boolean(location && (assignedAudit || statusRequest(clauses[0])) && waitsForApproval(clauses, 0))
-      const revision = revisionRoute(task, location, scope)
-      if (revision) return revision
-      const audit = assignedAudit && (firstStepHeld
-        ? 'Hold the plan audit until the requested approval. Leave its records unopened.'
-        : 'Assigned pre-approval audit: load Devflow, run the standalone plan check once. HOLD: report reason and stop. Ready: open Change and returned documents directly with file tools. Skip discovery and duplicate reads. Report verdict and binding. No test runs, edits or approval grants.' +
-          assignmentRootHint(location, { stage: 'plan', id: location.record.id }))
-      let readiness = readinessRoute(task, clauses, assignedAudit, firstStepHeld)
-      const brief = briefRoute(task)
-      const review = buildHandoffRoute(task, cwd, location, Boolean(readiness || brief), clauses, firstStepHeld)
-      const withStatus = review.startsWith(statusFirst)
-      const conditional = readiness.startsWith(conditionalReadiness)
-      if (input.session_id && review.includes(assignedReview) && (withStatus || conditional)) {
-        const rawClauses = conditional ? routingClauses(task) : []
-        const target = rawClauses.findIndex(clause => readinessAction.test(clause))
-        const request = target < 0 ? '' : [rawClauses[target],
-          ...rawClauses.slice(target + 1).filter(clause =>
-            readinessEvidence.test(clause.replace(/^\s*(?:[-+*]\s+)?/, '').replace(/[*_]{2,3}/g, '')))].join('\n')
-        const turn = reviewTurn.start(input, location, withStatus ? 'resume' : 'review', conditional, request)
-        if (!turn) return promptContext('Devflow: HOLD because the stage boundary could not be recorded. Leave work records and readiness evidence unopened.')
-        if (conditional) {
-          if (turn.holdReason) return promptContext(turn.holdReason)
-          readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +
-            'Use literal reviewed file paths in Git diffs. Report HOLD for findings or an incomplete or uncertain review. End this request after the review. Check readiness only on a separate request.'
+        if (suppliedOnly.test(current)) return ''
+        const clauses = routingClauses(current)
+        if (input.session_id && location && statusOnly(clauses) && !waitsForApproval(clauses, 0)) {
+          if (!reviewTurn.start(input, location, 'status', false, '', claim)) {
+            return promptContext('Devflow: status HOLD because the workflow could not record its read-only boundary. Leave work records unopened.')
+          }
+          return promptContext('Assigned status only: load Devflow and use the authorized standalone resume status check. It reads the current status without rerunning tests or verification. Read Resume, report the result and stop. Do not open work records.' +
+            assignmentRootHint(location, { stage: 'resume', id: location.record.id }))
         }
+        const assignedAudit = Boolean(location && startsWithPlanAudit(current))
+        const firstStepHeld = Boolean(location && (assignedAudit || statusRequest(clauses[0])) && waitsForApproval(clauses, 0))
+        const revision = revisionRoute(task, location, scope)
+        if (revision) return revision
+        const audit = assignedAudit && (firstStepHeld
+          ? 'Hold the plan audit until the requested approval. Leave its records unopened.'
+          : 'Assigned pre-approval audit: load Devflow, run the standalone plan check once. HOLD: report reason and stop. Ready: open Change and returned documents directly with file tools. Skip discovery and duplicate reads. Report verdict and binding. No test runs, edits or approval grants.' +
+            assignmentRootHint(location, { stage: 'plan', id: location.record.id }))
+        let readiness = readinessRoute(task, clauses, assignedAudit, firstStepHeld)
+        const brief = briefRoute(task)
+        const review = buildHandoffRoute(task, cwd, location, Boolean(readiness || brief), clauses, firstStepHeld)
+        const withStatus = review.startsWith(statusFirst)
+        const conditional = readiness.startsWith(conditionalReadiness)
+        if (input.session_id && review.includes(assignedReview) && (withStatus || conditional)) {
+          const rawClauses = conditional ? routingClauses(task) : []
+          const target = rawClauses.findIndex(clause => readinessAction.test(clause))
+          const request = target < 0 ? '' : [rawClauses[target],
+            ...rawClauses.slice(target + 1).filter(clause =>
+              readinessEvidence.test(clause.replace(/^\s*(?:[-+*]\s+)?/, '').replace(/[*_]{2,3}/g, '')))].join('\n')
+          const turn = reviewTurn.start(input, location, withStatus ? 'resume' : 'review', conditional, request, claim)
+          if (!turn) return promptContext('Devflow: HOLD because the stage boundary could not be recorded. Leave work records and readiness evidence unopened.')
+          if (conditional) {
+            if (turn.holdReason) return promptContext(turn.holdReason)
+            readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +
+              'Use literal reviewed file paths in Git diffs. Report HOLD for findings or an incomplete or uncertain review. End this request after the review. Check readiness only on a separate request.'
+          }
+        }
+        const routes = [audit, review, readiness, brief].filter(Boolean)
+        if (routes.length === 0) {
+          const interview = questionOnlyInterview(task)
+          if (!interview) return ''
+          const request = unquoted(task)
+          const wait = /\bwait for (?:my|our) (?:answer|reply|response|choice)\b|(?:답(?:변)?|응답|선택)(?:을|를)?\s*기다(?:려|리)/i.test(request) &&
+            !/\b(?:do not|don['’]t|never)\s+wait\b|기다리지\s*(?:마|말|않)/i.test(request)
+          const paused = wait ? pauseWork(env, cwd, sessionHash(input.session_id)) : ''
+          if (!paused) return promptContext(interview)
+          const result = JSON.parse(paused)
+          return result.decision === 'block' ? paused : promptContext(`${result.hookSpecificOutput.additionalContext}\n${interview}`)
+        }
+        const order = routes.length === 1 ? '' : 'Follow the requested order. Complete each prerequisite before any dependent step. A hold or a request to stop for a decision prevents dependent work. These cues grant no additional authority.\n'
+        return promptContext(order + routes.join('\n'))
+      } finally {
+        if (claim.file) reviewTurn.clear(input, location, claim)
       }
-      const routes = [audit, review, readiness, brief].filter(Boolean)
-      if (routes.length === 0) {
-        const interview = questionOnlyInterview(task)
-        if (!interview) return ''
-        const request = unquoted(task)
-        const wait = /\bwait for (?:my|our) (?:answer|reply|response|choice)\b|(?:답(?:변)?|응답|선택)(?:을|를)?\s*기다(?:려|리)/i.test(request) &&
-          !/\b(?:do not|don['’]t|never)\s+wait\b|기다리지\s*(?:마|말|않)/i.test(request)
-        const paused = wait ? pauseWork(env, cwd, sessionHash(input.session_id)) : ''
-        if (!paused) return promptContext(interview)
-        const result = JSON.parse(paused)
-        return result.decision === 'block' ? paused : promptContext(`${result.hookSpecificOutput.additionalContext}\n${interview}`)
-      }
-      const order = routes.length === 1 ? '' : 'Follow the requested order. Complete each prerequisite before any dependent step. A hold or a request to stop for a decision prevents dependent work. These cues grant no additional authority.\n'
-      return promptContext(order + routes.join('\n'))
     }
     return reviewTurn.before(input, location, env, deadline) || revisionWrite(input, location, scope)
   }

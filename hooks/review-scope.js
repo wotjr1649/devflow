@@ -197,4 +197,4 @@ function blocksReadiness(input, location, paths, query) {
     isReadinessPath(query, paths)
 }
 
-module.exports = { namedPaths, isReadinessPath, isReadinessFile, readinessMatcher, overlapsSearch, blocksReadiness }
+module.exports = { namedPaths, isReadinessPath, isReadinessFile, readinessMatcher, overlapsSearch, blocksReadiness, broadPattern, shell }

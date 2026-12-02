@@ -85,7 +85,11 @@ evidence. The Stop hook compares approved documents and contracts, assigned veri
 branch, commit, and local tracked or untracked changes where applicable. Git-free input binding needs the assignment's complete
 `reviewPaths`. The hook captures the scope before the standalone review check and accepts only that invocation's successful
 result. Missing or changed inputs produce a hold. A stage result from a helper differing from the installed CLI asks
-the operator to approve the current helper. The readiness guard remains in place until the next prompt or session end.
+the operator to approve the current helper. Turn updates compare the prior generation under a short local lock.
+Late results and cleanup cannot replace a newer generation. When the host supplies a tool-call ID, a result must
+match the invocation recorded by the pre-tool hook. The readiness guard remains in place until the next prompt
+or session end. A Stop without a host turn ID leaves the guard until that same boundary. If the host was
+force-closed, the next prompt in the same session clears the interrupted record.
 Explicit status-only requests keep work records closed. The guard applies to matching tools and recognized paths. Host permissions control
 access through other tools, programs, attachments, and data already in context.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now

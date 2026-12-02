@@ -444,6 +444,51 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     assert.notEqual(args.at(-1), adapter)
     assert.equal(fs.existsSync(path.dirname(path.dirname(args.at(-1)))), false)
   }
+
+  fs.writeFileSync(store, JSON.stringify({ id: 'snapshot', attempts: [] }))
+  fs.writeFileSync(adapter, adapterSource)
+  fs.writeFileSync(dependency, 'export const mode = "normal";\n')
+  assert.equal(call('start').status, 'reserved')
+  const tempRoot = tmp()
+  const temp = t.mock.method(require('node:os'), 'tmpdir', () => tempRoot)
+  const launch = e.run
+  try {
+    e.run = (cmd, args, options) => cmd === process.execPath
+      ? { code: 'SIGKILL', stdout: '', stderr: '' } : launch(cmd, args, options)
+    assert.equal(call('check').status, 'hold')
+    e.run = launch
+    const held = fs.readFileSync(store)
+    const { execution, worktree } = JSON.parse(held).attempts[0]
+    const privateDir = path.join(tempRoot, 'devflow-reproduction-' + execution)
+    const ownerFile = path.join(privateDir, 'owner.json')
+    const owner = JSON.parse(fs.readFileSync(ownerFile))
+    assert.equal(owner.execution, execution)
+    const record = JSON.parse(fs.readFileSync(assignment))
+    record.finding.recovery = { attempt: 'one', action: 'retry', fromWorktree: worktree, toWorktree: worktree,
+      execution, by: 'operator', reason: 'execution has exited' }
+    fs.writeFileSync(assignment, JSON.stringify(record))
+    const unrelated = path.join(tempRoot, 'devflow-reproduction-' + execution + '-unrelated')
+    fs.mkdirSync(unrelated)
+    fs.writeFileSync(ownerFile, JSON.stringify({ ...owner, attempt: 'other' }))
+    assert.match(call('recover').reason, /could not safely clean/)
+    assert.deepEqual(fs.readFileSync(store), held)
+    fs.writeFileSync(ownerFile, JSON.stringify(owner))
+    const remove = fs.rmSync
+    const blocked = t.mock.method(fs, 'rmSync', (file, options) => {
+      if (file === path.join(privateDir, 'inputs')) throw new Error('fixture: input is held open')
+      return remove(file, options)
+    })
+    try { assert.match(call('recover').reason, /could not safely clean/) } finally { blocked.mock.restore() }
+    assert.deepEqual(JSON.parse(fs.readFileSync(ownerFile)), owner)
+    assert.deepEqual(fs.readFileSync(store), held)
+    assert.equal(call('recover').status, 'recovered')
+    assert.equal(fs.existsSync(privateDir), false)
+    assert.equal(fs.existsSync(unrelated), true)
+    assert.equal(call('recover').status, 'already-recovered')
+  } finally {
+    e.run = launch
+    temp.mock.restore()
+  }
 })
 
 const block = branch => ['## 현재 상태', '', '- 단계: build', `- 브랜치/PR: ${branch}`].join('\n')
@@ -479,7 +524,11 @@ test('a worktree session writes the main tree ledger, and it outlives the worktr
   const { main, wt } = project('feat/14-x', 'fix/14-wt')
   const e = env('fix/14-wt')
   assert.equal(run(e, wt, ['ledger-update', '14'], '{"stage":"build"}').code, 0)
+  e.vars.CODEX_THREAD_ID = 'fixture-note-writer'
+  e.calls.length = 0
   assert.deepEqual(run(e, wt, ['note', '14'], 'from the worktree'), { code: 0, out: 'notes 1' })
+  assert.equal(e.calls.filter(call => call.cmd === 'git' && call.args.includes('--show-toplevel')).length, 1)
+  assert.equal(fs.existsSync(path.join(main, '.work/devflow/i14/sessions.json')), true)
   assert.equal(fs.existsSync(ledgerIn(wt, 14)), false, 'nothing is written in the worktree')
   assert.deepEqual(readJson(ledgerIn(main, 14)), { stage: 'build', notes: ['from the worktree'] })
   // The main tree session sees the same ledger.

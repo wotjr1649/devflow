@@ -123,8 +123,10 @@ reproduction runs one Node process. Use in-process assertions and dependencies. 
 workers and native addons in this path. An approved standalone verification that needs them can still be run
 separately. It does not count as a shared finding outcome. The supervisor stops the adapter on timeout or caller
 exit and removes the snapshot after the adapter closes. An unconfirmed supervisor exit leaves the execution pending
-for operator reconciliation. Any retained snapshot has the execution ID in its temporary directory name. Remove it
-only after confirming the previous execution has ended. The worktree input hashes and file set must still match before the CLI
+for operator reconciliation. After confirming the previous process tree has exited, use its existing recovery grant.
+On the same temporary filesystem, recovery removes the exact execution directory when its ownership record matches
+the change, finding, attempt and source worktree. A present directory without matching ownership holds recovery.
+A pre-upgrade snapshot with a suffixed directory name still requires operator cleanup. The worktree input hashes and file set must still match before the CLI
 records a terminal result. Logs stay private; only the check ID and input digest are
 kept with the result in the shared file. If verification declares environment variables, their digest is bound at
 reservation and included in the proof. A changed or unverified environment holds before execution. Restore the

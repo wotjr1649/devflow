@@ -37,7 +37,8 @@ no Issue text.
   values, HTML comments, invisible characters and the length limit; if any is caught, do not send. Even when gh reports a
   failure, comments and new Issues may have been posted, so read again to confirm, and treat what is there as posted. If
   it cannot be read, or gh was cut off by a timeout and the post is not yet visible, report "posting state unknown" (an
-  authentication failure stays a failure). The hook does not inspect or block Issue posts outside this script
+  authentication failure stays a failure). If another Issue write times out, read its current state before retrying.
+  The hook does not inspect or block Issue posts outside this script
   ([hooks](hooks.md#registered-events)).
 - Remark: `remark <n>` posts a plain comment on an existing Issue of the current GitHub origin repository from any
   branch. It refuses the checkpoint format (after the same normalization as read), so the resume card and `read` do not

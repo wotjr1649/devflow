@@ -30,7 +30,23 @@ function namedPaths(request) {
 }
 
 const resolveAt = (base, value) => cleanPath(path.resolve(base, value.replaceAll('\\', '/')))
-const covers = (base, target) => base === target || target.startsWith(base + '/')
+function identity(file) {
+  try {
+    const local = strictLocalPath(file)
+    if (!local.ok || local.absent) return null
+    const { dev, ino } = fs.statSync(file, { bigint: true })
+    return ino ? `${dev}:${ino}` : null
+  } catch { return null }
+}
+
+function covers(base, target) {
+  if (base === target || target.startsWith(base + '/')) return true
+  if (process.platform === 'win32' || (target.length !== base.length && target[base.length] !== '/')) return false
+  const prefix = target.slice(0, base.length)
+  if (base.toLowerCase() !== prefix.toLowerCase()) return false
+  const actual = identity(base)
+  return Boolean(actual && actual === identity(prefix))
+}
 
 function evidenceTargets(paths, location) {
   return paths.flatMap(file => [resolveAt(location.root, file), resolveAt(location.cwd, file)])
@@ -121,14 +137,6 @@ function readinessMatcher(names, location) {
         table.get(key).push(item)
       }
     }
-  }
-  const identity = file => {
-    try {
-      const local = strictLocalPath(file)
-      if (!local.ok || local.absent) return null
-      const { dev, ino } = fs.statSync(file, { bigint: true })
-      return ino ? `${dev}:${ino}` : null
-    } catch { return null }
   }
   return value => {
     const target = resolveAt(location.root, value)

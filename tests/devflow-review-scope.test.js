@@ -61,6 +61,17 @@ test('evidence stays scoped to a file and can be an explicit extensionless path'
   assert.equal(isReadinessFile('proof/certificate', paths, location), process.platform === 'win32')
 })
 
+test('native search respects the filesystem identity of differently cased directories', () => {
+  const root = fs.realpathSync(tmpdir('readiness-case-'))
+  const location = { root, cwd: root }
+  fs.mkdirSync(path.join(root, 'reports', 'ci'), { recursive: true })
+  fs.writeFileSync(path.join(root, 'reports', 'ci', 'result.json'), '{}')
+  const paths = namedPaths('Check readiness using reports/ci/result.json.')
+  const sameDirectory = fs.existsSync(path.join(root, 'Reports', 'CI'))
+  assert.equal(deferred(location, paths, 'Grep', { path: 'Reports/CI', pattern: 'result' }), sameDirectory)
+  assert.equal(deferred(location, paths, 'Glob', { path: 'Reports/CI', pattern: '**/*.json' }), sameDirectory)
+})
+
 test('known native and Git paths distinguish matching basenames, with conservative raw shell matching', () => {
   const root = tmpdir('same-basename-')
   const location = { root, cwd: root }

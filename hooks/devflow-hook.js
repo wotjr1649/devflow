@@ -10,7 +10,11 @@ function devflowRoot(dir, stopAtGit = false) {
   if (!strictLocalPath(dir).ok) return null
   for (let d = path.resolve(dir); ; d = path.dirname(d)) {
     try { fs.lstatSync(path.join(d, '.devflow.json')); return d } catch {}
-    if (stopAtGit && fs.existsSync(path.join(d, '.git'))) return null
+    if (stopAtGit) {
+      try { fs.lstatSync(path.join(d, '.git')); return null } catch (error) {
+        if (error.code !== 'ENOENT') return null
+      }
+    }
     if (path.dirname(d) === d) return null
   }
 }

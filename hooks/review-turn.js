@@ -37,7 +37,10 @@ const turnFile = (input, location, create = false) => {
   for (let dir = here; ; dir = path.dirname(dir)) {
     const candidate = dir !== location?.root && present(dir)
     if (candidate) return candidate
-    if (fs.existsSync(path.join(dir, '.git')) || path.dirname(dir) === dir) return null
+    if (path.dirname(dir) === dir) return null
+    try { fs.lstatSync(path.join(dir, '.git')); return null } catch (error) {
+      if (error.code !== 'ENOENT') return null
+    }
   }
 }
 const binding = location => digest(JSON.stringify(location.record))

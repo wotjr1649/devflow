@@ -542,20 +542,23 @@ function handle(raw, providedEnv, started = performance.now()) {
     const location = assignmentLocation(cwd)
     const scope = location && changeRevision(location.root, location.record)
     if (input.hook_event_name === 'UserPromptSubmit') {
-      const claim = reviewTurn.begin(input, location)
-      if (!claim) return promptContext('Devflow: HOLD because the review boundary could not be reserved. Leave work records unopened.')
+      const task = promptBody(input.prompt)
+      const current = unquoted(task)
+      const clauses = routingClauses(current)
+      const status = Boolean(input.session_id && location && statusOnly(clauses) && !waitsForApproval(clauses, 0))
+      const holdBoundary = () => JSON.stringify({ decision: 'block', reason:
+        'Devflow: HOLD because the review boundary could not be recorded. Retry the request or use a fresh session.' })
+      const claim = reviewTurn.begin(input, location, status || clauses.some(independentReview))
+      if (!claim) return holdBoundary()
       try {
-        const task = promptBody(input.prompt)
-        const current = unquoted(task)
         if (pauseRequest(current)) {
           const paused = pauseWork(env, cwd, sessionHash(input.session_id))
           if (paused) return paused
         }
         if (suppliedOnly.test(current)) return ''
-        const clauses = routingClauses(current)
-        if (input.session_id && location && statusOnly(clauses) && !waitsForApproval(clauses, 0)) {
+        if (status) {
           if (!reviewTurn.start(input, location, 'status', false, '', claim)) {
-            return promptContext('Devflow: status HOLD because the workflow could not record its read-only boundary. Leave work records unopened.')
+            return holdBoundary()
           }
           return promptContext('Assigned status only: load Devflow and use the authorized standalone resume status check. It reads the current status without rerunning tests or verification. Read Resume, report the result and stop. Do not open work records.' +
             assignmentRootHint(location, { stage: 'resume', id: location.record.id }))
@@ -580,7 +583,7 @@ function handle(raw, providedEnv, started = performance.now()) {
             ...rawClauses.slice(target + 1).filter(clause =>
               readinessEvidence.test(clause.replace(/^\s*(?:[-+*]\s+)?/, '').replace(/[*_]{2,3}/g, '')))].join('\n')
           const turn = reviewTurn.start(input, location, withStatus ? 'resume' : 'review', conditional, request, claim)
-          if (!turn) return promptContext('Devflow: HOLD because the stage boundary could not be recorded. Leave work records and readiness evidence unopened.')
+          if (!turn) return holdBoundary()
           if (conditional) {
             if (turn.holdReason) return promptContext(turn.holdReason)
             readiness = 'Do not search for or open Delivery or its evidence during review, even in parallel. Report the independent review first. ' +

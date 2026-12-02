@@ -78,9 +78,10 @@ function save(file, turn, expected) {
 
 const generation = input => ({ turnId: input.turn_id || null, generation: nonce() })
 
-function begin(input, location) {
-  const active = location && turnFile(input, location, true)
-  if (!active) return clear(input, location) ? {} : null
+function begin(input, location, create = true) {
+  const active = turnFile(input, location, create)
+  if (!active) return {}
+  if (!location) return clear(input, location, { file: active }) ? {} : null
   const turn = { ...generation(input), binding: binding(location), phase: 'routing' }
   return save(active, turn) ? { file: active, raw: JSON.stringify(turn), turn } : null
 }
@@ -262,6 +263,7 @@ function after(input) {
   const active = current(input, location)
   if (!active?.unchanged || active.turn.phase !== check.stage) return ''
   const { invocation: pending, ...turn } = active.turn
+  if (!input.turn_id && !input.tool_use_id) return ''
   if ((input.tool_use_id || (turn.readiness && check.stage === 'review')) && pending !== invocation(input)) return ''
   if (!readyResult(input, check.stage, id)) return ''
   if (!knownInvocation(check, input, location)) {

@@ -87,9 +87,11 @@ branch, commit, and local tracked or untracked changes where applicable. Git-fre
 result. Missing or changed inputs produce a hold. A stage result from a helper differing from the installed CLI asks
 the operator to approve the current helper. Turn updates compare the prior generation under a short local lock.
 Late results and cleanup cannot replace a newer generation. When the host supplies a tool-call ID, a result must
-match the invocation recorded by the pre-tool hook. The readiness guard remains in place until the next prompt
-or session end. A Stop without a host turn ID leaves the guard until that same boundary. If the host was
-force-closed, the next prompt in the same session clears the interrupted record.
+match the invocation recorded by the pre-tool hook. A result with neither ID cannot advance the stage.
+The readiness guard remains in place until the next prompt or session end. A Stop without a host turn ID
+leaves the guard until that same boundary. After a force-close, the next prompt can replace the interrupted
+record. A review lock whose owner cannot be verified blocks the guarded request. Use a fresh session if retrying
+cannot recover that lock.
 Explicit status-only requests keep work records closed. The guard applies to matching tools and recognized paths. Host permissions control
 access through other tools, programs, attachments, and data already in context.
 An approval condition on a readiness request holds that request and its reference. A separate review authorized now

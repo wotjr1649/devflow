@@ -295,11 +295,32 @@ function exitedLockOwner(value) {
   try { process.kill(pid, 0); return false } catch (error) { return error.code === 'ESRCH' }
 }
 
-function dropExitedLock(lock, owner) {
-  if (!exitedLockOwner(owner)) return false
+function publishOwnedLock(lock, owner) {
+  const temporary = path.join(path.dirname(lock), 'review-owner-' + owner.replace(':', '-') + '.tmp')
+  fs.writeFileSync(temporary, owner, { flag: 'wx', mode: 0o600 })
+  try {
+    fs.linkSync(temporary, lock)
+  } catch (error) {
+    // shortcut: filesystems without hard links can leave a partial lock after a hard kill, use a fresh session.
+    if (!['ENOSYS', 'ENOTSUP', 'EOPNOTSUPP', 'EXDEV'].includes(error.code)) throw error
+    fs.writeFileSync(lock, owner, { flag: 'wx', mode: 0o600 })
+  } finally {
+    try { fs.unlinkSync(temporary) } catch {}
+  }
+}
+
+function dropExitedLock(lock, owner, mine, depth = 0) {
+  // shortcut: repeated hard kills during recovery are bounded, use a fresh session if the chain remains stuck.
+  if (depth === 3 || !exitedLockOwner(owner)) return false
   // Only one waiter can remove this dead owner's token. A subsequent owner has a different token.
-  const claim = lock + '.' + owner.replace(':', '-') + '.recover'
-  try { fs.writeFileSync(claim, '', { flag: 'wx' }) } catch { return false }
+  const key = crypto.createHash('sha256').update(path.basename(lock) + ':' + owner).digest('hex').slice(0, 24)
+  const claim = path.join(path.dirname(lock), 'review-recovery-' + key + '.lock')
+  try {
+    publishOwnedLock(claim, mine)
+  } catch (error) {
+    if (error.code !== 'EEXIST' || !dropExitedLock(claim, smallFile(claim, 128), mine, depth + 1)) return false
+    try { publishOwnedLock(claim, mine) } catch { return false }
+  }
   try {
     if (smallFile(lock, 128) !== owner) return false
     fs.unlinkSync(lock)
@@ -316,7 +337,8 @@ function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS, staleMs = LOCK_
   const until = Date.now() + waitMs
   for (;;) {
     try {
-      fs.writeFileSync(lock, mine, { flag: 'wx' })
+      if (checkOwner) publishOwnedLock(lock, mine)
+      else fs.writeFileSync(lock, mine, { flag: 'wx' })
       break
     } catch (e) {
       // Windows answers EPERM for a name whose file is still being deleted: wait as for a held lock.
@@ -327,16 +349,19 @@ function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS, staleMs = LOCK_
       if (!fs.lstatSync(lock).isFile()) return { ok: false, why: 'unsafe' }
       // Time and token come from one open file, so the lock judged stale is the lock whose time was read. A time far
       // ahead of now is as wrong as one far behind it: an archive can carry any mtime.
-      const fd = fs.openSync(lock, 'r')
-      try {
-        if (Math.abs(Date.now() - fs.fstatSync(fd).mtimeMs) > staleMs) judged = fs.readFileSync(fd, 'utf8')
-      } finally {
-        fs.closeSync(fd)
+      if (checkOwner) judged = smallFile(lock, 128)
+      else {
+        const fd = fs.openSync(lock, 'r')
+        try {
+          if (Math.abs(Date.now() - fs.fstatSync(fd).mtimeMs) > staleMs) judged = fs.readFileSync(fd, 'utf8')
+        } finally {
+          fs.closeSync(fd)
+        }
       }
     } catch {}
     // A stale lock moved aside is retried at once. One that cannot be moved (Windows refuses to rename a file another
     // process holds open) is waited on like a held lock, so the wait limit still ends the loop (Issue #15).
-    if (judged !== null && (checkOwner ? dropExitedLock(lock, judged) : dropStale(lock, judged))) continue
+    if (judged !== null && (checkOwner ? dropExitedLock(lock, judged, mine) : dropStale(lock, judged))) continue
     if (Date.now() >= until) return { ok: false, why: 'busy' }
     sleep(10)
   }

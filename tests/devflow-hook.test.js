@@ -1048,7 +1048,7 @@ test('an assigned review keeps status records and readiness proof in their own s
   fs.copyFileSync(installedCompanion, companion)
   fs.copyFileSync(path.join(__dirname, '../bin/devflow-state'), path.join(root, 'bin/devflow-state'))
   const prompt = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
-  const call = (name, fields, session = SID) => hook.handle(event(name, root, { session_id: session, ...fields }))
+  const call = (name, fields, session = SID) => hook.handle(event(name, root, { session_id: session, turn_id: 'assigned-review', ...fields }))
   const before = (tool_name, tool_input, session) => call('PreToolUse', { tool_name, tool_input }, session)
   const bash = (command, session) => before('Bash', { command }, session)
   const open = file_path => before('Read', { file_path })
@@ -1339,6 +1339,7 @@ test('a late tool result leaves the newer review turn protected', t => {
   assert.ok(turn.start(noTurnId, location, 'resume', false, ''))
   assert.equal(turn.before(latest, location), '')
   turn.after(old)
+  turn.after({ ...old, tool_use_id: undefined })
   assert.match(turn.before({ ...noTurnId, tool_name: 'PowerShell',
     tool_input: { command: `node "${bin}" change-check review example` } }, location), /finish the standalone status check/)
   turn.after(latest)
@@ -1372,10 +1373,27 @@ test('a review turn reclaims a lock only after its owner has exited', () => {
   assert.deepEqual(fs.readFileSync(record), original)
   const ended = require('node:child_process').spawnSync(process.execPath, ['-e', ''], { timeout: 5000, windowsHide: true })
   assert.equal(ended.status, 0)
-  fs.writeFileSync(lock, ended.pid + ':bbbbbbbbbbbbbbbb')
+  const owner = ended.pid + ':bbbbbbbbbbbbbbbb'
+  fs.writeFileSync(lock, owner)
   fs.utimesSync(lock, new Date(0), new Date(0))
+  const key = require('node:crypto').createHash('sha256').update(path.basename(lock) + ':' + owner).digest('hex').slice(0, 24)
+  const interruptedRecovery = path.join(folder, 'review-recovery-' + key + '.lock')
+  fs.writeFileSync(interruptedRecovery, ended.pid + ':cccccccccccccccc')
   assert.ok(turn.start(input, location, 'resume', false, ''))
   assert.equal(fs.existsSync(lock), false)
+  assert.equal(fs.existsSync(interruptedRecovery), false)
+})
+
+test('an unrelated prompt with no review turn needs no review lock', t => {
+  const root = fs.realpathSync(dir(false))
+  const folder = path.join(root, '.work/devflow')
+  fs.mkdirSync(folder, { recursive: true })
+  fs.writeFileSync(path.join(folder, 'change.json'), JSON.stringify({ root, id: 'example' }))
+  const denied = t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('fixture: read-only'), { code: 'EACCES' }) })
+  assert.equal(hook.handle(event('UserPromptSubmit', root, { session_id: SID, prompt: 'What is 2 plus 2?' })), '')
+  assert.equal(denied.mock.callCount(), 0)
+  const held = hook.handle(event('UserPromptSubmit', root, { session_id: SID, prompt: 'Check status only.' }))
+  assert.equal(JSON.parse(held).decision, 'block')
 })
 
 test('Git review inputs detect masked working files and a different staged snapshot', () => {
@@ -1431,7 +1449,11 @@ test('Git review inputs detect masked working files and a different staged snaps
   assert.equal(advanced, true)
   git(root, 'tag', 'review-test')
   record.git.branch = git(root, 'symbolic-ref', '--short', 'HEAD')
-  assert.match(snapshot(), /^[a-f0-9]{64}$/)
+  const ambiguous = snapshot()
+  assert.match(ambiguous, /^[a-f0-9]{64}$/)
+  git(root, 'update-ref', 'refs/tags/HEAD', git(root, 'rev-parse', '--verify', 'HEAD^'))
+  assert.equal(snapshot(), ambiguous)
+  git(root, 'update-ref', '-d', 'refs/tags/HEAD')
   git(root, 'switch', '-c', 'heads/review-test')
   assert.equal(snapshot(), null)
   record.git.branch = git(root, 'symbolic-ref', '--short', 'HEAD')

@@ -56,8 +56,12 @@ function reviewInputs(location, names, env, eventDeadline = Infinity) {
     const [top, common, commit, branch, shortBranch, extra] = head.stdout.trimEnd().split(/\r?\n/)
     if (head.code !== 0 || !top || !common || extra !== undefined ||
         path.relative(root, top) || path.relative(record.git.common, common) ||
-        !branch?.startsWith('refs/heads/') || shortBranch !== record.git.branch ||
         !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) return null
+    if (!branch && !shortBranch) {
+      // A ref literally named HEAD can suppress the batched symbolic output.
+      const symbolic = run(['symbolic-ref', '--quiet', '--short', 'HEAD'])
+      if (symbolic.code !== 0 || symbolic.stdout.trim() !== record.git.branch) return null
+    } else if (!branch?.startsWith('refs/heads/') || shortBranch !== record.git.branch) return null
     const status = run(['--no-optional-locks', 'status', '--porcelain=v1', '-z', '--no-renames', '--untracked-files=all',
       '--', '.', ':(exclude,top).work'])
     if (status.code !== 0) return null

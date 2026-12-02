@@ -400,6 +400,7 @@ import { join } from 'node:path';
 import { mode } from './dependency.js';
 if (fileURLToPath(import.meta.url) !== join(process.cwd(), 'tools', 'repro.js')) throw Error('bad module path');
 writeFileSync(${JSON.stringify(ran)}, mode);
+writeFileSync('../fixture-results.json', mode);
 if (mode === 'child') {
   const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 1000)'], { detached: true, stdio: 'ignore', windowsHide: true })
   writeFileSync(${JSON.stringify(replacementRan)}, String(child.pid))

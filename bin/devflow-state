@@ -2442,12 +2442,9 @@ function cleanReproductionFiles(directory, ownership) {
     const identity = fs.lstatSync(marker)
     if (!identity.isFile() || identity.size !== Buffer.byteLength(ownership) ||
         fs.readFileSync(marker, 'utf8') !== ownership) return false
-    if (fs.readdirSync(directory).some(name => !['owner.json', 'inputs', 'package.json'].includes(name))) return false
-    const inputs = path.join(directory, 'inputs')
-    const inputStatus = fs.lstatSync(inputs, { throwIfNoEntry: false })
-    if (inputStatus && (!inputStatus.isDirectory() || !canonical(inputs))) return false
-    fs.rmSync(inputs, { recursive: true, force: true, maxRetries: 2 })
-    fs.rmSync(path.join(directory, 'package.json'), { force: true })
+    for (const name of fs.readdirSync(directory)) {
+      if (name !== 'owner.json') fs.rmSync(path.join(directory, name), { recursive: true, force: true, maxRetries: 2 })
+    }
     fs.unlinkSync(marker)
     try { fs.rmdirSync(directory) } catch {
       if (canonical(directory)) fs.writeFileSync(marker, ownership, { flag: 'wx', mode: 0o600 })

@@ -2219,7 +2219,8 @@ function readSharedFinding(file, marker) {
         typeof attempt.reproductionBinding === 'string' && CHANGE_HASH.test(attempt.reproductionBinding)) &&
       (attempt.execution === undefined || (attempt.exitCode === null && typeof attempt.execution === 'string' &&
         /^[0-9a-f]{16}$/.test(attempt.execution))) &&
-      (attempt.snapshotFormat === undefined || attempt.snapshotFormat === 'owned') &&
+      (attempt.snapshotExecution === undefined || (typeof attempt.snapshotExecution === 'string' &&
+        /^[0-9a-f]{16}$/.test(attempt.snapshotExecution))) &&
       (attempt.environmentSha256 === undefined || (typeof attempt.environmentSha256 === 'string' &&
         CHANGE_HASH.test(attempt.environmentSha256))) &&
       (attempt.exitCode === null || ([0, 1].includes(attempt.exitCode) && evidenceId(attempt.proof?.check) &&
@@ -2412,7 +2413,7 @@ function applyFindingRecovery(record, previous, worktree, id) {
     toWorktree: worktree, by: grant.by, reason: grant.reason, ...(grant.execution !== undefined ? { execution: grant.execution } : {}) }]
   previous.worktree = worktree
   delete previous.execution
-  delete previous.snapshotFormat
+  delete previous.snapshotExecution
   return grant.action === 'abandon' ? 'abandoned' : 'recovered'
 }
 
@@ -2515,7 +2516,7 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
         if (action.kind === 'recover') {
           if (record.finding.recovery?.action !== 'abandon' && previous.reproductionBinding !== undefined &&
               previous.reproductionBinding !== policy.binding) return hold('reserved reproduction policy changed', detail)
-          const owned = previous.snapshotFormat === 'owned'
+          const owned = previous.execution === previous.snapshotExecution
           status = applyFindingRecovery(record, previous, worktree, action.id)
           if (!status) return hold('missing or mismatched operator finding recovery', detail)
           if (status === 'already-recovered') return saved(status,
@@ -2555,7 +2556,7 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
             const inputs = reproductionInputs(policy, root, localAt, snapshot, deadline)
             if (!inputs) return hold('approved reproduction inputs are missing or changed', detail)
             previous.execution = execution
-            previous.snapshotFormat = 'owned'
+            previous.snapshotExecution = execution
             const startError = persist()
             if (startError) return startError
             const timeout = Math.min(RUN_TIMEOUT_MS, deadline - Date.now())
@@ -2571,7 +2572,7 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
           if (environment !== undefined) outcome.proof.environmentSha256 = environment
           Object.assign(previous, outcome)
           delete previous.execution
-          delete previous.snapshotFormat
+          delete previous.snapshotExecution
           status = 'recorded'
         }
       }

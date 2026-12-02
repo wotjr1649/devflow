@@ -224,6 +224,10 @@ function assignmentLocation(cwd, { blockUnknownLocal = false, includeUnassignedG
     const here = fs.realpathSync(cwd)
     if (!fs.lstatSync(here).isDirectory()) return unknown
     const at = root => {
+      // The root came from the canonical cwd. A missing .work proves the assignment cannot be here.
+      try { fs.lstatSync(path.join(root, '.work')) } catch (error) {
+        return error.code === 'ENOENT' ? null : unknown
+      }
       const record = changeRecord(root)
       if (record) return { root, cwd: here, record }
       if (!blockUnknownLocal) return null

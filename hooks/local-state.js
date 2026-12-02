@@ -78,6 +78,9 @@ function walkLocalPath(p, strict) {
 }
 const localPath = p => walkLocalPath(p, false).ok
 const strictLocalPath = p => walkLocalPath(p, true)
+// Windows can omit the volume ID from a pathname stat while supplying it on the open file.
+const matchesDevice = (atPath, opened) => atPath.dev === opened.dev ||
+  (process.platform === 'win32' && atPath.dev === 0n && atPath.ino !== 0n)
 
 // git metadata the hook reads only when it is a small regular file on a local path. A link, FIFO, device, network
 // path or large file could make the read wait past the hook's timeout.
@@ -85,15 +88,15 @@ function smallFile(p, maxBytes = 4096) {
   if (!localPath(p)) return null
   let fd
   try {
-    const st = fs.lstatSync(p)
+    const st = fs.lstatSync(p, { bigint: true })
     if (!st.isFile() || st.size > maxBytes) return null
     const { O_RDONLY, O_NONBLOCK = 0, O_NOFOLLOW = 0 } = fs.constants
     fd = fs.openSync(p, O_RDONLY | O_NONBLOCK | O_NOFOLLOW)
-    const opened = fs.fstatSync(fd)
-    if (!opened.isFile() || opened.size > maxBytes || opened.dev !== st.dev || opened.ino !== st.ino) return null
+    const opened = fs.fstatSync(fd, { bigint: true })
+    if (!opened.isFile() || opened.size > maxBytes || !matchesDevice(st, opened) || opened.ino !== st.ino) return null
     // Windows has no O_NOFOLLOW: also reject a path replaced by a link to the same inode before reading the fd.
-    const current = fs.lstatSync(p)
-    if (!current.isFile() || current.dev !== opened.dev || current.ino !== opened.ino) return null
+    const current = fs.lstatSync(p, { bigint: true })
+    if (!current.isFile() || !matchesDevice(current, opened) || current.ino !== opened.ino) return null
     const buf = Buffer.alloc(maxBytes + 1)
     let size = 0
     while (size < buf.length) {
@@ -123,9 +126,7 @@ function hashFileInfo(p, copyTo, deadline = Infinity) {
     const { O_RDONLY, O_NONBLOCK = 0, O_NOFOLLOW = 0 } = fs.constants
     fd = fs.openSync(p, O_RDONLY | O_NONBLOCK | O_NOFOLLOW)
     const opened = fs.fstatSync(fd, { bigint: true })
-    // Windows can omit the volume ID from a pathname stat while supplying it on the open file.
-    const device = process.platform === 'win32' && st.dev === 0n && st.ino !== 0n ? st.dev : opened.dev
-    if (!opened.isFile() || fileStamp(opened, device) !== stamp) return result
+    if (!opened.isFile() || !matchesDevice(st, opened) || fileStamp(opened, st.dev) !== stamp) return result
     const hash = crypto.createHash('sha256')
     const buf = Buffer.alloc(64 * 1024)
     let size = 0n

@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Skip routine fixes with set files/checks and instruction-only work. Use when assigned or for Issues, design, shared contracts, handoff/resume, approvals, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness."
+description: "Skip routine unassigned fixes with set checks or instruction edits. Use when assigned or for Issues, design, shared contracts, handoff/resume, approvals, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness."
 ---
 
 # Devflow

@@ -96,7 +96,7 @@ original in [sources](sources.md) again and fix this document.
   of the parent session and of other subagents was the branch of that subagent worktree, not the real branch of the main
   work tree. Do not attribute work by the recorded branch alone. Neither is documented behavior.
 - Placing an agent in a subfolder such as `agents/review/x.md` names it `<plugin>:review:x`.
-- The call's `subagent_type` and the run record's `agentType` also carry the plugin name, as in `devflow:implementer`.
+- The call's `subagent_type` and the run record's `agentType` also carry the plugin name as `<plugin>:<agent>`.
   Hooks of other plugins that filter by agent type (for example ponytail's `PONYTAIL_SUBAGENT_MATCHER`) also see this
   name (2026-10-01).
 

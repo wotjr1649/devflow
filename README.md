@@ -23,7 +23,7 @@ claude plugin install devflow@wotjr1649
 ```
 
 Open a new session. In Codex, review and trust this plugin's hooks in `/hooks` before running them.
-If migrating from `devflow@devflow`, confirm the new install and hook trust before disabling the old plugin.
+If another Devflow installation is enabled, confirm the current installation and hook trust before disabling it.
 
 **Verified hosts.** Release validation uses Codex and Claude Code in isolated Windows profiles for installation,
 updates, rollback, and session hooks. Git and Git-free handoffs are checked in separate workspaces.
@@ -132,22 +132,6 @@ primary and linked checkouts and their Git metadata. Allow writes there only for
 Pass the same canonical `--state-dir` to `before` and `after`, and use the original token for `after`.
 A nested worktree can be included in a snapshot of its parent checkout even when Git ignores it.
 Compare in a quiet interval when no other writer can change the snapshot or shared Git state.
-
-### Moving from v0.4.0
-
-Update any saved prompts or project instructions that use the old slash commands.
-
-| Previous command | Current route |
-| --- | --- |
-| `/development-start`, `/pr-review-workflow`, `/workspace-cleanup` | In a repository with `.devflow.json`, ask in plain words to start work, check PR readiness, or clean up. |
-| `/grilling` | `decision-interview` for unresolved decisions. |
-| `/prompt-generator` | `write-prompts` to draft a prompt. Ask for `audit-prompts` when the draft needs independent review. |
-| `/writing-for-agents` | `agent-instruction-design` for persistent agent instructions. |
-
-A project without Git proves changes and authorized local delivery with local checks and artifact identities.
-
-Replace references to Claude Code's former `devflow:explorer`, `devflow:reviewer`, and `devflow:implementer` roles with
-scoped `general-purpose` briefs. Review their permissions and attempt limits when migrating existing subagent rules.
 
 ## Update
 

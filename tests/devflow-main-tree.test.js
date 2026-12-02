@@ -417,7 +417,7 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     git: { common: path.join(main, '.git'), branch: 'trial/snapshot' },
     verification: [{ id: 'repro', command: 'node tools/repro.js', paths: ['tools/repro.js', 'tools/dependency.js'] }],
     finding: { id: 'snapshot', shared: true, attempts: [], reproduction: { check: 'repro', sha256: state.hashFile(adapter).sha256 } } }))
-  const rename = fs.renameSync
+  const launch = e.run
   for (const [mode, replace] of [['normal'], ['legacy'], ['diagnostic'], ['child'], ['normal', adapter], ['normal', dependency]]) {
     fs.writeFileSync(store, JSON.stringify({ id: 'snapshot', attempts: [] }))
     fs.writeFileSync(adapter, adapterSource)
@@ -425,15 +425,15 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     fs.rmSync(ran, { force: true })
     assert.equal(call('start').status, 'reserved')
     let replaced = false
-    const mock = t.mock.method(fs, 'renameSync', (from, to) => {
-      rename(from, to)
-      if (replace && !replaced && to === store && JSON.parse(fs.readFileSync(store, 'utf8')).attempts[0].execution) {
+    e.run = (cmd, args, options) => {
+      if (replace && !replaced && cmd === process.execPath) {
         replaced = true
         fs.appendFileSync(replace, replacement)
       }
-    })
+      return launch(cmd, args, options)
+    }
     let result
-    try { result = call('check') } finally { mock.mock.restore() }
+    try { result = call('check') } finally { e.run = launch }
     assert.equal(replaced, Boolean(replace))
     assert.equal(fs.readFileSync(ran, 'utf8'), mode)
     assert.equal(fs.existsSync(replacementRan), false)
@@ -453,14 +453,29 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
   assert.equal(call('start').status, 'reserved')
   const tempRoot = tmp()
   const temp = t.mock.method(require('node:os'), 'tmpdir', () => tempRoot)
-  const launch = e.run
+  const mkdir = fs.mkdirSync
+  let reservedAtCreation
+  let driftAtCreation = true
+  const creation = t.mock.method(fs, 'mkdirSync', (directory, options) => {
+    if (path.dirname(directory) === tempRoot && path.basename(directory).startsWith('devflow-reproduction-')) {
+      reservedAtCreation = JSON.parse(fs.readFileSync(store, 'utf8')).attempts[0].execution
+      if (driftAtCreation) fs.appendFileSync(adapter, replacement)
+    }
+    return mkdir(directory, options)
+  })
   try {
+    assert.match(call('check').reason, /approved reproduction inputs are missing or changed/)
+    assert.equal(JSON.parse(fs.readFileSync(store)).attempts[0].execution, undefined)
+    assert.deepEqual(fs.readdirSync(tempRoot), [])
+    fs.writeFileSync(adapter, adapterSource)
+    driftAtCreation = false
     e.run = (cmd, args, options) => cmd === process.execPath
       ? { code: 'SIGKILL', stdout: '', stderr: '' } : launch(cmd, args, options)
     assert.equal(call('check').status, 'hold')
     e.run = launch
     const held = fs.readFileSync(store)
     const { execution, worktree } = JSON.parse(held).attempts[0]
+    assert.equal(reservedAtCreation, execution)
     const privateDir = path.join(tempRoot, 'devflow-reproduction-' + execution)
     const ownerFile = path.join(privateDir, 'owner.json')
     const owner = JSON.parse(fs.readFileSync(ownerFile))
@@ -487,6 +502,15 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     assert.equal(fs.existsSync(privateDir), false)
     assert.equal(fs.existsSync(unrelated), true)
     assert.equal(call('recover').status, 'already-recovered')
+    fs.writeFileSync(store, held)
+    fs.mkdirSync(privateDir)
+    const unknown = path.join(privateDir, 'unknown')
+    fs.writeFileSync(unknown, 'preserve')
+    assert.match(call('recover').reason, /could not safely clean/)
+    assert.equal(fs.readFileSync(unknown, 'utf8'), 'preserve')
+    fs.unlinkSync(unknown)
+    assert.equal(call('recover').status, 'recovered')
+    assert.equal(fs.existsSync(privateDir), false)
     const older = JSON.parse(held)
     delete older.attempts[0].snapshotExecution
     for (const staleMarker of [undefined, 'a'.repeat(16)]) {
@@ -502,6 +526,7 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     }
   } finally {
     e.run = launch
+    creation.mock.restore()
     temp.mock.restore()
   }
 })

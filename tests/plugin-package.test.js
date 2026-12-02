@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { execFileSync } = require('node:child_process')
+const { execFileSync, spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 const tmpdir = require('./tmpdir')
@@ -54,4 +54,23 @@ test('the plugin package is a reproducible root commit using only approved publi
   assert.equal(git(repo, 'rev-parse', 'HEAD'), source)
   assert.equal(git(repo, 'ls-files', '--stage'), indexBefore)
   assert.throws(() => execFileSync(process.execPath, [buildScript, 'HEAD'], { cwd: repo, stdio: 'pipe' }), /full reviewed source commit SHA/)
+
+  const scratch = tmpdir('package-timeout-')
+  const preload = path.join(repo, 'interrupt-index.cjs')
+  fs.writeFileSync(preload, `
+    const cp = require('node:child_process')
+    const git = cp.execFileSync
+    cp.execFileSync = (exe, args, options) => {
+      if (!args.includes('update-index')) return git(exe, args, options)
+      require('node:fs').writeFileSync(options.env.GIT_INDEX_FILE + '.lock', 'left by timed-out Git')
+      throw Object.assign(new Error('fixture Git deadline'), { code: 'ETIMEDOUT' })
+    }
+  `)
+  const interrupted = spawnSync(process.execPath, ['--require', preload, buildScript, source], {
+    cwd: repo, env: { ...process.env, TEMP: scratch, TMP: scratch, TMPDIR: scratch },
+    encoding: 'utf8', timeout: 10000, windowsHide: true,
+  })
+  assert.equal(interrupted.status, 1)
+  assert.match(interrupted.stderr, /fixture Git deadline/)
+  assert.deepEqual(fs.readdirSync(scratch), [])
 })

@@ -20,7 +20,9 @@ const deadline = performance.now() + 120000
 function git(cwd, args, { allowMissing = false } = {}) {
   const timeout = Math.floor(deadline - performance.now())
   if (timeout <= 0) fail('staging time limit expired')
-  const r = spawnSync('git', [...GIT_BASE, ...args], { cwd, env: gitEnv, encoding: 'utf8', timeout, windowsHide: true })
+  const r = spawnSync('git', [...GIT_BASE, ...args], {
+    cwd, env: gitEnv, encoding: 'utf8', timeout, killSignal: 'SIGKILL', windowsHide: true,
+  })
   if (r.error) fail(`git ${args[0]} could not run: ${r.error.message}`)
   if (r.status === 1 && allowMissing) return null
   if (r.status !== 0) fail(`git ${args.join(' ')} failed (exit ${r.status}): ${(r.stderr || '').trim()}`)

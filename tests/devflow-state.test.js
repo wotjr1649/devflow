@@ -244,6 +244,14 @@ test('write reports a failed post', () => {
   assert.deepEqual(r, { code: 1, out: 'reopen failed (gh exit 1)' })
 })
 
+test('an Issue state write cut off at the deadline requires remote readback', () => {
+  const e = env(repo(), { gh: { code: 'ETIMEDOUT', stdout: '', stderr: '' } })
+  const r = state.write(e, '.', 'reopen', 1)
+  assert.equal(r.code, 1)
+  assert.match(r.out, /posting state unknown.*look at the Issue before trying again/)
+  assert.equal(ghWrites(e).length, 1)
+})
+
 test('check marks only the named acceptance criteria', () => {
   const body = '## 문제\n- [ ] not a criterion\n\n## 수용 기준\n- [ ] one\n- [x] two\n- [ ] three,\n  wrapped\n\n## 현재 상태\n- 단계: build\n'
   const done = state.checkCriteria(body, [1, 3])

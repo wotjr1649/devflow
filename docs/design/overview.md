@@ -51,7 +51,6 @@ Small local changes use the applicable subset. Scope or contract changes may ret
     consequential changes and handoffs. Choice and reason: [Entry
     points and stages](current-decisions.md#entry-points-and-stages).
   - Independent skills: `decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`. Each can be used in any repository. The prompt hook can cue interviews or brief writing and audit when a request calls for them. Reason: [Independent skills](current-decisions.md#independent-skills).
-  - [Moving from v0.4.0](../../README.md#moving-from-v040) maps the old commands to the current routes.
 - **Delegation**: the Change reference defines scoped briefs for research, review, and implementation. Each brief
   carries its task permissions, files, and verification criteria. Claude Code uses `general-purpose`,
   Codex on `spawn_agent` ([why](current-decisions.md#execution-and-delegation)).

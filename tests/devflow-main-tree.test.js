@@ -224,7 +224,8 @@ test('assigned worktrees share reserved finding attempts without changing approv
   assert.deepEqual(started.map(result => result.status).sort(), ['hold', 'reserved'])
   assert.equal(JSON.parse(fs.readFileSync(store, 'utf8')).attempts.length, 1)
   const winner = contenders[started.findIndex(result => result.status === 'reserved')]
-  assert.equal(write(winner.root, winner.id, 'check').status, 'recorded')
+  const checked = write(winner.root, winner.id, 'check')
+  assert.equal(checked.status, 'recorded', checked.reason)
   assert.equal(status(wt).finding.failedAttempts, 0)
   changeBeforeLock(assignments[0].file, JSON.stringify({ ...JSON.parse(assignments[0].body), audit: { verdict: 'HOLD' } }),
     () => write(wt, 'revoked', 'start'), /document audit HOLD/)
@@ -438,7 +439,7 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     assert.equal(fs.existsSync(replacementRan), false)
     const attempt = JSON.parse(fs.readFileSync(store, 'utf8')).attempts[0]
     const accepted = mode === 'normal' && !replace
-    assert.equal(result.status, accepted ? 'recorded' : 'hold')
+    assert.equal(result.status, accepted ? 'recorded' : 'hold', result.reason)
     assert.equal(attempt.exitCode, accepted ? 0 : null)
     assert.equal(Boolean(attempt.execution), !accepted)
     const args = e.calls.findLast(({ cmd }) => cmd === process.execPath).args

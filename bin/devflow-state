@@ -2421,7 +2421,8 @@ function reproductionDirectory(root, execution) {
   const tempRoot = os.tmpdir()
   const local = strictLocalPath(tempRoot)
   if (!local.ok || local.absent) return null
-  const temp = fs.realpathSync(tempRoot)
+  // Use the same spelling as the cleanup subprocess, including Windows short-name aliases.
+  const temp = fs.realpathSync.native(tempRoot)
   if (!strictLocalPath(temp).ok || !differs(temp, root) || samePathKey(temp).startsWith(samePathKey(root) + path.sep)) return null
   return path.join(temp, `devflow-reproduction-${execution}`)
 }

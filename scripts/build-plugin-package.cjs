@@ -58,6 +58,7 @@ function build(source) {
       '-m', `Devflow v${release} plugin package\n\nSource: ${source}`], { env }).trim()
   } finally {
     rmSync(index, { force: true })
+    rmSync(index + '.lock', { force: true })
     rmdirSync(root)
   }
 }

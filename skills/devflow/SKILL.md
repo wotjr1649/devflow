@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Use for assigned or Issue-tracked work, design and implementation needing shared decisions or approval, work resumption and handoff, status, independent review, repeated failures, incidents, cleanup, or PR, merge or deployment readiness. Skip fully specified routine fixes and instruction-only work."
+description: "Use when work is assigned or Issue-tracked, design or implementation needs shared decisions or approval, or the task concerns resumption, handoff, status, independent review, repeated failures, incidents, cleanup, or PR, merge or deployment readiness. Skip fully specified routine fixes and instruction-only work."
 ---
 
 # Devflow

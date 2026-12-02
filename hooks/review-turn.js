@@ -81,9 +81,10 @@ const generation = input => ({ turnId: input.turn_id || null, generation: nonce(
 function begin(input, location, create = true) {
   const active = turnFile(input, location, create)
   if (!active) return {}
-  if (!location) return clear(input, location, { file: active }) ? {} : null
+  const expected = smallFile(active, TURN_BYTES)
+  if (!create || !location) return clear(input, location, { file: active, raw: expected }) ? {} : null
   const turn = { ...generation(input), binding: binding(location), phase: 'routing' }
-  return save(active, turn) ? { file: active, raw: JSON.stringify(turn), turn } : null
+  return save(active, turn, expected) ? { file: active, raw: JSON.stringify(turn), turn } : null
 }
 
 function start(input, location, phase, readiness, request, claim) {

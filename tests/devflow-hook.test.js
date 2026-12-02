@@ -1400,6 +1400,32 @@ test('an unrelated prompt with no review turn needs no review lock', t => {
   assert.equal(JSON.parse(held).decision, 'block')
 })
 
+test('review locks fall back to exclusive creation when hard links are unavailable', t => {
+  const folder = fs.realpathSync(dir(false))
+  const lock = path.join(folder, 'state.lock')
+  const { withDirectoryLock } = require('../hooks/local-state')
+  const acquire = () => withDirectoryLock(folder, 'state.lock', () => fs.readFileSync(lock, 'utf8'), 0, 0, true)
+  let code = 'EPERM'
+  const link = t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('link refused'), { code }) })
+  try {
+    for (const failure of process.platform === 'win32' ? ['EPERM', 'EISDIR'] : ['EPERM']) {
+      code = failure
+      assert.match(acquire().value, /^[0-9]+:[0-9a-f]{16}$/)
+      fs.writeFileSync(lock, process.pid + ':aaaaaaaaaaaaaaaa')
+      assert.equal(acquire().ok, false)
+      assert.equal(fs.readFileSync(lock, 'utf8'), process.pid + ':aaaaaaaaaaaaaaaa')
+      fs.unlinkSync(lock)
+      fs.mkdirSync(lock)
+      assert.equal(acquire().ok, false)
+      assert.equal(fs.statSync(lock).isDirectory(), true)
+      fs.rmdirSync(lock)
+    }
+    code = 'EACCES'
+    assert.equal(acquire().ok, false)
+    assert.equal(fs.existsSync(lock), false)
+  } finally { link.mock.restore() }
+})
+
 test('an older ordinary prompt cannot clear a newer status guard', t => {
   const root = fs.realpathSync(dir(false))
   const folder = path.join(root, '.work/devflow')

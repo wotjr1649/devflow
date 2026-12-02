@@ -303,7 +303,8 @@ function publishOwnedLock(lock, owner) {
     fs.linkSync(temporary, lock)
   } catch (error) {
     // shortcut: filesystems without hard links can leave a partial lock after a hard kill, use a fresh session.
-    if (!['ENOSYS', 'ENOTSUP', 'EOPNOTSUPP', 'EXDEV'].includes(error.code)) throw error
+    if (!['ENOSYS', 'ENOTSUP', 'EOPNOTSUPP', 'EXDEV', 'EPERM'].includes(error.code) &&
+        !(process.platform === 'win32' && error.code === 'EISDIR')) throw error
     fs.writeFileSync(lock, owner, { flag: 'wx', mode: 0o600 })
   } finally {
     try { fs.unlinkSync(temporary) } catch {}

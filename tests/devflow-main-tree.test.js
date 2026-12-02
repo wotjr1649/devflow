@@ -486,6 +486,16 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     assert.equal(fs.existsSync(privateDir), false)
     assert.equal(fs.existsSync(unrelated), true)
     assert.equal(call('recover').status, 'already-recovered')
+    const older = JSON.parse(held)
+    delete older.attempts[0].snapshotFormat
+    fs.writeFileSync(store, JSON.stringify(older))
+    const recovered = call('recover')
+    assert.equal(recovered.status, 'recovered')
+    assert.equal(recovered.snapshotCleanup, 'operator')
+    assert.equal(fs.existsSync(unrelated), true)
+    const replay = call('recover')
+    assert.equal(replay.status, 'already-recovered')
+    assert.equal(replay.snapshotCleanup, 'operator')
   } finally {
     e.run = launch
     temp.mock.restore()

@@ -2219,6 +2219,7 @@ function readSharedFinding(file, marker) {
         typeof attempt.reproductionBinding === 'string' && CHANGE_HASH.test(attempt.reproductionBinding)) &&
       (attempt.execution === undefined || (attempt.exitCode === null && typeof attempt.execution === 'string' &&
         /^[0-9a-f]{16}$/.test(attempt.execution))) &&
+      (attempt.snapshotFormat === undefined || attempt.snapshotFormat === 'owned') &&
       (attempt.environmentSha256 === undefined || (typeof attempt.environmentSha256 === 'string' &&
         CHANGE_HASH.test(attempt.environmentSha256))) &&
       (attempt.exitCode === null || ([0, 1].includes(attempt.exitCode) && evidenceId(attempt.proof?.check) &&
@@ -2411,6 +2412,7 @@ function applyFindingRecovery(record, previous, worktree, id) {
     toWorktree: worktree, by: grant.by, reason: grant.reason, ...(grant.execution !== undefined ? { execution: grant.execution } : {}) }]
   previous.worktree = worktree
   delete previous.execution
+  delete previous.snapshotFormat
   return grant.action === 'abandon' ? 'abandoned' : 'recovered'
 }
 
@@ -2454,14 +2456,14 @@ function cleanReproductionFiles(directory, ownership) {
   } catch { return false }
 }
 
-function cleanRecoveredReproduction(root, record) {
+function cleanRecoveredReproduction(root, record, owned) {
   const { attempt, fromWorktree, execution } = record.finding.recovery
   if (execution === undefined) return true
   const directory = reproductionDirectory(root, execution)
   if (!directory) return false
   try {
     const status = fs.lstatSync(directory, { throwIfNoEntry: false })
-    if (!status) return true
+    if (!status) return owned ? true : 'operator'
     if (!status.isDirectory() || !canonicalLocalPath(directory)) return false
     const marker = path.join(directory, 'owner.json')
     const ownership = canonicalLocalPath(marker) && smallFile(marker)
@@ -2482,7 +2484,7 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
       const progress = sharedProgress(history, plan, environment)
       const detail = progress.finding ? { finding: progress.finding } : {}
       const previous = history.attempts.find(attempt => attempt.id === action.id)
-      const saved = status => ({ code: 0, out: JSON.stringify({ status, attempt: action.id, ...detail }) })
+      const saved = (status, recovery = {}) => ({ code: 0, out: JSON.stringify({ status, attempt: action.id, ...detail, ...recovery }) })
       const persist = (requireCurrentAuthority = true) => {
         const value = { id: history.id, attempts: history.attempts }
         if (Buffer.byteLength(JSON.stringify(value, null, 2) + '\n') > 16384) return hold('shared finding history is full', detail)
@@ -2498,7 +2500,7 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
       const worktree = crypto.createHash('sha256').update(samePathKey(root)).digest('hex')
       if (!progress.finding) return hold(progress.reason)
       if (previous && previous.planSha256 !== plan) return hold('finding attempt belongs to another plan', detail)
-      let status
+      let status, recovery
       if (action.kind === 'start') {
         if (previous) return saved(abandonment(previous) ? 'already-abandoned' :
           previous.exitCode === null ? 'already-pending' : 'already-recorded')
@@ -2513,13 +2515,20 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
         if (action.kind === 'recover') {
           if (record.finding.recovery?.action !== 'abandon' && previous.reproductionBinding !== undefined &&
               previous.reproductionBinding !== policy.binding) return hold('reserved reproduction policy changed', detail)
+          const owned = previous.snapshotFormat === 'owned'
           status = applyFindingRecovery(record, previous, worktree, action.id)
           if (!status) return hold('missing or mismatched operator finding recovery', detail)
-          if (status === 'already-recovered') return saved(status)
+          if (status === 'already-recovered') return saved(status,
+            previous.recoveries.at(-1).snapshotCleanup === 'operator' ? { snapshotCleanup: 'operator' } : {})
           if (record.finding.recovery.execution !== undefined) {
             const approval = recheck()
             if (approval.code !== 0) return approval
-            if (!cleanRecoveredReproduction(root, record)) return hold('could not safely clean the recovered reproduction snapshot', detail)
+            const cleanup = cleanRecoveredReproduction(root, record, owned)
+            if (!cleanup) return hold('could not safely clean the recovered reproduction snapshot', detail)
+            if (cleanup === 'operator') {
+              recovery = { snapshotCleanup: 'operator' }
+              Object.assign(previous.recoveries.at(-1), recovery)
+            }
           }
           if (status === 'recovered') previous.reproductionBinding = policy.binding
         } else {
@@ -2546,6 +2555,7 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
             const inputs = reproductionInputs(policy, root, localAt, snapshot, deadline)
             if (!inputs) return hold('approved reproduction inputs are missing or changed', detail)
             previous.execution = execution
+            previous.snapshotFormat = 'owned'
             const startError = persist()
             if (startError) return startError
             const timeout = Math.min(RUN_TIMEOUT_MS, deadline - Date.now())
@@ -2561,13 +2571,14 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
           if (environment !== undefined) outcome.proof.environmentSha256 = environment
           Object.assign(previous, outcome)
           delete previous.execution
+          delete previous.snapshotFormat
           status = 'recorded'
         }
       }
       const updated = sharedProgress(history, plan, environment)
       const error = persist(action.kind !== 'check')
       if (error) return error
-      return { code: 0, out: JSON.stringify({ status, attempt: action.id, finding: updated.finding }) }
+      return { code: 0, out: JSON.stringify({ status, attempt: action.id, finding: updated.finding, ...recovery }) }
     }, LOCK_WAIT_MS, LOCK_STALE_MS + RUN_TIMEOUT_MS * 2)
     return result.ok ? result.value : hold(`shared finding history is ${result.why}`)
   } catch { return hold('could not update shared finding history') }

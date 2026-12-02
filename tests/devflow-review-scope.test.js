@@ -122,7 +122,7 @@ test('a scoped native search can overlap assignment documents before review', ()
 })
 
 test('a staged diff can return readiness proof alongside code unless restricted to isolated literal paths', () => {
-  const root = tmpdir('diff-')
+  const root = fs.realpathSync.native(tmpdir('diff-'))
   const location = { root, cwd: root }
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true })
   git('init', '--quiet')

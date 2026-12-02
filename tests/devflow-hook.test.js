@@ -1518,7 +1518,7 @@ test('Git review inputs detect masked working files and a different staged snaps
   assert.equal(snapshot(), null)
 })
 
-test('review Stop holds if a declared Git-ignored file is added during the final Git check', () => {
+test('review Stop holds on Git and declared directory drift during its final checks', t => {
   const { hashFile, realEnv } = require('../hooks/local-state')
   const root = gitRepo('review-input-race')
   const docs = path.join(root, 'docs/changes/example')
@@ -1545,6 +1545,20 @@ test('review Stop holds if a declared Git-ignored file is added during the final
   assert.equal(call('PreToolUse', tool), '')
   assert.equal(call('PostToolUse', { ...tool, tool_response: { stdout: '{"status":"ready","stage":"review","id":"example"}' } }), '')
   assert.equal(call('Stop'), '')
+
+  const outside = path.join(root, 'outside.txt')
+  const opendir = fs.opendirSync
+  let scans = 0
+  const mock = t.mock.method(fs, 'opendirSync', (directory, ...args) => {
+    if (directory === src && ++scans === 2) fs.writeFileSync(outside, 'new Git input')
+    return opendir(directory, ...args)
+  })
+  let gitDrift
+  try { gitDrift = call('Stop') } finally { mock.mock.restore() }
+  assert.equal(scans, 2)
+  assert.equal(git(root, 'status', '--porcelain'), '?? outside.txt')
+  assert.match(gitDrift, /readiness HOLD because the reviewed inputs changed/)
+  fs.unlinkSync(outside)
 
   let gitCaptures = 0
   const env = { ...realEnv, run(command, args, options) {

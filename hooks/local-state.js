@@ -399,7 +399,7 @@ function evidencePath(value) {
 }
 
 
-function verificationInputs(scope, localAt, deadline = Infinity) {
+function verificationInputs(scope, localAt, deadline = Infinity, directoryStamps) {
   const files = new Set()
   let visited = 0
   function visit(relative, directory) {
@@ -408,8 +408,9 @@ function verificationInputs(scope, localAt, deadline = Infinity) {
     if (!evidencePath(relative)) return 'invalid verification input'
     const local = localAt(relative)
     if (!local) return 'missing or unsafe verification input'
-    const stat = fs.statSync(local)
+    const stat = directory && directoryStamps ? fs.lstatSync(local, { bigint: true }) : fs.statSync(local)
     if (directory && stat.isDirectory()) {
+      if (directoryStamps && !directoryStamps.has(relative)) directoryStamps.set(relative, fileStamp(stat))
       const entries = fs.opendirSync(local)
       try {
         for (let entry; (entry = entries.readSync());) {

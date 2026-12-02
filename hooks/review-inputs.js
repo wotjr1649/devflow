@@ -109,13 +109,12 @@ function reviewInputs(location, names, env, eventDeadline = Infinity) {
     entries.push([relative, hash.sha256, hash.mode])
     stamps.set(relative, stamp)
   }
-  if (git && gitInputs()?.proof !== git.proof) return null
-  // Git status can omit additions to the declared scope, so recheck it after Git.
+  // Keep directory identity and timestamps through the final Git check, which omits ignored additions.
   for (const scope of directories) {
-    const { files: current } = verificationInputs(scope.paths, localAt, deadline)
+    const { files: current } = verificationInputs(scope.paths, localAt, deadline, stamps)
     if (current?.size !== scope.files.size || [...scope.files].some(file => !current.has(file))) return null
   }
-  if (gitFree && !noGitRepositoryOnDisk(root, vars)) return null
+  if (gitFree ? !noGitRepositoryOnDisk(root, vars) : gitInputs()?.proof !== git.proof) return null
   for (const [relative, stamp] of stamps) {
     if (Date.now() >= deadline) return null
     const file = localAt(relative)

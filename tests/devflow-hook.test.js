@@ -1518,6 +1518,45 @@ test('Git review inputs detect masked working files and a different staged snaps
   assert.equal(snapshot(), null)
 })
 
+test('review Stop holds if a declared Git-ignored file is added during the final Git check', () => {
+  const { hashFile, realEnv } = require('../hooks/local-state')
+  const root = gitRepo('review-input-race')
+  const docs = path.join(root, 'docs/changes/example')
+  const folder = path.join(root, '.work/devflow')
+  const src = path.join(root, 'src')
+  for (const directory of [docs, folder, src]) fs.mkdirSync(directory, { recursive: true })
+  const approvals = Object.fromEntries(['intent', 'spec', 'plan'].map(kind => {
+    const document = path.join(docs, kind + '.md')
+    fs.writeFileSync(document, kind)
+    return [kind, { sha256: hashFile(document).sha256 }]
+  }))
+  fs.writeFileSync(path.join(src, 'file.txt'), 'source')
+  fs.writeFileSync(path.join(root, '.gitignore'), '.work/\nsrc/*.tmp\n')
+  git(root, 'add', '.gitignore', 'docs', 'src')
+  git(root, 'commit', '-qm', 'review inputs')
+  fs.writeFileSync(path.join(folder, 'change.json'), JSON.stringify({ root, id: 'example', approvals,
+    contracts: [], git: { branch: 'review-input-race', common: path.join(root, '.git') }, reviewPaths: ['src/'] }))
+
+  const call = (name, fields = {}, env) => hook.handle(event(name, root, { session_id: SID, turn_id: 'review-race', ...fields }), env)
+  const prompt = 'Independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
+  assert.match(call('UserPromptSubmit', { prompt }), /End this request after the review/)
+  const tool = { tool_name: 'exec_command', tool_use_id: 'review',
+    tool_input: { command: 'node "' + path.resolve(__dirname, '../bin/devflow-state') + '" change-check review example' } }
+  assert.equal(call('PreToolUse', tool), '')
+  assert.equal(call('PostToolUse', { ...tool, tool_response: { stdout: '{"status":"ready","stage":"review","id":"example"}' } }), '')
+  assert.equal(call('Stop'), '')
+
+  let gitCaptures = 0
+  const env = { ...realEnv, run(command, args, options) {
+    if (args.includes('--show-toplevel') && ++gitCaptures === 2) fs.writeFileSync(path.join(src, 'later.tmp'), 'new input')
+    return realEnv.run(command, args, options)
+  } }
+  const result = call('Stop', {}, env)
+  assert.equal(gitCaptures, 2)
+  assert.equal(git(root, 'status', '--porcelain'), '')
+  assert.match(result, /readiness HOLD because the reviewed inputs changed/)
+})
+
 test('review inputs hold if a declared directory or an open file drifts while hashing', t => {
   const state = require('../bin/devflow-state')
   const root = fs.realpathSync(dir(false))

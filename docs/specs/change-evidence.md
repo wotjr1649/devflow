@@ -124,8 +124,10 @@ workers and native addons in this path. An approved standalone verification that
 separately. It does not count as a shared finding outcome. The supervisor stops the adapter on timeout or caller
 exit and removes the snapshot after the adapter closes. An unconfirmed supervisor exit leaves the execution pending
 for operator reconciliation. After confirming the previous process tree has exited, use its existing recovery grant.
-On the same temporary filesystem, recovery removes the exact execution directory when its ownership record matches
-the change, finding, attempt and source worktree. A present directory without matching ownership holds recovery.
+The execution ID is recorded before creating the snapshot. On the same temporary filesystem, recovery removes the
+exact execution directory when its ownership record matches the change, finding, attempt and source worktree.
+A recorded execution with an empty directory can be recovered if interruption preceded the ownership file.
+Other unmarked directories hold recovery.
 For an older pending execution without a recorded owned snapshot or a matching execution directory, recovery
 returns `snapshotCleanup: "operator"` on the first call and on replay. The grant reconciles the pending attempt.
 Only the operator can confirm removal of a legacy snapshot whose name was not bound to the execution. Never delete

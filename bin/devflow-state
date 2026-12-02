@@ -2386,7 +2386,7 @@ function runFindingReproduction(env, root, record, policy, localAt, before, snap
   vars.DEVFLOW_REPRODUCTION_EXIT = marker
   const invocation = env.run(process.execPath, ['-e', `(${superviseReproduction})(${cleanReproductionFiles})`,
     String(process.pid), String(timeout - 1000), FINDING_EXIT_HOOK, ownership, snapshot, path.join(snapshot, policy.relative)],
-    { cwd: path.dirname(path.dirname(snapshot)), env: vars, requireExit: true, timeout })
+    { cwd: path.dirname(path.dirname(snapshot)), env: vars, requireExit: true, timeout, killSignal: 'SIGTERM' })
   if (invocation.code !== 0) return null
   let run
   try { run = JSON.parse(invocation.stdout) } catch { return null }
@@ -2433,7 +2433,7 @@ const reproductionOwner = (record, attempt, worktree, execution) => ({
   change: record.id, finding: record.finding.id, attempt, worktree, execution,
 })
 
-function cleanReproductionFiles(directory, ownership) {
+function cleanReproductionFiles(directory, ownership, allowEmpty = false) {
   const fs = require('node:fs')
   const path = require('node:path')
   try {
@@ -2445,8 +2445,12 @@ function cleanReproductionFiles(directory, ownership) {
     }
     if (!status.isDirectory() || !canonical(directory)) return false
     const marker = path.join(directory, 'owner.json')
-    const identity = fs.lstatSync(marker)
-    if (!identity.isFile() || identity.size !== Buffer.byteLength(ownership) ||
+    const identity = fs.lstatSync(marker, { throwIfNoEntry: false })
+    if (!identity && allowEmpty) {
+      fs.rmdirSync(directory)
+      return true
+    }
+    if (!identity?.isFile() || !ownership || identity.size !== Buffer.byteLength(ownership) ||
         fs.readFileSync(marker, 'utf8') !== ownership) return false
     for (const name of fs.readdirSync(directory)) {
       if (name !== 'owner.json') fs.rmSync(path.join(directory, name), { recursive: true, force: true, maxRetries: 2 })
@@ -2471,7 +2475,8 @@ function cleanRecoveredReproduction(root, record, owned) {
     if (!status.isDirectory() || !canonicalLocalPath(directory)) return false
     const marker = path.join(directory, 'owner.json')
     const ownership = canonicalLocalPath(marker) && smallFile(marker)
-    if (!ownership || !isDeepStrictEqual(JSON.parse(ownership), reproductionOwner(record, attempt, fromWorktree, execution))) return false
+    if (!ownership) return owned && cleanReproductionFiles(directory, '', true)
+    if (!isDeepStrictEqual(JSON.parse(ownership), reproductionOwner(record, attempt, fromWorktree, execution))) return false
     return cleanReproductionFiles(directory, ownership)
   } catch { return false }
 }
@@ -2547,29 +2552,43 @@ function updateSharedFinding(file, root, record, action, hold, env, policy, loca
           const execution = token()
           const privateDir = reproductionDirectory(root, execution)
           if (!privateDir) return hold('unsafe reproduction snapshot location', detail)
-          fs.mkdirSync(privateDir, { mode: 0o700 })
           const ownership = JSON.stringify(reproductionOwner(record, action.id, worktree, execution))
-          let outcome
+          // A crash during capture must leave an execution ID the operator can recover.
+          previous.execution = execution
+          previous.snapshotExecution = execution
+          const startError = persist()
+          if (startError) return startError
+          let outcome, preparationError
+          let created = false
           let dispatched = false
           try {
             const snapshot = path.join(privateDir, 'inputs')
+            fs.mkdirSync(privateDir, { mode: 0o700 })
+            created = true
             fs.writeFileSync(path.join(privateDir, 'owner.json'), ownership, { flag: 'wx', mode: 0o600 })
             // Isolate the module type from any package.json in the temporary directory's parents.
             fs.writeFileSync(path.join(privateDir, 'package.json'), '{}', { flag: 'wx' })
             const inputs = reproductionInputs(policy, root, localAt, snapshot, deadline)
-            if (!inputs) return hold('approved reproduction inputs are missing or changed', detail)
-            previous.execution = execution
-            previous.snapshotExecution = execution
-            const startError = persist()
-            if (startError) return startError
+            const approval = inputs ? recheck() : hold('approved reproduction inputs are missing or changed', detail)
             const timeout = Math.min(RUN_TIMEOUT_MS, deadline - Date.now())
-            if (timeout > 1000) {
+            if (approval.code !== 0) preparationError = approval
+            else if (timeout <= 1000) preparationError = hold('approved reproduction could not start within its time budget', detail)
+            else {
               dispatched = true
               outcome = runFindingReproduction(env, root, record, policy, localAt, inputs, snapshot, deadline, timeout, ownership)
             }
           } finally {
-            if (!dispatched) cleanReproductionFiles(privateDir, ownership)
+            if (!dispatched) {
+              if (created && !cleanReproductionFiles(privateDir, ownership, true)) {
+                preparationError = hold('could not clean the reserved reproduction snapshot; reconcile it before retry', detail)
+              } else {
+                delete previous.execution
+                delete previous.snapshotExecution
+                preparationError = persist(false) || preparationError
+              }
+            }
           }
+          if (preparationError) return preparationError
           if (!outcome) return hold('approved reproduction did not establish a result; reconcile its execution before retry',
             { finding: sharedProgress(history, plan, environment).finding })
           if (environment !== undefined) outcome.proof.environmentSha256 = environment

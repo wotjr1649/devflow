@@ -383,7 +383,8 @@ const realEnv = {
   run(cmd, args, opts = {}) {
     if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
     const r = require('node:child_process').spawnSync(cmd, args, {
-      cwd: opts.cwd, input: opts.input, env: opts.env, encoding: 'utf8', timeout: opts.timeout || RUN_TIMEOUT_MS, windowsHide: true,
+      cwd: opts.cwd, input: opts.input, env: opts.env, encoding: 'utf8', timeout: opts.timeout || RUN_TIMEOUT_MS,
+      killSignal: opts.killSignal ?? 'SIGKILL', windowsHide: true,
     })
     const code = opts.requireExit && r.error ? (r.error.code || 'NO_EXIT') :
       r.status ?? (r.error ? r.error.code : opts.requireExit ? (r.signal || 'NO_EXIT') : 1)

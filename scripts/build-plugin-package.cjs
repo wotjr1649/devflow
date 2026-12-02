@@ -14,7 +14,7 @@ const required = [codex, claude, readme, '.gitattributes', 'LICENSE', 'NOTICE', 
 function build(source) {
   if (!/^[0-9a-f]{40}$/.test(source || '')) throw new Error('Supply the full reviewed source commit SHA.')
   const git = (args, options = {}) => execFileSync('git', ['--no-replace-objects', ...args], {
-    encoding: 'utf8', ...options
+    encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL', windowsHide: true, ...options
   })
   if (git(['rev-parse', '--verify', source + '^{commit}']).trim() !== source) {
     throw new Error('The source must be a commit.')

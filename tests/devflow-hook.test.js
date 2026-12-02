@@ -38,6 +38,18 @@ const noGit = { run: () => ({ code: 1, stdout: '', stderr: '' }) }
 
 const event = (name, cwd, extra = {}) => JSON.stringify({ hook_event_name: name, cwd, ...extra })
 
+test('a direct command timeout ends a child that handles SIGTERM', () => {
+  const signal = path.join(dir(false), 'sigterm')
+  const script = "process.on('SIGTERM', () => require('node:fs').writeFileSync(process.argv[1], 'caught'));" +
+    "console.log(process.pid); setTimeout(() => {}, 3000)"
+  const { realEnv } = require('../hooks/local-state')
+  const result = realEnv.run(process.execPath, ['-e', script, signal], { timeout: 1500, requireExit: true })
+  assert.equal(result.code, 'ETIMEDOUT')
+  assert.match(result.stdout.trim(), /^\d+$/)
+  assert.equal(fs.existsSync(signal), false)
+  assert.throws(() => process.kill(Number(result.stdout.trim()), 0), { code: 'ESRCH' })
+})
+
 test('SessionStart and Stop stay quiet and never probe Git without a tracked profile', () => {
   const d = dir(false)
   const calls = []

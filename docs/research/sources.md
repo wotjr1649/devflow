@@ -36,7 +36,7 @@ host behavior looks doubtful, check the original here again. Host documentation 
   - CI load grows exponentially as agents multiply.
   - Selecting only the affected tests makes it easier for agents to verify themselves.
   - Small PRs, service instrumentation.
-- [Skills explained](https://claude.com/ko/blog/skills-explained)
+- [Skills explained](https://claude.com/resources/articles/skills-explained)
   - Progressive disclosure: metadata, body (under 5,000 tokens), files when needed.
   - How skills differ in role from prompts, projects, subagents and MCP.
 - [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#progressive-disclosure-patterns)

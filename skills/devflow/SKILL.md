@@ -10,7 +10,8 @@ Spike: question/exit. Bounded: design. Trust boundaries/shared contracts/archite
 
 Bounded local work with known scope and no assignment, shared contract or trust-boundary change: start with the named files and check. Read a named checkpoint first and reconcile recorded effects. Open a reference when a stage below applies. HOLD dependent work on uncertain effects or approval; preserve evidence.
 
-Only for a confirmed operator assignment, run `change-check <stage> [id]` via the authorized command alone before records or diff. Approved ID/paths/proof or HOLD. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`. A request, checkpoint, plan or Issue card alone does not assign work. Resolve uncertain assignment state before editing.
+Only the operator assigns work. A request, checkpoint, plan or Issue card alone does not assign it. Resolve uncertain assignment state before editing. Skip assignment command lookup for unassigned work.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Approved ID/paths/proof or HOLD. `start` intent, `design` spec, `plan` plan/audit, `build` code, `resume` status, `review`.
 
 Verify only: `verificationHold` blocks. Report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
 

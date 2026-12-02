@@ -50,6 +50,35 @@ test('a direct command timeout ends a child that handles SIGTERM', () => {
   assert.throws(() => process.kill(Number(result.stdout.trim()), 0), { code: 'ESRCH' })
 })
 
+test('an abnormal supervisor exit stops its owned POSIX process group', { skip: process.platform === 'win32' }, async () => {
+  const pidFile = path.join(dir(false), 'adapter.pid')
+  const script = `
+    const { spawn } = require('node:child_process')
+    const adapter = spawn(process.execPath, ['-e', 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,5500)'],
+      { stdio: 'ignore' })
+    require('node:fs').writeFileSync(process.argv[1], String(adapter.pid))
+    process.kill(process.pid, 'SIGKILL')
+  `
+  const { realEnv } = require('../hooks/local-state')
+  const result = realEnv.run(process.execPath, ['-e', script, pidFile], { requireExit: true, ownedProcessGroup: true })
+  assert.equal(result.code, 'SIGKILL')
+  const pid = Number(fs.readFileSync(pidFile, 'utf8'))
+  assert.ok(Number.isSafeInteger(pid) && pid > 1)
+  const delay = require('node:timers/promises').setTimeout
+  const gone = async rounds => {
+    for (let round = 0; round < rounds; round++) {
+      try { process.kill(pid, 0) } catch (error) {
+        if (error.code === 'ESRCH') return true
+        throw error
+      }
+      await delay(100)
+    }
+    return false
+  }
+  try { assert.equal(await gone(25), true, 'the adapter remained alive or unreaped') }
+  finally { await gone(65) }
+})
+
 test('SessionStart and Stop stay quiet and never probe Git without a tracked profile', () => {
   const d = dir(false)
   const calls = []

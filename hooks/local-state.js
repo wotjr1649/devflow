@@ -382,10 +382,15 @@ const realEnv = {
   vars: process.env,
   run(cmd, args, opts = {}) {
     if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
+    const ownedGroup = opts.ownedProcessGroup === true && process.platform !== 'win32'
     const r = require('node:child_process').spawnSync(cmd, args, {
       cwd: opts.cwd, input: opts.input, env: opts.env, encoding: 'utf8', timeout: opts.timeout || RUN_TIMEOUT_MS,
-      killSignal: opts.killSignal ?? 'SIGKILL', windowsHide: true,
+      killSignal: opts.killSignal ?? 'SIGKILL', detached: ownedGroup, windowsHide: true,
     })
+    if (ownedGroup && (r.error || r.status !== 0) && Number.isSafeInteger(r.pid) && r.pid > 1) {
+      // The supervisor is gone, but an adapter in its private session may still be running.
+      try { process.kill(-r.pid, 'SIGKILL') } catch {} // The caller still holds for reconciliation.
+    }
     const code = opts.requireExit && r.error ? (r.error.code || 'NO_EXIT') :
       r.status ?? (r.error ? r.error.code : opts.requireExit ? (r.signal || 'NO_EXIT') : 1)
     return { code, stdout: r.stdout || '', stderr: r.stderr || '' }

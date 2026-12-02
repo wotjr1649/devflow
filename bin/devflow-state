@@ -2387,7 +2387,7 @@ function runFindingReproduction(env, root, record, policy, localAt, before, snap
   vars.DEVFLOW_REPRODUCTION_EXIT = marker
   const invocation = env.run(process.execPath, ['-e', `(${superviseReproduction})(${cleanReproductionFiles})`,
     String(process.pid), String(timeout - 1000), FINDING_EXIT_HOOK, ownership, snapshot, path.join(snapshot, policy.relative)],
-    { cwd: path.dirname(path.dirname(snapshot)), env: vars, requireExit: true, timeout, killSignal: 'SIGTERM' })
+    { cwd: path.dirname(path.dirname(snapshot)), env: vars, requireExit: true, timeout, killSignal: 'SIGTERM', ownedProcessGroup: true })
   if (invocation.code !== 0) return null
   let run
   try { run = JSON.parse(invocation.stdout) } catch { return null }

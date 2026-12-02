@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Use when assigned, Issue-tracked, planning, changing shared contracts, resuming, handing off, or for approval, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness. Skip routine or instruction-only work."
+description: "Skip routine fixes with set files/checks and instruction-only work. Use when assigned or for Issues, design, shared contracts, handoff/resume, approvals, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness."
 ---
 
 # Devflow
@@ -8,7 +8,7 @@ description: "Use when assigned, Issue-tracked, planning, changing shared contra
 
 Spike: question/exit. Bounded: design. Shared contracts/trust/architecture: approve intent→spec→plan; pre-build audit. Review: findings only.
 
-Bounded, known unassigned: reconcile named checkpoint, use named files/checks, keep proof. Skip assignment lookup. HOLD uncertain authority/effects.
+Bounded, known unassigned: reconcile named checkpoint, use named files/checks, keep proof. No assignment lookup. HOLD uncertain authority/effects.
 
 Operator assigns explicitly.
 For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Approved ID/paths/proof or HOLD. start=intent, design=spec, plan=plan/audit, build=code, resume=status, review.

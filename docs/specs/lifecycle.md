@@ -81,6 +81,11 @@ Three paths (spike, bounded, architectural) run different subsets of the stages;
 touches one or two files with no interface change moves down to bounded. Measurements show that on small changes the
 heavier process does not improve results and only adds cost ([sources](../research/sources.md)).
 
+For unassigned, bounded local work, use the named files and existing checks directly. If resuming from a named
+checkpoint, reconcile the recorded effects before continuing. Use Resume when effects, handoff or approval are still
+unresolved. A checkpoint alone does not confer an assignment. Uncertain authority or effects keep dependent work on
+hold. Shared contract changes still require approved intent, spec and plan and a pre-build audit.
+
 ## Loops
 
 - **Task loop**: each planned task runs build → verify, plus task review in M2 and M3, and is committed with the ledger

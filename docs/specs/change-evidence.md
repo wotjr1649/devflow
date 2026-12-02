@@ -118,9 +118,21 @@ executes the verified input bytes in a private temporary directory with the orig
 dependencies as inputs. Ancestor `package.json` files inside the assignment root are included in the 32-file scope.
 Run relative to the captured inputs and avoid absolute paths into the live checkout. Node uses its normal module
 format and relative resolution. This execution boundary assumes an approved adapter. The command environment keeps
-system and explicitly declared variables, excluding Node preload variables and unrelated credentials. The runner uses
-the command timeout and checks a normal exit. The worktree input hashes and file set must still match before the CLI
-records a terminal result. Logs stay private; only the check ID and input digest are
+system and explicitly declared variables, excluding Node preload variables and unrelated credentials. Automatic
+reproduction runs one Node process. Use in-process assertions and dependencies. Node denies child processes,
+workers and native addons in this path. An approved standalone verification that needs them can still be run
+separately. It does not count as a shared finding outcome. The supervisor stops the adapter on timeout or caller
+exit and removes the snapshot after the adapter closes. An unconfirmed supervisor exit leaves the execution pending
+for operator reconciliation. After confirming the previous process tree has exited, use its existing recovery grant.
+On the same temporary filesystem, recovery removes the exact execution directory when its ownership record matches
+the change, finding, attempt and source worktree. A present directory without matching ownership holds recovery.
+For an older pending execution without a recorded owned snapshot or a matching execution directory, recovery
+returns `snapshotCleanup: "operator"` on the first call and on replay. The grant reconciles the pending attempt.
+Only the operator can confirm removal of a legacy snapshot whose name was not bound to the execution. Never delete
+by a shared temporary-directory prefix. If cleanup was interrupted after the ownership marker was removed, verify
+the exact directory is empty and belongs to the stopped execution before removing it and repeating recovery.
+The worktree input hashes and file set must still match before the CLI records a terminal result.
+Logs stay private; only the check ID and input digest are
 kept with the result in the shared file. If verification declares environment variables, their digest is bound at
 reservation and included in the proof. A changed or unverified environment holds before execution. Restore the
 recorded environment before continuing the same retry series. Environment values are never stored in the finding.

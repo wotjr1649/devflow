@@ -210,7 +210,7 @@ Git's temporary checkout path limit. If necessary, enable Git long paths for the
 
 Record the host version, source commit, plugin identity and actual loaded root for each test. Use the host's installed
 path for a cached install or the verified plugin root for an in-place development load. From a Devflow Git checkout,
-compare the host manifest, hook configuration, hook scripts, standalone helper and any other changed runtime files
+compare the host manifest, hook configuration, hook scripts, CLI and its local-state module, and any other changed runtime files
 with the test commit. The manifest's `version` and the file bytes must match.
 
 ```powershell

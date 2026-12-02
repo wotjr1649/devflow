@@ -19,7 +19,8 @@ test('named evidence keeps its directory, including spaced and absolute paths, w
     "'./운영/배포 기록.log', /srv/release/final.xml and " + many.join(', ') + '.'
   const paths = namedPaths(request)
   assert.deepEqual(new Set(paths), new Set([
-    'reports/final.json', 'c:/artifacts/release folder/build proof.txt', '운영/배포 기록.log',
+    process.platform === 'win32' ? 'reports/final.json' : 'Reports/Final.JSON',
+    'c:/artifacts/release folder/build proof.txt', '운영/배포 기록.log',
     '/srv/release/final.xml', ...many,
   ]))
   assert.equal(isReadinessPath('C:\\Trial\\Reports\\FINAL.JSON', paths), true)
@@ -42,11 +43,33 @@ test('native searches defer overlapping evidence directories and allow isolated 
   assert.equal(grep({}), true)
   assert.equal(grep({ path: 'reports', glob: '**/*.cjs' }), false)
   assert.equal(grep({ path: 'src' }), false)
+  assert.equal(grep({ path: 'src', pattern: 'delivery.md' }), false)
   assert.equal(grep({ path: 'reports-old' }), false)
   assert.equal(glob({ pattern: 'src/**/*' }), false)
   assert.equal(glob({ pattern: '**/*.cjs' }), false)
   assert.equal(deferred(location, paths, 'Read', { file_path: 'references/delivery.md' }), true)
   assert.equal(deferred(location, paths, 'Read', { file_path: 'reports/deep/gate-record.json' }), true)
+})
+
+test('evidence stays scoped to a file and can be an explicit extensionless path', () => {
+  const root = path.join(tmpdir('readiness-root-'), 'release-evidence.md')
+  const location = { root, cwd: root }
+  const paths = namedPaths('Check readiness using "proof/Certificate", evidence: `ATTESTATION`.')
+  assert.equal(isReadinessFile('src/app.cjs', paths, location), false)
+  assert.equal(isReadinessFile('proof/Certificate', paths, location), true)
+  assert.equal(isReadinessFile('ATTESTATION', paths, location), true)
+  assert.equal(isReadinessFile('proof/certificate', paths, location), process.platform === 'win32')
+})
+
+test('native search respects the filesystem identity of differently cased directories', () => {
+  const root = fs.realpathSync(tmpdir('readiness-case-'))
+  const location = { root, cwd: root }
+  fs.mkdirSync(path.join(root, 'reports', 'ci'), { recursive: true })
+  fs.writeFileSync(path.join(root, 'reports', 'ci', 'result.json'), '{}')
+  const paths = namedPaths('Check readiness using reports/ci/result.json.')
+  const sameDirectory = fs.existsSync(path.join(root, 'Reports', 'CI'))
+  assert.equal(deferred(location, paths, 'Grep', { path: 'Reports/CI', pattern: 'result' }), sameDirectory)
+  assert.equal(deferred(location, paths, 'Glob', { path: 'Reports/CI', pattern: '**/*.json' }), sameDirectory)
 })
 
 test('known native and Git paths distinguish matching basenames, with conservative raw shell matching', () => {
@@ -99,7 +122,7 @@ test('a scoped native search can overlap assignment documents before review', ()
 })
 
 test('a staged diff can return readiness proof alongside code unless restricted to isolated literal paths', () => {
-  const root = tmpdir('diff-')
+  const root = fs.realpathSync.native(tmpdir('diff-'))
   const location = { root, cwd: root }
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', windowsHide: true })
   git('init', '--quiet')
@@ -124,6 +147,7 @@ test('a staged diff can return readiness proof alongside code unless restricted 
     'git diff', 'git diff HEAD', 'git diff --cached', 'git diff --cached -- reports', 'git diff --cached -- src',
     'git diff --cached -- .', "git diff --cached -- ':(glob)**/*.json'",
     'git diff --cached -- src/service.cjs; Get-Content package.json',
+    'git diff --output=release-evidence.json -- src/service.cjs',
     'git diff --no-index -- src/a.cjs src/b.cjs', "git -C 'other' diff --cached",
   ]) assert.equal(diff(command), true, command)
   for (const command of [

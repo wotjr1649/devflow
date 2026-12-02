@@ -43,6 +43,7 @@ function repo({ ledger, devflow = true } = {}) {
 function env(root, { data = issue(), gh = null, log = ok(''), branch = BRANCH, headers = null, origin = 'https://github.com/o/r.git', head = 'abc1234' } = {}) {
   const calls = []
   return {
+    fixtureRoot: root,
     calls,
     run(cmd, args, opts = {}) {
       calls.push({ cmd, args, input: opts.input })
@@ -1196,7 +1197,7 @@ const sessionsAt = (root, entries) => {
   fs.writeFileSync(path.join(d, 'sessions.json'), JSON.stringify(entries))
 }
 const others = n => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${'ab'.repeat(5)}${String(i).padStart(2, '0')}`, { host: 'codex', at: Date.now() }]))
-const hookCard = e => JSON.parse(hookModule.handle(JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', cwd: '.' }), e)).hookSpecificOutput.additionalContext
+const hookCard = e => JSON.parse(hookModule.handle(JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', cwd: e.fixtureRoot || '.' }), e)).hookSpecificOutput.additionalContext
 const failingLog = e => {
   const run = e.run
   e.run = (cmd, args, opts) => {

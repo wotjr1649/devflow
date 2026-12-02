@@ -224,7 +224,8 @@ test('assigned worktrees share reserved finding attempts without changing approv
   assert.deepEqual(started.map(result => result.status).sort(), ['hold', 'reserved'])
   assert.equal(JSON.parse(fs.readFileSync(store, 'utf8')).attempts.length, 1)
   const winner = contenders[started.findIndex(result => result.status === 'reserved')]
-  assert.equal(write(winner.root, winner.id, 'check').status, 'recorded')
+  const checked = write(winner.root, winner.id, 'check')
+  assert.equal(checked.status, 'recorded', checked.reason)
   assert.equal(status(wt).finding.failedAttempts, 0)
   changeBeforeLock(assignments[0].file, JSON.stringify({ ...JSON.parse(assignments[0].body), audit: { verdict: 'HOLD' } }),
     () => write(wt, 'revoked', 'start'), /document audit HOLD/)
@@ -394,11 +395,18 @@ test('shared reproduction executes the captured adapter and its captured depende
   }
   fs.writeFileSync(path.join(wt, 'package.json'), '{"type":"module"}')
   const adapterSource = `import { writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { mode } from './dependency.js';
 if (fileURLToPath(import.meta.url) !== join(process.cwd(), 'tools', 'repro.js')) throw Error('bad module path');
 writeFileSync(${JSON.stringify(ran)}, mode);
+writeFileSync('../fixture-results.json', mode);
+if (mode === 'child') {
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 1000)'], { detached: true, stdio: 'ignore', windowsHide: true })
+  writeFileSync(${JSON.stringify(replacementRan)}, String(child.pid))
+  child.unref()
+}
 console.log(JSON.stringify({ finding: 'snapshot', outcome: mode === 'normal' ? 'passed' : 'reproduced' }));
 if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
   const replacement = `\nimport {writeFileSync as marker} from 'node:fs'; marker(${JSON.stringify(replacementRan)}, 'executed');\n`
@@ -410,7 +418,7 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     verification: [{ id: 'repro', command: 'node tools/repro.js', paths: ['tools/repro.js', 'tools/dependency.js'] }],
     finding: { id: 'snapshot', shared: true, attempts: [], reproduction: { check: 'repro', sha256: state.hashFile(adapter).sha256 } } }))
   const rename = fs.renameSync
-  for (const [mode, replace] of [['normal'], ['legacy'], ['diagnostic'], ['normal', adapter], ['normal', dependency]]) {
+  for (const [mode, replace] of [['normal'], ['legacy'], ['diagnostic'], ['child'], ['normal', adapter], ['normal', dependency]]) {
     fs.writeFileSync(store, JSON.stringify({ id: 'snapshot', attempts: [] }))
     fs.writeFileSync(adapter, adapterSource)
     fs.writeFileSync(dependency, `export const mode = ${JSON.stringify(mode)};\n`)
@@ -431,12 +439,70 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     assert.equal(fs.existsSync(replacementRan), false)
     const attempt = JSON.parse(fs.readFileSync(store, 'utf8')).attempts[0]
     const accepted = mode === 'normal' && !replace
-    assert.equal(result.status, accepted ? 'recorded' : 'hold')
+    assert.equal(result.status, accepted ? 'recorded' : 'hold', result.reason)
     assert.equal(attempt.exitCode, accepted ? 0 : null)
     assert.equal(Boolean(attempt.execution), !accepted)
     const args = e.calls.findLast(({ cmd }) => cmd === process.execPath).args
     assert.notEqual(args.at(-1), adapter)
     assert.equal(fs.existsSync(path.dirname(path.dirname(args.at(-1)))), false)
+  }
+
+  fs.writeFileSync(store, JSON.stringify({ id: 'snapshot', attempts: [] }))
+  fs.writeFileSync(adapter, adapterSource)
+  fs.writeFileSync(dependency, 'export const mode = "normal";\n')
+  assert.equal(call('start').status, 'reserved')
+  const tempRoot = tmp()
+  const temp = t.mock.method(require('node:os'), 'tmpdir', () => tempRoot)
+  const launch = e.run
+  try {
+    e.run = (cmd, args, options) => cmd === process.execPath
+      ? { code: 'SIGKILL', stdout: '', stderr: '' } : launch(cmd, args, options)
+    assert.equal(call('check').status, 'hold')
+    e.run = launch
+    const held = fs.readFileSync(store)
+    const { execution, worktree } = JSON.parse(held).attempts[0]
+    const privateDir = path.join(tempRoot, 'devflow-reproduction-' + execution)
+    const ownerFile = path.join(privateDir, 'owner.json')
+    const owner = JSON.parse(fs.readFileSync(ownerFile))
+    assert.equal(owner.execution, execution)
+    const record = JSON.parse(fs.readFileSync(assignment))
+    record.finding.recovery = { attempt: 'one', action: 'retry', fromWorktree: worktree, toWorktree: worktree,
+      execution, by: 'operator', reason: 'execution has exited' }
+    fs.writeFileSync(assignment, JSON.stringify(record))
+    const unrelated = path.join(tempRoot, 'devflow-reproduction-' + execution + '-unrelated')
+    fs.mkdirSync(unrelated)
+    fs.writeFileSync(ownerFile, JSON.stringify({ ...owner, attempt: 'other' }))
+    assert.match(call('recover').reason, /could not safely clean/)
+    assert.deepEqual(fs.readFileSync(store), held)
+    fs.writeFileSync(ownerFile, JSON.stringify(owner))
+    const remove = fs.rmSync
+    const blocked = t.mock.method(fs, 'rmSync', (file, options) => {
+      if (file === path.join(privateDir, 'inputs')) throw new Error('fixture: input is held open')
+      return remove(file, options)
+    })
+    try { assert.match(call('recover').reason, /could not safely clean/) } finally { blocked.mock.restore() }
+    assert.deepEqual(JSON.parse(fs.readFileSync(ownerFile)), owner)
+    assert.deepEqual(fs.readFileSync(store), held)
+    assert.equal(call('recover').status, 'recovered')
+    assert.equal(fs.existsSync(privateDir), false)
+    assert.equal(fs.existsSync(unrelated), true)
+    assert.equal(call('recover').status, 'already-recovered')
+    const older = JSON.parse(held)
+    delete older.attempts[0].snapshotExecution
+    for (const staleMarker of [undefined, 'a'.repeat(16)]) {
+      older.attempts[0].snapshotExecution = staleMarker
+      fs.writeFileSync(store, JSON.stringify(older))
+      const recovered = call('recover')
+      assert.equal(recovered.status, 'recovered')
+      assert.equal(recovered.snapshotCleanup, 'operator')
+      assert.equal(fs.existsSync(unrelated), true)
+      const replay = call('recover')
+      assert.equal(replay.status, 'already-recovered')
+      assert.equal(replay.snapshotCleanup, 'operator')
+    }
+  } finally {
+    e.run = launch
+    temp.mock.restore()
   }
 })
 
@@ -473,7 +539,11 @@ test('a worktree session writes the main tree ledger, and it outlives the worktr
   const { main, wt } = project('feat/14-x', 'fix/14-wt')
   const e = env('fix/14-wt')
   assert.equal(run(e, wt, ['ledger-update', '14'], '{"stage":"build"}').code, 0)
+  e.vars.CODEX_THREAD_ID = 'fixture-note-writer'
+  e.calls.length = 0
   assert.deepEqual(run(e, wt, ['note', '14'], 'from the worktree'), { code: 0, out: 'notes 1' })
+  assert.equal(e.calls.filter(call => call.cmd === 'git' && call.args.includes('--show-toplevel')).length, 1)
+  assert.equal(fs.existsSync(path.join(main, '.work/devflow/i14/sessions.json')), true)
   assert.equal(fs.existsSync(ledgerIn(wt, 14)), false, 'nothing is written in the worktree')
   assert.deepEqual(readJson(ledgerIn(main, 14)), { stage: 'build', notes: ['from the worktree'] })
   // The main tree session sees the same ledger.

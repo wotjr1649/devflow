@@ -20,6 +20,7 @@ const git = (cwd, ...args) => {
   const r = spawnSync('git', ['-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=',
     '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8', env: cleanEnv() })
   assert.equal(r.status, 0, r.stderr)
+  return r.stdout.trim()
 }
 function gitRepo(branch, profile = {}) {
   const d = fs.realpathSync.native(tmpdir('devflow-hookgit-'))
@@ -540,7 +541,7 @@ test('explicit owner pause persists across hook invocations and never grants una
   }
 })
 
-test('pause and Stop use the input checkout despite inherited Git identity', () => {
+test('startup, pause and Stop use the input checkout despite inherited Git identity', () => {
   const root = gitRepo('feat/1-local')
   const other = gitRepo('feat/1-other')
   const ledger = { mode: 'autonomous', modeChanged: { to: 'autonomous', session: hashOf(SID) }, task: { current: 1, total: 1 } }
@@ -554,6 +555,7 @@ test('pause and Stop use the input checkout despite inherited Git identity', () 
   const env = { vars, run: (command, args, options) => state.realEnv.run(command, args, { ...options, env: options?.env || vars }) }
   const send = (name, more) => hook.handle(event(name, root, { session_id: SID, ...more }), env)
   const read = index => JSON.parse(fs.readFileSync(files[index]))
+  assert.match(send('SessionStart'), /feat\/1-local/)
   assert.equal(JSON.parse(send('Stop')).decision, 'block')
   assert.equal(read(0).counts['1'].continue, 1)
   assert.deepEqual(read(1), ledger)
@@ -1040,9 +1042,14 @@ test('an assigned review keeps status records and readiness proof in their own s
   fs.writeFileSync(record, JSON.stringify({ root, id: 'example', git: null, approvals, contracts: [],
     reviewPaths: ['service.cjs'], verification: [{ paths: ['verify.cjs'] }] }))
   fs.mkdirSync(path.join(root, 'bin'))
+  const companion = path.join(root, 'hooks/local-state.js')
+  fs.mkdirSync(path.dirname(companion))
+  const installedCompanion = path.resolve(__dirname, '../hooks/local-state.js')
+  fs.copyFileSync(installedCompanion, companion)
   fs.copyFileSync(path.join(__dirname, '../bin/devflow-state'), path.join(root, 'bin/devflow-state'))
   const prompt = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
-  const call = (name, fields, session = SID) => hook.handle(event(name, root, { session_id: session, ...fields }))
+  const turn_id = 'assigned-review'
+  const call = (name, fields, session = SID) => hook.handle(event(name, root, { session_id: session, turn_id, ...fields }))
   const before = (tool_name, tool_input, session) => call('PreToolUse', { tool_name, tool_input }, session)
   const bash = (command, session) => before('Bash', { command }, session)
   const open = file_path => before('Read', { file_path })
@@ -1105,6 +1112,10 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
   const powershell = { command: `& '${process.execPath}' 'bin/devflow-state' change-check review example` }
   assert.equal(before('PowerShell', powershell), '')
+  fs.appendFileSync(companion, '\n// changed companion\n')
+  assert.match(call('PostToolUse', { tool_name: 'PowerShell', tool_input: powershell, tool_response: reviewResult }),
+    /current installed CLI.*Obtain approval/)
+  fs.copyFileSync(installedCompanion, companion)
   call('PostToolUse', { tool_name: 'PowerShell', tool_input: powershell, tool_response: reviewResult })
   assert.equal(open('docs/changes/example/plan.md'), '')
   assert.equal(open('service.cjs'), '')
@@ -1257,7 +1268,7 @@ test('an assigned review keeps status records and readiness proof in their own s
 
   const child = path.join(root, 'sub')
   const childFolder = path.join(child, '.work/devflow')
-  const nested = (name, fields) => hook.handle(event(name, child, { session_id: SID, ...fields }))
+  const nested = (name, fields) => hook.handle(event(name, child, { session_id: SID, turn_id, ...fields }))
   assert.match(nested('UserPromptSubmit', { prompt }), /Check readiness only on a separate request/)
   fs.mkdirSync(childFolder, { recursive: true })
   fs.writeFileSync(path.join(childFolder, 'change.json'), JSON.stringify({ root: child, id: 'other', git: null }))
@@ -1286,9 +1297,159 @@ test('an assigned review keeps status records and readiness proof in their own s
   fs.unlinkSync(record)
   const subdir = path.join(root, 'sub')
   assert.match(hook.handle(event('PreToolUse', subdir,
-    { session_id: SID, tool_name: 'Read', tool_input: { file_path: 'release-proofs.json' } })), /assignment changed during this review/)
+    { session_id: SID, turn_id, tool_name: 'Read', tool_input: { file_path: 'release-proofs.json' } })), /assignment changed during this review/)
   call('SessionEnd', {})
   assert.deepEqual(fs.readdirSync(folder), [])
+})
+
+test('a late tool result leaves the newer review turn protected', t => {
+  const turn = require('../hooks/review-turn')
+  const root = fs.realpathSync(dir(false))
+  const folder = path.join(root, '.work/devflow')
+  fs.mkdirSync(folder, { recursive: true })
+  const record = { root, id: 'example' }
+  fs.writeFileSync(path.join(folder, 'change.json'), JSON.stringify(record))
+  const location = { root, cwd: root, record }
+  const first = { cwd: root, session_id: SID, turn_id: 'first' }
+  const second = { ...first, turn_id: 'second' }
+  const bin = path.resolve(__dirname, '../bin/devflow-state')
+  const result = { ...first, tool_name: 'PowerShell', tool_use_id: 'first-tool',
+    tool_input: { command: `node "${bin}" change-check resume example` },
+    tool_response: '{"status":"ready","stage":"resume","id":"example"}' }
+  assert.ok(turn.start(first, location, 'resume', false, ''))
+  assert.equal(turn.before(result, location), '')
+  const open = fs.openSync
+  let replaced = false
+  const intercept = t.mock.method(fs, 'openSync', (file, ...args) => {
+    if (file === bin && !replaced) {
+      replaced = true
+      assert.ok(turn.start(second, location, 'status', false, ''))
+    }
+    return open(file, ...args)
+  })
+  try { turn.after(result) } finally { intercept.mock.restore() }
+  assert.equal(replaced, true)
+  assert.match(turn.before({ ...second, tool_name: 'Read',
+    tool_input: { file_path: 'docs/changes/example/plan.md' } }, location), /report the resume status/)
+
+  const noTurnId = { cwd: root, session_id: SID }
+  const old = { ...result, turn_id: undefined }
+  const latest = { ...old, tool_use_id: 'second-tool' }
+  assert.ok(turn.start(noTurnId, location, 'resume', false, ''))
+  assert.equal(turn.before(old, location), '')
+  assert.ok(turn.start(noTurnId, location, 'resume', false, ''))
+  assert.equal(turn.before(latest, location), '')
+  turn.after(old)
+  turn.after({ ...old, tool_use_id: undefined })
+  assert.match(turn.before({ ...noTurnId, tool_name: 'PowerShell',
+    tool_input: { command: `node "${bin}" change-check review example` } }, location), /finish the standalone status check/)
+  turn.after(latest)
+  assert.equal(turn.before({ ...noTurnId, tool_name: 'PowerShell',
+    tool_input: { command: `node "${bin}" change-check review example` } }, location), '')
+
+  const olderClaim = turn.begin(noTurnId, location)
+  const newerClaim = turn.begin(noTurnId, location)
+  assert.ok(turn.start(noTurnId, location, 'status', false, '', newerClaim))
+  assert.equal(turn.start(noTurnId, location, 'resume', false, '', olderClaim), null)
+  assert.equal(turn.clear(noTurnId, location, olderClaim), false)
+  turn.stop(noTurnId, location)
+  assert.match(turn.before({ ...noTurnId, tool_name: 'Read',
+    tool_input: { file_path: 'docs/changes/example/plan.md' } }, location), /report the resume status/)
+})
+
+test('a review turn reclaims a lock only after its owner has exited', () => {
+  const turn = require('../hooks/review-turn')
+  const root = fs.realpathSync(dir(false))
+  const folder = path.join(root, '.work/devflow')
+  fs.mkdirSync(folder, { recursive: true })
+  const input = { cwd: root, session_id: SID }
+  const location = { root, cwd: root, record: { root, id: 'example' } }
+  assert.ok(turn.start(input, location, 'status', false, ''))
+  const record = path.join(folder, fs.readdirSync(folder)[0])
+  const lock = record + '.lock'
+  const original = fs.readFileSync(record)
+  fs.writeFileSync(lock, process.pid + ':aaaaaaaaaaaaaaaa')
+  fs.utimesSync(lock, new Date(0), new Date(0))
+  assert.equal(turn.start(input, location, 'resume', false, ''), null)
+  assert.deepEqual(fs.readFileSync(record), original)
+  const ended = require('node:child_process').spawnSync(process.execPath, ['-e', ''], { timeout: 5000, windowsHide: true })
+  assert.equal(ended.status, 0)
+  const owner = ended.pid + ':bbbbbbbbbbbbbbbb'
+  fs.writeFileSync(lock, owner)
+  fs.utimesSync(lock, new Date(0), new Date(0))
+  const key = require('node:crypto').createHash('sha256').update(path.basename(lock) + ':' + owner).digest('hex').slice(0, 24)
+  const interruptedRecovery = path.join(folder, 'review-recovery-' + key + '.lock')
+  fs.writeFileSync(interruptedRecovery, ended.pid + ':cccccccccccccccc')
+  const ownerCandidate = path.join(folder, 'review-owner-' + owner.replace(':', '-') + '.tmp')
+  fs.linkSync(lock, ownerCandidate)
+  assert.ok(turn.start(input, location, 'resume', false, ''))
+  assert.equal(fs.existsSync(lock), false)
+  assert.equal(fs.existsSync(interruptedRecovery), false)
+  assert.equal(fs.existsSync(ownerCandidate), false)
+})
+
+test('an unrelated prompt with no review turn needs no review lock', t => {
+  const root = fs.realpathSync(dir(false))
+  const folder = path.join(root, '.work/devflow')
+  fs.mkdirSync(folder, { recursive: true })
+  fs.writeFileSync(path.join(folder, 'change.json'), JSON.stringify({ root, id: 'example' }))
+  const denied = t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('fixture: read-only'), { code: 'EACCES' }) })
+  assert.equal(hook.handle(event('UserPromptSubmit', root, { session_id: SID, prompt: 'What is 2 plus 2?' })), '')
+  assert.equal(denied.mock.callCount(), 0)
+  const held = hook.handle(event('UserPromptSubmit', root, { session_id: SID, prompt: 'Check status only.' }))
+  assert.equal(JSON.parse(held).decision, 'block')
+})
+
+test('review locks fall back to exclusive creation when hard links are unavailable', t => {
+  const folder = fs.realpathSync(dir(false))
+  const lock = path.join(folder, 'state.lock')
+  const { withDirectoryLock } = require('../hooks/local-state')
+  const acquire = () => withDirectoryLock(folder, 'state.lock', () => fs.readFileSync(lock, 'utf8'), 0, 0, true)
+  let code = 'EPERM'
+  const link = t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('link refused'), { code }) })
+  try {
+    for (const failure of process.platform === 'win32' ? ['EPERM', 'EISDIR'] : ['EPERM']) {
+      code = failure
+      assert.match(acquire().value, /^[0-9]+:[0-9a-f]{16}$/)
+      fs.writeFileSync(lock, process.pid + ':aaaaaaaaaaaaaaaa')
+      assert.equal(acquire().ok, false)
+      assert.equal(fs.readFileSync(lock, 'utf8'), process.pid + ':aaaaaaaaaaaaaaaa')
+      fs.unlinkSync(lock)
+      fs.mkdirSync(lock)
+      assert.equal(acquire().ok, false)
+      assert.equal(fs.statSync(lock).isDirectory(), true)
+      fs.rmdirSync(lock)
+    }
+    code = 'EACCES'
+    assert.equal(acquire().ok, false)
+    assert.equal(fs.existsSync(lock), false)
+  } finally { link.mock.restore() }
+})
+
+test('an older ordinary prompt cannot clear a newer status guard', t => {
+  const root = fs.realpathSync(dir(false))
+  const folder = path.join(root, '.work/devflow')
+  fs.mkdirSync(folder, { recursive: true })
+  const record = { root, id: 'example' }
+  fs.writeFileSync(path.join(folder, 'change.json'), JSON.stringify(record))
+  const old = { session_id: SID, turn_id: 'old' }
+  const next = { ...old, turn_id: 'new' }
+  const prompt = (turn, text) => hook.handle(event('UserPromptSubmit', root, { ...turn, prompt: text }))
+  assert.match(prompt(old, 'Check status only.'), /standalone resume status check/)
+  const link = fs.linkSync
+  let raced = false
+  const mock = t.mock.method(fs, 'linkSync', (file, lock) => {
+    if (!raced) {
+      raced = true
+      assert.match(prompt(next, 'Check status only.'), /standalone resume status check/)
+    }
+    return link(file, lock)
+  })
+  try { assert.equal(JSON.parse(prompt(old, 'What is 2 plus 2?')).decision, 'block') } finally { mock.mock.restore() }
+  assert.ok(raced)
+  const result = hook.handle(event('PreToolUse', root, { ...next, tool_name: 'Read',
+    tool_input: { file_path: 'docs/changes/example/plan.md' } }))
+  assert.match(result, /report the resume status/)
 })
 
 test('Git review inputs detect masked working files and a different staged snapshot', () => {
@@ -1329,6 +1490,125 @@ test('Git review inputs detect masked working files and a different staged snaps
     return snapshot()
   }
   assert.notEqual(index('first staged content'), index('second staged content'))
+  const { realEnv } = require('../bin/devflow-state')
+  const { reviewInputs } = require('../hooks/review-inputs')
+  let advanced = false
+  const env = { ...realEnv, run(cmd, args, options) {
+    const result = realEnv.run(cmd, args, options)
+    if (!advanced && args.includes('--show-toplevel')) {
+      advanced = true
+      git(root, 'commit', '-qm', 'advanced')
+    }
+    return result
+  } }
+  assert.equal(reviewInputs({ root, cwd: root, record }, [], env), null)
+  assert.equal(advanced, true)
+  git(root, 'tag', 'review-test')
+  record.git.branch = git(root, 'symbolic-ref', '--short', 'HEAD')
+  const ambiguous = snapshot()
+  assert.match(ambiguous, /^[a-f0-9]{64}$/)
+  git(root, 'update-ref', 'refs/tags/HEAD', git(root, 'rev-parse', '--verify', 'HEAD^'))
+  assert.equal(snapshot(), ambiguous)
+  git(root, 'update-ref', '-d', 'refs/tags/HEAD')
+  git(root, 'switch', '-c', 'heads/review-test')
+  assert.equal(snapshot(), null)
+  record.git.branch = git(root, 'symbolic-ref', '--short', 'HEAD')
+  assert.match(snapshot(), /^[a-f0-9]{64}$/)
+  git(root, 'switch', '--detach')
+  assert.equal(snapshot(), null)
+})
+
+test('review Stop holds on Git and declared directory drift during its final checks', t => {
+  const { hashFile, realEnv } = require('../hooks/local-state')
+  const root = gitRepo('review-input-race')
+  const docs = path.join(root, 'docs/changes/example')
+  const folder = path.join(root, '.work/devflow')
+  const src = path.join(root, 'src')
+  for (const directory of [docs, folder, src]) fs.mkdirSync(directory, { recursive: true })
+  const approvals = Object.fromEntries(['intent', 'spec', 'plan'].map(kind => {
+    const document = path.join(docs, kind + '.md')
+    fs.writeFileSync(document, kind)
+    return [kind, { sha256: hashFile(document).sha256 }]
+  }))
+  fs.writeFileSync(path.join(src, 'file.txt'), 'source')
+  fs.writeFileSync(path.join(root, '.gitignore'), '.work/\nsrc/*.tmp\n')
+  git(root, 'add', '.gitignore', 'docs', 'src')
+  git(root, 'commit', '-qm', 'review inputs')
+  fs.writeFileSync(path.join(folder, 'change.json'), JSON.stringify({ root, id: 'example', approvals,
+    contracts: [], git: { branch: 'review-input-race', common: path.join(root, '.git') }, reviewPaths: ['src/'] }))
+
+  const call = (name, fields = {}, env) => hook.handle(event(name, root, { session_id: SID, turn_id: 'review-race', ...fields }), env)
+  const prompt = 'Independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
+  assert.match(call('UserPromptSubmit', { prompt }), /End this request after the review/)
+  const tool = { tool_name: 'exec_command', tool_use_id: 'review',
+    tool_input: { command: 'node "' + path.resolve(__dirname, '../bin/devflow-state') + '" change-check review example' } }
+  assert.equal(call('PreToolUse', tool), '')
+  assert.equal(call('PostToolUse', { ...tool, tool_response: { stdout: '{"status":"ready","stage":"review","id":"example"}' } }), '')
+  assert.equal(call('Stop'), '')
+
+  const outside = path.join(root, 'outside.txt')
+  const opendir = fs.opendirSync
+  let scans = 0
+  const mock = t.mock.method(fs, 'opendirSync', (directory, ...args) => {
+    if (directory === src && ++scans === 2) fs.writeFileSync(outside, 'new Git input')
+    return opendir(directory, ...args)
+  })
+  let gitDrift
+  try { gitDrift = call('Stop') } finally { mock.mock.restore() }
+  assert.equal(scans, 2)
+  assert.equal(git(root, 'status', '--porcelain'), '?? outside.txt')
+  assert.match(gitDrift, /readiness HOLD because the reviewed inputs changed/)
+  fs.unlinkSync(outside)
+
+  let gitCaptures = 0
+  const env = { ...realEnv, run(command, args, options) {
+    if (args.includes('--show-toplevel') && ++gitCaptures === 2) fs.writeFileSync(path.join(src, 'later.tmp'), 'new input')
+    return realEnv.run(command, args, options)
+  } }
+  const result = call('Stop', {}, env)
+  assert.equal(gitCaptures, 2)
+  assert.equal(git(root, 'status', '--porcelain'), '')
+  assert.match(result, /readiness HOLD because the reviewed inputs changed/)
+})
+
+test('review inputs hold if a declared directory or an open file drifts while hashing', t => {
+  const state = require('../bin/devflow-state')
+  const root = fs.realpathSync(dir(false))
+  const docs = path.join(root, 'docs/changes/example')
+  const src = path.join(root, 'src')
+  for (const directory of [docs, src]) fs.mkdirSync(directory, { recursive: true })
+  const approvals = Object.fromEntries(['intent', 'spec', 'plan'].map(kind => {
+    const document = path.join(docs, kind + '.md')
+    fs.writeFileSync(document, kind)
+    return [kind, { sha256: state.hashFile(document).sha256 }]
+  }))
+  const target = path.join(src, 'file.txt')
+  fs.writeFileSync(target, 'first')
+  const reviewInputs = require('../hooks/review-inputs').reviewInputs
+  const location = { root, cwd: root, record: { id: 'example', approvals, contracts: [], git: null, reviewPaths: ['src/'] } }
+  const read = fs.readSync
+  const open = fs.openSync
+  for (const change of [
+    () => fs.writeFileSync(path.join(src, 'later.txt'), 'new'),
+    () => { fs.writeFileSync(target, 'other'); fs.utimesSync(target, 10, 10) },
+  ]) {
+    let descriptor, changed
+    const opened = t.mock.method(fs, 'openSync', (file, ...args) => {
+      const fd = open(file, ...args)
+      if (file === target && descriptor === undefined) descriptor = fd
+      return fd
+    })
+    const mock = t.mock.method(fs, 'readSync', (fd, ...args) => {
+      const bytes = read(fd, ...args)
+      if (fd === descriptor && bytes === 0 && !changed) { changed = true; change() }
+      return bytes
+    })
+    try {
+      assert.equal(reviewInputs(location, []), null)
+      assert.equal(changed, true)
+    } finally { mock.mock.restore(); opened.mock.restore() }
+  }
+  assert.match(reviewInputs(location, []), /^[a-f0-9]{64}$/)
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {
@@ -1478,6 +1758,22 @@ function startHook(partial) {
     child.on('close', () => { clearTimeout(kill); resolve({ out, ms: Date.now() - started, killed: false }) })
   })
 }
+
+test('hook input accepts EOF, rejects stream error and caps input before dispatch', async () => {
+  const { PassThrough } = require('node:stream')
+  for (const result of ['complete', 'error', 'oversized']) {
+    const input = new PassThrough()
+    const read = hook.readStdin(input)
+    const data = '{"hook_event_name":"SessionEnd"}'
+    if (result === 'error') {
+      input.write(data)
+      input.destroy(new Error('fixture read error'))
+    } else {
+      input.end(result === 'oversized' ? Buffer.alloc(4 * 1024 * 1024 + 1) : data)
+    }
+    assert.equal(await read, result === 'complete' ? data : null)
+  }
+})
 
 test('stalled input ends without a decision within the input limit', async () => {
   for (const partial of ['', '{"hook_event_name":"SessionStart","cwd":"x"',

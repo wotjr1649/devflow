@@ -105,9 +105,9 @@ tool paths resolve from the session directory and must match the assigned file a
 
 ## Input and safe file reads
 
-The hook reads standard input as a stream on the event loop for at most 3 seconds. When the input does not end or the
-JSON cannot be read, it ends without output and does not deny the tool call. There is no analysis child process or
-shell-analysis deadline.
+The hook reads at most 4 MiB of standard input on the event loop and allows one second for EOF. Incomplete,
+failed, oversized or invalid input ends without output. The time budget starts before input and is shared with
+subsequent repository and review calls within the host's event limit. SessionEnd does not subprocess.
 
 SessionEnd proves the main work tree through local metadata and back links without a git process
 ([repository](repository.md#issue-folder)). It reads metadata only from regular files of at most 4 KiB and does not read

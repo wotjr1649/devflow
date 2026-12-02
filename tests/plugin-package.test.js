@@ -15,7 +15,7 @@ test('the plugin package is a reproducible root commit using only approved publi
   const repo = tmpdir('package-')
   git(repo, 'init', '-q')
   const packageFiles = ['.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md',
-    '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md', 'LICENSES/upstream.txt', 'bin/devflow-state', 'hooks/hooks.json',
+    '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md', 'LICENSES/upstream.txt', 'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js',
     'skills/devflow/SKILL.md', 'skills/devflow/references/change.md']
   const excluded = ['README.md', 'bin/devflow-stage', 'tests/devflow.test.js', '.githooks/pre-push',
     '.github/workflows/test.yml', 'private.txt']

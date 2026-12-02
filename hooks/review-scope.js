@@ -2,11 +2,13 @@
 
 const fs = require('node:fs')
 const path = require('node:path')
-const { strictLocalPath } = require('../bin/devflow-state')
+const { strictLocalPath } = require('./local-state.js')
 
 const normalize = value => value.replaceAll('\\', '/').toLowerCase()
+const pathText = value => process.platform === 'win32' || /^[a-z]:[/\\]/i.test(value) ?
+  normalize(value) : value.replaceAll('\\', '/')
 const cleanPath = value => {
-  const normalized = normalize(value)
+  const normalized = pathText(value)
   return (normalized.startsWith('//') ? '/' : '') + path.posix.normalize(normalized).replace(/\/$/, '')
 }
 const defaultEvidence = /(?:^|[^\w-])(?:delivery\.md|(?:pr|merge|deployment|release)[-_.](?:evidence|proof)\.[\w]+)\b/
@@ -15,8 +17,11 @@ const shell = /^(?:Bash|PowerShell|exec_command)$/i
 
 function namedPaths(request) {
   const files = []
-  const plain = request.replace(/([\x60"'])([^"\x60'\r\n]+)\1/g, (match, _, value) => {
-    if (!/^(?:[a-z]:)?[/\\]*(?:[\p{L}\p{N}_. -]+[/\\])*[\p{L}\p{N}_. -]+\.[a-z0-9]{2,12}$/iu.test(value)) return match
+  const plain = request.replace(/([\x60"'])([^"\x60'\r\n]+)\1/g, (match, _, value, offset) => {
+    if (!/^(?:[a-z]:)?[/\\]*(?:[\p{L}\p{N}_. -]+[/\\])*[\p{L}\p{N}_. -]+$/iu.test(value) ||
+        (!/\.[a-z0-9]{2,12}$/i.test(value) && !/[/\\]/.test(value) &&
+         !(/^[\w-]+$/.test(value) && /(?:\b(?:proof|evidence|attestation)|증거|증빙)\s*[:=]?\s*$/iu
+           .test(request.slice(Math.max(0, offset - 48), offset))))) return match
     files.push(value)
     return ' '
   })
@@ -35,7 +40,7 @@ function overlapsSearch(input, location, paths, readiness = false) {
   const glob = /^glob$/i.test(input.tool_name)
   if (!glob && !/^grep$/i.test(input.tool_name)) return false
   const args = input.tool_input || {}
-  const pattern = normalize(String((glob ? args.pattern : args.glob) || ''))
+  const pattern = pathText(String((glob ? args.pattern : args.glob) || ''))
   const base = resolveAt(location.cwd, typeof args.path === 'string' ? args.path : '.')
   const targets = evidenceTargets(paths, location)
   if (!glob && typeof args.path === 'string' && targets.includes(base)) return true
@@ -46,10 +51,11 @@ function overlapsSearch(input, location, paths, readiness = false) {
     const rootSearch = !args.path || base === resolveAt(location.root, '.') ||
       /^(?:\.|[./]?\/)$/.test(normalize(String(args.path)))
     if (rootSearch && (!pattern && !glob || broadPattern.test(pattern))) return true
-    if (defaultEvidence.test(path.posix.basename(scope))) return true
+    if (defaultEvidence.test(normalize(path.posix.basename(scope))) ||
+        defaultEvidence.test(normalize(path.posix.basename(pattern)))) return true
   }
   const selector = pattern.slice(prefix.length)
-  const extension = !/[[\]{}!,]/.test(selector) && /^[\w.*?-]*[*?][\w.*?-]*\.([a-z0-9]+)$/
+  const extension = !/[[\]{}!,]/.test(selector) && /^[\w.*?-]*[*?][\w.*?-]*\.([a-z0-9]+)$/i
     .exec(path.posix.basename(selector))?.[1]
   const canMatch = file => !selector || (wildcard < 0 ? path.posix.basename(file) === selector :
     !extension || file.endsWith('.' + extension))
@@ -68,7 +74,7 @@ function diffIncludesEvidence(args, location, names) {
   if (!gitDiff.test(command)) return null
   const tail = simpleDiff.exec(command)?.[1]
   const separator = tail && /[ \t]--[ \t]+/.exec(tail)
-  if (!separator || /["'\\]|(?:^|\s)--no-index(?:\s|$)/i.test(tail.slice(0, separator.index))) return true
+  if (!separator || /["'\\]|(?:^|\s)--(?:no-index|output|ext-diff)(?:[=\s]|$)/i.test(tail.slice(0, separator.index))) return true
   const workdir = args.workdir ?? args.cwd
   if (workdir != null && typeof workdir !== 'string') return true
   const cwd = path.resolve(location.cwd, workdir || '.')
@@ -77,6 +83,7 @@ function diffIncludesEvidence(args, location, names) {
   const specs = tail.slice(separator.index + separator[0].length).trimEnd()
   if (!specs) return true
   const targets = evidenceTargets(names, location)
+  const isProtected = readinessMatcher(names, location)
   literalPathspec.lastIndex = 0
   while (literalPathspec.lastIndex < specs.length) {
     const item = literalPathspec.exec(specs)
@@ -84,10 +91,11 @@ function diffIncludesEvidence(args, location, names) {
     const filename = path.resolve(cwd, (item[1] || item[2] || item[3]).replaceAll('\\', '/'))
     const candidate = cleanPath(filename)
     if (!covers(root, candidate) || candidate === root ||
-        targets.some(file => covers(candidate, file)) || isReadinessFile(filename, names, location)) return true
+        targets.some(file => covers(candidate, file)) || isProtected(filename)) return true
     try {
+      if (!strictLocalPath(filename).ok) return true
       const stat = fs.lstatSync(filename, { throwIfNoEntry: false })
-      if (stat ? !stat.isFile() && !stat.isSymbolicLink() : !path.extname(filename)) return true
+      if (stat ? !stat.isFile() || cleanPath(fs.realpathSync(filename)) !== candidate : !path.extname(filename)) return true
     } catch {
       return true
     }
@@ -97,15 +105,44 @@ function diffIncludesEvidence(args, location, names) {
 
 function isReadinessPath(value, names) {
   const normalized = normalize(value)
-  return defaultEvidence.test(normalized) || names.some(file => normalized.includes(path.posix.basename(file)))
+  return defaultEvidence.test(normalized) || names.some(file => normalized.includes(normalize(path.posix.basename(file))))
 }
 
-function isReadinessFile(value, names, location) {
-  const target = resolveAt(location.root, value)
-  return defaultEvidence.test(target) || names.some(file => !file.includes('/') ?
-    path.posix.basename(target).includes(file) :
-    target === resolveAt(location.root, file) || target === resolveAt(location.cwd, file))
+function readinessMatcher(names, location) {
+  const paths = new Set(evidenceTargets(names.filter(file => file.includes('/')), location))
+  const basenames = names.filter(file => !file.includes('/'))
+  const foldedPaths = new Map()
+  const foldedBasenames = new Map()
+  if (process.platform !== 'win32') {
+    for (const [items, table] of [[paths, foldedPaths], [basenames, foldedBasenames]]) {
+      for (const item of items) {
+        const key = item.toLowerCase()
+        if (!table.has(key)) table.set(key, [])
+        table.get(key).push(item)
+      }
+    }
+  }
+  const identity = file => {
+    try {
+      const local = strictLocalPath(file)
+      if (!local.ok || local.absent) return null
+      const { dev, ino } = fs.statSync(file, { bigint: true })
+      return ino ? `${dev}:${ino}` : null
+    } catch { return null }
+  }
+  return value => {
+    const target = resolveAt(location.root, value)
+    const basename = path.posix.basename(target)
+    if (defaultEvidence.test(normalize(basename)) || paths.has(target) || basenames.some(name => basename.includes(name))) return true
+    if (process.platform === 'win32') return false
+    const aliases = [...(foldedPaths.get(target.toLowerCase()) || []),
+      ...(foldedBasenames.get(basename.toLowerCase()) || []).map(name => path.posix.join(path.posix.dirname(target), name))]
+    if (!aliases.length) return false
+    const id = identity(target)
+    return Boolean(id && aliases.some(file => identity(file) === id))
+  }
 }
+const isReadinessFile = (value, names, location) => readinessMatcher(names, location)(value)
 
 function readIncludesEvidence(args, location, names) {
   const command = String(args.command || '')
@@ -139,7 +176,6 @@ function readIncludesEvidence(args, location, names) {
 }
 
 function blocksReadiness(input, location, paths, query) {
-  if (defaultEvidence.test(query)) return true
   const args = input.tool_input || {}
   if (/^(?:Glob|Grep)$/i.test(input.tool_name)) {
     return typeof args.path === 'string' && isReadinessFile(resolveAt(location.cwd, args.path), paths, location) ||
@@ -153,4 +189,4 @@ function blocksReadiness(input, location, paths, query) {
     isReadinessPath(query, paths)
 }
 
-module.exports = { namedPaths, isReadinessPath, isReadinessFile, overlapsSearch, blocksReadiness }
+module.exports = { namedPaths, isReadinessPath, isReadinessFile, readinessMatcher, overlapsSearch, blocksReadiness }

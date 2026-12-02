@@ -3,8 +3,8 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
-const { assignmentLocation, hashFile, smallFile, strictLocalPath } = require('../bin/devflow-state')
-const { namedPaths, isReadinessFile, blocksReadiness, overlapsSearch } = require('./review-scope')
+const { assignmentLocation, hashFile, smallFile, strictLocalPath } = require('./local-state.js')
+const { namedPaths, readinessMatcher, blocksReadiness, overlapsSearch } = require('./review-scope')
 const { reviewInputs } = require('./review-inputs')
 const { declaredOverlap } = require('./review-dependencies')
 
@@ -20,18 +20,29 @@ const turnFile = (input, location, create = false) => {
   if (typeof input.session_id !== 'string' || !input.session_id) return null
   const relative = `.work/devflow/review-turn-${digest(input.session_id).slice(0, 24)}.json`
   const preferred = location && path.join(location.root, relative)
-  if (preferred && (create || fs.existsSync(preferred))) return preferred
-  if (typeof input.cwd !== 'string' || !strictLocalPath(input.cwd).ok) return null
-  for (let dir = path.resolve(input.cwd); ; dir = path.dirname(dir)) {
-    const candidate = path.join(dir, relative)
-    if (fs.existsSync(candidate)) return candidate
+  const present = dir => {
+    const file = path.join(dir, relative)
+    try { if (!fs.lstatSync(path.join(dir, '.work')).isDirectory()) return null } catch { return null }
+    const local = strictLocalPath(file)
+    return local.ok && !local.absent ? file : null
+  }
+  if (preferred && create) return preferred
+  const nearest = location && present(location.root)
+  if (nearest) return nearest
+  if (typeof input.cwd !== 'string') return null
+  const cwd = strictLocalPath(input.cwd)
+  if (!cwd.ok || cwd.absent) return null
+  let here
+  try { here = fs.realpathSync(input.cwd) } catch { return null }
+  for (let dir = here; ; dir = path.dirname(dir)) {
+    const candidate = dir !== location?.root && present(dir)
+    if (candidate) return candidate
     if (fs.existsSync(path.join(dir, '.git')) || path.dirname(dir) === dir) return null
   }
 }
 const binding = location => digest(JSON.stringify(location.record))
 
-function clear(input, location) {
-  const file = turnFile(input, location)
+function clear(input, location, file = turnFile(input, location)) {
   if (file && strictLocalPath(file).ok) {
     try { fs.unlinkSync(file) } catch {}
   }
@@ -122,9 +133,13 @@ function knownInvocation(check, input, location) {
   if (!local.ok || local.absent) return false
   try {
     const packaged = path.resolve(__dirname, '../bin/devflow-state')
-    if (fs.statSync(target).size !== fs.statSync(packaged).size) return false
     const expected = hashFile(packaged)?.sha256
-    return Boolean(expected && expected === hashFile(target)?.sha256)
+    if (!expected) return false
+    if (!path.relative(packaged, target)) return true
+    if (expected !== hashFile(target)?.sha256) return false
+    const helper = path.resolve(path.dirname(target), '../hooks/local-state.js')
+    const installed = hashFile(path.join(__dirname, 'local-state.js'))?.sha256
+    return Boolean(installed && installed === hashFile(helper)?.sha256)
   } catch {
     return false
   }
@@ -156,14 +171,15 @@ function receiptOverlap(location, names) {
   try {
     const receipt = JSON.parse(smallFile(file, 32768))
     const checks = Array.isArray(receipt?.checks) ? receipt.checks : []
+    const isProtected = readinessMatcher(names, location)
     return [...checks, receipt?.review].some(entry => Array.isArray(entry?.inputs) &&
-      entry.inputs.some(input => typeof input?.path === 'string' && isReadinessFile(input.path, names, location)))
+      entry.inputs.some(input => typeof input?.path === 'string' && isProtected(input.path)))
   } catch {
     return false
   }
 }
 
-function before(input, location) {
+function before(input, location, env, deadline) {
   const active = current(input, location)
   if (!active) return ''
   const { turn, unchanged } = active
@@ -204,7 +220,10 @@ function before(input, location) {
   }
   if (turn.readiness && review && (!check.id || check.id === location.record.id)) {
     // Bind the inputs before the CLI runs. A failed or different invocation cannot reuse a prior pass.
-    const reviewed = reviewInputs(location, turn.names)
+    const reviewed = reviewInputs(location, turn.names, env, deadline)
+    const latest = current(input, location)
+    if (!latest?.unchanged || latest.file !== active.file ||
+        JSON.stringify(latest.turn) !== JSON.stringify(turn)) return deny(inputHold)
     if (!save(active.file, { ...turn, phase: 'review', reviewed, invocation: invocation(input) })) return deny(inputHold)
   }
   return ''
@@ -233,14 +252,14 @@ function after(input) {
   return check.stage === 'review' && turn.readiness && !reviewed ? context(inputHold) : ''
 }
 
-function stop(input, location) {
+function stop(input, location, env, deadline) {
   const active = current(input, location)
   if (!active) return null
   const { turn, unchanged } = active
-  if (!turn.readiness) clear(input, location)
+  if (!turn.readiness) clear(input, location, active.file)
   // Keep the readiness guard until a new request or session end, including continuations from other hooks.
   if (!turn.readiness || turn.phase !== 'reviewing' || input.stop_hook_active) return ''
-  return unchanged && turn.reviewed && reviewInputs(location, turn.names) === turn.reviewed
+  return unchanged && turn.reviewed && reviewInputs(location, turn.names, env, deadline) === turn.reviewed
     ? '' : JSON.stringify({ systemMessage: inputHold })
 }
 

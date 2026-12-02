@@ -15,9 +15,12 @@ const fail = message => { throw new StageError(message) }
 // Checkout hooks are suppressed per invocation; repository and host settings stay intact.
 const GIT_BASE = ['--no-replace-objects', '--no-optional-locks', '-c', 'core.hooksPath=' + os.devNull]
 let gitEnv
+const deadline = performance.now() + 120000
 
 function git(cwd, args, { allowMissing = false } = {}) {
-  const r = spawnSync('git', [...GIT_BASE, ...args], { cwd, env: gitEnv, encoding: 'utf8', timeout: 120000, windowsHide: true })
+  const timeout = Math.floor(deadline - performance.now())
+  if (timeout <= 0) fail('staging time limit expired')
+  const r = spawnSync('git', [...GIT_BASE, ...args], { cwd, env: gitEnv, encoding: 'utf8', timeout, windowsHide: true })
   if (r.error) fail(`git ${args[0]} could not run: ${r.error.message}`)
   if (r.status === 1 && allowMissing) return null
   if (r.status !== 0) fail(`git ${args.join(' ')} failed (exit ${r.status}): ${(r.stderr || '').trim()}`)
@@ -48,11 +51,9 @@ const inside = (root, target) => {
   return !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep)
 }
 
-function checkSource(root, sha) {
-  const head = git(root, ['rev-parse', '--verify', 'HEAD']).trim()
+function checkSource(root, sha, head = git(root, ['rev-parse', '--verify', 'HEAD']).trim()) {
   if (head.toLowerCase() !== sha.toLowerCase()) fail(`revision mismatch: expected ${sha}, actual HEAD ${head}`)
   requireCleanStatus(root, 'feature worktree')
-  return head
 }
 
 function run(argv) {
@@ -68,7 +69,9 @@ function run(argv) {
   if (!/^[0-9a-fA-F]+$/.test(sha) || sha.length !== head.length) {
     fail(`reviewed SHA must be a full ${head.length}-character hexadecimal object ID`)
   }
-  checkSource(root, sha)
+  checkSource(root, sha, head)
+  const incomplete = cwd => git(cwd, ['ls-files', '-t', '-z']).split('\0').some(entry => entry.startsWith('S '))
+  if (incomplete(root)) fail('feature worktree has skip-worktree entries; use a complete checkout to stage an install')
 
   const requested = path.resolve(cwd, destArg)
   let parent
@@ -99,6 +102,7 @@ function run(argv) {
     const destHead = git(dest, ['rev-parse', '--verify', 'HEAD']).trim()
     if (destHead.toLowerCase() !== sha.toLowerCase()) fail(`destination HEAD ${destHead} is not ${sha}`)
     if (git(dest, ['symbolic-ref', '-q', 'HEAD'], { allowMissing: true }) !== null) fail('destination HEAD is not detached')
+    if (incomplete(dest)) fail('destination has skip-worktree entries and is incomplete')
     requireCleanStatus(dest, 'destination')
     const ignored = git(dest, ['ls-files', '--others', '--ignored', '--exclude-standard']).trim()
     if (ignored) fail(`destination has ignored files:\n${ignored}`)

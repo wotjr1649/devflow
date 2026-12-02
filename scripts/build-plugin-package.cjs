@@ -9,7 +9,7 @@ const codex = '.codex-plugin/plugin.json'
 const claude = '.claude-plugin/plugin.json'
 const readme = 'distribution/README.md'
 const required = [codex, claude, readme, '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
-  'bin/devflow-state', 'hooks/hooks.json', 'skills/devflow/SKILL.md']
+  'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js', 'skills/devflow/SKILL.md']
 
 function build(source) {
   if (!/^[0-9a-f]{40}$/.test(source || '')) throw new Error('Supply the full reviewed source commit SHA.')

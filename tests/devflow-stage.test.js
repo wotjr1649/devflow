@@ -92,6 +92,20 @@ test('refuses a reviewed commit after feature HEAD advances', () => {
   assert.equal(fs.existsSync(f.dest), false)
 })
 
+test('refuses an incomplete sparse source before worktree registration', () => {
+  const f = fixture()
+  const hook = path.join(f.source, 'hooks', 'main.cjs')
+  fs.mkdirSync(path.dirname(hook))
+  fs.writeFileSync(hook, 'reviewed\n')
+  git(f.source, 'add', 'hooks')
+  git(f.source, 'commit', '--quiet', '-m', 'Include the hook')
+  f.sha = git(f.source, 'rev-parse', 'HEAD')
+  git(f.source, 'sparse-checkout', 'set', '--cone', 'docs')
+  assert.equal(fs.existsSync(hook), false)
+  assertRefused(f, /skip-worktree entries/)
+  assert.equal(fs.existsSync(f.dest), false)
+})
+
 test('preserves a staged install source when its review becomes stale', () => {
   const f = fixture()
   const firstStage = stage(f)

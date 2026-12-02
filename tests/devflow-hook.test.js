@@ -540,7 +540,7 @@ test('explicit owner pause persists across hook invocations and never grants una
   }
 })
 
-test('pause and Stop use the input checkout despite inherited Git identity', () => {
+test('startup, pause and Stop use the input checkout despite inherited Git identity', () => {
   const root = gitRepo('feat/1-local')
   const other = gitRepo('feat/1-other')
   const ledger = { mode: 'autonomous', modeChanged: { to: 'autonomous', session: hashOf(SID) }, task: { current: 1, total: 1 } }
@@ -554,6 +554,7 @@ test('pause and Stop use the input checkout despite inherited Git identity', () 
   const env = { vars, run: (command, args, options) => state.realEnv.run(command, args, { ...options, env: options?.env || vars }) }
   const send = (name, more) => hook.handle(event(name, root, { session_id: SID, ...more }), env)
   const read = index => JSON.parse(fs.readFileSync(files[index]))
+  assert.match(send('SessionStart'), /feat\/1-local/)
   assert.equal(JSON.parse(send('Stop')).decision, 'block')
   assert.equal(read(0).counts['1'].continue, 1)
   assert.deepEqual(read(1), ledger)
@@ -1040,6 +1041,10 @@ test('an assigned review keeps status records and readiness proof in their own s
   fs.writeFileSync(record, JSON.stringify({ root, id: 'example', git: null, approvals, contracts: [],
     reviewPaths: ['service.cjs'], verification: [{ paths: ['verify.cjs'] }] }))
   fs.mkdirSync(path.join(root, 'bin'))
+  const companion = path.join(root, 'hooks/local-state.js')
+  fs.mkdirSync(path.dirname(companion))
+  const installedCompanion = path.resolve(__dirname, '../hooks/local-state.js')
+  fs.copyFileSync(installedCompanion, companion)
   fs.copyFileSync(path.join(__dirname, '../bin/devflow-state'), path.join(root, 'bin/devflow-state'))
   const prompt = 'Report the current assignment status. Then independently review the implementation. If the review passes, check merge readiness of the approved candidate using release-proofs.json. Read-only.'
   const call = (name, fields, session = SID) => hook.handle(event(name, root, { session_id: session, ...fields }))
@@ -1105,6 +1110,10 @@ test('an assigned review keeps status records and readiness proof in their own s
   assert.match(open('docs/changes/example/intent.md'), /Open change records only after/)
   const powershell = { command: `& '${process.execPath}' 'bin/devflow-state' change-check review example` }
   assert.equal(before('PowerShell', powershell), '')
+  fs.appendFileSync(companion, '\n// changed companion\n')
+  assert.match(call('PostToolUse', { tool_name: 'PowerShell', tool_input: powershell, tool_response: reviewResult }),
+    /current installed CLI.*Obtain approval/)
+  fs.copyFileSync(installedCompanion, companion)
   call('PostToolUse', { tool_name: 'PowerShell', tool_input: powershell, tool_response: reviewResult })
   assert.equal(open('docs/changes/example/plan.md'), '')
   assert.equal(open('service.cjs'), '')
@@ -1329,6 +1338,59 @@ test('Git review inputs detect masked working files and a different staged snaps
     return snapshot()
   }
   assert.notEqual(index('first staged content'), index('second staged content'))
+  const { realEnv } = require('../bin/devflow-state')
+  const { reviewInputs } = require('../hooks/review-inputs')
+  let advanced = false
+  const env = { ...realEnv, run(cmd, args, options) {
+    const result = realEnv.run(cmd, args, options)
+    if (!advanced && args.includes('--show-toplevel')) {
+      advanced = true
+      git(root, 'commit', '-qm', 'advanced')
+    }
+    return result
+  } }
+  assert.equal(reviewInputs({ root, cwd: root, record }, [], env), null)
+  assert.equal(advanced, true)
+})
+
+test('review inputs hold if a declared directory or an open file drifts while hashing', t => {
+  const state = require('../bin/devflow-state')
+  const root = fs.realpathSync(dir(false))
+  const docs = path.join(root, 'docs/changes/example')
+  const src = path.join(root, 'src')
+  for (const directory of [docs, src]) fs.mkdirSync(directory, { recursive: true })
+  const approvals = Object.fromEntries(['intent', 'spec', 'plan'].map(kind => {
+    const document = path.join(docs, kind + '.md')
+    fs.writeFileSync(document, kind)
+    return [kind, { sha256: state.hashFile(document).sha256 }]
+  }))
+  const target = path.join(src, 'file.txt')
+  fs.writeFileSync(target, 'first')
+  const reviewInputs = require('../hooks/review-inputs').reviewInputs
+  const location = { root, cwd: root, record: { id: 'example', approvals, contracts: [], git: null, reviewPaths: ['src/'] } }
+  const read = fs.readSync
+  const open = fs.openSync
+  for (const change of [
+    () => fs.writeFileSync(path.join(src, 'later.txt'), 'new'),
+    () => { fs.writeFileSync(target, 'other'); fs.utimesSync(target, 10, 10) },
+  ]) {
+    let descriptor, changed
+    const opened = t.mock.method(fs, 'openSync', (file, ...args) => {
+      const fd = open(file, ...args)
+      if (file === target && descriptor === undefined) descriptor = fd
+      return fd
+    })
+    const mock = t.mock.method(fs, 'readSync', (fd, ...args) => {
+      const bytes = read(fd, ...args)
+      if (fd === descriptor && bytes === 0 && !changed) { changed = true; change() }
+      return bytes
+    })
+    try {
+      assert.equal(reviewInputs(location, []), null)
+      assert.equal(changed, true)
+    } finally { mock.mock.restore(); opened.mock.restore() }
+  }
+  assert.match(reviewInputs(location, []), /^[a-f0-9]{64}$/)
 })
 
 test('tool hooks stay quiet outside a document revision, even with tests locked', () => {
@@ -1478,6 +1540,22 @@ function startHook(partial) {
     child.on('close', () => { clearTimeout(kill); resolve({ out, ms: Date.now() - started, killed: false }) })
   })
 }
+
+test('hook input accepts EOF, rejects stream error and caps input before dispatch', async () => {
+  const { PassThrough } = require('node:stream')
+  for (const result of ['complete', 'error', 'oversized']) {
+    const input = new PassThrough()
+    const read = hook.readStdin(input)
+    const data = '{"hook_event_name":"SessionEnd"}'
+    if (result === 'error') {
+      input.write(data)
+      input.destroy(new Error('fixture read error'))
+    } else {
+      input.end(result === 'oversized' ? Buffer.alloc(4 * 1024 * 1024 + 1) : data)
+    }
+    assert.equal(await read, result === 'complete' ? data : null)
+  }
+})
 
 test('stalled input ends without a decision within the input limit', async () => {
   for (const partial of ['', '{"hook_event_name":"SessionStart","cwd":"x"',

@@ -394,11 +394,17 @@ test('shared reproduction executes the captured adapter and its captured depende
   }
   fs.writeFileSync(path.join(wt, 'package.json'), '{"type":"module"}')
   const adapterSource = `import { writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { mode } from './dependency.js';
 if (fileURLToPath(import.meta.url) !== join(process.cwd(), 'tools', 'repro.js')) throw Error('bad module path');
 writeFileSync(${JSON.stringify(ran)}, mode);
+if (mode === 'child') {
+  const child = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 1000)'], { detached: true, stdio: 'ignore', windowsHide: true })
+  writeFileSync(${JSON.stringify(replacementRan)}, String(child.pid))
+  child.unref()
+}
 console.log(JSON.stringify({ finding: 'snapshot', outcome: mode === 'normal' ? 'passed' : 'reproduced' }));
 if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
   const replacement = `\nimport {writeFileSync as marker} from 'node:fs'; marker(${JSON.stringify(replacementRan)}, 'executed');\n`
@@ -410,7 +416,7 @@ if (mode === 'diagnostic') throw Error('failed after printing the verdict');`
     verification: [{ id: 'repro', command: 'node tools/repro.js', paths: ['tools/repro.js', 'tools/dependency.js'] }],
     finding: { id: 'snapshot', shared: true, attempts: [], reproduction: { check: 'repro', sha256: state.hashFile(adapter).sha256 } } }))
   const rename = fs.renameSync
-  for (const [mode, replace] of [['normal'], ['legacy'], ['diagnostic'], ['normal', adapter], ['normal', dependency]]) {
+  for (const [mode, replace] of [['normal'], ['legacy'], ['diagnostic'], ['child'], ['normal', adapter], ['normal', dependency]]) {
     fs.writeFileSync(store, JSON.stringify({ id: 'snapshot', attempts: [] }))
     fs.writeFileSync(adapter, adapterSource)
     fs.writeFileSync(dependency, `export const mode = ${JSON.stringify(mode)};\n`)

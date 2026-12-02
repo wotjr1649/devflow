@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Use when work needs design, approval or resumption, is assigned or Issue-tracked, or involves status, independent review, repeat failures, incidents, cleanup, or PR, merge or deployment readiness. Skip routine fixes and instruction edits."
+description: "Use when assigned, Issue-tracked, planning, changing shared contracts, resuming, handing off, or for approval, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness. Skip routine or instruction-only work."
 ---
 
 # Devflow
@@ -8,9 +8,9 @@ description: "Use when work needs design, approval or resumption, is assigned or
 
 Spike: question/exit. Bounded: design. Shared contracts/trust/architecture: approve intent→spec→plan; pre-build audit. Review: findings only.
 
-Unassigned bounded work: reconcile named checkpoint, use named files/checks, preserve proof. Skip assignment lookup. HOLD uncertain authority/effects.
+Bounded, known unassigned: reconcile named checkpoint, use named files/checks, keep proof. Skip assignment lookup. HOLD uncertain authority/effects.
 
-Only explicit operator assignments count.
+Operator assigns explicitly.
 For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Approved ID/paths/proof or HOLD. start=intent, design=spec, plan=plan/audit, build=code, resume=status, review.
 
 Verify only: `verificationHold` blocks. Report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
@@ -22,6 +22,6 @@ Verify only: `verificationHold` blocks. Report `reuse`; authorized `run` only. R
 Check target/authority/base/proof incl. dirty+ignored; reopen stale stages.
 Reuse proven success: match cmd/assertions/inputs/conditions. Run authorized affected/unproven checks verbatim, alone. Approve equivalents before skips/weakening/removal.
 
-Lead logs Issue/push/integration. Defer unattended effects.
+Log Issue/push/integration. Defer unattended external effects.
 
 For Issue I/O, require the Tool from the user or a valid host card ending in a `Tool:` line. Never search for tools. Issue status/build: valid card; reconcile truncation/target/base.

@@ -453,4 +453,4 @@ function noGitRepositoryOnDisk(root, vars = {}) {
 module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, scopeKey, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile,
-  provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, gitBoundary, assignmentLocation, changeRevision }
+  provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision }

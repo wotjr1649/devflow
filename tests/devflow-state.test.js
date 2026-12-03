@@ -50,6 +50,7 @@ function env(root, { data = issue(), gh = null, log = ok(''), branch = BRANCH, h
       const a = args.join(' ')
       if (cmd === 'git') {
         if (a === 'rev-parse --show-toplevel') return ok(root + '\n')
+        if (a === 'rev-parse --path-format=absolute --git-dir --git-common-dir') return ok(`${path.join(root, '.git')}\n${path.join(root, '.git')}\n`)
         if (a === 'branch --show-current') return ok(branch + '\n')
         if (a === 'rev-parse --short HEAD') return ok(head + '\n')
         if (a === 'remote get-url origin') return ok(origin + '\n')
@@ -416,6 +417,18 @@ test('running adds and removes one delegation under the lock and keeps the other
   }
 })
 
+function afterLedgerLockPublication(t, root, callback) {
+  const lock = path.join(root, '.work/devflow/i1/ledger.lock')
+  for (const name of ['writeFileSync', 'linkSync']) {
+    const original = fs[name]
+    t.mock.method(fs, name, (...args) => {
+      const result = original(...args)
+      if (args[name === 'linkSync' ? 1 : 0] === lock) callback()
+      return result
+    })
+  }
+}
+
 test('mode changes under the ledger lock, keeping its reason and ISO time (#32)', t => {
   const root = repo({ ledger: { mode: 'interactive', stage: 'build', notes: ['before'], pendingPosts: [{ id: 'p1' }] } })
   const e = env(root)
@@ -423,12 +436,8 @@ test('mode changes under the ledger lock, keeping its reason and ISO time (#32)'
   const ledger = () => JSON.parse(fs.readFileSync(file, 'utf8'))
   // A concurrent note arriving as the lock is acquired must survive the mode change.
   const write = fs.writeFileSync
-  t.mock.method(fs, 'writeFileSync', (p, ...args) => {
-    const result = write(p, ...args)
-    if (p === path.join(root, '.work/devflow/i1/ledger.lock')) {
-      write(file, JSON.stringify({ ...ledger(), notes: [...ledger().notes, 'concurrent'] }))
-    }
-    return result
+  afterLedgerLockPublication(t, root, () => {
+    write(file, JSON.stringify({ ...ledger(), notes: [...ledger().notes, 'concurrent'] }))
   })
   const before = Date.now()
   assert.deepEqual(state.main(['mode', '1', 'autonomous'], () => '  person is away  \nignored', e, '.'), { code: 0, out: 'mode autonomous' })
@@ -499,12 +508,7 @@ test('mode follows ledger scope, append and lock refusals (#32)', () => {
 test('mode rechecks a ledger removed after the gate, under the lock (#32)', t => {
   const root = repo({ ledger: { mode: 'interactive' } })
   const file = path.join(root, '.work/devflow/i1/ledger.json')
-  const write = fs.writeFileSync
-  t.mock.method(fs, 'writeFileSync', (p, ...args) => {
-    const result = write(p, ...args)
-    if (p === path.join(root, '.work/devflow/i1/ledger.lock')) fs.rmSync(file)
-    return result
-  })
+  afterLedgerLockPublication(t, root, () => fs.rmSync(file))
   const r = state.main(['mode', '1', 'autonomous'], () => 'person is away', env(root, { branch: 'main' }), '.')
   assert.equal(r.code, 1)
   assert.match(r.out, /no ledger for Issue #1/)

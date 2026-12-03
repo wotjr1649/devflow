@@ -150,6 +150,7 @@ test('Stop continues open unattended work at most twice per task', () => {
   const env = { run: (cmd, args) => {
     const a = args.join(' ')
     const out = { 'rev-parse --show-toplevel': root, 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir': `${path.join(root, '.git')}\n${path.join(root, '.git')}`,
       'remote get-url origin': 'https://github.com/o/r.git' }[a]
     return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 1, stdout: '', stderr: '' }
   } }
@@ -371,6 +372,7 @@ test('SessionStart passes the session id to the card, so its own writes are not 
   fs.writeFileSync(path.join(d, 'sessions.json'), JSON.stringify({ [hashOf(SID)]: { host: 'claude', at: Date.now() } }))
   const gitEnv = { vars: {}, run: (cmd, args) => {
     const out = { 'rev-parse --show-toplevel': root, 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir': `${path.join(root, '.git')}\n${path.join(root, '.git')}`,
       'remote get-url origin': 'https://github.com/o/r.git' }[args.join(' ')]
     return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 1, stdout: '', stderr: '' }
   } }

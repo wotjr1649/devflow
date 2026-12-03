@@ -106,6 +106,25 @@ test('refuses an incomplete sparse source before worktree registration', () => {
   assert.equal(fs.existsSync(f.dest), false)
 })
 
+for (const modified of [false, true]) {
+  test(`refuses a source with an assume-unchanged ${modified ? 'modified' : 'unmodified'} file`, () => {
+    const f = fixture()
+    const file = path.join(f.source, tracked)
+    const index = path.join(f.source, '.git', 'index')
+    const content = modified ? 'local change' : 'reviewed'
+    git(f.source, 'update-index', '--assume-unchanged', '--', tracked)
+    if (modified) fs.writeFileSync(file, content)
+    assert.equal(status(f.source), '')
+    assert.equal(git(f.source, 'ls-files', '-v', '--', tracked), 'h ' + tracked)
+    const before = fs.readFileSync(index)
+
+    assertRefused(f, /feature worktree has assume-unchanged entries/)
+    assert.equal(fs.existsSync(f.dest), false)
+    assert.equal(fs.readFileSync(file, 'utf8'), content)
+    assert.deepEqual(fs.readFileSync(index), before)
+  })
+}
+
 test('preserves a staged install source when its review becomes stale', () => {
   const f = fixture()
   const firstStage = stage(f)

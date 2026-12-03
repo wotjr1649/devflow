@@ -1,6 +1,7 @@
 'use strict'
 
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 const crypto = require('node:crypto')
 
@@ -378,15 +379,84 @@ function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS, staleMs = LOCK_
 }
 
 const RUN_TIMEOUT_MS = 10000
+const MAX_CAPTURE_BYTES = 1024 * 1024
+
+function readCapture(fd, size) {
+  const bytes = Buffer.allocUnsafe(size)
+  let offset = 0
+  while (offset < size) {
+    const count = fs.readSync(fd, bytes, offset, size - offset, offset)
+    if (!count) throw new Error('Git capture file shortened')
+    offset += count
+  }
+  return bytes.toString('utf8')
+}
+
+function retryGitWithFiles(spawnSync, args, options, deadline, original) {
+  const failure = code => ({ error: { code }, status: null })
+  const handles = []
+  const files = []
+  let directory
+  let result
+  try {
+    const base = os.tmpdir()
+    if (!path.isAbsolute(base)) return original
+    const local = strictLocalPath(base)
+    if (!local.ok || local.absent) return original
+    const temp = fs.realpathSync.native(base)
+    if (isNetwork(temp) || !noGitRepositoryOnDisk(temp)) return original
+    directory = fs.mkdtempSync(path.join(temp, 'devflow-git-'))
+    const create = name => {
+      const file = path.join(directory, name)
+      const fd = fs.openSync(file, 'wx+', 0o600)
+      files.push(file)
+      handles.push(fd)
+      return fd
+    }
+    const { input, ...retry } = options
+    let stdin = 'ignore'
+    if (input) {
+      fs.writeFileSync(create('stdin'), input, options.encoding)
+      stdin = fs.openSync(path.join(directory, 'stdin'), 'r')
+      handles.push(stdin)
+    }
+    const stdout = create('stdout')
+    const stderr = create('stderr')
+    const timeout = Math.floor(deadline - performance.now())
+    if (timeout <= 0) return failure('ETIMEDOUT')
+    result = spawnSync('git', args, { ...retry, timeout, stdio: [stdin, stdout, stderr] })
+    if (result.error) return { ...result, status: null }
+    // shortcut: the timeout bounds spool lifetime and the limit bounds returned bytes; monitor the child if disk growth needs a live cap.
+    const outSize = fs.fstatSync(stdout).size
+    const errSize = fs.fstatSync(stderr).size
+    if (outSize + errSize > MAX_CAPTURE_BYTES) return failure('ENOBUFS')
+    return { ...result, stdout: readCapture(stdout, outSize), stderr: readCapture(stderr, errSize) }
+  } catch {
+    return result ? failure('EIO') : original
+  } finally {
+    for (const fd of handles) try { fs.closeSync(fd) } catch {}
+    for (const file of files) try { fs.unlinkSync(file) } catch {}
+    if (directory) try { fs.rmdirSync(directory) } catch {}
+  }
+}
+
 const realEnv = {
   vars: process.env,
   run(cmd, args, opts = {}) {
-    if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
-    const ownedGroup = opts.ownedProcessGroup === true && process.platform !== 'win32'
-    const r = require('node:child_process').spawnSync(cmd, args, {
+    const windows = process.platform === 'win32'
+    if (windows) process.env.NoDefaultCurrentDirectoryInExePath = '1'
+    const ownedGroup = opts.ownedProcessGroup === true && !windows
+    const options = {
       cwd: opts.cwd, input: opts.input, env: opts.env, encoding: 'utf8', timeout: opts.timeout || RUN_TIMEOUT_MS,
       killSignal: opts.killSignal ?? 'SIGKILL', detached: ownedGroup, windowsHide: true,
-    })
+    }
+    const { spawnSync } = require('node:child_process')
+    const deadline = windows && cmd === 'git' ? performance.now() + options.timeout : 0
+    let r = spawnSync(cmd, args, options)
+    if (deadline && r.error?.code === 'EPERM' && r.pid === 0 && r.status === null) {
+      // The Windows sandbox can refuse Node's pipe setup before Git starts.
+      r = retryGitWithFiles(spawnSync, args, options, deadline, r)
+    }
     if (ownedGroup && (r.error || r.status !== 0) && Number.isSafeInteger(r.pid) && r.pid > 1) {
       // The supervisor is gone, but an adapter in its private session may still be running.
       try { process.kill(-r.pid, 'SIGKILL') } catch {} // The caller still holds for reconciliation.

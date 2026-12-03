@@ -4,6 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const state = () => require('../bin/devflow-state')
 const reviewTurn = require('./review-turn')
+const { installedCheck, windowsBashCheck } = require('./check-command')
 const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, changeRevision, realEnv } = require('./local-state.js')
 
 function devflowRoot(dir, stopAtGit = false) {
@@ -441,14 +442,6 @@ function buildHandoffRoute(task, cwd, location, hasDependentCue, reviewClauses, 
     ' Check matching trusted evidence first at the planned path (default artifacts/handoff/<id>.json) with file tools. With no receipt to compare, skip optional preflight shell and hash checks. Require an observed successful check or a receipt whose provenance the operator confirmed. Match the approved command, complete current input hashes and effective execution conditions. Missing or unverified proof needs a fresh authorized run; if execution is prohibited, report the gap. A host or shell-label change alone does not invalidate proof for the same direct invocation. For disposable scratch, confirm required access and properties rather than comparing name strings. A path-sensitive check needs matching paths. Changed or unknown required conditions, including startup warnings when asserting stderr, need fresh proof. Submit each unmet authorized plan command verbatim in its own tool call from the project root. No cd, pipes, redirects, version checks or status in that call. Respect the approved file scope. Write a receipt only when authorized. Record the exact command, observed exit, complete input hashes and effective conditions from the completed result. Hash and write separately; never rerun a check to create its receipt.'
 }
 
-function installedCheck(scope, tool) {
-  let file = path.resolve(__dirname, '../bin/devflow-state')
-  if (/[\r\n\x00]/.test(file)) return null
-  if (process.platform === 'win32') file = file.replaceAll('\\', '/')
-  const quoted = tool === 'PowerShell' ? file.replace(/['\u2018-\u201b]/g, '$&$&') : file.replaceAll("'", "'\\''")
-  return `node '${quoted}' change-check ${scope.stage} ${scope.id}${scope.verificationOnly ? ' --verification-only' : ''}`
-}
-
 function assignmentRootHint({ root, cwd }, scope) {
   const base = root === cwd ? '' : ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
   if (!scope) return base
@@ -507,7 +500,9 @@ function revisionWrite(input, location, scope) {
     // Claude has dedicated file readers. Keep shell access to the assignment check during a revision.
     const check = `change-check ${scope.stage} ${scope.id}`
     const installed = installedCheck(scope, name)
+    const wrapped = windowsBashCheck(input)
     allowed = Boolean(installed && request?.command === installed) ||
+      (wrapped?.stage === scope.stage && wrapped.id === scope.id) ||
       (location.root === location.cwd && ['node bin/devflow-state', 'node devflow/bin/devflow-state', 'devflow-state']
         .some(tool => request?.command === `${tool} ${check}`))
   } else return ''

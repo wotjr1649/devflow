@@ -46,6 +46,10 @@ The tool hooks act only for assigned revisions, explicit status checks or recogn
 uses the exact standalone stage command with the packaged CLI from the root or a subdirectory. At the root,
 the hook also recognizes the existing project-relative invocations. The operator supplies the trusted command
 and host permissions govern execution.
+On Windows, Bash may wrap the exact installed PowerShell command in
+`pwsh -NoProfile -Command "..."`. Only that literal wrapper is recognized: expansion characters, control
+characters, extra flags, redirection and other shell commands are rejected. Status and review keep the original
+tool-call ID and command in their evidence binding, so a wrapped call cannot complete a different invocation.
 The Issue public filter and the refusal of writes in autonomous mode through `devflow-state` are that CLI's behavior, not
 enforcement by the hooks.
 
@@ -114,6 +118,13 @@ tool paths resolve from the session directory and must match the assigned file a
 The hook reads at most 4 MiB of standard input on the event loop and allows one second for EOF. Incomplete,
 failed, oversized or invalid input ends without output. The time budget starts before input and is shared with
 subsequent repository and review calls within the host's event limit. SessionEnd does not subprocess.
+
+On Windows, a Git spawn that fails with `EPERM` before starting a process may retry with regular-file standard
+streams when the sandbox cannot create pipes. The retry retains the original deadline, arguments, environment
+and working directory. Its exclusive temporary files stay outside the checkout in the local OS temporary
+directory and are removed on completion or failure. Returned stdout and stderr share a 1 MiB limit; exceeding it
+is a failure. Disk growth is bounded by process lifetime rather than that return limit. Other programs and errors,
+or a Git process that already started, are not retried. This changes no sandbox or host permissions.
 
 SessionEnd proves the main work tree through local metadata and back links without a git process
 ([repository](repository.md#issue-folder)). It reads metadata only from regular files of at most 4 KiB and does not read

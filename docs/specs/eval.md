@@ -24,7 +24,8 @@ plugin.
   instructions. For a routing change in `AGENTS.md`, its imports, or hooks that supply context, also compare fresh
   native sessions with the actual project configuration. Record selection, reference reads and the outcome separately.
 - Use positive examples of consequential local planning and read-only readiness without an Issue card. Keep
-  concept questions, standalone code snippets and unauthorized Issue setup as negative cases. A trigger result
+  concept questions, standalone code snippets, unauthorized Issue setup and requests that say the repository has no
+  `.devflow.json` as negative cases. A trigger result
   demonstrates selection only. Read-only behavior and native runs establish whether the workflow respects authority.
 - The Skill grader does not count toward the score in a 2-arm run, so run with `--ablation none`. The verdict, excluding
   runs that errored, is a trigger rate of 80% or more and a false-positive rate of 10% or less.

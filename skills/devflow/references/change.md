@@ -28,7 +28,7 @@ Claude `general-purpose`, Codex `fork_turns: "none"`; host defaults for model an
 Tracked read-only (`delegation-check`, trusted Tool): approved `before` (no ID, default/approved dir), token→spawn or HOLD. Exit (the delegate's final result: completion notice or the child's final message; never a launch receipt or progress/mailbox summary)→`after` same token/dir. Freeze Git/ledger. Drift/UNVERIFIED voids proof; hold Git/card. Remote diff/skip/unknown holds proof/autonomy.
 Approved tracked work/reads: `running <issue> add <label>` before baseline/dispatch.
 M3: ledger read-only, BASE-only ff, return commit. Integrate singly: authority/base/interface/proof.
-Implementer brief: edit only assigned files and run stated checks. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.
+Implementer brief: edit only assigned files and run stated checks; once done and they pass, stop and report, with no further changes or review rounds. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.
 ## Review
 Brief independent read-only reviewers/M1+ verifiers: criteria/cmd/BASE/diff/attempts/dirty+ignored inputs/contracts, no verdict. Check task acceptance and preservation of existing behavior and checks separately. Flag check weakening/removal, caller/authority defects: location/impact/proof/limits.
 ## Learn

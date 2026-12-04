@@ -248,6 +248,20 @@ original in [sources](sources.md) again and fix this document.
 - `permissions.deny` rules match command prefixes and are not a security boundary: `Bash(git push *)` does not
   match `git -C . push`.
 
+**Working directory and Windows directory locks** (2026-12-04, 2.1.336, Windows 11, Git for Windows;
+[tools reference](https://code.claude.com/docs/en/tools-reference))
+- A Bash `cd` that exits 0 and ends inside the project directory carries over to later commands, so a linked
+  worktree under the project becomes the session's working directory. A separate `cd` back to the main checkout
+  moves it out again, and the session reports the move.
+- Observation: each command starts in the session's working directory. While that is a worktree, `git worktree remove`
+  of it fails with `Permission denied` even after a `cd` earlier in the same command; Git has then already
+  deregistered the worktree and emptied the folder. Three removals failed this way.
+- The same removal succeeded after a separate `cd` to the main checkout, and from another terminal while no session
+  command ran, so the session process itself does not hold the folder. Probably the command's own processes keep it as
+  their current directory, which Windows does not let anyone delete (inferred). A similar report:
+  [claude-code#92342](https://github.com/anthropics/claude-code/issues/92342). Codex was not tested; the same Windows
+  rule should apply to any process whose current directory is the folder (inferred).
+
 ## Codex
 
 **AGENTS.md**
@@ -320,6 +334,25 @@ original in [sources](sources.md) again and fix this document.
 - Codex requires another review after a hook definition or bundled script changes. Use the current hook listing and
   the loaded plugin path to verify the copy that will run after an update or rollback.
   [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+- Trust is per hook entry (2026-12-04, 0.174.0 source, `discovery.rs`, `plugin_fingerprint.rs` and `plugin_trust.rs`
+  in [hooks](https://github.com/openai/codex/tree/rust-v0.174.0/codex-rs/hooks)). `trusted_hash` covers the event,
+  matcher and handler; `trusted_content_hash` is a sha256 over every file in the plugin root, checked at each run. So
+  any changed file in the installed copy, not only a hook script, should ask for another review of all of the
+  plugin's hooks (inferred from the source; the documentation names a changed bundled script).
+  Observation (2026-12-04, 0.174.0): devflow's five entries in `config.toml` share one `trusted_content_hash`.
+- The plugin build page says "Lifecycle hooks are supported for plugins installed manually in Codex desktop. Plugins
+  containing lifecycle hooks aren't eligible for the public plugin directory", and later "When your plugin is enabled,
+  the Codex runtime can load lifecycle hooks from your plugin"
+  ([build plugins](https://developers.openai.com/plugins/build/plugins), 2026-12-04). Read as a publishing condition,
+  not a CLI limit (inference): 0.174.0 loads the hooks of every enabled plugin after trust, and devflow installed with
+  `codex plugin add` shows its SessionStart card in CLI sessions (observed 2026-12-04).
+  Plugin hooks are not supported in cloud-orchestrated ChatGPT Work ([plugins](https://learn.chatgpt.com/docs/plugins)).
+- The portable manifest is now a root `plugin.json` with `extensions.com.openai`; `.codex-plugin/plugin.json` is a
+  compatibility fallback, and a `hooks` entry in the manifest replaces the default `hooks/hooks.json` (2026-12-04,
+  [build plugins](https://developers.openai.com/plugins/build/plugins)).
+- On Windows, Codex Desktop helper processes can keep a finished task's managed worktree as their current directory,
+  so it cannot be deleted ([openai/codex#61602](https://github.com/openai/codex/issues/61602)); no CLI report was found
+  (2026-12-04).
 - Observation (2026-10-01, installed copy): the `additionalContext` of a trusted SessionStart hook enters the session
   record as a `developer` message and does not appear on screen. The `CLAUDE_PLUGIN_ROOT` the hook receives is the cache
   copy, not the original. `--dangerously-bypass-hook-trust` runs hooks without trust for that run only.
@@ -327,6 +360,10 @@ original in [sources](sources.md) again and fix this document.
 **Hooks**
 - The hooks covered in this document are SessionStart, Stop and SessionEnd. The product's registered events and scope are
   set by the [common hook contract](../specs/hooks.md#registered-events).
+- Documented events (2026-12-04, [hooks](https://learn.chatgpt.com/docs/hooks)): SessionStart, SessionEnd,
+  SubagentStart, SubagentStop, PreToolUse, PermissionRequest, PostToolUse, PreModelRequest and PostModelRequest
+  (diagnostic), PreCompact, PostCompact, UserPromptSubmit, Stop and Interrupt (main thread only, 1 to 3 second
+  timeout). Plugin hooks use the same schema. The page gives no version per event.
 - SessionEnd (2026-10-04, [hooks](https://learn.chatgpt.com/docs/hooks), 0.160.0 source
   [session_end.rs](https://github.com/openai/codex/blob/rust-v0.160.0/codex-rs/hooks/src/events/session_end.rs)): the
   input's `session_id` is the thread id and `reason` is always `other`. The default is 1 second and the maximum 3
@@ -342,9 +379,13 @@ original in [sources](sources.md) again and fix this document.
   input does not carry the previous thread id. Observation (2026-10-05, 0.160.0, user TUI): in a test where the thread
   ran `/clear` after finishing its own `note` and `release`, that thread's entry was removed and a separately working
   session remained. Keep this separate from the direct `/clear` test. This event does not exist in 0.144 and below, and
-  unknown event keys in the hook file are ignored (`HookEventsToml` has no `deny_unknown_fields`).
-- The SessionStart matcher is `startup|resume|clear|compact`. The amount of output context is limited by
-  `additionalContextLimit`.
+  unknown event keys in the hook file are ignored (`HookEventsToml` has no `deny_unknown_fields`). The 2026-12-04
+  documentation (not run locally) also runs SessionEnd when an open conversation is archived or deleted and after
+  30 minutes idle with no connected client; 0.174.0 skips it when child threads shut down
+  ([rust-v0.174.0 release](https://github.com/openai/codex/releases/tag/rust-v0.174.0)).
+- The SessionStart matcher is `startup|resume|clear|compact`, plus `fork` in the 2026-12-04 documentation (not run
+  locally). The amount
+  of output context is limited by `additionalContextLimit`.
 
 - Stop output is, as in Claude, a top-level `decision: "block"` and `reason` (or exit 2 and stderr). But it does not
   reject the turn; it builds a new continuation prompt from the reason. The input is `turn_id`, `stop_hook_active` and

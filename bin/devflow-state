@@ -2287,9 +2287,9 @@ function sharedProgress(history, plan, environment) {
   return progress
 }
 
-function readSharedProgress(file, record, policy, vars) {
+function readSharedProgress(file, record, plan, policy, vars) {
   const history = readSharedFinding(file, record.finding)
-  return history ? sharedProgress(history, record.approvals.plan.sha256, environmentDigest(policy.environment, vars)) :
+  return history ? sharedProgress(history, plan, environmentDigest(policy.environment, vars)) :
     { reason: 'missing, unverified or unsafe shared finding history' }
 }
 
@@ -2516,14 +2516,13 @@ function cleanRecoveredReproduction(root, record, owned) {
   } catch { return false }
 }
 
-function updateSharedFinding(file, root, record, action, hold, env, policy, localAt, recheck) {
+function updateSharedFinding(file, root, record, plan, action, hold, env, policy, localAt, recheck) {
   if (!file || !readSharedFinding(file, record.finding)) return hold('missing or unsafe shared finding history')
   try {
     const result = withDirectoryLock(path.dirname(file), `${record.id}.lock`, () => {
       const deadline = Date.now() + RUN_TIMEOUT_MS * 2
       const history = readSharedFinding(file, record.finding)
       if (!history) return hold('missing or unsafe shared finding history')
-      const plan = record.approvals.plan.sha256
       const environment = environmentDigest(policy.environment, env.vars)
       const progress = sharedProgress(history, plan, environment)
       const detail = progress.finding ? { finding: progress.finding } : {}
@@ -2706,11 +2705,11 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
     ...(Object.keys(environments).length ? { environments } : {}) }
 }
 
-function assignedEvidence(root, record, localAt, verifies, vars, reviewApproval, sharedEvidenceHold, capturePending) {
+function assignedEvidence(root, record, identity, localAt, verifies, vars, reviewApproval, sharedEvidenceHold, capturePending) {
   const relative = `artifacts/handoff/${record.id}.json`
   const local = strictLocalPath(path.join(root, relative))
   const file = local.ok && !local.absent ? localAt(relative) : null
-  const approvals = ['intent', 'spec', 'plan'].map(kind => [kind, record.approvals[kind].by, record.approvals[kind].sha256])
+  const approvals = ['intent', 'spec', 'plan'].map(kind => [kind, record.approvals[kind].by, identity[kind]])
   const contracts = record.contracts.map(({ path, sha256 }) => JSON.stringify([path, sha256])).sort()
   const binding = crypto.createHash('sha256').update(JSON.stringify([approvals, contracts])).digest('hex')
   const readReceipt = () => {
@@ -2912,11 +2911,14 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   }
   const issue = approvalProblem()
   if (issue) return hold(issue)
+  // Approval identity is the content hash (CRLF read as LF), taken from the bytes the approval verified.
+  const identity = stage === 'plan' ? {} : Object.fromEntries(Object.keys(artifacts).map(kind =>
+    [kind, contentSha256(localAt(artifacts[kind]), record.approvals[kind].sha256)]))
+  if (Object.values(identity).includes(null)) return hold('approved document changed during check')
   if (!buildReason && stage !== 'plan' && (record.auditRequired || record.audit !== undefined)) {
     const audit = record.audit
-    const approved = Object.fromEntries(Object.keys(artifacts).map(kind => [kind, contentSha256(localAt(artifacts[kind]), record.approvals[kind].sha256)]))
     if (audit?.verdict !== 'READY' || typeof audit.by !== 'string' || !audit.by.trim() ||
-        audit.binding !== documentAuditBinding(record, approved)) {
+        audit.binding !== documentAuditBinding(record, identity)) {
       buildReason = 'missing or stale independent document audit'
     }
   }
@@ -2942,14 +2944,14 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
             return { code: 0 }
           }
           // Repeat assignment validation under the lock before starting an effect.
-          return updateSharedFinding(file, root, record, findingAction, hold, env, policy, localAt,
+          return updateSharedFinding(file, root, record, identity.plan, findingAction, hold, env, policy, localAt,
             () => changeCheck(env, cwd, [stage, expectedId], findingAction, { file, record: assigned }))
         }
-        progress = readSharedProgress(file, record, policy, env.vars)
+        progress = readSharedProgress(file, record, identity.plan, policy, env.vars)
       }
     } else {
       if (findingAction) return hold('shared finding recording is not assigned')
-      progress = findingProgress(record.finding, record.approvals.plan.sha256)
+      progress = findingProgress(record.finding, identity.plan)
     }
   }
   const { finding, reason: findingReason } = progress
@@ -2962,11 +2964,11 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     })) : null
   const sharedEvidenceHold = stage === 'review' && record.finding?.shared === true ? policy => {
     if (record.git === null) return 'shared finding reproduction requires a verified Git worktree'
-    const current = readSharedProgress(sharedFindingPath(root, record, git), record, policy, env.vars)
+    const current = readSharedProgress(sharedFindingPath(root, record, git), record, identity.plan, policy, env.vars)
     return current.finding ? null : current.reason
   } : null
   let evidence = stage !== 'plan'
-    ? assignedEvidence(root, record, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, sharedEvidenceHold, verificationOnly) : null
+    ? assignedEvidence(root, record, identity, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, sharedEvidenceHold, verificationOnly) : null
   if (stage === 'review') {
     if (!isDeepStrictEqual(assigned, changeRecord(root))) {
       buildReason ||= 'operator assignment changed during verification'

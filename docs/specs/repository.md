@@ -304,7 +304,7 @@ A user-instructed release follows this order.
    publish its `package-v0.y.z` tag, the release's only tag. If a tag with the same name exists, do not rewrite it.
    Keep every existing tag.
 3. Write changes, verification and limitations in that version's GitHub Release on the package tag. Name the source
-   commit and link its comparison with the previous source commit. State the environments tested and link
+   commit and link its comparison with the previous package's source. State the environments tested and link
    the applicable [data handling policy](../policies.md#privacy-and-data-handling). The version, package tag, release
    target and the source commit the package names must match.
 4. Change both entries in the shared marketplace to the same verified package URL and tag, validate both entries and

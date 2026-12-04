@@ -103,7 +103,8 @@ const routeMetrics = {
     'audit-required-hold', 'change-shared-one-approval',
   ],
   'delivery.md': [
-    'cleanup-lock-refusal', 'cleanup-merged', 'cleanup-unmerged', 'ship-autonomous', 'ship-ci-wrong-revision', 'ship-ready',
+    'cleanup-lock-refusal', 'cleanup-merged', 'cleanup-unmerged',
+    'ship-autonomous', 'ship-ci-wrong-revision', 'ship-ready',
   ],
   'resume.md': ['assigned-status-build', 'session-warning-hold', 'session-warning-none'],
 }

@@ -324,7 +324,8 @@ function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS, staleMs = LOCK_
   const mine = checkOwner ? `${process.pid}:${token()}` : token()
   const until = Date.now() + waitMs
   for (;;) {
-    try {
+    // A present lock would only refuse the try: skip creating, linking and deleting a candidate file each wait (#260).
+    if (!fs.existsSync(lock)) try {
       if (checkOwner) publishOwnedLock(lock, mine)
       else fs.writeFileSync(lock, mine, { flag: 'wx' })
       break

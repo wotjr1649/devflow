@@ -261,6 +261,9 @@ original in [sources](sources.md) again and fix this document.
   their current directory, which Windows does not let anyone delete (inferred). A similar report:
   [claude-code#92342](https://github.com/anthropics/claude-code/issues/92342). Codex was not tested; the same Windows
   rule should apply to any process whose current directory is the folder (inferred).
+- Observation: on 2026-12-04 a removal started from the main checkout failed the same way while a
+  `gh pr checks --watch`, started in the worktree about 12 minutes earlier, still ran; Git had again deregistered the
+  worktree and emptied the folder. The running command probably held the folder as its current directory (inferred).
 
 ## Codex
 

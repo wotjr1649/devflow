@@ -2914,7 +2914,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   if (issue) return hold(issue)
   if (!buildReason && stage !== 'plan' && (record.auditRequired || record.audit !== undefined)) {
     const audit = record.audit
-    const approved = Object.fromEntries(Object.keys(artifacts).map(kind => [kind, contentSha256(localAt(artifacts[kind]))]))
+    const approved = Object.fromEntries(Object.keys(artifacts).map(kind => [kind, contentSha256(localAt(artifacts[kind]), record.approvals[kind].sha256)]))
     if (audit?.verdict !== 'READY' || typeof audit.by !== 'string' || !audit.by.trim() ||
         audit.binding !== documentAuditBinding(record, approved)) {
       buildReason = 'missing or stale independent document audit'

@@ -517,9 +517,10 @@ function commitApprovalHash(file, relative, commit, run) {
 }
 
 // Content identity of a document: sha256 of its bytes with CRLF read as LF, so a Git line-ending conversion keeps it.
-function contentSha256(file) {
+// Given raw, it counts only bytes whose plain sha256 is raw, so the identity comes from the approved read.
+function contentSha256(file, raw) {
   const bytes = file && smallFile(file, 1 << 20, true)
-  if (!bytes) return null
+  if (!bytes || (raw !== undefined && crypto.createHash('sha256').update(bytes).digest('hex') !== raw)) return null
   return crypto.createHash('sha256').update(Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1')).digest('hex')
 }
 

@@ -1238,6 +1238,9 @@ test('audit binding reads CRLF as LF and equals the old formula for LF documents
   f.record.approvals.intent.sha256 = hashFile(intent).sha256
   f.persist()
   assert.equal(f.check('build').reason, 'missing or stale independent document audit')
+  const { contentSha256 } = require('../hooks/local-state.js')
+  assert.equal(contentSha256(intent, sha('other')), null, 'the binding reads only the approved bytes')
+  assert.equal(contentSha256(intent, hashFile(intent).sha256), sha('intent changed\n'))
 })
 
 test('a READY bound to LF documents survives Git converting them to CRLF', () => {

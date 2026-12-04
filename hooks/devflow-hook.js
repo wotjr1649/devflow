@@ -24,8 +24,42 @@ const MAX_CONTINUES = 2
 function unattendedContext(env, cwd, session) {
   const configured = devflowRoot(cwd, true)
   if (!configured || !strictLocalPath(configured).ok) return null
+  // Without a ledger that may be autonomous, nothing continues or pauses: skip git and devflow-state (#259).
+  if (!mayBeAutonomous(configured)) return null
   const ctx = state().repoContext(env, cwd, { session })
   return ctx && !path.relative(fs.realpathSync(configured), fs.realpathSync(ctx.root)) ? ctx : null
+}
+
+// File-only and conservative: false only when no store this checkout can use holds a ledger that may say autonomous.
+// The store is the configured root or, for a linked worktree, its main tree; a main tree git alone could name counts
+// as unknown.
+function mayBeAutonomous(configured) {
+  const stores = [configured]
+  let dotGit = null
+  try { dotGit = fs.lstatSync(path.join(configured, '.git')) } catch (e) { if (e.code !== 'ENOENT') return true }
+  if (dotGit && !dotGit.isDirectory()) {
+    const main = gitLocation(configured)?.main
+    if (!main) return true
+    stores.push(main)
+  }
+  return stores.some(store => {
+    const base = path.join(store, '.work', 'devflow')
+    const local = strictLocalPath(base)
+    if (!local.ok) return true
+    if (local.absent) return false
+    let entries
+    try { entries = fs.readdirSync(base, { withFileTypes: true }) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
+    return entries.some(entry => {
+      if (!/^i[1-9]\d*$/i.test(entry.name)) return false
+      if (!entry.isDirectory()) return true
+      const file = path.join(base, entry.name, 'ledger.json')
+      try { fs.lstatSync(file) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
+      // Anything the ledger reader may refuse (a link, over 1 MiB, not JSON) stays with the existing path.
+      const text = smallFile(file, 1 << 20)
+      if (text === null) return true
+      try { return JSON.parse(text)?.mode === 'autonomous' } catch { return true }
+    })
+  })
 }
 
 function continueWork(env, cwd, session) {

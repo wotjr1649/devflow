@@ -12,7 +12,7 @@ One repository is the source of the plugin. [Verified hosts and installation](..
 2. **One owner for decisions and integration.** The main session owns shared state and integration. Workers can edit
    assigned files when mode and permissions allow it. Independent reviewers report their findings. Reason: [Execution
    and delegation](current-decisions.md#execution-and-delegation)
-3. **Guide work and enforce scoped boundaries.** Skills guide the workflow. Hooks route requests, manage sessions and restrict
+3. **Guide work and enforce scoped boundaries.** Skills guide the workflow. Hooks manage sessions and restrict
    tool calls during an assigned document revision. Host permissions govern the remaining execution surfaces. Independent review
    checks behavior and test preservation, and the project's integration method determines the final gate. Reason: [Instructions and
    protections](current-decisions.md#instructions-and-protections)
@@ -29,7 +29,7 @@ One repository is the source of the plugin. [Verified hosts and installation](..
 | Project AGENTS.md | Facts, commands, document map, boundaries | Import via CLAUDE.md where needed | Loaded | Guidance |
 | Skills | Procedures | Plugin `skills/` | Same folder | Guidance |
 | Agents | Isolated work | `general-purpose` with the brief | `spawn_agent` with the brief | Role limits are instructions; the main session's before-and-after check around each explorer and reviewer catches visible effects and is not isolation |
-| Hooks | Session state, request routing, assigned revisions and review stages | `hooks/hooks.json` | `hooks/hooks.json` | Tool hooks guard scoped revisions and compound reviews. The host controls permissions |
+| Hooks | Session state, owner pauses and assigned revisions | `hooks/hooks.json` | `hooks/hooks.json` | Tool hooks guard scoped revisions. The host controls permissions |
 | Scripts | Ledger, Issue I/O, resume card, assignment and evidence checks | `bin/devflow-state` | Same tool | Scoped checks and CLI write rules |
 | git hooks, CI | Final gate | Common | Common | Deterministic |
 | eval | Regressions in skill invocation and stage behavior | Optional plugin eval or native trial | Native trial | Measurement |
@@ -50,16 +50,15 @@ Small local changes use the applicable subset. Scope or contract changes may ret
     `.devflow.json` uses Issue tracking; other projects can use local records for
     consequential changes and handoffs. Choice and reason: [Entry
     points and stages](current-decisions.md#entry-points-and-stages).
-  - Independent skills: `decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`. Each can be used in any repository. The prompt hook can cue interviews or brief writing and audit when a request calls for them. Reason: [Independent skills](current-decisions.md#independent-skills).
+  - Independent skills: `decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`. Each can be used in any repository. The host selects them by description. Reason: [Independent skills](current-decisions.md#independent-skills).
 - **Delegation**: the Change reference defines scoped briefs for research, review, and implementation. Each brief
   carries its task permissions, files, and verification criteria. Claude Code uses `general-purpose`,
   Codex on `spawn_agent` ([why](current-decisions.md#execution-and-delegation)).
   Models and effort follow the host or an explicit user override ([why](../specs/orchestration.md#models-and-effort)).
 - **Claude Workflows**: devflow does not ship them and does not keep them as an execution mode. The user runs them
   directly outside devflow ([execution modes](../specs/orchestration.md#execution-modes))
-- **Hooks**: SessionStart for resume or assignment context, UserPromptSubmit for routing, PreToolUse for scoped
-  document and review stages, PostToolUse for completed stage checks, Stop for bounded continuation, and SessionEnd for
-  release. The [hook contract](../specs/hooks.md)
+- **Hooks**: SessionStart for resume or assignment context, UserPromptSubmit for owner pauses and assigned revisions,
+  PreToolUse for scoped document revisions, Stop for bounded continuation, and SessionEnd for release. The [hook contract](../specs/hooks.md)
   describes what each event can enforce.
   Pre-integration verification follows the integration method in [repository](../specs/repository.md#integration-and-ci).
 - **Scripts**: `devflow-state` handles the ledger, Issue I/O, resume cards and assigned-change verification.

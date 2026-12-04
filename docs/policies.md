@@ -7,8 +7,6 @@ This page describes how the Devflow plugin handles development records and how i
 Devflow reads the project instructions and work records used for the requested task. Depending on project setup, it can maintain
 a local ledger and session records under `.work/devflow/` and read assignment, approval, and verification records. These records
 can contain project paths, task details, and test evidence. Keep private evidence in the project’s approved local storage.
-Assigned review turns keep transient local metadata for the current stage and scope. Keep this metadata with the
-project's ignored local records.
 
 Issue-tracked workflows use the configured GitHub CLI identity to read the selected Issue and may write authorized Issue
 updates and checkpoints. Devflow's Issue writer filters messages intended for public posting. Review public Issue and PR text

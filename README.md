@@ -75,7 +75,7 @@ Devflow routes diagnosis and the proposed follow-up through the same approval an
 [Lifecycle contract](docs/specs/lifecycle.md#operational-follow-up)
 
 The four independent skills (`decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`)
-work in any repository. The plugin can cue the relevant skills for a decision or a delegation brief.
+work in any repository. The host selects them by their descriptions.
 
 ### Adopt Devflow in an existing project
 
@@ -165,7 +165,7 @@ release channel ([distribution contract](docs/specs/repository.md#distribution))
   access. Local assignment checks can run without Git or `gh`. Shared finding records require a Git repository with a
   verifiable main worktree.
 - Installing the plugin does not configure a project. See [existing project setup](#adopt-devflow-in-an-existing-project).
-  Combined brief requests and valid local assignments can receive hook guidance without a project profile.
+  Valid local assignments can receive hook guidance without a project profile.
 - Hooks resume work, track sessions and restrict supported editing tools during an assigned document revision.
   Host permissions govern other execution surfaces. `devflow-state` filters its own Issue writes, and review
   checks changes to tests.

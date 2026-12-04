@@ -195,7 +195,6 @@ function canonicalLocalPath(file) {
   if (!local.ok || local.absent) return null
   try { return differs(fs.realpathSync(file), file) ? null : file } catch { return null }
 }
-const scopeKey = paths => JSON.stringify([...paths].sort())
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DOCUMENT_STAGES = new Map([['intent', 'start'], ['spec', 'design'], ['plan', 'plan']])
@@ -223,43 +222,27 @@ function gitBoundary(dir) {
   return exists('.git') || (exists('HEAD') && exists('objects'))
 }
 
-function assignmentLocation(cwd, { blockUnknownLocal = false, includeUnassignedGitRoot = false } = {}) {
-  const unknown = blockUnknownLocal ? { record: null } : null
+function assignmentLocation(cwd) {
   const local = strictLocalPath(cwd)
-  if (!local.ok || local.absent) return unknown
+  if (!local.ok || local.absent) return null
   try {
     const here = fs.realpathSync(cwd)
-    if (!fs.lstatSync(here).isDirectory()) return unknown
+    if (!fs.lstatSync(here).isDirectory()) return null
     const at = root => {
       // The root came from the canonical cwd. A missing .work proves the assignment cannot be here.
-      try { fs.lstatSync(path.join(root, '.work')) } catch (error) {
-        return error.code === 'ENOENT' ? null : unknown
-      }
+      try { fs.lstatSync(path.join(root, '.work')) } catch { return null }
       const record = changeRecord(root)
-      if (record) return { root, cwd: here, record }
-      if (!blockUnknownLocal) return null
-      const marker = path.join(root, '.work/devflow/change.json')
-      const status = strictLocalPath(marker)
-      if (!status.ok || !status.absent) return unknown
-      // An absent target does not prove that the marker itself is absent.
-      try { fs.lstatSync(marker); return unknown } catch (error) {
-        return error.code === 'ENOENT' ? null : unknown
-      }
+      return record ? { root, cwd: here, record } : null
     }
     let closest = null
     for (let root = here; ; root = path.dirname(root)) {
       // A repository or linked worktree cannot inherit another worktree's assignment.
-      if (gitBoundary(root)) {
-        const located = at(root)
-        if (located) return located
-        if (includeUnassignedGitRoot && !closest) return { root, cwd: here, record: null }
-        return root === here ? null : unknown
-      }
+      if (gitBoundary(root)) return at(root)
       if (!closest) closest = at(root)
       if (path.dirname(root) === root) return closest
     }
   } catch {
-    return unknown
+    return null
   }
 }
 
@@ -543,7 +526,7 @@ function noGitRepositoryOnDisk(root, vars = {}) {
   } catch { return false }
 }
 
-module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, scopeKey, validContractPath, evidencePath, validEvidencePaths,
+module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,

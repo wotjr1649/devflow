@@ -135,10 +135,8 @@ independent skills shipped with the plugin
 the needed actions directly, and the skill bodies do not mention devflow either. This keeps them usable as they are in
 repositories without `.devflow.json`, and changing one side does not change the other side's contract. Devflow-specific
 handoff rules are owned by [sessions](../../skills/devflow/references/resume.md#handoff).
-The host can select them by description. The prompt hook can also cue a decision interview for an eligible question
-or after an independent review when a material decision belongs to the user. For an eligible delegation brief it cues
-writing, then auditing the saved text. Dispatch still needs explicit authority. The session's handoff rules apply
-when the brief transfers active work.
+The host selects them by description; the hooks do not cue them. Dispatching a brief still needs explicit authority,
+and the session's handoff rules apply when the brief transfers active work.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
 measured with the repository's trigger eval.
@@ -212,7 +210,8 @@ targets changes. Revisiting this decision is not authority to skip protections o
 
 **Choice and reason.** Development judgment is handled by short instructions and review, and effects a test can decide
 are checked by tests and CI.
-Hooks handle resume, request routing, scoped document revision, unattended continuation and session release.
+Hooks handle resume, scoped document revision, owner pauses, unattended continuation and session release. The skill,
+not a hook, chooses stages and references from the request.
 [Hooks](../specs/hooks.md) defines those limits and real host evidence. [Ledger](../specs/ledger.md#unattended-runs) sets
 continuation conditions. The Issue CLI applies its public filter and unattended write refusal to its own commands.
 Direct posting is not read as a security boundary that hooks block. Review checks test changes, and the safety floor
@@ -223,6 +222,8 @@ the devflow skill's learn reference the placement of lessons ([why](../specs/lif
 
 **Alternatives.** Enforcing every action through shell command parsing, posting blocks and test file locks costs a lot in
 chasing bypass forms and does not replace OS isolation either.
+Prompt-text routing cues and a hook-enforced review turn were removed: the cues fired in every project with false
+positives, and the review turn added per-prompt and per-tool cost and needed repeated race fixes for one workflow.
 Making measured scores a condition for integration or release can let maintaining the mechanism replace the purpose of
 the work.
 

@@ -154,6 +154,10 @@ test('devflow: a reference opens with "Done when" and a long one has Contents in
   assert.ok(!contentsOk('# T\n' + 'x\n'.repeat(120)), 'counterexample: no Contents')
 })
 
+test('size budgets: the project AGENTS.md stays about one page (under 1,200 tokens, characters / 4)', () => {
+  assert.ok(tokens(read('AGENTS.md')) < 1200, 'AGENTS.md is over 1,200 tokens (characters / 4)')
+})
+
 test('size budgets: SKILL.md under 500 lines; SKILL.md, references and specs under 5,000 tokens (characters / 4)', () => {
   assert.ok(lines(read(`${SKILL}/SKILL.md`)).length < 500, 'SKILL.md has 500 lines or more')
   for (const rel of [...skillFiles(), ...files('docs/specs')])

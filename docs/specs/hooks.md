@@ -42,8 +42,7 @@ the target host's nested scenario.
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
 
 The hooks do not choose skills, stages or references from prompt text, in configured or unconfigured projects; the
-devflow skill owns that choice and the order of review and readiness. Earlier releases also kept a review turn record
-in `.work/devflow/` and registered PostToolUse; neither exists now.
+devflow skill owns that choice and the order of review and readiness. No hook keeps review state or handles PostToolUse.
 
 PreToolUse matches `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`, `Bash`, `PowerShell`, `Agent`,
 `Task` and `mcp__` tools. Read-only tools such as Read, Glob and Grep do not start the hook. The tool hook supplies no
@@ -57,7 +56,7 @@ The Issue public filter and the refusal of writes in autonomous mode through `de
 enforcement by the hooks.
 
 The revision cue grants no permissions. It is not given when a request limits analysis to supplied text or prohibits
-tool or file access, or for a read-only pre-approval plan audit.
+tool or file access, or when it starts with a read-only pre-approval plan audit.
 When the owning unattended session is explicitly asked to pause, or to wait for the owner's answer to a question-only
 decision request, the prompt hook records the pause. Pause and Stop bind to the input checkout even when the host
 inherits Git location overrides from another repository.

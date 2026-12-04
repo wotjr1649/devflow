@@ -6,7 +6,7 @@ description: "Skip routine unassigned fixes with set checks or instruction edits
 # Devflow
 ## Stages and paths
 
-Spike: question/exit. Bounded: design. Shared contracts/trust/architecture: approve intent→spec→plan; pre-build audit. Review: findings only.
+Spike: question/exit. Bounded: design. Shared contracts/trust/architecture: approve intent→spec→plan; pre-build audit. Review: findings only; readiness is a separate request.
 
 Bounded, known unassigned: reconcile named checkpoint, use named files/checks, keep proof. No assignment lookup. HOLD uncertain authority/effects.
 

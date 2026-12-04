@@ -423,7 +423,7 @@ test('the hooks.json command runs the hook through a shell', () => {
   assert.equal(out.trim(), '')
 })
 
-test('only the supported lifecycle and scoped routing events are registered', () => {
+test('only the supported lifecycle and assignment events are registered', () => {
   const shared = require('../hooks/hooks.json').hooks
   assert.deepEqual(Object.keys(shared).sort(), ['PreToolUse', 'SessionEnd', 'SessionStart', 'Stop', 'UserPromptSubmit'])
   assert.equal(shared.SessionStart[0].matcher, 'startup|resume|clear|compact')
@@ -487,6 +487,13 @@ test('explicit owner pause persists across hook invocations and never grants una
   const interview = 'I need to decide whether to keep the record. Ask me and output only the question, then wait for my answer.'
   assert.doesNotMatch(send(interview.replace('then wait', 'but do not wait')), /owner paused the unattended task/)
   assert.deepEqual(read(), open)
+  for (const prompt of [`Translate this: "${interview}"`, interview.replace('Ask me and', 'Do not ask me. Just'),
+    interview.replace('output only the question', 'output just the question and two numbered options'),
+    '저만 결정합니다. 설문에 넣을 질문 문장 하나만 써 주세요. 제 답을 기다려 주세요.',
+    'We chose blue. Restate it in one sentence, then wait for my answer.']) {
+    assert.doesNotMatch(send(prompt), /owner paused the unattended task/, prompt)
+    assert.deepEqual(read(), open, prompt)
+  }
   assert.match(send(interview), /owner paused the unattended task/)
   assert.equal(stop(), '')
   assert.equal(read().mode, 'interactive')
@@ -570,7 +577,7 @@ test('a directory lock is reclaimed only after its owner has exited', () => {
   assert.equal(fs.existsSync(ownerCandidate), false)
 })
 
-test('review locks fall back to exclusive creation when hard links are unavailable', t => {
+test('directory locks fall back to exclusive creation when hard links are unavailable', t => {
   const folder = fs.realpathSync(dir(false))
   const lock = path.join(folder, 'state.lock')
   const { withDirectoryLock } = require('../hooks/local-state')
@@ -637,6 +644,8 @@ test('assigned revisions route the right stage and protect the one native write 
   assert.match(route('기존 사양서의 승인 문구를 고쳐 주세요.'), /load the devflow skill first.*change-check design example.*Only edit docs\/changes\/example\/spec\.md/)
   assert.equal(route('Explain how a markdown table works.'), '')
   assert.equal(route('Audit the saved plan.md before approval. Read-only. Do not edit plan.md.'), '')
+  for (const prompt of ['Revise spec.md. Do not run shell commands.', 'Fix the spec.md wording. Use only the supplied text.',
+    '사양서 문구를 고쳐 주세요. 명령을 실행하지 마세요.']) assert.equal(route(prompt), '', prompt)
   const use = (tool_name, tool_input, host = {}) => hook.handle(event('PreToolUse', root, { tool_name, tool_input, ...host }))
   const deny = result => assert.equal(JSON.parse(result).hookSpecificOutput.permissionDecision, 'deny')
   assert.equal(use('Edit', { file_path: target }), '')

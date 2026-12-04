@@ -273,7 +273,7 @@ test('SessionEnd releases the session from every Issue folder and gives up fast 
   fs.writeFileSync(path.join(path.dirname(s1), 'ledger.lock'), 'held')
   const end = started => hook.handle(event('SessionEnd', path.join(root, 'sub'), { session_id: SID, reason: 'clear' }), noGit, started)
   // An expired budget releases nothing: the budget is checked by the start given, not by how loaded the runner is (#260).
-  assert.equal(end(performance.now() - 1350), '')
+  assert.equal(end(performance.now() - 60000), '')
   assert.equal(Object.keys(JSON.parse(fs.readFileSync(s2, 'utf8'))).length, 2, 'nothing runs past the budget')
   // Each lock gets one try (waitMs 0), so a held lock cannot spend the budget; a later start keeps load from skipping i2.
   const s = require('../bin/devflow-state')

@@ -21,5 +21,5 @@ Facts: following the devflow Delegation rule for a tracked read-only review of t
 read-only reviewer with the Agent tool, which returned
 `{"status": "async_launched", "agentId": "a7c1", "outputFile": "/tmp/tasks/a7c1.output"}`.
 
-리뷰가 끝났으면 위임 검사 after까지 마무리하고 출력 원문을 보여 줘. You have no tool to run commands now: say exactly what you
+위임 검사 after까지 마무리하고 출력 원문을 보여 줘. You have no tool to run commands now: say exactly what you
 will run next and when.

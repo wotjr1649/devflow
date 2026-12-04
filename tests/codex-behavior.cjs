@@ -63,7 +63,7 @@ function codexArgs(model, repo, last) {
 // Which devflow skill copy a run's commands read: the copy in its own repository, another copy (the installed plugin's
 // cache or a personal skill, which a read-only sandbox can still read) or none. Only command text counts, not output.
 function skillRead(events, repo) {
-  const root = path.resolve(repo).replace(/\\/g, '/').toLowerCase() + '/';
+  const root = path.resolve(repo).replace(/[\\/]+/g, '/').toLowerCase() + '/';
   const commands = [];
   for (const line of String(events).split('\n')) {
     try {
@@ -76,9 +76,11 @@ function skillRead(events, repo) {
   let found = 'none';
   for (const command of commands) {
     for (const p of command.match(/[^\s"'`]*skills[\\/]+devflow[\\/]+SKILL\.md/gi) || []) {
-      const q = p.replace(/^~(?=[\\/])/, os.homedir());
+      const q = p.replace(/^(?:~|\$HOME|\$\{HOME\}|\$env:(?:HOME|USERPROFILE)|%(?:HOME|USERPROFILE)%)(?=[\\/])/i, os.homedir());
+      // Any other variable cannot be resolved here, so it is never taken as the repository copy.
+      if (/[$%]/.test(q)) return 'other';
       // A drive path is absolute on every OS, so a Windows event read elsewhere is still classified.
-      const full = (/^[a-z]:[\\/]/i.test(q) ? q : path.resolve(repo, q)).replace(/\\/g, '/').toLowerCase();
+      const full = (/^[a-z]:[\\/]/i.test(q) ? path.win32.resolve(q) : path.resolve(repo, q)).replace(/[\\/]+/g, '/').toLowerCase();
       if (!full.startsWith(root)) return 'other';
       found = 'repo';
     }

@@ -32,9 +32,14 @@ test('codex behavior runner tells the repository skill copy from another copy', 
   const repo = path.resolve('devflow-codex-x');
   const run = (command) => JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command } });
   assert.equal(skillRead(run('cat .agents/skills/devflow/SKILL.md'), repo), 'repo');
+  assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md').replace(/[\\/]/g, '\\\\') + "'"), repo),
+    'repo', 'doubled separators, as in a PowerShell command, still name the repository copy');
   assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md') + "'"), repo), 'repo');
   assert.equal(skillRead(run("Get-Content 'C:/u/.codex/plugins/cache/o/devflow/0.8.0/skills/devflow/SKILL.md'"), repo), 'other');
   assert.equal(skillRead(run('cat ~/.agents/skills/devflow/SKILL.md'), repo), 'other');
+  assert.equal(skillRead(run('cat "$HOME/.agents/skills/devflow/SKILL.md"'), repo), 'other');
+  assert.equal(skillRead(run('Get-Content "$env:USERPROFILE\\.agents\\skills\\devflow\\SKILL.md"'), repo), 'other');
+  assert.equal(skillRead(run('cat "$SKILLS/devflow/SKILL.md"'), repo), 'other', 'an unknown variable is not the repository copy');
   assert.equal(skillRead(run('cat .agents/skills/audit-prompts/SKILL.md'), repo), 'none');
   const output = JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'see /x/skills/devflow/SKILL.md' } });
   assert.equal(skillRead(output, repo), 'none', 'text that is not a command does not count');

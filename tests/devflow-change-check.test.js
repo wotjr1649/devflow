@@ -1076,6 +1076,74 @@ test('start distinguishes a missing intent from the same event on retry', () => 
   assert.match(f.check('design').reason, /stale intent approval/)
 })
 
+test('commit approvals follow in-place revisions and Git content filters', () => {
+  const root = fs.realpathSync.native(tmpdir('commit-approval-'))
+  function git(...args) {
+    const result = spawnSync('git', ['-c', 'core.hooksPath=', '-c', 'commit.gpgsign=false',
+      '-c', 'user.name=Trial', '-c', 'user.email=trial@example.invalid', ...args],
+    { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.equal(result.status, 0, result.stderr || result.error?.message)
+    return result.stdout.trim()
+  }
+  git('init', '-q', '-b', 'trial/example')
+  git('config', 'core.autocrlf', 'false')
+  const directory = path.join(root, 'docs', 'changes', 'example')
+  fs.mkdirSync(directory, { recursive: true })
+  for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\n')
+  git('add', 'docs')
+  git('commit', '-qm', 'Draft')
+  const first = git('rev-parse', 'HEAD')
+  const record = { root, id: 'example', contracts: [], auditRequired: true,
+    git: { branch: 'trial/example', common: git('rev-parse', '--path-format=absolute', '--git-common-dir') },
+    approvals: Object.fromEntries(['intent', 'spec', 'plan'].map(kind => [kind, { by: 'operator', commit: first }])) }
+  const recordFile = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(recordFile), { recursive: true })
+  const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
+  const check = stage => {
+    const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
+      { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
+    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+  }
+  persist()
+  record.audit = { by: 'reviewer', verdict: 'READY', binding: check('plan').auditBinding }
+  persist()
+  assert.equal(check('build').status, 'ready')
+
+  const plan = path.join(directory, 'plan.md')
+  fs.writeFileSync(plan, 'plan\nrevised in place\n')
+  assert.equal(check('build').reason, 'missing or stale plan approval', 'an uncommitted revision is not approved')
+  git('add', 'docs')
+  git('commit', '-qm', 'Revise plan')
+  assert.equal(check('build').reason, 'missing or stale plan approval', 'a later commit is not approved by itself')
+  record.approvals.plan.commit = git('rev-parse', 'HEAD')
+  persist()
+  assert.equal(check('build').reason, 'missing or stale independent document audit', 'READY stays bound to the reviewed plan')
+  record.audit.binding = check('plan').auditBinding
+  persist()
+  assert.equal(check('build').status, 'ready')
+
+  const intent = path.join(directory, 'intent.md')
+  git('config', 'core.autocrlf', 'true')
+  fs.writeFileSync(intent, 'intent\r\n')
+  assert.equal(check('plan').status, 'ready', 'line endings converted by Git keep the approved content')
+  fs.writeFileSync(intent, 'intent changed\r\n')
+  assert.equal(check('plan').reason, 'missing or stale intent approval')
+  fs.writeFileSync(intent, 'intent\n')
+  for (const commit of ['0'.repeat(40), 'HEAD', first.toUpperCase()]) {
+    record.approvals.intent.commit = commit
+    persist()
+    assert.equal(check('plan').reason, 'missing or stale intent approval', commit)
+  }
+})
+
+test('Git-free assignments cannot use commit approvals', () => {
+  const f = fixture(false)
+  f.record.approvals.plan = { by: 'operator', commit: 'a'.repeat(40) }
+  f.persist()
+  assert.equal(f.check('build').reason, 'missing or stale plan approval')
+})
+
 test('a symlinked change directory holds even when the draft is absent', () => {
   const f = fixture(false)
   const other = path.join(f.root, 'elsewhere')

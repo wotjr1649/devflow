@@ -214,6 +214,53 @@ test('Stop continues open unattended work at most twice per task', () => {
   assert.ok(!fs.existsSync(lock), 'the hook releases its own lock')
 })
 
+test('Stop and pause start no Git while no ledger in the store could be autonomous (#259)', () => {
+  const root = gitRepo('feat/1-x')
+  const wt = sibling()
+  git(root, 'worktree', 'add', '-q', '-b', 'fix/1-wt', wt)
+  let calls = 0
+  const env = { vars: {}, run: () => { calls++; throw new Error('git must not run') } }
+  const send = (cwd, name, more) => hook.handle(event(name, cwd, { session_id: SID, ...more }), env)
+  const pause = cwd => send(cwd, 'UserPromptSubmit', { prompt: 'Pause the current implementation.' })
+  const quiet = why => {
+    for (const cwd of [root, wt]) {
+      assert.equal(send(cwd, 'Stop', { stop_hook_active: false }), '', why)
+      assert.equal(pause(cwd), '', why)
+    }
+    assert.equal(calls, 0, why)
+  }
+  quiet('no Issue folders')
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  quiet('an Issue folder without a ledger')
+  fs.writeFileSync(file, JSON.stringify({ mode: 'interactive', task: { current: 1, total: 2 } }))
+  quiet('an interactive ledger')
+  // Whatever the ledger reader may refuse takes the existing path: not JSON, not an object, a linked Issue store.
+  const loud = why => { const before = calls; send(root, 'Stop', { stop_hook_active: false }); assert.ok(calls > before, why) }
+  for (const [text, why] of [['{', 'a ledger that does not parse'], ['null', 'a ledger that is not an object'], ['[]', 'an array ledger']]) {
+    fs.writeFileSync(file, text)
+    loud(why)
+  }
+  fs.writeFileSync(file, JSON.stringify({ mode: 'interactive' }))
+  const store = path.join(root, '.work/devflow')
+  const moved = sibling()
+  fs.renameSync(store, moved)
+  fs.symlinkSync(moved, store, 'junction')
+  loud('a linked Issue store')
+  fs.unlinkSync(store)
+  fs.renameSync(moved, store)
+  calls = 0
+  quiet('the store restored')
+  // An autonomous ledger in the main tree's store takes the existing path from either checkout, failure handling included.
+  fs.writeFileSync(file, JSON.stringify({ mode: 'autonomous', modeChanged: { session: hashOf(SID) }, task: { current: 1, total: 2 } }))
+  for (const cwd of [root, wt]) {
+    const before = calls
+    assert.equal(send(cwd, 'Stop', { stop_hook_active: false }), '')
+    assert.equal(JSON.parse(pause(cwd)).decision, 'block')
+    assert.ok(calls > before, cwd)
+  }
+})
+
 test('a folder link to a network path inside the gitdir is not followed (2026-10-02 re-review)', t => {
   const d = dir(true)
   const bs = String.fromCharCode(92)
@@ -271,9 +318,27 @@ test('SessionEnd releases the session from every Issue folder and gives up fast 
   }
   const [s1, s2] = [write(1), write(2)]
   fs.writeFileSync(path.join(path.dirname(s1), 'ledger.lock'), 'held')
+  const end = started => hook.handle(event('SessionEnd', path.join(root, 'sub'), { session_id: SID, reason: 'clear' }), noGit, started)
+  // An expired budget releases nothing: the budget is checked by the start given, not by how loaded the runner is (#260).
+  assert.equal(end(performance.now() - 60000), '')
+  assert.equal(Object.keys(JSON.parse(fs.readFileSync(s2, 'utf8'))).length, 2, 'nothing runs past the budget')
+  // Each lock gets one try (waitMs 0), so a held lock cannot spend the budget; a later start keeps load from skipping i2.
+  const s = require('../bin/devflow-state')
+  const release = s.releaseSessions
+  const tries = []
+  s.releaseSessions = (r, n, hashes, opts) => {
+    const ok = release(r, n, hashes, opts)
+    tries.push({ n, waitMs: opts?.waitMs, ok })
+    return ok
+  }
   const t = Date.now()
-  assert.equal(hook.handle(event('SessionEnd', path.join(root, 'sub'), { session_id: SID, reason: 'clear' }), noGit), '')
-  assert.ok(Date.now() - t < 1000, 'well inside the 1.5 s SessionEnd budget')
+  try {
+    assert.equal(end(performance.now() + 60000), '')
+  } finally {
+    s.releaseSessions = release
+  }
+  assert.ok(Date.now() - t < 10000, 'hang guard')
+  assert.deepEqual(tries.sort((a, b) => a.n - b.n), [{ n: 1, waitMs: 0, ok: false }, { n: 2, waitMs: 0, ok: true }])
   assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(s2, 'utf8'))), [other])
   assert.equal(Object.keys(JSON.parse(fs.readFileSync(s1, 'utf8'))).length, 2, 'a held lock is left alone; 30 minutes clear it')
   assert.equal(hook.handle(event('SessionEnd', dir(false), { session_id: SID }), noGit), '')

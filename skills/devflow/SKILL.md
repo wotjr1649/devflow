@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Skip routine unassigned fixes with set checks or instruction edits. Use when assigned or for Issues, design, shared contracts, handoff/resume, approvals, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness."
+description: "Skip routine unassigned fixes with set checks or instruction edits. Use when assigned or for Issues, design, shared contracts, handoff/resume, approvals, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness, except when the user says the repository has no .devflow.json."
 ---
 
 # Devflow

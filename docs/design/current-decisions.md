@@ -238,10 +238,16 @@ Prompt-text routing cues and a hook-enforced review turn were removed: the cues 
 positives, and the review turn added per-prompt and per-tool cost and needed repeated race fixes for one workflow.
 Making measured scores a condition for integration or release can let maintaining the mechanism replace the purpose of
 the work.
+Hook events both hosts now document or announce (Interrupt, SubagentStart and SubagentStop, PreCompact and PostCompact)
+are not registered: Claude Code lists Interrupt only in its changelog, Claude Code reports call SubagentStop unreliable
+for background agents (Codex untested),
+SessionStart's `compact` source already restores the card, and each added plugin hook needs another Codex review
+([host facts](../research/host-facts.md)).
 
 **Revisit when.** Review when review repeatedly misses weakened tests or missing public filters, or when the same defect
 reproduces in instructions and real use.
 Before adding a mechanism, confirm the cause of the failure and the effect to protect.
+Revisit Interrupt for telling a user stop from a failure in unattended runs once both hosts document it.
 
 ## Distribution and sources
 

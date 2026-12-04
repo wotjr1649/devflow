@@ -197,7 +197,7 @@ function canonicalLocalPath(file) {
 }
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const DOCUMENT_STAGES = new Map([['intent', 'start'], ['spec', 'design'], ['plan', 'plan']])
+const DOCUMENT_STAGES = new Map([['intent', 'plan'], ['spec', 'plan'], ['plan', 'plan']])
 
 function changeRecord(root) {
   const file = path.join(root, '.work/devflow/change.json')

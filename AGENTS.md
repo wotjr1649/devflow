@@ -44,12 +44,12 @@ Hook setup requires explicit instruction.
 ## Assigned handoffs
 
 For operator-assigned changes, run `node bin/devflow-state change-check build` before opening work documents or the
-diff for implementation. Use `plan` for planning and independent pre-build document audit, `review` for review
-after implementation, and `resume` for status. Run the command alone and pass a requested change ID.
-Status does not rerun tests. Report any `buildReason` from a successful status check.
+diff for implementation. Use `plan` for planning and independent pre-build document audit, `build` for status, and
+`review` for review after implementation. Run the command alone and pass a requested change ID.
+Status does not rerun tests. Report the result or hold reason from the status check.
 At handoff, record actual checks and review in the [assigned evidence record](docs/specs/documents.md#evidence-for-an-assigned-change).
 For an assigned change, load the development workflow skill before implementation, independent review, status
-checks or design approval checks for planning.
+checks or planning.
 Give routine answers directly.
 When a plan-only request hits an approval hold, report its reason without checking other stages or opening work
 documents.

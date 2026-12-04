@@ -116,10 +116,10 @@ else {
   }
   t.diagnostic('Caller was hard-killed. Caller, supervisor and adapter all exited before fixture cleanup.')
 
-  const resume = run(0, 'change-check', 'resume', 'sample')
-  assert.equal(resume.buildStatus, 'hold')
-  assert.equal(resume.finding.executions.one, grant.execution)
-  assert.equal(resume.finding.failedAttempts, 0)
+  const status = run(1, 'change-check', 'build', 'sample')
+  assert.equal(status.status, 'hold')
+  assert.equal(status.finding.executions.one, grant.execution)
+  assert.equal(status.finding.failedAttempts, 0)
   // Simulate expiry of the killed caller's finding lock only after proving that its entire tree exited.
   const expired = new Date(Date.now() - LOCK_STALE_MS - 2 * RUN_TIMEOUT_MS - 1000)
   fs.utimesSync(lock, expired, expired)

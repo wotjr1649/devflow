@@ -6,14 +6,12 @@ description: "Skip routine unassigned fixes with set checks or instruction edits
 # Devflow
 ## Stages and paths
 
-Spike: question/exit. Bounded: design. Shared contracts/trust/architecture: approve intent→spec→plan; pre-build audit. Review: findings only; readiness is a separate request.
+Spike: question/exit. Bounded: design. Shared contracts/architecture: approve intent/spec/plan together; trust/security also pre-build audit. Review: findings only; readiness is a separate request.
 
 Bounded, known unassigned: reconcile named checkpoint, use named files/checks, keep proof. No assignment lookup. HOLD uncertain authority/effects.
 
 Operator assigns explicitly.
-For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Approved ID/paths/proof or HOLD. start=intent, design=spec, plan=plan/audit, build=code, resume=status, review.
-
-Verify only: `verificationHold` blocks. Report `reuse`; authorized `run` only. Recorded + empty `run`: stop. Review/unbound drift/reruns win.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. ID/paths/proof or HOLD. plan=docs/audit, build=code/status, review.
 
 - [Resume](references/resume.md) status/handoff, unresolved effects/approvals. Status-only stops. Handoff Ready build: Resume first, approved edits.
 - [Change](references/change.md) Issues, design/plan, contracts, incident/debug, review/delegation.

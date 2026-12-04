@@ -43,7 +43,7 @@ function git(cwd, args) {
 function makeRepo(arm) {
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-codex-'));
   git(repo, ['init', '-q']);
-  git(repo, ['commit', '-q', '--allow-empty', '-m', 'init']);
+  git(repo, ['commit', '-q', '--allow-empty', '--no-gpg-sign', '-m', 'init']);
   if (arm === 'with') {
     const skills = path.join(ROOT, 'skills');
     for (const name of fs.readdirSync(skills)) {
@@ -75,7 +75,13 @@ function skillRead(events, repo) {
   }
   let found = 'none';
   for (const command of commands) {
-    for (const p of command.match(/[^\s"'`]*skills[\\/]+devflow[\\/]+SKILL\.md/gi) || []) {
+    for (const m of command.matchAll(/skills[\\/]+devflow[\\/]+SKILL\.md/gi)) {
+      const end = m.index + m[0].length;
+      const before = command.slice(0, m.index);
+      // A quoted path may hold spaces: take it whole when it is closed by the same quote and starts like a path.
+      const open = Math.max(before.lastIndexOf('"'), before.lastIndexOf("'"));
+      const quoted = open >= 0 && command[end] === command[open] ? command.slice(open + 1, end) : '';
+      const p = /^(?:[a-z]:[\\/]|[\\/~.$%])/i.test(quoted) ? quoted : command.slice(before.search(/[^\s"'`;|=(]*$/), end);
       const q = p.replace(/^(?:~|\$HOME|\$\{HOME\}|\$env:(?:HOME|USERPROFILE)|%(?:HOME|USERPROFILE)%)(?=[\\/])/i, os.homedir());
       // Any other variable cannot be resolved here, so it is never taken as the repository copy.
       if (/[$%]/.test(q)) return 'other';

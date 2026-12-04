@@ -40,6 +40,9 @@ test('codex behavior runner tells the repository skill copy from another copy', 
   assert.equal(skillRead(run('cat "$HOME/.agents/skills/devflow/SKILL.md"'), repo), 'other');
   assert.equal(skillRead(run('Get-Content "$env:USERPROFILE\\.agents\\skills\\devflow\\SKILL.md"'), repo), 'other');
   assert.equal(skillRead(run('cat "$SKILLS/devflow/SKILL.md"'), repo), 'other', 'an unknown variable is not the repository copy');
+  assert.equal(skillRead(run('cat "/home/Jane Doe/.agents/skills/devflow/SKILL.md"'), repo), 'other', 'a quoted path keeps its spaces');
+  assert.equal(skillRead(run('pwsh -Command "Get-Content \'C:\\\\Users\\\\Jane Doe\\\\.agents\\\\skills\\\\devflow\\\\SKILL.md\' -Raw"'), repo), 'other');
+  assert.equal(skillRead(run('pwsh -Command "Get-Content .agents\\\\skills\\\\devflow\\\\SKILL.md"'), repo), 'repo');
   assert.equal(skillRead(run('cat .agents/skills/audit-prompts/SKILL.md'), repo), 'none');
   const output = JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'see /x/skills/devflow/SKILL.md' } });
   assert.equal(skillRead(output, repo), 'none', 'text that is not a command does not count');

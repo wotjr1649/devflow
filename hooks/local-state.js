@@ -516,6 +516,14 @@ function commitApprovalHash(file, relative, commit, run) {
   return id(bytes) === blob || id(lf) === blob ? crypto.createHash('sha256').update(bytes).digest('hex') : null
 }
 
+// Content identity of a document: sha256 of its bytes with CRLF read as LF, so a Git line-ending conversion keeps it.
+// Given raw, it counts only bytes whose plain sha256 is raw, so the identity comes from the approved read.
+function contentSha256(file, raw) {
+  const bytes = file && smallFile(file, 1 << 20, true)
+  if (!bytes || (raw !== undefined && crypto.createHash('sha256').update(bytes).digest('hex') !== raw)) return null
+  return crypto.createHash('sha256').update(Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1')).digest('hex')
+}
+
 function noGitRepositoryOnDisk(root, vars = {}) {
   if (vars.GIT_DIR || vars.GIT_WORK_TREE || vars.GIT_COMMON_DIR) return false
   try {
@@ -530,4 +538,4 @@ module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPat
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,
-  commitApprovalHash }
+  commitApprovalHash, contentSha256 }

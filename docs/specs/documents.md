@@ -78,8 +78,8 @@ Approvals and audit verdicts live in the assignment record, where an edited docu
 For trust or security boundary work, the operator sets `auditRequired: true` and records an independent pre-build
 document audit as `audit: { "by": "...", "verdict": "READY", "binding": "..." }` (or `HOLD`). Declared contracts alone
 require no audit. The reviewer runs `change-check plan` once all three documents exist and reports the returned
-`auditBinding` and verdict to the operator. The binding covers the three document hashes, the declared contracts and
-the explicit audit requirement. A recorded `HOLD` blocks build even
+`auditBinding` and verdict to the operator. The binding covers the three document content hashes (CRLF read as LF,
+up to 1 MiB each), the declared contracts and the explicit audit requirement. A recorded `HOLD` blocks build even
 with matching approvals. Missing, invalid or stale required or recorded audit data also holds build.
 Only an operator attaches a new verdict to the reviewed binding. Reaudit changed inputs before building.
 

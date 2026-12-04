@@ -46,7 +46,7 @@ Hook setup requires explicit instruction.
 
 For an operator-assigned change, load the devflow skill, then run `node bin/devflow-state change-check <stage> [id]`
 alone before opening its documents or diff: `plan` to plan or audit, `build` to implement or report status, `review`
-after implementation. Report a hold's reason as is. Record checks and review in the
+after implementation. On a hold, report its reason without checking other stages or opening work documents. Record checks and review in the
 [assigned evidence record](docs/specs/documents.md#evidence-for-an-assigned-change).
 
 ## Language
@@ -71,7 +71,8 @@ This repository is public: commit only public material, no private file contents
 project's private instructions. Issue and PR text contain no local absolute paths, private
 file contents, raw logs or secrets. Link articles instead of copying them.
 
-A missing prerequisite blocks its dependent action; continue independent authorized work. Distinguish proposed
+A missing prerequisite blocks its dependent action; continue independent authorized work.
+Keep temporary pauses, readiness, budgets and receipts in task records. Distinguish proposed
 criteria from confirmed requirements.
 
 ## Gotchas

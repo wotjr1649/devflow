@@ -15,6 +15,7 @@ GitHub Issues track work.
 | relying on gh credentials or a credential boundary | `docs/specs/credentials.md` |
 | changing the ledger, unattended work or concurrent sessions | `docs/specs/ledger.md` |
 | changing layout, installation or hooks | `docs/specs/repository.md`, `docs/specs/hooks.md` |
+| versioning, distributing or releasing | `docs/specs/release.md` |
 | preparing or testing a development plugin | `docs/local-development.md` |
 | clarifying intent or changing stage transitions | `skills/devflow/SKILL.md`, then `docs/specs/lifecycle.md` for why |
 | changing execution modes, delegation or models | `skills/devflow/references/change.md`, then `docs/specs/orchestration.md` for why |

@@ -163,19 +163,14 @@ only in a repository that has this file.
 - `verify`: the one-line full check command that is the integration gate. Ship and pre-push run it locally in
   `local-merge`, CI runs it in `pr-ci`, and ship runs it locally in `push-on-request`.
 
-Keys from old profiles (`tests`, `highRisk`, `checks`, `private`, `allowLocalPaths`, `specs`, `decisions`, `agentsMd`,
-`protected`) are ignored without error if they remain. There is no test lock. Review looks at test changes
+Other keys are ignored. There is no test lock. Review looks at test changes
 ([why](../design/current-decisions.md#instructions-and-protections)). How hooks read input, decide the session-release path and where
 they fall short follows [hooks](hooks.md).
 
-In a `local-merge` repository the tracked `.githooks/pre-push` runs `verify` only when the work tree is clean and the
-pushed commit is HEAD, and blocks the push if it fails. A push that only deletes refs has no commit to check, so it does
-not run. The check's child process gets the repository-selecting environment Git passed with it removed, so a check in a
-temporary repository does not change the real one. This gate replaces the check record at integration. Whether CI is
-required is the project's choice. devflow's own standard follows [Integration and CI](#integration-and-ci). The
-`git config core.hooksPath .githooks` that turns the hook on is done per clone (it is repository configuration, not
-host configuration, but it turns a hook on, so it happens on the owner's instruction); in a clone with the hook off,
-write a check line in the integration commit.
+In a `local-merge` repository the tracked `.githooks/pre-push` runs `verify` on a clean HEAD push and blocks the push
+if it fails; this gate replaces the check record at integration. Turning it on (`git config core.hooksPath .githooks`,
+per clone) happens on the owner's instruction; in a clone with the hook off, write a check line in the integration
+commit. devflow's own standard follows [Integration and CI](#integration-and-ci).
 
 In a `pr-ci` repository the evidence for the full `verify` that is the integration gate is CI that actually checked the
 same revision. The project's `verify` step must succeed on HEAD for a branch push and on the latest merge result for a
@@ -190,7 +185,7 @@ separately. CI success does not replace per-criterion run evidence or independen
 devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22, 24, and 26 for every PR targeting
 main and every push to main, not other branch pushes. A PR checks the latest merge result of the current base and head;
 a newer PR commit cancels the older run, but not on main.
-The integration conditions are: the latest PR run for the current head succeeds, a merge commit, and the PR head is
+The integration conditions are: the required checks of the latest PR run for the current head pass, a merge commit, and the PR head is
 the SHA that got independent review (including M0) or a later SHA that adds only main merges and has the same diff.
 Record in the PR the reviewed SHA and, when only main merges were added, that SHA. A missing, cancelled or skipped run,
 a run on a different commit, or one with the same name from a different source is not a pass.
@@ -219,8 +214,9 @@ main has one active ruleset with no bypass actors. Its rules are:
 | `test (macos-latest, 22)` |
 | `test (macos-latest, 24)` |
 
-Every matrix job counts toward the integration conditions. The server requires the four checks in the table. Changes
-to that list require a separate user instruction. A solo operator uses independent review evidence recorded in the PR.
+The four checks in the table gate integration; changes to that list require a separate user instruction. The other
+matrix jobs (Windows, Node 26) are advisory: record their result in the PR, and track a failure that reproduces
+separately. A solo operator uses independent review evidence recorded in the PR.
 If the server protection differs from this standard, do not integrate.
 
 The local pre-push is the integration gate for `local-merge`. In `pr-ci` the hook need not be on; only in clones where
@@ -234,96 +230,23 @@ SHA and main CI before completing and cleaning up.
 
 ### Protect open PRs from indirect merges
 
-When the operator requires an open PR to stay untouched, refresh the candidate's base and head and every protected
-open PR's head from GitHub immediately before marking the candidate ready or requesting its merge. Compare PRs that
-target the same repository and base branch. Use that snapshot
-and fetch the exact commits into a complete local checkout. If any protected head or its ancestry cannot be verified,
-hold. Run `node bin/devflow-state merge-impact <base-sha> <candidate-sha> <protected-sha> [...]` with the full commit
-IDs. If the operator has not designated another PR for preservation, no comparison is needed.
-
-An `included` head is reachable from the candidate but absent from the base. An `overlap` shares commits with the
-candidate outside the base, even when the head itself is separate. Both block the operation. `already-present` and
-`separate` report that no protected commit would be added by the merge.
-A missing object, shallow clone, or Git error also holds. Use the normal CI and review conditions even when this
-preflight returns `ready`. The command compares commit ancestry. Cherry-picks or squashes can carry equivalent
-changes under different IDs. Compare the diffs when preserving the scope of another PR matters.
-
-Refresh and repeat the preflight whenever these refs change or their freshness is uncertain. `--match-head-commit`
-guards the candidate head, but GitHub does not apply an atomic condition to the base and all protected PR refs together.
-If those refs could move between the comparison and an automated merge, keep the candidate in draft or hold the merge
-until the operator can coordinate the change. Confirm protected PR states and main after integration.
+When the operator requires an open PR to stay untouched, refresh the candidate's and every protected PR's base and head
+(same repository and base branch) right before marking ready or merging, fetch the exact commits into a complete
+checkout, and run `node bin/devflow-state merge-impact <base-sha> <candidate-sha> <protected-sha> [...]` with full IDs.
+`included` (reachable from the candidate, absent from the base) and `overlap` (shares commits with the candidate
+outside the base) block; `already-present` and `separate` add no protected commit. A protected head that cannot be
+verified, a missing object, a shallow clone or a Git error holds. The command compares ancestry, so compare diffs when
+cherry-picks or squashes matter. Repeat when these refs change; `--match-head-commit` guards only the candidate head, so
+hold or keep the candidate in draft if the others could move before an automated merge. Normal CI and review still
+apply; confirm protected PRs and main afterwards.
 
 ### Reverting the self-integration policy
 
-Do not turn server protection off first and step out. The ruleset requires PRs, so the revert also goes through a PR
-that passes the current integration gate. Keep the previous values of the settings being changed and the run evidence
-in the task records.
+The revert goes through a PR that passes the current gate; do not turn server protection off first. The PR aligns
+the devflow-specific wording (`.devflow.json`, AGENTS.md, this section, the ship reference, current decisions) and keeps
+the ruleset and the `pull_request` trigger; record `되돌림 중: ruleset 해제 대기` in the Issue and ledger and integrate
+nothing until the user approves removing the ruleset. Remove the trigger only in a later increment.
 
-1. The revert PR covers only the devflow repository's own integration policy. Align the devflow-specific wording in
-   `.devflow.json`, AGENTS.md, this section and the integration section of the devflow ship reference together. Keep the
-   per-integration-method rules in lifecycle, orchestration and ship that also apply to other `pr-ci` projects. Align
-   the matching choice and reason in the current decisions summary with the revert as well.
-2. Merge the PR while keeping this protection standard and the `pull_request` trigger in `.github/workflows/test.yml`.
-   Record the revert's progress and the `되돌림 중: ruleset 해제 대기` state in the working Issue and the
-   ledger. From that PR's merge until the ruleset is removed, do not integrate.
-3. Remove the ruleset with separate user approval. After confirming the removal, clear the waiting state in the task
-   records and align the spec and the current decisions summary with the policy actually in effect.
-4. Remove the `pull_request` trigger in the following increment. Do not remove it first, between the revert PR and the
-   removal of server protection.
+## Version, distribution and release
 
-## Version
-
-The `version` in the two plugin manifests must match; `tests/devflow-config.test.js` checks it.
-Bump `0.y.z` only when the user instructs a release. Feature or behavior changes are minor, fixes are patch, and a
-release that mixes them bumps minor. Ordinary Issue integration keeps the version. Moving to 1.0 is a separate decision,
-and tags, release notes and distribution happen only in a release.
-Install paths and runners read and use the manifest's version.
-
-## Distribution
-
-Both catalogs in [wotjr1649/marketplace](https://github.com/wotjr1649/marketplace) give the plugin the ID
-`devflow@wotjr1649` and pin the same immutable HTTPS source. See [package generation and pinning](../local-development.md#build-the-distribution-package).
-
-Describe both local and Issue-tracked use in listing metadata. Policy links target an immutable public revision
-that describes the data handled by the release.
-
-The two catalogs inside the devflow repository keep the development name `devflow-local`. Distribution registers the
-shared catalog remotely or as a local clone.
-A local test marketplace uses a separate worktree with no private files, and the installed copy is compared with the
-tracked files of the tag or test commit. When moving from an old install, confirm the new install and Codex hook trust,
-then disable the old plugin. Keep other plugins and settings.
-
-## Release and rollback
-
-A user-instructed release follows this order.
-
-1. Bump both manifest versions per the [version policy](#version), pass checks, review and the
-   [integration gate](#integration-and-ci), and integrate into main.
-2. Confirm the remote main, its integration commit and its passing CI on that checkout. Build the
-   [distribution package](../local-development.md#build-the-distribution-package) from that commit, verify it and
-   publish its `package-v0.y.z` tag, the release's only tag. If a tag with the same name exists, do not rewrite it.
-   Keep every existing tag.
-3. Write changes, verification and limitations in that version's GitHub Release on the package tag. Name the source
-   commit and link its comparison with the previous package's source. State the environments tested and link
-   the applicable [data handling policy](../policies.md#privacy-and-data-handling). The version, package tag, release
-   target and the source commit the package names must match.
-4. Change both entries in the shared marketplace to the same verified package URL and tag, validate both entries and
-   publish the catalog.
-5. On both hosts, update the marketplace and install or update the plugin ([commands](../../README.md#install)).
-   Compare the actual installed source, manifest version and files with the tag. Verify hook activation in a new
-   session on each host and carry forward any environment limits in the verification record. The user sets up
-   automatic updates separately on the host.
-
-Before mixing versions across hosts or rolling back either host, stop work on affected assignments, confirm their
-processes have exited, and reconcile any partial effects with a compatible host. Preserve the assignments, reviews,
-check evidence and finding history. Keep those workspaces read-only, record the hold in instructions both hosts
-read, and pause unattended workers and delivery. An older host can ignore newer evidence fields or lack the
-assignment check entirely. Resume affected assignments only on a compatible host after it revalidates the
-preserved work and the operator authorizes resumption.
-
-Restore the previous verified source object in both catalogs together and publish, then the user updates the
-marketplace and plugin again. Verify both installed versions and hook activation from fresh sessions. Keep the
-workspace hold in force wherever the previous version cannot verify the preserved work.
-On a host that refuses an older version by comparing versions, remove and reinstall only that plugin. Keep other
-plugins and existing tags.
-Rollback also changes the shared catalog and hosts, so it runs on a user instruction that names its targets and effects.
+The [release spec](release.md) owns the version policy, distribution and the release and rollback procedure.

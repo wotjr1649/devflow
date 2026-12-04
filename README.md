@@ -147,7 +147,7 @@ codex plugin add devflow@wotjr1649
 After updating, start a new session and check the installed version and hook activation. In Codex, use `/hooks` to
 review and trust hooks when the host asks. The publisher updates both catalog entries after verifying the release tag.
 Claude Code also needs a new manifest version to replace its cached copy.
-[Release verification and rollback](docs/specs/repository.md#release-and-rollback)
+[Release verification and rollback](docs/specs/release.md#release-and-rollback)
 If Codex registers a local checkout of the shared catalog, use the
 [local catalog update procedure](https://github.com/wotjr1649/marketplace#codex에-로컬-catalog-checkout을-등록한-경우).
 
@@ -155,7 +155,7 @@ For local development, this repository's catalogs are named `devflow-local`, wit
 `devflow@devflow-local`. Codex installs from that catalog; Claude Code can load the same clean worktree directly
 with `--plugin-dir`, displayed as `devflow@inline`. See the [local development runbook](docs/local-development.md)
 for isolated profiles, startup, source and cache updates, and verification. This development path is not the
-release channel ([distribution contract](docs/specs/repository.md#distribution)).
+release channel ([distribution contract](docs/specs/release.md#distribution)).
 
 ## Prerequisites and limits
 
@@ -175,14 +175,14 @@ release channel ([distribution contract](docs/specs/repository.md#distribution))
   effects without running git after the agent; it is not isolation. See [host facts](docs/research/host-facts.md).
 - Complete the [handoff and release](docs/specs/ledger.md#concurrent-sessions) before ending or switching tracked sessions.
 
-Version changes happen only during an explicitly requested release; see [version policy](docs/specs/repository.md#version).
+Version changes happen only during an explicitly requested release; see [version policy](docs/specs/release.md#version).
 Installing, trusting hooks and updating a host remain owner actions.
 
 ## Project documentation
 
 - [Overview and workflow](docs/design/overview.md) · [current decisions](docs/design/current-decisions.md)
 - [Documents](docs/specs/documents.md) · [lifecycle](docs/specs/lifecycle.md) · [repository](docs/specs/repository.md) ·
-  [hooks](docs/specs/hooks.md) · [local development and checkout verification](docs/local-development.md)
+  [hooks](docs/specs/hooks.md) · [release](docs/specs/release.md) · [local development and checkout verification](docs/local-development.md)
 - [Data handling and terms of use](docs/policies.md)
 
 ## License

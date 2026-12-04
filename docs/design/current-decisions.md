@@ -171,7 +171,7 @@ devflow itself links the reviewed SHA to CI and the integration record through P
 CI must be evidence that the revision the event requires was actually checked, and it does not replace per-criterion
 execution evidence or independent review.
 [repository](../specs/repository.md#integration-and-ci) and [check evidence](../specs/repository.md#devflowjson) set the conditions
-for widening or substituting local checks, independent review including M0, CI on the branch HEAD and the latest merge
+for widening or substituting local checks, independent review including M0, CI on the latest PR merge
 result, the recheck right before integration, and the post-integration check.
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review
 commands, or host command guards and rules ([host facts](../research/host-facts.md)). They start only when the user

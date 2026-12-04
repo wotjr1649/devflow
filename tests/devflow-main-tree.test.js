@@ -227,6 +227,7 @@ test('assigned worktrees share reserved finding attempts without changing approv
   const checked = write(winner.root, winner.id, 'check')
   assert.equal(checked.status, 'recorded', checked.reason)
   assert.equal(status(wt).finding.failedAttempts, 0)
+  assert.match(status(wt).next, /Before a new edit only, run finding-attempt .* For status, .*running anything else\.$/)
   changeBeforeLock(assignments[0].file, JSON.stringify({ ...JSON.parse(assignments[0].body), audit: { verdict: 'HOLD' } }),
     () => write(wt, 'revoked', 'start'), /document audit HOLD/)
   assert.equal(run(e, wt, ['finding-attempt', 'example', 'one', '1']).code, 2)

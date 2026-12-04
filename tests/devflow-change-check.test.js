@@ -1284,6 +1284,186 @@ test('a READY bound to LF documents survives Git converting them to CRLF', () =>
   assert.equal(check('build').reason, 'missing or stale spec approval')
 })
 
+// The receipt and review bindings, and the finding history, identify an approved document by its content hash.
+function crlfReceipt(f, name = 'src.js') {
+  const crypto = require('node:crypto')
+  const sha = text => crypto.createHash('sha256').update(text).digest('hex')
+  fs.writeFileSync(path.join(f.root, name), 'source\n')
+  f.record.reviewPaths = [name]
+  f.persist()
+  const raw = () => ['intent', 'spec', 'plan'].map(kind => [kind, 'operator',
+    sha(fs.readFileSync(path.join(f.directory, kind + '.md')))])
+  const contracts = f.record.contracts.map(({ path: file, sha256 }) => JSON.stringify([file, sha256])).sort()
+  const old = () => {
+    const binding = sha(JSON.stringify([raw(), contracts]))
+    return { binding, reviewBinding: sha(JSON.stringify(['review', binding, [name]])) }
+  }
+  return { sha, old, input: () => checkInput(f.root, name) }
+}
+
+test('receipt and review bindings read CRLF as LF and equal the old formula for LF documents', () => {
+  const f = fixture(false)
+  const { sha, old, input } = crlfReceipt(f)
+  const start = f.check('review').evidence
+  assert.equal(start.binding, old().binding, 'LF bindings keep the raw sha256 formula')
+  assert.equal(start.reviewBinding, old().reviewBinding)
+  const relative = start.path
+  const receipt = { id: 'example', binding: start.binding, checks: [],
+    review: { binding: start.reviewBinding, verdict: 'no-findings', inputs: [input()] } }
+  fs.mkdirSync(path.dirname(path.join(f.root, relative)), { recursive: true })
+  fs.writeFileSync(path.join(f.root, relative), JSON.stringify(receipt))
+  const settled = () => f.check('review').evidence
+  assert.deepEqual([settled().status, settled().review.status], ['recorded', 'current'])
+
+  const spec = path.join(f.directory, 'spec.md')
+  fs.writeFileSync(spec, 'spec\r\n')
+  f.record.approvals.spec.sha256 = hashFile(spec).sha256
+  f.persist()
+  assert.notEqual(f.record.approvals.spec.sha256, sha('spec\n'))
+  assert.equal(settled().binding, start.binding, 'CRLF bytes keep the receipt binding')
+  assert.equal(settled().reviewBinding, start.reviewBinding, 'CRLF bytes keep the review binding')
+  assert.deepEqual([settled().status, settled().review.status], ['recorded', 'current'])
+
+  fs.writeFileSync(spec, 'spec changed\r\n')
+  f.record.approvals.spec.sha256 = hashFile(spec).sha256
+  f.persist()
+  assert.notEqual(settled().binding, start.binding)
+  assert.notEqual(settled().reviewBinding, start.reviewBinding)
+  assert.deepEqual([settled().status, settled().review?.status], ['stale', undefined])
+})
+
+test('a recorded receipt and review survive Git converting approved documents to CRLF', () => {
+  const root = fs.realpathSync.native(tmpdir('crlf-receipt-'))
+  function git(...args) {
+    const result = spawnSync('git', ['-c', 'core.hooksPath=', '-c', 'commit.gpgsign=false',
+      '-c', 'user.name=Trial', '-c', 'user.email=trial@example.invalid', ...args],
+    { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.equal(result.status, 0, result.stderr || result.error?.message)
+    return result.stdout.trim()
+  }
+  git('init', '-q', '-b', 'trial/example')
+  git('config', 'core.autocrlf', 'false')
+  const directory = path.join(root, 'docs', 'changes', 'example')
+  fs.mkdirSync(directory, { recursive: true })
+  for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\n')
+  fs.writeFileSync(path.join(root, 'src.js'), 'source\n')
+  git('add', 'docs')
+  git('commit', '-qm', 'Draft')
+  const first = git('rev-parse', 'HEAD')
+  const record = { root, id: 'example', contracts: [], reviewPaths: ['src.js'],
+    git: { branch: 'trial/example', common: git('rev-parse', '--path-format=absolute', '--git-common-dir') },
+    approvals: Object.fromEntries(['intent', 'spec', 'plan'].map(kind => [kind, { by: 'operator', commit: first }])) }
+  const recordFile = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(recordFile), { recursive: true })
+  const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
+  const check = stage => {
+    const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
+      { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
+    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+  }
+  persist()
+  const start = check('review').evidence
+  const receiptFile = path.join(root, start.path)
+  fs.mkdirSync(path.dirname(receiptFile), { recursive: true })
+  fs.writeFileSync(receiptFile, JSON.stringify({ id: 'example', binding: start.binding, checks: [],
+    review: { binding: start.reviewBinding, verdict: 'no-findings', inputs: [checkInput(root, 'src.js')] } }))
+  const settled = () => check('review').evidence
+  assert.deepEqual([settled().status, settled().review.status], ['recorded', 'current'])
+
+  git('config', 'core.autocrlf', 'true')
+  for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\r\n')
+  assert.equal(settled().binding, start.binding, 'the commit approval keeps the receipt binding')
+  assert.equal(settled().reviewBinding, start.reviewBinding)
+  assert.deepEqual([settled().status, settled().review.status], ['recorded', 'current'])
+  fs.writeFileSync(path.join(directory, 'spec.md'), 'spec changed\r\n')
+  assert.equal(check('review').reason, 'missing or stale spec approval')
+})
+
+test('a shared finding attempt keeps its plan identity across a CRLF conversion', () => {
+  const root = fs.realpathSync.native(tmpdir('crlf-finding-'))
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')))
+  const init = spawnSync('git', ['init', '-q', '-b', 'trial/example'], { cwd: root, encoding: 'utf8', env, windowsHide: true })
+  assert.equal(init.status, 0, init.stderr)
+  const directory = path.join(root, 'docs', 'changes', 'example')
+  fs.mkdirSync(directory, { recursive: true })
+  const approvals = {}
+  for (const kind of ['intent', 'spec', 'plan']) {
+    fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\n')
+    approvals[kind] = { by: 'operator', sha256: hashFile(path.join(directory, kind + '.md')).sha256 }
+  }
+  fs.writeFileSync(path.join(root, 'repro.cjs'), "console.log(JSON.stringify({ finding: 'f-1', outcome: 'passed' }))\n")
+  const store = path.join(root, '.work', 'devflow', 'findings', 'example.json')
+  fs.mkdirSync(path.dirname(store), { recursive: true })
+  fs.writeFileSync(store, JSON.stringify({ id: 'f-1', attempts: [] }))
+  const record = { root, id: 'example', approvals, contracts: [],
+    git: { branch: 'trial/example', common: path.join(root, '.git') },
+    verification: [{ id: 'repro', command: 'node repro.cjs', paths: ['repro.cjs'] }],
+    finding: { id: 'f-1', shared: true, attempts: [], reproduction: { check: 'repro', sha256: hashFile(path.join(root, 'repro.cjs')).sha256 } } }
+  const persist = () => fs.writeFileSync(path.join(root, '.work', 'devflow', 'change.json'), JSON.stringify(record))
+  const run = (...args) => {
+    const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), ...args],
+      { cwd: root, env, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
+    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+  }
+  const attempt = () => run('finding-attempt', 'example', 'one', 'start')
+  persist()
+  assert.equal(attempt().status, 'reserved')
+  const plan = path.join(directory, 'plan.md')
+  fs.writeFileSync(plan, 'plan\r\n')
+  record.approvals.plan.sha256 = hashFile(plan).sha256
+  persist()
+  assert.equal(attempt().status, 'already-pending', 'the same content is the same plan')
+  assert.match(run('change-check', 'build', 'example').reason, /unresolved finding attempt/)
+  fs.writeFileSync(plan, 'plan changed\r\n')
+  record.approvals.plan.sha256 = hashFile(plan).sha256
+  persist()
+  assert.equal(attempt().reason, 'finding attempt belongs to another plan')
+})
+
+test('finding history and reopen compare approved plans by content', () => {
+  const crypto = require('node:crypto')
+  const sha = text => crypto.createHash('sha256').update(text).digest('hex')
+  const f = fixture(false)
+  const planSha256 = sha('plan\n')
+  assert.equal(planSha256, f.record.approvals.plan.sha256)
+  f.record.finding = { id: 'r-17', attempts: [
+    { id: 'one', exitCode: 1, planSha256 }, { id: 'two', exitCode: 1, planSha256 },
+  ] }
+  const plan = path.join(f.directory, 'plan.md')
+  fs.writeFileSync(plan, 'plan\r\n')
+  f.record.approvals.plan.sha256 = hashFile(plan).sha256
+  f.persist()
+  assert.match(f.check('build').reason, /two failed finding attempts/)
+  f.record.finding.reopen = { after: 'two', planSha256 }
+  f.persist()
+  assert.match(f.check('build').reason, /invalid finding reopen/, 'CRLF conversion is not a new approach')
+  fs.writeFileSync(plan, 'plan\r\nnew approach\r\n')
+  f.record.approvals.plan.sha256 = hashFile(plan).sha256
+  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.finding.reopen = { after: 'two', planSha256: sha('plan\nnew approach\n') }
+  f.persist()
+  assert.deepEqual(f.check('build').finding, { id: 'r-17', failedAttempts: 0, pending: [] })
+  assert.equal(f.check('build').status, 'ready')
+})
+
+test('bytes changing between approval and binding hold', t => {
+  const f = fixture(false)
+  const plan = path.join(f.directory, 'plan.md')
+  const open = fs.openSync
+  let changed = false
+  const mock = t.mock.method(fs, 'openSync', (file, flags, ...args) => {
+    if (!changed && file === f.contract && typeof flags === 'number') {
+      changed = true
+      fs.writeFileSync(plan, 'plan changed after approval\n')
+    }
+    return open(file, flags, ...args)
+  })
+  try { assert.equal(f.check('build').reason, 'approved document changed during check') } finally { mock.mock.restore() }
+  assert.ok(changed)
+})
+
 test('Git-free assignments cannot use commit approvals', () => {
   const f = fixture(false)
   const calls = []

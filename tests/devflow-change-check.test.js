@@ -1076,7 +1076,7 @@ test('start distinguishes a missing intent from the same event on retry', () => 
   assert.match(f.check('design').reason, /stale intent approval/)
 })
 
-test('commit approvals follow in-place revisions and Git content filters', () => {
+test('commit approvals follow in-place revisions and line-ending conversion only', () => {
   const root = fs.realpathSync.native(tmpdir('commit-approval-'))
   function git(...args) {
     const result = spawnSync('git', ['-c', 'core.hooksPath=', '-c', 'commit.gpgsign=false',
@@ -1118,6 +1118,9 @@ test('commit approvals follow in-place revisions and Git content filters', () =>
   git('add', 'docs')
   git('commit', '-qm', 'Revise plan')
   assert.equal(check('build').reason, 'missing or stale plan approval', 'a later commit is not approved by itself')
+  git('replace', first, git('rev-parse', 'HEAD'))
+  assert.equal(check('build').reason, 'missing or stale plan approval', 'replacement objects cannot redirect an approval')
+  git('replace', '-d', first)
   record.approvals.plan.commit = git('rev-parse', 'HEAD')
   persist()
   assert.equal(check('build').reason, 'missing or stale independent document audit', 'READY stays bound to the reviewed plan')

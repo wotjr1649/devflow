@@ -85,7 +85,7 @@ const matchesDevice = (atPath, opened) => atPath.dev === opened.dev ||
 
 // git metadata the hook reads only when it is a small regular file on a local path. A link, FIFO, device, network
 // path or large file could make the read wait past the hook's timeout.
-function smallFile(p, maxBytes = 4096) {
+function smallFile(p, maxBytes = 4096, bytes = false) {
   if (!localPath(p)) return null
   let fd
   try {
@@ -105,7 +105,7 @@ function smallFile(p, maxBytes = 4096) {
       if (!n) break
       size += n
     }
-    return size <= maxBytes ? buf.toString('utf8', 0, size) : null
+    return size > maxBytes ? null : bytes ? buf.subarray(0, size) : buf.toString('utf8', 0, size)
   } catch {
     return null
   } finally {
@@ -521,11 +521,12 @@ const APPROVAL_COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
 // CRLF converted to LF, must form that commit's blob; Git filters and attributes are not consulted.
 function commitApprovalHash(file, relative, commit, run) {
   if (!file || typeof commit !== 'string' || !APPROVAL_COMMIT.test(commit)) return null
-  let bytes
-  try { bytes = fs.readFileSync(file) } catch { return null }
-  const approved = run(['rev-parse', '--verify', '--quiet', `${commit}^{commit}:${relative}`])
+  const bytes = smallFile(file, 1 << 20, true)
+  if (!bytes) return null
+  // Replacement objects could map the approved commit to another one.
+  const approved = run(['--no-replace-objects', 'rev-parse', '--verify', '--quiet', `${commit}^{commit}:${relative}`])
   const blob = approved?.code === 0 ? approved.stdout.trim() : ''
-  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(blob)) return null
+  if (!APPROVAL_COMMIT.test(blob) || blob.length !== commit.length) return null
   const id = content => crypto.createHash(blob.length === 64 ? 'sha256' : 'sha1')
     .update(`blob ${content.length}\0`).update(content).digest('hex')
   const lf = Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1')

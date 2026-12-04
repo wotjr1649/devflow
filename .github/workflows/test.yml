@@ -8,9 +8,10 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-# A newer commit on the same PR or branch cancels the older run; runs on main always finish.
+# A newer commit on the same PR (or a re-dispatched branch) cancels the older run. Each main commit gets its own group,
+# because a group keeps only one pending run and would cancel queued main runs even without cancel-in-progress.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read

@@ -189,9 +189,11 @@ separately. CI success does not replace per-criterion run evidence or independen
 
 devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22, 24, and 26 for every PR targeting
 main and every push to main. A PR checks the latest merge result of the current base and head; a push to main checks the
-merged commit. Branch pushes do not run CI, so each PR commit queues the macOS jobs once, within the GitHub Free limit of
-five concurrent macOS jobs; a newer commit on the same PR cancels the older run, and runs on main always finish.
-The integration conditions are: the PR's CI run for its head succeeds, a merge commit, and the PR head is the SHA that got
+merged commit. Branch pushes do not run CI, so each PR commit queues its three macOS jobs once instead of twice (GitHub
+Free runs at most five macOS jobs at a time). A newer commit on the same PR cancels the older run; each push to main runs
+in its own group, so no main run is cancelled or replaced.
+The integration conditions are: the latest PR CI run for the current head succeeds, testing the merge of that head into
+the current main, a merge commit, and the PR head is the SHA that got
 independent review (including M0) or a later SHA that adds only main merges and has the same diff.
 Record in the PR the reviewed SHA and, when only main merges were added, that SHA. A missing, cancelled or skipped run,
 a run on a different commit, or one with the same name from a different source is not a pass.

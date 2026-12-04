@@ -10,7 +10,7 @@ const crypto = require('crypto')
 const { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
   sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale, withDirectoryLock,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile, provenMain,
-  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision } = require('../hooks/local-state.js')
+  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision, commitApprovalHash } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
@@ -2132,10 +2132,8 @@ const CHANGE_STAGES = new Map([
 ])
 
 const CHANGE_HASH = /^[0-9a-f]{64}$/
-const APPROVAL_COMMIT = /^[0-9a-f]{7,64}$/
-
-// An approval can name the commit that holds the approved document instead of its sha256. The working file must match
-// that commit's blob after Git's own content filters, so an in-place revision stays stale until its commit is approved.
+// An approval can name the commit that holds the approved document instead of its sha256. It resolves to the
+// working file's sha256 only while that file matches the commit, so an in-place revision stays stale until approved.
 function withCommitApprovals(record, artifacts, localAt, git) {
   const approvals = record.approvals
   if (!approvals || typeof approvals !== 'object' ||
@@ -2144,13 +2142,8 @@ function withCommitApprovals(record, artifacts, localAt, git) {
   for (const [kind, relative] of Object.entries(artifacts)) {
     const approval = approvals[kind]
     if (approval?.commit === undefined) continue
-    const file = record.git !== null && typeof approval.commit === 'string' && APPROVAL_COMMIT.test(approval.commit)
-      ? localAt(relative) : null
-    const before = file && hashFile(file)?.sha256
-    const approved = before && git(['rev-parse', '--verify', '--quiet', `${approval.commit}^{commit}:${relative}`])
-    const current = approved?.code === 0 && git(['hash-object', '--', relative])
-    const same = current?.code === 0 && current.stdout.trim() === approved.stdout.trim() && hashFile(file)?.sha256 === before
-    resolved[kind] = { ...approval, sha256: same ? before : null }
+    resolved[kind] = { ...approval,
+      sha256: record.git === null ? null : commitApprovalHash(localAt(relative), relative, approval.commit, git) }
   }
   return { ...record, approvals: resolved }
 }

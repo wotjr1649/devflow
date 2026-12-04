@@ -1087,6 +1087,8 @@ test('commit approvals follow in-place revisions and Git content filters', () =>
   }
   git('init', '-q', '-b', 'trial/example')
   git('config', 'core.autocrlf', 'false')
+  git('commit', '-qm', 'Empty', '--allow-empty')
+  const empty = git('rev-parse', 'HEAD')
   const directory = path.join(root, 'docs', 'changes', 'example')
   fs.mkdirSync(directory, { recursive: true })
   for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\n')
@@ -1122,6 +1124,8 @@ test('commit approvals follow in-place revisions and Git content filters', () =>
   record.audit.binding = check('plan').auditBinding
   persist()
   assert.equal(check('build').status, 'ready')
+  assert.equal(check('resume').buildStatus, 'ready', 'status binds the resolved approvals')
+  assert.equal(check('review').status, 'ready', 'review compares the unchanged operator record')
 
   const intent = path.join(directory, 'intent.md')
   git('config', 'core.autocrlf', 'true')
@@ -1130,18 +1134,25 @@ test('commit approvals follow in-place revisions and Git content filters', () =>
   fs.writeFileSync(intent, 'intent changed\r\n')
   assert.equal(check('plan').reason, 'missing or stale intent approval')
   fs.writeFileSync(intent, 'intent\n')
-  for (const commit of ['0'.repeat(40), 'HEAD', first.toUpperCase()]) {
+  for (const commit of ['0'.repeat(40), 'HEAD', first.toUpperCase(), first.slice(0, 12), empty, null]) {
     record.approvals.intent.commit = commit
     persist()
-    assert.equal(check('plan').reason, 'missing or stale intent approval', commit)
+    assert.equal(check('plan').reason, 'missing or stale intent approval', String(commit))
   }
+  record.approvals.intent = { by: 'operator', sha256: hashFile(intent).sha256 }
+  persist()
+  assert.equal(check('plan').status, 'ready', 'sha256 and commit approvals can be mixed')
 })
 
 test('Git-free assignments cannot use commit approvals', () => {
   const f = fixture(false)
-  f.record.approvals.plan = { by: 'operator', commit: 'a'.repeat(40) }
+  const calls = []
+  const run = f.env.run
+  f.env.run = (command, args, options) => { calls.push(args.join(' ')); return run(command, args, options) }
+  f.record.approvals.plan = { ...f.record.approvals.plan, commit: 'a'.repeat(40) }
   f.persist()
-  assert.equal(f.check('build').reason, 'missing or stale plan approval')
+  assert.equal(f.check('build').reason, 'missing or stale plan approval', 'a commit replaces even a matching sha256')
+  assert.ok(!calls.some(call => call.includes('a'.repeat(40))), 'no Git lookup for a Git-free approval')
 })
 
 test('a symlinked change directory holds even when the draft is absent', () => {

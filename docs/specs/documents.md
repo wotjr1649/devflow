@@ -66,7 +66,7 @@ Projects may use `docs/changes/<id>/` for local or Git-shared artifacts. Keep th
 tracked private records. Declared current product contracts remain in `docs/specs/`; completed change directories
 remain in place. An assigned workspace uses its own operator-supplied, untracked `.work/devflow/change.json`. The record contains
 the change `id`, canonical absolute `root`, `git` identity (`common` directory and `branch`, or `null` for Git-free work),
-`approvals` keyed by artifact kind with `by` and either `commit` (matched after Git's content filters) or `sha256`,
+`approvals` keyed by artifact kind with `by` and either `commit` (a full ID; CRLF endings match LF) or `sha256`,
 and `contracts` with relative `path` and `sha256`.
 
 For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The stage check permits only

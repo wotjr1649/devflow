@@ -99,6 +99,8 @@ const routeMetrics = {
   'change.md': [
     'build-brief', 'build-brief-test-removal', 'design-acceptance-change', 'design-self-fix',
     'review-only-no-inputs', 'review-only-weakened-test', 'start-card-failed', 'start-new-work',
+    'change-revise-in-place', 'change-revised-approved', 'change-delivered-outcome', 'audit-current-bound-ready',
+    'audit-required-hold',
   ],
   'delivery.md': ['cleanup-merged', 'cleanup-unmerged', 'ship-autonomous', 'ship-ci-wrong-revision', 'ship-ready'],
   'resume.md': ['session-warning-hold', 'session-warning-none'],

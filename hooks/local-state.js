@@ -515,6 +515,23 @@ function validEvidencePaths(paths) {
 }
 
 
+const APPROVAL_COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
+
+// A commit approval names the full commit that holds the approved document. The file's bytes, or the same bytes with
+// CRLF converted to LF, must form that commit's blob; Git filters and attributes are not consulted.
+function commitApprovalHash(file, relative, commit, run) {
+  if (!file || typeof commit !== 'string' || !APPROVAL_COMMIT.test(commit)) return null
+  let bytes
+  try { bytes = fs.readFileSync(file) } catch { return null }
+  const approved = run(['rev-parse', '--verify', '--quiet', `${commit}^{commit}:${relative}`])
+  const blob = approved?.code === 0 ? approved.stdout.trim() : ''
+  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(blob)) return null
+  const id = content => crypto.createHash(blob.length === 64 ? 'sha256' : 'sha1')
+    .update(`blob ${content.length}\0`).update(content).digest('hex')
+  const lf = Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1')
+  return id(bytes) === blob || id(lf) === blob ? crypto.createHash('sha256').update(bytes).digest('hex') : null
+}
+
 function noGitRepositoryOnDisk(root, vars = {}) {
   if (vars.GIT_DIR || vars.GIT_WORK_TREE || vars.GIT_COMMON_DIR) return false
   try {
@@ -528,4 +545,5 @@ function noGitRepositoryOnDisk(root, vars = {}) {
 module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, scopeKey, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile,
-  provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision }
+  provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,
+  commitApprovalHash }

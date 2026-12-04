@@ -3,7 +3,7 @@
 Codex and Claude Code test a commit from the same clean worktree. This development path installs Codex from the local
 catalog and loads Claude Code directly with `--plugin-dir`. Reuse those test profiles for development checks.
 To verify distribution, install from the shared catalog in isolated profiles and check the loaded version and files.
-[Release verification](specs/repository.md#release-and-rollback)
+[Release verification](specs/release.md#release-and-rollback)
 This guide assumes PowerShell 7 and the root of the repository's main work tree. Real Windows backend tests are run only
 with PowerShell 7, and Windows PowerShell 5 is outside the verification scope.
 
@@ -60,7 +60,7 @@ Keeping the same profile reuses the saved login and settings. Do not reset the l
 
 Follow this procedure when the owner has instructed the creation and installation of that test environment. If an
 environment already exists, do not recreate it; go on to the commit update in the next section. Why a worktree without
-private files is used, and the distribution path, follow the [distribution contract](specs/repository.md#distribution).
+private files is used, and the distribution path, follow the [distribution contract](specs/release.md#distribution).
 
 Set the following variables in PowerShell from the main work tree. Use the full commit SHA approved in independent
 review for `devflowRef`, and choose an unused install source path.
@@ -384,9 +384,9 @@ An unreleased record can still warn for up to 30 minutes. Preserve any other ses
 ## Integration and distribution
 
 Integration into `main` after testing a development build follows [Integration and CI](specs/repository.md#integration-and-ci).
-Ordinary Issue integration and version changes are distinguished in the [version policy](specs/repository.md#version), and
+Ordinary Issue integration and version changes are distinguished in the [version policy](specs/release.md#version), and
 when distributing, follow the order of tags, Release, common catalog and everyday-install verification in [Release and
-rollback](specs/repository.md#release-and-rollback).
+rollback](specs/release.md#release-and-rollback).
 Running a development build per this guide is not an update of the everyday channel.
 
 ### Build the distribution package

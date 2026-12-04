@@ -9,7 +9,7 @@ them. The linked specs and the devflow skill own the rules, split as
 **Choice and reason.** The repository root is the single source of the plugin for both hosts, and project instructions
 live in one AGENTS.md. When copies and instruction loaders diverge, the same change lands on only one side. Skill and
 hook definitions, entry points, policies and effects are shared, while host-specific packaging metadata is kept apart.
-[repository](../specs/repository.md#distribution) sets the layout, [host-facts](../research/host-facts.md) the observed scope of
+[repository](../specs/repository.md) sets the layout, [host-facts](../research/host-facts.md) the observed scope of
 instruction loading, and [hooks](../specs/hooks.md#common-contract-of-both-hosts) the commonality, session attribution and
 verification conditions of hooks and what is currently unmet. Sharing files alone is not taken to mean that the two
 hosts have the same execution effects.
@@ -258,7 +258,7 @@ commit on main. Nothing depends on a separate source tag: main keeps the source 
 the source comparison.
 Development testing is kept apart from distribution, and host installation, updates and releases are done on user
 instruction that includes those effects.
-[repository](../specs/repository.md#distribution) owns distribution, versions and rollback.
+[release](../specs/release.md) owns distribution, versions and rollback.
 The repository is distributed under Apache-2.0, and third-party parts keep their original licenses and notices. Copied
 content and idea references are recorded separately in [SOURCES](../../SOURCES.md), and [LICENSE](../../LICENSE),
 [LICENSES](../../LICENSES/) and [NOTICE](../../NOTICE) are maintained.

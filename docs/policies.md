@@ -27,4 +27,4 @@ Devflow is distributed under the [Apache License, Version 2.0](../LICENSE). The 
 Codex, Claude Code and GitHub, have their own applicable terms. Use only accounts, repositories and environments you are
 authorized to access. Review the prior approval and target before allowing a workflow to publish, merge, deploy, or remove work.
 
-See the [credential boundary](specs/credentials.md) and the [release and rollback procedure](specs/repository.md#release-and-rollback).
+See the [credential boundary](specs/credentials.md) and the [release and rollback procedure](specs/release.md#release-and-rollback).

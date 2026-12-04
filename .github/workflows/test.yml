@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Integration requires every matrix job. The ruleset requires Linux and macOS on Node 22 and 24.
+        # The ruleset requires Linux and macOS on Node 22 and 24, which gate integration; the other jobs are advisory.
         os: [ubuntu-latest, macos-latest, windows-latest]
         node: [22, 24, 26]
     runs-on: ${{ matrix.os }}

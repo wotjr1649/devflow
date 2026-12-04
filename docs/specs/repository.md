@@ -168,7 +168,8 @@ Other keys are ignored. There is no test lock. Review looks at test changes
 they fall short follows [hooks](hooks.md).
 
 In a `local-merge` repository the tracked `.githooks/pre-push` runs `verify` on a clean HEAD push and blocks the push
-if it fails; this gate replaces the check record at integration. Turning it on (`git config core.hooksPath .githooks`,
+if it fails; deletion-only pushes skip it, and `verify` runs
+without the repository-selecting environment Git passed. This gate replaces the check record at integration. Turning it on (`git config core.hooksPath .githooks`,
 per clone) happens on the owner's instruction; in a clone with the hook off, write a check line in the integration
 commit. devflow's own standard follows [Integration and CI](#integration-and-ci).
 
@@ -215,8 +216,8 @@ main has one active ruleset with no bypass actors. Its rules are:
 | `test (macos-latest, 24)` |
 
 The four checks in the table gate integration; changes to that list require a separate user instruction. The other
-matrix jobs (Windows, Node 26) are advisory: record their result in the PR, and track a failure that reproduces
-separately. A solo operator uses independent review evidence recorded in the PR.
+matrix jobs (Windows, Node 26) are advisory: record their result in the PR; their failure, cancellation or skip does
+not hold integration, and a failure that reproduces is tracked separately. A solo operator uses independent review evidence recorded in the PR.
 If the server protection differs from this standard, do not integrate.
 
 The local pre-push is the integration gate for `local-merge`. In `pr-ci` the hook need not be on; only in clones where
@@ -236,16 +237,18 @@ checkout, and run `node bin/devflow-state merge-impact <base-sha> <candidate-sha
 `included` (reachable from the candidate, absent from the base) and `overlap` (shares commits with the candidate
 outside the base) block; `already-present` and `separate` add no protected commit. A protected head that cannot be
 verified, a missing object, a shallow clone or a Git error holds. The command compares ancestry, so compare diffs when
-cherry-picks or squashes matter. Repeat when these refs change; `--match-head-commit` guards only the candidate head, so
+cherry-picks or squashes matter. Repeat when these refs change or their freshness is uncertain; `--match-head-commit` guards only the candidate head, so
 hold or keep the candidate in draft if the others could move before an automated merge. Normal CI and review still
 apply; confirm protected PRs and main afterwards.
 
 ### Reverting the self-integration policy
 
-The revert goes through a PR that passes the current gate; do not turn server protection off first. The PR aligns
-the devflow-specific wording (`.devflow.json`, AGENTS.md, this section, the ship reference, current decisions) and keeps
-the ruleset and the `pull_request` trigger; record `되돌림 중: ruleset 해제 대기` in the Issue and ledger and integrate
-nothing until the user approves removing the ruleset. Remove the trigger only in a later increment.
+The revert goes through a PR that passes the current gate; do not turn server protection off first. Keep the previous
+setting values and run evidence in the task records. The PR covers only devflow's own policy: it aligns the
+devflow-specific wording (`.devflow.json`, AGENTS.md, this section, the ship reference, current decisions), keeps the
+per-method rules other `pr-ci` projects use, and keeps the ruleset and the `pull_request` trigger. Record `되돌림 중:
+ruleset 해제 대기` in the Issue and ledger and integrate nothing until the ruleset is removed with separate user
+approval; then clear the wait and align the spec. Remove the trigger only in a later increment.
 
 ## Version, distribution and release
 

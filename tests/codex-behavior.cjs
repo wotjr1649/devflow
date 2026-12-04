@@ -76,7 +76,9 @@ function skillRead(events, repo) {
   let found = 'none';
   for (const command of commands) {
     for (const p of command.match(/[^\s"'`]*skills[\\/]+devflow[\\/]+SKILL\.md/gi) || []) {
-      const full = path.resolve(repo, p.replace(/^~(?=[\\/])/, os.homedir())).replace(/\\/g, '/').toLowerCase();
+      const q = p.replace(/^~(?=[\\/])/, os.homedir());
+      // A drive path is absolute on every OS, so a Windows event read elsewhere is still classified.
+      const full = (/^[a-z]:[\\/]/i.test(q) ? q : path.resolve(repo, q)).replace(/\\/g, '/').toLowerCase();
       if (!full.startsWith(root)) return 'other';
       found = 'repo';
     }

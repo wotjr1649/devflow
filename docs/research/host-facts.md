@@ -305,12 +305,15 @@ original in [sources](sources.md) again and fix this document.
 - Trust is per hook entry (2026-12-04, 0.174.0 source, `discovery.rs`, `plugin_fingerprint.rs` and `plugin_trust.rs`
   in [hooks](https://github.com/openai/codex/tree/rust-v0.174.0/codex-rs/hooks)). `trusted_hash` covers the event,
   matcher and handler; `trusted_content_hash` is a sha256 over every file in the plugin root, checked at each run. So
-  any changed file in the installed copy, not only a hook script, asks for another review of all of the plugin's hooks.
+  any changed file in the installed copy, not only a hook script, should ask for another review of all of the
+  plugin's hooks (inferred from the source; the documentation names a changed bundled script).
   Observation (2026-12-04, 0.174.0): devflow's five entries in `config.toml` share one `trusted_content_hash`.
-- The plugin build page says lifecycle hooks are "supported for plugins installed manually in Codex desktop" and keep
-  a plugin out of the public plugin directory ([build plugins](https://developers.openai.com/plugins/build/plugins),
-  2026-12-04). That is a publishing condition, not a CLI limit: 0.174.0 loads the hooks of every enabled plugin after
-  trust, and devflow installed with `codex plugin add` shows its SessionStart card in CLI sessions (2026-12-04).
+- The plugin build page says "Lifecycle hooks are supported for plugins installed manually in Codex desktop. Plugins
+  containing lifecycle hooks aren't eligible for the public plugin directory", and later "When your plugin is enabled,
+  the Codex runtime can load lifecycle hooks from your plugin"
+  ([build plugins](https://developers.openai.com/plugins/build/plugins), 2026-12-04). Read as a publishing condition, not a CLI limit (inference): 0.174.0 loads the hooks of every enabled
+  plugin after trust, and devflow installed with `codex plugin add` shows its SessionStart card in CLI sessions
+  (observed 2026-12-04).
   Plugin hooks are not supported in cloud-orchestrated ChatGPT Work ([plugins](https://learn.chatgpt.com/docs/plugins)).
 - The portable manifest is now a root `plugin.json` with `extensions.com.openai`; `.codex-plugin/plugin.json` is a
   compatibility fallback, and a `hooks` entry in the manifest replaces the default `hooks/hooks.json` (2026-12-04,
@@ -345,10 +348,11 @@ original in [sources](sources.md) again and fix this document.
   ran `/clear` after finishing its own `note` and `release`, that thread's entry was removed and a separately working
   session remained. Keep this separate from the direct `/clear` test. This event does not exist in 0.144 and below, and
   unknown event keys in the hook file are ignored (`HookEventsToml` has no `deny_unknown_fields`). The 2026-12-04
-  documentation also runs SessionEnd when an open conversation is archived or deleted and after 30 minutes idle with no
-  connected client; 0.174.0 skips it when child threads shut down
+  documentation (not run locally) also runs SessionEnd when an open conversation is archived or deleted and after
+  30 minutes idle with no connected client; 0.174.0 skips it when child threads shut down
   ([rust-v0.174.0 release](https://github.com/openai/codex/releases/tag/rust-v0.174.0)).
-- The SessionStart matcher is `startup|resume|clear|compact`, plus `fork` in the 2026-12-04 documentation. The amount
+- The SessionStart matcher is `startup|resume|clear|compact`, plus `fork` in the 2026-12-04 documentation (not run
+  locally). The amount
   of output context is limited by `additionalContextLimit`.
 
 - Stop output is, as in Claude, a top-level `decision: "block"` and `reason` (or exit 2 and stderr). But it does not

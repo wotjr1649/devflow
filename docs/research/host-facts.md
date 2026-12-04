@@ -198,9 +198,11 @@ original in [sources](sources.md) again and fix this document.
   interrupted, and by whom), which the event table does not list yet.
 - SubagentStart and SubagentStop carry `agent_id` and `agent_type`; SubagentStop adds `agent_transcript_path` and
   `last_assistant_message`. For background agents, SubagentStop is reported to fire on normal completion but not on
-  `TaskStop` or session exit ([claude-code#92716](https://github.com/anthropics/claude-code/issues/92716)), and
-  SubagentStart may not fire for background launches
-  ([claude-code#44075](https://github.com/anthropics/claude-code/issues/44075)).
+  `TaskStop` or session exit ([claude-code#92716](https://github.com/anthropics/claude-code/issues/92716), closed as
+  stale), and SubagentStart may not fire for background launches
+  ([claude-code#44075](https://github.com/anthropics/claude-code/issues/44075)). Neither was reproduced here.
+- SessionStart sources are `startup`, `resume`, `clear`, `compact` and `fork`, a session forked with `--fork-session`,
+  `/fork` or `/branch` (2026-12-04, [hooks](https://code.claude.com/docs/en/hooks)). Devflow's matcher omits `fork`.
 - To add context, use `hookSpecificOutput.additionalContext`. A SessionStart value is limited to 10,000 characters per
   string; beyond that it is saved to a file and only the path and the first 2,000 characters are inserted.
 - Stop prevents ending with decision `block` and a reason (or exit 2). The input's `stop_hook_active` prevents loops.

@@ -2991,15 +2991,17 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     ...(root !== location.cwd ? { assignmentRoot: path.relative(location.cwd, root) } : {}),
     ...(stage === 'plan' ?
       { next: 'Load the development workflow skill if needed, then read its references/change.md before opening any returned work record. Read the reference in a separate call.' } : {}),
-    ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing. For status, report this result without opening records or rerunning checks.' +
-      (record.finding?.shared === true ? ' Run finding-attempt <change-id> <attempt-id> start. Only reserved allows a new edit. Then use check with that command and ID to run and record the approved reproduction.' : '') } : {}),
+    ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing.' +
+      (record.finding?.shared === true ? ' Before a new edit only, run finding-attempt <change-id> <attempt-id> start. Only reserved allows a new edit. Then use check with that command and ID to run and record the approved reproduction.' : '') +
+      ' For status, report this result without opening records, rerunning checks or running anything else.' } : {}),
     ...(allChecksReused ? {
         next: 'For independent review, read the Devflow Change reference (references/change.md) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
       } : {}),
     ...(verificationOnly && verificationReady && evidence.receiptDraft ? {
       next: 'Pending verification: invoke the Devflow skill now (use the Skill tool when available). Read its Resume reference (references/resume.md) in a separate read before running any check. Then run only explicitly authorized run IDs as standalone commands.',
     } : {}),
-    ...(stage === 'review' && buildReason ? { verificationHold: buildReason } : {}),
+    ...(stage === 'review' && buildReason ? { verificationHold: buildReason,
+      next: 'verificationHold blocks verification-only reuse and runs: report it and run or reuse no checks. Independent review of the diff may continue.' } : {}),
     ...(verificationReady && evidence.status !== 'unknown' &&
       evidence.verification.run.length > 0 ? {
         verificationAction: 'For verification-only handoff, execute only authorized checks in evidence.verification.run and report results and reuse. The declared input comparison is already done. For independent review, drift outside declared inputs, or a wider request, continue normal review. Honor requested reruns.' +

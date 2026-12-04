@@ -165,7 +165,7 @@ for (const withGit of [false, true]) {
       const inspection = review()
       assert.equal(inspection.status, 'ready')
       assert.equal(inspection.verificationHold, reason)
-      assert.equal(inspection.next, undefined)
+      assert.match(inspection.next, /^verificationHold blocks verification-only reuse and runs: report it and run or reuse no checks\./)
       assert.equal(inspection.verificationAction, undefined)
       assert.equal(inspection.evidence.review.status, 'unknown')
       assert.deepEqual(inspection.evidence.verification.reuse, expected.reuse)
@@ -299,12 +299,25 @@ test('an explicit audit requirement applies without contracts and is bound to th
   assert.match(f.check('build').reason, /invalid audit requirement/)
 })
 
+test('a recorded HOLD blocks build without contracts or an audit requirement', () => {
+  const f = fixture()
+  f.record.contracts = []
+  delete f.record.auditRequired
+  f.persist()
+  f.record.audit = { by: 'reviewer', verdict: 'HOLD', binding: f.check('plan').auditBinding }
+  f.persist()
+  assert.match(f.check('build').reason, /document audit HOLD/)
+  const review = f.check('review')
+  assert.match(review.verificationHold, /document audit HOLD/)
+  assert.match(review.next, /run or reuse no checks/)
+})
+
 test('a local assignment returns its own paths and the required next read without tying approval to HEAD', () => {
   const f = fixture()
   const result = f.check('build')
   assert.equal(result.status, 'ready')
   assert.match(result.next, /read its Resume reference before opening any returned work record or editing/)
-  assert.match(result.next, /For status, report this result without opening records or rerunning checks/)
+  assert.match(result.next, /For status, report this result without opening records, rerunning checks or running anything else\.$/)
   assert.match(f.check('plan').next, /read its references\/change\.md before opening any returned work record/)
   assert.equal(result.artifacts.plan, 'docs/changes/example/plan.md')
   assert.deepEqual(result.contracts, ['docs/specs/shared.md'])
@@ -601,7 +614,7 @@ test('assigned review reuses only complete matching successful checks after a co
   f.record.contracts[0].sha256 = hashFile(f.contract).sha256
   f.persist()
   assert.equal(f.check('review').evidence.status, 'stale')
-  assert.equal(f.check('review').next, undefined, 'a stale contract binding requires normal routing')
+  assert.match(f.check('review').next, /^verificationHold blocks verification-only reuse and runs/, 'a stale contract binding requires normal routing')
   assert.deepEqual(decide().run, ['http'])
   assert.deepEqual(decide().reuse, ['syntax'])
   f.record.approvals.intent.by = 'next approver'
@@ -733,7 +746,7 @@ test('review checks publications again before reporting reusable evidence', t =>
       else {
         assert.equal(result.verificationHold, reason)
         assert.deepEqual(result.evidence, { status: 'unknown' })
-        assert.equal(result.next, undefined)
+        assert.match(result.next, /^verificationHold blocks verification-only reuse and runs/)
         assert.equal(result.verificationAction, undefined)
       }
     }
@@ -790,7 +803,7 @@ test('shared reproduction receipts require the matched verdict and keep unrelate
   assert.deepEqual(held.evidence.verification.reuse, ['plain'])
   assert.deepEqual(held.evidence.verification.run, [])
   assert.deepEqual(held.evidence.checks.map(({ status, exitCode }) => [status, exitCode]), [['stale', undefined], ['current', 0]])
-  assert.equal(held.next, undefined)
+  assert.match(held.next, /^verificationHold blocks verification-only reuse and runs/)
   assert.equal(held.verificationAction, undefined)
   fs.writeFileSync(history, JSON.stringify(historyValue))
   checks[0].reproduction.finding = 'other'
@@ -858,7 +871,7 @@ test('Git-free review holds a shared finding without hiding the receipt', () => 
   assert.deepEqual(inspection.evidence.verification.run, [])
   assert.equal(inspection.evidence.checks[0].status, 'stale')
   assert.equal(inspection.evidence.checks[0].exitCode, undefined)
-  assert.equal(inspection.next, undefined)
+  assert.match(inspection.next, /^verificationHold blocks verification-only reuse and runs/)
   assert.equal(inspection.verificationAction, undefined)
   assert.equal(f.check('build').status, 'hold', 'status holds on the shared finding without evidence')
   delete f.record.finding

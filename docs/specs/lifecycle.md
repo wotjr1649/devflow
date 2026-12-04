@@ -33,7 +33,7 @@ user-facing stages. The router selects the steps a change needs:
 | Stage | Devflow action | Handoff evidence |
 | --- | --- | --- |
 | Plan | Clarify the outcome and obtain decisions (discover/start) | Approved intent or a short note for bounded work |
-| Design | Choose a design and approve the contract and implementation plan | Approved spec and plan. Trust-boundary, architecture and shared-contract changes require audit before build |
+| Design | Choose a design and approve the contract and implementation plan | Intent, spec and plan approved together. Trust or security boundary changes require audit before build |
 | Build | Apply approved edits after recording the plan; use an isolated checkout when needed | Changes at the approved scope |
 | Test | Execute required checks or reuse current check evidence, then review independently | Observed results and separate review verdict |
 | Deploy | Confirm readiness, then carry out authorized integration or delivery (ship) | Reviewed revision or artifact, and required checks |
@@ -84,7 +84,8 @@ heavier process does not improve results and only adds cost ([sources](../resear
 For unassigned, bounded local work, use the named files and existing checks directly. If resuming from a named
 checkpoint, reconcile the recorded effects before continuing. Use Resume when effects, handoff or approval are still
 unresolved. A checkpoint alone does not confer an assignment. Uncertain authority or effects keep dependent work on
-hold. Shared contract changes still require approved intent, spec and plan and a pre-build audit.
+hold. Shared contract changes still require one approval of intent, spec and plan; trust or security boundary changes add a
+pre-build audit.
 
 ## Loops
 

@@ -2126,10 +2126,10 @@ function delegationAfter(cwd, token, remoteRun, supplied) {
 }
 
 const ACTIVITY = new Set(['state', 'intent', 'comment', 'check', 'close', 'reopen', 'sub-issue', 'ledger-update', 'note', 'running', 'mode'])
-const CHANGE_STAGES = new Map([
-  ['start', []], ['design', ['intent']], ['plan', ['intent', 'spec']],
-  ...['build', 'resume', 'review'].map(stage => [stage, ['intent', 'spec', 'plan']]),
-])
+const CHANGE_STAGES = new Map([['plan', []], ...['build', 'review'].map(stage => [stage, ['intent', 'spec', 'plan']])])
+// shortcut: migration hint for the stages removed in 0.7.1; remove it once projects stop naming them (#223).
+const REMOVED_STAGES = new Set(['start', 'design', 'resume'])
+const REMOVED_STAGE_HINT = 'start and design are now plan; for status (formerly resume) use build'
 
 const CHANGE_HASH = /^[0-9a-f]{64}$/
 // An approval can name the commit that holds the approved document instead of its sha256. It resolves to the
@@ -2149,14 +2149,14 @@ function withCommitApprovals(record, artifacts, localAt, git) {
 }
 
 const CHECK_ENVIRONMENT = new Set(['CI', 'LANG', 'LC_ALL', 'LC_CTYPE', 'NODE_ENV', 'NODE_OPTIONS', 'TZ'])
-const CHANGE_USAGE = 'usage: devflow-state change-check <start|design|plan|build|resume|review> [change-id]'
+const CHANGE_USAGE = 'usage: devflow-state change-check <plan|build|review> [change-id]'
 const FINDING_USAGE = 'usage: devflow-state finding-attempt <change-id> <attempt-id> start|check|recover'
 
 
-function documentAuditBinding(record, planHash) {
+function documentAuditBinding(record, { intent, spec, plan }) {
   const contracts = record.contracts.map(({ path, sha256 }) => [path, sha256]).sort()
   return crypto.createHash('sha256').update(JSON.stringify([
-    'document-audit', record.id, record.approvals.intent.sha256, record.approvals.spec.sha256, planHash, contracts,
+    'document-audit', record.id, intent, spec, plan, contracts,
     ...(record.auditRequired ? ['audit-required'] : []),
   ])).digest('hex')
 }
@@ -2842,7 +2842,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   const required = CHANGE_STAGES.get(stage)
   const verificationOnly = stage === 'review' && extra.length === 1 && extra[0] === '--verification-only'
   if (!required || (extra.length && !verificationOnly) || (expectedId !== undefined && !CHANGE_ID.test(expectedId))) {
-    return { code: 2, out: CHANGE_USAGE }
+    return { code: 2, out: CHANGE_USAGE + (REMOVED_STAGES.has(stage) ? '\n' + REMOVED_STAGE_HINT : '') }
   }
   const hold = (reason, detail = {}) => ({ code: 1, out: JSON.stringify({ status: 'hold', stage, reason, ...detail }) })
   const location = assignmentLocation(cwd)
@@ -2890,9 +2890,6 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   if ((stage === 'build' || verificationOnly) && buildReason) return hold(buildReason)
   if (record.revision !== undefined && !revisionStage) return hold('invalid document revision target')
   if (record.auditRequired !== undefined && typeof record.auditRequired !== 'boolean') return hold('invalid audit requirement')
-  if (revisionStage && ['start', 'design', 'plan'].includes(stage) && stage !== revisionStage) {
-    return hold('document revision is assigned to another stage')
-  }
   record = withCommitApprovals(record, artifacts, localAt, git)
   const verifies = (relative, hash, mode) => {
     if (typeof hash !== 'string' || !CHANGE_HASH.test(hash)) return false
@@ -2918,17 +2915,17 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   }
   const issue = approvalProblem()
   if (issue) return hold(issue)
-  if (!buildReason && (stage === 'build' || stage === 'resume' || stage === 'review') &&
-      (record.contracts.length || record.auditRequired || record.audit !== undefined)) {
+  if (!buildReason && stage !== 'plan' && (record.auditRequired || record.audit !== undefined)) {
     const audit = record.audit
+    const approved = Object.fromEntries(Object.keys(artifacts).map(kind => [kind, record.approvals[kind].sha256]))
     if (audit?.verdict !== 'READY' || typeof audit.by !== 'string' || !audit.by.trim() ||
-        audit.binding !== documentAuditBinding(record, record.approvals.plan.sha256)) {
+        audit.binding !== documentAuditBinding(record, approved)) {
       buildReason = 'missing or stale independent document audit'
     }
   }
   if ((stage === 'build' || verificationOnly) && buildReason) return hold(buildReason)
   let progress = {}
-  if (['build', 'resume'].includes(stage)) {
+  if (stage === 'build') {
     if (record.finding?.shared !== undefined && typeof record.finding.shared !== 'boolean') {
       if (findingAction) return hold('invalid shared finding assignment')
       progress = { reason: 'invalid shared finding assignment' }
@@ -2961,14 +2958,17 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   const { finding, reason: findingReason } = progress
   if (!buildReason) buildReason = findingReason
   if (stage === 'build' && buildReason) return hold(buildReason, finding ? { finding } : {})
-  const planFile = stage === 'plan' ? localAt(artifacts.plan) : null
-  const draftPlanHash = planFile ? hashFile(planFile)?.sha256 : null
-  const sharedEvidenceHold = ['review', 'resume'].includes(stage) && record.finding?.shared === true ? policy => {
+  const drafts = stage === 'plan'
+    ? Object.fromEntries(Object.entries(artifacts).map(([kind, relative]) => {
+      const file = localAt(relative)
+      return [kind, file ? hashFile(file)?.sha256 : null]
+    })) : null
+  const sharedEvidenceHold = stage === 'review' && record.finding?.shared === true ? policy => {
     if (record.git === null) return 'shared finding reproduction requires a verified Git worktree'
-    const current = stage === 'resume' ? progress : readSharedProgress(sharedFindingPath(root, record, git), record, policy, env.vars)
+    const current = readSharedProgress(sharedFindingPath(root, record, git), record, policy, env.vars)
     return current.finding ? null : current.reason
   } : null
-  let evidence = ['build', 'resume', 'review'].includes(stage)
+  let evidence = stage !== 'plan'
     ? assignedEvidence(root, record, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, sharedEvidenceHold, verificationOnly) : null
   if (stage === 'review') {
     if (!isDeepStrictEqual(assigned, changeRecord(root))) {
@@ -2989,27 +2989,27 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   }
   return { code: 0, out: JSON.stringify({ status: 'ready', id: record.id, stage,
     ...(root !== location.cwd ? { assignmentRoot: path.relative(location.cwd, root) } : {}),
-    ...(['start', 'design', 'plan'].includes(stage) ?
+    ...(stage === 'plan' ?
       { next: 'Load the development workflow skill if needed, then read its references/change.md before opening any returned work record. Read the reference in a separate call.' } : {}),
     ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing.' +
-      (record.finding?.shared === true ? ' Run finding-attempt <change-id> <attempt-id> start. Only reserved allows a new edit. Then use check with that command and ID to run and record the approved reproduction.' : '') } : {}),
-    ...(stage === 'resume' ? { buildStatus: buildReason ? 'hold' : 'ready', ...(buildReason ? { buildReason } : {}),
-      next: 'Load the development workflow skill if needed and read its Resume reference. Report status and any buildReason from this result. Status is read-only and does not rerun tests or open work records. Use returned paths only after the next authorized stage check.' } : {}),
+      (record.finding?.shared === true ? ' Before a new edit only, run finding-attempt <change-id> <attempt-id> start. Only reserved allows a new edit. Then use check with that command and ID to run and record the approved reproduction.' : '') +
+      ' For status, report this result without opening records, rerunning checks or running anything else.' } : {}),
     ...(allChecksReused ? {
         next: 'For independent review, read the Devflow Change reference (references/change.md) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
       } : {}),
     ...(verificationOnly && verificationReady && evidence.receiptDraft ? {
       next: 'Pending verification: invoke the Devflow skill now (use the Skill tool when available). Read its Resume reference (references/resume.md) in a separate read before running any check. Then run only explicitly authorized run IDs as standalone commands.',
     } : {}),
-    ...(stage === 'review' && buildReason ? { verificationHold: buildReason } : {}),
+    ...(stage === 'review' && buildReason ? { verificationHold: buildReason,
+      next: 'verificationHold blocks verification-only reuse and runs: report it and run or reuse no checks. Independent review of the diff may continue.' } : {}),
     ...(verificationReady && evidence.status !== 'unknown' &&
       evidence.verification.run.length > 0 ? {
         verificationAction: 'For verification-only handoff, execute only authorized checks in evidence.verification.run and report results and reuse. The declared input comparison is already done. For independent review, drift outside declared inputs, or a wider request, continue normal review. Honor requested reruns.' +
           (evidence.verification.reproduction && evidence.verification.run.includes(evidence.verification.reproduction.check) ?
             ' For the reproduction check, require the assigned finding ID and a matching outcome and exit: passed with 0 or reproduced with 1.' : ''),
       } : {}),
-    artifacts, intentExists: Boolean(localAt(artifacts.intent)),
-    ...(draftPlanHash ? { auditBinding: documentAuditBinding(record, draftPlanHash) } : {}),
+    artifacts,
+    ...(drafts && Object.values(drafts).every(Boolean) ? { auditBinding: documentAuditBinding(record, drafts) } : {}),
     contracts: record.contracts.map(entry => entry.path),
     ...(finding ? { finding } : {}),
     ...(evidence ? { evidence } : {}) }) }

@@ -26,7 +26,8 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/change.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
 
 Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top.
-For cross-component work, the specification links to the approved intent, and the plan links to the approved specification.
+For cross-component work, the specification links to the intent and the plan to the specification; approve all three
+once.
 For local work that needs all three documents, keep them together. Revise each document in place; Git keeps the
 history. Make no version, final or backup copies. In Git, commit documents before their first review. Approval
 names the documents and their commit (Git-free: sha256 hashes). An edit after approval needs approval of its diff;
@@ -69,39 +70,37 @@ the change `id`, canonical absolute `root`, `git` identity (`common` directory a
 `approvals` keyed by artifact kind with `by` and either `commit` (a full ID; CRLF endings match LF) or `sha256`,
 and `contracts` with relative `path` and `sha256`.
 
-For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The stage check permits only
-the matching document stage and holds build until the operator clears the revision. Use the host's native edit
+For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The `plan` stage check permits
+it, and build holds until the operator clears the revision. Use the host's native edit
 tool to revise that file in place. The operator reviews the diff, records its approval and clears the revision.
 Approvals and audit verdicts live in the assignment record, where an edited document invalidates matching evidence.
 
-For work with declared contracts or operator-set `auditRequired: true`, the operator records an independent pre-build document audit as
-`audit: { "by": "...", "verdict": "READY", "binding": "..." }` (or `HOLD`). The reviewer runs `change-check plan`
-after a plan exists and reports the returned `auditBinding` and verdict to the operator. The binding covers the
-three document hashes, the declared contracts and the explicit audit requirement. Set `auditRequired: true` for
-architecture, complex plans or trust-boundary work even when there are no declared contracts. A recorded `HOLD` blocks
-build even with a matching plan approval. Missing, invalid or stale required audit data also holds build.
+For trust or security boundary work, the operator sets `auditRequired: true` and records an independent pre-build
+document audit as `audit: { "by": "...", "verdict": "READY", "binding": "..." }` (or `HOLD`). Declared contracts alone
+require no audit. The reviewer runs `change-check plan` once all three documents exist and reports the returned
+`auditBinding` and verdict to the operator. The binding covers the three document hashes, the declared contracts and
+the explicit audit requirement. A recorded `HOLD` blocks build even
+with matching approvals. Missing, invalid or stale required or recorded audit data also holds build.
 Only an operator attaches a new verdict to the reviewed binding. Reaudit changed inputs before building.
 
 Give each host the exact trusted invocation in its handoff or project instructions. Import shared `AGENTS.md` as
-`@AGENTS.md` in `CLAUDE.md` if needed. Run individually authorized commands separately. For status, use `resume`;
-report `buildStatus` and any `buildReason` without opening records or rerunning verification. Finish status before dependent
+`@AGENTS.md` in `CLAUDE.md` if needed. Run individually authorized commands separately. For status, use `build`;
+report its result or hold reason without opening records or rerunning verification. Finish status before dependent
 review and stop only dependent steps on hold. Follow document stage `next` to read Change first. For pre-build audit, use
 `plan`. Report a stage hold directly; when ready, read its returned records and reuse unchanged reads.
 
 Projects that want the skill to load for these requests can add this scoped rule to their shared `AGENTS.md`:
 
-> Use the development workflow skill for the status of assigned work or to check design approval before planning.
+> Use the development workflow skill for the status or planning of assigned work.
 > Give routine answers directly.
 > When a plan-only request hits an approval hold, report its reason without checking other stages or opening work
 > documents.
 
 The trusted `devflow-state change-check <stage> [id]` returns root-relative ready paths or a hold, and includes
-`assignmentRoot` relative to a subdirectory launch. Start lists paths
-and existing intent; design verifies intent, plan verifies intent and spec, and build, resume and review verify all
-three. Ready build points to Resume before work records or edits. Status points to Resume before reporting the result,
-and keeps work records for the next authorized stage. All stages check declared
-contracts. An explicit change ID must match the assignment. For Git-free assignments with Git unavailable, the tool
-checks the root and its ancestors for repository markers and refuses explicit Git directory overrides. Git checks the checkout
+`assignmentRoot` relative to a subdirectory launch. `plan` lists paths without requiring approval, `build` and
+`review` verify all three approvals, and all stages check declared contracts. Ready build points to Resume before work
+records or edits; a status request reports that result and stops. An explicit change ID must match the assignment.
+For Git-free assignments with Git unavailable, the tool checks the root and its ancestors for repository markers and refuses explicit Git directory overrides. Git checks the checkout
 and branch without using its moving HEAD as the approval version. The operator establishes approval authority;
 the command only checks consistency against that supplied record. For a repeated operational event, reuse its
 assigned change ID and draft intent. A different event gets a separate assignment when follow-up is warranted.

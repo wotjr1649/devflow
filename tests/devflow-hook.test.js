@@ -105,7 +105,7 @@ test('local assignments get a document or recheck cue without a Git probe or a T
   assert.doesNotMatch(startup.additionalContext, /(?:^|\n)Tool:/)
   for (const source of ['resume', 'compact']) {
     const { additionalContext } = JSON.parse(hook.handle(event('SessionStart', root, { source }), env)).hookSpecificOutput
-    assert.match(additionalContext, /trusted resume check and read Resume before answering/)
+    assert.match(additionalContext, /trusted build check and read Resume before answering/)
     assert.doesNotMatch(additionalContext, /(?:^|\n)Tool:/)
   }
   const sub = path.join(root, 'sub')
@@ -641,7 +641,7 @@ test('assigned revisions route the right stage and protect the one native write 
   const plan = path.join(directory, 'plan.md')
   fs.writeFileSync(plan, '# Plan\n')
   const route = prompt => hook.handle(event('UserPromptSubmit', root, { prompt }))
-  assert.match(route('기존 사양서의 승인 문구를 고쳐 주세요.'), /load the devflow skill first.*change-check design example.*Only edit docs\/changes\/example\/spec\.md/)
+  assert.match(route('기존 사양서의 승인 문구를 고쳐 주세요.'), /load the devflow skill first.*change-check plan example.*Only edit docs\/changes\/example\/spec\.md/)
   assert.equal(route('Explain how a markdown table works.'), '')
   assert.equal(route('Audit the saved plan.md before approval. Read-only. Do not edit plan.md.'), '')
   for (const prompt of ['Revise spec.md. Do not run shell commands.', 'Fix the spec.md wording. Use only the supplied text.',
@@ -658,25 +658,25 @@ test('assigned revisions route the right stage and protect the one native write 
   deny(use('mcp__filesystem__write_file', { path: plan }))
   deny(use('Agent', { prompt: 'Open plan.md' }))
   const claude = { permission_mode: 'acceptEdits' }
-  assert.equal(use('Bash', { command: 'node devflow/bin/devflow-state change-check design example' }, claude), '')
+  assert.equal(use('Bash', { command: 'node devflow/bin/devflow-state change-check plan example' }, claude), '')
   const installed = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/')
   for (const tool of ['Bash', 'PowerShell']) {
     const file = tool === 'PowerShell' ? installed.replace(/['\u2018-\u201b]/g, '$&$&') : installed.replaceAll("'", "'\\''")
-    const command = `node '${file}' change-check design example`
+    const command = `node '${file}' change-check plan example`
     assert.equal(use(tool, { command }, claude), '')
-    deny(use(tool, { command: command.replace('design example', 'design other') }, claude))
-    deny(use(tool, { command: command.replace('design example', 'plan example') }, claude))
+    deny(use(tool, { command: command.replace('plan example', 'plan other') }, claude))
+    deny(use(tool, { command: command.replace('plan example', 'build example') }, claude))
     deny(use(tool, { command: command.replace(installed, path.join(root, 'other').replaceAll('\\', '/')) }, claude))
     deny(use(tool, { command: `${command}; echo extra` }, claude))
   }
-  const body = `node '${installed.replace(/['\u2018-\u201b]/g, '$&$&')}' change-check design example`
+  const body = `node '${installed.replace(/['\u2018-\u201b]/g, '$&$&')}' change-check plan example`
   const wrapped = windowsWrapper(body)
   if (process.platform === 'win32') assert.equal(use('Bash', { command: wrapped }, claude), '')
   else deny(use('Bash', { command: wrapped }, claude))
   deny(use('PowerShell', { command: wrapped }, claude))
   for (const command of [
-    windowsWrapper(body.replace('design example', 'plan example')),
-    windowsWrapper(body.replace('design example', 'design other')),
+    windowsWrapper(body.replace('plan example', 'build example')),
+    windowsWrapper(body.replace('plan example', 'plan other')),
     windowsWrapper(body.replace('/bin/devflow-state', '/other/bin/devflow-state')),
     windowsWrapper(body.replace(/\//g, '\\')),
     windowsWrapper(`${body}; Set-Content plan.md x`),
@@ -696,7 +696,7 @@ test('assigned revisions route the right stage and protect the one native write 
     `${wrapped}\n`,
     `${wrapped} extra`,
   ]) deny(use('Bash', { command }, claude))
-  deny(use('PowerShell', { command: 'node devflow/bin/devflow-state change-check design example; Set-Content plan.md x' }, claude))
+  deny(use('PowerShell', { command: 'node devflow/bin/devflow-state change-check plan example; Set-Content plan.md x' }, claude))
   deny(use('Bash', { command: 'node devflow/bin/devflow-state change-check spec example' }, claude))
   assert.equal(use('Bash', { command: 'git status --short' }, { turn_id: 'turn' }), '')
   fs.unlinkSync(target)
@@ -722,7 +722,7 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
   const deny = result => assert.equal(JSON.parse(result).hookSpecificOutput.permissionDecision, 'deny')
 
   assert.match(JSON.parse(start(cwd)).hookSpecificOutput.additionalContext, /work paths are relative to that root/)
-  assert.match(JSON.parse(route(cwd)).hookSpecificOutput.additionalContext, /change-check design example alone.*assignment root/)
+  assert.match(JSON.parse(route(cwd)).hookSpecificOutput.additionalContext, /change-check plan example alone.*assignment root/)
   assert.equal(use(cwd, 'Edit', { file_path: 'spec.md' }), '')
   assert.equal(use(cwd, 'apply_patch', { command: '*** Update File: spec.md' }), '')
   assert.equal(use(path.join(root, 'sub'), 'Edit', { file_path: target }), '')
@@ -735,24 +735,24 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
   const claude = { permission_mode: 'acceptEdits' }
   for (const tool of ['Bash', 'PowerShell']) {
     const quoted = tool === 'PowerShell' ? file.replace(/['\u2018-\u201b]/g, '$&$&') : file.replaceAll("'", "'\\''")
-    const command = `node '${quoted}' change-check design example`
+    const command = `node '${quoted}' change-check plan example`
     assert.ok(JSON.parse(route(cwd)).hookSpecificOutput.additionalContext.includes(command))
     assert.equal(use(cwd, tool, { command }, claude), '')
-    deny(use(cwd, tool, { command: 'node bin/devflow-state change-check design example' }, claude))
+    deny(use(cwd, tool, { command: 'node bin/devflow-state change-check plan example' }, claude))
     deny(use(cwd, tool, { command: `cd ../.. && ${command}` }, claude))
     deny(use(cwd, tool, { command: `${command}; echo test` }, claude))
-    deny(use(cwd, tool, { command: command.replace('change-check design', 'change-check plan') }, claude))
+    deny(use(cwd, tool, { command: command.replace('change-check plan', 'change-check build') }, claude))
   }
   if (process.platform === 'win32') {
     const quoted = file.replace(/['\u2018-\u201b]/g, '$&$&')
-    assert.equal(use(cwd, 'Bash', { command: windowsWrapper(`node '${quoted}' change-check design example`) }, claude), '')
-    deny(use(cwd, 'Bash', { command: windowsWrapper('node bin/devflow-state change-check design example') }, claude))
+    assert.equal(use(cwd, 'Bash', { command: windowsWrapper(`node '${quoted}' change-check plan example`) }, claude), '')
+    deny(use(cwd, 'Bash', { command: windowsWrapper('node bin/devflow-state change-check plan example') }, claude))
   }
 
   const childRecords = path.join(cwd, '.work', 'devflow')
   fs.mkdirSync(childRecords, { recursive: true })
   fs.writeFileSync(path.join(childRecords, 'change.json'), JSON.stringify({ root: cwd, id: 'child', revision: 'plan' }))
-  assert.match(JSON.parse(route(cwd)).hookSpecificOutput.additionalContext, /change-check design example alone/)
+  assert.match(JSON.parse(route(cwd)).hookSpecificOutput.additionalContext, /change-check plan example alone/)
   assert.equal(use(cwd, 'Edit', { file_path: 'spec.md' }), '')
   deny(use(cwd, 'Write', { file_path: 'plan.md' }))
 
@@ -772,6 +772,23 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
   assert.equal(use(nested, 'Edit', { file_path: target }), '')
 })
 
+test('intent and spec revisions both route to the plan stage and the removed stages are refused', () => {
+  const installed = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/')
+  for (const [revision, prompt] of [['intent', 'Revise intent.md.'], ['spec', 'Revise spec.md.'], ['plan', 'Revise plan.md.']]) {
+    const root = fs.realpathSync(dir(false))
+    fs.mkdirSync(path.join(root, '.work', 'devflow'), { recursive: true })
+    fs.writeFileSync(path.join(root, '.work', 'devflow', 'change.json'), JSON.stringify({ root, id: 'example', revision }))
+    const context = JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt }))).hookSpecificOutput.additionalContext
+    assert.match(context, /change-check plan example/, revision)
+    assert.doesNotMatch(context, /change-check (start|design|resume)/, revision)
+    const use = command => hook.handle(event('PreToolUse', root, { tool_name: 'Bash', tool_input: { command }, permission_mode: 'acceptEdits' }))
+    assert.equal(use(`node '${installed}' change-check plan example`), '', revision)
+    for (const stage of ['start', 'design', 'resume', 'build']) {
+      assert.equal(JSON.parse(use(`node '${installed}' change-check ${stage} example`)).hookSpecificOutput.permissionDecision, 'deny', stage)
+    }
+  }
+})
+
 test('the Windows Bash wrapper accepts a literal installed path with spaces', { skip: process.platform !== 'win32' }, () => {
   const root = path.join(dir(false), "Plugin cache's files")
   fs.mkdirSync(path.join(root, 'hooks'), { recursive: true })
@@ -781,8 +798,8 @@ test('the Windows Bash wrapper accepts a literal installed path with spaces', { 
   const file = bin.replaceAll('\\', '/').replaceAll("'", "''")
   const { windowsBashCheck } = require(moduleFile)
   assert.deepEqual(windowsBashCheck({ tool_name: 'Bash',
-    tool_input: { command: windowsWrapper(`node '${file}' change-check design example`) } }),
-  { stage: 'design', id: 'example', node: 'node', bin, wrapped: true })
+    tool_input: { command: windowsWrapper(`node '${file}' change-check plan example`) } }),
+  { stage: 'plan', id: 'example', node: 'node', bin, wrapped: true })
 })
 
 test('unreadable hook input produces no decision', () => {

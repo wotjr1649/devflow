@@ -149,13 +149,16 @@ router, or when the independent skills need to ship outside devflow.
 
 **Choice and reason.** Each change document is one file revised in place, and version control keeps its history.
 Approval names the commit that holds the documents, so a revision becomes stale until its own commit is approved.
+Intent, spec and plan are approved once, together; the tool no longer gates them in sequence, and a pre-build audit
+is required only for trust or security boundary work, where an independent reading pays for its cost.
 Earlier wording asked to keep approved versions unchanged, and with per-file hashes every edit needed a manual rebind,
 which led to version-named copies that were hard to manage. [documents](../specs/documents.md) owns the rules.
 
 **Alternatives.** Per-file sha256 approvals remain only for Git-free work. Approval through the PR review alone is not
 taken because shared-contract work keeps a checkpoint before build.
 
-**Revisit when.** Review when Git-free assignments become common or a host offers its own document approval record.
+**Revisit when.** Review when Git-free assignments become common, a host offers its own document approval record, or a
+shared-contract change ships a defect that a sequential approval or audit would have caught.
 
 ## Verification and integration
 

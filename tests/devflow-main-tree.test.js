@@ -186,7 +186,7 @@ test('assigned worktrees share reserved finding attempts without changing approv
     return JSON.parse(state.main(args, () => assert.fail('No stdin'), e, root).out)
   }
   const write = (root, id, value) => call(root, 'finding-attempt', 'example', id, value)
-  const status = root => call(root, 'change-check', 'resume', 'example')
+  const status = root => call(root, 'change-check', 'build', 'example')
   const executions = () => e.calls.filter(({ cmd }) => cmd === process.execPath).length
   const lock = path.join(path.dirname(store), 'example.lock')
   function changeBeforeLock(file, contents, invoke, reason) {
@@ -227,6 +227,7 @@ test('assigned worktrees share reserved finding attempts without changing approv
   const checked = write(winner.root, winner.id, 'check')
   assert.equal(checked.status, 'recorded', checked.reason)
   assert.equal(status(wt).finding.failedAttempts, 0)
+  assert.match(status(wt).next, /Before a new edit only, run finding-attempt .* For status, .*running anything else\.$/)
   changeBeforeLock(assignments[0].file, JSON.stringify({ ...JSON.parse(assignments[0].body), audit: { verdict: 'HOLD' } }),
     () => write(wt, 'revoked', 'start'), /document audit HOLD/)
   assert.equal(run(e, wt, ['finding-attempt', 'example', 'one', '1']).code, 2)
@@ -356,7 +357,7 @@ test('assigned worktrees share reserved finding attempts without changing approv
   assert.equal(write(third, 'two', 'start').status, 'reserved')
   fs.writeFileSync(path.join(third, 'input.txt'), 'fail')
   assert.equal(write(third, 'two', 'check').finding.failedAttempts, 2)
-  assert.equal(status(moved).buildStatus, 'hold')
+  assert.equal(status(moved).status, 'hold')
   assert.equal(write(moved, 'three', 'start').status, 'hold')
   assert.equal(fs.readFileSync(movedFile, 'utf8'), approvedMoved)
   assert.equal(fs.readFileSync(assignments[1].file, 'utf8'), assignments[1].body)
@@ -364,13 +365,13 @@ test('assigned worktrees share reserved finding attempts without changing approv
   const legacy = JSON.parse(valid)
   delete legacy.attempts[0].proof
   fs.writeFileSync(store, JSON.stringify(legacy))
-  assert.match(status(moved).buildReason, /unverified/)
+  assert.match(status(moved).reason, /unverified/)
   const invalid = JSON.parse(valid)
   invalid.attempts.push(invalid.attempts[0])
   fs.writeFileSync(store, JSON.stringify(invalid))
-  assert.match(status(moved).buildReason, /unsafe shared finding history/)
+  assert.match(status(moved).reason, /unsafe shared finding history/)
   fs.unlinkSync(store)
-  assert.match(status(third).buildReason, /unsafe shared finding history/)
+  assert.match(status(third).reason, /unsafe shared finding history/)
   assert.equal(write(moved, 'three', 'start').status, 'hold')
   assert.equal(fs.existsSync(store), false)
 })

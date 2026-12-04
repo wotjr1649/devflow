@@ -85,8 +85,8 @@ the same ID and plan. Repeated equivalent results count once. Conflicting termin
 Keep the active finding marker during handoff. `attempts` is mandatory, even when empty, and holds at most 64 rows.
 An assignment with no finding marker continues to use its existing workflow.
 
-`change-check build` holds for a pending attempt or two failed attempts. `resume` reports the same reason, the
-unique failure count and pending IDs without running tests. Neither command writes the history or changes approvals.
+`change-check build` holds for a pending attempt or two failed attempts and reports the reason, the unique failure
+count and pending IDs without running tests. It writes no history and changes no approvals.
 An approved plan change alone does not clear the count. To authorize a new approach for the same finding, keep the
 history and set `reopen: { after, planSha256 }` to the last failed attempt in the closed series and the newly approved
 plan hash. The closed prefix needs two failures, completed outcomes and a plan different from the approved one.

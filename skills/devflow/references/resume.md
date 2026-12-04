@@ -2,7 +2,7 @@
 
 Done when target/authority/proof/next agree.
 
-`buildReason`/denials: report. HOLD conflict/stale proof/input gaps. Retry on new capability.
+Report holds/denials. HOLD conflict/stale proof/input gaps. Retry on new capability.
 ### Tracked progress
 Mark unknowns, hand off races. `note`, reread. Task/post-ship: ledger only.
 ## Recovery

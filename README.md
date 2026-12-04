@@ -86,7 +86,7 @@ after opening the session to confirm tracked and non-ignored paths are unchanged
 Keep permanent contracts and ordinary change records in the project's existing documentation. For an
 [operator-assigned change](docs/specs/documents.md#assigned-change-directories), put `intent.md`, `spec.md`
 and `plan.md` under `docs/changes/<id>/` and give each participating session the exact trusted command.
-For status-only requests, run the authorized standalone `change-check resume <id>` and report its result without
+For status-only requests, run the authorized standalone `change-check build <id>` and report its result without
 opening work records or the diff or rerunning checks. An assigned independent review runs its own standalone
 `change-check review <id>` and follows the Change reference before inspecting the approved scope.
 Record the approved scope, observed checks and next step for handoff.

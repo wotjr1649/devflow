@@ -42,18 +42,12 @@ For setup and integration gates, follow `docs/specs/repository.md`; for branch a
 `skills/devflow/references/delivery.md#cleanup`.
 Hook setup requires explicit instruction.
 
-## Assigned handoffs
+## Assigned changes
 
-For operator-assigned changes, run `node bin/devflow-state change-check build` before opening work documents or the
-diff for implementation. Use `plan` for planning and independent pre-build document audit, `build` for status, and
-`review` for review after implementation. Run the command alone and pass a requested change ID.
-Status does not rerun tests. Report the result or hold reason from the status check.
-At handoff, record actual checks and review in the [assigned evidence record](docs/specs/documents.md#evidence-for-an-assigned-change).
-For an assigned change, load the development workflow skill before implementation, independent review, status
-checks or planning.
-Give routine answers directly.
-When a plan-only request hits an approval hold, report its reason without checking other stages or opening work
-documents.
+For an operator-assigned change, load the devflow skill, then run `node bin/devflow-state change-check <stage> [id]`
+alone before opening its documents or diff: `plan` to plan or audit, `build` to implement or report status, `review`
+after implementation. On a hold, report its reason without checking other stages or opening work documents. Record checks and review in the
+[assigned evidence record](docs/specs/documents.md#evidence-for-an-assigned-change).
 
 ## Language
 
@@ -64,11 +58,8 @@ as they are.
 
 ## Boundaries
 
-In interactive turns, on the working Issue: update its current state, add checkpoints,
-replace intent after user approval, check criteria with evidence, close at ship when all
-are checked, and reopen unfinished scope. Create follow-ups only for user-decided deferrals
-or reproduced defects; propose others at ship. Follow `docs/specs/issues.md`; in unattended
-runs keep Issue text in the ledger notes (`docs/specs/ledger.md`).
+Issue writes (state, checkpoints, criteria, close, follow-ups) follow `docs/specs/issues.md`; create follow-ups only
+for user-decided deferrals or reproduced defects. Unattended runs keep Issue text in the ledger notes.
 
 Integration is a merge-commit PR into main after its required checks pass and the independent review, M0 included,
 that `docs/specs/repository.md` requires; never push to main.

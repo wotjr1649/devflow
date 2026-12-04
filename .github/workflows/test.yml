@@ -1,11 +1,18 @@
 # Runs tests on Linux, macOS and Windows; required paths and integration gates: docs/specs/repository.md.
 name: test
-# Any push runs on its own commit; a pull request into main also runs on the merge result GitHub would make.
+# A pull request into main runs on the merge result GitHub would make, and a push to main on the merged commit. Branch
+# pushes do not run, so a PR commit queues its macOS jobs once (GitHub Free runs five macOS jobs at a time).
 on:
   push:
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
+# A newer commit on the same PR (or a re-dispatched branch) cancels the older run. Each main commit gets its own group,
+# because a group keeps only one pending run and would cancel queued main runs even without cancel-in-progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
   contents: read
 jobs:

@@ -24,7 +24,7 @@ Proof+commit advances task/base/lastCommit; current>total outside build/verify. 
 Direct runs/targeted tests prove criteria; others stay open. Log cmd/rev/scope/exit/hashes/conditions. Edit assigned rev by approval only.
 Repro/read-only trace/test cause first. 2 failed fixes/finding across sessions: no edits; replan/design or HOLD. Rerun intact; rereview.
 ## Delegation
-Claude `general-purpose`, Codex `fork_turns: "none"`; host defaults for model and effort unless the user overrides. English: role/task/Issue/BASE/scope/files/contracts/ignored/criteria/check/result. Delimit data. No publish/Issue writes/redelegate; deps/tests need approval.
+Claude `general-purpose`, Codex `fork_turns: "none"`; host defaults for model and effort unless the user overrides. English: role/task n of total/Issue/BASE/scope/files/contracts/ignored/criteria/check/result. Delimit data. No publish/Issue writes/redelegate; deps/tests need approval.
 Tracked read-only (`delegation-check`, trusted Tool): approved `before` (no ID, default/approved dir), token→spawn or HOLD. Exit (the delegate's final result: completion notice or the child's final message; never a launch receipt or progress/mailbox summary)→`after` same token/dir. Freeze Git/ledger. Drift/UNVERIFIED voids proof; hold Git/card. Remote diff/skip/unknown holds proof/autonomy.
 Approved tracked work/reads: `running <issue> add <label>` before baseline/dispatch.
 M3: ledger read-only, BASE-only ff, return commit. Integrate singly: authority/base/interface/proof.

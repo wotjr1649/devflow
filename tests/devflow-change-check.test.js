@@ -1097,13 +1097,13 @@ test('plan returns an audit binding only when all three documents exist and need
   assert.match(f.check('build').reason, /missing or stale intent approval/)
 })
 
-test('removed stages exit 2 with a migration hint and plan is the only drafting stage', () => {
+test('start, design and resume exit 2 with the plain usage like any unknown stage', () => {
   const f = fixture(false)
   const usage = 'usage: devflow-state change-check <plan|build|review> [change-id]'
   for (const stage of ['start', 'design', 'resume']) {
     const result = main(['change-check', stage, 'example'], () => assert.fail('No stdin'), f.env, f.root)
     assert.equal(result.code, 2, stage)
-    assert.equal(result.out, usage + '\nstart and design are now plan; for status (formerly resume) use build', stage)
+    assert.equal(result.out, usage, stage)
   }
   const unknown = main(['change-check', 'other', 'example'], () => assert.fail('No stdin'), f.env, f.root)
   assert.deepEqual(unknown, { code: 2, out: usage })
@@ -1201,10 +1201,6 @@ test('commit approvals follow in-place revisions and line-ending conversion only
   const intent = path.join(directory, 'intent.md')
   git('config', 'core.autocrlf', 'true')
   fs.writeFileSync(intent, 'intent\r\n')
-  // The plan binding hashes working files, so a converted copy no longer matches a recorded READY; drop the audit to test approvals only.
-  delete record.auditRequired
-  delete record.audit
-  persist()
   assert.equal(check('build').status, 'ready', 'line endings converted by Git keep the approved content')
   fs.writeFileSync(intent, 'intent changed\r\n')
   assert.equal(check('build').reason, 'missing or stale intent approval')
@@ -1217,6 +1213,72 @@ test('commit approvals follow in-place revisions and line-ending conversion only
   record.approvals.intent = { by: 'operator', sha256: hashFile(intent).sha256 }
   persist()
   assert.equal(check('build').status, 'ready', 'sha256 and commit approvals can be mixed')
+})
+
+test('audit binding reads CRLF as LF and equals the old formula for LF documents', () => {
+  const crypto = require('node:crypto')
+  const f = fixture(false)
+  const sha = text => crypto.createHash('sha256').update(text).digest('hex')
+  const old = () => {
+    const h = Object.fromEntries(['intent', 'spec', 'plan'].map(k => [k, sha(fs.readFileSync(path.join(f.directory, k + '.md')))]))
+    const contracts = f.record.contracts.map(({ path, sha256 }) => [path, sha256]).sort()
+    return sha(JSON.stringify(['document-audit', f.record.id, h.intent, h.spec, h.plan, contracts]))
+  }
+  assert.equal(f.check('plan').auditBinding, old(), 'LF bindings keep the raw sha256 formula')
+  assert.equal(f.check('build').status, 'ready')
+  const bound = f.check('plan').auditBinding
+  const intent = path.join(f.directory, 'intent.md')
+  fs.writeFileSync(intent, 'intent\r\n')
+  assert.equal(f.check('plan').auditBinding, bound, 'CRLF bytes keep the binding')
+  assert.equal(f.check('plan').auditBinding, f.check('plan').auditBinding, 'stable for unchanged bytes')
+  f.record.approvals.intent.sha256 = hashFile(intent).sha256
+  f.persist()
+  assert.equal(f.check('build').status, 'ready', 'sha256 approval of CRLF bytes keeps the recorded READY')
+  fs.writeFileSync(intent, 'intent changed\r\n')
+  f.record.approvals.intent.sha256 = hashFile(intent).sha256
+  f.persist()
+  assert.equal(f.check('build').reason, 'missing or stale independent document audit')
+})
+
+test('a READY bound to LF documents survives Git converting them to CRLF', () => {
+  const root = fs.realpathSync.native(tmpdir('crlf-binding-'))
+  function git(...args) {
+    const result = spawnSync('git', ['-c', 'core.hooksPath=', '-c', 'commit.gpgsign=false',
+      '-c', 'user.name=Trial', '-c', 'user.email=trial@example.invalid', ...args],
+    { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.equal(result.status, 0, result.stderr || result.error?.message)
+    return result.stdout.trim()
+  }
+  git('init', '-q', '-b', 'trial/example')
+  git('config', 'core.autocrlf', 'false')
+  const directory = path.join(root, 'docs', 'changes', 'example')
+  fs.mkdirSync(directory, { recursive: true })
+  for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\n')
+  git('add', 'docs')
+  git('commit', '-qm', 'Draft')
+  const first = git('rev-parse', 'HEAD')
+  const record = { root, id: 'example', contracts: [], auditRequired: true,
+    git: { branch: 'trial/example', common: git('rev-parse', '--path-format=absolute', '--git-common-dir') },
+    approvals: Object.fromEntries(['intent', 'spec', 'plan'].map(kind => [kind, { by: 'operator', commit: first }])) }
+  const recordFile = path.join(root, '.work', 'devflow', 'change.json')
+  fs.mkdirSync(path.dirname(recordFile), { recursive: true })
+  const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
+  const check = stage => {
+    const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
+      { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
+    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+  }
+  persist()
+  record.audit = { by: 'reviewer', verdict: 'READY', binding: check('plan').auditBinding }
+  persist()
+  assert.equal(check('build').status, 'ready')
+  git('config', 'core.autocrlf', 'true')
+  for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\r\n')
+  assert.equal(check('build').status, 'ready', 'CRLF working copies keep approvals and the READY binding')
+  assert.equal(check('review').status, 'ready')
+  fs.writeFileSync(path.join(directory, 'spec.md'), 'spec changed\r\n')
+  assert.equal(check('build').reason, 'missing or stale spec approval')
 })
 
 test('Git-free assignments cannot use commit approvals', () => {

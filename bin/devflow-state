@@ -10,7 +10,7 @@ const crypto = require('crypto')
 const { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
   sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale, withDirectoryLock,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile, provenMain,
-  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision, commitApprovalHash } = require('../hooks/local-state.js')
+  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision, commitApprovalHash, contentSha256 } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
@@ -2127,9 +2127,6 @@ function delegationAfter(cwd, token, remoteRun, supplied) {
 
 const ACTIVITY = new Set(['state', 'intent', 'comment', 'check', 'close', 'reopen', 'sub-issue', 'ledger-update', 'note', 'running', 'mode'])
 const CHANGE_STAGES = new Map([['plan', []], ...['build', 'review'].map(stage => [stage, ['intent', 'spec', 'plan']])])
-// shortcut: migration hint for the stages removed in 0.7.1; remove it once projects stop naming them (#223).
-const REMOVED_STAGES = new Set(['start', 'design', 'resume'])
-const REMOVED_STAGE_HINT = 'start and design are now plan; for status (formerly resume) use build'
 
 const CHANGE_HASH = /^[0-9a-f]{64}$/
 // An approval can name the commit that holds the approved document instead of its sha256. It resolves to the
@@ -2842,7 +2839,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   const required = CHANGE_STAGES.get(stage)
   const verificationOnly = stage === 'review' && extra.length === 1 && extra[0] === '--verification-only'
   if (!required || (extra.length && !verificationOnly) || (expectedId !== undefined && !CHANGE_ID.test(expectedId))) {
-    return { code: 2, out: CHANGE_USAGE + (REMOVED_STAGES.has(stage) ? '\n' + REMOVED_STAGE_HINT : '') }
+    return { code: 2, out: CHANGE_USAGE }
   }
   const hold = (reason, detail = {}) => ({ code: 1, out: JSON.stringify({ status: 'hold', stage, reason, ...detail }) })
   const location = assignmentLocation(cwd)
@@ -2917,7 +2914,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   if (issue) return hold(issue)
   if (!buildReason && stage !== 'plan' && (record.auditRequired || record.audit !== undefined)) {
     const audit = record.audit
-    const approved = Object.fromEntries(Object.keys(artifacts).map(kind => [kind, record.approvals[kind].sha256]))
+    const approved = Object.fromEntries(Object.keys(artifacts).map(kind => [kind, contentSha256(localAt(artifacts[kind]))]))
     if (audit?.verdict !== 'READY' || typeof audit.by !== 'string' || !audit.by.trim() ||
         audit.binding !== documentAuditBinding(record, approved)) {
       buildReason = 'missing or stale independent document audit'
@@ -2961,7 +2958,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   const drafts = stage === 'plan'
     ? Object.fromEntries(Object.entries(artifacts).map(([kind, relative]) => {
       const file = localAt(relative)
-      return [kind, file ? hashFile(file)?.sha256 : null]
+      return [kind, contentSha256(file)]
     })) : null
   const sharedEvidenceHold = stage === 'review' && record.finding?.shared === true ? policy => {
     if (record.git === null) return 'shared finding reproduction requires a verified Git worktree'

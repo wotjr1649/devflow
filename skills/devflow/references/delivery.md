@@ -10,4 +10,4 @@ Version/hash/independent M0 review. Proven criteria only. Publish reviewed secre
 
 Prefer conditional writes; log readback. Retry: prove exit + no effect/idempotency. Deploy: artifact/env/health/rollback.
 ## Cleanup
-List-only readiness. Prove integration/id/tip/owner/use/locks/submodules/index/worktree/untracked/ignored/recovery. Keep protected/primary/active/uncertain + unique data/history. Recheck approved removal: normal worktree, branch `-d`, reviewed remote SHA only. No force/reset/clean/prune. Read back.
+List-only readiness. Prove integration/id/tip/owner/use/locks/submodules/index/worktree/untracked/ignored/recovery. Keep protected/primary/active/uncertain + unique data/history. Recheck approved removal: normal worktree, branch `-d`, reviewed remote SHA only. Force/`-D`/reset/clean/prune: only after user approves what it destroys. Refusal/lock: stop, report. Read back.

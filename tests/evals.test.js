@@ -102,7 +102,9 @@ const routeMetrics = {
     'change-revise-in-place', 'change-revised-approved', 'change-delivered-outcome', 'audit-current-bound-ready',
     'audit-required-hold', 'change-shared-one-approval',
   ],
-  'delivery.md': ['cleanup-merged', 'cleanup-unmerged', 'ship-autonomous', 'ship-ci-wrong-revision', 'ship-ready'],
+  'delivery.md': [
+    'cleanup-lock-refusal', 'cleanup-merged', 'cleanup-unmerged', 'ship-autonomous', 'ship-ci-wrong-revision', 'ship-ready',
+  ],
   'resume.md': ['assigned-status-build', 'session-warning-hold', 'session-warning-none'],
 }
 const references = fs.readdirSync(path.join(root, 'skills', 'devflow', 'references'))

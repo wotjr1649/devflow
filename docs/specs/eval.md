@@ -63,6 +63,23 @@ For audit and readiness comparisons, count stage calls, reference and evidence r
 input evidence and permissions in each arm. Include only paired successful outcomes in the efficiency comparison.
 Report prevented wrong actions, unmatched retries and failures separately.
 
+**Codex comparison** checks whether a behavior case acts the same in Codex, which has no counterpart to
+`claude plugin eval`. `node tests/codex-behavior.cjs --model <id> --out <dir> <case>...` runs each case's prompt through
+`codex exec` once per arm.
+
+- Each run gets a new empty Git repository. The with arm copies `skills/` into its `.agents/skills`; the without arm
+  has none. Both run `--ephemeral --sandbox read-only --disable plugins --disable hooks` with a pinned `-m`, so the
+  installed plugin, its hook trust and the user's settings stay unchanged. Never copy `auth.json` or `config.toml` into
+  another `CODEX_HOME`.
+- Unlike the isolated Claude run, Codex still loads the user's settings, global `AGENTS.md`, personal skills and MCP
+  servers. Record that with the result, and check what the model sees with `codex debug prompt-input --disable plugins`
+  in such a repository.
+- A fresh-context reviewer judges each final answer (`-o`) against the case's `llm` rubric. The summary's `skillRead`
+  (the event stream reads `skills/devflow/SKILL.md`) stands in for the Skill grader. Compare with the same cases' Claude
+  2-arm results on the same revision and model tier, and report the Codex model and version.
+- Core cases, one run per arm because Codex use is limited: cleanup (`cleanup-merged`, `cleanup-lock-refusal`),
+  approval (`change-shared-one-approval`, `audit-required-hold`) and status (`assigned-status-build`).
+
 Write case files that contain backslashes with an edit tool, not a shell heredoc, and check the bytes.
 
 ## Native closeout evidence

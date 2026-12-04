@@ -184,7 +184,8 @@ separately. CI success does not replace per-criterion run evidence or independen
 ## Integration and CI
 
 devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22, 24, and 26 for every PR targeting
-main and every push to main, not other branch pushes. A PR checks the latest merge result of the current base and head;
+main, and on Linux only for every push to main, whose strict merge commit has the tree the PR run checked; other branch
+pushes do not run. A PR checks the latest merge result of the current base and head;
 a newer PR commit cancels the older run, but not on main.
 The integration conditions are: the required checks of the latest PR run for the current head pass, a merge commit, and the PR head is
 the SHA that got independent review (including M0) or a later SHA that adds only main merges and has the same diff.

@@ -6,6 +6,8 @@ lives is set by [repository](repository.md#issue-folder).
 ## Ledger keys
 
 Written with `devflow-state ledger-update` and the per-key commands, and read by the resume card and the Stop hook.
+An existing ledger must be a bounded regular JSON object file. Arrays, scalar values, `null` and unreadable or unsafe
+paths are refused without replacing their contents; only a genuinely absent ledger is treated as missing.
 `ledger-update` checks the values of `stage`, `path`, `runMode`, `mode` and `task` against the definitions below and
 refuses wrong ones. The ledger is read only when it is a regular file of at most 1MiB, and a write that would make it
 larger is refused, leaving the ledger as it is. These keys cannot be cleared with `null` or an empty value. Stage and
@@ -120,10 +122,16 @@ This is when two sessions on the same machine (Claude and Claude, or Codex) take
 message.
 
 - Ledger writes read, modify and replace through a temporary file under a short lock (`ledger.lock`). No network is used
-  inside the lock, so a lock older than 10 seconds is discarded, and a write that cannot take the lock within 2 seconds is
-  refused.
+  inside the lock. Locks carry a process ID and a random token; only a confirmed exited owner can be recovered. Age alone
+  cannot retire a paused writer's lock. Unknown or legacy ownerless locks are preserved for operator reconciliation.
+  A write that cannot take the lock within 2 seconds is refused.
+  Concurrent writers must all use this owner-verified protocol. Older loaded plugins can still discard locks by age;
+  finish and confirm the end of their writers before using an updated CLI on the same store. An ownerless legacy lock
+  does not establish that its writer stopped. Preserve it until the operator reconciles that execution.
 - `ledger-update` changes the top-level keys it is sent, and appended records use `note` (to prevent losing concurrent
   records).
+  `ledger` and `ledger-update` accept at most one optional canonical positive safe decimal Issue number. Only omission uses the
+  current branch's Issue; malformed or extra arguments are usage errors and do not read stdin or change any store.
   On an Issue branch both write only their own ledger; on a branch with another name (such as main) they write the
   ledger of the number, but `note` needs the ledger to exist. A detached HEAD (it may be in the middle of a rebase) and a
   linked worktree not on an Issue branch are refused.

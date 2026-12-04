@@ -27,6 +27,7 @@ function fixture(options = {}) {
         const a = args.join(' ')
         const values = {
           'rev-parse --show-toplevel': root,
+          'rev-parse --path-format=absolute --git-dir --git-common-dir': `${path.join(root, '.git')}\n${path.join(root, '.git')}`,
           'branch --show-current': options.branch ?? 'feat/1-work',
           'rev-parse --short HEAD': 'abc1234',
           'remote get-url origin': options.origin ?? 'https://github.com/o/r.git',

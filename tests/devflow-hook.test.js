@@ -37,6 +37,7 @@ const SID = '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0'
 const noGit = { run: () => ({ code: 1, stdout: '', stderr: '' }) }
 
 const event = (name, cwd, extra = {}) => JSON.stringify({ hook_event_name: name, cwd, ...extra })
+const windowsWrapper = command => `pwsh -NoProfile -Command "${command}"`
 
 test('a direct command timeout ends a child that handles SIGTERM', () => {
   const signal = path.join(dir(false), 'sigterm')
@@ -149,6 +150,7 @@ test('Stop continues open unattended work at most twice per task', () => {
   const env = { run: (cmd, args) => {
     const a = args.join(' ')
     const out = { 'rev-parse --show-toplevel': root, 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir': `${path.join(root, '.git')}\n${path.join(root, '.git')}`,
       'remote get-url origin': 'https://github.com/o/r.git' }[a]
     return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 1, stdout: '', stderr: '' }
   } }
@@ -370,6 +372,7 @@ test('SessionStart passes the session id to the card, so its own writes are not 
   fs.writeFileSync(path.join(d, 'sessions.json'), JSON.stringify({ [hashOf(SID)]: { host: 'claude', at: Date.now() } }))
   const gitEnv = { vars: {}, run: (cmd, args) => {
     const out = { 'rev-parse --show-toplevel': root, 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir': `${path.join(root, '.git')}\n${path.join(root, '.git')}`,
       'remote get-url origin': 'https://github.com/o/r.git' }[args.join(' ')]
     return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 1, stdout: '', stderr: '' }
   } }
@@ -1398,6 +1401,64 @@ test('a late tool result leaves the newer review turn protected', t => {
     tool_input: { file_path: 'docs/changes/example/plan.md' } }, location), /report the resume status/)
 })
 
+test('Windows Bash stage results bind the original wrapper and caller', { skip: process.platform !== 'win32' }, () => {
+  const turn = require('../hooks/review-turn')
+  const root = fs.realpathSync(dir(false))
+  const folder = path.join(root, '.work/devflow')
+  fs.mkdirSync(folder, { recursive: true })
+  const record = { root, id: 'example' }
+  fs.writeFileSync(path.join(folder, 'change.json'), JSON.stringify(record))
+  const location = { root, cwd: root, record }
+  const file = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/').replace(/['\u2018-\u201b]/g, '$&$&')
+  const direct = stage => `node '${file}' change-check ${stage} example`
+  const outside = dir(false)
+  for (const ids of [{ tool_use_id: 'stage-tool' }, { turn_id: 'stage-turn' }]) {
+    const host = { cwd: root, session_id: SID, ...ids }
+    const request = stage => ({ ...host, tool_name: 'Bash', tool_input: { command: windowsWrapper(direct(stage)) } })
+    const openRecord = () => turn.before({ ...host, tool_name: 'Read',
+      tool_input: { file_path: 'docs/changes/example/spec.md' } }, location)
+    const resume = request('resume')
+    const directResume = { ...resume, tool_input: { command: direct('resume') } }
+    const review = request('review')
+    const post = (request, stage, exitCode = 0) => turn.after({ ...request,
+      tool_response: { exitCode, stdout: JSON.stringify({ stage, status: 'ready', id: 'example' }) } })
+
+    assert.ok(turn.start(host, location, 'status', false, ''))
+    assert.match(turn.before(review, location), /authorizes only the current status/)
+    assert.ok(turn.start(host, location, 'resume', false, ''))
+    assert.match(turn.before(review, location), /finish the standalone status check/)
+    assert.equal(turn.before(directResume, location), '')
+    post(resume, 'resume')
+    assert.match(turn.before(review, location), /finish the standalone status check/)
+    assert.equal(turn.before(resume, location), '')
+    post(directResume, 'resume')
+    post({ ...resume, tool_use_id: 'different-tool' }, 'resume')
+    post({ ...resume, tool_input: { command: `${resume.tool_input.command}\n` } }, 'resume')
+    post(resume, 'resume', 1)
+    assert.match(turn.before(review, location), /finish the standalone status check/)
+    post(resume, 'resume')
+
+    assert.equal(turn.before(review, location), '')
+    post({ ...review, tool_input: { command: review.tool_input.command.replace('review example', 'review other') } }, 'review')
+    post({ ...review, tool_input: { command: windowsWrapper(`node 'C:/other/bin/devflow-state' change-check review example`) } }, 'review')
+    assert.match(post({ ...review, tool_input: { ...review.tool_input, workdir: outside } }, 'review'), /current installed CLI/)
+    assert.match(openRecord(), /Open change records only after/)
+    post(review, 'review')
+    assert.equal(openRecord(), '')
+
+    assert.ok(turn.start(host, location, 'resume', false, ''))
+    assert.equal(turn.before(resume, location), '')
+    post(resume, 'resume', 1)
+    post(directResume, 'resume')
+    assert.match(turn.before(review, location), /finish the standalone status check/)
+    assert.equal(turn.before(directResume, location), '')
+    post(resume, 'resume')
+    assert.match(turn.before(review, location), /finish the standalone status check/)
+    post(directResume, 'resume')
+    assert.equal(turn.before(review, location), '')
+  }
+})
+
 test('a review turn reclaims a lock only after its owner has exited', () => {
   const turn = require('../hooks/review-turn')
   const root = fs.realpathSync(dir(false))
@@ -1700,6 +1761,7 @@ test('assigned revisions route the right stage and protect the one native write 
   deny(use('apply_patch', { command: '*** Update File: ' + target + '\n*** Move to: ' + plan }))
   deny(use('apply_patch', { command: '*** Update File: ' + target + '\n*** Update File: ' + plan }))
   deny(use('mcp__filesystem__write_file', { path: plan }))
+  deny(use('Agent', { prompt: 'Open plan.md' }))
   const claude = { permission_mode: 'acceptEdits' }
   assert.equal(use('Bash', { command: 'node devflow/bin/devflow-state change-check design example' }, claude), '')
   const installed = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/')
@@ -1712,6 +1774,33 @@ test('assigned revisions route the right stage and protect the one native write 
     deny(use(tool, { command: command.replace(installed, path.join(root, 'other').replaceAll('\\', '/')) }, claude))
     deny(use(tool, { command: `${command}; echo extra` }, claude))
   }
+  const body = `node '${installed.replace(/['\u2018-\u201b]/g, '$&$&')}' change-check design example`
+  const wrapped = windowsWrapper(body)
+  if (process.platform === 'win32') assert.equal(use('Bash', { command: wrapped }, claude), '')
+  else deny(use('Bash', { command: wrapped }, claude))
+  deny(use('PowerShell', { command: wrapped }, claude))
+  for (const command of [
+    windowsWrapper(body.replace('design example', 'plan example')),
+    windowsWrapper(body.replace('design example', 'design other')),
+    windowsWrapper(body.replace('/bin/devflow-state', '/other/bin/devflow-state')),
+    windowsWrapper(body.replace(/\//g, '\\')),
+    windowsWrapper(`${body}; Set-Content plan.md x`),
+    windowsWrapper(`${body} | Out-File plan.md`),
+    windowsWrapper(`${body} > plan.md`),
+    windowsWrapper(`${body} --verification-only`),
+    windowsWrapper(`${body}\n`),
+    ...['$(echo x)', '${x}', '`echo x`', '!', '\\', '"', '\t', '\0', '\u2028'].map(suffix => windowsWrapper(body + suffix)),
+    windowsWrapper(wrapped),
+    wrapped.replace('pwsh', 'C:/other/pwsh.exe'),
+    wrapped.replace('-NoProfile ', ''),
+    wrapped.replace('-Command', '-c'),
+    wrapped.replace('-Command', '-EncodedCommand'),
+    `${wrapped}; echo extra`,
+    `${wrapped} | cat`,
+    `${wrapped} > plan.md`,
+    `${wrapped}\n`,
+    `${wrapped} extra`,
+  ]) deny(use('Bash', { command }, claude))
   deny(use('PowerShell', { command: 'node devflow/bin/devflow-state change-check design example; Set-Content plan.md x' }, claude))
   deny(use('Bash', { command: 'node devflow/bin/devflow-state change-check spec example' }, claude))
   assert.equal(use('Bash', { command: 'git status --short' }, { turn_id: 'turn' }), '')
@@ -1759,6 +1848,11 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
     deny(use(cwd, tool, { command: `${command}; echo test` }, claude))
     deny(use(cwd, tool, { command: command.replace('change-check design', 'change-check plan') }, claude))
   }
+  if (process.platform === 'win32') {
+    const quoted = file.replace(/['\u2018-\u201b]/g, '$&$&')
+    assert.equal(use(cwd, 'Bash', { command: windowsWrapper(`node '${quoted}' change-check design example`) }, claude), '')
+    deny(use(cwd, 'Bash', { command: windowsWrapper('node bin/devflow-state change-check design example') }, claude))
+  }
 
   const childRecords = path.join(cwd, '.work', 'devflow')
   fs.mkdirSync(childRecords, { recursive: true })
@@ -1781,6 +1875,19 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
   assert.equal(start(nested), '')
   assert.equal(route(nested), '')
   assert.equal(use(nested, 'Edit', { file_path: target }), '')
+})
+
+test('the Windows Bash wrapper accepts a literal installed path with spaces', { skip: process.platform !== 'win32' }, () => {
+  const root = path.join(dir(false), "Plugin cache's files")
+  fs.mkdirSync(path.join(root, 'hooks'), { recursive: true })
+  const moduleFile = path.join(root, 'hooks/check-command.js')
+  fs.copyFileSync(require.resolve('../hooks/check-command'), moduleFile)
+  const bin = path.join(root, 'bin/devflow-state')
+  const file = bin.replaceAll('\\', '/').replaceAll("'", "''")
+  const { windowsBashCheck } = require(moduleFile)
+  assert.deepEqual(windowsBashCheck({ tool_name: 'Bash',
+    tool_input: { command: windowsWrapper(`node '${file}' change-check design example`) } }),
+  { stage: 'design', id: 'example', node: 'node', bin, wrapped: true })
 })
 
 test('unreadable hook input produces no decision', () => {

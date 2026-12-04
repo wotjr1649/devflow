@@ -7,6 +7,7 @@ const { assignmentLocation, hashFile, smallFile, strictLocalPath, token: nonce, 
 const { namedPaths, readinessMatcher, blocksReadiness, overlapsSearch, broadPattern, shell } = require('./review-scope')
 const { reviewInputs } = require('./review-inputs')
 const { declaredOverlap } = require('./review-dependencies')
+const { windowsBashCheck } = require('./check-command')
 
 const normalize = value => value.replaceAll('\\', '/').toLowerCase()
 const digest = value => crypto.createHash('sha256').update(value).digest('hex')
@@ -121,6 +122,8 @@ const stageCommand = new RegExp(`^(?:&\\s+)?(?:${token})(?:\\s+(?:${token}))?\\s
 
 function stage(input) {
   if (!shell.test(input.tool_name || '')) return ''
+  const wrapped = windowsBashCheck(input)
+  if (wrapped) return wrapped.stage === 'resume' || wrapped.stage === 'review' ? wrapped : ''
   const command = input.tool_input?.command
   if (typeof command !== 'string') return ''
   const tokens = stageCommand.exec(command)
@@ -247,7 +250,8 @@ function before(input, location, env, deadline) {
     // Bind the inputs before the CLI runs. A failed or different invocation cannot reuse a prior pass.
     const reviewed = reviewInputs(location, turn.names, env, deadline)
     if (!save(active.file, { ...turn, phase: 'review', reviewed, invocation: invocation(input) }, active.raw)) return deny(inputHold)
-  } else if (input.tool_use_id && check?.stage === turn.phase && (!check.id || check.id === location.record.id)) {
+  } else if (check?.stage === turn.phase && (!check.id || check.id === location.record.id) &&
+      (input.tool_use_id || check.wrapped || turn.invocation)) {
     if (!save(active.file, { ...turn, invocation: invocation(input) }, active.raw)) return deny(inputHold)
   }
   return ''
@@ -265,7 +269,8 @@ function after(input) {
   if (!active?.unchanged || active.turn.phase !== check.stage) return ''
   const { invocation: pending, ...turn } = active.turn
   if (!input.turn_id && !input.tool_use_id) return ''
-  if ((input.tool_use_id || (turn.readiness && check.stage === 'review')) && pending !== invocation(input)) return ''
+  if ((pending || check.wrapped || input.tool_use_id || (turn.readiness && check.stage === 'review')) &&
+      pending !== invocation(input)) return ''
   if (!readyResult(input, check.stage, id)) return ''
   if (!knownInvocation(check, input, location)) {
     return context('Devflow: this stage result did not come from the current installed CLI at the assigned location. Obtain approval for that exact CLI command and repeat this stage. Existing permissions remain unchanged.')

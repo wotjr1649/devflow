@@ -41,6 +41,9 @@ when a worktree is removed, and sessions in any worktree use the same ledger and
   folder lives in the current work tree. `devflow-state` and the hooks use the same rule. A `.git` file inside an
   archive cannot write to another repository's `worktrees` folder, so this rule cannot point at another repository.
   The hook checks the path string before asking the file system.
+  A failed or malformed Git layout query does not establish an independent layout: commands using repository context,
+  including Issue queries, refuse it instead of creating a separate local ledger. Git-free assignment checks and SessionEnd's metadata-only lookup
+  retain their own verification paths.
 - Before reading git metadata the hook checks that the path is local, and it reads only small regular files. Shared
   paths, links and forged back links are not used as evidence of the main work tree. SessionEnd releases the session
   with this rule and no git process ([ledger](ledger.md#concurrent-sessions)).

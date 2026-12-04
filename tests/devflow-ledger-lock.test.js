@@ -37,6 +37,7 @@ function env(root, { gh = null, vars = {}, branch = BRANCH } = {}) {
       const a = args.join(' ')
       if (cmd === 'git') {
         if (a === 'rev-parse --show-toplevel') return ok(root + '\n')
+        if (a === 'rev-parse --path-format=absolute --git-dir --git-common-dir') return ok(`${path.join(root, '.git')}\n${path.join(root, '.git')}\n`)
         if (a === 'branch --show-current') return ok(branch + '\n')
         if (a === 'rev-parse --short HEAD') return ok('abc1234\n')
         if (a === 'remote get-url origin') return ok('https://github.com/o/r.git\n')
@@ -83,16 +84,13 @@ test('concurrent ledger writes from several processes keep every change', { time
   assert.deepEqual(fs.readdirSync(dir(root)).filter(f => /\.tmp$/.test(f)), [], 'no temp file is left')
 })
 
-// Issue #15: a stale lock that cannot be moved aside (Windows refuses to rename a file another process holds open) must
-// not spin past the wait limit. A spin is synchronous, so no timer in this process could stop it: it runs in a child.
-test('a stale lock that cannot be moved aside still ends at the wait limit', () => {
+// A legacy lock has no verifiable owner; its age cannot prove that it is safe to remove.
+test('an ownerless lock is preserved and still ends at the wait limit', () => {
   const root = repo({ a: 1 })
   fs.writeFileSync(lockFile(root), 'old-token')
   const old = (Date.now() - 60000) / 1000
   fs.utimesSync(lockFile(root), old, old)
   const script = `const fs = require('fs'); const s = require(${JSON.stringify(path.resolve(__dirname, '../bin/devflow-state'))});` +
-    `const lock = ${JSON.stringify(lockFile(root))}; const rename = fs.renameSync;` +
-    `fs.renameSync = (a, b) => { if (a === lock) { const e = new Error('held'); e.code = 'EPERM'; throw e } return rename(a, b) };` +
     `const t = Date.now(); const r = s.withLock(${JSON.stringify(root)}, 1, () => 'ran', { waitMs: 200 });` +
     `process.stdout.write(JSON.stringify({ r, ms: Date.now() - t }))`
   const run = require('child_process').spawnSync(process.execPath, ['-e', script], { encoding: 'utf8', timeout: 8000 })
@@ -100,23 +98,95 @@ test('a stale lock that cannot be moved aside still ends at the wait limit', () 
   const { r, ms } = JSON.parse(run.stdout)
   assert.deepEqual(r, { ok: false, why: 'busy' })
   assert.ok(ms < 2000, `returned after ${ms} ms`)
-  assert.equal(fs.readFileSync(lockFile(root), 'utf8'), 'old-token', 'the lock it could not move is left as it was')
+  assert.equal(fs.readFileSync(lockFile(root), 'utf8'), 'old-token', 'the unknown owner is left as it was')
 })
 
-test('a stale lock is moved aside and the write goes on; a fresh one is waited for, then refused', () => {
+test('failed recovery of an exited owner is bounded and preserves the ledger and lock', () => {
   const root = repo({ a: 1 })
-  fs.writeFileSync(lockFile(root), 'old-token')
+  const ended = spawnSync(process.execPath, ['-e', ''], { timeout: 5000, windowsHide: true })
+  assert.equal(ended.status, 0)
+  const owner = ended.pid + ':dddddddddddddddd'
+  fs.writeFileSync(lockFile(root), owner)
+  const script = `const fs = require('node:fs'); const state = require(${JSON.stringify(path.resolve(__dirname, '../bin/devflow-state'))});
+    const lock = ${JSON.stringify(lockFile(root))}; const unlink = fs.unlinkSync; let attempts = 0;
+    fs.unlinkSync = (file, ...args) => {
+      if (file === lock) { attempts++; throw Object.assign(new Error('held'), { code: 'EPERM' }); }
+      return unlink(file, ...args);
+    };
+    const started = Date.now();
+    const result = state.updateLedger(${JSON.stringify(root)}, 1, () => { throw new Error('must remain held'); }, { waitMs: 200 });
+    process.stdout.write(JSON.stringify({ result, attempts, ms: Date.now() - started }));`
+  const child = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8', timeout: 8000,
+    killSignal: 'SIGKILL', windowsHide: true })
+  assert.equal(child.error, undefined, 'recovery must end even if its synchronous loop regresses')
+  assert.equal(child.status, 0, child.stderr)
+  const { result, attempts, ms } = JSON.parse(child.stdout)
+  assert.deepEqual(result, { ok: false, why: 'busy' })
+  assert.ok(attempts > 0, 'recovery tried to remove the confirmed exited owner lock')
+  assert.ok(ms < 2000)
+  assert.equal(fs.readFileSync(lockFile(root), 'utf8'), owner)
+  assert.deepEqual(ledgerOf(root), { a: 1 })
+  assert.deepEqual(fs.readdirSync(dir(root)).sort(), ['ledger.json', 'ledger.lock'])
+})
+
+test('only a confirmed exited owner is recovered; live and legacy locks remain held', () => {
+  const root = repo({ a: 1 })
+  const ended = spawnSync(process.execPath, ['-e', ''], { timeout: 5000, windowsHide: true })
+  assert.equal(ended.status, 0)
+  fs.writeFileSync(lockFile(root), ended.pid + ':aaaaaaaaaaaaaaaa')
   const old = (Date.now() - 11000) / 1000
   fs.utimesSync(lockFile(root), old, old)
   assert.equal(state.updateLedger(root, 1, l => ({ ledger: { ...l, b: 2 } })).ok, true)
   assert.deepEqual(ledgerOf(root), { a: 1, b: 2 })
   assert.ok(!fs.existsSync(lockFile(root)))
-  fs.writeFileSync(lockFile(root), 'live-token')
+  const owner = process.pid + ':bbbbbbbbbbbbbbbb'
+  fs.writeFileSync(lockFile(root), owner)
+  fs.utimesSync(lockFile(root), old, old)
   const t = Date.now()
   assert.deepEqual(state.updateLedger(root, 1, l => ({ ledger: { ...l, c: 3 } }), { waitMs: 200 }), { ok: false, why: 'busy' })
   assert.ok(Date.now() - t >= 150, 'it waited')
-  assert.equal(fs.readFileSync(lockFile(root), 'utf8'), 'live-token', 'another holder keeps its lock')
+  assert.equal(fs.readFileSync(lockFile(root), 'utf8'), owner, 'an old live owner keeps its lock')
   assert.deepEqual(ledgerOf(root), { a: 1, b: 2 })
+  fs.writeFileSync(lockFile(root), 'legacy-token')
+  fs.utimesSync(lockFile(root), old, old)
+  assert.deepEqual(state.updateLedger(root, 1, () => assert.fail('unknown owner must not be replaced'),
+    { waitMs: 0 }), { ok: false, why: 'busy' })
+  assert.equal(fs.readFileSync(lockFile(root), 'utf8'), 'legacy-token')
+})
+
+test('an aged live ledger writer cannot lose a concurrent successful append', async () => {
+  const root = repo({ notes: ['initial'] })
+  const ready = path.join(root, 'writer-ready')
+  const release = path.join(root, 'release-writer')
+  const modulePath = JSON.stringify(path.resolve(__dirname, '../bin/devflow-state'))
+  const writer = spawn(process.execPath, ['-e', `const fs = require('node:fs');
+    const state = require(${modulePath}); const result = state.updateLedger(${JSON.stringify(root)}, 1, ledger => {
+      const lock = ${JSON.stringify(lockFile(root))}; fs.utimesSync(lock, new Date(0), new Date(0));
+      fs.writeFileSync(${JSON.stringify(ready)}, '');
+      const end = Date.now() + 10000;
+      while (!fs.existsSync(${JSON.stringify(release)})) {
+        if (Date.now() > end) process.exit(9);
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      }
+      return { ledger: { ...ledger, notes: [...ledger.notes, 'first'] } };
+    }); process.exit(result.ok ? 0 : 3);`], { stdio: 'ignore', windowsHide: true })
+  const exited = exitOf(writer)
+  try {
+    const end = Date.now() + 5000
+    while (!fs.existsSync(ready) && Date.now() < end) await new Promise(resolve => setTimeout(resolve, 10))
+    assert.ok(fs.existsSync(ready), 'the first writer holds its aged lock')
+    const blocked = state.updateLedger(root, 1, ledger => ({ ledger: { ...ledger, notes: [...ledger.notes, 'second'] } }),
+      { waitMs: 0 })
+    assert.deepEqual(blocked, { ok: false, why: 'busy' })
+    fs.writeFileSync(release, '')
+    assert.equal(await exited, 0)
+    assert.equal(state.updateLedger(root, 1, ledger => ({ ledger: { ...ledger, notes: [...ledger.notes, 'second'] } })).ok, true)
+    assert.deepEqual(ledgerOf(root).notes, ['initial', 'first', 'second'])
+    assert.equal(fs.existsSync(lockFile(root)), false)
+  } finally {
+    fs.writeFileSync(release, '')
+    await exited
+  }
 })
 
 test('a lock is released only by the holder whose token it carries', () => {
@@ -495,17 +565,20 @@ test('a linked Issue folder is not followed, and its unknown mode refuses Issue 
   assert.deepEqual(fs.readdirSync(outside), ['ledger.json'])
 })
 
-test('a lock that is not a file is refused as unsafe; a lock from the future is stale', () => {
+test('a non-file lock is unsafe and a future timestamp cannot retire a live owner', () => {
   const root = repo({ a: 1 })
   fs.mkdirSync(lockFile(root))
   const r = state.note(env(root), '.', 1, 'x')
   assert.match(r.out, /not a plain folder/)
   fs.rmSync(lockFile(root), { recursive: true })
-  fs.writeFileSync(lockFile(root), 'from-the-future')
+  const owner = process.pid + ':cccccccccccccccc'
+  fs.writeFileSync(lockFile(root), owner)
   const later = (Date.now() + 3600000) / 1000
   fs.utimesSync(lockFile(root), later, later)
-  assert.equal(state.updateLedger(root, 1, l => ({ ledger: { ...l, b: 2 } })).ok, true)
-  const text = '### Checkpoint build — x\n- y'
+  assert.deepEqual(state.updateLedger(root, 1, () => assert.fail('future time does not retire a live owner'),
+    { waitMs: 0 }), { ok: false, why: 'busy' })
+  assert.equal(fs.readFileSync(lockFile(root), 'utf8'), owner)
+  assert.deepEqual(ledgerOf(root), { a: 1 })
 })
 
 test('dropStale restores a fresh lock that replaced the stale one it judged', () => {

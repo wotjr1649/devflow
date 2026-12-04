@@ -121,10 +121,11 @@ format and relative resolution. This execution boundary assumes an approved adap
 system and explicitly declared variables, excluding Node preload variables and unrelated credentials. Automatic
 reproduction runs one Node process. Use in-process assertions and dependencies. Node denies child processes,
 workers and native addons in this path. An approved standalone verification that needs them can still be run
-separately. It does not count as a shared finding outcome. The supervisor stops the adapter on timeout or caller
-exit and removes the snapshot after the adapter closes. On POSIX, if the supervisor stops abnormally while the
-caller is alive, the caller signals the private process group and leaves the execution pending.
-Confirm that the previous process tree has exited before using its recovery grant.
+separately. It does not count as a shared finding outcome. The supervisor stops the adapter on timeout or when it
+detects caller exit, and removes the snapshot after the adapter closes. On Windows, forcibly terminating the caller
+can also terminate the supervisor before it removes the snapshot. On POSIX, if the supervisor stops abnormally
+while the caller is alive, the caller signals the private process group and leaves the execution pending.
+For a pending execution, confirm that the previous process tree has exited before using its operator recovery grant.
 The execution ID is recorded before creating the snapshot. On the same temporary filesystem, recovery removes the
 exact execution directory when its ownership record matches the change, finding, attempt and source worktree.
 A recorded execution with an empty directory can be recovered if interruption preceded the ownership file.

@@ -38,8 +38,15 @@ const same = (a, b) => {
   return norm(a) === norm(b)
 }
 
-// Staged, unstaged and non-ignored untracked changes, submodules included.
-const requireCleanStatus = (cwd, label) => {
+const requireCleanWorktree = (cwd, label) => {
+  // Git status can omit tracked changes when the index carries either flag.
+  const entries = git(cwd, ['ls-files', '-v', '-z']).split('\0')
+  if (entries.some(entry => /^[Ss] /.test(entry))) {
+    fail(`${label} has skip-worktree entries; use a complete checkout to stage an install`)
+  }
+  if (entries.some(entry => /^[a-z] /.test(entry))) {
+    fail(`${label} has assume-unchanged entries; use a checkout where Git checks every tracked file`)
+  }
   const out = git(cwd, ['status', '--porcelain', '--untracked-files=all', '--ignore-submodules=none'])
   if (out.trim()) fail(`${label} has uncommitted changes:\n${out.trimEnd()}`)
 }
@@ -55,7 +62,7 @@ const inside = (root, target) => {
 
 function checkSource(root, sha, head = git(root, ['rev-parse', '--verify', 'HEAD']).trim()) {
   if (head.toLowerCase() !== sha.toLowerCase()) fail(`revision mismatch: expected ${sha}, actual HEAD ${head}`)
-  requireCleanStatus(root, 'feature worktree')
+  requireCleanWorktree(root, 'feature worktree')
 }
 
 function run(argv) {
@@ -72,8 +79,6 @@ function run(argv) {
     fail(`reviewed SHA must be a full ${head.length}-character hexadecimal object ID`)
   }
   checkSource(root, sha, head)
-  const incomplete = cwd => git(cwd, ['ls-files', '-t', '-z']).split('\0').some(entry => entry.startsWith('S '))
-  if (incomplete(root)) fail('feature worktree has skip-worktree entries; use a complete checkout to stage an install')
 
   const requested = path.resolve(cwd, destArg)
   let parent
@@ -104,8 +109,7 @@ function run(argv) {
     const destHead = git(dest, ['rev-parse', '--verify', 'HEAD']).trim()
     if (destHead.toLowerCase() !== sha.toLowerCase()) fail(`destination HEAD ${destHead} is not ${sha}`)
     if (git(dest, ['symbolic-ref', '-q', 'HEAD'], { allowMissing: true }) !== null) fail('destination HEAD is not detached')
-    if (incomplete(dest)) fail('destination has skip-worktree entries and is incomplete')
-    requireCleanStatus(dest, 'destination')
+    requireCleanWorktree(dest, 'destination')
     const ignored = git(dest, ['ls-files', '--others', '--ignored', '--exclude-standard']).trim()
     if (ignored) fail(`destination has ignored files:\n${ignored}`)
     checkSource(root, sha) // source must still match when success is reported

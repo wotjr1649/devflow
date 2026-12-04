@@ -742,6 +742,7 @@ for (const spelling of ['\\\\host\\share\\target', '//host/share/target']) {
         if (a === 'rev-parse --path-format=absolute --git-dir --git-common-dir --git-path hooks') {
           return { code: 0, stdout: [place === 'gitdir' ? network : own, own, place === 'hooks' ? network : path.join(own, 'hooks')].join('\n'), stderr: '' }
         }
+        if (a === 'rev-parse --path-format=absolute --git-dir --git-common-dir') return { code: 0, stdout: `${own}\n${own}`, stderr: '' }
         if (a.startsWith('config --list --show-origin')) {
           return { code: 0, stdout: place === 'include' ? `command line:\0include.path\n${network}\0` : '', stderr: '' }
         }

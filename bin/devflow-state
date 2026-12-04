@@ -110,22 +110,35 @@ const estTokens = s => {
   return Math.ceil((s.length - wide) / 4) + wide
 }
 
-function stateSpan(body) {
-  const m = STATE_HEADING.exec(body)
-  if (!m) return null
-  const after = m.index + m[0].length
-  const next = body.slice(after).search(/^## /m)
-  return [m.index, next < 0 ? body.length : after + next]
+function stateSection(body) {
+  const { rows, unclosed } = bodyLines(body, { allowIndentedBlocks: true })
+  let start = null
+  let ambiguous = false
+  for (const line of rows) {
+    if (line.skip) continue
+    if (start !== null && /^ {0,3}#{1,2}(?:[ \t]|$)/.test(line.text)) return { span: [start, line.at], unclosed, ambiguous }
+    if (start !== null && SETEXT_UNDERLINE.test(line.text)) ambiguous = true
+    if (start === null && /^ {0,3}##[ \t]+현재 상태(?:[ \t]+#+)?[ \t]*$/.test(line.text)) start = line.at
+  }
+  return { span: start === null ? null : [start, body.length], unclosed, ambiguous }
 }
 
 function stateBlock(body) {
-  const span = stateSpan(body)
+  const { span } = stateSection(body)
   return span && body.slice(...span).trimEnd()
 }
 
 function replaceState(body, block) {
-  const [a, b] = stateSpan(body)
-  return body.slice(0, a) + block.trimEnd() + '\n' + (b < body.length ? '\n' + body.slice(b) : '')
+  const { span, unclosed, ambiguous } = stateSection(body)
+  if (unclosed || ambiguous) return null
+  const text = block.trimEnd() + '\n'
+  if (span) {
+    const [a, b] = span
+    return body.slice(0, a) + text + (b < body.length ? '\n' + body.slice(b) : '')
+  }
+  // Keep the original body when adding state to an Issue created without the template (#27).
+  const separator = !body || /\n[ \t]*\r?\n$/.test(body) ? '' : body.endsWith('\n') ? '\n' : '\n\n'
+  return body + separator + text
 }
 
 function isCheckpoint(text) {
@@ -143,12 +156,12 @@ function repoContext(env, cwd, opts = {}) {
   if (top.code !== 0) return null
   const root = top.stdout.trim()
   if (!fs.existsSync(path.join(root, '.devflow.json'))) return null
-  const git = (...args) => env.run('git', args, { cwd: root }).stdout.trim()
-  const branch = git('branch', '--show-current')
-  const origin = GITHUB_ORIGIN.exec(git('remote', 'get-url', 'origin'))
   // The Issue folder lives in the main work tree, whichever worktree this is (Issue #14); which Issue a worktree works
   // for is bindingOf's (#73 G1).
   const main = mainTree(env, root)
+  const git = (...args) => env.run('git', args, { cwd: root }).stdout.trim()
+  const branch = git('branch', '--show-current')
+  const origin = GITHUB_ORIGIN.exec(git('remote', 'get-url', 'origin'))
   const linked = !!main && differs(main.path, root)
   const store = linked ? main.path : root
   const session = 'session' in opts ? opts.session : (sessionId(env.vars) || {}).hash || null
@@ -186,21 +199,30 @@ function smallGitFile(p) {
   if (!st.isFile() || st.size > MAX_GIT_META_BYTES) throw new Error(`${p} is not a small plain file`)
   return fs.readFileSync(p, 'utf8')
 }
+class GitLayoutError extends Error {
+  constructor() { super('Git metadata lookup failed; could not determine the Issue folder for this worktree') }
+}
 // The main work tree of the work tree at root, when root is a linked worktree git's own records tie to it: its git dir
 // sits right under <common>/worktrees, the common dir is a folder named .git, and git's back link in that git dir names
 // root/.git. A .git file from an extracted archive can point git at any repository, but cannot write into another
 // repository's worktrees folder, so it cannot make that repository the store. Otherwise null, and the work tree in
 // hand keeps the folder: the main tree itself, a separate git dir or bare layout, or a worktree git cannot vouch for.
+// Failure to obtain the layout cannot establish which folder is safe to use.
 function mainTree(env, root, opts = {}) {
   const r = env.run('git', ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'], { cwd: root, ...opts })
-  if (r.code !== 0) return null
-  const [own, common] = String(r.stdout).split(/\r?\n/).filter(Boolean).map(p => path.resolve(p))
-  if (!own || !common) return null
+  const dirs = String(r.stdout).replace(/\r?\n$/, '').split(/\r?\n/)
+  if (r.code !== 0 || dirs.length !== 2 || dirs.some(p => !path.isAbsolute(p))) throw new GitLayoutError()
+  const [own, common] = dirs.map(p => path.resolve(p))
   const base = path.basename(common)
   if ((process.platform === 'win32' ? base.toLowerCase() : base) !== '.git') return null
   if (differs(path.dirname(own), path.join(common, 'worktrees'))) return null
   let back = ''
-  try { back = smallGitFile(path.join(own, 'gitdir')).trim() } catch { return null }
+  try {
+    back = smallGitFile(path.join(own, 'gitdir')).trim()
+  } catch (e) {
+    if (e.code && e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw new GitLayoutError()
+    return null
+  }
   if (!back || differs(path.resolve(own, back), path.join(root, '.git'))) return null
   let head = ''
   try { head = smallGitFile(path.join(common, 'HEAD')) } catch {}
@@ -261,6 +283,7 @@ function filtered(issue) {
 }
 
 const ledgerPath = (root, n) => path.join(root, '.work', 'devflow', `i${n}`, 'ledger.json')
+class InvalidLedgerShape extends Error {}
 
 // The ledger comes from the working tree, which an archive controls: only a plain file of a bounded size is read, so a
 // FIFO cannot hold a write, the resume card or the Stop hook open (Issue #46). Anything else is refused rather than taken
@@ -268,17 +291,20 @@ const ledgerPath = (root, n) => path.join(root, '.work', 'devflow', `i${n}`, 'le
 // keeps to the same limit, so devflow never writes a ledger it would then refuse to read.
 const MAX_LEDGER_BYTES = 1 << 20
 function readLedger(root, n) {
+  if (!issueDirOk(root, n)) throw new Error(`Issue #${n}'s ledger folder is not a plain folder`)
   const p = ledgerPath(root, n)
   let st
   try {
     st = fs.lstatSync(p)
   } catch (e) {
-    if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return null
+    if (e.code === 'ENOENT') return null
     throw e
   }
   if (!st.isFile()) throw new Error(`Issue #${n}'s ledger is not a plain file`)
   if (st.size > MAX_LEDGER_BYTES) throw new Error(`Issue #${n}'s ledger is over 1 MiB; trim its notes by hand`)
-  return JSON.parse(fs.readFileSync(p, 'utf8'))
+  const ledger = JSON.parse(fs.readFileSync(p, 'utf8'))
+  if (!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) throw new InvalidLedgerShape(`Issue #${n}'s ledger is not a JSON object`)
+  return ledger
 }
 
 const isLinkOrOther = p => { try { return !fs.lstatSync(p).isDirectory() } catch { return false } }
@@ -309,8 +335,8 @@ function writeJson(p, value) {
 }
 
 // Every ledger write holds one short lock (Issue #10): sessions, devflow-state and the Stop hook each read, change and
-// write the whole file, so without it a later write drops an earlier one. Nothing slow runs under the lock, no network
-// in particular, so a lock older than LOCK_STALE_MS was left by an exit mid-write.
+// write the whole file, so without it a later write drops an earlier one. A paused writer can outlive any stale age;
+// recover a lock only after its owner is known to have exited.
 // The folders up to the Issue's own must be real folders: through a link the lock and the files would land outside .work.
 const issueDirOk = (root, n) =>
   ![path.join(root, '.work'), path.join(root, '.work', 'devflow'), path.join(root, '.work', 'devflow', `i${n}`)].some(isLinkOrOther)
@@ -319,7 +345,7 @@ const issueDirOk = (root, n) =>
 function withLock(root, n, fn, { waitMs = LOCK_WAIT_MS } = {}) {
   if (!issueDirOk(root, n)) return { ok: false, why: 'unsafe' }
   const dir = path.join(root, '.work', 'devflow', `i${n}`)
-  return withDirectoryLock(dir, 'ledger.lock', fn, waitMs)
+  return withDirectoryLock(dir, 'ledger.lock', fn, waitMs, LOCK_STALE_MS, true)
 }
 
 // Reads, changes and writes the ledger under the lock. fn gets the ledger ({} when there is none) and returns
@@ -541,7 +567,7 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
   seen.checked.add('token scope')
   const { body, checkpoint } = filtered(got.issue)
   if (body === null) return stop(`Issue #${ctx.issue} body author is not a writer`)
-  const block = stateBlock(body)
+  const block = stripHidden(stateBlock(got.issue.body || '') || '')
   if (!block) return stop(`Issue #${ctx.issue} has no state block`)
   const linked = BRANCH_LINE.exec(block)
   // A new Issue's block names no branch until the first state post (Issue #25); only its own branch can post it.
@@ -557,15 +583,14 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
     ledgerLines.push('Ledger: not read (Issue path is not a plain folder); Issue and ledger writes are refused until it is fixed')
   } else {
     let ledger
-    let unreadable = false
+    let status
     try {
       ledger = readLedger(ctx.store, n)
-    } catch {
-      unreadable = true
+    } catch (e) {
+      status = e instanceof InvalidLedgerShape ? 'invalid' : 'unreadable'
     }
-    if (unreadable) ledgerLines.push('Ledger: unreadable')
-    else if (ledger === null && !fs.existsSync(ledgerPath(ctx.store, n))) ledgerLines.push('Ledger: none')
-    else if (!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) ledgerLines.push('Ledger: invalid')
+    if (status) ledgerLines.push(`Ledger: ${status}`)
+    else if (ledger === null) ledgerLines.push(`Ledger: ${fs.existsSync(ledgerPath(ctx.store, n)) ? 'invalid' : 'none'}`)
     else {
       const task = ledger.task && typeof ledger.task === 'object' ? ledger.task : {}
       const count = v => (Number.isSafeInteger(v) && v > 0 ? v : '?')
@@ -699,6 +724,9 @@ function refusal(op, text, title) {
     const ls = lines(text)
     if (!STATE_HEADING.test(ls[0])) return no('state-block-shape', 'refused: the state block starts with "## 현재 상태"')
     if (ls.length - 1 > MAX_STATE_LINES) return no('state-block-shape', `refused: the state block is over ${MAX_STATE_LINES} lines`)
+    if (bodyLines(text, { allowIndentedBlocks: true }).unclosed) {
+      return no('state-block-shape', 'refused: the supplied state block has an unclosed code fence or HTML comment')
+    }
   }
   if (op === 'create') {
     if (!title || title.length > MAX_TITLE_CHARS) return no('state-create-shape', `refused: a new Issue needs a title of at most ${MAX_TITLE_CHARS} characters`)
@@ -759,15 +787,16 @@ const likeCriteria = (ls, i) => {
   }
   return false
 }
-function bodyLines(body) {
-  const out = []
+function bodyLines(body, { allowIndentedBlocks = false } = {}) {
+  const rows = []
+  const commentOpener = allowIndentedBlocks ? /^ {0,3}<!--/ : /^<!--/
   let fence = null
   let comment = false
   for (const m of body.matchAll(/[^\n]*\n|[^\n]+$/g)) {
     const text = m[0].replace(/\r?\n$/, '')
     const line = { at: m.index, text, skip: true }
-    out.push(line)
-    if (comment || (!fence && text.startsWith('<!--'))) {
+    rows.push(line)
+    if (comment || (!fence && commentOpener.test(text))) {
       // "<!-->" and "<!--->" close on their own line, as cmark reads them. Text after the close stays on the line, where
       // read (which removes the comment) and GitHub may show it differently.
       const close = text.indexOf('-->', comment ? 0 : 2)
@@ -783,13 +812,13 @@ function bodyLines(body) {
       if (mark && mark[0] === fence[0] && mark.length >= fence.length && /^[ \t]*$/.test(text.slice(f[0].length))) fence = null
       continue
     }
-    if (mark && f[0] === mark) {
+    if (mark && (allowIndentedBlocks || f[0] === mark)) {
       fence = mark
       continue
     }
     line.skip = false
   }
-  return out
+  return { rows, unclosed: Boolean(fence || comment) }
 }
 
 // A plain criteria section holds only boxes at the start of a line, text continuing them (up to five spaces in, not
@@ -896,7 +925,7 @@ function criteria(body) {
 const whyText = w => (w ? ` (first problem: ${w.line ? `line ${w.line}, ` : ''}${w.rule})` : '')
 
 function findCriteria(body) {
-  const ls = bodyLines(body)
+  const { rows: ls } = bodyLines(body)
   const h = ls.findIndex(l => !l.skip && CRITERIA_HEADING.test(l.text))
   if (h < 0) return null
   const e = ls.findIndex((l, i) => i > h && !l.skip && /^## /.test(l.text))
@@ -954,14 +983,14 @@ function carryChecks(oldBody, intent, trusted) {
     moved.push(b.text)
   }
   const left = bag(moved)
-  const span = stateSpan(oldBody)
+  const { span } = stateSection(oldBody)
   const unread = readable ? 0 : ((span ? oldBody.slice(0, span[0]) : oldBody).match(CHECKED_TASK) || []).length
   return { body, dropped: checked.filter(b => !take(left, b.text)).map(b => b.n), unread }
 }
 
 // The state block and everything after it stay byte for byte; a body without one is all intent.
 function replaceIntent(body, intent) {
-  const span = stateSpan(body)
+  const { span } = stateSection(body)
   return intent.trimEnd() + '\n' + (span ? '\n' + body.slice(span[0]) : '')
 }
 
@@ -972,9 +1001,9 @@ function bodyRefusal(op, n, body, text) {
     return done.error ? { code: 1, out: `refused: ${done.error}`, guard: done.guard } : null
   }
   if (op === 'intent') {
-    const span = stateSpan(body)
+    const { span } = stateSection(body)
     // Criteria below the state block would survive the replacement with their checks; refuse rather than leave two.
-    if (span && bodyLines(body).some(l => !l.skip && l.at >= span[0] && CRITERIA_HEADING.test(l.text))) {
+    if (span && bodyLines(body).rows.some(l => !l.skip && l.at >= span[0] && CRITERIA_HEADING.test(l.text))) {
       return { code: 1, out: `refused: Issue #${n} has "## 수용 기준" below its state block; move it above first`, guard: 'state-intent-order' }
     }
     return null
@@ -994,15 +1023,6 @@ function bodyRefusal(op, n, body, text) {
   }
   return null
 }
-function nextBody(op, body, text, writer) {
-  if (op === 'check') return checkCriteria(body, text.split(' ').map(Number)).body || body
-  // An Issue made on the web or before the template has no block; it gets one at the end, so the card can show it
-  // (Issue #27).
-  if (op === 'state') return stateSpan(body) ? replaceState(body, text) : (body.trimEnd() ? body.trimEnd() + '\n\n' : '') + text.trimEnd() + '\n'
-  if (op === 'intent') return replaceIntent(body, carryChecks(body, text, writer).body)
-  return body
-}
-
 // gh can fail after GitHub took the post: a timeout, a connection dropped before the answer (Issue #49). A comment or a
 // new Issue posted twice is a public duplicate, so such a failure is read back first: found means posted, missing means
 // failed, unreadable means unknown. A timed-out edit also needs a fresh read before retry. gh's exit code 4 is
@@ -1147,13 +1167,15 @@ function post(ctx, op, n, text, title) {
     const body = got.issue.body || ''
     const no = bodyRefusal('check', n, body, text)
     if (no) return no
-    const next = nextBody('check', body, text)
+    const next = checkCriteria(body, text.split(' ').map(Number)).body || body
     if (next === body) return { code: 0, out: `#${n}: already checked` }
     r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], next)
   } else if (op === 'state') {
     const got = fetchIssue(ctx, n)
     if (got.error) return { code: 1, out: got.error }
-    r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], nextBody('state', got.issue.body || '', text))
+    const body = replaceState(got.issue.body || '', text)
+    if (body === null) return { code: 1, out: `refused: Issue #${n} has an unclosed code fence or HTML comment, or an ambiguous Setext boundary` }
+    r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], body)
   } else if (op === 'intent') {
     const got = fetchIssue(ctx, n)
     if (got.error) return { code: 1, out: got.error }
@@ -3029,7 +3051,13 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
 function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
   let bound
   const context = () => bound === undefined ? (bound = repoContext(env, cwd)) : bound
-  const r = command(argv, stdin, env, cwd, context)
+  let r
+  try {
+    r = command(argv, stdin, env, cwd, context)
+  } catch (e) {
+    if (e instanceof GitLayoutError) return { code: 1, out: `refused: ${e.message}` }
+    throw e
+  }
   const me = sessionId(env.vars)
   if (r.code !== 0 || !ACTIVITY.has(argv[0]) || (argv[0] === 'sub-issue' && argv[1] !== 'add') || !me) return r
   const ctx = context()
@@ -3043,6 +3071,7 @@ function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
 function command(argv, stdin, env, cwd, context) {
   const [cmd, ...rest] = argv
   const num = s => (s && /^\d+$/.test(s) ? Number(s) : undefined)
+  const issueNumber = s => /^[1-9]\d*$/.test(s || '') && positiveInt(Number(s)) ? Number(s) : null
   const input = () => stdin()
   switch (cmd) {
     case 'merge-impact':
@@ -3073,12 +3102,11 @@ function command(argv, stdin, env, cwd, context) {
     case 'read':
       return read(env, cwd, num(rest[0]))
     case 'sub-issue': {
-      const number = s => /^[1-9]\d*$/.test(s || '') && positiveInt(Number(s)) ? Number(s) : null
       const [op, parent, child] = rest
-      if (op === 'list' && rest.length === 2 && number(parent)) return listSubIssues(env, cwd, number(parent))
-      if (op === 'add' && rest.length === 3 && number(parent) && number(child)) {
+      if (op === 'list' && rest.length === 2 && issueNumber(parent)) return listSubIssues(env, cwd, issueNumber(parent))
+      if (op === 'add' && rest.length === 3 && issueNumber(parent) && issueNumber(child)) {
         const ctx = context()
-        return write(env, cwd, 'sub-issue-add', ctx?.branchIssue, JSON.stringify([1, number(parent), number(child)]), undefined, context)
+        return write(env, cwd, 'sub-issue-add', ctx?.branchIssue, JSON.stringify([1, issueNumber(parent), issueNumber(child)]), undefined, context)
       }
       return { code: 2, out: 'usage: devflow-state sub-issue add <parent> <child> | sub-issue list <parent>' }
     }
@@ -3105,9 +3133,13 @@ function command(argv, stdin, env, cwd, context) {
         : { code: 2, out: 'usage: devflow-state create --title <title> < body' }
     case 'ledger':
     case 'ledger-update': {
+      const supplied = issueNumber(rest[0])
+      if (rest.length > 1 || (rest.length === 1 && supplied === null)) {
+        return { code: 2, out: `usage: devflow-state ${cmd} [issue]${cmd === 'ledger-update' ? ' < json' : ''}` }
+      }
       const ctx = context()
-      const n = num(rest[0]) || (ctx && ctx.issue)
-      if (!ctx || !n) return { code: 1, out: 'refused: no devflow Issue' }
+      const n = supplied ?? ctx?.issue
+      if (!ctx || !positiveInt(n)) return { code: 1, out: 'refused: no devflow Issue' }
       if (cmd === 'ledger') return { code: 0, out: JSON.stringify(readLedger(ctx.store, n), null, 2) }
       const no = ledgerGate(ctx, n, 'ledger writes', { append: false })
       if (no) return no

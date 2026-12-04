@@ -58,7 +58,7 @@ explorer's lack of Edit and Write, the implementer's `maxTurns` and spawn ban, t
 findings or integrity between plugin agents and `general-purpose`, a spike without definitions passed review,
 verification and implementation cases with injected and hidden side effects on both hosts, and Codex never had these
 limits. The roles state the limits; the main session's check before and after every explorer and reviewer (M1 and above, and
-unattended runs; interactive M0 keeps no trust or contract change and has the owner present) is a tripwire
+unattended runs; interactive M0 changes no trust boundary or contract and has the owner present) is a tripwire
 for the effects it can see (local state, git config and hooks, remote refs, new posts in the repository), counts what it
 cannot check as the agent's, and after an outside effect leaves the review or verification open. Since #163 it is a
 devflow-state command: `before` runs git with fixed arguments to learn the git dir, hooks, config files of every scope

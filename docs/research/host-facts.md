@@ -311,9 +311,9 @@ original in [sources](sources.md) again and fix this document.
 - The plugin build page says "Lifecycle hooks are supported for plugins installed manually in Codex desktop. Plugins
   containing lifecycle hooks aren't eligible for the public plugin directory", and later "When your plugin is enabled,
   the Codex runtime can load lifecycle hooks from your plugin"
-  ([build plugins](https://developers.openai.com/plugins/build/plugins), 2026-12-04). Read as a publishing condition, not a CLI limit (inference): 0.174.0 loads the hooks of every enabled
-  plugin after trust, and devflow installed with `codex plugin add` shows its SessionStart card in CLI sessions
-  (observed 2026-12-04).
+  ([build plugins](https://developers.openai.com/plugins/build/plugins), 2026-12-04). Read as a publishing condition,
+  not a CLI limit (inference): 0.174.0 loads the hooks of every enabled plugin after trust, and devflow installed with
+  `codex plugin add` shows its SessionStart card in CLI sessions (observed 2026-12-04).
   Plugin hooks are not supported in cloud-orchestrated ChatGPT Work ([plugins](https://learn.chatgpt.com/docs/plugins)).
 - The portable manifest is now a root `plugin.json` with `extensions.com.openai`; `.codex-plugin/plugin.json` is a
   compatibility fallback, and a `hooks` entry in the manifest replaces the default `hooks/hooks.json` (2026-12-04,

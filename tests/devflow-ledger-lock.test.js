@@ -97,7 +97,8 @@ test('an ownerless lock is preserved and still ends at the wait limit', () => {
   assert.equal(run.error, undefined, 'withLock did not return within 8 seconds')
   const { r, ms } = JSON.parse(run.stdout)
   assert.deepEqual(r, { ok: false, why: 'busy' })
-  assert.ok(ms < 2000, `returned after ${ms} ms`)
+  // It waited out the limit; the bound above it is only a hang guard, as a loaded runner can stretch each try (#260).
+  assert.ok(ms >= 200 && ms < 6000, `returned after ${ms} ms`)
   assert.equal(fs.readFileSync(lockFile(root), 'utf8'), 'old-token', 'the unknown owner is left as it was')
 })
 

@@ -318,9 +318,27 @@ test('SessionEnd releases the session from every Issue folder and gives up fast 
   }
   const [s1, s2] = [write(1), write(2)]
   fs.writeFileSync(path.join(path.dirname(s1), 'ledger.lock'), 'held')
+  const end = started => hook.handle(event('SessionEnd', path.join(root, 'sub'), { session_id: SID, reason: 'clear' }), noGit, started)
+  // An expired budget releases nothing: the budget is checked by the start given, not by how loaded the runner is (#260).
+  assert.equal(end(performance.now() - 60000), '')
+  assert.equal(Object.keys(JSON.parse(fs.readFileSync(s2, 'utf8'))).length, 2, 'nothing runs past the budget')
+  // Each lock gets one try (waitMs 0), so a held lock cannot spend the budget; a later start keeps load from skipping i2.
+  const s = require('../bin/devflow-state')
+  const release = s.releaseSessions
+  const tries = []
+  s.releaseSessions = (r, n, hashes, opts) => {
+    const ok = release(r, n, hashes, opts)
+    tries.push({ n, waitMs: opts?.waitMs, ok })
+    return ok
+  }
   const t = Date.now()
-  assert.equal(hook.handle(event('SessionEnd', path.join(root, 'sub'), { session_id: SID, reason: 'clear' }), noGit), '')
-  assert.ok(Date.now() - t < 1000, 'well inside the 1.5 s SessionEnd budget')
+  try {
+    assert.equal(end(performance.now() + 60000), '')
+  } finally {
+    s.releaseSessions = release
+  }
+  assert.ok(Date.now() - t < 10000, 'hang guard')
+  assert.deepEqual(tries.sort((a, b) => a.n - b.n), [{ n: 1, waitMs: 0, ok: false }, { n: 2, waitMs: 0, ok: true }])
   assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(s2, 'utf8'))), [other])
   assert.equal(Object.keys(JSON.parse(fs.readFileSync(s1, 'utf8'))).length, 2, 'a held lock is left alone; 30 minutes clear it')
   assert.equal(hook.handle(event('SessionEnd', dir(false), { session_id: SID }), noGit), '')

@@ -2,7 +2,8 @@
 
 Keep private evidence at the returned `artifacts/handoff/<id>.json` path. The author records actual checks.
 The independent reviewer records a verdict for the declared review scope. Preserve accepted records at handoff.
-The record has `id`, the returned `binding` for the approved artifacts and contracts, and `checks` (up to 16).
+The record has `id`, the returned `binding` for the approved artifacts (as content hashes, CRLF read as LF) and
+contracts, and `checks` (up to 16).
 Each check has a unique `id`, the exact public-safe
 `command`, `exitCode`, `node` (for example `v24.0.0`), `platform`, `arch`, and `inputs`. Each input has a
 checkout-relative file `path`, `sha256`, and integer `mode` from the file's Node.js stats. Older checks
@@ -12,8 +13,9 @@ Use a new result if other execution conditions change. Issue-tracked work still 
 To reuse an independent review, the operator declares the complete `reviewPaths` in the assignment. Use the same
 relative file and trailing-slash directory syntax and limits as verification. Include the affected directories where
 new files could change the review. The reviewer records `review: { binding, verdict, inputs }` only after reviewing
-that file set. Copy the returned `evidence.reviewBinding` into `review.binding`. The verdict is `no-findings` or
-`findings`. A verdict is current only for the declared scope and exact matching paths, hashes and modes. A changed
+that file set. Copy the returned `evidence.reviewBinding` (derived from `binding`) into `review.binding`.
+The verdict is `no-findings` or `findings`. A verdict is current only for the declared scope and exact matching
+paths, hashes and modes. A changed
 scope or file set invalidates the review. Missing scopes or legacy review bindings report `unknown`. A scope with no
 files or beyond the limits cannot establish a current verdict. Review validity does not change which tests can be reused.
 
@@ -73,7 +75,8 @@ would rule that out. Record the observed result and the attempted fix for the ne
 
 The operator can set `finding: { id, attempts }` in the root-bound assignment. A result is
 `{ id, exitCode, planSha256 }`, with a stable attempt ID, `null` while the outcome is unknown and a terminal
-reproduction exit code from 0 to 255 when observed. Bind it to the approved plan in force for that attempt.
+reproduction exit code from 0 to 255 when observed. Bind it to the approved plan in force for that attempt;
+`planSha256` is the plan's content hash (CRLF read as LF), so a line-ending conversion keeps it.
 Keep the reproduction and result details in the existing private evidence. An interrupted or unverified
 execution stays pending. Reconcile its process and file effects before recording a terminal result or removing
 a reservation for an attempt that never ran.
@@ -89,7 +92,8 @@ An assignment with no finding marker continues to use its existing workflow.
 count and pending IDs without running tests. It writes no history and changes no approvals.
 An approved plan change alone does not clear the count. To authorize a new approach for the same finding, keep the
 history and set `reopen: { after, planSha256 }` to the last failed attempt in the closed series and the newly approved
-plan hash. The closed prefix needs two failures, completed outcomes and a plan different from the approved one.
+plan content hash. The closed prefix needs two failures, completed outcomes and a plan different from the approved
+one.
 Tracked Issue work still carries its finding history through the existing ledger notes and checkpoints.
 
 ### Shared worktree history

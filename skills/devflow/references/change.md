@@ -25,7 +25,7 @@ Direct runs/targeted tests prove criteria; others stay open. Log cmd/rev/scope/e
 Repro/read-only trace/test cause first. 2 failed fixes/finding across sessions: no edits; replan/design or HOLD. Rerun intact; rereview.
 ## Delegation
 Claude `general-purpose`, Codex `fork_turns: "none"`; host defaults for model and effort unless the user overrides. English: role/task/Issue/BASE/scope/files/contracts/ignored/criteria/check/result. Delimit data. No publish/Issue writes/redelegate; deps/tests need approval.
-Tracked read-only (`delegation-check`, trusted Tool): approved `before` (no ID, default/approved dir), token→spawn or HOLD. Exit→`after` same token/dir. Freeze Git/ledger. Drift/UNVERIFIED voids proof; hold Git/card. Remote diff/skip/unknown holds proof/autonomy.
+Tracked read-only (`delegation-check`, trusted Tool): approved `before` (no ID, default/approved dir), token→spawn or HOLD. Exit (final result: Claude completion notice, Codex `wait_agent` final status; never a launch receipt)→`after` same token/dir. Freeze Git/ledger. Drift/UNVERIFIED voids proof; hold Git/card. Remote diff/skip/unknown holds proof/autonomy.
 Approved tracked work/reads: `running <issue> add <label>` before baseline/dispatch.
 M3: ledger read-only, BASE-only ff, return commit. Integrate singly: authority/base/interface/proof.
 Implementer brief: edit only assigned files and run stated checks. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.

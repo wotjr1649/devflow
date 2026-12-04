@@ -230,6 +230,19 @@ original in [sources](sources.md) again and fix this document.
 - `permissions.deny` rules match command prefixes and are not a security boundary: `Bash(git push *)` does not
   match `git -C . push`.
 
+**Working directory and Windows directory locks** (2026-12-04, 2.1.336, Windows 11, Git for Windows;
+[tools reference](https://code.claude.com/docs/en/tools-reference))
+- A Bash `cd` that exits 0 and ends inside the project directory carries over to later commands, so a linked
+  worktree under the project becomes the session's working directory. A separate `cd` back to the main checkout
+  moves it out again, and the session reports the move.
+- Observation: each command starts in the session's working directory. While that is a worktree, `git worktree remove`
+  of it fails with `Permission denied` even after a `cd` earlier in the same command; Git has then already
+  deregistered the worktree and emptied the folder. Three removals failed this way.
+- The same removal succeeded after a separate `cd` to the main checkout, and from another terminal while no session
+  command ran, so the session process itself does not hold the folder. Probably the command's own processes keep it as
+  their current directory, which Windows does not let anyone delete (inferred). A similar report:
+  [claude-code#92342](https://github.com/anthropics/claude-code/issues/92342).
+
 ## Codex
 
 **AGENTS.md**

@@ -399,7 +399,8 @@ checkout.
 
 Rebuild from the same source SHA and verify the package paths, object hashes and executable mode. After release approval,
 fetch that exact package commit from the local source into a separate distribution checkout. Publish `package-v0.y.z`
-from that checkout, keeping the source repository's pre-push gate intact.
+from that checkout, keeping the source repository's pre-push gate intact. It is the release's only tag; its commit
+message names the source commit.
 
 Pin both marketplace entries to the distribution HTTPS URL, `source: "git-subdir"`, `path: "./plugin"` and the package
 tag. Keeping Git metadata outside the installed plugin prevents metadata changes from invalidating Codex hook trust.

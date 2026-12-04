@@ -173,11 +173,20 @@ execution evidence or independent review.
 [repository](../specs/repository.md#integration-and-ci) and [check evidence](../specs/repository.md#devflowjson) set the conditions
 for widening or substituting local checks, independent review including M0, CI on the branch HEAD and the latest merge
 result, the recheck right before integration, and the post-integration check.
+Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review
+commands, or host command guards and rules ([host facts](../research/host-facts.md)). They start only when the user
+types them or configures the host, and they differ between the hosts, so relying on them would make the hosts behave
+differently. Delivery rules stay in the skill, `devflow-state` and GitHub server protection, which both hosts share.
+Cleanup defaults to non-destructive Git forms. Force, `-D`, reset, clean and prune can be needed to discard
+confirmed-disposable work, so they are not banned outright; they run only after the user approves a list of what they
+destroy, and a refusal or lock stops cleanup instead of escalating.
 
 **Alternatives.** A structured report CLI is not added without evidence that the cost of the report format leads to
 fewer defects.
 Updating main through local gates alone does not replace server protection. Squash and rebase do not fit preserving the
 reviewed commit SHA.
+An absolute ban on destructive Git forms leaves no path for approved discards, and host deny rules match only command
+prefixes, one host at a time.
 
 **Revisit when.** Review when the prose format itself is confirmed as the cause of repeated defects, when review findings
 at the same spot recur, or when the link between CI evidence, reviewed revision and integration method must change. Do
@@ -237,6 +246,9 @@ Before adding a mechanism, confirm the cause of the failure and the effect to pr
 ## Distribution and sources
 
 **Choice and reason.** The author's common marketplace points to each plugin's independent repository and release tags.
+From 0.7.2 a release has one tag, `package-v0.y.z`, on the reproducible package commit whose message names the source
+commit on main. Nothing depends on a separate source tag: main keeps the source commit, and the release notes link
+the source comparison.
 Development testing is kept apart from distribution, and host installation, updates and releases are done on user
 instruction that includes those effects.
 [repository](../specs/repository.md#distribution) owns distribution, versions and rollback.
@@ -246,6 +258,7 @@ content and idea references are recorded separately in [SOURCES](../../SOURCES.m
 Unlike the change history of the current design, source records explain the provenance of what is shipped.
 
 **Alternatives.** Running a separate catalog per plugin splits per-author management.
+A second source tag per release adds only tag-name comparison and generated notes, which the written notes replace.
 An automatic cross-repository publishing pipeline does not add shared credentials and failure paths until the need is
 confirmed.
 Unifying under a single MIT license does not fit the chosen patent clause or keeping third-party licenses distinct.

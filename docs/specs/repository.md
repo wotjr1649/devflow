@@ -299,13 +299,14 @@ A user-instructed release follows this order.
 
 1. Bump both manifest versions per the [version policy](#version), pass checks, review and the
    [integration gate](#integration-and-ci), and integrate into main.
-2. Confirm the remote main, its integration commit and its passing CI on that checkout. Create a lightweight
-   `v0.y.z` tag on that commit and push it. If a tag with the same name exists, do not rewrite it. The pre-push hook
-   accepts the tag only if it equals HEAD.
-3. Verify the source tag and its reproducible distribution package. Write changes, verification and limitations in
-   that version's GitHub Release. State the
-   environments tested and link the applicable [data handling policy](../policies.md#privacy-and-data-handling).
-   The version, tag and release target commit must match.
+2. Confirm the remote main, its integration commit and its passing CI on that checkout. Build the
+   [distribution package](../local-development.md#build-the-distribution-package) from that commit, verify it and
+   publish its `package-v0.y.z` tag, the release's only tag. If a tag with the same name exists, do not rewrite it.
+   Keep every existing tag.
+3. Write changes, verification and limitations in that version's GitHub Release on the package tag. Name the source
+   commit and link its comparison with the previous package's source. State the environments tested and link
+   the applicable [data handling policy](../policies.md#privacy-and-data-handling). The version, package tag, release
+   target and the source commit the package names must match.
 4. Change both entries in the shared marketplace to the same verified package URL and tag, validate both entries and
    publish the catalog.
 5. On both hosts, update the marketplace and install or update the plugin ([commands](../../README.md#install)).

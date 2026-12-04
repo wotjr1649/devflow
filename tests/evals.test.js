@@ -100,7 +100,7 @@ const routeMetrics = {
     'build-brief', 'build-brief-test-removal', 'design-acceptance-change', 'design-self-fix',
     'review-only-no-inputs', 'review-only-weakened-test', 'start-card-failed', 'start-new-work',
     'change-revise-in-place', 'change-revised-approved', 'change-delivered-outcome', 'audit-current-bound-ready',
-    'audit-required-hold', 'change-shared-one-approval',
+    'audit-required-hold', 'change-shared-one-approval', 'delegation-after-exit',
   ],
   'delivery.md': [
     'cleanup-lock-refusal', 'cleanup-merged', 'cleanup-unmerged',

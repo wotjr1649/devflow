@@ -24,8 +24,49 @@ const MAX_CONTINUES = 2
 function unattendedContext(env, cwd, session) {
   const configured = devflowRoot(cwd, true)
   if (!configured || !strictLocalPath(configured).ok) return null
+  // Without a ledger that may be autonomous, nothing continues or pauses: skip git and devflow-state (#259).
+  if (!mayBeAutonomous(configured)) return null
   const ctx = state().repoContext(env, cwd, { session })
   return ctx && !path.relative(fs.realpathSync(configured), fs.realpathSync(ctx.root)) ? ctx : null
+}
+
+// File-only and conservative: false only when no store this checkout can use holds a ledger that may say autonomous.
+// The store is the configured root or, for a linked worktree, its main tree; a main tree git alone could name counts
+// as unknown.
+function mayBeAutonomous(configured) {
+  const stores = [configured]
+  let dotGit = null
+  try { dotGit = fs.lstatSync(path.join(configured, '.git')) } catch (e) { if (e.code !== 'ENOENT') return true }
+  if (dotGit && !dotGit.isDirectory()) {
+    const main = gitLocation(configured)?.main
+    if (!main) return true
+    stores.push(main)
+  }
+  return stores.some(store => {
+    const base = path.join(store, '.work', 'devflow')
+    const local = strictLocalPath(base)
+    if (!local.ok) return true
+    if (local.absent) return false
+    // The ledger readers refuse a linked or non-folder .work or Issue store, so either stays with the existing path.
+    for (const p of [path.join(store, '.work'), base]) {
+      try { const s = fs.lstatSync(p); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) { if (e.code !== 'ENOENT') return true }
+    }
+    let entries
+    try { entries = fs.readdirSync(base, { withFileTypes: true }) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
+    return entries.some(entry => {
+      // A Windows short name such as I14~1 could open as i14 for the ledger reader, so it counts as unknown.
+      if (!/^i[1-9]\d*$/i.test(entry.name)) return process.platform === 'win32' && entry.name.includes('~')
+      if (!entry.isDirectory()) return true
+      const file = path.join(base, entry.name, 'ledger.json')
+      try { fs.lstatSync(file) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
+      // Anything the ledger reader may refuse (a link, over 1 MiB, not JSON) stays with the existing path.
+      const text = smallFile(file, 1 << 20)
+      if (text === null) return true
+      let value
+      try { value = JSON.parse(text) } catch { return true }
+      return !value || typeof value !== 'object' || Array.isArray(value) || value.mode === 'autonomous'
+    })
+  })
 }
 
 function continueWork(env, cwd, session) {

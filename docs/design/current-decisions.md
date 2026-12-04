@@ -246,7 +246,7 @@ Before adding a mechanism, confirm the cause of the failure and the effect to pr
 ## Distribution and sources
 
 **Choice and reason.** The author's common marketplace points to each plugin's independent repository and release tags.
-From 0.7.2 a release has one tag, `package-v0.y.z`, on the reproducible package commit whose message names the source
+From 0.8.0 a release has one tag, `package-v0.y.z`, on the reproducible package commit whose message names the source
 commit on main. Nothing depends on a separate source tag: main keeps the source commit, and the release notes link
 the source comparison.
 Development testing is kept apart from distribution, and host installation, updates and releases are done on user

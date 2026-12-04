@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const os = require('node:os');
+const path = require('node:path');
 const test = require('node:test');
 const { parseArgs, promptOf, codexArgs, skillRead } = require('./codex-behavior.cjs');
 
@@ -28,9 +30,13 @@ test('codex behavior runs are read-only, ephemeral and without plugins or hooks'
 });
 
 test('codex behavior runner tells the repository skill copy from another copy', () => {
-  assert.equal(skillRead('{"command":"cat .agents/skills/devflow/SKILL.md"}'), 'repo');
-  assert.equal(skillRead('{"command":"Get-Content \'C:\\\\t\\\\r\\\\.agents\\\\skills\\\\devflow\\\\SKILL.md\'"}'), 'repo');
-  assert.equal(skillRead('{"command":"Get-Content \'C:/u/.codex/plugins/cache/o/devflow/0.8.0/skills/devflow/SKILL.md\'"}'),
-    'other');
-  assert.equal(skillRead('{"command":"cat .agents/skills/audit-prompts/SKILL.md"}'), 'none');
+  const repo = path.join(os.tmpdir(), 'devflow-codex-x');
+  const run = (command) => JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command } });
+  assert.equal(skillRead(run('cat .agents/skills/devflow/SKILL.md'), repo), 'repo');
+  assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md') + "'"), repo), 'repo');
+  assert.equal(skillRead(run("Get-Content 'C:/u/.codex/plugins/cache/o/devflow/0.8.0/skills/devflow/SKILL.md'"), repo), 'other');
+  assert.equal(skillRead(run('cat ~/.agents/skills/devflow/SKILL.md'), repo), 'other');
+  assert.equal(skillRead(run('cat .agents/skills/audit-prompts/SKILL.md'), repo), 'none');
+  const output = JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'see /x/skills/devflow/SKILL.md' } });
+  assert.equal(skillRead(output, repo), 'none', 'text that is not a command does not count');
 });

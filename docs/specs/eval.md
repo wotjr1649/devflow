@@ -75,8 +75,10 @@ Report prevented wrong actions, unmatched retries and failures separately.
   servers. Record that with the result, and check what the model sees with `codex debug prompt-input --disable plugins`
   in such a repository.
 - A fresh-context reviewer judges each final answer (`-o`) against the case's `llm` rubric. The summary's `skillRead`
-  stands in for the Skill grader: `repo` for the copied skill, `other` for another copy. The read-only sandbox still
-  reads the whole disk, so a without-arm run can find the installed plugin's copy; report such a run as contaminated.
+  stands in for the Skill grader: `repo` when a command reads the copy in the run's repository, `other` for any other
+  copy. The read-only sandbox still reads the whole disk, so a without-arm run can find the installed plugin's or a
+  personal copy; report such a run as contaminated. The runner starts `codex` without a shell, so it needs `codex.exe`
+  on Windows, not an npm `.cmd` shim.
   Compare with the same cases' Claude 2-arm results on the same revision and model tier, and report the Codex model and
   version.
 - Core cases, one run per arm because Codex use is limited: cleanup (`cleanup-merged`, `cleanup-lock-refusal`),

@@ -30,8 +30,9 @@ hyphens up to 30 characters, and `runMode` starts with `M` and a digit.
 | `followups` | Follow-up candidates to propose at ship |
 
 `sessions.json` and `ledger.lock` in the same folder are used for [concurrent sessions](#concurrent-sessions).
-At cleanup after an Issue closes, its folder moves to `.work/devflow/archive/` when no session, lock or running entry
-holds it, so session hooks stop scanning it; the records are kept, not deleted.
+At cleanup after an Issue closes, its main-tree folder moves to `.work/devflow/archive/` when no session record,
+`ledger.lock` or running entry holds it and no archived folder has that name, so the session hooks stop scanning it
+([SessionEnd](hooks.md)). The records are kept, not deleted; a reopened Issue moves its folder back.
 `testsLocked`, `testsFailing`, `pendingPosts`, `metrics` and old aggregate values in old ledgers are ignored, and are not
 automatically removed or rewritten.
 `ledger-update` does not change `pendingPosts` either. Of the remaining post candidates, only those the user read and

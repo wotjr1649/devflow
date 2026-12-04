@@ -195,7 +195,6 @@ function canonicalLocalPath(file) {
   if (!local.ok || local.absent) return null
   try { return differs(fs.realpathSync(file), file) ? null : file } catch { return null }
 }
-const scopeKey = paths => JSON.stringify([...paths].sort())
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DOCUMENT_STAGES = new Map([['intent', 'start'], ['spec', 'design'], ['plan', 'plan']])
@@ -543,7 +542,7 @@ function noGitRepositoryOnDisk(root, vars = {}) {
   } catch { return false }
 }
 
-module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, scopeKey, validContractPath, evidencePath, validEvidencePaths,
+module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,

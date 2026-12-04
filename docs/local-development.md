@@ -274,8 +274,7 @@ effect and keep the everyday profile and public catalog outside the trial.
 | Install and distribution paths | Comparing installed files and testing installation, update and rollback on that path |
 
 Feed the synthetic input for each changed event listed in the [hook contract](specs/hooks.md#registered-events).
-Unregistered events end without output. The review PostToolUse hook records successful stage checks. Verify its
-reapproval cue when a previous package's helper returns READY.
+Unregistered events end without output.
 An unchanged hook test covers the event and fixture
 it exercises.
 If local check files already exist, first confirm that the expected SHA, cache version and inputs fit this test.

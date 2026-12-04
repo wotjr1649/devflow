@@ -235,6 +235,22 @@ test('Stop and pause start no Git while no ledger in the store could be autonomo
   quiet('an Issue folder without a ledger')
   fs.writeFileSync(file, JSON.stringify({ mode: 'interactive', task: { current: 1, total: 2 } }))
   quiet('an interactive ledger')
+  // Whatever the ledger reader may refuse takes the existing path: not JSON, not an object, a linked Issue store.
+  const loud = why => { const before = calls; send(root, 'Stop', { stop_hook_active: false }); assert.ok(calls > before, why) }
+  for (const [text, why] of [['{', 'a ledger that does not parse'], ['null', 'a ledger that is not an object'], ['[]', 'an array ledger']]) {
+    fs.writeFileSync(file, text)
+    loud(why)
+  }
+  fs.writeFileSync(file, JSON.stringify({ mode: 'interactive' }))
+  const store = path.join(root, '.work/devflow')
+  const moved = sibling()
+  fs.renameSync(store, moved)
+  fs.symlinkSync(moved, store, 'junction')
+  loud('a linked Issue store')
+  fs.unlinkSync(store)
+  fs.renameSync(moved, store)
+  calls = 0
+  quiet('the store restored')
   // An autonomous ledger in the main tree's store takes the existing path from either checkout, failure handling included.
   fs.writeFileSync(file, JSON.stringify({ mode: 'autonomous', modeChanged: { session: hashOf(SID) }, task: { current: 1, total: 2 } }))
   for (const cwd of [root, wt]) {

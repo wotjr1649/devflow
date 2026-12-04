@@ -47,17 +47,24 @@ function mayBeAutonomous(configured) {
     const local = strictLocalPath(base)
     if (!local.ok) return true
     if (local.absent) return false
+    // The ledger readers refuse a linked or non-folder .work or Issue store, so either stays with the existing path.
+    for (const p of [path.join(store, '.work'), base]) {
+      try { const s = fs.lstatSync(p); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) { if (e.code !== 'ENOENT') return true }
+    }
     let entries
     try { entries = fs.readdirSync(base, { withFileTypes: true }) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
     return entries.some(entry => {
-      if (!/^i[1-9]\d*$/i.test(entry.name)) return false
+      // A Windows short name such as I14~1 could open as i14 for the ledger reader, so it counts as unknown.
+      if (!/^i[1-9]\d*$/i.test(entry.name)) return process.platform === 'win32' && entry.name.includes('~')
       if (!entry.isDirectory()) return true
       const file = path.join(base, entry.name, 'ledger.json')
       try { fs.lstatSync(file) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
       // Anything the ledger reader may refuse (a link, over 1 MiB, not JSON) stays with the existing path.
       const text = smallFile(file, 1 << 20)
       if (text === null) return true
-      try { return JSON.parse(text)?.mode === 'autonomous' } catch { return true }
+      let value
+      try { value = JSON.parse(text) } catch { return true }
+      return !value || typeof value !== 'object' || Array.isArray(value) || value.mode === 'autonomous'
     })
   })
 }

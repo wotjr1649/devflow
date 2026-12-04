@@ -187,14 +187,14 @@ separately. CI success does not replace per-criterion run evidence or independen
 
 ## Integration and CI
 
-devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22, 24, and 26 for every push and every PR
-targeting main. A branch push checks the branch HEAD; a PR checks the latest merge result of the current base and head.
-The integration conditions are: all of these two CI runs succeed, a merge commit, and the PR head is the SHA that got
-independent review (including M0) or a later SHA that adds only main merges and has the same diff.
+devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22, 24, and 26 for every PR targeting
+main and every push to main, not other branch pushes. A PR checks the latest merge result of the current base and head;
+a newer PR commit cancels the older run, but not on main.
+The integration conditions are: the latest PR run for the current head succeeds, a merge commit, and the PR head is
+the SHA that got independent review (including M0) or a later SHA that adds only main merges and has the same diff.
 Record in the PR the reviewed SHA and, when only main merges were added, that SHA. A missing, cancelled or skipped run,
 a run on a different commit, or one with the same name from a different source is not a pass.
-CI success does not replace per-criterion run evidence or independent review. The evidence for the full `verify` and
-the scope of local checks follow [.devflow.json](#devflowjson).
+The evidence for the full `verify` and the scope of local checks follow [.devflow.json](#devflowjson).
 
 The PR body holds a public summary, review evidence with the reviewed SHA, and `Refs #<n>`. PR bodies, commits and
 merge commit messages do not use keywords that close an Issue. `devflow-state` closes the Issue after confirming the

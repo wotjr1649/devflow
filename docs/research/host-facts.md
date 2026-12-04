@@ -242,7 +242,7 @@ original in [sources](sources.md) again and fix this document.
   command ran, so the session process itself does not hold the folder. Probably the command's own processes keep it as
   their current directory, which Windows does not let anyone delete (inferred). A similar report:
   [claude-code#92342](https://github.com/anthropics/claude-code/issues/92342). Codex was not tested; the same Windows
-  rule applies to any process whose current directory is the folder.
+  rule should apply to any process whose current directory is the folder (inferred).
 
 ## Codex
 

@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { createHash } = require('node:crypto')
 const { fileStamp, hashFileInfo, strictLocalPath, canonicalLocalPath, noGitRepositoryOnDisk, realEnv,
-  scopeKey, validContractPath, validEvidencePaths, verificationInputs } = require('./local-state.js')
+  scopeKey, validContractPath, validEvidencePaths, verificationInputs, commitApprovalHash } = require('./local-state.js')
 const { readinessMatcher } = require('./review-scope')
 
 function reviewInputs(location, names, env, eventDeadline = Infinity) {
@@ -26,8 +26,13 @@ function reviewInputs(location, names, env, eventDeadline = Infinity) {
         protectedPath(fromRoot)) return null
     return canonicalLocalPath(file)
   }
+  const approvedHash = (kind, relative) => {
+    const approval = record.approvals?.[kind]
+    if (approval?.commit === undefined) return approval?.sha256 ?? null
+    return record.git === null ? null : commitApprovalHash(localAt(relative), relative, approval.commit, run)
+  }
   const approved = new Map(['intent', 'spec', 'plan'].map(kind =>
-    [`${directory}/${kind}.md`, record.approvals?.[kind]?.sha256 ?? null]))
+    [`${directory}/${kind}.md`, approvedHash(kind, `${directory}/${kind}.md`)]))
   if (!Array.isArray(record.contracts) || record.contracts.length > 32 ||
       !record.contracts.every(contract => validContractPath(contract?.path))) return null
   for (const contract of record.contracts) approved.set(contract.path, contract.sha256)

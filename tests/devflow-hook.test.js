@@ -1620,6 +1620,24 @@ test('Git review inputs detect masked working files and a different staged snaps
   assert.equal(snapshot(), null)
 })
 
+test('Git review inputs resolve commit approvals against the working documents', () => {
+  const root = gitRepo('review-commit')
+  const documents = path.join(root, 'docs/changes/example')
+  fs.mkdirSync(documents, { recursive: true })
+  for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(documents, kind + '.md'), kind + '\n')
+  git(root, 'add', 'docs')
+  git(root, 'commit', '-qm', 'documents')
+  const commit = git(root, 'rev-parse', 'HEAD')
+  const approvals = Object.fromEntries(['intent', 'spec', 'plan'].map(kind => [kind, { by: 'operator', commit }]))
+  const record = { id: 'example', approvals, contracts: [], git: {
+    branch: git(root, 'symbolic-ref', '--short', 'HEAD'), common: path.join(root, '.git'),
+  } }
+  const { reviewInputs } = require('../hooks/review-inputs')
+  assert.match(reviewInputs({ root, cwd: root, record }, []), /^[a-f0-9]{64}$/)
+  fs.writeFileSync(path.join(documents, 'plan.md'), 'plan revised\n')
+  assert.equal(reviewInputs({ root, cwd: root, record }, []), null)
+})
+
 test('review Stop holds on Git and declared directory drift during its final checks', t => {
   const { hashFile, realEnv } = require('../hooks/local-state')
   const root = gitRepo('review-input-race')

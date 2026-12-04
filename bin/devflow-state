@@ -10,7 +10,7 @@ const crypto = require('crypto')
 const { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
   sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale, withDirectoryLock,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile, provenMain,
-  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision } = require('../hooks/local-state.js')
+  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision, commitApprovalHash } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
@@ -2132,6 +2132,21 @@ const CHANGE_STAGES = new Map([
 ])
 
 const CHANGE_HASH = /^[0-9a-f]{64}$/
+// An approval can name the commit that holds the approved document instead of its sha256. It resolves to the
+// working file's sha256 only while that file matches the commit, so an in-place revision stays stale until approved.
+function withCommitApprovals(record, artifacts, localAt, git) {
+  const approvals = record.approvals
+  if (!approvals || typeof approvals !== 'object' ||
+      !Object.keys(artifacts).some(kind => approvals[kind]?.commit !== undefined)) return record
+  const resolved = { ...approvals }
+  for (const [kind, relative] of Object.entries(artifacts)) {
+    const approval = approvals[kind]
+    if (approval?.commit === undefined) continue
+    resolved[kind] = { ...approval,
+      sha256: record.git === null ? null : commitApprovalHash(localAt(relative), relative, approval.commit, git) }
+  }
+  return { ...record, approvals: resolved }
+}
 
 const CHECK_ENVIRONMENT = new Set(['CI', 'LANG', 'LC_ALL', 'LC_CTYPE', 'NODE_ENV', 'NODE_OPTIONS', 'TZ'])
 const CHANGE_USAGE = 'usage: devflow-state change-check <start|design|plan|build|resume|review> [change-id]'
@@ -2838,7 +2853,8 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     }
     return hold('missing or mismatched operator assignment')
   }
-  const { root, record } = location
+  const { root, record: assigned } = location
+  let record = assigned
   if (expectedId !== undefined && record.id !== expectedId) return hold('missing or mismatched operator assignment')
   function localAt(relative) {
     const target = path.join(root, relative)
@@ -2877,6 +2893,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   if (revisionStage && ['start', 'design', 'plan'].includes(stage) && stage !== revisionStage) {
     return hold('document revision is assigned to another stage')
   }
+  record = withCommitApprovals(record, artifacts, localAt, git)
   const verifies = (relative, hash, mode) => {
     if (typeof hash !== 'string' || !CHANGE_HASH.test(hash)) return false
     const file = localAt(relative)
@@ -2924,15 +2941,15 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
       } else {
         if (findingAction) {
           if (lockedFinding) {
-            if (!file || differs(file, lockedFinding.file) || !isDeepStrictEqual(record, lockedFinding.record) ||
-                !isDeepStrictEqual(record, changeRecord(root))) {
+            if (!file || differs(file, lockedFinding.file) || !isDeepStrictEqual(assigned, lockedFinding.record) ||
+                !isDeepStrictEqual(assigned, changeRecord(root))) {
               return hold('operator assignment changed while waiting for the shared finding lock')
             }
             return { code: 0 }
           }
           // Repeat assignment validation under the lock before starting an effect.
           return updateSharedFinding(file, root, record, findingAction, hold, env, policy, localAt,
-            () => changeCheck(env, cwd, [stage, expectedId], findingAction, { file, record }))
+            () => changeCheck(env, cwd, [stage, expectedId], findingAction, { file, record: assigned }))
         }
         progress = readSharedProgress(file, record, policy, env.vars)
       }
@@ -2954,7 +2971,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
   let evidence = ['build', 'resume', 'review'].includes(stage)
     ? assignedEvidence(root, record, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, sharedEvidenceHold, verificationOnly) : null
   if (stage === 'review') {
-    if (!isDeepStrictEqual(record, changeRecord(root))) {
+    if (!isDeepStrictEqual(assigned, changeRecord(root))) {
       buildReason ||= 'operator assignment changed during verification'
       evidence = { status: 'unknown' }
     } else if (evidence.publicationHold) {

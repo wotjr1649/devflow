@@ -27,9 +27,10 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 
 Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top.
 For cross-component work, the specification links to the approved intent, and the plan links to the approved specification.
-For local work that needs all three documents, keep them together. An operator assignment binds approval by hash.
-Otherwise, explicit approval must identify the unchanged artifacts. Keep approved versions unchanged during work,
-and put private evidence at a separate path.
+For local work that needs all three documents, keep them together. Revise each document in place; Git keeps the
+history. Make no version, final or backup copies. In Git, commit documents before their first review. Approval
+names the documents and their commit (Git-free: sha256 hashes). An edit after approval needs approval of its diff;
+a verdict covers only the revision it names. Put private evidence at a separate path.
 Reject a draft that asks the implementer to edit its own approved documents or to record results in one of them.
 Before approval, map each agreed criterion and distinct runtime path to a named assertion in the existing plan.
 Specify the input or variant, the expected output or observable effect, and the check that proves it. Include exit,
@@ -42,7 +43,7 @@ including a proposed default, holds approval until corrected or explicitly exclu
 Equivalent assertions cover one path. Items outside the agreement
 do not block approval. Explicit approval can bind identified, unchanged local documents with a historical pending label.
 Reconcile already satisfied setup steps before repeating them.
-Preserve approved documents when recording check results, including when an older plan asks for results inside it.
+Record check results outside approved documents, even when an older plan asks for results inside it.
 Use the agreed private evidence path. If the local plan names none, use `artifacts/handoff/<id>.json`.
 For local evidence, record the executed command, exit status, complete check input set with hashes, and relevant
 execution conditions. Compare a trusted success against those inputs before executing. A missing or incomplete
@@ -65,12 +66,13 @@ Projects may use `docs/changes/<id>/` for local or Git-shared artifacts. Keep th
 tracked private records. Declared current product contracts remain in `docs/specs/`; completed change directories
 remain in place. An assigned workspace uses its own operator-supplied, untracked `.work/devflow/change.json`. The record contains
 the change `id`, canonical absolute `root`, `git` identity (`common` directory and `branch`, or `null` for Git-free work),
-`approvals` keyed by artifact kind with `by` and `sha256`, and `contracts` with relative `path` and `sha256`.
+`approvals` keyed by artifact kind with `by` and either `commit` (a full ID; CRLF endings match LF) or `sha256`,
+and `contracts` with relative `path` and `sha256`.
 
 For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The stage check permits only
 the matching document stage and holds build until the operator clears the revision. Use the host's native edit
-tool for that file. The operator reviews the diff before clearing the assignment. Approvals and audit verdicts live
-in the assignment record, where an edited document invalidates matching evidence.
+tool to revise that file in place. The operator reviews the diff, records its approval and clears the revision.
+Approvals and audit verdicts live in the assignment record, where an edited document invalidates matching evidence.
 
 For work with declared contracts or operator-set `auditRequired: true`, the operator records an independent pre-build document audit as
 `audit: { "by": "...", "verdict": "READY", "binding": "..." }` (or `HOLD`). The reviewer runs `change-check plan`

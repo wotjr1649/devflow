@@ -6,10 +6,10 @@ Done when proven.
 Tracked: match Issue scope, pass baseline. Check checkout/BASE/use, bind ledger scope/checks. Reread new (sub)Issues pre-retry.
 Small unassigned: agree scope/checks, reuse note. No Git: local proof.
 ## Design and plan
-Issue intent/stage/decisions; ledger tasks/proof; both blockers.
-Freeze approved `docs/changes/<id>/`: intent/Issue=goal/impact/limits/decisions; spec=criteria/contracts/preservation; plan=files/Git/order/risks/deps/cmd/CI/inputs/conditions/private proof.
+Issue intent/stage/decisions; ledger tasks/proof; both blockers. Update owning contracts with behavior changes; review/integrate docs with code in the same delivery.
+Edit `docs/changes/<id>/` in place, no copies; commit before review; approve by commit (no Git: sha256): intent/Issue=goal/impact/limits/decisions; spec=criteria/contracts/preservation; plan=files/Git/order/risks/deps/cmd/CI/inputs/conditions/private proof.
 Audit path→input→effect→assertion. HOLD agreed gaps/required decisions/material flaws incl. defaults. Defer outside approval/build.
-Independent read-only audit, plan→spec→intent/Issue: design/contracts/complexity/trust/preservation/regressions. Operator binds auditRequired/verdict. HOLD→fix/reaudit/reapprove.
+Independent read-only audit, plan→spec→intent/Issue: design/contracts/complexity/trust/preservation/regressions. If audit is required, hold build until operator binds READY to current approved inputs. HOLD→fix/reaudit/reapprove.
 ## Execution modes
 | Mode | Work |
 |---|---|

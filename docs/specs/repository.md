@@ -178,8 +178,8 @@ host configuration, but it turns a hook on, so it happens on the owner's instruc
 write a check line in the integration commit.
 
 In a `pr-ci` repository the evidence for the full `verify` that is the integration gate is CI that actually checked the
-same revision. The project's `verify` step must succeed on the latest merge result for a PR, and on HEAD for a branch push
-where CI runs on branch pushes; how to confirm this follows the [integration](../../skills/devflow/references/delivery.md#ship) part of the devflow ship reference. Locally, run only checks that exercise the
+same revision. The project's `verify` step must succeed on HEAD for a branch push and on the latest merge result for a
+PR; how to confirm this follows the [integration](../../skills/devflow/references/delivery.md#ship) part of the devflow ship reference. Locally, run only checks that exercise the
 change and the behavior it affects (tests of the touched paths and their callers). When there is no basis for narrowing
 the scope (changes to shared code, configuration or test tooling), run the full `verify` locally then and there. When CI
 does not run `verify` or its result cannot be confirmed, run the full `verify` locally and wait for required CI
@@ -188,17 +188,13 @@ separately. CI success does not replace per-criterion run evidence or independen
 ## Integration and CI
 
 devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22, 24, and 26 for every PR targeting
-main and every push to main. A PR checks the latest merge result of the current base and head; a push to main checks the
-merged commit. Branch pushes do not run CI, so each PR commit queues its three macOS jobs once instead of twice (GitHub
-Free runs at most five macOS jobs at a time). A newer commit on the same PR cancels the older run; each push to main runs
-in its own group, so no main run is cancelled or replaced.
-The integration conditions are: the latest PR CI run for the current head succeeds, testing the merge of that head into
-the current main, a merge commit, and the PR head is the SHA that got
-independent review (including M0) or a later SHA that adds only main merges and has the same diff.
+main and every push to main, not other branch pushes. A PR checks the latest merge result of the current base and head;
+a newer PR commit cancels the older run, but not on main.
+The integration conditions are: the latest PR run for the current head succeeds, a merge commit, and the PR head is
+the SHA that got independent review (including M0) or a later SHA that adds only main merges and has the same diff.
 Record in the PR the reviewed SHA and, when only main merges were added, that SHA. A missing, cancelled or skipped run,
 a run on a different commit, or one with the same name from a different source is not a pass.
-CI success does not replace per-criterion run evidence or independent review. The evidence for the full `verify` and
-the scope of local checks follow [.devflow.json](#devflowjson).
+The evidence for the full `verify` and the scope of local checks follow [.devflow.json](#devflowjson).
 
 The PR body holds a public summary, review evidence with the reviewed SHA, and `Refs #<n>`. PR bodies, commits and
 merge commit messages do not use keywords that close an Issue. `devflow-state` closes the Issue after confirming the

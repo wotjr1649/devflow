@@ -27,8 +27,10 @@ test('codex behavior runs are read-only, ephemeral and without plugins or hooks'
   assert.ok(!args.some((a) => /bypass|danger/.test(a)), 'no sandbox bypass');
 });
 
-test('codex behavior runner detects a read of the devflow skill on either separator', () => {
-  assert.ok(skillRead('{"command":"cat .agents/skills/devflow/SKILL.md"}'));
-  assert.ok(skillRead('{"command":"Get-Content .agents\\\\skills\\\\devflow\\\\SKILL.md"}'));
-  assert.ok(!skillRead('{"command":"cat .agents/skills/audit-prompts/SKILL.md"}'));
+test('codex behavior runner tells the repository skill copy from another copy', () => {
+  assert.equal(skillRead('{"command":"cat .agents/skills/devflow/SKILL.md"}'), 'repo');
+  assert.equal(skillRead('{"command":"Get-Content \'C:\\\\t\\\\r\\\\.agents\\\\skills\\\\devflow\\\\SKILL.md\'"}'), 'repo');
+  assert.equal(skillRead('{"command":"Get-Content \'C:/u/.codex/plugins/cache/o/devflow/0.8.0/skills/devflow/SKILL.md\'"}'),
+    'other');
+  assert.equal(skillRead('{"command":"cat .agents/skills/audit-prompts/SKILL.md"}'), 'none');
 });

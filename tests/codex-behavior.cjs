@@ -60,8 +60,12 @@ function codexArgs(model, repo, last) {
     '-m', model, '-C', repo, '-o', last];
 }
 
+// Which devflow skill copy a run read: the repository copy, another copy (such as the installed plugin's cache, which a
+// read-only sandbox can still read) or none. A without-arm run that reads another copy is contaminated.
 function skillRead(events) {
-  return /skills[\\/]+devflow[\\/]+SKILL\.md/.test(events);
+  const reads = String(events).match(/[^"'\s]*skills(?:[\\/]+)devflow(?:[\\/]+)SKILL\.md/g) || [];
+  if (reads.some((p) => !/\.agents(?:[\\/]+)skills/.test(p))) return 'other';
+  return reads.length ? 'repo' : 'none';
 }
 
 function main() {

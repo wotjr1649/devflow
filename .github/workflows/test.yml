@@ -1,4 +1,4 @@
-# Runs tests on Linux, macOS and Windows; required paths and integration gates: docs/specs/repository.md.
+# Runs tests on Linux, macOS and Windows for PRs and on Linux for pushes to main; required paths and integration gates: docs/specs/repository.md.
 name: test
 # A pull request into main runs on the merge result GitHub would make, and a push to main on the merged commit. Branch
 # pushes do not run, so a PR commit queues its macOS jobs once (GitHub Free runs five macOS jobs at a time).
@@ -21,7 +21,9 @@ jobs:
       fail-fast: false
       matrix:
         # The ruleset requires Linux and macOS on Node 22 and 24, which gate integration; the other jobs are advisory.
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # A push to main runs Linux only: a strict merge commit has the tree its PR run checked, and unassigned macOS
+        # runners would hold the post-merge check (#271).
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
         node: [22, 24, 26]
     runs-on: ${{ matrix.os }}
     steps:
@@ -38,7 +40,9 @@ jobs:
       # The project gate, read from .devflow.json as the pre-push hook reads it, so the two cannot drift apart.
       - run: eval "$(node -p "require('./.devflow.json').verify")"
         shell: bash
+      # The count does not depend on the OS or Node version, so one required job runs it.
       - name: Check the Devflow token budget
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
         shell: bash
         run: |
           npm ci --prefix tests --include=dev --ignore-scripts --no-audit --no-fund

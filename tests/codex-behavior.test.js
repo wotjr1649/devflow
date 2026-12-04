@@ -1,7 +1,6 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { parseArgs, promptOf, codexArgs, skillRead } = require('./codex-behavior.cjs');
@@ -30,7 +29,7 @@ test('codex behavior runs are read-only, ephemeral and without plugins or hooks'
 });
 
 test('codex behavior runner tells the repository skill copy from another copy', () => {
-  const repo = path.join(os.tmpdir(), 'devflow-codex-x');
+  const repo = path.resolve('devflow-codex-x');
   const run = (command) => JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command } });
   assert.equal(skillRead(run('cat .agents/skills/devflow/SKILL.md'), repo), 'repo');
   assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md') + "'"), repo), 'repo');

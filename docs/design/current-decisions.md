@@ -176,8 +176,7 @@ result, the recheck right before integration, and the post-integration check.
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review
 commands, or host command guards and rules ([host facts](../research/host-facts.md)). They start only when the user
 types them or configures the host, and they differ between the hosts, so relying on them would make the hosts behave
-differently. Delivery rules stay in the
-skill, `devflow-state` and GitHub server protection, which both hosts share.
+differently. Delivery rules stay in the skill, `devflow-state` and GitHub server protection, which both hosts share.
 Cleanup defaults to non-destructive Git forms. Force, `-D`, reset, clean and prune can be needed to discard
 confirmed-disposable work, so they are not banned outright; they run only after the user approves a list of what they
 destroy, and a refusal or lock stops cleanup instead of escalating.

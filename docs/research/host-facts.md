@@ -222,7 +222,8 @@ original in [sources](sources.md) again and fix this document.
   later Bash commands through `CLAUDE_ENV_FILE` ([hooks](https://code.claude.com/docs/en/hooks)). The documentation does
   not cover the relation between hooks and the sandbox.
 
-**Delivery features** (2026-12-04, 2.1.336, [permissions](https://code.claude.com/docs/en/permissions))
+**Delivery features** (2026-12-04, 2.1.336, [permissions](https://code.claude.com/docs/en/permissions),
+[permission modes](https://code.claude.com/docs/en/permission-modes))
 - The built-in `/ship` and `/steward` skills push or watch a pull request for up to 7 days and are told never to
   merge. Only a line the user types starts them (2026-12-04, session skill list).
 - Auto mode blocks commands that discard local work, such as `git reset --hard` and `git clean -fd`, only in auto mode.
@@ -409,7 +410,7 @@ original in [sources](sources.md) again and fix this document.
 - `sandbox_mode` (read-only, workspace-write, danger-full-access), `sandbox_workspace_write.network_access`,
   `windows.sandbox` (unelevated, elevated, mxc). Whether hooks run inside the sandbox is not documented.
 
-**Delivery features** (2026-12-04, codex-cli 0.174.0, [rules](https://learn.chatgpt.com/docs/agent-configuration/rules),
+**Delivery features** (2026-12-04 documentation, [rules](https://learn.chatgpt.com/docs/agent-configuration/rules),
 [code review](https://learn.chatgpt.com/docs/code-review))
 - No built-in command ships, watches or merges a pull request. The user types `/review`; `codex review` runs from a
   shell.

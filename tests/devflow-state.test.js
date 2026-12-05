@@ -910,7 +910,7 @@ test('close refuses until the state block holds exactly one "- 단계: done" lin
   // An unchecked criterion is still named first.
   const e = env(repo(), { data: issue({ body: '## 문제\nx\n\n## 수용 기준\n- [ ] a\n\n' + block() + '\n' }) })
   assert.match(state.write(e, '.', 'close', 1).out, /criterion 1 is not checked/)
-  for (const extra of ['- 단계별 메모: x', '- 완료: done / 남음: 없음', '- 막힘: a < b', '- 막힘: 2<3', '- 최신 체크포인트: [링크](https://example.com/c)']) {
+  for (const extra of ['- 단계별 메모: x', '- 완료: done / 남음: 없음', '- 막힘: a < b', '- 막힘: 2<3', '- 최신 체크포인트: [링크](https://example.com/c)', '- 완료: < 5 ms / 남음: 없음']) {
     assert.equal(close(doneBlock() + '\n' + extra + '\n').r.code, 0, extra)
   }
   assert.equal(close((doneBlock() + '\n').replace(/\n/g, '\r\n')).r.code, 0, 'CRLF')

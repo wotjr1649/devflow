@@ -134,7 +134,7 @@ function stateBlock(body) {
 // or is not only the plain "- label: value" lines the template writes with exactly one label "단계" reading "done"; the
 // state command writes or replaces it. An allowlist, because every search for disguised stage lines missed a form (#304).
 // Labels are Hangul syllables, ASCII letters and digits with a few separators, so no filler or jamo lookalike passes.
-const STATE_ROW = /^- ([가-힣A-Za-z0-9](?:[가-힣A-Za-z0-9 /()·.-]*[가-힣A-Za-z0-9)])?):(?: (?!<).*)?$/
+const STATE_ROW = /^- ([가-힣A-Za-z0-9](?:[가-힣A-Za-z0-9 /()·.-]*[가-힣A-Za-z0-9)])?):(?: .*)?$/
 function notDone(body) {
   const { span, unclosed, ambiguous } = stateSection(body)
   if (unclosed || ambiguous) return 'shape'

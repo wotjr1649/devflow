@@ -41,9 +41,8 @@ with the trusted tool. A current receipt covering every declared check returns `
 and an empty `executed` list. Use that result as the report. An open document revision, audit HOLD, or missing or stale
 required document audit holds the direct report.
 Ordinary review exposes the same reason in `verificationHold` and preserves the evidence for inspection.
-Shared reproduction also requires a verified Git worktree and readable, valid shared history before a report or run
-instruction. A blocked reproduction is excluded from both `reuse` and `run`. Other check evidence remains available.
-A valid history with a pending attempt does not itself invalidate check evidence.
+A retired shared finding holds the direct report the same way ([retired shared history](#retired-shared-history)).
+A pending finding attempt does not itself invalidate check evidence.
 Before completing a review query, recheck the published assignment and receipt after inspecting inputs. A replacement
 holds verification and discards the stale evidence for that query. A new query reads the current records.
 Other nonterminal results follow the existing review or hold path.
@@ -55,7 +54,7 @@ provides its command and captured input identities. Follow `next` to load Devflo
 checks. The draft has no exit code and is not a receipt. Run only approved commands alone at the assignment root.
 Keep the pre-check identities only for the same inputs and execution conditions. Add observed exit codes and merge
 accepted entries when writing `evidence.path`. The query has no
-execution or write authority. Shared reproduction keeps its existing runner and verdict.
+execution or write authority.
 
 Use trusted check definitions for execution. A check can survive an authorized update
 to an unrelated contract when its inputs, command, approved change documents and execution
@@ -96,75 +95,40 @@ plan content hash. The closed prefix needs two failures, completed outcomes and 
 one.
 Tracked Issue work still carries its finding history through the existing ledger notes and checkpoints.
 
-### Shared worktree history
+One coordinator, the main session (operator or lead), writes attempts. Workers report results and never write the
+assignment record. One worker at a time works a finding; parallel workers never share one. The coordinator owns the
+complete ordered history of a finding (rows, pending state and `reopen`) and carries all of it into every later
+assignment for that finding before work resumes. Earlier assignment copies stay inactive. Two assignments that each
+hold one failure would each pass, while their combined history holds.
 
-For worktrees from one Git repository, the operator can set `finding: { id, attempts: [], shared: true }` on
-each approved assignment for the change and initialize `.work/devflow/findings/<change-id>.json` in the main
-worktree with `{ id, attempts: [] }` for a new finding. Any migration must preserve prior results and bind each
-attempt to its Git `branch` and `worktree` (SHA-256 of the canonical absolute worktree path, folded to lower case
-on Windows). The shared file is private. Its ID must match the opted-in finding, and the current worktree
-must match its own assignment and prove its relationship to the main worktree. Missing, unsafe or unreadable
-history holds rather than starting over. The history and its parent directories must resolve to their physical paths
-inside the proven main worktree. Linked paths and multiply linked history files are rejected.
+### Retired shared history
 
-Set `finding.reproduction` to `{ check, sha256 }` using an existing `verification` ID and the approved adapter file
-hash. The verification command is `node <repo-relative-js-file>` and its inputs include the adapter, reproduction
-assertions and affected code. The adapter runs the intended assertion and emits only one JSON object with `finding`
-and `outcome`. After normal completion, emit `reproduced` with exit code 1 for the specific defect, or `passed` with
-exit code 0 for the successful check. A different exit, diagnostic stderr, setup or cleanup error, missing assertion,
-or interruption leaves the attempt pending. For the verification receipt of this check, record
-`reproduction: { binding, finding, outcome }` using the returned `evidence.verification.reproduction.binding` and
-the actual adapter result. Use `evidence.verification.reproduction.inputs` for the receipt's input set, including
-package metadata. A legacy, mismatched or failed result cannot be reused as passing. Unrelated checks keep their
-existing receipts, and previously recorded shared outcomes stay in the history. A changed approved adapter or unsafe
-input scope holds the verification handoff. For shared finding checks, the CLI
-executes the verified input bytes in a private temporary directory with the original relative layout. Declare local
-dependencies as inputs. Ancestor `package.json` files inside the assignment root are included in the 32-file scope.
-Run relative to the captured inputs and avoid absolute paths into the live checkout. Node uses its normal module
-format and relative resolution. This execution boundary assumes an approved adapter. The command environment keeps
-system and explicitly declared variables, excluding Node preload variables and unrelated credentials. Automatic
-reproduction runs one Node process. Use in-process assertions and dependencies. Node denies child processes,
-workers and native addons in this path. An approved standalone verification that needs them can still be run
-separately. It does not count as a shared finding outcome. The supervisor stops the adapter on timeout or when it
-detects caller exit, and removes the snapshot after the adapter closes. On Windows, forcibly terminating the caller
-can also terminate the supervisor before it removes the snapshot. On POSIX, if the supervisor stops abnormally
-while the caller is alive, the caller signals the private process group and leaves the execution pending.
-For a pending execution, confirm that the previous process tree has exited before using its operator recovery grant.
-The execution ID is recorded before creating the snapshot. On the same temporary filesystem, recovery removes the
-exact execution directory when its ownership record matches the change, finding, attempt and source worktree.
-A recorded execution with an empty directory can be recovered if interruption preceded the ownership file.
-Other unmarked directories hold recovery.
-For an older pending execution without a recorded owned snapshot or a matching execution directory, recovery
-returns `snapshotCleanup: "operator"` on the first call and on replay. The grant reconciles the pending attempt.
-Only the operator can confirm removal of a legacy snapshot whose name was not bound to the execution. Never delete
-by a shared temporary-directory prefix. If cleanup was interrupted after the ownership marker was removed, verify
-the exact directory is empty and belongs to the stopped execution before removing it and repeating recovery.
-The worktree input hashes and file set must still match before the CLI records a terminal result.
-Logs stay private; only the check ID and input digest are
-kept with the result in the shared file. If verification declares environment variables, their digest is bound at
-reservation and included in the proof. A changed or unverified environment holds before execution. Restore the
-recorded environment before continuing the same retry series. Environment values are never stored in the finding.
-A legacy shared exit code without evidence, or legacy history without a required environment digest, holds for
-operator review.
+The tool no longer runs reproductions, reserves attempts across worktrees or reads a shared history file, and
+`finding-attempt` is an unknown command. An absent or `false` `finding.shared` uses the inline history above. `true`
+or any other value holds `build` and `review --verification-only` with the reason `shared finding history is retired;
+migrate it into finding.attempts` and a link to the migration below. Ordinary review reports the same reason in
+`verificationHold` and still shows the evidence, never a pass. Leftover `reproduction` and `recovery` fields are
+ignored once `shared` is gone.
 
-Workers use `finding-attempt <change-id> <attempt-id> start` before edits and `check` afterward. Only `reserved` starts
-a new edit. Reusing a terminal ID does not rerun the check. Completing a pending attempt requires its assigned
-worktree path, branch, approved plan and reproduction policy bound at reservation. The CLI saves an execution ID
-before launching the adapter. An inconclusive or interrupted execution stays pending, with its ID, without increasing
-the failure count. Resolve it before running another check for that finding. A preflight refusal before execution
-does not create an execution ID. Only reserve a new attempt when the build check permits it. The shared lock
-serializes the bounded check and file update. Under the lock, after preparing reproduction inputs, the tool checks the
-current assignment, approvals, audit and contracts immediately before its first write. For a check, that write records
-the execution ID and authorizes dispatch. Reconcile changes published after this checkpoint separately.
-A passed reproduction does not approve a change or close a review finding.
+A receipt check with a `reproduction` property, whatever its value, is not evidence. Build, resume and review treat
+it as missing, so the check needs fresh ordinary proof. Other entries in the same receipt and a current independent
+review stay usable.
 
-If the worktree moves, first confirm the previous process tree exited and reconcile its file effects. The operator
-updates the moved worktree's assignment for the same change, branch and approved plan and adds `finding.recovery` with
-`attempt`, `fromWorktree`, `toWorktree`, `action`, `by` and `reason`. The two worktree fields use the path digests above.
-Run `finding-attempt <change-id> <attempt-id> recover`. `rebind` authorizes the new path to complete the same attempt.
-`abandon` closes a reconciled reservation without a result or retry credit; the ID and reason are retained.
-For a pending execution, include the exact `execution` ID reported by `resume` in the grant. Use `retry` with the
-same source and destination to authorize another check in the original worktree. Confirm the previous process tree
-has exited and reconcile its effects before issuing this grant. The grant clears only that execution.
-For a pending legacy reservation without a reproduction binding, an authorized rebind records the current policy.
-The exact operation can be replayed without another write. The writer leaves operator assignments and approvals intact.
+### Migrating shared finding history
+
+The operator performs these steps; the tool performs none of them.
+
+1. Freeze: stop work on every assignment that used the shared file, on every host and worktree, and confirm their
+   processes have exited. Do not run an older devflow against these records again.
+2. Reconcile: a pending shared row with an `execution` may have left a snapshot. Remove it only when it is the exact
+   `devflow-reproduction-<execution>` directory in the canonical local temporary directory and its `owner.json`
+   matches the change, finding, attempt, source worktree digest and execution. Keep any mismatched or unverifiable
+   artifact for operator reconciliation and record it.
+3. Copy the shared rows in order as `{ id, exitCode, planSha256 }` into `finding.attempts`. Keep pending rows pending
+   (`exitCode: null`) unless the attempt never ran; then drop the row and note it in the ledger. Keep `reopen`. Drop
+   rows whose last recovery was `abandon` and note them in the ledger.
+4. Remove `shared`, `reproduction` and `recovery` from the assignment. Ordinary evidence binds only a check's declared
+   `paths`, so add the inputs the old reproduction scope added implicitly, such as ancestor `package.json` files, to
+   that check's `paths` before collecting fresh proof. Replace the record atomically and read it back. It must stay
+   within 16,384 bytes; the tool refuses larger records.
+5. Keep `.work/devflow/findings/*.json` as preserved history. Nothing reads them.

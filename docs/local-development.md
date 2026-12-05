@@ -372,8 +372,8 @@ Delegation comparisons use a local state directory outside all checked trees and
 be included in a snapshot of its parent checkout even when Git ignores it, so compare in a quiet interval when no other
 writer can change the snapshot or shared Git state. A completed
 comparison consumes its token. Keep an unverified local comparison for the same-token retry. After confirming process
-exit and checking for remaining recovery use, the operator can remove the specific abandoned state file or
-`devflow-reproduction-*` scratch directory.
+exit and checking for remaining recovery use, the operator can remove the specific abandoned state file. A leftover
+`devflow-reproduction-*` directory follows [migrating shared finding history](specs/change-evidence.md#migrating-shared-finding-history).
 
 ### Host session recovery
 

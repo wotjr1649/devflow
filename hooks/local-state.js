@@ -89,17 +89,36 @@ const matchesDevice = (atPath, opened) => atPath.dev === opened.dev ||
 const GIT_META_BYTES = 4096
 function smallFile(p, maxBytes = GIT_META_BYTES, bytes = false) {
   if (!localPath(p)) return null
+  try {
+    return boundedRead(p, maxBytes, bytes)
+  } catch {
+    return null
+  }
+}
+// Reads a plain file of at most maxBytes through the one descriptor its checks inspected, so a path swapped after the
+// lstat, a FIFO or a file grown past the limit is never read (#304). The first lstat's error passes through, so a caller
+// can tell a missing file; every later refusal throws an Error whose why is 'type', 'size' or 'changed'.
+function boundedRead(p, maxBytes, bytes = false) {
+  const refuse = why => { throw Object.assign(new Error(`${p} is not a small plain file (${why})`), { why }) }
+  const st = fs.lstatSync(p, { bigint: true })
+  if (!st.isFile()) refuse('type')
+  if (st.size > maxBytes) refuse('size')
+  const { O_RDONLY, O_NONBLOCK = 0, O_NOFOLLOW = 0 } = fs.constants
   let fd
   try {
-    const st = fs.lstatSync(p, { bigint: true })
-    if (!st.isFile() || st.size > maxBytes) return null
-    const { O_RDONLY, O_NONBLOCK = 0, O_NOFOLLOW = 0 } = fs.constants
-    fd = fs.openSync(p, O_RDONLY | O_NONBLOCK | O_NOFOLLOW)
+    try { fd = fs.openSync(p, O_RDONLY | O_NONBLOCK | O_NOFOLLOW) } catch (e) {
+      // Gone, or a link under O_NOFOLLOW (ELOOP on Linux, EMLINK on BSD): the path changed after its lstat.
+      if (['ENOENT', 'ENOTDIR', 'ELOOP', 'EMLINK'].includes(e.code)) refuse('changed')
+      throw e
+    }
     const opened = fs.fstatSync(fd, { bigint: true })
-    if (!opened.isFile() || opened.size > maxBytes || !matchesDevice(st, opened) || opened.ino !== st.ino) return null
+    if (!opened.isFile()) refuse('type')
+    if (!matchesDevice(st, opened) || opened.ino !== st.ino) refuse('changed')
+    if (opened.size > maxBytes) refuse('size')
     // Windows has no O_NOFOLLOW: also reject a path replaced by a link to the same inode before reading the fd.
-    const current = fs.lstatSync(p, { bigint: true })
-    if (!current.isFile() || !matchesDevice(current, opened) || current.ino !== opened.ino) return null
+    let current
+    try { current = fs.lstatSync(p, { bigint: true }) } catch { refuse('changed') }
+    if (!current.isFile() || !matchesDevice(current, opened) || current.ino !== opened.ino) refuse('changed')
     const buf = Buffer.alloc(maxBytes + 1)
     let size = 0
     while (size < buf.length) {
@@ -107,9 +126,8 @@ function smallFile(p, maxBytes = GIT_META_BYTES, bytes = false) {
       if (!n) break
       size += n
     }
-    return size > maxBytes ? null : bytes ? buf.subarray(0, size) : buf.toString('utf8', 0, size)
-  } catch {
-    return null
+    if (size > maxBytes) refuse('size')
+    return bytes ? buf.subarray(0, size) : buf.toString('utf8', 0, size)
   } finally {
     if (fd !== undefined) fs.closeSync(fd)
   }
@@ -548,6 +566,6 @@ function noGitRepositoryOnDisk(root, vars = {}) {
 
 module.exports = { RUN_TIMEOUT_MS, realEnv, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
-  withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile,
+  withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, fileStamp, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,
   commitApprovalHash, contentSha256 }

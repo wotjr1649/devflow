@@ -9,7 +9,7 @@ const { isDeepStrictEqual } = require('util')
 const crypto = require('crypto')
 const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
   sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale, withDirectoryLock,
-  MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile, provenMain,
+  MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, fileStamp, hashFileInfo, hashFile, provenMain,
   samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision, commitApprovalHash, contentSha256 } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
@@ -52,7 +52,8 @@ const USAGE = `usage: devflow-state <command>
   remark <n> < text           a plain remark on an existing Issue of this repository, from any branch; never a
                               checkpoint, never read as state, interactive turns only
   check <n> <k>...            mark acceptance criteria k (1-based boxes GitHub renders under "## 수용 기준") as done
-  close <n> | reopen <n>
+  close <n> | reopen <n>      close refuses until every acceptance criterion is checked and the state block holds
+                              exactly one "- 단계: done" line (write it with state first)
   create --title <t> < body   a new Issue with headings "## 문제", "## 원하는 결과", "## 영향받는 사용자·시스템",
                               "## 제약", "## 열린 질문", "## 수용 기준" (plain "- [ ]" criteria), and "## 범위 / 제외 / 의존·권한"
   sub-issue add <parent> <child> | sub-issue list <parent>
@@ -126,6 +127,26 @@ function stateSection(body) {
 function stateBlock(body) {
   const { span } = stateSection(body)
   return span && body.slice(...span).trimEnd()
+}
+
+// Why the state block, found as state finds it, does not record the stage done, or null when it does. 'shape': the block
+// is unclosed or ambiguous, which the state command refuses too, so it is fixed by hand. 'stage': the block is missing,
+// or is not only the plain "- label: value" lines the template writes with exactly one label "단계" reading "done"; the
+// state command writes or replaces it. An allowlist, because every search for disguised stage lines missed a form (#304).
+// Labels are Hangul syllables, ASCII letters and digits with a few separators, so no filler or jamo lookalike passes.
+const STATE_ROW = /^- ([가-힣A-Za-z0-9](?:[가-힣A-Za-z0-9 /()·.-]*[가-힣A-Za-z0-9)])?):(?: .*)?$/
+function notDone(body) {
+  const { span, unclosed, ambiguous } = stateSection(body)
+  if (unclosed || ambiguous) return 'shape'
+  if (!span) return 'stage'
+  const rows = body.slice(...span).split('\n').slice(1).map(l => l.replace(/\r$/, '')).filter(l => l.trim())
+  // Rows must also be NFC, free of control and format characters (zero-width, bidi), and hold no tag or comment.
+  const plain = l => STATE_ROW.test(l) && l === l.normalize('NFC') && !/\p{C}/u.test(l) && !INVISIBLE.test(l) &&
+    !/<[A-Za-z/!?]/.test(l)
+  if (!rows.every(plain)) return 'stage'
+  // Values stay free text (links included): the check proves the recorded stage, not every row's rendering.
+  const stages = rows.filter(l => STATE_ROW.exec(l)[1].replace(/ /g, '') === '단계')
+  return stages.length === 1 && /^- 단계: done[ \t]*$/.test(stages[0]) ? null : 'stage'
 }
 
 function replaceState(body, block) {
@@ -271,19 +292,30 @@ class InvalidLedgerShape extends Error {}
 // for no ledger: a write would replace it, and Issue writes cannot trust its mode. writeLedger
 // keeps to the same limit, so devflow never writes a ledger it would then refuse to read.
 const MAX_LEDGER_BYTES = 1 << 20
+// A writer renames a whole new file over the record (writeJson), which can land between boundedRead's check and open, so a
+// change is read again, three attempts in all, before it counts as a refusal.
+function settledRead(p, maxBytes) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return boundedRead(p, maxBytes)
+    } catch (e) {
+      if (e.why !== 'changed' || attempt >= 3) throw e
+    }
+  }
+}
 function readLedger(root, n) {
   if (!issueDirOk(root, n)) throw new Error(`Issue #${n}'s ledger folder is not a plain folder`)
-  const p = ledgerPath(root, n)
-  let st
+  let text
   try {
-    st = fs.lstatSync(p)
+    text = settledRead(ledgerPath(root, n), MAX_LEDGER_BYTES)
   } catch (e) {
     if (e.code === 'ENOENT') return null
+    if (e.why === 'type') throw new Error(`Issue #${n}'s ledger is not a plain file`)
+    if (e.why === 'size') throw new Error(`Issue #${n}'s ledger is over 1 MiB; trim its notes by hand`)
+    if (e.why) throw new Error(`Issue #${n}'s ledger changed while it was read; try again`)
     throw e
   }
-  if (!st.isFile()) throw new Error(`Issue #${n}'s ledger is not a plain file`)
-  if (st.size > MAX_LEDGER_BYTES) throw new Error(`Issue #${n}'s ledger is over 1 MiB; trim its notes by hand`)
-  const ledger = JSON.parse(fs.readFileSync(p, 'utf8'))
+  const ledger = JSON.parse(text)
   if (!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) throw new InvalidLedgerShape(`Issue #${n}'s ledger is not a JSON object`)
   return ledger
 }
@@ -365,10 +397,11 @@ const MAX_SESSIONS_BYTES = 65536
 function readSessions(root, n, { strict = false } = {}) {
   try {
     if (!issueDirOk(root, n)) throw new Error(`Issue #${n}'s folder is a link`)
-    const p = sessionsPath(root, n)
-    const st = fs.lstatSync(p)
-    if (!st.isFile() || st.size > MAX_SESSIONS_BYTES) throw new Error(`Issue #${n}'s sessions.json is not a small plain file`)
-    const s = JSON.parse(fs.readFileSync(p, 'utf8'))
+    let text
+    try { text = settledRead(sessionsPath(root, n), MAX_SESSIONS_BYTES) } catch (e) {
+      throw e.why ? new Error(`Issue #${n}'s sessions.json is not a small plain file`) : e
+    }
+    const s = JSON.parse(text)
     if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error(`Issue #${n}'s sessions.json is not an object`)
     return s
   } catch (e) {
@@ -1006,6 +1039,14 @@ function bodyRefusal(op, n, body, text) {
     if (open >= 0) {
       return { code: 1, out: `refused: acceptance criterion ${open + 1} is not checked; check it with evidence first, or keep the Issue open`, guard: 'state-close-unchecked' }
     }
+    // The final state is written before the close, never after it (#304).
+    const why = notDone(body)
+    if (why === 'shape') {
+      return { code: 1, out: 'refused: the "## 현재 상태" block is unclosed or ambiguous (a Setext underline), which the state command refuses too; fix it by hand so it holds exactly one "- 단계: done" line, then close', guard: 'state-close-not-done' }
+    }
+    if (why) {
+      return { code: 1, out: 'refused: the "## 현재 상태" block is missing, or holds more than plain "- label: value" lines with exactly one "- 단계: done"; write "- 단계: done" with the state command first, then close', guard: 'state-close-not-done' }
+    }
   }
   return null
 }
@@ -1402,16 +1443,14 @@ function unattendedRun(ctx) {
 }
 // The sessions record ({} when there is none), or null when it cannot be read.
 function sessionsRecord(root, n) {
-  const p = sessionsPath(root, n)
-  let st
+  let text
   try {
-    st = fs.lstatSync(p)
+    text = settledRead(sessionsPath(root, n), MAX_SESSIONS_BYTES)
   } catch (e) {
-    return e.code === 'ENOENT' || e.code === 'ENOTDIR' ? {} : null
+    return !e.why && (e.code === 'ENOENT' || e.code === 'ENOTDIR') ? {} : null
   }
-  if (!st.isFile() || st.size > MAX_SESSIONS_BYTES) return null
   try {
-    const s = JSON.parse(fs.readFileSync(p, 'utf8'))
+    const s = JSON.parse(text)
     return s && typeof s === 'object' && !Array.isArray(s) ? s : null
   } catch {
     return null
@@ -2794,4 +2833,4 @@ if (require.main === module) {
   process.exitCode = r.code
 }
 
-module.exports = { MAX_LEDGER_BYTES, PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, smallFile, hashFile, hashFileInfo, fileStamp, noGitRepositoryOnDisk, validContractPath, validEvidencePaths, verificationInputs, assignmentLocation, changeRevision, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, dropStale, note, main, sessionId, issueFolders, releaseSessions, readSessions, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens, doctor }
+module.exports = { MAX_LEDGER_BYTES, PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, smallFile, hashFile, hashFileInfo, fileStamp, noGitRepositoryOnDisk, validContractPath, validEvidencePaths, verificationInputs, assignmentLocation, changeRevision, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, dropStale, note, main, sessionId, issueFolders, releaseSessions, readSessions, sessionsRecord, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens, doctor }

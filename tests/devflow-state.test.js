@@ -17,6 +17,8 @@ function block(branch = BRANCH, extra = []) {
   return ['## 현재 상태', '', '- 단계: build', `- 브랜치/PR: ${branch} (main @ abc1234, PR 없음)`, '- 다음 행동: 2단계', ...extra].join('\n')
 }
 
+const doneBlock = () => block().replace('단계: build', '단계: done')
+
 function checkpoint(summary, n = 3) {
   return [`### Checkpoint build — ${summary}`, ...Array.from({ length: n }, (_, i) => `- 줄 ${i}`)].join('\n')
 }
@@ -206,7 +208,7 @@ test('write allows URLs and posts a valid checkpoint', () => {
 })
 
 test('#149: every gh call names github.com, so GH_HOST or another default host is never the target', () => {
-  const e = env(repo())
+  const e = env(repo(), { data: issue({ body: `## 문제\n본문\n\n${doneBlock()}\n` }) })
   state.card(e, '.')
   state.read(e, '.')
   state.write(e, '.', 'comment', 1, checkpoint('ok'))
@@ -811,7 +813,7 @@ test('a pipe marks a table only in a paragraph with a delimiter row (#33)', () =
 })
 
 test('close refuses while an acceptance criterion is unchecked (#27)', () => {
-  const body = c => `## 문제\nx\n\n## 수용 기준\n- [x] a\n- [${c}] b\n\n${block()}\n`
+  const body = c => `## 문제\nx\n\n## 수용 기준\n- [x] a\n- [${c}] b\n\n${doneBlock()}\n`
   const open = env(repo(), { data: issue({ body: body(' ') }) })
   const r = state.write(open, '.', 'close', 1)
   assert.equal(r.code, 1)
@@ -820,7 +822,7 @@ test('close refuses while an acceptance criterion is unchecked (#27)', () => {
   const done = env(repo(), { data: issue({ body: body('x') }) })
   assert.equal(state.write(done, '.', 'close', 1).code, 0)
   // A heading that is not exactly "## 수용 기준" does not hide unchecked boxes.
-  const loose = env(repo(), { data: issue({ body: `## 문제\nx\n\n### 수용 기준:\n- [ ] b\n\n${block()}\n` }) })
+  const loose = env(repo(), { data: issue({ body: `## 문제\nx\n\n### 수용 기준:\n- [ ] b\n\n${doneBlock()}\n` }) })
   assert.match(state.write(loose, '.', 'close', 1).out, /unchecked boxes/)
   assert.equal(ghWrites(loose).length, 0)
 })
@@ -828,7 +830,7 @@ test('close refuses while an acceptance criterion is unchecked (#27)', () => {
 test('close without a plain criteria section refuses every task-list form GitHub renders unchecked (#28)', () => {
   const forms = ['1. [?] b', '1) [?] b', '> - [?] b', '> 1. [?] b', '> > - [?] b', '-  [?] b', '- \t[?] b', '  * [?] b', '>- [?] b', '- [x] a\n  12) [?] b']
   const closed = c => form => {
-    const e = env(repo(), { data: issue({ body: `## 문제\nx\n\n### 수용 기준:\n${form.replace('?', c)}\n\n${block()}\n` }) })
+    const e = env(repo(), { data: issue({ body: `## 문제\nx\n\n### 수용 기준:\n${form.replace('?', c)}\n\n${doneBlock()}\n` }) })
     return { r: state.write(e, '.', 'close', 1), writes: ghWrites(e).length }
   }
   for (const form of forms) {
@@ -841,6 +843,84 @@ test('close without a plain criteria section refuses every task-list form GitHub
     for (const c of ['x', 'X']) assert.equal(closed(c)(form).r.code, 0, `${form} with ${c}`)
   }
   assert.equal(closed(' ')('1. b\n> - b\n- [y] b').r.code, 0, 'no boxes')
+})
+
+test('close refuses until the state block holds exactly one "- 단계: done" line outside code (#304)', () => {
+  const criteria = '## 문제\nx\n\n## 수용 기준\n- [x] a\n\n'
+  const close = body => {
+    const e = env(repo(), { data: issue({ body: criteria + body }) })
+    return { r: state.main(['close', '1'], () => assert.fail('input was read'), e, '.'), writes: ghWrites(e) }
+  }
+  const fence = '```'
+  const notDone = {
+    nonterminal: block() + '\n',
+    duplicate: doneBlock() + '\n- 단계: done\n',
+    'another stage beside it': doneBlock() + '\n  - 단계: build\n',
+    fenced: block().replace('- 단계: build', `${fence}\n- 단계: done\n${fence}`) + '\n',
+    'fenced heading above': `## 메모\n${fence}\n${doneBlock()}\n${fence}\n\n${block()}\n`,
+    'progress label': block().replace('- 단계: build', '- 완료: done') + '\n',
+    'longer value': block().replace('단계: build', '단계: done later') + '\n',
+    'emphasized stage beside it': doneBlock() + '\n- **단계**: build\n',
+    'plain stage line beside it': doneBlock() + '\n단계: build\n',
+    'indented code example': doneBlock() + '\n\n    - 단계: build\n',
+    'task box before the stage': doneBlock() + '\n- [x] **단계**: build\n',
+    'emphasis around the colon': doneBlock() + '\n- 단계 **:** build\n',
+    'comment after a list marker': doneBlock() + '\n- <!-- x -->\n',
+    'HTML after a quote marker': doneBlock() + '\n> <div>\n',
+    'escaped colon': doneBlock() + '\n- 단계\\: build\n',
+    'emphasis inside the label': doneBlock() + '\n- 단**계**: build\n',
+    'heading stage': doneBlock() + '\n### 단계: build\n',
+    'table stage': doneBlock() + '\n| 단계: build |\n',
+    'zero-width label': doneBlock() + '\n- 단\u200b계: build\n',
+    'fullwidth colon': doneBlock() + '\n- 단계：build\n',
+    'space before the colon': doneBlock() + '\n- 단계 : build\n',
+    'nested item': doneBlock() + '\n  - 단계: build\n',
+    'paragraph text': doneBlock() + '\n\n메모 문단\n',
+    'value opening HTML': doneBlock() + '\n- 막힘: <div>\n',
+    'decomposed label': doneBlock() + '\n- ' + '단계'.normalize('NFD') + ': build\n',
+    'comment inside a value': doneBlock() + '\n- 막힘: none<!-- unfinished -->\n',
+    'unclosed comment in a value': '## 현재 상태\n- 메모: x <!--\n- 단계: done\n',
+    'bidi control in a value': doneBlock() + '\n- 메모: x\u202e y\n',
+    'Hangul filler after the label': doneBlock() + '\n- 단계\u3164: build\n',
+    'Hangul filler inside the label': doneBlock() + '\n- 단\u1160계: build\n',
+    'compatibility jamo label': doneBlock() + '\n- ㄷㅏㄴ계: build\n',
+    'space inside the label': doneBlock() + '\n- 단 계: build\n',
+    // The state command adds a missing block and replaces one holding HTML.
+    missing: '',
+    'HTML block': '## 현재 상태\n\n<pre>\n- 단계: done\n</pre>\n',
+  }
+  // The state command refuses these bodies too, so they are fixed by hand.
+  const byHand = {
+    unclosed: doneBlock() + `\n${fence}\n- x\n`,
+    'Setext underline': doneBlock() + '\n메모\n---\n',
+  }
+  for (const [cases, message] of [[notDone, /write "- 단계: done" with the state command first/], [byHand, /fix it by hand/]]) {
+    for (const [name, body] of Object.entries(cases)) {
+      const { r, writes } = close(body)
+      assert.equal(r.code, 1, name)
+      assert.match(r.out, message, name)
+      assert.equal(writes.length, 0, name)
+    }
+  }
+  // The advice holds: the state command writes a done block over a missing or HTML-holding one.
+  for (const name of ['missing', 'HTML block']) {
+    const e = env(repo(), { data: issue({ body: criteria + notDone[name] }) })
+    assert.equal(state.write(e, '.', 'state', 1, doneBlock()).code, 0, name)
+  }
+  // An unchecked criterion is still named first.
+  const e = env(repo(), { data: issue({ body: '## 문제\nx\n\n## 수용 기준\n- [ ] a\n\n' + block() + '\n' }) })
+  assert.match(state.write(e, '.', 'close', 1).out, /criterion 1 is not checked/)
+  for (const extra of ['- 단계별 메모: x', '- 완료: done / 남음: 없음', '- 막힘: a < b', '- 막힘: 2<3', '- 최신 체크포인트: [링크](https://example.com/c)', '- 완료: < 5 ms / 남음: 없음']) {
+    assert.equal(close(doneBlock() + '\n' + extra + '\n').r.code, 0, extra)
+  }
+  assert.equal(close((doneBlock() + '\n').replace(/\n/g, '\r\n')).r.code, 0, 'CRLF')
+  // A lone carriage return hiding a second stage is refused before the state block is read.
+  const lone = close(block().replace('- 단계: build', '- 단계: done\r- 단계: build') + '\n')
+  assert.equal(lone.r.code, 1)
+  assert.equal(lone.writes.length, 0)
+  const { r, writes } = close(doneBlock() + '\n')
+  assert.equal(r.code, 0)
+  assert.deepEqual(writes.map(c => c.args.slice(0, 3)), [['issue', 'close', '1']])
 })
 
 test('intent replaces the whole body when there is no state block, and skips an unchanged intent', () => {

@@ -377,10 +377,10 @@ test('release refuses an unreadable store without overwriting it (#93)', t => {
   const file = sessionsFile(root)
   const before = JSON.stringify({ [state.sessionId(A).hash]: { host: 'claude', at: Date.now() } })
   fs.writeFileSync(file, before)
-  const read = fs.readFileSync
-  t.mock.method(fs, 'readFileSync', (p, ...args) => {
+  const open = fs.openSync
+  t.mock.method(fs, 'openSync', (p, ...args) => {
     if (p === file) throw Object.assign(new Error('unreadable fixture'), { code: 'EACCES' })
-    return read(p, ...args)
+    return open(p, ...args)
   })
   assert.equal(state.releaseSessions(root, 1, [state.sessionId(A).hash]), false)
   assert.equal(run(root, A, ['release', '1']).code, 1)
@@ -411,11 +411,11 @@ test('release refuses a failed reread after a valid CLI precheck (#93)', t => {
   const file = sessionsFile(root)
   const before = fs.readFileSync(file, 'utf8')
   const ledger = fs.readFileSync(path.join(dir(root), 'ledger.json'), 'utf8')
-  const read = fs.readFileSync
+  const open = fs.openSync
   let reads = 0
-  t.mock.method(fs, 'readFileSync', (p, ...args) => {
+  t.mock.method(fs, 'openSync', (p, ...args) => {
     if (p === file && ++reads > 1) throw Object.assign(new Error('unreadable fixture'), { code: 'EACCES' })
-    return read(p, ...args)
+    return open(p, ...args)
   })
   assert.equal(run(root, A, ['release', '1']).code, 1)
   t.mock.restoreAll()
@@ -430,12 +430,12 @@ test('release does not rewrite survivors when the target disappears after preche
   run(root, A, ['note', '1'], 'a')
   const file = sessionsFile(root)
   const survivors = JSON.stringify({ [state.sessionId(B).hash]: { host: 'claude', at: Date.now() } })
-  const read = fs.readFileSync
+  const open = fs.openSync
   let reads = 0
-  t.mock.method(fs, 'readFileSync', (p, ...args) => {
-    const text = read(p, ...args)
-    if (p === file && ++reads === 1) fs.writeFileSync(file, survivors)
-    return text
+  // The record is read through its descriptor (#304): the change lands before the reread opens it.
+  t.mock.method(fs, 'openSync', (p, ...args) => {
+    if (p === file && ++reads === 2) fs.writeFileSync(file, survivors)
+    return open(p, ...args)
   })
   assert.equal(run(root, A, ['release', '1']).code, 0)
   t.mock.restoreAll()
@@ -663,6 +663,66 @@ test('a write that would pass the size limit is refused and the ledger stays rea
   assert.equal(fs.readFileSync(file, 'utf8'), before)
   assert.deepEqual(state.readLedger(root, 1), { stage: 'build' })
   assert.equal(fs.existsSync(lockFile(root)), false, 'the lock is released')
+})
+
+// Issue #304: a ledger or sessions record is read through the descriptor its checks inspected, so a file swapped in or
+// grown after the inspection is refused instead of read. act runs after each inspection of file, at most times times.
+function afterInspection(file, act, fn, times = Infinity) {
+  const real = fs.lstatSync
+  fs.lstatSync = function (p, ...rest) {
+    const st = real.call(this, p, ...rest)
+    if (times > 0 && path.resolve(String(p)) === path.resolve(file)) { times--; act() }
+    return st
+  }
+  try { return fn() } finally { fs.lstatSync = real }
+}
+const swap = (file, text) => () => { fs.writeFileSync(file + '.new', text); fs.renameSync(file + '.new', file) }
+const grow = (file, bytes) => () => fs.writeFileSync(file, JSON.stringify({ stage: 'build', notes: ['x'.repeat(bytes)] }))
+
+test('a ledger replaced or grown after its inspection is refused, not read (#304)', () => {
+  const root = repo({ stage: 'build' })
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  assert.throws(() => afterInspection(file, swap(file, '{"stage":"other"}'), () => state.readLedger(root, 1)),
+    /Issue #1's ledger changed while it was read/)
+  assert.deepEqual(state.readLedger(root, 1), { stage: 'other' }, 'the replacement reads on the next try')
+  assert.throws(() => afterInspection(file, grow(file, 1 << 20), () => state.readLedger(root, 1)), /Issue #1's ledger is over 1 MiB/)
+  fs.writeFileSync(file, '[]')
+  assert.throws(() => state.readLedger(root, 1), /Issue #1's ledger is not a JSON object/)
+})
+
+test('a ledger or sessions record replaced once between its check and open, as a writer rename does, is read again (#304)', () => {
+  const root = repo({ stage: 'build' })
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  assert.deepEqual(afterInspection(file, swap(file, '{"stage":"other"}'), () => state.readLedger(root, 1), 1), { stage: 'other' })
+  const sessions = sessionsFile(root)
+  const entries = { aaaaaaaaaaaa: { host: 'claude', at: 1 } }
+  for (const read of [() => state.sessionsRecord(root, 1), () => state.readSessions(root, 1, { strict: true })]) {
+    fs.writeFileSync(sessions, '{}')
+    assert.deepEqual(afterInspection(sessions, swap(sessions, JSON.stringify(entries)), read, 1), entries)
+  }
+})
+
+test('a sessions record replaced or grown after its inspection is unknown, and its other outcomes stay (#304)', () => {
+  const root = repo({ stage: 'build' })
+  const file = sessionsFile(root)
+  assert.deepEqual(state.sessionsRecord(root, 1), {}, 'no record is no sessions')
+  const entries = { aaaaaaaaaaaa: { host: 'claude', at: 1 }, bbbbbbbbbbbb: { host: 'codex', at: 2 } }
+  fs.writeFileSync(file, JSON.stringify(entries))
+  assert.deepEqual(state.sessionsRecord(root, 1), entries)
+  assert.deepEqual(state.readSessions(root, 1), entries)
+  assert.equal(afterInspection(file, swap(file, '{}'), () => state.sessionsRecord(root, 1)), null)
+  fs.writeFileSync(file, JSON.stringify(entries))
+  assert.throws(() => afterInspection(file, swap(file, '{}'), () => state.readSessions(root, 1, { strict: true })),
+    /sessions.json is not a small plain file/)
+  fs.writeFileSync(file, JSON.stringify(entries))
+  assert.deepEqual(afterInspection(file, swap(file, '{}'), () => state.readSessions(root, 1)), {})
+  fs.writeFileSync(file, JSON.stringify(entries))
+  assert.equal(afterInspection(file, grow(file, 65536), () => state.sessionsRecord(root, 1)), null)
+  fs.writeFileSync(file, '{not json')
+  assert.equal(state.sessionsRecord(root, 1), null, 'a corrupt record is unknown')
+  fs.rmSync(file)
+  fs.mkdirSync(file)
+  assert.equal(state.sessionsRecord(root, 1), null, 'a folder is unknown')
 })
 
 // Issue #49: gh can fail after GitHub took the post (a timeout, a dropped connection). A comment or a new Issue is read

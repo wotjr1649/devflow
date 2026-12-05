@@ -22,6 +22,8 @@ const git = (cwd, ...args) => {
   return r.stdout.trim()
 }
 const hashOf = s => crypto.createHash('sha256').update(s).digest('hex').slice(0, 12)
+// The card's last line names the CLI by its checkout path, which may itself contain a checked word.
+const withoutTool = card => card.replace(/^Tool: .*$/m, '')
 
 // An old devflow profile stays readable, with the main work tree on mainBranch.
 function project(mainBranch = 'main', name = 'main') {
@@ -313,7 +315,7 @@ test('R20: a task worktree card points at the main session instead of the parent
   delegate(p.main, 7, 'S')
   const card = state.card(env('feat/7-x', 'S'), child)
   assert.match(card, /task worktree/i)
-  assert.doesNotMatch(card, /Issue #7|bound|unconfirmed|locked/i)
+  assert.doesNotMatch(withoutTool(card), /Issue #7|bound|unconfirmed|locked/i)
   assert.match(card, /main session/)
   assert.doesNotMatch(card, /state names another branch/)
 })
@@ -861,7 +863,7 @@ test('isolation worktrees ignore historical delegation records and have no Issue
   assert.equal(ctx.bind, 'task')
   assert.equal(ctx.issue, null)
   assert.equal(ctx.branchIssue, null)
-  assert.doesNotMatch(state.card(e, child), /bound|unconfirmed|locked/i)
+  assert.doesNotMatch(withoutTool(state.card(e, child)), /bound|unconfirmed|locked/i)
   assert.equal(run(e, child, ['ledger-update', '7'], '{"stage":"build"}').code, 1)
   assert.deepEqual(snapshot(p.main, 7), before)
 })

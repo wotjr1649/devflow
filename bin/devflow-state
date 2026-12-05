@@ -2425,6 +2425,61 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
       review: { status: reviewStatus, ...(reviewStatus === 'current' ? { verdict: review.verdict } : {}) } } : {}) }
 }
 
+// Advice for a ready result, never a hold: change documents past the size budget, and other files in the change
+// directory past a short status, such as logs, evidence or review history (docs/specs/assigned-changes.md).
+const CHANGE_DOCUMENT_TOKENS = 5000
+const CHANGE_STATUS_LINES = 15
+const ADVISORY_BYTES = 1024 * 1024
+const ADVISORY_ENTRIES = 64
+function changeAdvisories(directory, artifacts, localAt) {
+  // Text of a plain file still at its checked path, BIG past the read limit, or null: absent, refused or moved.
+  const BIG = Symbol('big')
+  const measure = relative => {
+    const file = localAt(relative)
+    if (!file) return null
+    let text
+    try { text = boundedRead(file, ADVISORY_BYTES) } catch (e) { text = e?.why === 'size' ? BIG : null }
+    return text !== null && localAt(relative) === file ? text : null
+  }
+  const shown = list => list.slice(0, 8).join(', ') + (list.length > 8 ? `, and ${list.length - 8} more` : '')
+  const large = []
+  for (const relative of Object.values(artifacts)) {
+    const text = measure(relative)
+    const tokens = typeof text === 'string' ? estTokens(text.replace(/\r\n/g, '\n')) : null
+    if (text === BIG || tokens >= CHANGE_DOCUMENT_TOKENS) {
+      large.push(`${relative} (${text === BIG ? 'over 1 MiB' : `about ${tokens} tokens`})`)
+    }
+  }
+  const long = []
+  const folder = localAt(directory)
+  let dir, seen = 0, truncated = false
+  try {
+    dir = folder && fs.opendirSync(folder)
+    // Windows and macOS file systems usually ignore case, so Spec.md there is the spec, not a log.
+    const fold = ['win32', 'darwin'].includes(process.platform) ? s => s.toLowerCase() : s => s
+    const documents = new Set(Object.values(artifacts).map(fold))
+    for (let entry; dir && seen < ADVISORY_ENTRIES && (entry = dir.readSync()); seen++) {
+      const relative = `${directory}/${entry.name}`
+      if (!entry.isFile() || documents.has(fold(relative))) continue
+      const text = measure(relative)
+      if (typeof text === 'string' && text.includes('\0')) continue // binary, not a log
+      const count = typeof text === 'string' ? text.trim().split(/\r?\n/).length : null
+      if (text === BIG || count > CHANGE_STATUS_LINES) long.push(`${relative} (${text === BIG ? 'over 1 MiB' : `${count} lines`})`)
+    }
+    truncated = seen >= ADVISORY_ENTRIES && dir.readSync() !== null
+  } catch {} finally { try { dir?.closeSync() } catch {} }
+  long.sort()
+  return [
+    ...(large.length ? [`Over the ${CHANGE_DOCUMENT_TOKENS}-token budget: ${shown(large)}. Before approval, narrow ` +
+      'the draft or split its outcomes into separate IDs; an approved document stays whole through build, and in its ' +
+      'closing delivery settled contracts move to docs/specs/ and remaining outcomes go to IDs the operator opens.'] : []),
+    ...(long.length ? [`Over ${CHANGE_STATUS_LINES} lines or 1 MiB${truncated ? ` (first ${ADVISORY_ENTRIES} ` +
+      'entries examined)' : ''}: ${shown(long)}. Before the directory is delivered, keep there only an overwritten status of ` +
+      `at most ${CHANGE_STATUS_LINES} lines; history goes to Git, checkpoints or private artifacts/, and a public ` +
+      'repository links only a publishable summary.'] : []),
+  ]
+}
+
 function changeCheck(env, cwd, [stage, expectedId, ...extra]) {
   const required = CHANGE_STAGES.get(stage)
   const verificationOnly = stage === 'review' && extra.length === 1 && extra[0] === '--verification-only'
@@ -2544,8 +2599,10 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra]) {
     return { code: 0, out: JSON.stringify({ status: 'reported', id: record.id, stage,
       reused: evidence.verification.reuse, executed: [] }) }
   }
+  const advisories = changeAdvisories(directory, artifacts, localAt)
   return { code: 0, out: JSON.stringify({ status: 'ready', id: record.id, stage,
     ...(root !== location.cwd ? { assignmentRoot: path.relative(location.cwd, root) } : {}),
+    ...(advisories.length ? { advisories } : {}),
     ...(stage === 'plan' ?
       { next: 'Load the development workflow skill if needed, then read its references/change.md before opening any returned work record. Read the reference in a separate call.' } : {}),
     ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing.' +

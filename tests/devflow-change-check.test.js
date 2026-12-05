@@ -1458,3 +1458,118 @@ test('finding-attempt is an unknown command that prints the general usage', () =
     assert.deepEqual(main(['finding-attempt', ...args], () => assert.fail('No stdin'), f.env, f.root), general)
   }
 })
+
+test('a ready result advises on oversized change documents and long files without changing holds (#311)', t => {
+  const f = fixture()
+  assert.equal(f.check('plan').advisories, undefined, 'no advice for small documents')
+  assert.equal(f.check('build').advisories, undefined)
+  const lines = (n, eol = '\n') => Array.from({ length: n }, (_, i) => `- line ${i}`).join(eol) + eol
+  // 6250 ASCII tokens; CRLF read as LF (4999, under the budget; 6249 if counted raw); one token per non-ASCII character.
+  fs.writeFileSync(path.join(f.directory, 'spec.md'), 'word '.repeat(5000))
+  fs.writeFileSync(path.join(f.directory, 'intent.md'), 'abc\r\n'.repeat(4999))
+  fs.writeFileSync(path.join(f.directory, 'plan.md'), '가'.repeat(5000))
+  fs.writeFileSync(path.join(f.directory, 'status.md'), lines(16))
+  fs.writeFileSync(path.join(f.directory, 'notes.md'), lines(15, '\r\n') + '\r\n\r\n')
+  fs.writeFileSync(path.join(f.directory, 'tiny.md'), 'big')
+  fs.mkdirSync(path.join(f.directory, 'nested'))
+  fs.writeFileSync(path.join(f.directory, 'nested', 'log.md'), lines(40))
+  const outside = path.join(f.root, 'outside.md')
+  fs.writeFileSync(outside, lines(40))
+  let linked = true
+  try { fs.symlinkSync(outside, path.join(f.directory, 'linked.md')) } catch { linked = false }
+  const plan = f.check('plan')
+  assert.equal(plan.status, 'ready')
+  assert.deepEqual(plan.advisories.map(a => a.split(':')[0] + ': ' + a.split(': ')[1].split('. ')[0]), [
+    'Over the 5000-token budget: docs/changes/example/spec.md (about 6250 tokens), docs/changes/example/plan.md (about 5000 tokens)',
+    'Over 15 lines or 1 MiB: docs/changes/example/status.md (16 lines)',
+  ])
+  assert.match(plan.advisories[0], /Before approval, narrow the draft.*docs\/specs\/.*IDs the operator opens/)
+  assert.match(plan.advisories[1], /private artifacts\//)
+  if (!linked) t.diagnostic('symlink not created; link skipping unchecked')
+  // A stale approval still holds build exactly as before, with no advice.
+  const held = f.check('build')
+  assert.equal(held.code, 1)
+  assert.equal(held.status, 'hold')
+  assert.equal(held.advisories, undefined)
+  for (const kind of ['intent', 'spec', 'plan']) f.record.approvals[kind].sha256 = hashFile(path.join(f.directory, kind + '.md')).sha256
+  f.record.audit = undefined
+  f.persist()
+  const build = f.check('build')
+  assert.equal(build.code, 0)
+  assert.equal(build.status, 'ready')
+  assert.deepEqual(build.advisories, plan.advisories)
+})
+
+test('advice stays bounded and skips unreadable entries (#311)', () => {
+  const f = fixture()
+  for (let i = 0; i < 80; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
+  fs.rmSync(path.join(f.directory, 'intent.md'))
+  fs.mkdirSync(path.join(f.directory, 'intent.md'))
+  const { opendirSync } = fs
+  let reads = 0
+  fs.opendirSync = function (...args) {
+    const dir = opendirSync.apply(this, args)
+    const readSync = dir.readSync.bind(dir)
+    dir.readSync = () => { reads++; return readSync() }
+    return dir
+  }
+  let plan
+  try { plan = f.check('plan') } finally { fs.opendirSync = opendirSync }
+  assert.equal(reads, 65, 'the first 64 entries and one probe for more')
+  assert.equal(plan.status, 'ready')
+  assert.equal(plan.advisories.length, 1, 'a directory in place of a document gets no size advice')
+  assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB \(first 64 entries examined\): /)
+  const listed = plan.advisories[0].match(/log-\d\d\.md/g).length
+  const more = Number(plan.advisories[0].match(/and (\d+) more/)[1])
+  assert.equal(listed, 8)
+  assert.ok(listed + more <= 64, `at most 64 entries examined, got ${listed + more}`)
+  assert.ok(plan.advisories[0].length < 900)
+})
+
+test('advice measures only what it can read safely and never changes the result (#311)', () => {
+  const f = fixture()
+  const big = path.join(f.directory, 'status.md')
+  fs.writeFileSync(big, 'x')
+  fs.truncateSync(big, 1024 * 1024 + 1) // one line, over the read limit
+  fs.writeFileSync(path.join(f.directory, 'image.bin'), Buffer.from('a\n\0'.repeat(40)))
+  const cased = path.join(f.directory, process.platform === 'linux' ? 'other.md' : 'Plan.md')
+  if (process.platform !== 'linux') {
+    fs.rmSync(path.join(f.directory, 'plan.md'))
+    fs.writeFileSync(cased, 'x\n'.repeat(20)) // the plan itself, not a log
+  }
+  for (const name of ['denied.md', 'swapped.md']) fs.writeFileSync(path.join(f.directory, name), 'y\n'.repeat(20))
+  const { openSync, realpathSync, opendirSync, readdirSync } = fs
+  let reads = 0, realpaths = 0
+  fs.openSync = function (p, ...rest) {
+    if (String(p).endsWith('denied.md')) throw Object.assign(new Error('denied'), { code: 'EACCES' })
+    return openSync.call(this, p, ...rest)
+  }
+  fs.realpathSync = function (p, ...rest) {
+    // The path moves after it was read: the recheck drops it.
+    if (String(p).endsWith('swapped.md') && ++realpaths === 2) return path.join(f.root, 'elsewhere', 'swapped.md')
+    return realpathSync.call(this, p, ...rest)
+  }
+  fs.readdirSync = () => assert.fail('the directory is read entry by entry, not listed whole')
+  fs.opendirSync = function (...args) {
+    const dir = opendirSync.apply(this, args)
+    const readSync = dir.readSync.bind(dir)
+    dir.readSync = () => { reads++; return readSync() }
+    return dir
+  }
+  let plan
+  try { plan = f.check('plan') } finally { Object.assign(fs, { openSync, realpathSync, opendirSync, readdirSync }) }
+  assert.equal(plan.status, 'ready')
+  assert.deepEqual(plan.advisories, [plan.advisories[0]], JSON.stringify(plan.advisories))
+  assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB: docs\/changes\/example\/status\.md \(over 1 MiB\)\. /)
+  assert.ok(reads >= 7 && reads <= 9, `directory entries read: ${reads}`)
+  assert.ok(realpaths >= 2, 'the read path was checked again')
+})
+
+test('a directory of exactly 64 entries is not called truncated (#311)', () => {
+  const f = fixture()
+  for (let i = 0; i < 61; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
+  assert.equal(fs.readdirSync(f.directory).length, 64)
+  const [advice] = f.check('plan').advisories
+  assert.match(advice, /^Over 15 lines or 1 MiB: /)
+  assert.match(advice, /and 53 more\./)
+})

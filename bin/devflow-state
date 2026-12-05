@@ -138,8 +138,10 @@ function notDone(body) {
   if (unclosed || ambiguous) return 'shape'
   if (!span) return 'stage'
   const rows = bodyLines(body, { allowIndentedBlocks: true }).rows.filter(l => !l.skip && l.at >= span[0] && l.at < span[1])
-  if (rows.some(l => /^ {0,3}</.test(l.text))) return 'stage'
-  const stages = rows.filter(l => /^(?:[ \t>*_+-]|\d+[.)])*단계[*_]*[ \t]*:/.test(l.text))
+  // Markup a line may open with (list, quote, task box, emphasis); skipping all of it errs toward refusing close.
+  const lead = String.raw`^[\s>*_~\`+\-\[\]xX\d.)]*`
+  if (rows.some(l => new RegExp(lead + '<').test(l.text))) return 'stage'
+  const stages = rows.filter(l => new RegExp(lead + String.raw`단계[\s*_~\`]*:`).test(l.text))
   return stages.length === 1 && /^- 단계: done[ \t]*$/.test(stages[0].text) ? null : 'stage'
 }
 

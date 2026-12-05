@@ -85,7 +85,9 @@ const matchesDevice = (atPath, opened) => atPath.dev === opened.dev ||
 
 // git metadata the hook reads only when it is a small regular file on a local path. A link, FIFO, device, network
 // path or large file could make the read wait past the hook's timeout.
-function smallFile(p, maxBytes = 4096, bytes = false) {
+// Git metadata files are required to be this small.
+const GIT_META_BYTES = 4096
+function smallFile(p, maxBytes = GIT_META_BYTES, bytes = false) {
   if (!localPath(p)) return null
   let fd
   try {
@@ -184,7 +186,11 @@ function provenMain(root, own, common, strict = false) {
     // proven; a small regular file it still cannot read (open or read failed, or it changed) is an unknown layout.
     const st = strict && fs.lstatSync(gitdir)
     const text = smallFile(gitdir)
-    if (text === null && st && st.isFile() && st.size <= 4096) throw Object.assign(new Error(`cannot read ${gitdir}`), { code: 'EIO' })
+    if (text === null && st && st.isFile() && st.size <= GIT_META_BYTES) {
+      // Gone since the lstat (ENOENT or ENOTDIR from this lstat) stays not proven, as an absent file was before.
+      fs.lstatSync(gitdir)
+      throw Object.assign(new Error(`cannot read ${gitdir}`), { code: 'EIO' })
+    }
     const back = (text || '').trim()
     if (!back || isNetwork(back) || differs(path.resolve(own, back), path.join(root, '.git'))) return null
     // As devflow-state decides (docs/specs/repository.md, Issue folder): a .devflow.json is not asked of the main tree,

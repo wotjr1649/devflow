@@ -224,6 +224,19 @@ test('a back link that cannot be opened throws in mainTree and is null for the h
   assert.equal(state.provenMain(root, own, common), null)
 })
 
+test('a back link removed after its lstat is not proven in mainTree, as an absent one (#285)', t => {
+  const { common, own, root } = linkedFixture()
+  const open = fs.openSync
+  t.mock.method(fs, 'openSync', (p, ...rest) => {
+    if (path.basename(String(p)) === 'gitdir') {
+      fs.rmSync(p)
+      throw Object.assign(new Error('ENOENT: no such file or directory'), { code: 'ENOENT' })
+    }
+    return open(p, ...rest)
+  })
+  assert.equal(state.mainTree(layoutEnv(own, common), root), null)
+})
+
 test('an unreadable back link throws in mainTree and is null for the hook (#285)', () => {
   const { common, root } = linkedFixture()
   const own = path.join(common, 'worktrees', 'bad\0name')

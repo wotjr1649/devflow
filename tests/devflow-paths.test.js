@@ -178,6 +178,59 @@ test('provenMain accepts a .GIT common directory on Windows', { skip: process.pl
   assert.equal(state.provenMain(root, own, common), main)
 })
 
+// Issue #285: mainTree and the hook share provenMain, so each check once on one side holds for both.
+const layoutEnv = (own, common) => ({ run: () => ({ code: 0, stdout: `${own}\n${common}\n`, stderr: '' }) })
+function linkedFixture(main = tmpdir('devflow-paths-'), common = path.join(main, '.git')) {
+  const own = path.join(common, 'worktrees', 'slot')
+  const root = path.join(main, 'linked')
+  fs.mkdirSync(own, { recursive: true })
+  fs.mkdirSync(root)
+  fs.writeFileSync(path.join(own, 'gitdir'), path.join(root, '.git'))
+  return { main, common, own, root }
+}
+
+test('mainTree, like the hook, refuses a network-shaped back link (#285)', () => {
+  const { main, common, own, root } = linkedFixture()
+  assert.deepEqual(state.mainTree(layoutEnv(own, common), root), { path: main, branch: '' })
+  // The same .git, spelled from the drive root on Windows and with a doubled slash elsewhere.
+  const dotGit = path.join(root, '.git')
+  const shaped = process.platform === 'win32' ? dotGit.slice(path.parse(dotGit).root.length - 1) : '/' + dotGit
+  assert.equal(state.isNetwork(shaped), true)
+  assert.equal(path.resolve(own, shaped).toLowerCase(), dotGit.toLowerCase())
+  fs.writeFileSync(path.join(own, 'gitdir'), shaped)
+  assert.equal(state.provenMain(root, own, common), null)
+  assert.equal(state.mainTree(layoutEnv(own, common), root), null)
+})
+
+test('mainTree, like the hook, refuses a .git common dir that is a link, not a directory (#285)', t => {
+  const real = linkedFixture()
+  const main = tmpdir('devflow-paths-')
+  const common = path.join(main, '.git')
+  try { fs.symlinkSync(real.common, common, 'junction') } catch { return t.skip('directory links are unavailable') }
+  const own = path.join(common, 'worktrees', 'slot')
+  assert.equal(fs.existsSync(path.join(own, 'gitdir')), true)
+  assert.equal(state.provenMain(real.root, own, common), null)
+  assert.equal(state.mainTree(layoutEnv(own, common), real.root), null)
+})
+
+test('a back link that cannot be opened throws in mainTree and is null for the hook (#285)', t => {
+  const { common, own, root } = linkedFixture()
+  const open = fs.openSync
+  t.mock.method(fs, 'openSync', (p, ...rest) => {
+    if (path.basename(String(p)) === 'gitdir') throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' })
+    return open(p, ...rest)
+  })
+  assert.throws(() => state.mainTree(layoutEnv(own, common), root), /Git metadata lookup failed/)
+  assert.equal(state.provenMain(root, own, common), null)
+})
+
+test('an unreadable back link throws in mainTree and is null for the hook (#285)', () => {
+  const { common, root } = linkedFixture()
+  const own = path.join(common, 'worktrees', 'bad\0name')
+  assert.throws(() => state.mainTree(layoutEnv(own, common), root), /Git metadata lookup failed/)
+  assert.equal(state.provenMain(root, own, common), null)
+})
+
 test('hashFile streams a regular file and refuses a symlink', t => {
   const root = tmpdir('devflow-paths-')
   const file = path.join(root, 'file')

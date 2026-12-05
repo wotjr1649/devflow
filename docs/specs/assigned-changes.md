@@ -72,27 +72,30 @@ correction changes a delivered decision, link a separate correction to that reco
 
 A change directory has outgrown its ID when it holds several shippable outcomes, a document past the
 [size budget](documents.md#size-budgets), or logs, evidence or review history in place of a short status;
-`change-check` advisories flag documents past the budget and other files past 15 lines. The operator re-baselines it
-in the ID's closing delivery, before the directory counts as delivered, so no delivered directory changes:
+`change-check` advisories flag documents past the budget and other files past 15 lines or 1 MiB. Merges made under an
+outgrown ID do not deliver its directory: it counts as delivered only at the ID's closing delivery, where the operator
+re-baselines it, so no delivered directory changes.
 
-1. Finish the outcome in build, or the operator approves transferring it, with its partial implementation, evidence
-   and next action, to a successor ID; an approved document is not split mid-build.
+1. Finish the outcome in build, or the operator approves handing it to a successor with its partial implementation and
+   next action. Evidence bound to this ID is reference only; the successor reruns its checks. An approved document is
+   not split mid-build.
 2. In the closing delivery, move implemented, lasting contracts to `docs/specs/<topic>.md`, one fact in one place.
-   Contracts not yet proven stay in the spec of the successor that will prove them.
+   Contracts not yet proven stay in this ID's spec as history, and each successor's spec restates those it will prove.
 3. Also in that delivery, remove logs, raw evidence and review history from the directory and keep at most a 15-line
-   status naming the delivered outcomes and those handed on. Originals go to private `artifacts/`; a public tree keeps
-   only publishable summaries. Removing a file does not remove it from public Git history; rewriting history is a
-   separate, explicitly authorized step.
-4. The operator retires the assignment record. Retirement is not completion: for Issue-tracked work, the remaining
-   outcomes become follow-up Issues the user decides on before the Issue closes.
-5. The operator opens one ID per remaining outcome, as for any new ID. Its spec links the owning contracts in
-   `docs/specs/` instead of copying them.
-6. Point project instructions, the README and code comments at `docs/specs/` and the assignment record, not at a
-   change directory or ID.
-
-Approvals bind content hashes: commit each moved or rewritten document before its review, have it approved again,
-update the `contracts` entries of every assignment that declares a moved contract, and renew a required audit before
-build.
+   status naming the delivered outcomes and those handed on. History goes to Git, checkpoints or private
+   `artifacts/`; a public repository keeps only publishable summaries. Removing a file does not remove it from public
+   Git history; rewriting history is a separate, explicitly authorized step.
+4. Approvals bind content hashes. In Git, commit each rewritten document before its review; Git-free work approves its
+   sha256. Approve it again, update the `contracts` entries of every assignment that declares a moved contract, and
+   rerun the affected checks and independent review before the closing delivery.
+5. The operator retires the assignment record; retirement is not completion. For Issue-tracked work, before the Issue
+   closes, the user confirms the narrowed intent and criteria, written with the Issue's `intent` command, and decides
+   on follow-up Issues for the outcomes handed on.
+6. The operator opens one ID per remaining outcome, as for any new ID, with its own audit when required. Its spec links
+   the owning contracts in `docs/specs/` instead of copying them.
+7. Point project instructions and the README at `docs/specs/` and the trusted `change-check` invocation, which reports
+   the current ID, not at a change directory or ID. Code comments that cite the old directory move to `docs/specs/`
+   when their files next change under an approved plan.
 
 ### Evidence for an assigned change
 

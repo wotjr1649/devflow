@@ -23,11 +23,24 @@ Keep the project's layout and add only the paths it needs:
 ```
 
 - Git-free work uses local checks and [change records](assigned-changes.md#assigned-change-directories).
-- [Main-first worktrees](../../README.md#worktree-layout-for-handoffs) start from the approved document commit.
 - Issue-tracked work adds the [profile](#devflowjson) and can use the Issue template and private `docs/plans/` and
   `docs/prompts/`. Local-merge can use a pre-push gate. `REVIEW.md` and private `_ref/` are optional.
 - Keep the [delegation comparison directory](../local-development.md#release-smoke-checklist) outside the checkouts
   and Git metadata.
+
+### Main-first worktrees
+
+In a Git project using main-first planning, the primary checkout holds decisions, design and plan approval. Land the
+approved documents in the default branch through the project's normal approval path. When isolation or parallel
+writes are needed, create the change branch and its `.work/worktrees/<id>/` worktree from that exact document commit
+before implementation. Fix document line endings before approval (the [defaults](#gitattributes-defaults) do) and
+verify that the new checkout has the approved document bytes. Existing projects keep their own document and checkout
+conventions.
+
+For a sequential handoff, each participating session opens the same absolute checkout and confirms its branch,
+revision and change ID, and write ownership transfers at handoff. Concurrent writers use separate worktrees. Git-free
+projects hand off the approved local documents and check evidence. Before removing a worktree, see
+[workspace records and cleanup](../local-development.md#workspace-records-and-cleanup).
 
 ### Issue folder
 
@@ -259,15 +272,6 @@ verified, a missing object, a shallow clone or a Git error holds. The command co
 cherry-picks or squashes matter. Repeat when these refs change or their freshness is uncertain; `--match-head-commit` guards only the candidate head, so
 hold or keep the candidate in draft if the others could move before an automated merge. Normal CI and review still
 apply; confirm protected PRs and main afterwards.
-
-### Reverting the self-integration policy
-
-The revert goes through a PR that passes the current gate; do not turn server protection off first. Keep the previous
-setting values and run evidence in the task records. The PR covers only devflow's own policy: it aligns the
-devflow-specific wording (`.devflow.json`, AGENTS.md, this section, the ship reference, current decisions), keeps the
-per-method rules other `pr-ci` projects use, and keeps the ruleset and the `pull_request` trigger. Record `되돌림 중:
-ruleset 해제 대기` in the Issue and ledger and integrate nothing until the ruleset is removed with separate user
-approval; then clear the wait and align the spec. Remove the trigger only in a later increment.
 
 ## Version, distribution and release
 

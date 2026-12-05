@@ -69,24 +69,16 @@ tool paths resolve from the session directory and must match the assigned file a
 
 ## Input and safe file reads
 
-The hook reads at most 4 MiB of standard input on the event loop and allows one second for EOF. Incomplete,
-failed, oversized or invalid input ends without output. The time budget starts before input and is shared with
-subsequent repository calls within the host's event limit. SessionEnd does not subprocess.
-
-On Windows, a Git spawn that fails with `EPERM` before starting a process may retry with regular-file standard
-streams when the sandbox cannot create pipes. The retry retains the original deadline, arguments, environment
-and working directory. Its exclusive temporary files stay outside the checkout in the local OS temporary
-directory and are removed on completion or failure. Returned stdout and stderr share a 1 MiB limit; exceeding it
-is a failure. Disk growth is bounded by process lifetime rather than that return limit. Other programs and errors,
-or a Git process that already started, are not retried. This changes no sandbox or host permissions.
+The hook reads bounded standard input within a short deadline; incomplete, failed, oversized or invalid input ends
+without output. One time budget covers the input and later repository calls within the host's event limit, and
+SessionEnd starts no subprocess. On Windows, a Git spawn that fails with `EPERM` before a process starts may retry once
+with file-backed streams under the same deadline, arguments and output limit; this changes no sandbox or host
+permissions. The code and its tests own the exact limits.
 
 SessionEnd proves the main work tree through local metadata and back links without a git process
-([repository](repository.md#issue-folder)). It reads metadata only from regular files of at most 4 KiB and does not read
-links, special files or large files. It checks the file type, file identity and read size before and after opening to
-limit replacement and growth as well. It does not open a file given as a shared path, and checks a folder link by the
-text of that link. It follows link chains up to 8 links and treats a longer chain as a shared path. On Windows, a long
-path prefix before a drive letter is treated as local. When a path that looks local, such as a drive mapped to a share
-or a junction, does not respond, it may be delayed until the host's time limit.
+([repository](repository.md#issue-folder)). It reads metadata only from small local regular files that do not change while read, never through a shared path;
+the code and its tests own the link-chain and size limits. A path that looks local but is not (a mapped drive or a
+junction to a share) can delay it up to the host's time limit.
 
 SessionEnd handles only real `.work` and Issue folders, and reads and releases session records with `devflow-state`'s
 safe reader and lock. It does not release another repository's sessions through a forged worktree link. Whether

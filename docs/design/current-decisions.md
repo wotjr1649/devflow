@@ -49,46 +49,20 @@ unattended run, and parallel writes are used only when files do not overlap and 
 skill's Execution modes set the conditions per mode ([why](../specs/orchestration.md#execution-modes)). The host supplies
 model and effort defaults unless the user gives a supported override. A scoped brief and independent evidence carry
 across model changes. Past model comparisons are recorded in [host-facts](../research/host-facts.md).
-The Delegation reference defines what a task brief carries, including its permissions and evidence. Each brief can add a
-focused perspective when the work warrants it. The plugin ships no agent definitions (#159): Claude Code uses
-`general-purpose`, and Codex uses `spawn_agent`.
-The owner accepted the loss of the controls only a Claude definition gave - the reviewer's read-only tools, the
-explorer's lack of Edit and Write, the implementer's `maxTurns` and spawn ban, the definitions' `BLOCKED` floor, and a
-`devflow:<role>` name another plugin's subagent rules could exclude - because a 30-run comparison found no difference in
-findings or integrity between plugin agents and `general-purpose`, a spike without definitions passed review,
-verification and implementation cases with injected and hidden side effects on both hosts, and Codex never had these
-limits. The roles state the limits; the main session's check before and after every explorer and reviewer (M1 and above, and
-unattended runs; interactive M0 changes no trust boundary or contract and has the owner present) is a tripwire
-for the effects it can see (local state, git config and hooks, remote refs, new posts in the repository), counts what it
-cannot check as the agent's, and after an outside effect leaves the review or verification open. Since #163 it is a
-devflow-state command: `before` runs git with fixed arguments to learn the git dir, hooks, config files of every scope
-with their include targets, the origin and the main work tree, because no agent has run yet (so git may already
-follow an include or pointer planted before the check; that is the main session's normal git use, not a new reach);
-`after` runs no git and opens only recorded paths and new entries beneath recorded folders, through a guard that
-follows no changed link and refuses network spellings, because git run after the agent could start what it planted (a
-signature program for a ref format, an fsmonitor for an index read, a network include). It lists every changed path,
-so the main session can tell a brief's byproduct from the agent's change, and starts gh, by its recorded path and hash,
-only when git, config, hooks and gh's own config are unchanged; a skipped remote check counts as one it could not make.
-Its default snapshot location is OS temp on POSIX, checked for owner and mode, and `LOCALAPPDATA` on Windows, with
-inherited ACL. MXC can give each command a different application-data directory. A host-provisioned state directory
-keeps both checks on the same store while withholding write access from the delegate. The token digest binds the
-snapshot and its explicit storage path.
-The host must give the comparison enough access to examine the required inputs. When access is denied,
-`UNVERIFIED` preserves the gap. In the Windows elevated backend observed in #167, that required an authorized
-execution path. If `after` needs a retry, use the original token and the same approved state directory. The
-[release smoke checklist](../local-development.md#release-smoke-checklist) records platform-specific handling.
-It is not isolation, and the owner accepted what it does not see: host configuration, the plugin installation and the
-runtimes it starts (node, gh), which the agent's account can write, same-user races between a check and an open,
-mapped network drives or mounts that look local, a pull request review with no inline comment (seen only if GitHub
-updates the pull request's time, unverified), edits to existing Issues and PRs, repository settings, network
-traffic, posts in other repositories, effects of a background process or nested agent after the check, and an
-implementer's nested agents. The brief caps all fixes after the first failed check at two per delegation and
-tells the implementer to return `BLOCKED` with the attempts (#161). The limit is an instruction in the brief.
-The main session receives `BLOCKED` or an out-of-scope decision before deciding how to resume. The devflow skill
-sets execution modes and scoped delegation;
-[orchestration](../specs/orchestration.md)
-keeps their reasons, per-host support, authority to choose models and the isolation limits of reporting roles. Workflows are run directly outside
-devflow.
+The plugin ships no agent definitions (#159): every role runs on the host's built-in agent with its role text in the
+brief. The owner accepted the loss of the controls only a Claude definition gave (read-only tools, `maxTurns`, the spawn
+ban, the `BLOCKED` floor, a `devflow:<role>` name other plugins could match) because a 30-run comparison found no
+difference in findings or integrity against `general-purpose`, a spike without definitions passed review, verification
+and implementation cases with injected and hidden side effects on both hosts, and Codex never had these limits.
+Role limits hold by instruction. In M1 and above and in unattended runs, `devflow-state delegation-check` before and
+after every explorer and reviewer is a tripwire for the effects it can see, not isolation (#163);
+[orchestration](../specs/orchestration.md#models-and-effort) owns how it reads state and why `after` runs no git, and the
+[release smoke checklist](../local-development.md#release-smoke-checklist) its platform handling. The owner accepted
+what it does not see: host configuration, the plugin installation and the runtimes it starts, same-user races, mounts
+that look local, review activity GitHub does not timestamp, edits to existing Issues and PRs, repository settings,
+network traffic, posts in other repositories, effects after the check, and an implementer's nested agents.
+[Orchestration](../specs/orchestration.md) keeps the reasons for execution modes, per-host support, authority to choose
+models and the isolation limits of reporting roles. Workflows are run directly outside devflow.
 
 **Alternatives.** Always delegating raises the cost of new contexts and reports, and the main session always doing the
 work lets large explorations take up its context.

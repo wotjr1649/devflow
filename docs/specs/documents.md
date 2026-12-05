@@ -28,39 +28,35 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 
 Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top.
 For cross-component work, the specification links to the intent and the plan to the specification; approve all three
-once.
-For local work that needs all three documents, keep them together. Revise each document in place; Git keeps the
+once. For local work that needs all three documents, keep them together. Revise each document in place; Git keeps the
 history. Make no version, final or backup copies. In Git, commit documents before their first review. Approval
 names the documents and their commit (Git-free: sha256 hashes). An edit after approval needs approval of its diff;
-a verdict covers only the revision it names. Put private evidence at a separate path.
-Reject a draft that asks the implementer to edit its own approved documents or to record results in one of them.
-Before approval, map each agreed criterion and distinct runtime path to a named assertion in the existing plan.
-Specify the input or variant, the expected output or observable effect, and the check that proves it. Include exit,
-error and preservation conditions when the agreement makes them relevant. Missing agreed coverage or unresolved
-required decisions hold writes and checks until approved revision. Adding unplanned assertions during build cannot
-clear the hold. For an agreed mandatory audit, use an operator assignment with `auditRequired` and a current bound
-`READY` before building. A local note cannot clear this hold. Optional audit recommendations do not require assignment.
-Label proposed defaults and open decisions separately. A material defect in any item submitted for approval,
-including a proposed default, holds approval until corrected or explicitly excluded from both approval and implementation.
-Equivalent assertions cover one path. Items outside the agreement
-do not block approval. Explicit approval can bind identified, unchanged local documents with a historical pending label.
+a verdict covers only the revision it names. Keep check results and private evidence outside approved documents, even
+when an older plan asks for them inside; reject a draft that asks the implementer to edit its own approved documents or
+to record results in them.
+
+The devflow skill's [Change reference](../../skills/devflow/references/change.md#design-and-plan) owns approval gates:
+each agreed criterion and distinct runtime path maps to a named assertion with its input, expected effect and check,
+and agreed gaps, unresolved required decisions, a required audit without a current bound `READY` operator assignment,
+or a material defect in anything submitted (proposed defaults included, labelled apart from open decisions) hold
+approval, writes and checks. Assertions added during build and local notes do not clear a hold. Equivalent assertions
+cover one path, items outside the agreement do not block approval, and optional audit recommendations need no
+assignment. Explicit approval can bind identified, unchanged local documents with a historical pending label.
 Reconcile already satisfied setup steps before repeating them.
-Record check results outside approved documents, even when an older plan asks for results inside it.
-Use the agreed private evidence path. If the local plan names none, use `artifacts/handoff/<id>.json`.
-For local evidence, record the executed command, exit status, complete check input set with hashes, and relevant
-execution conditions. Compare a trusted success against those inputs before executing. A missing or incomplete
-record, new check input, changed condition, or explicit rerun requires fresh proof for the affected check.
-Treat agent and shell names as provenance. Reuse a direct invocation across hosts when the effective executable,
-arguments, working directory and relevant runtime and environment match. Recheck shell-dependent commands when
-changing the shell can affect execution.
-Separate result dependencies from provenance. For disposable scratch, establish the required access and filesystem
-properties in both runs. Its generated name or container directory is provenance if the assertions do not depend on it.
-If a path identity, filesystem property or access affects the result, compare that condition and recollect proof on drift.
-Unknown relevant conditions cannot support reuse. A report-only request grants no new execution or probe permissions.
-Startup warnings and external trust inputs are material when they can affect a check's output or network assertions.
-Write evidence from the completed check's tool result. Separate hash collection and receipt writes from the check;
-neither operation reruns it.
-For Git-free delivery, use the reviewed artifact hashes as the approved delivery inputs and verify them again before and after writing.
+
+Local evidence goes to the agreed private path, otherwise `artifacts/handoff/<id>.json`; assigned changes use the
+[evidence contract](change-evidence.md). Record the executed command, exit status, complete check input set with hashes
+and relevant execution conditions, written from the completed check's tool result; collecting hashes and writing the
+receipt never rerun the check. Reuse a trusted success only while those inputs and conditions match; a missing or
+incomplete record, a new input, a changed or unknown relevant condition, or an explicit rerun needs fresh proof for the
+affected check. Agent and shell names are provenance: a direct invocation carries across hosts when the effective
+executable, arguments, working directory and relevant runtime and environment match, and a shell-dependent command is
+rechecked when changing the shell can affect it. A disposable scratch location's generated name is provenance unless
+the assertions depend on it; establish its required access and filesystem properties in both runs, and recollect proof
+when a path identity, filesystem property or access that affects the result drifts. Startup warnings and external trust
+inputs are material when they can affect a check's output or network assertions. A report-only request grants no new
+execution or probe permission. Git-free delivery uses the reviewed artifact hashes as approved inputs and verifies
+them again before and after writing.
 
 Update the topic in `docs/design/current-decisions.md` in place. Record the current choice, reason, alternatives and
 conditions for revisiting. Link to the owning spec or skill for rules. Issues and Git hold the history.
@@ -80,12 +76,10 @@ approved local storage.
 
 | Document | Limit | When over |
 |---|---|---|
-| SKILL.md | under 5,000 tokens, rules to keep at the top | move branch-specific content to `references/` |
-| skill reference | under 5,000 tokens | split further |
+| SKILL.md, skill reference or spec file | under 5,000 tokens | split by topic; move branch-specific skill content to `references/` |
 | Devflow SKILL.md and its references combined | at most 2,000 `o200k_base` tokens, counted per file with LF line endings | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
 | project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |
-| spec file | under 5,000 tokens | split by topic |
 | state block | 15 lines | move old content to checkpoints |
 | checkpoint | 10 lines | point to evidence by path |
 | prompt | 500 tokens | keep only the changed part |

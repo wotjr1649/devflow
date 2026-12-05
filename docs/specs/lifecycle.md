@@ -36,8 +36,8 @@ ship and cleanup (Deploy), learn (Maintain). Stored values stay as they are, so 
 | --- | --- | --- |
 | Plan | Clarify the outcome and obtain decisions (discover/start) | Approved intent or a short note for bounded work |
 | Design | Choose a design and approve the contract and implementation plan | Intent, spec and plan approved together. Trust or security boundary changes require audit before build |
-| Build | Apply approved edits after recording the plan; use an isolated checkout when needed | Changes at the approved scope |
-| Test | Execute required checks or reuse current check evidence, then review independently | Observed results and separate review verdict |
+| Build | Apply approved edits after recording the plan, then execute required checks or reuse current check evidence; use an isolated checkout when needed | Changes at the approved scope and observed results |
+| Test | Review independently against the criteria | Separate review verdict |
 | Deploy | Confirm readiness, then carry out authorized integration or delivery (ship) | Reviewed revision or artifact, and required checks |
 | Maintain | Diagnose a project-supplied signal, then propose the next change | Signal tied to the deployed artifact and an intent for approval |
 

@@ -133,16 +133,19 @@ function stateBlock(body) {
 // is unclosed or ambiguous, which the state command refuses too, so it is fixed by hand. 'stage': the block is missing,
 // or is not only the plain "- label: value" lines the template writes with exactly one label "단계" reading "done"; the
 // state command writes or replaces it. An allowlist, because every search for disguised stage lines missed a form (#304).
-const STATE_ROW = /^- ([\p{L}\p{N}](?:[\p{L}\p{N} /()·.-]*[\p{L}\p{N})])?):(?: (?!<).*)?$/u
+// Labels are Hangul syllables, ASCII letters and digits with a few separators, so no filler or jamo lookalike passes.
+const STATE_ROW = /^- ([가-힣A-Za-z0-9](?:[가-힣A-Za-z0-9 /()·.-]*[가-힣A-Za-z0-9)])?):(?: (?!<).*)?$/
 function notDone(body) {
   const { span, unclosed, ambiguous } = stateSection(body)
   if (unclosed || ambiguous) return 'shape'
   if (!span) return 'stage'
   const rows = body.slice(...span).split('\n').slice(1).map(l => l.replace(/\r$/, '')).filter(l => l.trim())
   // Rows must also be NFC, free of control and format characters (zero-width, bidi), and hold no tag or comment.
-  const plain = l => STATE_ROW.test(l) && l === l.normalize('NFC') && !/\p{C}/u.test(l) && !/<[A-Za-z/!?]/.test(l)
+  const plain = l => STATE_ROW.test(l) && l === l.normalize('NFC') && !/\p{C}/u.test(l) && !INVISIBLE.test(l) &&
+    !/<[A-Za-z/!?]/.test(l)
   if (!rows.every(plain)) return 'stage'
-  const stages = rows.filter(l => STATE_ROW.exec(l)[1] === '단계')
+  // Values stay free text (links included): the check proves the recorded stage, not every row's rendering.
+  const stages = rows.filter(l => STATE_ROW.exec(l)[1].replace(/ /g, '') === '단계')
   return stages.length === 1 && /^- 단계: done[ \t]*$/.test(stages[0]) ? null : 'stage'
 }
 

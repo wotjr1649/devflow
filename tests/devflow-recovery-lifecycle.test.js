@@ -7,7 +7,7 @@ const { spawn } = require('node:child_process')
 const { setTimeout: delay } = require('node:timers/promises')
 const tmpdir = require('./tmpdir')
 const { hashFile } = require('../bin/devflow-state')
-const { realEnv, LOCK_STALE_MS, RUN_TIMEOUT_MS } = require('../hooks/local-state')
+const { realEnv, LOCK_STALE_MS, LOCK_WAIT_MS, RUN_TIMEOUT_MS } = require('../hooks/local-state')
 
 const cli = path.resolve(__dirname, '../bin/devflow-state')
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -87,8 +87,9 @@ else {
   })
   let pids = [], held, grant, snapshot, owner
   try {
-    // The check may spend up to RUN_TIMEOUT_MS * 2 preparing the snapshot before it starts the adapter, longer under load.
-    assert.ok(await waitFor(() => fs.existsSync(started), 2 * RUN_TIMEOUT_MS + 5000), 'the captured adapter must start')
+    // The check may wait LOCK_WAIT_MS for its lock and spend up to RUN_TIMEOUT_MS * 2 preparing the snapshot before it
+    // starts the adapter, plus process start-up under load.
+    assert.ok(await waitFor(() => fs.existsSync(started), 2 * RUN_TIMEOUT_MS + LOCK_WAIT_MS + 8000), 'the captured adapter must start')
     pids = [caller.pid, ...read(started)]
     assert.equal(new Set(pids).size, 3)
     assert.ok(pids.every(pid => Number.isSafeInteger(pid) && pid > 1 && alive(pid)))

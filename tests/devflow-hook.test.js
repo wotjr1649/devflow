@@ -610,6 +610,22 @@ test('a pause at the ledger size limit still switches the mode and skips the not
   assert.deepEqual(paused.notes, open.notes, 'the note that would pass the limit is skipped')
 })
 
+test('a pause that would pass the ledger size limit even without its note asks the owner to trim notes (#279)', () => {
+  const root = gitRepo('feat/1-example')
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const open = { mode: 'autonomous', modeChanged: { to: 'autonomous', at: new Date().toISOString(), session: hashOf(SID) }, task: { current: 1, total: 2 }, notes: [''] }
+  open.notes[0] = 'x'.repeat((1 << 20) - Buffer.byteLength(JSON.stringify(open, null, 2) + '\n'))
+  const text = JSON.stringify(open, null, 2) + '\n'
+  assert.equal(Buffer.byteLength(text), 1048576)
+  fs.writeFileSync(file, text)
+  const out = JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt: 'Pause the current implementation.', session_id: SID })))
+  assert.equal(out.decision, 'block')
+  assert.match(out.reason, /1 MiB limit/)
+  assert.match(out.reason, /trim its notes by hand, then retry the pause/)
+  assert.equal(fs.readFileSync(file, 'utf8'), text, 'the ledger is unchanged')
+})
+
 test("another session's autonomous ledger starts no Git for this session's pause or Stop (#279)", () => {
   const root = gitRepo('feat/1-x')
   const file = path.join(root, '.work/devflow/i2/ledger.json')
@@ -623,7 +639,16 @@ test("another session's autonomous ledger starts no Git for this session's pause
   assert.equal(calls, 0)
 })
 
-test('the hook bounds its ledger lock wait by the time left in its budget (#279)', t => {
+test('the hook lock wait is the time left minus a margin, capped and never negative (#279)', () => {
+  const { LOCK_WAIT_MS } = require('../hooks/local-state.js')
+  const wait = left => hook.lockWait({ remaining: () => left }).waitMs
+  assert.equal(wait(1e9), LOCK_WAIT_MS)
+  assert.equal(wait(2300), 1800)
+  assert.equal(wait(400), 0)
+  assert.equal(wait(-100), 0)
+})
+
+test('the hook passes its budget-bounded lock wait to the ledger update (#279)', t => {
   const root = gitRepo('feat/1-example')
   const file = path.join(root, '.work/devflow/i1/ledger.json')
   fs.mkdirSync(path.dirname(file), { recursive: true })
@@ -631,18 +656,16 @@ test('the hook bounds its ledger lock wait by the time left in its budget (#279)
   const state = require('../bin/devflow-state')
   const original = state.updateLedger
   t.after(() => { state.updateLedger = original })
-  for (const [name, budget, more] of [['UserPromptSubmit', 4500, { prompt: 'Pause the current implementation.' }], ['Stop', 14000, {}]]) {
+  for (const [name, more] of [['UserPromptSubmit', { prompt: 'Pause the current implementation.' }], ['Stop', {}]]) {
     fs.writeFileSync(file, JSON.stringify(ledger))
-    const started = performance.now() - budget + 2300
     const seen = []
     state.updateLedger = (store, n, fn, opts) => {
-      seen.push({ waitMs: opts?.waitMs, left: started + budget - performance.now() })
+      seen.push(opts?.waitMs)
       return { ok: false, why: 'busy' }
     }
-    hook.handle(event(name, root, { session_id: SID, ...more }), undefined, started)
+    hook.handle(event(name, root, { session_id: SID, ...more }))
     assert.equal(seen.length, 1, name)
-    assert.equal(typeof seen[0].waitMs, 'number', name)
-    assert.ok(seen[0].waitMs >= 0 && seen[0].waitMs + 250 <= seen[0].left, name + ' ' + JSON.stringify(seen[0]))
+    assert.equal(typeof seen[0], 'number', name)
   }
 })
 

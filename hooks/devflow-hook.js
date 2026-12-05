@@ -203,7 +203,7 @@ function pauseRequest(task) {
 function pauseWork(env, cwd, session) {
   if (!session || !devflowRoot(cwd, true)) return ''
   const owned = ledger => ledger?.mode === 'autonomous' && ledger.modeChanged?.session === session
-  const blocked = () => JSON.stringify({ decision: 'block', reason: 'Devflow could not record the pause. Retry the pause before this session continues.' })
+  const blocked = (reason = 'Devflow could not record the pause. Retry the pause before this session continues.') => JSON.stringify({ decision: 'block', reason })
   try {
     const ctx = unattendedContext(env, cwd, session)
     if (!ctx || ctx.bind !== 'own') return ''
@@ -216,10 +216,14 @@ function pauseWork(env, cwd, session) {
       if (!owned(ledger)) return { result: false }
       const paused = { ...ledger, mode: 'interactive', modeChanged: { to: 'interactive', at: new Date().toISOString(), session } }
       const noted = { ...paused, notes: [...(Array.isArray(ledger.notes) ? ledger.notes : []), 'mode interactive: owner paused the unattended task'] }
-      // A note that would pass the ledger size limit is skipped, so the owner's pause is still recorded (#279).
-      return { ledger: Buffer.byteLength(JSON.stringify(noted, null, 2) + '\n') > 1 << 20 ? paused : noted, result: true }
+      // A note that would pass the ledger size limit is skipped, so the owner's pause is still recorded (#279). A pause
+      // that passes it even without the note is not written: a ledger over the limit could not be read again.
+      const fits = value => Buffer.byteLength(JSON.stringify(value, null, 2) + '\n') <= 1 << 20
+      if (!fits(paused)) return { result: 'full' }
+      return { ledger: fits(noted) ? noted : paused, result: true }
     }, lockWait(env))
     if (!result.ok) return blocked()
+    if (result.result === 'full') return blocked('Devflow could not record the pause: the ledger is at its 1 MiB limit. The owner must trim its notes by hand, then retry the pause.')
     if (!result.result) return ''
     return promptContext('The owner paused the unattended task. Leave its code, checks and commits untouched on this turn. Handle only separately authorized requests. On explicit resume, recheck current approval and evidence. Resume in interactive mode unless the owner separately authorizes unattended work.')
   } catch {
@@ -432,4 +436,4 @@ async function main() {
   process.exit(0)
 }
 
-module.exports = { handle, localPath, main, readStdin }
+module.exports = { handle, localPath, lockWait, main, readStdin }

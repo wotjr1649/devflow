@@ -362,8 +362,10 @@ function updateLedger(root, n, fn, opts) {
 const lockPid = (root, n) => (root && /^([1-9]\d*):/.exec(smallFile(path.join(root, '.work', 'devflow', `i${n}`, 'ledger.lock'), 128) || '')?.[1]) || 'unknown'
 const LOCKED = (n, why, root) => (why === 'unsafe'
   ? { code: 1, out: `refused: .work/devflow/i${n} is not a plain folder (a link, or a ledger lock that is not a file); fix it first`, guard: 'state-ledger-unsafe' }
-  : { code: 1, out: `refused: another write holds the ledger of Issue #${n}; try again. If it stays held, confirm PID ${lockPid(root, n)} is not devflow, ` +
-    `then remove .work/devflow/i${n}/ledger.lock by hand`, guard: 'state-ledger-locked' })
+  : { code: 1, out: `refused: another write holds the ledger of Issue #${n}; try again. If it stays held` + (lockPid(root, n) === 'unknown'
+    // An ownerless or legacy lock is kept for operator reconciliation (ledger.md).
+    ? `: .work/devflow/i${n}/ledger.lock names no owner, so keep it until its writer is reconciled`
+    : `, confirm PID ${lockPid(root, n)} is not devflow, then remove .work/devflow/i${n}/ledger.lock by hand`), guard: 'state-ledger-locked' })
 
 // Which session writes (Issue #10). The innermost host's id comes first: a Codex run started from Claude inherits
 // Claude's variables, and the SessionStart hook hands Claude's own id to its shell as DEVFLOW_SESSION_ID. Subagents run

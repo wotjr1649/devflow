@@ -48,7 +48,8 @@ orders an unattended run, or when a prompt launched non-interactively says so, t
 `devflow-state mode <n> autonomous < reason`.
 When the owner explicitly pauses the work or requests a separate interview, the prompt hook switches the owning Issue
 to interactive under its ledger lock. It preserves the task and evidence, appends a fixed pause note when the ledger stays under its size limit, and records the
-current session in `modeChanged`. If it cannot record the pause, the hook asks the owner to retry. On requested resume,
+current session in `modeChanged`. If it cannot record the pause, the hook asks the owner to retry; if even the pause
+without its note would pass the 1 MiB limit, the ledger is left unchanged and the owner must trim its notes by hand first. On requested resume,
 recheck approval and evidence. Unattended work needs fresh authorization and the `mode` command.
 When the person otherwise returns, switch with `devflow-state mode <n> interactive < reason` and show any post candidates
 in the notes. The command takes the reason on the first line of stdin and records the switch under the lock.
@@ -128,7 +129,7 @@ message.
   inside the lock. Locks carry a process ID and a random token; only a confirmed exited owner can be recovered. Age alone
   cannot retire a paused writer's lock. Unknown or legacy ownerless locks are preserved for operator reconciliation.
   A write that cannot take the lock within 2 seconds is refused; the refusal names the lock file and its recorded owner
-  PID, to be removed by hand only after confirming that PID is not devflow. The hooks wait at most what their time
+  PID, to be removed by hand only after confirming that PID is not devflow; a lock with no readable owner is kept. The hooks wait at most what their time
   budget leaves.
   Concurrent writers must all use this owner-verified protocol. Older loaded plugins can still discard locks by age;
   finish and confirm the end of their writers before using an updated CLI on the same store. An ownerless legacy lock

@@ -183,6 +183,22 @@ the scope (changes to shared code, configuration or test tooling), run the full 
 does not run `verify` or its result cannot be confirmed, run the full `verify` locally and wait for required CI
 separately. CI success does not replace per-criterion run evidence or independent review.
 
+## Setup check
+
+`node bin/devflow-state doctor [--gh]` diagnoses an installed or development plugin. It prints one
+`ok|warn|fail|skip <check>: <detail>` line per check and exits 1 when any check fails, 2 on a usage error, else 0. Checks:
+
+- `node`: the running Node.js major is at least the oldest in the CI matrix (22).
+- `tool`: `bin/devflow-state` is a regular local file, and `.claude-plugin/plugin.json` (and `.codex-plugin/plugin.json`
+  when `.codex-plugin/` exists) parses.
+- `hooks`: `hooks/hooks.json` parses and every plugin-root file its commands name exists. No command, or commands that
+  name no plugin-root file it can read, warn. This says what the plugin registers, not what a host loaded.
+- `skills`: `skills/devflow/SKILL.md` and `references/*.md` exist; a characters / 4 estimate, which runs above the
+  exact count, warns only when it is more than 10% over the 2,000-token budget and never fails, since CI counts `o200k_base` tokens exactly.
+- `gh`: skipped by default; `--gh` runs `gh auth status` once and reports only its exit status, never its output.
+
+It writes no file, Git or ledger state, and makes no network call without `--gh`.
+
 ## Integration and CI
 
 devflow itself is `pr-ci`. CI runs `verify` on Linux, macOS and Windows with Node 22, 24, and 26 for every PR targeting

@@ -37,6 +37,7 @@ const MAX_CARD_COMMITS = 5
 const CRITERIA_HEADING = /^## 수용 기준[ \t]*$/m
 const USAGE = `usage: devflow-state <command>
   card                        the resume card (the SessionStart hook prints it)
+  doctor [--gh]               read-only setup checks (Node, tool, hooks, skill size); --gh also checks gh auth
   change-check <stage> [id]    verify an operator's local change assignment and approved inputs
   change-check review <id> --verification-only    report fully reusable check evidence directly
   finding-attempt <id> <attempt> start|check|recover  manage a shared finding attempt
@@ -1146,6 +1147,25 @@ function post(ctx, op, n, text, title) {
   if (op === 'sub-issue-add') return postRelation(ctx, text)
   const gh = (args, input) => ctx.env.run('gh', args, { cwd: ctx.root, input, requireExit: true })
   const since = Date.now()
+  const lf = s => String(s || '').replace(/\r\n/g, '\n')
+  // GitHub cannot make the edit conditional: reading again before and after narrows the race with another write and
+  // reports a write it replaced, but cannot prevent it (Issue #283). Returns gh's result, or a final { code, out }.
+  const editBody = (got, body, extra = []) => {
+    const now = fetchIssue(ctx, n)
+    if (now.error) return { code: 1, out: `${now.error} before the write; nothing was written` }
+    if (lf(now.issue.body) !== lf(got.issue.body) || (extra.length && now.issue.title !== got.issue.title)) {
+      return { code: 1, out: `Issue #${n} changed since it was read; nothing was written. Rerun the command to apply it to the new body` }
+    }
+    const w = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-', ...extra], body)
+    if (w.code !== 0) return w
+    const after = fetchIssue(ctx, n)
+    if (after.error) return { code: 1, out: `${op} #${n} was written but is unverified: ${after.error}; read the Issue to confirm it` }
+    // Trimmed, as the comment read-back compares: GitHub may drop edge whitespace from a body it stored.
+    if (lf(after.issue.body).trim() !== lf(body).trim() || (extra.length && String(after.issue.title || '').trim() !== String(extra[1]).trim())) {
+      return { code: 1, out: `${op} #${n} was written, but Issue #${n} now differs from it (another write may have landed at the same time); read the Issue and redo the change if it was lost` }
+    }
+    return w
+  }
   let r
   if (op === 'check') {
     const got = fetchIssue(ctx, n)
@@ -1155,13 +1175,15 @@ function post(ctx, op, n, text, title) {
     if (no) return no
     const next = checkCriteria(body, text.split(' ').map(Number)).body || body
     if (next === body) return { code: 0, out: `#${n}: already checked` }
-    r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], next)
+    r = editBody(got, next)
+    if ('out' in r) return r
   } else if (op === 'state') {
     const got = fetchIssue(ctx, n)
     if (got.error) return { code: 1, out: got.error }
     const body = replaceState(got.issue.body || '', text)
     if (body === null) return { code: 1, out: `refused: Issue #${n} has an unclosed code fence or HTML comment, or an ambiguous Setext boundary` }
-    r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], body)
+    r = editBody(got, body)
+    if ('out' in r) return r
   } else if (op === 'intent') {
     const got = fetchIssue(ctx, n)
     if (got.error) return { code: 1, out: got.error }
@@ -1170,13 +1192,14 @@ function post(ctx, op, n, text, title) {
     if (no) return no
     const carried = carryChecks(old, text, WRITERS.has(got.issue.authorAssociation))
     const body = replaceIntent(old, carried.body)
-    const lf = s => s.replace(/\r\n/g, '\n')
     if (lf(body) === lf(old) && (title === undefined || title === got.issue.title)) return { code: 0, out: `#${n}: intent unchanged` }
-    r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-', ...(title === undefined ? [] : ['--title', title])], body)
+    r = editBody(got, body, title === undefined ? [] : ['--title', title])
     const notes = [
       ...(carried.dropped.length ? [`checked criteria not carried over (text changed or removed; numbers in the previous body): ${carried.dropped.join(', ')}`] : []),
       ...(carried.unread ? [`the previous "## 수용 기준" was missing or not plain, so none of its ${carried.unread} checked boxes carried over; check again with evidence`] : []),
     ]
+    // A write that was made keeps its carry-over notes even when its read-back differs: a rerun may find nothing to do.
+    if ('out' in r) return notes.length && / was written/.test(r.out) ? { ...r, out: [r.out, ...notes].join('\n') } : r
     if (r.code === 0 && notes.length) return { code: 0, out: [r.stdout.trim() || `intent #${n} done`, ...notes].join('\n') }
   } else if (op === 'comment' || op === 'remark') {
     r = gh(['issue', 'comment', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], text.trim() + '\n')
@@ -3050,6 +3073,62 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
     : report('ready', { protectedCommits })
 }
 
+// Read-only setup diagnosis: no file, Git or ledger writes, and no network unless --gh asks for it.
+const MIN_NODE = 22 // the oldest Node in the CI matrix (.github/workflows/test.yml)
+const SKILL_BUDGET = 2000 // o200k_base tokens, docs/specs/documents.md; CI counts them exactly
+function doctor(env, args, { root = path.join(__dirname, '..'), node = process.versions.node, minNode = MIN_NODE } = {}) {
+  if (args.length > 1 || (args.length && args[0] !== '--gh')) return { code: 2, out: 'usage: devflow-state doctor [--gh]' }
+  const out = []
+  const say = (level, check, detail) => out.push(`${level} ${check}: ${detail}`)
+  const isFile = p => { try { return fs.lstatSync(p).isFile() } catch { return false } }
+  const readJson = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return undefined } }
+
+  const major = Number(node.split('.')[0])
+  say(major >= minNode ? 'ok' : 'fail', 'node', `${node}, minimum ${minNode} (CI matrix)`)
+
+  const tool = path.join(root, 'bin', 'devflow-state')
+  const local = strictLocalPath(tool)
+  const manifests = ['.claude-plugin', ...(fs.existsSync(path.join(root, '.codex-plugin')) ? ['.codex-plugin'] : [])]
+    .map(d => path.join(d, 'plugin.json'))
+  const badManifest = manifests.find(m => !readJson(path.join(root, m)))
+  if (!local.ok || !isFile(tool)) say('fail', 'tool', `${tool} is not a regular local file${local.ok ? '' : ` (${local.why})`}`)
+  else if (badManifest) say('fail', 'tool', `${badManifest} is missing or not JSON under ${root}`)
+  else say('ok', 'tool', `${tool} with ${manifests.join(', ')}`)
+
+  const hooks = readJson(path.join(root, 'hooks', 'hooks.json'))
+  if (!hooks || typeof hooks.hooks !== 'object') say('fail', 'hooks', 'hooks/hooks.json is missing or not a hooks object')
+  else {
+    const commands = Object.values(hooks.hooks).flat().flatMap(m => m?.hooks || []).map(h => String(h?.command || ''))
+    // A command names its script relative to the plugin root, as CLAUDE_PLUGIN_ROOT+'/x' or ${CLAUDE_PLUGIN_ROOT}/x.
+    const targets = [...new Set(commands.flatMap(c => [...c.matchAll(/CLAUDE_PLUGIN_ROOT\}?(?:\s*\+\s*['"])?\/([\w./-]+)/g)].map(m => m[1])))]
+    const missing = targets.filter(t => !isFile(path.join(root, t)))
+    // A command whose script path the pattern cannot read is not proof that its file exists.
+    if (missing.length) say('fail', 'hooks', `missing ${missing.join(', ')}`)
+    else if (!commands.length) say('warn', 'hooks', 'hooks/hooks.json registers no command')
+    else if (!targets.length) say('warn', 'hooks', `${commands.length} commands registered, but none names a plugin-root file this check can read`)
+    else say('ok', 'hooks', `${commands.length} commands registered in the plugin, files present: ${targets.join(', ') || 'none named'}`)
+  }
+
+  const skill = path.join(root, 'skills', 'devflow')
+  let files = []
+  try { files = ['SKILL.md', ...fs.readdirSync(path.join(skill, 'references')).filter(f => f.endsWith('.md')).map(f => `references/${f}`)] } catch {}
+  if (!files.length || !isFile(path.join(skill, 'SKILL.md'))) say('fail', 'skills', 'skills/devflow/SKILL.md or references/ is missing')
+  else {
+    const est = files.reduce((n, f) => n + estTokens(fs.readFileSync(path.join(skill, f), 'utf8').replace(/\r\n/g, '\n')), 0)
+    // shortcut: characters / 4 ran about 7% above o200k_base here (2032 vs 1902), so only an estimate 10% over the budget warns
+    // and none fails; CI holds the exact gate.
+    say(est > SKILL_BUDGET * 1.1 ? 'warn' : 'ok', 'skills', `${files.length} files, about ${est} of ${SKILL_BUDGET} tokens (estimate; CI counts exactly)`)
+  }
+
+  if (args[0] !== '--gh') say('skip', 'gh', 'run doctor --gh to check GitHub authentication')
+  else {
+    // Only the exit code is used: gh's own output can carry a token prefix.
+    const r = env.run('gh', ['auth', 'status', '--hostname', 'github.com'])
+    say(r.code === 0 ? 'ok' : 'fail', 'gh', r.code === 0 ? 'authenticated to github.com' : typeof r.code !== 'number' ? 'gh could not be run; install GitHub CLI' : `gh auth status exited ${r.code}; run gh auth login`)
+  }
+  return { code: out.some(l => l.startsWith('fail ')) ? 1 : 0, out: out.join('\n') }
+}
+
 function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
   let bound
   const context = () => bound === undefined ? (bound = repoContext(env, cwd)) : bound
@@ -3095,6 +3174,8 @@ function command(argv, stdin, env, cwd, context) {
       if (args.length === 2 && args[0] === 'after') return delegationAfter(cwd, args[1], (...call) => env.run(...call), stateDir)
       return { code: 2, out: 'usage: devflow-state delegation-check before | delegation-check after <token> [--state-dir <absolute-directory>]' }
     }
+    case 'doctor':
+      return doctor(env, rest)
     case 'card':
       try {
         return { code: 0, out: card(env, cwd) }
@@ -3226,4 +3307,4 @@ if (require.main === module) {
   process.exitCode = r.code
 }
 
-module.exports = { MAX_LEDGER_BYTES, PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, smallFile, hashFile, hashFileInfo, fileStamp, noGitRepositoryOnDisk, validContractPath, validEvidencePaths, verificationInputs, assignmentLocation, changeRevision, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, dropStale, note, main, sessionId, issueFolders, releaseSessions, readSessions, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens }
+module.exports = { MAX_LEDGER_BYTES, PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, smallFile, hashFile, hashFileInfo, fileStamp, noGitRepositoryOnDisk, validContractPath, validEvidencePaths, verificationInputs, assignmentLocation, changeRevision, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, dropStale, note, main, sessionId, issueFolders, releaseSessions, readSessions, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens, doctor }

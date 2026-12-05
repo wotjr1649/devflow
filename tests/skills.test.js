@@ -89,7 +89,7 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
   assert.match(change, /Direct runs\/targeted tests prove criteria; others stay open/i)
   assert.match(change, /Log cmd\/rev\/scope\/exit\/hashes\/conditions\. Edit assigned rev by approval only\./)
   assert.match(change, /deps\/tests need approval/)
-  assert.match(change, /independent read-only reviewers.*BASE\/diff\/attempts\/dirty\+ignored inputs\/contracts, no verdict/)
+  assert.match(change, /independent read-only reviewers.*BASE\/head\/diff\/attempts\/dirty\+ignored inputs\/contracts, no verdict/)
   assert.match(delivery, /Publish reviewed secret-free summaries only; omit raw prompts\/logs\/private paths/)
 })
 
@@ -255,6 +255,10 @@ test('delegation specifies scoped edits, independent review and reported outcome
   assert.match(change, /independent read-only reviewers/)
   assert.match(change, /task acceptance and preservation of existing behavior and checks separately/)
   assert.match(change, /executed proof and limits/)
+})
+
+test('the reviewer brief names the worktree, branch, BASE and head to review (#274)', () => {
+  assert.match(read(`${REFS}/change.md`), /\n## Review\nBrief independent read-only reviewers\/M1\+ verifiers: criteria\/cmd\/worktree\/branch\/BASE\/head\/diff\//)
 })
 
 test('delegated implementation reports a blocked check after at most two fixes (#161)', () => {

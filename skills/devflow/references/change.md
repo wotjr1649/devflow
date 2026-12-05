@@ -31,6 +31,6 @@ Interactive M0 explorer/reviewer: brief only; no delegation-check or running lab
 M3: ledger read-only, BASE-only ff, return commit. Integrate singly: authority/base/interface/proof.
 Implementer brief: edit only assigned files and run stated checks; once done and they pass, stop and report, with no further changes or review rounds. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.
 ## Review
-Brief independent read-only reviewers/M1+ verifiers: criteria/cmd/BASE/diff/attempts/dirty+ignored inputs/contracts, no verdict. Check task acceptance and preservation of existing behavior and checks separately. Flag check weakening/removal, caller/authority defects: location/impact/proof/limits.
+Brief independent read-only reviewers/M1+ verifiers: criteria/cmd/worktree/branch/BASE/head/diff/attempts/dirty+ignored inputs/contracts, no verdict. Check task acceptance and preservation of existing behavior and checks separately. Flag check weakening/removal, caller/authority defects: location/impact/proof/limits.
 ## Learn
 Diagnose; link approved intent/regressions/contracts.

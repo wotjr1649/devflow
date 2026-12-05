@@ -270,6 +270,8 @@ original in [sources](sources.md) again and fix this document.
 - Observation: on 2026-12-04 a removal started from the main checkout failed the same way while a
   `gh pr checks --watch`, started in the worktree about 12 minutes earlier, still ran; Git had again deregistered the
   worktree and emptied the folder. The running command probably held the folder as its current directory (inferred).
+- 8dot3 short names can be disabled per volume ([fsutil 8dot3name](https://learn.microsoft.com/windows-server/administration/windows-commands/fsutil-8dot3name)),
+  so the short-name test in `tests/devflow-hook.test.js` skips where the temp folder gets none (2026-12-05: the user temp folder on one Windows 11 machine had them).
 
 ## Codex
 

@@ -68,6 +68,26 @@ when the repair needs a new decision, cross-component coordination, or separate 
 without those needs as routine work. Fix meaning-preserving typos and broken links in the owning document. If a
 correction changes a delivered decision, link a separate correction to that record.
 
+#### Re-baselining an outgrown change
+
+A change directory has outgrown its ID when it holds several shippable outcomes, a document past the
+[size budget](documents.md#size-budgets), or logs, evidence or review history in place of a short status;
+`change-check` advisories name the last two. Re-baseline it without rewriting approved history:
+
+1. Finish or pause the outcome in build; an approved document is not split mid-build.
+2. In a delivery, move implemented, lasting contracts to `docs/specs/<topic>.md`, one fact in one place, and mark
+   contracts not yet proven as targets of the change that will prove them.
+3. Close the ID at its last delivered outcome. Its directory stays in place as history under the rules above.
+4. The operator opens one ID per remaining outcome, as for any new ID. Its spec links the owning contracts in
+   `docs/specs/` instead of copying them.
+5. Move logs, raw evidence and review history out of the change directory, delivered or not: they are not approved
+   documents, and Git, checkpoints or private `artifacts/` keep them (never committed to a public repository). Keep at
+   most a 15-line, overwritten status.
+6. Point project instructions and the README at `docs/specs/` and the current change ID.
+
+Approvals bind content hashes, so each moved or rewritten document needs fresh approval, and a required audit is
+renewed before build.
+
 ### Evidence for an assigned change
 
 Record actual checks and independent review when handing off an assigned change. The [evidence contract](change-evidence.md)

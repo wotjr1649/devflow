@@ -1166,6 +1166,25 @@ function post(ctx, op, n, text, title) {
   if (op === 'sub-issue-add') return postRelation(ctx, text)
   const gh = (args, input) => ctx.env.run('gh', args, { cwd: ctx.root, input, requireExit: true })
   const since = Date.now()
+  const lf = s => String(s || '').replace(/\r\n/g, '\n')
+  // GitHub cannot make the edit conditional: reading again before and after narrows the race with another write and
+  // reports a write it replaced, but cannot prevent it (Issue #283). Returns gh's result, or a final { code, out }.
+  const editBody = (got, body, extra = []) => {
+    const now = fetchIssue(ctx, n)
+    if (now.error) return { code: 1, out: `${now.error} before the write; nothing was written` }
+    if (lf(now.issue.body) !== lf(got.issue.body) || (extra.length && now.issue.title !== got.issue.title)) {
+      return { code: 1, out: `Issue #${n} changed since it was read; nothing was written. Rerun the command to apply it to the new body` }
+    }
+    const w = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-', ...extra], body)
+    if (w.code !== 0) return w
+    const after = fetchIssue(ctx, n)
+    if (after.error) return { code: 1, out: `${op} #${n} was written but is unverified: ${after.error}; read the Issue to confirm it` }
+    // Trimmed, as the comment read-back compares: GitHub may drop edge whitespace from a body it stored.
+    if (lf(after.issue.body).trim() !== lf(body).trim() || (extra.length && String(after.issue.title || '').trim() !== String(extra[1]).trim())) {
+      return { code: 1, out: `${op} #${n} was written, but Issue #${n} now differs from it (another write may have landed at the same time); read the Issue and redo the change if it was lost` }
+    }
+    return w
+  }
   let r
   if (op === 'check') {
     const got = fetchIssue(ctx, n)
@@ -1175,13 +1194,15 @@ function post(ctx, op, n, text, title) {
     if (no) return no
     const next = checkCriteria(body, text.split(' ').map(Number)).body || body
     if (next === body) return { code: 0, out: `#${n}: already checked` }
-    r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], next)
+    r = editBody(got, next)
+    if ('out' in r) return r
   } else if (op === 'state') {
     const got = fetchIssue(ctx, n)
     if (got.error) return { code: 1, out: got.error }
     const body = replaceState(got.issue.body || '', text)
     if (body === null) return { code: 1, out: `refused: Issue #${n} has an unclosed code fence or HTML comment, or an ambiguous Setext boundary` }
-    r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], body)
+    r = editBody(got, body)
+    if ('out' in r) return r
   } else if (op === 'intent') {
     const got = fetchIssue(ctx, n)
     if (got.error) return { code: 1, out: got.error }
@@ -1190,13 +1211,14 @@ function post(ctx, op, n, text, title) {
     if (no) return no
     const carried = carryChecks(old, text, WRITERS.has(got.issue.authorAssociation))
     const body = replaceIntent(old, carried.body)
-    const lf = s => s.replace(/\r\n/g, '\n')
     if (lf(body) === lf(old) && (title === undefined || title === got.issue.title)) return { code: 0, out: `#${n}: intent unchanged` }
-    r = gh(['issue', 'edit', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-', ...(title === undefined ? [] : ['--title', title])], body)
+    r = editBody(got, body, title === undefined ? [] : ['--title', title])
     const notes = [
       ...(carried.dropped.length ? [`checked criteria not carried over (text changed or removed; numbers in the previous body): ${carried.dropped.join(', ')}`] : []),
       ...(carried.unread ? [`the previous "## 수용 기준" was missing or not plain, so none of its ${carried.unread} checked boxes carried over; check again with evidence`] : []),
     ]
+    // A write that was made keeps its carry-over notes even when its read-back differs: a rerun may find nothing to do.
+    if ('out' in r) return notes.length && / was written/.test(r.out) ? { ...r, out: [r.out, ...notes].join('\n') } : r
     if (r.code === 0 && notes.length) return { code: 0, out: [r.stdout.trim() || `intent #${n} done`, ...notes].join('\n') }
   } else if (op === 'comment' || op === 'remark') {
     r = gh(['issue', 'comment', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], text.trim() + '\n')

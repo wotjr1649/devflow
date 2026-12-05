@@ -41,6 +41,13 @@ no Issue text.
   failure, comments and new Issues may have been posted, so read again to confirm, and treat what is there as posted. If
   it cannot be read, or gh was cut off by a timeout and the post is not yet visible, report "posting state unknown" (an
   authentication failure stays a failure). If another Issue write times out, read its current state before retrying.
+  `check`, `state` and `intent` read the Issue again right before the edit: if the body (CRLF read as LF), or the title
+  when `intent` sends one, differs from the first read, they write nothing and report that the Issue changed since it
+  was read; rerunning reapplies the change to the new body. After the edit they read again: a body (compared without edge whitespace,
+  which GitHub may drop) or a sent title that differs from what was written may mean another write landed at the same time, so they report it and the caller reads the Issue and redoes
+  a lost change. A failed re-read is reported as nothing written (before) or unverified (after), never as success.
+  The edit cannot be conditional, so this narrows the race window without removing it; the after-check reports a lost
+  write instead of preventing it.
   The hook does not inspect or block Issue posts outside this script
   ([hooks](hooks.md#registered-events)).
 - Remark: `remark <n>` posts a plain comment on an existing Issue of the current GitHub origin repository from any

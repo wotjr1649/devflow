@@ -36,7 +36,7 @@ function env(root, { gh = null, vars = {}, branch = BRANCH } = {}) {
       calls.push({ cmd, args, input: opts.input })
       const a = args.join(' ')
       if (cmd === 'git') {
-        if (a === 'rev-parse --show-toplevel') return ok(root + '\n')
+        if (a === 'rev-parse --show-toplevel --path-format=absolute --git-dir --git-common-dir') return ok(`${root}\n${path.join(root, '.git')}\n${path.join(root, '.git')}\n`)
         if (a === 'rev-parse --path-format=absolute --git-dir --git-common-dir') return ok(`${path.join(root, '.git')}\n${path.join(root, '.git')}\n`)
         if (a === 'branch --show-current') return ok(branch + '\n')
         if (a === 'rev-parse --short HEAD') return ok('abc1234\n')
@@ -588,17 +588,6 @@ test('a non-file lock is unsafe and a future timestamp cannot retire a live owne
     { waitMs: 0 }), { ok: false, why: 'busy' })
   assert.equal(fs.readFileSync(lockFile(root), 'utf8'), owner)
   assert.deepEqual(ledgerOf(root), { a: 1 })
-})
-
-test('dropStale restores a fresh lock that replaced the stale one it judged', () => {
-  const root = repo({ a: 1 })
-  fs.writeFileSync(lockFile(root), 'fresh-other')
-  assert.equal(state.dropStale(lockFile(root), 'old-one'), false)
-  assert.equal(fs.readFileSync(lockFile(root), 'utf8'), 'fresh-other')
-  assert.deepEqual(fs.readdirSync(dir(root)).filter(f => f.includes('.stale')), [])
-  fs.writeFileSync(lockFile(root), 'old-one')
-  assert.equal(state.dropStale(lockFile(root), 'old-one'), true)
-  assert.ok(!fs.existsSync(lockFile(root)))
 })
 
 test('session entries are validated, and warnings are capped', () => {

@@ -340,3 +340,12 @@ test('hashFile stops reading once the initial size is exceeded', t => {
   assert.equal(state.hashFile(file), null)
   assert.equal(reads, 1)
 })
+
+test('hashFileInfo stops at its deadline, the argument a verification check passes it (#305)', () => {
+  const { hashFileInfo } = require('../hooks/local-state.js')
+  const p = path.join(tmpdir('hash-deadline-'), 'input.txt')
+  fs.writeFileSync(p, 'x'.repeat(1024))
+  assert.equal(hashFileInfo(p, Date.now() - 1).hash, null)
+  assert.equal(hashFileInfo(p, Date.now() + 60000).hash.size, 1024)
+  assert.equal(hashFileInfo(p).hash.size, 1024)
+})

@@ -2,7 +2,7 @@
 
 Explains the workflow, the stages used for tracked work, and when a change returns to an earlier decision.
 The rules the executor follows live in the devflow skill, which owns them: [SKILL.md](../../skills/devflow/SKILL.md)
-routes each request to the applicable procedure in Change, Delegation, Resume, Delivery or Cleanup when needed. This spec keeps the reasons and the stage
+routes each request to the applicable procedure in a stage reference (Plan, Design, Build, Test, Deploy, Maintain), Resume or Delegation when needed. This spec keeps the reasons and the stage
 values the ledger and `devflow-state` check. How work runs inside a stage is explained by [orchestration](orchestration.md).
 
 ## Router
@@ -28,14 +28,16 @@ values the ledger and `devflow-state` check. How work runs inside a stage is exp
 ## Work from intent to follow-up
 
 The [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) provides the six
-user-facing stages. The router selects the steps a change needs:
+user-facing stages. The router selects the steps a change needs. SKILL.md links one reference per stage and names the stored
+stage values it covers: discover and start (Plan), design and plan (Design), build and verify (Build), review (Test),
+ship and cleanup (Deploy), learn (Maintain). Stored values stay as they are, so ledgers and Issues already in progress keep working:
 
 | Stage | Devflow action | Handoff evidence |
 | --- | --- | --- |
 | Plan | Clarify the outcome and obtain decisions (discover/start) | Approved intent or a short note for bounded work |
 | Design | Choose a design and approve the contract and implementation plan | Intent, spec and plan approved together. Trust or security boundary changes require audit before build |
-| Build | Apply approved edits after recording the plan; use an isolated checkout when needed | Changes at the approved scope |
-| Test | Execute required checks or reuse current check evidence, then review independently | Observed results and separate review verdict |
+| Build | Apply approved edits after recording the plan, then execute required checks or reuse current check evidence; use an isolated checkout when needed | Changes at the approved scope and observed results |
+| Test | Review independently against the criteria | Separate review verdict |
 | Deploy | Confirm readiness, then carry out authorized integration or delivery (ship) | Reviewed revision or artifact, and required checks |
 | Maintain | Diagnose a project-supplied signal, then propose the next change | Signal tied to the deployed artifact and an intent for approval |
 
@@ -114,13 +116,13 @@ document of the area it applies to, AGENTS.md Gotchas for a repeated repository-
 shared across repositories, the user's global instructions (proposed only) for a personal preference, Issue checkpoints
 and git for history, private notes for one machine. Safety floors stay as prose
 ([documents](documents.md#text-agents-read) item 10). The executor's rules are in the
- [Learn section in Change](../../skills/devflow/references/change.md#learn). The relationship with memory tools is defined by
+ [Learn section in Maintain](../../skills/devflow/references/maintain.md#learn). The relationship with memory tools is defined by
 [documents](documents.md#memory-tools).
 
 ## Operational follow-up
 
 The project supplies monitoring, detection policy, deployment, credentials and approved rollback. Devflow routes an
-explicit incident diagnosis to Change. The evidence must identify the observed signal and affected revision or
+explicit incident diagnosis to Maintain. The evidence must identify the observed signal and affected revision or
 artifact. Separate the observation from the diagnosis, and propose a linked intent for approval. A repeated event
 reuses the change and intent; a distinct follow-up enters the normal workflow and retains a regression check when
 the defect can be tested. Delivery uses the project's authorized artifact, health check and rollback.

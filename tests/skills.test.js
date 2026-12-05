@@ -64,9 +64,9 @@ const contentsOk = text => {
 }
 const isReferenceOrAgentsLink = t => /^(\.\/)?[\w-]+\.md(#|$)/.test(t) || /(^|\/)references\//.test(t) || /(^|\/)agents\//.test(t)
 
-test('devflow: SKILL.md links the five references, each link names a file, and only references/ sits beside SKILL.md', () => {
+test('devflow: SKILL.md links the eight references, each link names a file, and only references/ sits beside SKILL.md', () => {
   const names = refNames()
-  assert.deepEqual(names.sort(), ['change.md', 'cleanup.md', 'delegation.md', 'delivery.md', 'resume.md'])
+  assert.deepEqual(names.sort(), ['build.md', 'delegation.md', 'deploy.md', 'design.md', 'maintain.md', 'plan.md', 'resume.md', 'test.md'])
   const router = read(`${SKILL}/SKILL.md`)
   const linked = refLinks(router)
   const missing = ls => ls.filter(l => !names.includes(l.replace(/^.*references\//, '')))
@@ -75,30 +75,32 @@ test('devflow: SKILL.md links the five references, each link names a file, and o
   assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'references'])
   assert.deepEqual(missing(['references/gone.md']), ['references/gone.md'], 'counterexample')
   assert.match(descriptionOf(router), /PR, merge or deployment readiness/)
-  assert.match(router, /\]\(references\/delivery\.md\)[^\n]*PR, merge or deployment readiness, read-only/,
-    'all read-only readiness checks use Delivery')
+  assert.match(router, /\]\(references\/deploy\.md\)[^\n]*PR, merge or deployment readiness, read-only/,
+    'all read-only readiness checks use Deploy')
 })
 
 test('devflow retains the tracked start, acceptance evidence and publication protections', () => {
   const skill = read('skills/devflow/SKILL.md')
-  const change = read(`${REFS}/change.md`)
-  const delivery = read(`${REFS}/delivery.md`)
+  const plan = read(`${REFS}/plan.md`)
+  const build = read(`${REFS}/build.md`)
+  const test = read(`${REFS}/test.md`)
+  const delivery = read(`${REFS}/deploy.md`)
   assert.match(skill, /Ready build: Resume first, approved edits/)
   assert.match(skill, /Reuse proven success.*Run authorized affected\/unproven checks verbatim, alone/)
-  assert.match(change, /match Issue scope, pass baseline/)
-  assert.match(change, /Direct runs\/targeted tests prove criteria; others stay open/i)
-  assert.match(change, /Log cmd\/rev\/scope\/exit\/hashes\/conditions\. Edit assigned rev by approval only\./)
+  assert.match(plan, /match Issue scope, pass baseline/)
+  assert.match(build, /Direct runs\/targeted tests prove criteria; others stay open/i)
+  assert.match(build, /Log cmd\/rev\/scope\/exit\/hashes\/conditions\. Edit assigned rev by approval only\./)
   assert.match(read(`${REFS}/delegation.md`), /deps\/tests need approval/)
-  assert.match(change, /independent read-only reviewers.*BASE\/head\/diff\/attempts\/dirty\+ignored inputs\/contracts, no verdict/)
+  assert.match(test, /independent read-only reviewers.*BASE\/head\/diff\/attempts\/dirty\+ignored inputs\/contracts, no verdict/)
   assert.match(delivery, /Publish reviewed secret-free summaries only; omit raw prompts\/logs\/private paths/)
 })
 
-test('Delivery refreshes and verifies protected PR ancestry before readiness or merge', () => {
-  const delivery = read(`${REFS}/delivery.md`)
+test('Deploy refreshes and verifies protected PR ancestry before readiness or merge', () => {
+  const delivery = read(`${REFS}/deploy.md`)
   assert.match(delivery, /before ready\/merge, refresh hosted base\/head\/merge\/protected heads\/rules\/CI\/approvals\/threads/)
   assert.match(delivery, /Run `merge-impact` for protected PRs\. HOLD unless ready\./)
   assert.match(delivery, /Pin head\. Approved method only\./)
-  assert.match(read(`${REFS}/cleanup.md`), /^# Cleanup\n\nDone when [^\n]*\n[^\n]*\. Read back\.\n$/)
+  assert.match(delivery, /^# Deploy\n\nDone when [^\n]*read back[^\n]*\n[\s\S]*\n## Cleanup\n[^\n]*\. Read back\.\n$/)
 })
 
 test('devflow: a reference links no other reference and no agents/ file', () => {
@@ -134,12 +136,12 @@ test('devflow: every local link stays inside skills/devflow and no text cites a 
     assert.doesNotMatch(text, SPEC_NAME, `${rel} cites a plugin spec`)
   }
   const from = `${SKILL}/SKILL.md`
-  const bad = ['../../docs/specs/lifecycle.md', 'references\\change.md', 'references/gone.md', '%2E%2E/%2E%2E/README.md',
+  const bad = ['../../docs/specs/lifecycle.md', 'references\\plan.md', 'references/gone.md', '%2E%2E/%2E%2E/README.md',
     'C:\\repo\\agents\\reviewer.md', 'C:/repo/agents/reviewer.md', 'file:///repo/agents/reviewer.md']
   assert.deepEqual(localTargets('[w](C:/x.md) [f](file:///x.md) [u](https://e.org)'), ['C:/x.md', 'file:///x.md'])
   for (const t of bad) assert.ok(escapes(from, t), `counterexample: ${t}`)
   assert.deepEqual(localTargets('[a](<../x.md>) [c](https://e.org/z.md) [d](#e)\n[b]: ../y.md'), ['../x.md', '../y.md'])
-  assert.ok(!escapes(from, 'references/change.md#start'), 'a reference with an anchor is inside')
+  assert.ok(!escapes(from, 'references/plan.md#start'), 'a reference with an anchor is inside')
   assert.match('see lifecycle.md', SPEC_NAME, 'counterexample: prose citation')
   assert.doesNotMatch("the project's docs/design/current-decisions.md", SPEC_NAME, 'a project path is allowed')
 })
@@ -234,12 +236,13 @@ test('devflow-state: every command a reference or SKILL.md names appears in the 
   assert.ok(!inUsage('never'), 'a prose word is not a command')
 })
 
-// The Change reference owns the execution modes (#138); the Delegation reference owns the roles and their defaults (#157). A Claude cell names
+// The Build reference owns the execution modes (#138); the Delegation reference owns the roles and their defaults (#157). A Claude cell names
 // a role defined there, and a mode is M and a number.
 test('delegation specifies scoped edits, independent review and reported outcomes', () => {
   const change = read(`${REFS}/delegation.md`)
-  const review = read(`${REFS}/change.md`)
-  assert.doesNotMatch(review, /(?:\bmodel:\s*(?!inherit\b)[\w.-]+|\bgpt-\d|\b(?:haiku|sonnet|opus)\b)/i)
+  const review = read(`${REFS}/test.md`)
+  for (const n of ['plan.md', 'design.md', 'build.md', 'test.md', 'deploy.md', 'maintain.md'])
+    assert.doesNotMatch(read(`${REFS}/${n}`), /(?:\bmodel:\s*(?!inherit\b)[\w.-]+|\bgpt-\d|\b(?:haiku|sonnet|opus)\b)/i, n)
   assert.match(change, /host defaults for model and effort unless the user/)
   assert.doesNotMatch(change, /(?:\bmodel:\s*(?!inherit\b)[\w.-]+|\bgpt-\d|\b(?:haiku|sonnet|opus)\b)/i)
   assert.match(change, /edit only assigned files and run stated checks/i)
@@ -250,7 +253,7 @@ test('delegation specifies scoped edits, independent review and reported outcome
 })
 
 test('the reviewer brief names the worktree, branch, BASE and head to review (#274)', () => {
-  assert.match(read(`${REFS}/change.md`), /\n## Review\nBrief independent read-only reviewers\/M1\+ verifiers: criteria\/cmd\/worktree\/branch\/BASE\/head\/diff\//)
+  assert.match(read(`${REFS}/test.md`), /\n## Review\nBrief independent read-only reviewers\/M1\+ verifiers: criteria\/cmd\/worktree\/branch\/BASE\/head\/diff\//)
 })
 
 test('delegated implementation reports a blocked check after at most two fixes (#161)', () => {

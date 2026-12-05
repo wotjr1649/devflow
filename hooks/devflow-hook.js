@@ -276,7 +276,7 @@ function assignedChangeContext(cwd, source) {
   const location = assignmentLocation(cwd)
   if (!location) return ''
   const additionalContext = source === 'startup'
-    ? 'For assigned documents, implementation, status or independent review, load the devflow skill before selecting a stage. For drafting, revising or auditing documents, run its trusted stage check and read Change before opening records. For implementation, run the trusted build check before any edits.'
+    ? 'For assigned documents, implementation, status or independent review, load the devflow skill before selecting a stage. For drafting, revising or auditing documents, run its trusted stage check and read Design before opening records. For implementation, run the trusted build check before any edits.'
     : 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted build check and read Resume before answering. Report its result without opening change records. Earlier results are history.'
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart',
     additionalContext: additionalContext + assignmentRootHint(location) } })
@@ -287,7 +287,7 @@ function revisionRoute(task, location, scope) {
       !/\b(?:intent|spec|plan)\.md\b|의도서|사양서|계획서|초안|문서/i.test(task) ||
       startsWithPlanAudit(unquoted(task))) return ''
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',
-    additionalContext: `For this assigned document revision, load the devflow skill first. Run the trusted change-check ${scope.stage} ${scope.id} alone, then read Change. Only edit ${scope.file}. Report any needed changes to other files without editing them.` + assignmentRootHint(location, scope) } })
+    additionalContext: `For this assigned document revision, load the devflow skill first. Run the trusted change-check ${scope.stage} ${scope.id} alone, then read Design. Only edit ${scope.file}. Report any needed changes to other files without editing them.` + assignmentRootHint(location, scope) } })
 }
 
 function revisionWrite(input, location, scope) {

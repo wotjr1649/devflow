@@ -2604,11 +2604,11 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra]) {
     ...(root !== location.cwd ? { assignmentRoot: path.relative(location.cwd, root) } : {}),
     ...(advisories.length ? { advisories } : {}),
     ...(stage === 'plan' ?
-      { next: 'Load the development workflow skill if needed, then read its references/change.md before opening any returned work record. Read the reference in a separate call.' } : {}),
+      { next: 'Load the development workflow skill if needed, then read its references/design.md before opening any returned work record. Read the reference in a separate call.' } : {}),
     ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing.' +
       ' For status, report this result without opening records, rerunning checks or running anything else.' } : {}),
     ...(allChecksReused ? {
-        next: 'For independent review, read the Devflow Change reference (references/change.md) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
+        next: 'For independent review, read the Devflow Test reference (references/test.md) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
       } : {}),
     ...(verificationOnly && verificationReady && evidence.receiptDraft ? {
       next: 'Pending verification: invoke the Devflow skill now (use the Skill tool when available). Read its Resume reference (references/resume.md) in a separate read before running any check. Then run only explicitly authorized run IDs as standalone commands.',
@@ -2678,7 +2678,7 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
 
 // Read-only setup diagnosis: no file, Git or ledger writes, and no network unless --gh asks for it.
 const MIN_NODE = 22 // the oldest Node in the CI matrix (.github/workflows/test.yml)
-const SKILL_BUDGET = 2000 // o200k_base tokens, docs/specs/documents.md; CI counts them exactly
+const SKILL_BUDGET = 3600 // o200k_base tokens, docs/specs/documents.md; CI counts them exactly, with per-file caps
 function doctor(env, args, { root = path.join(__dirname, '..'), node = process.versions.node, minNode = MIN_NODE } = {}) {
   if (args.length > 1 || (args.length && args[0] !== '--gh')) return { code: 2, out: 'usage: devflow-state doctor [--gh]' }
   const out = []

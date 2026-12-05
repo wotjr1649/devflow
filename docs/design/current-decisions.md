@@ -83,7 +83,9 @@ set tool limits.
 
 **Choice and reason.** One lifecycle skill, `devflow`, routes configured Issue work and consequential local changes
 and handoffs, including projects without Git.
-SKILL.md links Change, Delegation, Resume, Delivery, and Cleanup directly. Ordinary standalone edits follow the project's normal workflow.
+SKILL.md links one reference per playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume and Delegation
+directly, and names the stored stage values each stage reference covers, so the stages are visible without renaming
+stored values (#317). Ordinary standalone edits follow the project's normal workflow.
 One description decides invocation, so no two lifecycle descriptions compete for the same request. Each reference is
 one level from SKILL.md and finishes its procedure without reading another, so no step depends on a second hop. After
 compaction a host reattaches only the start of an invoked skill body, so the router puts scope, Issue I/O and the stop
@@ -97,10 +99,17 @@ linked from SKILL.md are not taken because ship needs both every time. Inlining 
 text in each stage reference duplicates it across references, while the agent that applies a perspective reads its own
 body anyway.
 Applying the same stages to every path raises the cost of small changes.
+Six stage skills under the `devflow` entry would add slash commands and keep an invoked stage body through compaction,
+but seven descriptions compete for routing, a directly invoked stage skips the entry's safety rules, and older
+installations and cards would name skills they lack (#317 review). Six stage skills without an entry repeat the safety
+rules six times and leave resume and handoff without a home.
 
 **Revisit when.** Review when requests are repeatedly routed to the wrong stage or reference, when the router outgrows
 its size budget or the stop conditions no longer fit its start, when stage cost exceeds results, or when a host's skill
-loading or compaction behavior changes.
+loading or compaction behavior changes. Promote the stage references to stage skills when compaction repeatedly loses
+the current stage reference in practice, or when a comparative [eval](../specs/eval.md) with a crowded skill listing
+shows stage skills meeting the trigger thresholds on both hosts while a directly invoked stage keeps the entry's
+safety rules.
 
 ## Independent skills
 

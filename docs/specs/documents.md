@@ -24,7 +24,7 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | prompt | only new instructions and the changed part of decisions | chat or `docs/prompts/` | private | one-off |
 | handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; a local status file is **overwritten** within the state block's 15 lines, and its history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in `artifacts/handoff/<id>.json` |
 | evidence | raw logs, measurements, conversation and transcript exports | `artifacts/`, `.work/` | private; never committed to a public repository, which links a publishable summary instead | kept |
-| lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/change.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
+| lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/maintain.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
 
 Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top.
 For cross-component work, the specification links to the intent and the plan to the specification; approve all three
@@ -35,7 +35,7 @@ a verdict covers only the revision it names. Keep check results and private evid
 when an older plan asks for them inside; reject a draft that asks the implementer to edit its own approved documents or
 to record results in them.
 
-The devflow skill's [Change reference](../../skills/devflow/references/change.md#design-and-plan) owns approval gates:
+The devflow skill's [Design reference](../../skills/devflow/references/design.md#design-and-plan) owns approval gates:
 each agreed criterion and distinct runtime path maps to a named assertion with its input, expected effect and check,
 and agreed gaps, unresolved required decisions, a required audit without a current bound `READY` operator assignment,
 or a material defect in anything submitted (proposed defaults included, labelled apart from open decisions) hold
@@ -78,7 +78,7 @@ approved local storage.
 |---|---|---|
 | SKILL.md, skill reference or spec file | under 5,000 tokens; SKILL.md keeps its rules at the top | split by topic; move branch-specific skill content to `references/` |
 | change intent, spec or plan in `docs/changes/<id>/` | under 5,000 tokens each, like a spec file | narrow or split a draft into separate IDs before approval; at the next delivery, move settled contracts to `docs/specs/` and give remaining outcomes their own IDs ([change lifetime](assigned-changes.md#change-lifetime), [re-baselining](assigned-changes.md#re-baselining-an-outgrown-change)); an approved document is not split mid-build, since edits void its approval |
-| Devflow SKILL.md and its references combined | at most 2,000 `o200k_base` tokens, counted per file with LF line endings | remove duplication |
+| Devflow SKILL.md and its references combined | at most 3,600 `o200k_base` tokens, counted per file with LF line endings: SKILL.md, Resume and Delegation together at most 1,200; Plan 300, Design 450, Build 400, Test 450, Deploy 500, Maintain 300 | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
 | project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |
 | state block | 15 lines | move old content to checkpoints |
@@ -149,7 +149,7 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
 ## Skill references
 
 - Each reference sits one level below its skill and is linked from SKILL.md with the situation that calls for it.
-  Devflow groups procedures in Change, Delegation, Resume, Delivery and Cleanup so a session reads the applicable
+  Devflow groups procedures by playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume and Delegation so a session reads the applicable
   section at each boundary. Read the complete applicable section, including its exit and guards.
 - A reference links no other reference. When a request spans procedures, return to SKILL.md for the next applicable
   section so each read stays one level deep. Role text and delegation rules live together in Delegation.

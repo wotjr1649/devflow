@@ -190,7 +190,7 @@ commit. devflow's own standard follows [Integration and CI](#integration-and-ci)
 
 In a `pr-ci` repository the evidence for the full `verify` that is the integration gate is CI that actually checked the
 same revision. The project's `verify` step must succeed on HEAD for a branch push and on the latest merge result for a
-PR; how to confirm this follows the [integration](../../skills/devflow/references/delivery.md#ship) part of the devflow ship reference. Locally, run only checks that exercise the
+PR; how to confirm this follows the [integration](../../skills/devflow/references/deploy.md#ship) part of the devflow Deploy reference. Locally, run only checks that exercise the
 change and the behavior it affects (tests of the touched paths and their callers). When there is no basis for narrowing
 the scope (changes to shared code, configuration or test tooling), run the full `verify` locally then and there. When CI
 does not run `verify` or its result cannot be confirmed, run the full `verify` locally and wait for required CI
@@ -207,7 +207,7 @@ separately. CI success does not replace per-criterion run evidence or independen
 - `hooks`: `hooks/hooks.json` parses and every plugin-root file its commands name exists. No command, or commands that
   name no plugin-root file it can read, warn. This says what the plugin registers, not what a host loaded.
 - `skills`: `skills/devflow/SKILL.md` and `references/*.md` exist; a characters / 4 estimate, which runs above the
-  exact count, warns only when it is more than 10% over the 2,000-token budget and never fails, since CI counts `o200k_base` tokens exactly.
+  exact count, warns only when it is more than 10% over the 3,600-token total and never fails, since CI counts `o200k_base` tokens exactly.
 - `gh`: skipped by default; `--gh` runs `gh auth status` once and reports only its exit status, never its output.
 
 It writes no file, Git or ledger state, and makes no network call without `--gh`.
@@ -256,7 +256,7 @@ The local pre-push is the integration gate for `local-merge`. In `pr-ci` the hoo
 it is on does it run as a check before branch pushes. The integration gate for `pr-ci` is the server's ruleset and PR
 checks.
 
-After the checks and records of [ship](../../skills/devflow/references/delivery.md#ship), just before integration, read base, head, rules and checks
+After the checks and records of [ship](../../skills/devflow/references/deploy.md#ship), just before integration, read base, head, rules and checks
 again, and merge with the reviewed head as the expected head (`gh pr merge --match-head-commit <sha>`), so a push
 after the checks cannot slip in. If the branch is behind, merge main ([review](orchestration.md#review)). After the merge, confirm the actual main
 SHA and main CI before completing and cleaning up.

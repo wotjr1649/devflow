@@ -4,18 +4,25 @@ const { execFileSync } = require('node:child_process')
 const { mkdtempSync, rmSync, rmdirSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const path = require('node:path')
+// Windows looks for git.exe in the working folder before PATH; a checkout must not supply it.
+if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
 const codex = '.codex-plugin/plugin.json'
 const claude = '.claude-plugin/plugin.json'
 const readme = 'distribution/README.md'
 const required = [codex, claude, readme, '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
-  'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js', 'skills/devflow/SKILL.md']
+  'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js', 'hooks/devflow-hook.js', 'hooks/check-command.js',
+  'skills/devflow/SKILL.md']
 
 function build(source) {
   if (!/^[0-9a-f]{40}$/.test(source || '')) throw new Error('Supply the full reviewed source commit SHA.')
   const git = (args, options = {}) => execFileSync('git', ['--no-replace-objects', ...args], {
-    encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL', windowsHide: true, ...options
+    encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL', windowsHide: true, env: base, ...options
   })
+  // An inherited GIT_DIR, GIT_OBJECT_DIRECTORY or GIT_INDEX_FILE would read from or write into another repository.
+  let base = process.env
+  const locals = new Set(git(['rev-parse', '--local-env-vars']).trim().split(/\r?\n/))
+  base = Object.fromEntries(Object.entries(process.env).filter(([name]) => !locals.has(name.toUpperCase())))
   if (git(['rev-parse', '--verify', source + '^{commit}']).trim() !== source) {
     throw new Error('The source must be a commit.')
   }
@@ -48,7 +55,7 @@ function build(source) {
   const time = '@' + git(['show', '-s', '--format=%ct', source]).trim() + ' +0000'
   const root = mkdtempSync(path.join(tmpdir(), 'devflow-package-'))
   const index = path.join(root, 'index')
-  const env = { ...process.env, GIT_INDEX_FILE: index,
+  const env = { ...base, GIT_INDEX_FILE: index,
     GIT_AUTHOR_NAME: 'Devflow Distribution', GIT_AUTHOR_EMAIL: 'distribution@devflow.invalid', GIT_AUTHOR_DATE: time,
     GIT_COMMITTER_NAME: 'Devflow Distribution', GIT_COMMITTER_EMAIL: 'distribution@devflow.invalid', GIT_COMMITTER_DATE: time }
   try {

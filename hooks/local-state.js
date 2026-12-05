@@ -185,6 +185,8 @@ function provenMain(root, own, common, strict = false) {
     // smallFile hides why it read nothing. Strict keeps the old meaning: absent, not a regular file or too large is not
     // proven; a small regular file it still cannot read (open or read failed, or it changed) is an unknown layout.
     const st = strict && fs.lstatSync(gitdir)
+    // Not a regular file or too large at the first look stays not proven, even if a later read would succeed.
+    if (st && (!st.isFile() || st.size > GIT_META_BYTES)) return null
     const text = smallFile(gitdir)
     if (text === null && st && st.isFile() && st.size <= GIT_META_BYTES) {
       // Gone since the lstat (ENOENT or ENOTDIR from this lstat) stays not proven, as an absent file was before.

@@ -237,6 +237,18 @@ test('a back link removed after its lstat is not proven in mainTree, as an absen
   assert.equal(state.mainTree(layoutEnv(own, common), root), null)
 })
 
+test('a back link too large at its lstat stays not proven even if a later read succeeds (#285)', t => {
+  const { common, own, root } = linkedFixture()
+  const lstat = fs.lstatSync
+  let first = true
+  t.mock.method(fs, 'lstatSync', (p, ...rest) => {
+    const st = lstat(p, ...rest)
+    if (first && path.basename(String(p)) === 'gitdir' && !rest.length) { first = false; return Object.assign(Object.create(Object.getPrototypeOf(st)), st, { size: 5000 }) }
+    return st
+  })
+  assert.equal(state.mainTree(layoutEnv(own, common), root), null)
+})
+
 test('an unreadable back link throws in mainTree and is null for the hook (#285)', () => {
   const { common, root } = linkedFixture()
   const own = path.join(common, 'worktrees', 'bad\0name')

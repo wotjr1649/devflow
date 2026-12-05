@@ -82,7 +82,7 @@ approved local storage.
 |---|---|---|
 | SKILL.md | under 5,000 tokens, rules to keep at the top | move branch-specific content to `references/` |
 | skill reference | under 5,000 tokens | split further |
-| Devflow SKILL.md and its three references combined | at most 2,000 `o200k_base` tokens, counted per file with LF line endings | remove duplication |
+| Devflow SKILL.md and its references combined | at most 2,000 `o200k_base` tokens, counted per file with LF line endings | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
 | project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |
 | spec file | under 5,000 tokens | split by topic |

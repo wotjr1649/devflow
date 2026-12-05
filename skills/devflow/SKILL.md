@@ -14,8 +14,10 @@ Operator assigns explicitly.
 For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. ID/paths/proof or HOLD. plan=docs/audit, build=code/status, review.
 
 - [Resume](references/resume.md) status/handoff, unresolved effects/approvals. Status-only stops. Handoff Ready build: Resume first, approved edits.
-- [Change](references/change.md) Issues, design/plan, contracts, incident/debug, review/delegation.
+- [Change](references/change.md) Issues, design/plan, contracts, incident/debug, review.
+- [Delegation](references/delegation.md) before briefing or spawning an agent, and on its result.
 - [Delivery](references/delivery.md) alone for PR, merge or deployment readiness, read-only. Reconcile before commit/external write/cleanup.
+- [Cleanup](references/cleanup.md) branch, worktree or Issue folder cleanup.
 
 Check target/authority/base/proof incl. dirty+ignored; reopen stale stages.
 Reuse proven success: match cmd/assertions/inputs/conditions. Run authorized affected/unproven checks verbatim, alone. Approve equivalents before skips/weakening/removal.

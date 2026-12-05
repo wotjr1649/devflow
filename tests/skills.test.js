@@ -64,9 +64,9 @@ const contentsOk = text => {
 }
 const isReferenceOrAgentsLink = t => /^(\.\/)?[\w-]+\.md(#|$)/.test(t) || /(^|\/)references\//.test(t) || /(^|\/)agents\//.test(t)
 
-test('devflow: SKILL.md links the three references, each link names a file, and only references/ sits beside SKILL.md', () => {
+test('devflow: SKILL.md links the five references, each link names a file, and only references/ sits beside SKILL.md', () => {
   const names = refNames()
-  assert.deepEqual(names.sort(), ['change.md', 'delivery.md', 'resume.md'])
+  assert.deepEqual(names.sort(), ['change.md', 'cleanup.md', 'delegation.md', 'delivery.md', 'resume.md'])
   const router = read(`${SKILL}/SKILL.md`)
   const linked = refLinks(router)
   const missing = ls => ls.filter(l => !names.includes(l.replace(/^.*references\//, '')))
@@ -88,7 +88,7 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
   assert.match(change, /match Issue scope, pass baseline/)
   assert.match(change, /Direct runs\/targeted tests prove criteria; others stay open/i)
   assert.match(change, /Log cmd\/rev\/scope\/exit\/hashes\/conditions\. Edit assigned rev by approval only\./)
-  assert.match(change, /deps\/tests need approval/)
+  assert.match(read(`${REFS}/delegation.md`), /deps\/tests need approval/)
   assert.match(change, /independent read-only reviewers.*BASE\/head\/diff\/attempts\/dirty\+ignored inputs\/contracts, no verdict/)
   assert.match(delivery, /Publish reviewed secret-free summaries only; omit raw prompts\/logs\/private paths/)
 })
@@ -98,7 +98,7 @@ test('Delivery refreshes and verifies protected PR ancestry before readiness or 
   assert.match(delivery, /before ready\/merge, refresh hosted base\/head\/merge\/protected heads\/rules\/CI\/approvals\/threads/)
   assert.match(delivery, /Run `merge-impact` for protected PRs\. HOLD unless ready\./)
   assert.match(delivery, /Pin head\. Approved method only\./)
-  assert.match(delivery, /## Cleanup\n[^\n]*\. Read back\./)
+  assert.match(read(`${REFS}/cleanup.md`), /^# Cleanup\n\nDone when [^\n]*\n[^\n]*\. Read back\.\n$/)
 })
 
 test('devflow: a reference links no other reference and no agents/ file', () => {
@@ -236,24 +236,16 @@ test('devflow-state: every command a reference or SKILL.md names appears in the 
 
 // The Change reference owns the mode and role tables (#138) and the roles and their defaults (#157). A Claude cell names
 // a role defined there, and a mode is M and a number.
-const tableRows = (texts, header) => {
-  for (const text of texts) {
-    const ls = lines(text)
-    const start = ls.findIndex(l => l.startsWith(header))
-    if (start < 0) continue
-    const end = ls.findIndex((l, j) => j > start && !l.startsWith('|'))
-    return ls.slice(start + 2, end < 0 ? undefined : end).map(l => l.split('|').slice(1, -1).map(c => c.trim()))
-  }
-  return []
-}
 test('delegation specifies scoped edits, independent review and reported outcomes', () => {
-  const change = read(`${REFS}/change.md`)
+  const change = read(`${REFS}/delegation.md`)
+  const review = read(`${REFS}/change.md`)
+  assert.doesNotMatch(review, /(?:\bmodel:\s*(?!inherit\b)[\w.-]+|\bgpt-\d|\b(?:haiku|sonnet|opus)\b)/i)
   assert.match(change, /host defaults for model and effort unless the user/)
   assert.doesNotMatch(change, /(?:\bmodel:\s*(?!inherit\b)[\w.-]+|\bgpt-\d|\b(?:haiku|sonnet|opus)\b)/i)
   assert.match(change, /edit only assigned files and run stated checks/i)
   for (const status of ['DONE', 'DONE_WITH_CONCERNS', 'NEEDS_DECISION', 'BLOCKED']) assert.ok(change.includes('`' + status + '`'))
-  assert.match(change, /independent read-only reviewers/)
-  assert.match(change, /task acceptance and preservation of existing behavior and checks separately/)
+  assert.match(review, /independent read-only reviewers/)
+  assert.match(review, /task acceptance and preservation of existing behavior and checks separately/)
   assert.match(change, /executed proof and limits/)
 })
 
@@ -262,7 +254,7 @@ test('the reviewer brief names the worktree, branch, BASE and head to review (#2
 })
 
 test('delegated implementation reports a blocked check after at most two fixes (#161)', () => {
-  const change = read(`${REFS}/change.md`)
+  const change = read(`${REFS}/delegation.md`)
   assert.match(change, /Implementer brief:.*≤2 total fixes\/delegation after first failure\. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`/)
   assert.match(change, /attempts, executed proof and limits/)
 })
@@ -270,14 +262,15 @@ test('delegated implementation reports a blocked check after at most two fixes (
 test('Codex subagents start without the parent conversation in both the spec and the delegation reference (#126)', () => {
   const row = read('docs/specs/orchestration.md').split('\n').find(line => line.startsWith('| Delegated agents |'))
   assert.match(row, /fork_turns: "none"/)
-  const delegation = read(`${SKILL}/references/change.md`).split('\n## Delegation\n')[1]?.split('\n## ')[0] || ''
+  const delegation = read(`${SKILL}/references/delegation.md`)
   assert.match(delegation, /`fork_turns: "none"`/)
 })
 
 test('all execution modes keep their ledger identifiers', () => {
   const texts = skillFiles().map(read)
-  const modes = tableRows(texts, '| Mode |').map(r => r[0].replace(/\*/g, '').split(' ')[0])
+  const modeLines = text => [...text.split('\n## Execution modes\n')[1]?.split('\n## ')[0].matchAll(/^(\w+):/gm) ?? []].map(m => m[1])
+  const modes = texts.flatMap(modeLines)
   for (const mode of ['M0', 'M1', 'M2', 'M3']) assert.ok(modes.includes(mode), `missing execution mode ${mode}`)
   assert.ok(modes.every(m => /^M\d+$/.test(m)), `modes: ${modes}`)
-  assert.deepEqual(tableRows(['x\n| Mode | When |\n|---|---|\n| M7 | y |\n'], '| Mode |'), [['M7', 'y']], 'a table is found by its header')
+  assert.deepEqual(modeLines('x\n## Execution modes\nM7: y.\nSet runMode.\n## Next\nM8: z.\n'), ['M7'], 'mode lines are found under their heading')
 })

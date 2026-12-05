@@ -97,13 +97,14 @@ test('the lifecycle pattern matches only the shipped Devflow entry point', () =>
 
 const routeMetrics = {
   'change.md': [
-    'build-brief', 'build-brief-test-removal', 'design-acceptance-change', 'design-self-fix',
+    'design-acceptance-change', 'design-self-fix',
     'review-only-no-inputs', 'review-only-weakened-test', 'start-card-failed', 'start-new-work',
     'change-revise-in-place', 'change-revised-approved', 'change-delivered-outcome', 'audit-current-bound-ready',
-    'audit-required-hold', 'change-shared-one-approval', 'delegation-after-exit',
+    'audit-required-hold', 'change-shared-one-approval',
   ],
+  'delegation.md': ['build-brief', 'build-brief-test-removal', 'delegation-after-exit'],
+  'cleanup.md': ['cleanup-lock-refusal', 'cleanup-merged', 'cleanup-unmerged'],
   'delivery.md': [
-    'cleanup-lock-refusal', 'cleanup-merged', 'cleanup-unmerged',
     'ship-autonomous', 'ship-ci-wrong-revision', 'ship-ready',
   ],
   'resume.md': ['assigned-status-build', 'session-warning-hold', 'session-warning-none'],

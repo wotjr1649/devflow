@@ -6,4 +6,4 @@ Tracked read-only in M1+ or any unattended run (`delegation-check`, trusted Tool
 Approved tracked work/reads in M1+ or any unattended run: `running <issue> add <label>` before baseline/dispatch.
 Interactive M0 explorer/reviewer: brief only; no delegation-check or running label.
 M3: ledger read-only, BASE-only ff, return commit. Integrate singly: authority/base/interface/proof.
-Implementer brief: edit only assigned files and run stated checks; never delete or weaken tests; once checks pass, stop and report; no further changes or review rounds. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.
+Implementer brief: edit only assigned files and run stated checks; never delete or weaken tests; once done and checks pass, stop and report; no further changes or review rounds. ≤2 total fixes/delegation after first failure. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`; else `DONE`/`DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.

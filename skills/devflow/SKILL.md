@@ -24,4 +24,4 @@ Reuse proven success: match cmd/assertions/inputs/conditions. Run authorized aff
 
 Log Issue/push/integration. Defer unattended external effects.
 
-For Issue I/O, require the Tool from the user or a valid host card ending in a `Tool:` line. Never search for tools. Issue status/build: valid card; reconcile truncation.
+For Issue I/O, require the Tool from the user or a valid host card ending in a `Tool:` line. Never search for tools. Issue status/build: valid card; reconcile truncation/target/base.

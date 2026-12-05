@@ -6,12 +6,12 @@ description: "Skip routine unassigned fixes with set checks or instruction edits
 # Devflow
 ## Stages and paths
 
-A spike answers a feasibility question and stops. Bounded work gets a short design. Shared contracts/architecture: approve intent/spec/plan together. Review: findings only; readiness is a separate request.
+Spike: throwaway experiment for one question, then stop. Bounded work gets a design. Shared contracts/architecture: approve intent/spec/plan together; trust/security also pre-build audit. Review: findings only; readiness is a separate request.
 
 Bounded, known unassigned: reconcile named checkpoint, use named files/checks, keep proof. No assignment lookup. HOLD uncertain authority/effects.
 
 Operator assigns explicitly.
-For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Use its ID, paths and proof, or HOLD and report why. `plan` plans or audits, `build` implements or reports status, `review` follows implementation.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Use its ID, paths and proof, or HOLD and report why. `plan`: plan/audit; `build`: implement/status; `review`: after implementation.
 
 - [Resume](references/resume.md) status/handoff, unresolved effects/approvals. Status-only stops. Handoff Ready build: Resume first, approved edits.
 - [Change](references/change.md) Issues, design/plan, contracts, incident/debug, review.

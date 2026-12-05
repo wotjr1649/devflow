@@ -206,11 +206,6 @@ function provenMain(root, own, common, strict = false) {
 
 const samePathKey = p => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p))
 const differs = (a, b) => samePathKey(a) !== samePathKey(b)
-function canonicalLocalPath(file) {
-  const local = strictLocalPath(file)
-  if (!local.ok || local.absent) return null
-  try { return differs(fs.realpathSync(file), file) ? null : file } catch { return null }
-}
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const DOCUMENT_STAGES = new Map([['intent', 'plan'], ['spec', 'plan'], ['plan', 'plan']])
@@ -551,7 +546,7 @@ function noGitRepositoryOnDisk(root, vars = {}) {
   } catch { return false }
 }
 
-module.exports = { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPath, evidencePath, validEvidencePaths,
+module.exports = { RUN_TIMEOUT_MS, realEnv, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,

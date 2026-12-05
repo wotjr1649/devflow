@@ -78,11 +78,11 @@ reproduction exit code from 0 to 255 when observed. Bind it to the approved plan
 `planSha256` is the plan's content hash (CRLF read as LF), so a line-ending conversion keeps it.
 Keep the reproduction and result details in the existing private evidence. An interrupted or unverified
 execution stays pending. Reconcile its process and file effects before recording a terminal result or removing
-a reservation for an attempt that never ran.
+the pending row of an attempt that never ran. A passed reproduction does not approve a change or close a review finding.
 
 For inline history the operator or its authorized coordinator publishes the records in attempt order with an atomic
 replacement of the assignment file. Serialize writers. Workers report results and do not edit operator approvals.
-Only the first occurrence of an attempt ID establishes its order. A terminal result supersedes a reservation with
+Only the first occurrence of an attempt ID establishes its order. A terminal result supersedes a pending row with
 the same ID and plan. Repeated equivalent results count once. Conflicting terminal results or plan identities hold.
 Keep the active finding marker during handoff. `attempts` is mandatory, even when empty, and holds at most 64 rows.
 An assignment with no finding marker continues to use its existing workflow.

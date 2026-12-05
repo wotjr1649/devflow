@@ -740,3 +740,25 @@ test('a new Issue gh reports as failed but GitHub has is not created again (#49)
   assert.match(r.out, /issues\/9/)
   assert.equal(sent(e, 'create'), 1)
 })
+
+test('withLock and updateLedger pass waitMs through to the directory lock (#274)', t => {
+  const locks = require('../hooks/local-state.js')
+  const real = locks.withDirectoryLock
+  const waits = []
+  // devflow-state destructures withDirectoryLock when it loads, so the mock is in place before the fresh require.
+  t.mock.method(locks, 'withDirectoryLock', (dir, name, fn, waitMs, ...rest) => { waits.push(waitMs); return real(dir, name, fn, waitMs, ...rest) })
+  const at = require.resolve('../bin/devflow-state')
+  delete require.cache[at]
+  try {
+    const fresh = require(at)
+    const root = repo()
+    assert.equal(fresh.withLock(root, 1, () => 'x', { waitMs: 123 }).value, 'x')
+    assert.equal(fresh.updateLedger(root, 1, () => ({}), { waitMs: 456 }).ok, true)
+    fresh.withLock(root, 1, () => 'x')
+    assert.deepEqual(waits.slice(0, 2), [123, 456])
+    assert.equal(waits[2], locks.LOCK_WAIT_MS, 'without the option the default wait applies')
+    assert.equal(waits.length, 3)
+  } finally {
+    delete require.cache[at]
+  }
+})

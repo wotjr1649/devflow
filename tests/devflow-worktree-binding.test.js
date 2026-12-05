@@ -875,3 +875,26 @@ test('ordinary running labels leave historical delegates.json untouched', () => 
   assert.equal(run(e, p.main, ['running', '7', 'done', 'task']).code, 0)
   assert.equal(read(p.main, 7, 'delegates.json'), 'invalid historical JSON')
 })
+
+test('an archived autonomous ledger under .work/devflow/archive is neither an Issue folder nor an unattended run (#274)', () => {
+  const p = project('main')
+  try {
+    const wt = plain(p)
+    const archived = path.join(p.main, '.work', 'devflow', 'archive', 'i5')
+    fs.mkdirSync(archived, { recursive: true })
+    fs.writeFileSync(path.join(archived, 'ledger.json'), JSON.stringify({ stage: 'build', mode: 'autonomous' }))
+    assert.deepEqual(state.issueFolders(p.main), [], 'the archive is not scanned for Issue folders')
+    const e = env('없음', 'S')
+    const r = run(e, wt, ['create', '--title', 'new'], BODY)
+    assert.equal(r.code, 0, r.out)
+    assert.equal(posts(e), 1, 'an archived run does not hold a create back')
+    // The same ledger in an Issue folder does: the archive is what keeps it out.
+    fs.renameSync(archived, path.join(p.main, '.work', 'devflow', 'i5'))
+    assert.deepEqual(state.issueFolders(p.main), [5])
+    const again = env('없음', 'S')
+    assert.equal(run(again, wt, ['create', '--title', 'new'], BODY).code, 1)
+    assert.equal(posts(again), 0)
+  } finally {
+    fs.rmSync(p.base, { recursive: true, force: true, maxRetries: 3 })
+  }
+})

@@ -41,6 +41,9 @@ function fixture({ body = '', linked = false } = {}) {
       if (cmd === 'git') {
         const query = args.join(' ')
         if (query === layoutQuery) return this.layout
+        if (query === `${layoutQuery} --show-toplevel`) {
+          return this.layout.code === 0 ? ok(`${this.layout.stdout}${root}\n`) : this.layout
+        }
         const values = {
           'rev-parse --show-toplevel': root,
           'branch --show-current': branch,

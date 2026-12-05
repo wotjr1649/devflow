@@ -135,8 +135,8 @@ function boundedRead(p, maxBytes, bytes = false) {
 
 const fileStamp = (stat, device = stat.dev) => [device, stat.ino, stat.size, stat.mode, stat.mtimeNs, stat.ctimeNs].join(':')
 
-function hashFileInfo(p, copyTo, deadline = Infinity) {
-  let fd, copy
+function hashFileInfo(p, deadline = Infinity) {
+  let fd
   const result = { hash: null, error: undefined }
   try {
     const local = strictLocalPath(p)
@@ -151,33 +151,25 @@ function hashFileInfo(p, copyTo, deadline = Infinity) {
     const hash = crypto.createHash('sha256')
     const buf = Buffer.alloc(64 * 1024)
     let size = 0n
-    if (copyTo) copy = fs.openSync(copyTo, 'wx')
     for (;;) {
       if (deadline !== Infinity && Date.now() >= deadline) return result
       const n = fs.readSync(fd, buf, 0, buf.length, null)
       if (!n) break
       size += BigInt(n)
       if (size > st.size) return result
-      const bytes = buf.subarray(0, n)
-      hash.update(bytes)
-      if (copy !== undefined) fs.writeFileSync(copy, bytes)
+      hash.update(buf.subarray(0, n))
     }
     const current = fs.lstatSync(p, { bigint: true })
     const final = fs.fstatSync(fd, { bigint: true })
     if (size !== st.size || !current.isFile() || fileStamp(current) !== stamp ||
         !final.isFile() || fileStamp(final) !== fileStamp(opened)) return result
-    if (copy !== undefined) fs.fchmodSync(copy, Number(st.mode & 0o777n))
     result.hash = { sha256: hash.digest('hex'), size: Number(size), mode: Number(st.mode) }
-    result.stamp = stamp
   } catch (e) {
     result.error = e?.code
   } finally {
-    for (const handle of [fd, copy]) {
-      if (handle === undefined) continue
-      try { fs.closeSync(handle) } catch (e) {
-        result.hash = null
-        if (!result.error || ['EACCES', 'EPERM'].includes(e?.code)) result.error = e?.code
-      }
+    if (fd !== undefined) try { fs.closeSync(fd) } catch (e) {
+      result.hash = null
+      if (!result.error || ['EACCES', 'EPERM'].includes(e?.code)) result.error = e?.code
     }
   }
   return result
@@ -283,24 +275,7 @@ function changeRevision(root, record = changeRecord(root)) {
 const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 const token = () => crypto.randomBytes(8).toString('hex')
 const TRANSIENT = ['EPERM', 'EBUSY', 'EACCES']
-const LOCK_STALE_MS = 10000
 const LOCK_WAIT_MS = 2000
-
-// Drops a lock judged stale by moving it aside under a unique name. If what was moved is not the lock that was judged
-// (another waiter dropped it and took a new one in between), the new one is put back; link fails if the name is taken.
-function dropStale(lock, judged) {
-  const aside = `${lock}.${token()}.stale`
-  try {
-    fs.renameSync(lock, aside)
-  } catch {
-    return false
-  }
-  let moved = null
-  try { moved = fs.readFileSync(aside, 'utf8') } catch {}
-  if (moved !== judged) try { fs.linkSync(aside, lock) } catch {}
-  fs.rmSync(aside, { force: true })
-  return moved === judged
-}
 
 function exitedLockOwner(value) {
   const pid = Number(/^([1-9]\d*):[a-f0-9]{16}$/.exec(value)?.[1])
@@ -347,16 +322,15 @@ function dropExitedLock(lock, owner, mine, depth = 0) {
   }
 }
 
-function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS, staleMs = LOCK_STALE_MS, checkOwner = false) {
+function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS) {
   fs.mkdirSync(dir, { recursive: true })
   const lock = path.join(dir, name)
-  const mine = checkOwner ? `${process.pid}:${token()}` : token()
+  const mine = `${process.pid}:${token()}`
   const until = Date.now() + waitMs
   for (;;) {
     // A present lock would only refuse the try: skip creating, linking and deleting a candidate file each wait (#260).
     if (!fs.existsSync(lock)) try {
-      if (checkOwner) publishOwnedLock(lock, mine)
-      else fs.writeFileSync(lock, mine, { flag: 'wx' })
+      publishOwnedLock(lock, mine)
       break
     } catch (e) {
       // Windows answers EPERM for a name whose file is still being deleted: wait as for a held lock.
@@ -365,21 +339,11 @@ function withDirectoryLock(dir, name, fn, waitMs = LOCK_WAIT_MS, staleMs = LOCK_
     let judged = null
     try {
       if (!fs.lstatSync(lock).isFile()) return { ok: false, why: 'unsafe' }
-      // Time and token come from one open file, so the lock judged stale is the lock whose time was read. A time far
-      // ahead of now is as wrong as one far behind it: an archive can carry any mtime.
-      if (checkOwner) judged = smallFile(lock, 128)
-      else {
-        const fd = fs.openSync(lock, 'r')
-        try {
-          if (Math.abs(Date.now() - fs.fstatSync(fd).mtimeMs) > staleMs) judged = fs.readFileSync(fd, 'utf8')
-        } finally {
-          fs.closeSync(fd)
-        }
-      }
+      judged = smallFile(lock, 128)
     } catch {}
-    // A stale lock moved aside is retried at once. One that cannot be moved (Windows refuses to rename a file another
-    // process holds open) is waited on like a held lock, so the wait limit still ends the loop (Issue #15).
-    if (judged !== null && (checkOwner ? dropExitedLock(lock, judged, mine) : dropStale(lock, judged))) continue
+    // A lock whose owner exited is removed and retried at once. One that cannot be removed is waited on like a held
+    // lock, so the wait limit still ends the loop (Issue #15).
+    if (judged !== null && dropExitedLock(lock, judged, mine)) continue
     if (Date.now() >= until) return { ok: false, why: 'busy' }
     sleep(10)
   }
@@ -458,10 +422,9 @@ const realEnv = {
   run(cmd, args, opts = {}) {
     const windows = process.platform === 'win32'
     if (windows) process.env.NoDefaultCurrentDirectoryInExePath = '1'
-    const ownedGroup = opts.ownedProcessGroup === true && !windows
     const options = {
       cwd: opts.cwd, input: opts.input, env: opts.env, encoding: 'utf8', timeout: opts.timeout || RUN_TIMEOUT_MS,
-      killSignal: opts.killSignal ?? 'SIGKILL', detached: ownedGroup, windowsHide: true,
+      killSignal: opts.killSignal ?? 'SIGKILL', windowsHide: true,
     }
     const { spawnSync } = require('node:child_process')
     const deadline = windows && cmd === 'git' ? performance.now() + options.timeout : 0
@@ -469,10 +432,6 @@ const realEnv = {
     if (deadline && r.error?.code === 'EPERM' && r.pid === 0 && r.status === null) {
       // The Windows sandbox can refuse Node's pipe setup before Git starts.
       r = retryGitWithFiles(spawnSync, args, options, deadline, r)
-    }
-    if (ownedGroup && (r.error || r.status !== 0) && Number.isSafeInteger(r.pid) && r.pid > 1) {
-      // The supervisor is gone, but an adapter in its private session may still be running.
-      try { process.kill(-r.pid, 'SIGKILL') } catch {} // The caller still holds for reconciliation.
     }
     const code = opts.requireExit && r.error ? (r.error.code || 'NO_EXIT') :
       r.status ?? (r.error ? r.error.code : opts.requireExit ? (r.signal || 'NO_EXIT') : 1)
@@ -488,7 +447,7 @@ function evidencePath(value) {
 }
 
 
-function verificationInputs(scope, localAt, deadline = Infinity, directoryStamps) {
+function verificationInputs(scope, localAt, deadline = Infinity) {
   const files = new Set()
   let visited = 0
   function visit(relative, directory) {
@@ -497,9 +456,8 @@ function verificationInputs(scope, localAt, deadline = Infinity, directoryStamps
     if (!evidencePath(relative)) return 'invalid verification input'
     const local = localAt(relative)
     if (!local) return 'missing or unsafe verification input'
-    const stat = directory && directoryStamps ? fs.lstatSync(local, { bigint: true }) : fs.statSync(local)
+    const stat = fs.statSync(local)
     if (directory && stat.isDirectory()) {
-      if (directoryStamps && !directoryStamps.has(relative)) directoryStamps.set(relative, fileStamp(stat))
       const entries = fs.opendirSync(local)
       try {
         for (let entry; (entry = entries.readSync());) {
@@ -564,8 +522,8 @@ function noGitRepositoryOnDisk(root, vars = {}) {
   } catch { return false }
 }
 
-module.exports = { RUN_TIMEOUT_MS, realEnv, validContractPath, evidencePath, validEvidencePaths,
-  verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale,
-  withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, fileStamp, hashFileInfo, hashFile,
+module.exports = { realEnv, validContractPath, evidencePath, validEvidencePaths,
+  verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_WAIT_MS,
+  withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,
   commitApprovalHash, contentSha256 }

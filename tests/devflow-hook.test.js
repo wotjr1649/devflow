@@ -51,35 +51,6 @@ test('a direct command timeout ends a child that handles SIGTERM', () => {
   assert.throws(() => process.kill(Number(result.stdout.trim()), 0), { code: 'ESRCH' })
 })
 
-test('an abnormal supervisor exit stops its owned POSIX process group', { skip: process.platform === 'win32' }, async () => {
-  const pidFile = path.join(dir(false), 'adapter.pid')
-  const script = `
-    const { spawn } = require('node:child_process')
-    const adapter = spawn(process.execPath, ['-e', 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,5500)'],
-      { stdio: 'ignore' })
-    require('node:fs').writeFileSync(process.argv[1], String(adapter.pid))
-    process.kill(process.pid, 'SIGKILL')
-  `
-  const { realEnv } = require('../hooks/local-state')
-  const result = realEnv.run(process.execPath, ['-e', script, pidFile], { requireExit: true, ownedProcessGroup: true })
-  assert.equal(result.code, 'SIGKILL')
-  const pid = Number(fs.readFileSync(pidFile, 'utf8'))
-  assert.ok(Number.isSafeInteger(pid) && pid > 1)
-  const delay = require('node:timers/promises').setTimeout
-  const gone = async rounds => {
-    for (let round = 0; round < rounds; round++) {
-      try { process.kill(pid, 0) } catch (error) {
-        if (error.code === 'ESRCH') return true
-        throw error
-      }
-      await delay(100)
-    }
-    return false
-  }
-  try { assert.equal(await gone(25), true, 'the adapter remained alive or unreaped') }
-  finally { await gone(65) }
-})
-
 test('SessionStart and Stop stay quiet and never probe Git without a tracked profile', () => {
   const d = dir(false)
   const calls = []
@@ -149,8 +120,8 @@ test('Stop continues open unattended work at most twice per task', () => {
   }
   const env = { run: (cmd, args) => {
     const a = args.join(' ')
-    const out = { 'rev-parse --show-toplevel': root, 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234',
-      'rev-parse --path-format=absolute --git-dir --git-common-dir': `${path.join(root, '.git')}\n${path.join(root, '.git')}`,
+    const out = { 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel': `${path.join(root, '.git')}\n${path.join(root, '.git')}\n${root}`,
       'remote get-url origin': 'https://github.com/o/r.git' }[a]
     return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 1, stdout: '', stderr: '' }
   } }
@@ -516,14 +487,28 @@ test('SessionStart passes the session id to the card, so its own writes are not 
   fs.mkdirSync(d, { recursive: true })
   fs.writeFileSync(path.join(d, 'sessions.json'), JSON.stringify({ [hashOf(SID)]: { host: 'claude', at: Date.now() } }))
   const gitEnv = { vars: {}, run: (cmd, args) => {
-    const out = { 'rev-parse --show-toplevel': root, 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234',
-      'rev-parse --path-format=absolute --git-dir --git-common-dir': `${path.join(root, '.git')}\n${path.join(root, '.git')}`,
+    const out = { 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel': `${path.join(root, '.git')}\n${path.join(root, '.git')}\n${root}`,
       'remote get-url origin': 'https://github.com/o/r.git' }[args.join(' ')]
     return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 1, stdout: '', stderr: '' }
   } }
   const card = sid => JSON.parse(hook.handle(event('SessionStart', root, { source: 'resume', session_id: sid }), gitEnv)).hookSpecificOutput.additionalContext
   assert.doesNotMatch(card(SID), /another claude session/)
   assert.match(card('ffffffff-0000'), /another claude session/)
+})
+
+test('the SessionStart card asks git four times in a work tree (#305)', () => {
+  const root = gitRepo('feat/1-x')
+  const { realEnv } = require('../hooks/local-state')
+  const calls = []
+  const env = { vars: {}, run: (cmd, args, opts = {}) => {
+    if (cmd !== 'git') return { code: 1, stdout: '', stderr: '' }
+    calls.push(args.join(' '))
+    return realEnv.run(cmd, args, { ...opts, env: cleanEnv() })
+  } }
+  const out = JSON.parse(hook.handle(event('SessionStart', root, { source: 'startup', session_id: SID }), env))
+  assert.match(out.hookSpecificOutput.additionalContext, /feat\/1-x/)
+  assert.equal(calls.length, 4, calls.join('\n'))
 })
 
 test('SessionEnd leaves a sessions file behind a linked Issue folder alone (2026-10-03 security review)', () => {
@@ -786,7 +771,7 @@ test('a directory lock is reclaimed only after its owner has exited', () => {
   const folder = fs.realpathSync(dir(false))
   const lock = path.join(folder, 'state.lock')
   const { withDirectoryLock } = require('../hooks/local-state')
-  const acquire = () => withDirectoryLock(folder, 'state.lock', () => true, 0, 0, true)
+  const acquire = () => withDirectoryLock(folder, 'state.lock', () => true, 0)
   fs.writeFileSync(lock, process.pid + ':aaaaaaaaaaaaaaaa')
   fs.utimesSync(lock, new Date(0), new Date(0))
   assert.equal(acquire().ok, false)
@@ -811,7 +796,7 @@ test('directory locks fall back to exclusive creation when hard links are unavai
   const folder = fs.realpathSync(dir(false))
   const lock = path.join(folder, 'state.lock')
   const { withDirectoryLock } = require('../hooks/local-state')
-  const acquire = () => withDirectoryLock(folder, 'state.lock', () => fs.readFileSync(lock, 'utf8'), 0, 0, true)
+  const acquire = () => withDirectoryLock(folder, 'state.lock', () => fs.readFileSync(lock, 'utf8'), 0)
   let code = 'EPERM'
   const link = t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('link refused'), { code }) })
   try {

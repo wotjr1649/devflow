@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 const tmpdir = require('./tmpdir')
-const { main, hashFile, hashFileInfo } = require('../bin/devflow-state')
+const { main, hashFile } = require('../bin/devflow-state')
 
 function checkInput(root, name) {
   const { sha256, mode } = hashFile(path.join(root, name))
@@ -1457,23 +1457,4 @@ test('finding-attempt is an unknown command that prints the general usage', () =
   for (const args of [['example', 'one', 'start'], ['example', 'one', 'check'], ['example', 'one', 'recover'], []]) {
     assert.deepEqual(main(['finding-attempt', ...args], () => assert.fail('No stdin'), f.env, f.root), general)
   }
-})
-
-test('hashFileInfo copies the bytes it hashes, keeps permissions and never overwrites a destination', () => {
-  const folder = fs.realpathSync(tmpdir('hash-copy-'))
-  const source = path.join(folder, 'source.bin')
-  const target = path.join(folder, 'copy.bin')
-  const bytes = Buffer.from(Array.from({ length: 200 * 1024 }, (_, index) => (index * 7) % 256))
-  fs.writeFileSync(source, bytes)
-  if (process.platform !== 'win32') fs.chmodSync(source, 0o640)
-  const copied = hashFileInfo(source, target)
-  assert.deepEqual(copied.hash, hashFile(source))
-  assert.deepEqual(fs.readFileSync(target), bytes)
-  if (process.platform !== 'win32') assert.equal(fs.statSync(target).mode & 0o777, 0o640)
-  else assert.equal(fs.statSync(target).mode, fs.statSync(source).mode)
-  fs.writeFileSync(target, 'existing')
-  const refused = hashFileInfo(source, target)
-  assert.equal(refused.hash, null)
-  assert.equal(refused.error, 'EEXIST')
-  assert.equal(fs.readFileSync(target, 'utf8'), 'existing')
 })

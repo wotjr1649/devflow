@@ -51,6 +51,8 @@ cost went to its own case and judge defects.
   made no write because the case allows no write tool, so a score alone can report a regression that is not there.
 - Run the default 2-arm comparison of no plugin against the current plugin. For a change to structure, run the same
   cases on the revisions before and after the change with the same model and compare.
+- A review of an instruction, skill or hook change reports which evals apply, their outcomes, and why any did not
+  run, such as a missing authenticated terminal; an unrun eval is reported as unrun, not as passed.
 
 For a change intended to reduce plan review rework, compare the same Git and Git-free requests in fresh native
 sessions per host. Hold the approved criteria and the independent review rubric fixed. Record the first audit verdict,

@@ -262,6 +262,30 @@ project template.
 **Revisit when.** Review when a skill or hook regression reaches a release that an automatic eval would have caught,
 a project asks for test-file protection, or someone needs drift numbers for a decision.
 
+## Stage practices
+
+**Choice and reason.** The stage references carry practices that the
+[AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) and popular workflow tools
+share, each worded so it adds no approval gate to routine work (#319). Plan asks unresolved operator decisions one at a
+time and states nonblocking assumptions. Design compares viable alternatives with a recommendation for material choices
+and reconciles intent, spec and plan with the owning contracts before approval. Build reads the whole approved plan
+first, holds dependent work after an approved artifact changes, and requires a new regression assertion to detect the
+original defect. Test reports applicable evals and why any did not run, and applies a project's REVIEW.md from a
+pinned base. Maintain binds a signal to the affected revision, keeps observation apart from diagnosis, and records a
+lesson in its cheapest durable form. Each sentence stays inside its stage's budget cap.
+
+**Alternatives.** Not adopted: severity labels (the document contract forbids emphasis words, and review already
+reports location, impact and proof); added/modified/removed labels on contract changes (the plan already names files
+and contracts); autonomy tiers per environment (no contract defines them, and a tier would read as authority); a
+separate plan-checker agent (the trust/security pre-build audit and the final review cover it); a third fix circuit
+breaker (the two-failure rule exists); a fixed count of two or three designs (bounded work needs none); a shipped
+REVIEW.md template (projects own their review rules); new text in the Deploy reference (its readiness rules already
+cover review evidence).
+
+**Revisit when.** Review when a behavior eval shows a stage sentence changing no result or changing the wrong one, when
+a stage reference outgrows its cap, when a project needs severity ordering that location and impact do not give, or
+when a host or project defines environment autonomy tiers with an owning contract.
+
 ## Distribution and sources
 
 **Choice and reason.** The author's common marketplace points to each plugin's independent repository and release tags.

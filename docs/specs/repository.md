@@ -184,13 +184,13 @@ separately. CI success does not replace per-criterion run evidence or independen
 ## Setup check
 
 `node bin/devflow-state doctor [--gh]` diagnoses an installed or development plugin. It prints one
-`ok|warn|fail|skip <check>: <detail>` line per check and exits 1 when any check fails, else 0. Checks:
+`ok|warn|fail|skip <check>: <detail>` line per check and exits 1 when any check fails, 2 on a usage error, else 0. Checks:
 
 - `node`: the running Node.js major is at least the oldest in the CI matrix (22).
 - `tool`: `bin/devflow-state` is a regular local file, and `.claude-plugin/plugin.json` (and `.codex-plugin/plugin.json`
   when `.codex-plugin/` exists) parses.
-- `hooks`: `hooks/hooks.json` parses and every plugin-root file its commands name exists. Commands that name no
-  plugin-root file it can read warn. This says what the plugin registers, not what a host loaded.
+- `hooks`: `hooks/hooks.json` parses and every plugin-root file its commands name exists. No command, or commands that
+  name no plugin-root file it can read, warn. This says what the plugin registers, not what a host loaded.
 - `skills`: `skills/devflow/SKILL.md` and `references/*.md` exist; a characters / 4 estimate, which runs above the
   exact count, warns only when it is more than 10% over the 2,000-token budget and never fails, since CI counts `o200k_base` tokens exactly.
 - `gh`: skipped by default; `--gh` runs `gh auth status` once and reports only its exit status, never its output.

@@ -3101,7 +3101,8 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     const missing = targets.filter(t => !isFile(path.join(root, t)))
     // A command whose script path the pattern cannot read is not proof that its file exists.
     if (missing.length) say('fail', 'hooks', `missing ${missing.join(', ')}`)
-    else if (commands.length && !targets.length) say('warn', 'hooks', `${commands.length} commands registered, but none names a plugin-root file this check can read`)
+    else if (!commands.length) say('warn', 'hooks', 'hooks/hooks.json registers no command')
+    else if (!targets.length) say('warn', 'hooks', `${commands.length} commands registered, but none names a plugin-root file this check can read`)
     else say('ok', 'hooks', `${commands.length} commands registered in the plugin, files present: ${targets.join(', ') || 'none named'}`)
   }
 
@@ -3120,7 +3121,7 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
   else {
     // Only the exit code is used: gh's own output can carry a token prefix.
     const r = env.run('gh', ['auth', 'status', '--hostname', 'github.com'])
-    say(r.code === 0 ? 'ok' : 'fail', 'gh', r.code === 0 ? 'authenticated to github.com' : `gh auth status exited ${r.code}; run gh auth login`)
+    say(r.code === 0 ? 'ok' : 'fail', 'gh', r.code === 0 ? 'authenticated to github.com' : r.code === null || r.code === undefined ? 'gh could not be run; install GitHub CLI' : `gh auth status exited ${r.code}; run gh auth login`)
   }
   return { code: out.some(l => l.startsWith('fail ')) ? 1 : 0, out: out.join('\n') }
 }

@@ -58,7 +58,7 @@ or a hosted CI job.
 
 For a shared-contract change, the intent names clients and the outcome, the spec fixes the response status and body,
 and the plan names affected files and maps empty and nonempty inputs to checks. Use the
-[change document approvals](documents.md#assigned-change-directories) and the applicable independent audit.
+[change document approvals](assigned-changes.md#assigned-change-directories) and the applicable independent audit.
 Git projects with main-first planning record approved documents before
 [creating the implementation worktree](../../README.md#worktree-layout-for-handoffs).
 

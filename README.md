@@ -57,9 +57,9 @@ For example, a shipped change `search-v1` added case-sensitive matching. A later
 matching gets a new change ID. Link the `search-v1` delivery in its intent, plan from the current search contract,
 and update that contract with the implementation and checks. For an empty-title HTTP 400 criterion, connect the
 empty-title input, status assertion and actual check result. A check that only asserts that a response arrives leaves
-the status criterion open. [Change lifetime](docs/specs/documents.md#change-lifetime)
+the status criterion open. [Change lifetime](docs/specs/assigned-changes.md#change-lifetime)
 
-Use [approved change records](docs/specs/documents.md#assigned-change-directories). For a Git project using
+Use [approved change records](docs/specs/assigned-changes.md#assigned-change-directories). For a Git project using
 main-first planning, land the approved documents before creating any linked implementation worktree.
 [Worktree layout](#worktree-layout-for-handoffs)
 
@@ -84,7 +84,7 @@ instructions and check commands. Compare `git status --short --untracked-files=a
 after opening the session to confirm tracked and non-ignored paths are unchanged.
 
 Keep permanent contracts and ordinary change records in the project's existing documentation. For an
-[operator-assigned change](docs/specs/documents.md#assigned-change-directories), put `intent.md`, `spec.md`
+[operator-assigned change](docs/specs/assigned-changes.md#assigned-change-directories), put `intent.md`, `spec.md`
 and `plan.md` under `docs/changes/<id>/` and give each participating session the exact trusted command.
 For status-only requests, run the authorized standalone `change-check build <id>` and report its result without
 opening work records or the diff or rerunning checks. An assigned independent review runs its own standalone

@@ -93,9 +93,9 @@ A worktree's Issue is only the Issue of that worktree's branch. A linked worktre
 independent and does not write another Issue's ledger.
 
 A ledger an older devflow left inside a linked worktree (`.work/devflow/i<n>` there, none in the main work tree) stops
-that Issue's Issue and ledger writes, and the hook's pause and Stop records, until the owner moves it: two copies
-would part, and Issue-write mode would come from the wrong one. The check stays because nothing moves such a ledger
-automatically and it costs one existence test per write.
+that Issue's Issue and ledger writes, `release`, and the hook's pause and Stop records, and the card warns, until the
+owner moves it: two copies would part, and Issue-write mode would come from the wrong one. The check stays because
+nothing moves such a ledger automatically and it costs two file-existence checks per command.
 
 - When a Claude isolation marker (a `.claude/worktrees/agent-*` folder or a `worktree-agent-*` branch) is present, the
   worktree is not bound to an Issue.

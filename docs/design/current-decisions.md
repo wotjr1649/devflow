@@ -109,7 +109,7 @@ set tool limits.
 
 **Choice and reason.** One lifecycle skill, `devflow`, routes configured Issue work and consequential local changes
 and handoffs, including projects without Git.
-SKILL.md links Change, Resume, and Delivery directly. Ordinary standalone edits follow the project's normal workflow.
+SKILL.md links Change, Delegation, Resume, Delivery, and Cleanup directly. Ordinary standalone edits follow the project's normal workflow.
 One description decides invocation, so no two lifecycle descriptions compete for the same request. Each reference is
 one level from SKILL.md and finishes its procedure without reading another, so no step depends on a second hop. After
 compaction a host reattaches only the start of an invoked skill body, so the router puts scope, Issue I/O and the stop

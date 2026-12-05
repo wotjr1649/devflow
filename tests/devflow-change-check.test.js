@@ -1459,30 +1459,58 @@ test('finding-attempt is an unknown command that prints the general usage', () =
   }
 })
 
-test('a ready result advises on oversized change documents and long logs without changing holds (#311)', () => {
+test('a ready result advises on oversized change documents and long files without changing holds (#311)', t => {
   const f = fixture()
   assert.equal(f.check('plan').advisories, undefined, 'no advice for small documents')
   assert.equal(f.check('build').advisories, undefined)
-  const big = 'word '.repeat(5000)
-  fs.writeFileSync(path.join(f.directory, 'spec.md'), big)
-  fs.writeFileSync(path.join(f.directory, 'status.md'), Array.from({ length: 16 }, (_, i) => `- line ${i}`).join('\n') + '\n')
-  fs.writeFileSync(path.join(f.directory, 'notes.md'), Array.from({ length: 15 }, (_, i) => `- line ${i}`).join('\r\n') + '\r\n')
+  const lines = (n, eol = '\n') => Array.from({ length: n }, (_, i) => `- line ${i}`).join(eol) + eol
+  // 6250 ASCII tokens; CRLF read as LF (4999, under the budget; 6249 if counted raw); one token per non-ASCII character.
+  fs.writeFileSync(path.join(f.directory, 'spec.md'), 'word '.repeat(5000))
+  fs.writeFileSync(path.join(f.directory, 'intent.md'), 'abc\r\n'.repeat(4999))
+  fs.writeFileSync(path.join(f.directory, 'plan.md'), '가'.repeat(5000))
+  fs.writeFileSync(path.join(f.directory, 'status.md'), lines(16))
+  fs.writeFileSync(path.join(f.directory, 'notes.md'), lines(15, '\r\n') + '\r\n\r\n')
+  fs.writeFileSync(path.join(f.directory, 'tiny.md'), 'big')
   fs.mkdirSync(path.join(f.directory, 'nested'))
+  fs.writeFileSync(path.join(f.directory, 'nested', 'log.md'), lines(40))
+  const outside = path.join(f.root, 'outside.md')
+  fs.writeFileSync(outside, lines(40))
+  let linked = true
+  try { fs.symlinkSync(outside, path.join(f.directory, 'linked.md')) } catch { linked = false }
   const plan = f.check('plan')
   assert.equal(plan.status, 'ready')
-  assert.equal(plan.advisories.length, 2, JSON.stringify(plan.advisories))
-  assert.match(plan.advisories[0], /^docs\/changes\/example\/spec\.md is about 6250 tokens, over the 5000 limit: .*docs\/specs\/.*new IDs the operator opens/)
-  assert.match(plan.advisories[1], /^docs\/changes\/example\/status\.md has 16 lines: .*within 15 lines.*private artifacts\//)
-  // The approval no longer matches the enlarged spec: build holds exactly as before, with no advice.
+  assert.deepEqual(plan.advisories.map(a => a.split(':')[0] + ': ' + a.split(': ')[1].split('. ')[0]), [
+    'Over the 5000-token budget: docs/changes/example/spec.md (about 6250 tokens), docs/changes/example/plan.md (about 5000 tokens)',
+    'Over 15 lines: docs/changes/example/status.md (16 lines)',
+  ])
+  assert.match(plan.advisories[0], /Before approval, narrow the draft.*docs\/specs\/.*IDs the operator opens/)
+  assert.match(plan.advisories[1], /private artifacts\//)
+  if (!linked) t.diagnostic('symlink not created; link skipping unchecked')
+  // A stale approval still holds build exactly as before, with no advice.
   const held = f.check('build')
   assert.equal(held.code, 1)
   assert.equal(held.status, 'hold')
   assert.equal(held.advisories, undefined)
-  f.record.approvals.spec.sha256 = hashFile(path.join(f.directory, 'spec.md')).sha256
+  for (const kind of ['intent', 'spec', 'plan']) f.record.approvals[kind].sha256 = hashFile(path.join(f.directory, kind + '.md')).sha256
   f.record.audit = undefined
   f.persist()
   const build = f.check('build')
   assert.equal(build.code, 0)
   assert.equal(build.status, 'ready')
   assert.deepEqual(build.advisories, plan.advisories)
+})
+
+test('advice stays bounded and skips unreadable entries (#311)', () => {
+  const f = fixture()
+  for (let i = 0; i < 80; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
+  fs.rmSync(path.join(f.directory, 'intent.md'))
+  fs.mkdirSync(path.join(f.directory, 'intent.md'))
+  const plan = f.check('plan')
+  assert.equal(plan.status, 'ready')
+  assert.equal(plan.advisories.length, 1, 'a directory in place of a document gets no size advice')
+  const listed = plan.advisories[0].match(/log-\d\d\.md/g).length
+  const more = Number(plan.advisories[0].match(/and (\d+) more/)[1])
+  assert.equal(listed, 8)
+  assert.ok(listed + more <= 64, `at most 64 entries examined, got ${listed + more}`)
+  assert.ok(plan.advisories[0].length < 900)
 })

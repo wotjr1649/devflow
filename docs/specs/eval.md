@@ -30,8 +30,8 @@ plugin.
   runs that errored, is a trigger rate of 80% or more and a false-positive rate of 10% or less.
 
 **Behavior eval** (`evals/behavior/`, `--tag behavior`) checks that, after entering a stage, the agent
-takes the correct next action. It is worth running only for a change that alters what an agent does in a stage: a rule moved, removed or added in a
-skill body or reference, a changed routing or safety step, or a changed description. Wording, format and tool output
+takes the correct next action. It is worth running only for a change that alters what an agent does in a stage: a
+rule moved, removed or added in a skill body or reference, a changed routing or safety step, or a changed description. Wording, format and tool output
 changes are covered by tests and review. Run only the cases that exercise the changed text, three runs each, not the whole
 suite: in this repository's history the behavior eval found defects only where a rule's flow changed, while most of its
 cost went to its own case and judge defects.

@@ -274,12 +274,13 @@ original defect. Test reports applicable evals and why any did not run, and appl
 pinned base. Maintain binds a signal to the affected revision, keeps observation apart from diagnosis, and records a
 lesson in its cheapest durable form. Each sentence stays inside its stage's budget cap.
 
-**Alternatives.** Not adopted: severity labels (the document contract forbids emphasis words, and review already
-reports location, impact and proof); added/modified/removed labels on contract changes (the plan already names files
+**Alternatives.** Not adopted: severity labels in the skill (review already reports location, impact and proof, and a
+project sets its own severity in its REVIEW.md); added/modified/removed labels on contract changes (the plan already names files
 and contracts); autonomy tiers per environment (no contract defines them, and a tier would read as authority); a
 separate plan-checker agent (the trust/security pre-build audit and the final review cover it); a third fix circuit
-breaker (the two-failure rule exists); a fixed count of two or three designs (bounded work needs none); a shipped
-REVIEW.md template (projects own their review rules); new text in the Deploy reference (its readiness rules already
+breaker (the two-failure rule exists); a fixed count of two or three designs (bounded work needs none); installing a
+REVIEW.md into projects (the [REVIEW.md format](../specs/repository.md#reviewmd-format) is the template, and projects own
+their review rules); new text in the Deploy reference (its readiness rules already
 cover review evidence).
 
 **Revisit when.** Review when a behavior eval shows a stage sentence changing no result or changing the wrong one, when

@@ -88,10 +88,6 @@ injects into subagents reach devflow's agents too: they run as `general-purpose`
 [review reference](../../skills/devflow/references/test.md#review) and, for designs, the
 [design reference](../../skills/devflow/references/design.md#design-and-plan).
 
-A project's `REVIEW.md` adds review rules. Review reads it as it stands on the pinned base in Git, or as the approved
-snapshot without Git, so a change cannot rewrite the rules that judge it; edits the change proposes to `REVIEW.md` are
-reviewed separately ([rationale](../design/current-decisions.md#stage-practices)).
-
 ## Models and effort
 
 The host supplies model and effort defaults for the main session and its workers. An explicit user choice can override

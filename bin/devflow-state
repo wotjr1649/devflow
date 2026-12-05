@@ -3151,8 +3151,9 @@ function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
 
 function command(argv, stdin, env, cwd, context) {
   const [cmd, ...rest] = argv
-  const num = s => (s && /^\d+$/.test(s) ? Number(s) : undefined)
-  const issueNumber = s => /^[1-9]\d*$/.test(s || '') && positiveInt(Number(s)) ? Number(s) : null
+  // One parser for every Issue number and criterion: canonical positive safe decimals only, so 007 is not Issue #7.
+  const num = s => /^[1-9]\d*$/.test(s || '') && positiveInt(Number(s)) ? Number(s) : null
+  const issueNumber = num
   const input = () => stdin()
   switch (cmd) {
     case 'merge-impact':
@@ -3183,7 +3184,8 @@ function command(argv, stdin, env, cwd, context) {
         return { code: 0, out: terminalFailure(e) }
       }
     case 'read':
-      return read(env, cwd, num(rest[0]))
+      if (rest.length > 1 || (rest.length === 1 && !num(rest[0]))) return { code: 2, out: 'usage: devflow-state read [issue]' }
+      return read(env, cwd, rest.length ? num(rest[0]) : undefined)
     case 'sub-issue': {
       const [op, parent, child] = rest
       if (op === 'list' && rest.length === 2 && issueNumber(parent)) return listSubIssues(env, cwd, issueNumber(parent))

@@ -214,3 +214,19 @@ test('ledger commands validate supplied Issue arguments before consulting a repo
   seed(root, '{"stage":"verify"}', Number.MAX_SAFE_INTEGER)
   assert.equal(JSON.parse(run(['ledger', String(Number.MAX_SAFE_INTEGER)]).out).stage, 'verify')
 })
+
+test('every Issue command refuses a non-canonical number before reading stdin or calling out (#293)', () => {
+  const { root, env } = fixture()
+  const bad = ['007', '0', '+7', '7.0', ' 7', '7e0', '9007199254740992']
+  const shapes = [n => ['read', n], n => ['state', n], n => ['comment', n], n => ['remark', n], n => ['check', n, '1'], n => ['check', '7', n],
+    n => ['intent', n], n => ['close', n], n => ['reopen', n], n => ['note', n], n => ['running', n, 'add', 'x'], n => ['mode', n, 'interactive'],
+    n => ['release', n]]
+  for (const shape of shapes) for (const n of bad) {
+    const args = shape(n)
+    const result = state.main(args, () => assert.fail('input was read'), env, root)
+    assert.equal(result.code, 2, JSON.stringify(args))
+    assert.match(result.out, /^usage:/)
+  }
+  assert.equal(state.main(['read', '7', '8'], () => assert.fail('input was read'), env, root).code, 2)
+  assert.equal(env.calls.length, 0)
+})

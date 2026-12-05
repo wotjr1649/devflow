@@ -751,9 +751,10 @@ test('the hook passes its budget-bounded lock wait to the ledger update (#279)',
       seen.push(opts?.waitMs)
       return { ok: false, why: 'busy' }
     }
-    hook.handle(event(name, root, { session_id: SID, ...more }))
+    // A start far ahead keeps the event budget from running out under load; the wait stays capped at LOCK_WAIT_MS.
+    hook.handle(event(name, root, { session_id: SID, ...more }), undefined, performance.now() + 60000)
     assert.equal(seen.length, 1, name)
-    assert.equal(typeof seen[0], 'number', name)
+    assert.equal(seen[0], require('../hooks/local-state.js').LOCK_WAIT_MS, name)
   }
 })
 

@@ -271,7 +271,7 @@ time and states nonblocking assumptions. Design compares viable alternatives wit
 and reconciles intent, spec and plan with the owning contracts before approval. Build reads the whole approved plan
 first, holds dependent work after an approved artifact changes, and requires a new regression assertion to detect the
 original defect. Test reports applicable evals and why any did not run, and applies a project's REVIEW.md from a
-pinned base. Maintain binds a signal to the affected revision, keeps observation apart from diagnosis, and records a
+pinned base (without Git, the copy the approved plan records). Maintain binds a signal to the affected revision, keeps observation apart from diagnosis, and records a
 lesson in its cheapest durable form. Each sentence stays inside its stage's budget cap.
 
 **Alternatives.** Not adopted: severity labels in the skill (review already reports location, impact and proof, and a

@@ -138,7 +138,7 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 ## REVIEW.md format
 
 The final reviewer reads it. Adapt it for each project. The reviewer reads it as it stands on the pinned base in Git, or
-without Git as the copy whose hash was recorded with the plan approval, so a change cannot rewrite the rules that judge
+without Git as the copy the approved plan records among its inputs by hash, so a change cannot rewrite the rules that judge
 it; edits the change proposes to `REVIEW.md` are reviewed separately
 ([rationale](../design/current-decisions.md#stage-practices)). Its passes and nits work within the
 [review](orchestration.md#review) scope.

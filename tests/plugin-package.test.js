@@ -113,8 +113,9 @@ test('an inherited Git environment neither redirects the build nor changes the p
   fs.writeFileSync(path.join(decoy, 'decoy.txt'), 'decoy\n')
   git(decoy, 'add', '.')
   git(decoy, '-c', 'user.name=Decoy', '-c', 'user.email=decoy@example.invalid', '-c', 'commit.gpgsign=false',
-    '-c', 'core.hooksPath=.git/hooks', 'commit', '-qm', 'Decoy')
-  const objects = dir => fs.readdirSync(dir, { recursive: true }).sort()
+    '-c', 'core.hooksPath=.git/hooks', '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', 'commit', '-qm', 'Decoy')
+  // Only object files count: git's own background maintenance may create and drop lock files here (#304).
+  const objects = dir => fs.readdirSync(dir, { recursive: true }).filter(f => !/\.lock$/.test(f)).sort()
   const decoyObjects = objects(path.join(decoy, '.git/objects'))
   const decoyIndex = path.join(decoy, 'other-index')
   const env = { ...process.env, GIT_DIR: path.join(decoy, '.git'), GIT_WORK_TREE: decoy, GIT_INDEX_FILE: decoyIndex,

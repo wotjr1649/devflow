@@ -129,14 +129,18 @@ function stateBlock(body) {
   return span && body.slice(...span).trimEnd()
 }
 
-// Whether the state block, found as state finds it, records the stage done: exactly one stage line outside code, and it
-// reads "- 단계: done". A missing, unclosed or ambiguous block, or several stage lines, is not done.
-function stateDone(body) {
+// Why the state block, found as state finds it, does not record the stage done, or null when it does. 'shape': the block
+// is unclosed or ambiguous, which the state command refuses too, so it is fixed by hand. 'stage': the block is missing,
+// holds HTML that can hide what a reader sees, or not exactly one line names the stage (in any list, quote or emphasis
+// form), or that line is not "- 단계: done"; the state command writes or replaces it.
+function notDone(body) {
   const { span, unclosed, ambiguous } = stateSection(body)
-  if (!span || unclosed || ambiguous) return false
-  const stages = bodyLines(body, { allowIndentedBlocks: true }).rows
-    .filter(l => !l.skip && l.at >= span[0] && l.at < span[1] && /^[ \t>]*(?:[-*+]|\d+[.)])[ \t]+단계[ \t]*:/.test(l.text))
-  return stages.length === 1 && /^- 단계: done[ \t]*$/.test(stages[0].text)
+  if (unclosed || ambiguous) return 'shape'
+  if (!span) return 'stage'
+  const rows = bodyLines(body, { allowIndentedBlocks: true }).rows.filter(l => !l.skip && l.at >= span[0] && l.at < span[1])
+  if (rows.some(l => /^ {0,3}</.test(l.text))) return 'stage'
+  const stages = rows.filter(l => /^(?:[ \t>*_+-]|\d+[.)])*단계[*_]*[ \t]*:/.test(l.text))
+  return stages.length === 1 && /^- 단계: done[ \t]*$/.test(stages[0].text) ? null : 'stage'
 }
 
 function replaceState(body, block) {
@@ -282,11 +286,22 @@ class InvalidLedgerShape extends Error {}
 // for no ledger: a write would replace it, and Issue writes cannot trust its mode. writeLedger
 // keeps to the same limit, so devflow never writes a ledger it would then refuse to read.
 const MAX_LEDGER_BYTES = 1 << 20
+// A writer renames a whole new file over the record (writeJson), which can land between boundedRead's check and open, so a
+// change is read again, three attempts in all, before it counts as a refusal.
+function settledRead(p, maxBytes) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return boundedRead(p, maxBytes)
+    } catch (e) {
+      if (e.why !== 'changed' || attempt >= 3) throw e
+    }
+  }
+}
 function readLedger(root, n) {
   if (!issueDirOk(root, n)) throw new Error(`Issue #${n}'s ledger folder is not a plain folder`)
   let text
   try {
-    text = boundedRead(ledgerPath(root, n), MAX_LEDGER_BYTES)
+    text = settledRead(ledgerPath(root, n), MAX_LEDGER_BYTES)
   } catch (e) {
     if (e.code === 'ENOENT') return null
     if (e.why === 'type') throw new Error(`Issue #${n}'s ledger is not a plain file`)
@@ -377,7 +392,7 @@ function readSessions(root, n, { strict = false } = {}) {
   try {
     if (!issueDirOk(root, n)) throw new Error(`Issue #${n}'s folder is a link`)
     let text
-    try { text = boundedRead(sessionsPath(root, n), MAX_SESSIONS_BYTES) } catch (e) {
+    try { text = settledRead(sessionsPath(root, n), MAX_SESSIONS_BYTES) } catch (e) {
       throw e.why ? new Error(`Issue #${n}'s sessions.json is not a small plain file`) : e
     }
     const s = JSON.parse(text)
@@ -1019,8 +1034,12 @@ function bodyRefusal(op, n, body, text) {
       return { code: 1, out: `refused: acceptance criterion ${open + 1} is not checked; check it with evidence first, or keep the Issue open`, guard: 'state-close-unchecked' }
     }
     // The final state is written before the close, never after it (#304).
-    if (!stateDone(body)) {
-      return { code: 1, out: 'refused: the "## 현재 상태" block does not hold exactly one "- 단계: done" line outside code; write "- 단계: done" with the state command first, then close', guard: 'state-close-not-done' }
+    const why = notDone(body)
+    if (why === 'shape') {
+      return { code: 1, out: 'refused: the "## 현재 상태" block is unclosed or ambiguous (a Setext underline), which the state command refuses too; fix it by hand so it holds exactly one "- 단계: done" line, then close', guard: 'state-close-not-done' }
+    }
+    if (why) {
+      return { code: 1, out: 'refused: the "## 현재 상태" block is missing, holds an HTML block, or does not hold exactly one "- 단계: done" line outside code; write "- 단계: done" with the state command first, then close', guard: 'state-close-not-done' }
     }
   }
   return null
@@ -1420,7 +1439,7 @@ function unattendedRun(ctx) {
 function sessionsRecord(root, n) {
   let text
   try {
-    text = boundedRead(sessionsPath(root, n), MAX_SESSIONS_BYTES)
+    text = settledRead(sessionsPath(root, n), MAX_SESSIONS_BYTES)
   } catch (e) {
     return !e.why && (e.code === 'ENOENT' || e.code === 'ENOTDIR') ? {} : null
   }

@@ -666,13 +666,12 @@ test('a write that would pass the size limit is refused and the ledger stays rea
 })
 
 // Issue #304: a ledger or sessions record is read through the descriptor its checks inspected, so a file swapped in or
-// grown after the inspection is refused instead of read.
-function afterInspection(file, act, fn) {
+// grown after the inspection is refused instead of read. act runs after each inspection of file, at most times times.
+function afterInspection(file, act, fn, times = Infinity) {
   const real = fs.lstatSync
-  let armed = true
   fs.lstatSync = function (p, ...rest) {
     const st = real.call(this, p, ...rest)
-    if (armed && path.resolve(String(p)) === path.resolve(file)) { armed = false; act() }
+    if (times > 0 && path.resolve(String(p)) === path.resolve(file)) { times--; act() }
     return st
   }
   try { return fn() } finally { fs.lstatSync = real }
@@ -689,6 +688,18 @@ test('a ledger replaced or grown after its inspection is refused, not read (#304
   assert.throws(() => afterInspection(file, grow(file, 1 << 20), () => state.readLedger(root, 1)), /Issue #1's ledger is over 1 MiB/)
   fs.writeFileSync(file, '[]')
   assert.throws(() => state.readLedger(root, 1), /Issue #1's ledger is not a JSON object/)
+})
+
+test('a ledger or sessions record replaced once between its check and open, as a writer rename does, is read again (#304)', () => {
+  const root = repo({ stage: 'build' })
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  assert.deepEqual(afterInspection(file, swap(file, '{"stage":"other"}'), () => state.readLedger(root, 1), 1), { stage: 'other' })
+  const sessions = sessionsFile(root)
+  const entries = { aaaaaaaaaaaa: { host: 'claude', at: 1 } }
+  for (const read of [() => state.sessionsRecord(root, 1), () => state.readSessions(root, 1, { strict: true })]) {
+    fs.writeFileSync(sessions, '{}')
+    assert.deepEqual(afterInspection(sessions, swap(sessions, JSON.stringify(entries)), read, 1), entries)
+  }
 })
 
 test('a sessions record replaced or grown after its inspection is unknown, and its other outcomes stay (#304)', () => {

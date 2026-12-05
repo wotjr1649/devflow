@@ -852,22 +852,38 @@ test('close refuses until the state block holds exactly one "- 단계: done" lin
     return { r: state.main(['close', '1'], () => assert.fail('input was read'), e, '.'), writes: ghWrites(e) }
   }
   const fence = '```'
-  const refused = {
-    missing: '',
+  const notDone = {
     nonterminal: block() + '\n',
     duplicate: doneBlock() + '\n- 단계: done\n',
     'another stage beside it': doneBlock() + '\n  - 단계: build\n',
     fenced: block().replace('- 단계: build', `${fence}\n- 단계: done\n${fence}`) + '\n',
     'fenced heading above': `## 메모\n${fence}\n${doneBlock()}\n${fence}\n\n${block()}\n`,
-    unclosed: doneBlock() + `\n${fence}\n- x\n`,
     'progress label': block().replace('- 단계: build', '- 완료: done') + '\n',
     'longer value': block().replace('단계: build', '단계: done later') + '\n',
+    'emphasized stage beside it': doneBlock() + '\n- **단계**: build\n',
+    'plain stage line beside it': doneBlock() + '\n단계: build\n',
+    'indented code example': doneBlock() + '\n\n    - 단계: build\n',
+    // The state command adds a missing block and replaces one holding HTML.
+    missing: '',
+    'HTML block': '## 현재 상태\n\n<pre>\n- 단계: done\n</pre>\n',
   }
-  for (const [name, body] of Object.entries(refused)) {
-    const { r, writes } = close(body)
-    assert.equal(r.code, 1, name)
-    assert.match(r.out, /write "- 단계: done" with the state command first/, name)
-    assert.equal(writes.length, 0, name)
+  // The state command refuses these bodies too, so they are fixed by hand.
+  const byHand = {
+    unclosed: doneBlock() + `\n${fence}\n- x\n`,
+    'Setext underline': doneBlock() + '\n메모\n---\n',
+  }
+  for (const [cases, message] of [[notDone, /write "- 단계: done" with the state command first/], [byHand, /fix it by hand/]]) {
+    for (const [name, body] of Object.entries(cases)) {
+      const { r, writes } = close(body)
+      assert.equal(r.code, 1, name)
+      assert.match(r.out, message, name)
+      assert.equal(writes.length, 0, name)
+    }
+  }
+  // The advice holds: the state command writes a done block over a missing or HTML-holding one.
+  for (const name of ['missing', 'HTML block']) {
+    const e = env(repo(), { data: issue({ body: criteria + notDone[name] }) })
+    assert.equal(state.write(e, '.', 'state', 1, doneBlock()).code, 0, name)
   }
   // An unchecked criterion is still named first.
   const e = env(repo(), { data: issue({ body: '## 문제\nx\n\n## 수용 기준\n- [ ] a\n\n' + block() + '\n' }) })

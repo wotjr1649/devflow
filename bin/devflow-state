@@ -3121,7 +3121,7 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
   else {
     // Only the exit code is used: gh's own output can carry a token prefix.
     const r = env.run('gh', ['auth', 'status', '--hostname', 'github.com'])
-    say(r.code === 0 ? 'ok' : 'fail', 'gh', r.code === 0 ? 'authenticated to github.com' : r.code === null || r.code === undefined ? 'gh could not be run; install GitHub CLI' : `gh auth status exited ${r.code}; run gh auth login`)
+    say(r.code === 0 ? 'ok' : 'fail', 'gh', r.code === 0 ? 'authenticated to github.com' : typeof r.code !== 'number' ? 'gh could not be run; install GitHub CLI' : `gh auth status exited ${r.code}; run gh auth login`)
   }
   return { code: out.some(l => l.startsWith('fail ')) ? 1 : 0, out: out.join('\n') }
 }

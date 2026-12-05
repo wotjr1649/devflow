@@ -56,7 +56,7 @@ test('doctor: hook commands naming no readable plugin-root file warn instead of 
   assert.match(r.out, /^warn hooks: \d+ commands registered, but none names a plugin-root file this check can read$/m)
   fs.writeFileSync(hooksFile, JSON.stringify({ hooks: {} }))
   assert.match(doctor(fakeEnv(), [], { root }).out, /^warn hooks: hooks\/hooks\.json registers no command$/m)
-  assert.match(doctor(fakeEnv(null), ['--gh'], { root }).out, /^fail gh: gh could not be run; install GitHub CLI$/m)
+  for (const code of [null, 'ENOENT']) assert.match(doctor(fakeEnv(code), ['--gh'], { root }).out, /^fail gh: gh could not be run; install GitHub CLI$/m)
 })
 
 test('doctor: Node below the minimum and a missing manifest fail', () => {

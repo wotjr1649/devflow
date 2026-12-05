@@ -187,8 +187,7 @@ original in [sources](sources.md) again and fix this document.
 **Hooks**
 
 - Current Devflow registers PreToolUse for assigned document revisions. See the
-  [hook contract](../specs/hooks.md#registered-events) for the tools and effects. Earlier releases without the
-  registration are historical.
+  [hook contract](../specs/hooks.md#registered-events) for the tools and effects.
 - Documented events (2026-12-04, [hooks](https://code.claude.com/docs/en/hooks)): SessionStart, Setup,
   UserPromptSubmit, UserPromptExpansion, PreSkillShellCommand, PreToolUse, PermissionRequest, PermissionDenied,
   PostToolUse, PostToolUseFailure, PostToolBatch, Notification, MessageDisplay, SubagentStart, SubagentStop,
@@ -342,8 +341,7 @@ original in [sources](sources.md) again and fix this document.
   reinstalling the same plugin made the cache equal to the deployment worktree. If a worktree is registered as the
   marketplace, the cache's `.git` is a file pointing to that worktree's gitdir. For the current development install
   command, follow [Running and testing a local development build](../local-development.md#installing-and-running-codex).
-- Codex requires another review after a hook definition or bundled script changes. Use the current hook listing and
-  the loaded plugin path to verify the copy that will run after an update or rollback.
+- Codex requires another review after a hook definition or bundled script changes.
   [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 - Trust is per hook entry (2026-12-04, 0.174.0 source, `discovery.rs`, `plugin_fingerprint.rs` and `plugin_trust.rs`
   in [hooks](https://github.com/openai/codex/tree/rust-v0.174.0/codex-rs/hooks)). `trusted_hash` covers the event,

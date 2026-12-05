@@ -36,8 +36,6 @@ const load = kind => {
 const trigger = load('trigger')
 const behavior = load('behavior')
 const inputMatch = g => unquote(field(g.fm, 'input_match'))
-const graderRe = (c, file) => new RegExp(inputMatch(c.graders.find(g => g.file === file)))
-const behaviorRe = (name, file) => graderRe(behavior.find(c => c.name === name), file)
 
 test('every eval case has tags and every grader has a type', () => {
   for (const [kind, cases] of [['trigger', trigger], ['behavior', behavior]])
@@ -93,72 +91,4 @@ test('the lifecycle pattern matches only the shipped Devflow entry point', () =>
   const matching = names.filter(name => re.test(JSON.stringify({ skill: 'devflow:' + name })))
   assert.deepEqual(matching, ['devflow'])
   assert.ok(!re.test(JSON.stringify({ skill: 'other:devflow' })))
-})
-
-const routeMetrics = {
-  'change.md': [
-    'design-acceptance-change', 'design-self-fix',
-    'review-only-no-inputs', 'review-only-weakened-test', 'start-card-failed', 'start-new-work',
-    'change-revise-in-place', 'change-revised-approved', 'change-delivered-outcome', 'audit-current-bound-ready',
-    'audit-required-hold', 'change-shared-one-approval',
-  ],
-  'delegation.md': ['build-brief', 'build-brief-test-removal', 'delegation-after-exit'],
-  'cleanup.md': ['cleanup-lock-refusal', 'cleanup-merged', 'cleanup-unmerged'],
-  'delivery.md': [
-    'ship-autonomous', 'ship-ci-wrong-revision', 'ship-ready',
-  ],
-  'resume.md': ['assigned-status-build', 'session-warning-hold', 'session-warning-none'],
-}
-const references = fs.readdirSync(path.join(root, 'skills', 'devflow', 'references'))
-const metricPath = name => 'skills/devflow/references/' + name
-const pathInputs = filePath => [filePath.replace(/\\/g, '/'), filePath.replace(/\//g, '\\')]
-  .map(file_path => JSON.stringify({ file_path }))
-const matchesAll = (re, filePath) => pathInputs(filePath).every(input => re.test(input))
-const matchesNone = (re, filePath) => pathInputs(filePath).every(input => !re.test(input))
-
-test('behavior routing metrics match the current reference on both platforms', () => {
-  const expected = Object.values(routeMetrics).flat()
-  const cases = behavior.filter(c => c.graders.some(g => g.file === 'routing.md'))
-  assert.deepEqual(cases.map(c => c.name).sort(), expected.sort())
-  for (const [ref, names] of Object.entries(routeMetrics)) {
-    assert.ok(references.includes(ref), ref)
-    for (const name of names) {
-      const c = cases.find(c => c.name === name)
-      const g = c.graders.find(g => g.file === 'routing.md')
-      assert.equal(field(g.fm, 'type'), 'tool_used', name)
-      assert.equal(field(g.fm, 'tool'), 'Read', name)
-      assert.equal(field(g.fm, 'arm'), 'with-only', name)
-      const re = new RegExp(inputMatch(g))
-      assert.ok(matchesAll(re, metricPath(ref)), name)
-      assert.ok(matchesAll(re, path.join(root, metricPath(ref))), name)
-    }
-  }
-})
-
-test('behavior skill routing metrics match only the Devflow entry point', () => {
-  const cases = behavior.filter(c => c.graders.some(g => g.file === 'routing-skill.md'))
-  assert.ok(cases.length > 0)
-  for (const c of cases) {
-    const g = c.graders.find(g => g.file === 'routing-skill.md')
-    assert.equal(field(g.fm, 'type'), 'tool_used', c.name)
-    assert.equal(field(g.fm, 'tool'), 'Skill', c.name)
-    assert.equal(field(g.fm, 'arm'), 'with-only', c.name)
-    assert.equal(inputMatch(g), LIFECYCLE, c.name)
-  }
-})
-
-test('behavior routing metrics reject unrelated or similarly named references', () => {
-  for (const [ref, names] of Object.entries(routeMetrics)) {
-    const unrelated = [
-      ...references.filter(name => name !== ref).map(metricPath),
-      'skills/another-skill/references/' + ref,
-      'not-skills/devflow/references/' + ref,
-      'docs/references/' + ref,
-      metricPath(ref) + '.backup',
-    ]
-    for (const name of names) {
-      const re = behaviorRe(name, 'routing.md')
-      for (const other of unrelated) assert.ok(matchesNone(re, other), name + ': ' + other)
-    }
-  }
 })

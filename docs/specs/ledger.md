@@ -22,7 +22,7 @@ hyphens up to 30 characters, and `runMode` starts with `M` and a digit.
 | `runMode` | Starts with `M` and the mode number of the skill's Execution modes (a description may follow) |
 | `task` | `{current, total}`, integers of 1 or more. Build opens it at the first task; verify moves current on when a task passes; a verify failure sent back to build keeps it open; leaving build and verify moves current past total; a return to build from review or ship reopens `{current: total, total: total}` and clears `counts`, so the fix gets its own continues. The Stop hook continues only while current is at most total |
 | `base`, `lastCommit` | The BASE before delegation, the last commit the ledger recorded |
-| `counts` | The Stop hook's per-task continue count `{continue}`. Old fix and promote values are neither read nor validated |
+| `counts` | The Stop hook's per-task continue count `{continue}` |
 | `notes` | Reasons for fixes, promotions and path changes, check evidence, and content not posted during unattended runs, one line each (appended with `note`) |
 | `decisions` | Open decisions only. Task decisions already made go in checkpoints; lasting choices and their reasons go in [current design decisions](../design/current-decisions.md) |
 | `blocked` | Blockers or reasons for waiting on a person (including confirming a remote write). When it is not empty, there is no unattended continuation |
@@ -33,13 +33,11 @@ hyphens up to 30 characters, and `runMode` starts with `M` and a digit.
 At cleanup after an Issue closes, its main-tree folder moves to `.work/devflow/archive/` when no session record,
 `ledger.lock` or running entry holds it and no archived folder has that name, so the session hooks stop scanning it
 ([SessionEnd](hooks.md)). The records are kept, not deleted; a reopened Issue moves its folder back.
-`testsLocked`, `testsFailing`, `pendingPosts`, `metrics` and old aggregate values in old ledgers are ignored, and are not
-automatically removed or rewritten.
-`ledger-update` does not change `pendingPosts` either. Of the remaining post candidates, only those the user read and
-approved are posted.
+Keys not in this table, including those older versions wrote, are ignored and left as they are; a `ledger-update`
+that sends `pendingPosts` is refused. Post candidates an
+old ledger still holds are posted only after the user reads and approves them.
 When the working Issue's ledger cannot be read (an Issue folder that is a link or a file, a ledger that does not parse),
 it may be in autonomous mode, so nothing is written to the Issue.
-Test locks, metrics commands, a post queue or signing keys, delegation binding and block logs are not provided.
 
 ## Unattended runs
 
@@ -70,10 +68,6 @@ adds to the continue count under the ledger lock.
   a child started from the owner, though its environment carries the owner's id. Known limit: in a nested run the CLI
   records the outer host's id ([concurrent sessions](#concurrent-sessions)), so Claude started inside Codex gets no
   continuation; it works task by task until its own session records it.
-- A ledger written before this rule may hold an open task in review or later. Earlier versions also recorded
-  `modeChanged.session`, so Stop continues it for the session that owns the run as above: the one that switched it to
-  autonomous, without a new claim, or one that later claims it with `mode <n> autonomous`. It continues at most twice,
-  its message forbids push, integration and Issue writes, and setting current past total ends it.
 - At most 2 times for the same task (the ledger's continue count). After that, stop and get a review.
 - When a task ends, check, commit and update the ledger. An unattended run uses a fresh context per task through
   an implementer (M2), and the main session carries on through the ledger and commits.
@@ -100,29 +94,19 @@ nothing moves such a ledger automatically and it costs two file-existence checks
 - When a Claude isolation marker (a `.claude/worktrees/agent-*` folder or a `worktree-agent-*` branch) is present, the
   worktree is not bound to an Issue.
   `devflow-state` refuses ledger writes, Issue writes, create, remark and release, and the main session records them. The
-  resume card shows only a notice that the main session handles the state and writes. An old `delegates.json` is neither
-  read nor changed.
+  resume card shows only a notice that the main session handles the state and writes.
 - A worktree without a marker is judged as being on its own Issue branch or as an independent worktree. The limit that
   isolation cannot be determined when both the folder and the branch markers are changed remains. Stop reads the ledger
   only on its own Issue branch.
-- create: a linked worktree that is not on an Issue branch has no working Issue ledger. It refuses when the main work
-  tree branch's Issue is autonomous; when there is an autonomous ledger this session switched on or took over
-  (`modeChanged.session`) or wrote within 30 minutes; an autonomous ledger whose switching session is unknown (including
-  when the session id is unknown); an autonomous ledger while the main work tree is in a detached HEAD (it may be in the
-  middle of a rebase); or an unreadable Issue folder list, Issue folder, ledger, or `sessions.json` of an autonomous
-  ledger. In a reftable repository the HEAD file is a stub, so the branch is asked of git, and when that cannot be asked
-  it is treated as detached. Entries are taken by their exact name in the list and not followed; treated as unreadable
-  are: a link or non-folder entry named `i<n>`, an entry differing from `i<n>` only in case that cannot be shown by file id
-  to be the same entry (including id 0), a link with another name, a folder that has a ledger or may have one, an entry
-  that does not open by its listed name or cannot be judged, a name that appears twice, two names that open the same file
-  id, and a number beyond the safe integer range. A Windows short name can open an entry with another name as `i<n>`, and
-  an unpaired surrogate name comes out as U+FFFD and may collide with another name. The ledgers read are those of the
-  Issues in the list it judged and, separately from the list, the main work tree branch's Issue through `i<n>`, and
-  `sessions.json` is read only once. create treats it as an Issue folder only when it is the same entry. A refusal names
-  that Issue or entry, but shows an entry name only when it consists solely of letters, digits, `_`, `.` and `-`; it
-  leaves confirmation and recovery to the session that owns that run or to the user, and does not suggest switching the
-  mode of another Issue or a path without this check. create in a detached HEAD is refused anywhere. The limit that create
-  in the main work tree without a working Issue is treated as interactive remains ([Issue I/O](issues.md#issue-io)).
+- create: a linked worktree that is not on an Issue branch has no working Issue ledger, so create refuses there while
+  any autonomous run may be active: the main work tree branch's Issue is autonomous; an autonomous ledger was switched
+  on, taken over or written by this session within 30 minutes, or names no known switching session; the main work tree
+  is in a detached HEAD (it may be mid-rebase) while a ledger is autonomous; or an Issue folder, ledger or
+  `sessions.json` it must read is unreadable or ambiguous (links, non-folders, names that collide by case, short name
+  or file id). A refusal names the Issue, or the entry when its name has only letters, digits, `_`, `.` and `-`, and leaves confirmation and recovery
+  to the session that owns that run or to the user. create in a detached HEAD is refused anywhere. The code and its tests
+  own the exact entry checks. The limit that create in the main work tree without a working Issue is treated as
+  interactive remains ([Issue I/O](issues.md#issue-io)).
 - `release <n>` removes an entry only when this session has one; otherwise it creates no folder, lock or file.
 
 ## Concurrent sessions

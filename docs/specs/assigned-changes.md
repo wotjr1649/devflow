@@ -57,8 +57,9 @@ Reapprove changed artifacts and renew any audit whose bound inputs changed befor
 Give a distinct outcome that can ship independently, or new behavior after delivery, its own ID. An outcome is distinct
 when it can merge or ship on its own against its own acceptance criteria, as a milestone or separately reviewed
 delivery does. A session does not create a new ID's directory; the operator opens it with its own assignment record and
-approvals. The new intent links its predecessor with the approved delivery revision or artifact hashes and names the
-outcomes it takes over. The delivered directory stays as history and takes only the corrections below.
+approvals. Its intent links any relevant predecessor with its approved delivery revision or artifact hashes and names
+the outcomes it takes over, and the earlier decisions stay as history. A delivered directory changes only by the
+meaning-preserving typo and link fixes below; a correction to a delivered decision is a separate linked record.
 Plan from the current owning contract in `docs/specs/` and update it with the implementation in the same delivery
 when behavior changes. Record approved requirements in their owning artifact and link the reviewed request as evidence.
 

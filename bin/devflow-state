@@ -1178,7 +1178,8 @@ function post(ctx, op, n, text, title) {
     if (w.code !== 0) return w
     const after = fetchIssue(ctx, n)
     if (after.error) return { code: 1, out: `${op} #${n} was written but is unverified: ${after.error}; read the Issue to confirm it` }
-    if (lf(after.issue.body) !== lf(body)) {
+    // Trimmed, as the comment read-back compares: GitHub may drop edge whitespace from a body it stored.
+    if (lf(after.issue.body).trim() !== lf(body).trim() || (extra.length && String(after.issue.title || '').trim() !== String(extra[1]).trim())) {
       return { code: 1, out: `${op} #${n} was written, but Issue #${n} now differs from it (another write landed at the same time); read the Issue and redo the change if it was lost` }
     }
     return w

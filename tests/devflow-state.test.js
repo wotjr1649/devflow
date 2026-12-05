@@ -1683,7 +1683,8 @@ function racing(reads) {
   e.run = (cmd, args, opts) => {
     if (cmd !== 'gh' || args[0] !== 'api') return run(cmd, args, opts)
     e.calls.push({ cmd, args, input: opts && opts.input })
-    const data = reads[Math.min(i++, reads.length - 1)]
+    const at = reads[Math.min(i++, reads.length - 1)]
+    const data = typeof at === 'function' ? at(ghWrites(e).at(-1)) : at
     return data ? ok(JSON.stringify({ data: { repository: { issue: data } } })) : { code: 1, stdout: '', stderr: 'boom' }
   }
   return e
@@ -1717,6 +1718,18 @@ for (const [op, text, title, body] of raceCases) {
     const u = state.write(lost, '.', op, 1, text, title)
     assert.equal(u.code, 1)
     assert.match(u.out, new RegExp(`^${op} #1 was written but is unverified: Issue #1 lookup failed`))
+  })
+
+  test(`${op} accepts a stored body that differs from its write only in edge whitespace`, () => {
+    const first = issue({ body })
+    const stored = w => issue({ body: '\n' + w.input.trimEnd() + '  ', ...(title ? { title } : {}) })
+    const e = racing([first, first, stored])
+    assert.equal(state.write(e, '.', op, 1, text, title).code, 0)
+    assert.equal(ghWrites(e).length, 1)
+    if (title) {
+      const renamed = racing([first, first, w => issue({ body: w.input, title: 'Other' })])
+      assert.match(state.write(renamed, '.', op, 1, text, title).out, /now differs from it/, 'a title another write replaced is reported')
+    }
   })
 
   test(`${op} on an undisturbed Issue edits once and prints the same success output`, () => {

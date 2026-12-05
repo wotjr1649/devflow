@@ -624,6 +624,11 @@ test('a pause that would pass the ledger size limit even without its note asks t
   assert.match(out.reason, /1 MiB limit/)
   assert.match(out.reason, /trim its notes by hand, then retry the pause/)
   assert.equal(fs.readFileSync(file, 'utf8'), text, 'the ledger is unchanged')
+  const over = text.replace('"x', '"xxxxx')
+  fs.writeFileSync(file, over)
+  const again = JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt: 'Pause the current implementation.', session_id: SID })))
+  assert.match(again.reason, /trim its notes by hand, then retry the pause/, 'a ledger already over the limit gets the same guidance')
+  assert.equal(fs.readFileSync(file, 'utf8'), over)
 })
 
 test("another session's autonomous ledger starts no Git for this session's pause or Stop (#279)", () => {

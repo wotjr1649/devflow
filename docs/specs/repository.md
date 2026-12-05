@@ -22,7 +22,7 @@ Keep the project's layout and add only the paths it needs:
     └── devflow/                private assignment or Issue state when enabled
 ```
 
-- Git-free work uses local checks and [change records](documents.md#assigned-change-directories).
+- Git-free work uses local checks and [change records](assigned-changes.md#assigned-change-directories).
 - [Main-first worktrees](../../README.md#worktree-layout-for-handoffs) start from the approved document commit.
 - Issue-tracked work adds the [profile](#devflowjson) and can use the Issue template and private `docs/plans/` and
   `docs/prompts/`. Local-merge can use a pre-push gate. `REVIEW.md` and private `_ref/` are optional.

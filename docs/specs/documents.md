@@ -1,7 +1,8 @@
 # Document contract
 
 This spec owns document location, size, format and writing rules. [Issues](issues.md) owns Issue bodies,
-checkpoints and resume cards. [Ledger](ledger.md) owns the ledger. Link to the owner for each rule.
+checkpoints and resume cards. [Ledger](ledger.md) owns the ledger. [Assigned changes](assigned-changes.md) owns
+`docs/changes/<id>/`. Link to the owner for each rule.
 
 The skill owns executor decisions, including stages, work modes, delegation, review, fixes and lessons.
 Specs own tool, storage, hook, CI, packaging and evaluation contracts. Tests pin duplicated parser labels to
@@ -60,72 +61,6 @@ Startup warnings and external trust inputs are material when they can affect a c
 Write evidence from the completed check's tool result. Separate hash collection and receipt writes from the check;
 neither operation reruns it.
 For Git-free delivery, use the reviewed artifact hashes as the approved delivery inputs and verify them again before and after writing.
-
-### Assigned change directories
-
-Projects may use `docs/changes/<id>/` for local or Git-shared artifacts. Keep the existing Issue-led policy for
-tracked private records. Declared current product contracts remain in `docs/specs/`; completed change directories
-remain in place. An assigned workspace uses its own operator-supplied, untracked `.work/devflow/change.json`. The record contains
-the change `id`, canonical absolute `root`, `git` identity (`common` directory and `branch`, or `null` for Git-free work),
-`approvals` keyed by artifact kind with `by` and either `commit` (a full ID; CRLF endings match LF) or `sha256`,
-and `contracts` with relative `path` and `sha256`.
-
-For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The `plan` stage check permits
-it, and build holds until the operator clears the revision. Use the host's native edit
-tool to revise that file in place. The operator reviews the diff, records its approval and clears the revision.
-Approvals and audit verdicts live in the assignment record, where an edited document invalidates matching evidence.
-
-For trust or security boundary work, the operator sets `auditRequired: true` and records an independent pre-build
-document audit as `audit: { "by": "...", "verdict": "READY", "binding": "..." }` (or `HOLD`). Declared contracts alone
-require no audit. The reviewer runs `change-check plan` once all three documents exist and reports the returned
-`auditBinding` and verdict to the operator. A document's approved identity is its content hash (CRLF read as LF,
-up to 1 MiB, from the bytes the approval verified); evidence and finding bindings use it too. The audit binding covers
-the three identities, the declared contracts and the explicit audit requirement. A recorded `HOLD` blocks build even
-with matching approvals. Missing, invalid or stale required or recorded audit data also holds build.
-Only an operator attaches a new verdict to the reviewed binding. Reaudit changed inputs before building.
-
-Give each host the exact trusted invocation in its handoff or project instructions. Import shared `AGENTS.md` as
-`@AGENTS.md` in `CLAUDE.md` if needed. Run individually authorized commands separately. For status, use `build`;
-report its result or hold reason without opening records or rerunning verification. Finish status before dependent
-review and stop only dependent steps on hold. Follow document stage `next` to read Change first. For pre-build audit, use
-`plan`. Report a stage hold directly; when ready, read its returned records and reuse unchanged reads.
-
-Projects that want the skill to load for these requests can add this scoped rule to their shared `AGENTS.md`:
-
-> Use the development workflow skill for the status or planning of assigned work.
-> Give routine answers directly.
-> When a plan-only request hits an approval hold, report its reason without checking other stages or opening work
-> documents.
-
-The trusted `devflow-state change-check <stage> [id]` returns root-relative ready paths or a hold, and includes
-`assignmentRoot` relative to a subdirectory launch. `plan` lists paths without requiring approval, `build` and
-`review` verify all three approvals, and all stages check declared contracts. Ready build points to Resume before work
-records or edits; a status request reports that result and stops. An explicit change ID must match the assignment.
-For Git-free assignments with Git unavailable, the tool checks the root and its ancestors for repository markers and refuses explicit Git directory overrides. Git checks the checkout
-and branch without using its moving HEAD as the approval version. The operator establishes approval authority;
-the command only checks consistency against that supplied record. For a repeated operational event, reuse its
-assigned change ID and draft intent. A different event gets a separate assignment when follow-up is warranted.
-
-#### Change lifetime
-
-Keep the change ID while refining the same unfinished outcome. Revise the plan for an execution change, the spec
-for a behavior change, or the intent for a goal or acceptance change. Update dependent artifacts only when affected.
-Reapprove changed artifacts and renew any audit whose bound inputs changed before resuming build.
-
-Give a distinct outcome that can ship independently, or new behavior after delivery, its own ID. Link a relevant
-predecessor and its approved delivery revision or artifact hashes, and preserve the earlier decisions as history.
-Plan from the current owning contract in `docs/specs/` and update it with the implementation in the same delivery
-when behavior changes. Record approved requirements in their owning artifact and link the reviewed request as evidence.
-
-For a defect that restores the current contract, identify the violated rule and regression check. Use a new change
-when the repair needs a new decision, cross-component coordination, or separate approval. Handle a bounded repair
-without those needs as routine work. Fix meaning-preserving typos and broken links in the owning document. If a
-correction changes a delivered decision, link a separate correction to that record.
-
-#### Evidence for an assigned change
-
-Record actual checks and independent review when handing off an assigned change. The [evidence contract](change-evidence.md)
-defines the record format, scope, and reuse rules.
 
 Update the topic in `docs/design/current-decisions.md` in place. Record the current choice, reason, alternatives and
 conditions for revisiting. Link to the owning spec or skill for rules. Issues and Git hold the history.

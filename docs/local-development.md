@@ -199,8 +199,6 @@ Get-Content -LiteralPath '<absolute path of the file to read>' -Raw -Encoding ut
     ConvertTo-Json -Compress -EscapeHandling EscapeNonAscii
 ```
 
-This method passed an explicit PowerShell 7 local comparison and an original-text comparison in the regular Codex
-0.162.1 TUI (2026-10-14).
 Do not replace the check in a new environment with console setting changes or sandbox or hook relaxation. In version
 comparisons, apply the same reading conditions to both sides, and separate the effect of preparing those conditions
 from the effect of the skill change.
@@ -370,7 +368,9 @@ An assigned checkout owns its `.work/devflow/change.json` and checkout-bound evi
 document path. Confirm integration and preserve needed private evidence outside the checkout before removal. Follow
 [delivery cleanup](../skills/devflow/references/cleanup.md) and the host's retention rules.
 
-Delegation comparisons use a local state directory outside all checked trees and Git metadata. A completed
+Delegation comparisons use a local state directory outside all checked trees and Git metadata. A nested worktree can
+be included in a snapshot of its parent checkout even when Git ignores it, so compare in a quiet interval when no other
+writer can change the snapshot or shared Git state. A completed
 comparison consumes its token. Keep an unverified local comparison for the same-token retry. After confirming process
 exit and checking for remaining recovery use, the operator can remove the specific abandoned state file or
 `devflow-reproduction-*` scratch directory.

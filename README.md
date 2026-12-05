@@ -61,7 +61,7 @@ the status criterion open. [Change lifetime](docs/specs/assigned-changes.md#chan
 
 Use [approved change records](docs/specs/assigned-changes.md#assigned-change-directories). For a Git project using
 main-first planning, land the approved documents before creating any linked implementation worktree.
-[Worktree layout](#worktree-layout-for-handoffs)
+[Main-first worktrees](docs/specs/repository.md#main-first-worktrees)
 
 ### Optional GitHub Issue tracking
 
@@ -86,11 +86,7 @@ after opening the session to confirm tracked and non-ignored paths are unchanged
 Keep permanent contracts and ordinary change records in the project's existing documentation. For an
 [operator-assigned change](docs/specs/assigned-changes.md#assigned-change-directories), put `intent.md`, `spec.md`
 and `plan.md` under `docs/changes/<id>/` and give each participating session the exact trusted command.
-For status-only requests, run the authorized standalone `change-check build <id>` and report its result without
-opening work records or the diff or rerunning checks. An assigned independent review runs its own standalone
-`change-check review <id>` and follows the Change reference before inspecting the approved scope.
-Record the approved scope, observed checks and next step for handoff.
-Use the helper in each installed plugin. Verify its path and authorize the exact standalone invocation in the
+Use the helper in each installed plugin: verify its path and authorize the exact standalone invocation in the
 host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> <id>`.
 Project checkouts only need their own tools and records.
 
@@ -99,39 +95,7 @@ the staged file list before committing. Add the optional [Issue profile](docs/sp
 after the full verification command runs from a fresh checkout and covers the project's required checks.
 Keep the project's existing CI and review gates in effect.
 
-#### Worktree layout for handoffs
-
-In a new Git project using main-first planning, open the primary checkout for decisions, design and plan approval.
-Land the approved documents in `main` through the project's normal approval path. When isolation or parallel writes
-are needed, create a change branch and worktree from that exact document commit before implementation.
-Set the document line endings before approval (for example, `docs/changes/**/*.md text eol=lf` in `.gitattributes`).
-Verify the new checkout has the approved document bytes.
-
-```text
-project/                         # primary checkout, normally on main
-  .git/
-  .gitattributes                # preserves approved document bytes across checkouts
-  .gitignore                    # ignores /.work/
-  AGENTS.md
-  CLAUDE.md                     # imports AGENTS.md when needed
-  docs/changes/<id>/            # approved intent.md, spec.md and plan.md
-  .work/
-    worktrees/<id>/             # linked implementation checkout
-    devflow/                    # private Issue state when Issue tracking is enabled
-```
-
-Existing projects keep their document and checkout conventions. For a sequential handoff, each participating
-session opens the same absolute checkout and confirms its branch, revision and change ID. Transfer write ownership
-at handoff.
-Use separate worktrees for concurrent writers. Git-free projects hand off the approved local documents and check evidence.
-See [workspace records and cleanup](docs/local-development.md#workspace-records-and-cleanup) for what to retain before
-removing a worktree.
-
-Keep the optional [delegation state directory](docs/local-development.md#release-smoke-checklist) outside the
-primary and linked checkouts and their Git metadata. Allow writes there only for the approved comparison.
-Pass the same canonical `--state-dir` to `before` and `after`, and use the original token for `after`.
-A nested worktree can be included in a snapshot of its parent checkout even when Git ignores it.
-Compare in a quiet interval when no other writer can change the snapshot or shared Git state.
+For Git worktrees and handoffs, see [main-first worktrees](docs/specs/repository.md#main-first-worktrees).
 
 ## Update
 

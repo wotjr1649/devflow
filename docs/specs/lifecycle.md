@@ -60,7 +60,7 @@ For a shared-contract change, the intent names clients and the outcome, the spec
 and the plan names affected files and maps empty and nonempty inputs to checks. Use the
 [change document approvals](assigned-changes.md#assigned-change-directories) and the applicable independent audit.
 Git projects with main-first planning record approved documents before
-[creating the implementation worktree](../../README.md#worktree-layout-for-handoffs).
+[creating the implementation worktree](repository.md#main-first-worktrees).
 
 ## Stages
 

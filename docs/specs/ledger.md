@@ -33,7 +33,8 @@ hyphens up to 30 characters, and `runMode` starts with `M` and a digit.
 At cleanup after an Issue closes, its main-tree folder moves to `.work/devflow/archive/` when no session record,
 `ledger.lock` or running entry holds it and no archived folder has that name, so the session hooks stop scanning it
 ([SessionEnd](hooks.md)). The records are kept, not deleted; a reopened Issue moves its folder back.
-Keys not in this table, including those older versions wrote, are ignored and left as they are. Post candidates an
+Keys not in this table, including those older versions wrote, are ignored and left as they are; a `ledger-update`
+that sends `pendingPosts` is refused. Post candidates an
 old ledger still holds are posted only after the user reads and approves them.
 When the working Issue's ledger cannot be read (an Issue folder that is a link or a file, a ledger that does not parse),
 it may be in autonomous mode, so nothing is written to the Issue.

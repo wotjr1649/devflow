@@ -273,6 +273,15 @@ cherry-picks or squashes matter. Repeat when these refs change or their freshnes
 hold or keep the candidate in draft if the others could move before an automated merge. Normal CI and review still
 apply; confirm protected PRs and main afterwards.
 
+### Reverting the self-integration policy
+
+The revert goes through a PR that passes the current gate; do not turn server protection off first. Keep the previous
+setting values and run evidence in the task records. The PR covers only devflow's own policy: it aligns the
+devflow-specific wording (`.devflow.json`, AGENTS.md, this section, the ship reference, current decisions), keeps the
+per-method rules other `pr-ci` projects use, and keeps the ruleset and the `pull_request` trigger. Record `되돌림 중:
+ruleset 해제 대기` in the Issue and ledger and integrate nothing until the ruleset is removed with separate user
+approval; then clear the wait and align the spec. Remove the trigger only in a later increment.
+
 ## Version, distribution and release
 
 The [release spec](release.md) owns the version policy, distribution and the release and rollback procedure.

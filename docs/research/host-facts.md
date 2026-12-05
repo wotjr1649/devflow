@@ -187,7 +187,8 @@ original in [sources](sources.md) again and fix this document.
 **Hooks**
 
 - Current Devflow registers PreToolUse for assigned document revisions. See the
-  [hook contract](../specs/hooks.md#registered-events) for the tools and effects.- Documented events (2026-12-04, [hooks](https://code.claude.com/docs/en/hooks)): SessionStart, Setup,
+  [hook contract](../specs/hooks.md#registered-events) for the tools and effects.
+- Documented events (2026-12-04, [hooks](https://code.claude.com/docs/en/hooks)): SessionStart, Setup,
   UserPromptSubmit, UserPromptExpansion, PreSkillShellCommand, PreToolUse, PermissionRequest, PermissionDenied,
   PostToolUse, PostToolUseFailure, PostToolBatch, Notification, MessageDisplay, SubagentStart, SubagentStop,
   TaskCreated, TaskCompleted, Stop, StopFailure, TeammateIdle, InstructionsLoaded, ConfigChange, CwdChanged,

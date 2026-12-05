@@ -29,7 +29,7 @@ values the ledger and `devflow-state` check. How work runs inside a stage is exp
 
 The [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) provides the six
 user-facing stages. The router selects the steps a change needs. SKILL.md links one reference per stage and names the stored
-stage values it covers: discover and start (Plan), design and plan (Design), build (Build), verify and review (Test),
+stage values it covers: discover and start (Plan), design and plan (Design), build and verify (Build), review (Test),
 ship and cleanup (Deploy), learn (Maintain). Stored values stay as they are, so ledgers and Issues already in progress keep working:
 
 | Stage | Devflow action | Handoff evidence |
@@ -122,7 +122,7 @@ and git for history, private notes for one machine. Safety floors stay as prose
 ## Operational follow-up
 
 The project supplies monitoring, detection policy, deployment, credentials and approved rollback. Devflow routes an
-explicit incident diagnosis to Change. The evidence must identify the observed signal and affected revision or
+explicit incident diagnosis to Maintain. The evidence must identify the observed signal and affected revision or
 artifact. Separate the observation from the diagnosis, and propose a linked intent for approval. A repeated event
 reuses the change and intent; a distinct follow-up enters the normal workflow and retains a regression check when
 the defect can be tested. Delivery uses the project's authorized artifact, health check and rollback.

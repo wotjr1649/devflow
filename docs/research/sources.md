@@ -41,7 +41,7 @@ host behavior looks doubtful, check the original here again. Host documentation 
   - How skills differ in role from prompts, projects, subagents and MCP.
 - [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#progressive-disclosure-patterns)
   - Keep the main skill concise and link directly to supporting files that are read as needed.
-  - Devflow sets its own combined 2,000-token budget for the main skill and references.
+  - Devflow sets its own 3,600-token budget for the main skill and references, with a cap per file.
 - [Improving skill-creator](https://claude.com/ko/blog/improving-skill-creator-test-measure-and-refine-agent-skills)
   - Skills split into capability-uplift and preference-encoding kinds.
   - Evals and benchmarks, blind A/B, description trigger tuning.

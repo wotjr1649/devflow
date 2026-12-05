@@ -207,7 +207,7 @@ separately. CI success does not replace per-criterion run evidence or independen
 - `hooks`: `hooks/hooks.json` parses and every plugin-root file its commands name exists. No command, or commands that
   name no plugin-root file it can read, warn. This says what the plugin registers, not what a host loaded.
 - `skills`: `skills/devflow/SKILL.md` and `references/*.md` exist; a characters / 4 estimate, which runs above the
-  exact count, warns only when it is more than 10% over the 2,000-token budget and never fails, since CI counts `o200k_base` tokens exactly.
+  exact count, warns only when it is more than 10% over the 3,600-token total and never fails, since CI counts `o200k_base` tokens exactly.
 - `gh`: skipped by default; `--gh` runs `gh auth status` once and reports only its exit status, never its output.
 
 It writes no file, Git or ledger state, and makes no network call without `--gh`.

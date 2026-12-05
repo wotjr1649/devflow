@@ -16,8 +16,8 @@ For assignments, run `change-check <stage> [id]` as authorized by project instru
 Playbook stages (stored stage values):
 - [Plan](references/plan.md) (discover, start) Issues, scope, checks.
 - [Design](references/design.md) (design, plan) design/plan, contracts.
-- [Build](references/build.md) (build) execution modes, debug.
-- [Test](references/test.md) (verify, review) proof, review.
+- [Build](references/build.md) (build, verify) execution modes, proof, debug.
+- [Test](references/test.md) (review) independent review.
 - [Deploy](references/deploy.md) (ship, cleanup) alone for PR, merge or deployment readiness, read-only. Reconcile before commit/external write/cleanup. Branch, worktree or Issue folder cleanup.
 - [Maintain](references/maintain.md) (learn) incidents, lessons.
 - [Resume](references/resume.md) status/handoff, unresolved effects/approvals. Status-only stops. Handoff Ready build: Resume first, approved edits.

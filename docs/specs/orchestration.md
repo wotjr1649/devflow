@@ -25,7 +25,7 @@ own publication policy. The procedure is the [Design reference](../../skills/dev
 A behavior change needs a check that exercises the changed behavior. For a new regression check, prove that its
 assertion detects the original defect and preserve the reproduction. Reuse trusted passing evidence that still
 matches the inputs and conditions ([evidence contract](change-evidence.md)). Review checks test changes for weakened
-assertions. [Build and verify](../../skills/devflow/references/build.md#build-and-verify), [Verify](../../skills/devflow/references/test.md#verify)
+assertions. [Build and verify](../../skills/devflow/references/build.md#build-and-verify)
 
 ## Execution modes
 

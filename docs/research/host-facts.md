@@ -210,8 +210,8 @@ original in [sources](sources.md) again and fix this document.
   `last_assistant_message`, and the last response is read from this value instead of the transcript, which can be late.
 - On Windows, a command hook runs with Bash if Git Bash exists and with PowerShell otherwise. The `shell` field can
   choose, and for a hook used on both platforms the exec form using `args` is recommended.
-- The exec form (`"command": "node", "args": [...]`, Claude Code 2.1.139) spawns without a shell. A plugin always loads
-  `hooks/hooks.json`; a manifest `hooks` entry merges into it and cannot replace it
+- The exec form (`"command": "node", "args": [...]`, Claude Code 2.1.139) spawns without a shell. A manifest `hooks`
+  entry is loaded together with `hooks/hooks.json` when that file exists
   ([plugins reference](https://code.claude.com/docs/en/plugins-reference)). Measured 2026-12-05 on Windows from a node
   parent (median of 15 PreToolUse calls): through Git Bash `-c` 78 ms, exec form 44 ms, bare node 33 ms. #275 kept the
   shared string command: the saving is about 34 ms a call, and Codex cannot read an exec-form entry (below).
@@ -405,11 +405,12 @@ original in [sources](sources.md) again and fix this document.
 
 - A command takes only a string (there is no `args` exec form as in Claude). `PLUGIN_ROOT` arrives only as an
   environment variable, without string substitution. In 0.174.0 the command handler has no `args` field and does not
-  reject unknown fields, so an exec-form entry would start bare `node`, which reads the hook input as a script
-  ([hooks.rs](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/protocol/src/hooks.rs)). A manifest `hooks`
-  entry replaces the default `hooks/hooks.json`
-  ([loader.rs](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/core-plugins/src/loader.rs)), and a hook
-  string runs through the thread shell (`/C` on Windows, `-lc` elsewhere).
+  reject unknown fields ([hooks.rs](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/protocol/src/hooks.rs)),
+  so an exec-form entry would start bare `node`, which runs a piped stdin, here the hook input, as a script (local
+  check). A manifest `hooks` entry replaces the default `hooks/hooks.json`
+  ([loader.rs](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/core-plugins/src/loader.rs)), and with no
+  configured shell program a hook string runs through `/C` on Windows and `-lc` elsewhere
+  ([command_runner.rs](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/hooks/src/engine/command_runner.rs)).
 - Which shell runs a hook command on Windows is not documented. A Windows-only command can be given separately as
   `commandWindows`. The 0.160.0 source's
   [build_hooks_config](https://github.com/openai/codex/blob/rust-v0.160.0/codex-rs/core/src/session/mod.rs) gets the hook

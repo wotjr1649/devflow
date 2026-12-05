@@ -3117,7 +3117,7 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     const est = files.reduce((n, f) => n + estTokens(fs.readFileSync(path.join(skill, f), 'utf8').replace(/\r\n/g, '\n')), 0)
     // shortcut: characters / 4 ran about 7% above o200k_base here (2032 vs 1902), so only an estimate 10% over the budget warns
     // and none fails; CI holds the exact gate.
-    say(est > SKILL_BUDGET * 1.1 ? 'warn' : 'ok', 'skills', `${files.length} files, about ${est} of ${SKILL_BUDGET} tokens (estimate; CI counts exactly)`)
+    say(est > SKILL_BUDGET * 1.1 ? 'warn' : 'ok', 'skills', `${files.length} files, estimate ${est} tokens (characters / 4, above the exact count); CI checks the exact ${SKILL_BUDGET}-token limit`)
   }
 
   if (args[0] !== '--gh') say('skip', 'gh', 'run doctor --gh to check GitHub authentication')

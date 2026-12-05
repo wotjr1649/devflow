@@ -139,7 +139,9 @@ function notDone(body) {
   if (unclosed || ambiguous) return 'shape'
   if (!span) return 'stage'
   const rows = body.slice(...span).split('\n').slice(1).map(l => l.replace(/\r$/, '')).filter(l => l.trim())
-  if (!rows.every(l => STATE_ROW.test(l))) return 'stage'
+  // Rows must also be NFC, free of control and format characters (zero-width, bidi), and hold no tag or comment.
+  const plain = l => STATE_ROW.test(l) && l === l.normalize('NFC') && !/\p{C}/u.test(l) && !/<[A-Za-z/!?]/.test(l)
+  if (!rows.every(plain)) return 'stage'
   const stages = rows.filter(l => STATE_ROW.exec(l)[1] === '단계')
   return stages.length === 1 && /^- 단계: done[ \t]*$/.test(stages[0]) ? null : 'stage'
 }

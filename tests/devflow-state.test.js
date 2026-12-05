@@ -877,6 +877,10 @@ test('close refuses until the state block holds exactly one "- 단계: done" lin
     'nested item': doneBlock() + '\n  - 단계: build\n',
     'paragraph text': doneBlock() + '\n\n메모 문단\n',
     'value opening HTML': doneBlock() + '\n- 막힘: <div>\n',
+    'decomposed label': doneBlock() + '\n- ' + '단계'.normalize('NFD') + ': build\n',
+    'comment inside a value': doneBlock() + '\n- 막힘: none<!-- unfinished -->\n',
+    'unclosed comment in a value': '## 현재 상태\n- 메모: x <!--\n- 단계: done\n',
+    'bidi control in a value': doneBlock() + '\n- 메모: x\u202e y\n',
     // The state command adds a missing block and replaces one holding HTML.
     missing: '',
     'HTML block': '## 현재 상태\n\n<pre>\n- 단계: done\n</pre>\n',
@@ -902,7 +906,7 @@ test('close refuses until the state block holds exactly one "- 단계: done" lin
   // An unchecked criterion is still named first.
   const e = env(repo(), { data: issue({ body: '## 문제\nx\n\n## 수용 기준\n- [ ] a\n\n' + block() + '\n' }) })
   assert.match(state.write(e, '.', 'close', 1).out, /criterion 1 is not checked/)
-  for (const extra of ['- 단계별 메모: x', '- 완료: done / 남음: 없음', '- 막힘: a<b']) {
+  for (const extra of ['- 단계별 메모: x', '- 완료: done / 남음: 없음', '- 막힘: a < b', '- 막힘: 2<3']) {
     assert.equal(close(doneBlock() + '\n' + extra + '\n').r.code, 0, extra)
   }
   assert.equal(close((doneBlock() + '\n').replace(/\n/g, '\r\n')).r.code, 0, 'CRLF')

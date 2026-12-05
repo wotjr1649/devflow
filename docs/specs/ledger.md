@@ -79,7 +79,7 @@ adds to the continue count under the ledger lock.
   It does not create pending posts or post automatically.
 
 For execution, see [Unattended work in Resume](../../skills/devflow/references/resume.md#unattended-work) and
-[Ship in Delivery](../../skills/devflow/references/delivery.md#ship). Stop continuation applies to unattended work.
+[Ship in Deploy](../../skills/devflow/references/deploy.md#ship). Stop continuation applies to unattended work.
 
 ## task worktree
 

@@ -2,7 +2,7 @@
 
 Explains the workflow, the stages used for tracked work, and when a change returns to an earlier decision.
 The rules the executor follows live in the devflow skill, which owns them: [SKILL.md](../../skills/devflow/SKILL.md)
-routes each request to the applicable procedure in Change, Delegation, Resume, Delivery or Cleanup when needed. This spec keeps the reasons and the stage
+routes each request to the applicable procedure in a stage reference (Plan, Design, Build, Test, Deploy, Maintain), Resume or Delegation when needed. This spec keeps the reasons and the stage
 values the ledger and `devflow-state` check. How work runs inside a stage is explained by [orchestration](orchestration.md).
 
 ## Router
@@ -28,7 +28,9 @@ values the ledger and `devflow-state` check. How work runs inside a stage is exp
 ## Work from intent to follow-up
 
 The [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) provides the six
-user-facing stages. The router selects the steps a change needs:
+user-facing stages. The router selects the steps a change needs. SKILL.md links one reference per stage and names the stored
+stage values it covers: discover and start (Plan), design and plan (Design), build (Build), verify and review (Test),
+ship and cleanup (Deploy), learn (Maintain). Stored values stay as they are, so ledgers and Issues already in progress keep working:
 
 | Stage | Devflow action | Handoff evidence |
 | --- | --- | --- |
@@ -114,7 +116,7 @@ document of the area it applies to, AGENTS.md Gotchas for a repeated repository-
 shared across repositories, the user's global instructions (proposed only) for a personal preference, Issue checkpoints
 and git for history, private notes for one machine. Safety floors stay as prose
 ([documents](documents.md#text-agents-read) item 10). The executor's rules are in the
- [Learn section in Change](../../skills/devflow/references/change.md#learn). The relationship with memory tools is defined by
+ [Learn section in Maintain](../../skills/devflow/references/maintain.md#learn). The relationship with memory tools is defined by
 [documents](documents.md#memory-tools).
 
 ## Operational follow-up

@@ -29,7 +29,7 @@ Only an operator attaches a new verdict to the reviewed binding. Reaudit changed
 Give each host the exact trusted invocation in its handoff or project instructions. Import shared `AGENTS.md` as
 `@AGENTS.md` in `CLAUDE.md` if needed. Run individually authorized commands separately. For status, use `build`;
 report its result or hold reason without opening records or rerunning verification. Finish status before dependent
-review and stop only dependent steps on hold. Follow document stage `next` to read Change first. For pre-build audit, use
+review and stop only dependent steps on hold. Follow document stage `next` to read Design first. For pre-build audit, use
 `plan`. Report a stage hold directly; when ready, read its returned records and reuse unchanged reads.
 
 Projects that want the skill to load for these requests can add this scoped rule to their shared `AGENTS.md`:

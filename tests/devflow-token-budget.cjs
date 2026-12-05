@@ -6,19 +6,30 @@ const { get_encoding } = require('tiktoken')
 const skill = path.join(__dirname, '..', 'skills', 'devflow')
 const files = ['SKILL.md', ...fs.readdirSync(path.join(skill, 'references'))
   .filter(file => file.endsWith('.md')).sort().map(file => path.join('references', file))]
-const limit = 2000
+// Per-file caps for the six stage references; SKILL.md, resume and delegation share the common cap (docs/specs/documents.md).
+const STAGE_CAPS = { 'plan.md': 300, 'design.md': 450, 'build.md': 400, 'test.md': 450, 'deploy.md': 500, 'maintain.md': 300 }
+const COMMON = ['SKILL.md', 'resume.md', 'delegation.md']
+const COMMON_CAP = 1200
+const limit = 3600
 const encoder = get_encoding('o200k_base')
 
 try {
   let total = 0
+  let common = 0
   for (const file of files) {
     const text = fs.readFileSync(path.join(skill, file), 'utf8').replace(/\r\n/g, '\n')
     const count = encoder.encode(text, [], []).length
-    console.log(`${file}: ${count}`)
+    const name = path.basename(file)
+    const cap = STAGE_CAPS[name]
+    console.log(`${file}: ${count}${cap ? `/${cap}` : ''}`)
     total += count
+    if (COMMON.includes(name)) common += count
+    else if (!cap || count > cap) process.exitCode = 1
+    if (!cap && !COMMON.includes(name)) console.log(`${file}: no budget cap`)
   }
+  console.log(`Common: ${common}/${COMMON_CAP}`)
   console.log(`Devflow: ${total}/${limit} o200k_base tokens`)
-  if (total > limit) process.exitCode = 1
+  if (common > COMMON_CAP || total > limit) process.exitCode = 1
 } finally {
   encoder.free()
 }

@@ -47,7 +47,7 @@ Before completing a review query, recheck the published assignment and receipt a
 holds verification and discards the stale evidence for that query. A new query reads the current records.
 Other nonterminal results follow the existing review or hold path.
 Use the regular review invocation for independent review, drift outside the declared scope, or an explicit rerun.
-For assigned independent review, read Change after the trusted stage query and before opening work records or the diff.
+For assigned independent review, read Test after the trusted stage query and before opening work records or the diff.
 Reused test results leave the independent review separate.
 When the verification-only query reaches a pending ordinary check with readable inputs, `evidence.receiptDraft`
 provides its command and captured input identities. Follow `next` to load Devflow and read Resume before running

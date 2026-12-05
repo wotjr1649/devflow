@@ -49,7 +49,7 @@ unattended run, and parallel writes are used only when files do not overlap and 
 skill's Execution modes set the conditions per mode ([why](../specs/orchestration.md#execution-modes)). The host supplies
 model and effort defaults unless the user gives a supported override. A scoped brief and independent evidence carry
 across model changes. Past model comparisons are recorded in [host-facts](../research/host-facts.md).
-The Change reference defines what a task brief carries, including its permissions and evidence. Each brief can add a
+The Delegation reference defines what a task brief carries, including its permissions and evidence. Each brief can add a
 focused perspective when the work warrants it. The plugin ships no agent definitions (#159): Claude Code uses
 `general-purpose`, and Codex uses `spawn_agent`.
 The owner accepted the loss of the controls only a Claude definition gave - the reviewer's read-only tools, the

@@ -110,7 +110,7 @@ test('devflow: a reference links no other reference and no agents/ file', () => 
 
 // The skill works from its own folder (#138): every local link resolves inside skills/devflow, and no sentence cites a
 // plugin spec by file name. The user's own docs/design/current-decisions.md is a project path, not a plugin file. The
-// card's bin/devflow-state is a runtime part named in prose, not a link. Role text lives in the skill's Change reference
+// card's bin/devflow-state is a runtime part named in prose, not a link. Role text lives in the skill's Delegation reference
 // (#157), and the plugin ships no agent definitions (#159).
 const SPEC_NAME = /\b(lifecycle|orchestration|ledger|issues|repository|documents|eval|hooks|credentials|host-facts|sources|overview)\.md\b/
 const localTargets = text => [
@@ -234,7 +234,7 @@ test('devflow-state: every command a reference or SKILL.md names appears in the 
   assert.ok(!inUsage('never'), 'a prose word is not a command')
 })
 
-// The Change reference owns the mode and role tables (#138) and the roles and their defaults (#157). A Claude cell names
+// The Change reference owns the execution modes (#138); the Delegation reference owns the roles and their defaults (#157). A Claude cell names
 // a role defined there, and a mode is M and a number.
 test('delegation specifies scoped edits, independent review and reported outcomes', () => {
   const change = read(`${REFS}/delegation.md`)

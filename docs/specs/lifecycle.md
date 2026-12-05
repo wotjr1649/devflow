@@ -2,7 +2,7 @@
 
 Explains the workflow, the stages used for tracked work, and when a change returns to an earlier decision.
 The rules the executor follows live in the devflow skill, which owns them: [SKILL.md](../../skills/devflow/SKILL.md)
-routes each request to the applicable procedure in Change, Resume or Delivery when needed. This spec keeps the reasons and the stage
+routes each request to the applicable procedure in Change, Delegation, Resume, Delivery or Cleanup when needed. This spec keeps the reasons and the stage
 values the ledger and `devflow-state` check. How work runs inside a stage is explained by [orchestration](orchestration.md).
 
 ## Router

@@ -2452,7 +2452,7 @@ function changeAdvisories(directory, artifacts, localAt) {
   }
   const long = []
   const folder = localAt(directory)
-  let dir, seen = 0
+  let dir, seen = 0, truncated = false
   try {
     dir = folder && fs.opendirSync(folder)
     // Windows and macOS file systems usually ignore case, so Spec.md there is the spec, not a log.
@@ -2466,13 +2466,14 @@ function changeAdvisories(directory, artifacts, localAt) {
       const count = typeof text === 'string' ? text.trim().split(/\r?\n/).length : null
       if (text === BIG || count > CHANGE_STATUS_LINES) long.push(`${relative} (${text === BIG ? 'over 1 MiB' : `${count} lines`})`)
     }
+    truncated = seen >= ADVISORY_ENTRIES && dir.readSync() !== null
   } catch {} finally { try { dir?.closeSync() } catch {} }
   long.sort()
   return [
     ...(large.length ? [`Over the ${CHANGE_DOCUMENT_TOKENS}-token budget: ${shown(large)}. Before approval, narrow ` +
       'the draft or split its outcomes into separate IDs; an approved document stays whole through build, and in its ' +
       'closing delivery settled contracts move to docs/specs/ and remaining outcomes go to IDs the operator opens.'] : []),
-    ...(long.length ? [`Over ${CHANGE_STATUS_LINES} lines or 1 MiB${seen >= ADVISORY_ENTRIES ? ` (first ${ADVISORY_ENTRIES} ` +
+    ...(long.length ? [`Over ${CHANGE_STATUS_LINES} lines or 1 MiB${truncated ? ` (first ${ADVISORY_ENTRIES} ` +
       'entries examined)' : ''}: ${shown(long)}. Before the directory is delivered, keep there only an overwritten status of ` +
       `at most ${CHANGE_STATUS_LINES} lines; history goes to Git, checkpoints or private artifacts/, and a public ` +
       'repository links only a publishable summary.'] : []),

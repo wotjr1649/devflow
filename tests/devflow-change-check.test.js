@@ -1505,7 +1505,17 @@ test('advice stays bounded and skips unreadable entries (#311)', () => {
   for (let i = 0; i < 80; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
   fs.rmSync(path.join(f.directory, 'intent.md'))
   fs.mkdirSync(path.join(f.directory, 'intent.md'))
-  const plan = f.check('plan')
+  const { opendirSync } = fs
+  let reads = 0
+  fs.opendirSync = function (...args) {
+    const dir = opendirSync.apply(this, args)
+    const readSync = dir.readSync.bind(dir)
+    dir.readSync = () => { reads++; return readSync() }
+    return dir
+  }
+  let plan
+  try { plan = f.check('plan') } finally { fs.opendirSync = opendirSync }
+  assert.equal(reads, 65, 'the first 64 entries and one probe for more')
   assert.equal(plan.status, 'ready')
   assert.equal(plan.advisories.length, 1, 'a directory in place of a document gets no size advice')
   assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB \(first 64 entries examined\): /)
@@ -1528,7 +1538,7 @@ test('advice measures only what it can read safely and never changes the result 
     fs.writeFileSync(cased, 'x\n'.repeat(20)) // the plan itself, not a log
   }
   for (const name of ['denied.md', 'swapped.md']) fs.writeFileSync(path.join(f.directory, name), 'y\n'.repeat(20))
-  const { openSync, realpathSync, opendirSync } = fs
+  const { openSync, realpathSync, opendirSync, readdirSync } = fs
   let reads = 0, realpaths = 0
   fs.openSync = function (p, ...rest) {
     if (String(p).endsWith('denied.md')) throw Object.assign(new Error('denied'), { code: 'EACCES' })
@@ -1539,6 +1549,7 @@ test('advice measures only what it can read safely and never changes the result 
     if (String(p).endsWith('swapped.md') && ++realpaths === 2) return path.join(f.root, 'elsewhere', 'swapped.md')
     return realpathSync.call(this, p, ...rest)
   }
+  fs.readdirSync = () => assert.fail('the directory is read entry by entry, not listed whole')
   fs.opendirSync = function (...args) {
     const dir = opendirSync.apply(this, args)
     const readSync = dir.readSync.bind(dir)
@@ -1546,10 +1557,10 @@ test('advice measures only what it can read safely and never changes the result 
     return dir
   }
   let plan
-  try { plan = f.check('plan') } finally { Object.assign(fs, { openSync, realpathSync, opendirSync }) }
+  try { plan = f.check('plan') } finally { Object.assign(fs, { openSync, realpathSync, opendirSync, readdirSync }) }
   assert.equal(plan.status, 'ready')
   assert.deepEqual(plan.advisories, [plan.advisories[0]], JSON.stringify(plan.advisories))
   assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB: docs\/changes\/example\/status\.md \(over 1 MiB\)\. /)
-  assert.ok(reads <= 9, `directory entries read: ${reads}`)
+  assert.ok(reads >= 7 && reads <= 9, `directory entries read: ${reads}`)
   assert.ok(realpaths >= 2, 'the read path was checked again')
 })

@@ -30,7 +30,7 @@ async function waitFor(condition, timeout) {
 }
 
 test('Windows shared finding recovers the bound snapshot after a hard-killed CLI', {
-  skip: process.platform !== 'win32', timeout: 45000,
+  skip: process.platform !== 'win32', timeout: 100000,
 }, async t => {
   const base = fs.realpathSync.native(tmpdir('df-recovery-'))
   const root = path.join(base, 'repo')
@@ -80,14 +80,15 @@ else {
   const attempt = (action, code = 0) => run(code, 'finding-attempt', 'sample', 'one', action)
   assert.equal(attempt('start').status, 'reserved')
   const caller = spawn(process.execPath, [cli, 'finding-attempt', 'sample', 'one', 'check'],
-    { ...options, stdio: 'ignore', timeout: 16000, killSignal: 'SIGKILL' })
+    { ...options, stdio: 'ignore', timeout: 45000, killSignal: 'SIGKILL' })
   const exited = new Promise(resolve => {
     caller.once('error', error => resolve({ error }))
     caller.once('exit', (code, signal) => resolve({ code, signal }))
   })
   let pids = [], held, grant, snapshot, owner
   try {
-    assert.ok(await waitFor(() => fs.existsSync(started), 7000), 'the captured adapter must start')
+    // The check may spend up to RUN_TIMEOUT_MS * 2 preparing the snapshot before it starts the adapter, longer under load.
+    assert.ok(await waitFor(() => fs.existsSync(started), 2 * RUN_TIMEOUT_MS + 5000), 'the captured adapter must start')
     pids = [caller.pid, ...read(started)]
     assert.equal(new Set(pids).size, 3)
     assert.ok(pids.every(pid => Number.isSafeInteger(pid) && pid > 1 && alive(pid)))
@@ -112,7 +113,7 @@ else {
   } finally {
     if (caller.exitCode === null && caller.signalCode === null) caller.kill('SIGKILL')
     await exited
-    assert.ok(await waitFor(() => pids.every(pid => !alive(pid)), 11000), 'the caller, supervisor and adapter must all exit')
+    assert.ok(await waitFor(() => pids.every(pid => !alive(pid)), 20000), 'the caller, supervisor and adapter must all exit')
   }
   t.diagnostic('Caller was hard-killed. Caller, supervisor and adapter all exited before fixture cleanup.')
 

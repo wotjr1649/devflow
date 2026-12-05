@@ -1180,7 +1180,7 @@ function post(ctx, op, n, text, title) {
     if (after.error) return { code: 1, out: `${op} #${n} was written but is unverified: ${after.error}; read the Issue to confirm it` }
     // Trimmed, as the comment read-back compares: GitHub may drop edge whitespace from a body it stored.
     if (lf(after.issue.body).trim() !== lf(body).trim() || (extra.length && String(after.issue.title || '').trim() !== String(extra[1]).trim())) {
-      return { code: 1, out: `${op} #${n} was written, but Issue #${n} now differs from it (another write landed at the same time); read the Issue and redo the change if it was lost` }
+      return { code: 1, out: `${op} #${n} was written, but Issue #${n} now differs from it (another write may have landed at the same time); read the Issue and redo the change if it was lost` }
     }
     return w
   }
@@ -1212,11 +1212,12 @@ function post(ctx, op, n, text, title) {
     const body = replaceIntent(old, carried.body)
     if (lf(body) === lf(old) && (title === undefined || title === got.issue.title)) return { code: 0, out: `#${n}: intent unchanged` }
     r = editBody(got, body, title === undefined ? [] : ['--title', title])
-    if ('out' in r) return r
     const notes = [
       ...(carried.dropped.length ? [`checked criteria not carried over (text changed or removed; numbers in the previous body): ${carried.dropped.join(', ')}`] : []),
       ...(carried.unread ? [`the previous "## 수용 기준" was missing or not plain, so none of its ${carried.unread} checked boxes carried over; check again with evidence`] : []),
     ]
+    // A write that was made keeps its carry-over notes even when its read-back differs: a rerun may find nothing to do.
+    if ('out' in r) return notes.length && / was written/.test(r.out) ? { ...r, out: [r.out, ...notes].join('\n') } : r
     if (r.code === 0 && notes.length) return { code: 0, out: [r.stdout.trim() || `intent #${n} done`, ...notes].join('\n') }
   } else if (op === 'comment' || op === 'remark') {
     r = gh(['issue', 'comment', String(n), '-R', `github.com/${ctx.repo}`, '--body-file', '-'], text.trim() + '\n')

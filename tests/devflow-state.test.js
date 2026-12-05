@@ -1713,7 +1713,7 @@ for (const [op, text, title, body] of raceCases) {
     const r = state.write(e, '.', op, 1, text, title)
     assert.equal(ghWrites(e).length, 1, 'a CRLF-only difference before the write is no change')
     assert.equal(r.code, 1)
-    assert.equal(r.out, `${op} #1 was written, but Issue #1 now differs from it (another write landed at the same time); read the Issue and redo the change if it was lost`)
+    assert.equal(r.out, `${op} #1 was written, but Issue #1 now differs from it (another write may have landed at the same time); read the Issue and redo the change if it was lost`)
     const lost = racing([first, first, null])
     const u = state.write(lost, '.', op, 1, text, title)
     assert.equal(u.code, 1)
@@ -1740,6 +1740,15 @@ for (const [op, text, title, body] of raceCases) {
     assert.equal(apiReads(e), 3)
   })
 }
+
+test('intent keeps its carry-over notes when its read-back differs', () => {
+  const first = issue({ body: oldBody(['- [x] one']) })
+  const e = racing([first, first, w => issue({ body: w.input + 'another write\n' })])
+  const r = state.write(e, '.', 'intent', 1, intentOf(['- [ ] two'], ' new'))
+  assert.equal(r.code, 1)
+  assert.match(r.out, /now differs from it/)
+  assert.match(r.out, /checked criteria not carried over/)
+})
 
 test('check and intent no-ops read the Issue once and write nothing', () => {
   const [, , , body] = raceCases[0]

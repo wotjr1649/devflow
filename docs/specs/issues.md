@@ -44,7 +44,7 @@ no Issue text.
   `check`, `state` and `intent` read the Issue again right before the edit: if the body (CRLF read as LF), or the title
   when `intent` sends one, differs from the first read, they write nothing and report that the Issue changed since it
   was read; rerunning reapplies the change to the new body. After the edit they read again: a body (compared without edge whitespace,
-  which GitHub may drop) or a sent title that differs from what was written means another write landed at the same time, so they report it and the caller reads the Issue and redoes
+  which GitHub may drop) or a sent title that differs from what was written may mean another write landed at the same time, so they report it and the caller reads the Issue and redoes
   a lost change. A failed re-read is reported as nothing written (before) or unverified (after), never as success.
   The edit cannot be conditional, so this narrows the race window without removing it; the after-check reports a lost
   write instead of preventing it.

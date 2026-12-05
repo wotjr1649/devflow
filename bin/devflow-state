@@ -193,42 +193,23 @@ function bindingOf({ root, linked, branch }) {
 }
 const taskWorktree = ctx => !!ctx && ctx.bind === 'task'
 
-// These Git metadata files are required to be small and regular.
-const MAX_GIT_META_BYTES = 4096
-function smallGitFile(p) {
-  const st = fs.lstatSync(p)
-  if (!st.isFile() || st.size > MAX_GIT_META_BYTES) throw new Error(`${p} is not a small plain file`)
-  return fs.readFileSync(p, 'utf8')
-}
 class GitLayoutError extends Error {
   constructor() { super('Git metadata lookup failed; could not determine the Issue folder for this worktree') }
 }
-// The main work tree of the work tree at root, when root is a linked worktree git's own records tie to it: its git dir
-// sits right under <common>/worktrees, the common dir is a folder named .git, and git's back link in that git dir names
-// root/.git. A .git file from an extracted archive can point git at any repository, but cannot write into another
-// repository's worktrees folder, so it cannot make that repository the store. Otherwise null, and the work tree in
-// hand keeps the folder: the main tree itself, a separate git dir or bare layout, or a worktree git cannot vouch for.
-// Failure to obtain the layout cannot establish which folder is safe to use.
+// The main work tree of the work tree at root, and its branch, when provenMain (hooks/local-state.js) proves root is a
+// linked worktree of it. Otherwise null, and the work tree in hand keeps the folder: the main tree itself, a separate
+// git dir or bare layout, or a worktree git cannot vouch for. Failure to obtain the layout cannot establish which
+// folder is safe to use, so it throws.
 function mainTree(env, root, opts = {}) {
   const r = env.run('git', ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'], { cwd: root, ...opts })
   const dirs = String(r.stdout).replace(/\r?\n$/, '').split(/\r?\n/)
   if (r.code !== 0 || dirs.length !== 2 || dirs.some(p => !path.isAbsolute(p))) throw new GitLayoutError()
   const [own, common] = dirs.map(p => path.resolve(p))
-  const base = path.basename(common)
-  if ((process.platform === 'win32' ? base.toLowerCase() : base) !== '.git') return null
-  if (differs(path.dirname(own), path.join(common, 'worktrees'))) return null
-  let back = ''
-  try {
-    back = smallGitFile(path.join(own, 'gitdir')).trim()
-  } catch (e) {
-    if (e.code && e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw new GitLayoutError()
-    return null
-  }
-  if (!back || differs(path.resolve(own, back), path.join(root, '.git'))) return null
-  let head = ''
-  try { head = smallGitFile(path.join(common, 'HEAD')) } catch {}
-  const m = /^ref: refs\/heads\/(\S+)/.exec(head)
-  return { path: path.dirname(common), branch: m ? m[1] : '' }
+  let main
+  try { main = provenMain(root, own, common, true) } catch { throw new GitLayoutError() }
+  if (!main) return null
+  const m = /^ref: refs\/heads\/(\S+)/.exec(smallFile(path.join(common, 'HEAD')) || '')
+  return { path: main, branch: m ? m[1] : '' }
 }
 
 // A ledger left in a linked worktree by an older devflow: nothing writes for that Issue until it is moved, since the

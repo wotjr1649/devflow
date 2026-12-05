@@ -38,7 +38,9 @@ when a worktree is removed, and sessions in any worktree use the same ledger and
   directly under the repository's `.git/worktrees/`, and the back link there (the `gitdir` file) points to this
   worktree's `.git`, then the parent of that `.git` is the main work tree.
   In every other case (the main work tree itself, a separate git dir or bare layout, an unconfirmed worktree) the
-  folder lives in the current work tree. `devflow-state` and the hooks use the same rule. A `.git` file inside an
+  folder lives in the current work tree. `devflow-state` and the hooks share one proof, `provenMain` in
+  `hooks/local-state.js`: the common dir is a real directory named `.git`, neither it nor the back link is
+  network-shaped, the back link is read as a small local file, and paths are compared by spelling, never `realpath`. A `.git` file inside an
   archive cannot write to another repository's `worktrees` folder, so this rule cannot point at another repository.
   The hook checks the path string before asking the file system.
   A failed or malformed Git layout query does not establish an independent layout: commands using repository context,

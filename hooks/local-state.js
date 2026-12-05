@@ -85,7 +85,9 @@ const matchesDevice = (atPath, opened) => atPath.dev === opened.dev ||
 
 // git metadata the hook reads only when it is a small regular file on a local path. A link, FIFO, device, network
 // path or large file could make the read wait past the hook's timeout.
-function smallFile(p, maxBytes = 4096, bytes = false) {
+// Git metadata files are required to be this small.
+const GIT_META_BYTES = 4096
+function smallFile(p, maxBytes = GIT_META_BYTES, bytes = false) {
   if (!localPath(p)) return null
   let fd
   try {
@@ -167,23 +169,37 @@ const hashFile = p => hashFileInfo(p).hash
 // The main work tree of linked worktree root, or null unless git's own records prove the worktree belongs to it
 // (Issue #14): the common dir is a real folder named .git, the worktree's gitdir sits right under <common>/worktrees,
 // and git's back link there names this worktree's .git. A .git file from an extracted archive cannot write into another
-// repository's worktrees folder, so it cannot release sessions there.
-function provenMain(root, own, common) {
+// repository's worktrees folder, so it cannot make that repository the store or release sessions there. The one proof
+// for the hook and devflow-state's mainTree (Issue #285). The hook never throws; with strict, a file-system error other
+// than an absent path rethrows, since an unknown layout cannot establish which folder is safe to use.
+function provenMain(root, own, common, strict = false) {
   try {
     // Spellings only, never fs.realpath: a junction could lead the lookup to a network path past the hook timeout. A
     // worktree opened through subst or a junction fails the proof.
-    const key = p => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p))
     // String tests first: once the gitdir is known to sit right under <common>/worktrees, the common dir is derived
     // from that local gitdir, so no crafted commondir (a network share, say) reaches the file system.
     const base = path.basename(common)
     if (isNetwork(common) || (process.platform === 'win32' ? base.toLowerCase() : base) !== '.git') return null
-    if (key(path.dirname(own)) !== key(path.join(common, 'worktrees'))) return null
-    const back = (smallFile(path.join(own, 'gitdir')) || '').trim()
-    if (!back || isNetwork(back) || key(path.resolve(own, back)) !== key(path.join(root, '.git'))) return null
+    if (differs(path.dirname(own), path.join(common, 'worktrees'))) return null
+    const gitdir = path.join(own, 'gitdir')
+    // smallFile hides why it read nothing. Strict keeps the old meaning: absent, not a regular file or too large is not
+    // proven; a small regular file it still cannot read (open or read failed, or it changed) is an unknown layout.
+    const st = strict && fs.lstatSync(gitdir)
+    // Not a regular file or too large at the first look stays not proven, even if a later read would succeed.
+    if (st && (!st.isFile() || st.size > GIT_META_BYTES)) return null
+    const text = smallFile(gitdir)
+    if (text === null && st && st.isFile() && st.size <= GIT_META_BYTES) {
+      // Gone since the lstat (ENOENT or ENOTDIR from this lstat) stays not proven, as an absent file was before.
+      fs.lstatSync(gitdir)
+      throw Object.assign(new Error(`cannot read ${gitdir}`), { code: 'EIO' })
+    }
+    const back = (text || '').trim()
+    if (!back || isNetwork(back) || differs(path.resolve(own, back), path.join(root, '.git'))) return null
     // As devflow-state decides (docs/specs/repository.md, Issue folder): a .devflow.json is not asked of the main tree,
     // which may have a commit without one checked out; git's back link already ties the two.
     return fs.lstatSync(common).isDirectory() ? path.dirname(common) : null
-  } catch {
+  } catch (e) {
+    if (strict && e.code && e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw e
     return null
   }
 }

@@ -2452,14 +2452,17 @@ function changeAdvisories(directory, artifacts, localAt) {
   }
   const long = []
   const folder = localAt(directory)
-  let dir
+  let dir, seen = 0
   try {
     dir = folder && fs.opendirSync(folder)
-    const documents = new Set(Object.values(artifacts))
-    for (let seen = 0, entry; dir && seen < ADVISORY_ENTRIES && (entry = dir.readSync()); seen++) {
+    // Windows and macOS file systems usually ignore case, so Spec.md there is the spec, not a log.
+    const fold = ['win32', 'darwin'].includes(process.platform) ? s => s.toLowerCase() : s => s
+    const documents = new Set(Object.values(artifacts).map(fold))
+    for (let entry; dir && seen < ADVISORY_ENTRIES && (entry = dir.readSync()); seen++) {
       const relative = `${directory}/${entry.name}`
-      if (!entry.isFile() || documents.has(relative)) continue
+      if (!entry.isFile() || documents.has(fold(relative))) continue
       const text = measure(relative)
+      if (typeof text === 'string' && text.includes('\0')) continue // binary, not a log
       const count = typeof text === 'string' ? text.trim().split(/\r?\n/).length : null
       if (text === BIG || count > CHANGE_STATUS_LINES) long.push(`${relative} (${text === BIG ? 'over 1 MiB' : `${count} lines`})`)
     }
@@ -2469,9 +2472,10 @@ function changeAdvisories(directory, artifacts, localAt) {
     ...(large.length ? [`Over the ${CHANGE_DOCUMENT_TOKENS}-token budget: ${shown(large)}. Before approval, narrow ` +
       'the draft or split its outcomes into separate IDs; an approved document stays whole through build, and in its ' +
       'closing delivery settled contracts move to docs/specs/ and remaining outcomes go to IDs the operator opens.'] : []),
-    ...(long.length ? [`Over ${CHANGE_STATUS_LINES} lines: ${shown(long)}. Before the directory is delivered, keep at ` +
-      `most a ${CHANGE_STATUS_LINES}-line status there and move logs, evidence and review history out: originals to ` +
-      'private artifacts/, publishable summaries only in a public repository.'] : []),
+    ...(long.length ? [`Over ${CHANGE_STATUS_LINES} lines or 1 MiB${seen >= ADVISORY_ENTRIES ? ` (first ${ADVISORY_ENTRIES} ` +
+      'entries examined)' : ''}: ${shown(long)}. Before the directory is delivered, keep there only an overwritten status of ` +
+      `at most ${CHANGE_STATUS_LINES} lines; history goes to Git, checkpoints or private artifacts/, and a public ` +
+      'repository links only a publishable summary.'] : []),
   ]
 }
 

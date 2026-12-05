@@ -1481,7 +1481,7 @@ test('a ready result advises on oversized change documents and long files withou
   assert.equal(plan.status, 'ready')
   assert.deepEqual(plan.advisories.map(a => a.split(':')[0] + ': ' + a.split(': ')[1].split('. ')[0]), [
     'Over the 5000-token budget: docs/changes/example/spec.md (about 6250 tokens), docs/changes/example/plan.md (about 5000 tokens)',
-    'Over 15 lines: docs/changes/example/status.md (16 lines)',
+    'Over 15 lines or 1 MiB: docs/changes/example/status.md (16 lines)',
   ])
   assert.match(plan.advisories[0], /Before approval, narrow the draft.*docs\/specs\/.*IDs the operator opens/)
   assert.match(plan.advisories[1], /private artifacts\//)
@@ -1508,9 +1508,48 @@ test('advice stays bounded and skips unreadable entries (#311)', () => {
   const plan = f.check('plan')
   assert.equal(plan.status, 'ready')
   assert.equal(plan.advisories.length, 1, 'a directory in place of a document gets no size advice')
+  assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB \(first 64 entries examined\): /)
   const listed = plan.advisories[0].match(/log-\d\d\.md/g).length
   const more = Number(plan.advisories[0].match(/and (\d+) more/)[1])
   assert.equal(listed, 8)
   assert.ok(listed + more <= 64, `at most 64 entries examined, got ${listed + more}`)
   assert.ok(plan.advisories[0].length < 900)
+})
+
+test('advice measures only what it can read safely and never changes the result (#311)', () => {
+  const f = fixture()
+  const big = path.join(f.directory, 'status.md')
+  fs.writeFileSync(big, 'x')
+  fs.truncateSync(big, 1024 * 1024 + 1) // one line, over the read limit
+  fs.writeFileSync(path.join(f.directory, 'image.bin'), Buffer.from('a\n\0'.repeat(40)))
+  const cased = path.join(f.directory, process.platform === 'linux' ? 'other.md' : 'Plan.md')
+  if (process.platform !== 'linux') {
+    fs.rmSync(path.join(f.directory, 'plan.md'))
+    fs.writeFileSync(cased, 'x\n'.repeat(20)) // the plan itself, not a log
+  }
+  for (const name of ['denied.md', 'swapped.md']) fs.writeFileSync(path.join(f.directory, name), 'y\n'.repeat(20))
+  const { openSync, realpathSync, opendirSync } = fs
+  let reads = 0, realpaths = 0
+  fs.openSync = function (p, ...rest) {
+    if (String(p).endsWith('denied.md')) throw Object.assign(new Error('denied'), { code: 'EACCES' })
+    return openSync.call(this, p, ...rest)
+  }
+  fs.realpathSync = function (p, ...rest) {
+    // The path moves after it was read: the recheck drops it.
+    if (String(p).endsWith('swapped.md') && ++realpaths === 2) return path.join(f.root, 'elsewhere', 'swapped.md')
+    return realpathSync.call(this, p, ...rest)
+  }
+  fs.opendirSync = function (...args) {
+    const dir = opendirSync.apply(this, args)
+    const readSync = dir.readSync.bind(dir)
+    dir.readSync = () => { reads++; return readSync() }
+    return dir
+  }
+  let plan
+  try { plan = f.check('plan') } finally { Object.assign(fs, { openSync, realpathSync, opendirSync }) }
+  assert.equal(plan.status, 'ready')
+  assert.deepEqual(plan.advisories, [plan.advisories[0]], JSON.stringify(plan.advisories))
+  assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB: docs\/changes\/example\/status\.md \(over 1 MiB\)\. /)
+  assert.ok(reads <= 9, `directory entries read: ${reads}`)
+  assert.ok(realpaths >= 2, 'the read path was checked again')
 })

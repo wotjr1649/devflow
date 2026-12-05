@@ -2425,6 +2425,47 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
       review: { status: reviewStatus, ...(reviewStatus === 'current' ? { verdict: review.verdict } : {}) } } : {}) }
 }
 
+// Advice for a ready result, never a hold: change documents past the size limit, and logs, evidence or review history
+// kept in the change directory instead of a short, overwritten status (docs/specs/assigned-changes.md).
+const CHANGE_DOCUMENT_TOKENS = 5000
+const CHANGE_STATUS_LINES = 15
+const ADVISORY_BYTES = 1024 * 1024
+function changeAdvisories(directory, artifacts, localAt) {
+  const advisories = []
+  const read = relative => { const file = localAt(relative); return file ? smallFile(file, ADVISORY_BYTES) : undefined }
+  for (const relative of Object.values(artifacts)) {
+    const text = read(relative)
+    if (text === undefined) continue
+    const tokens = text === null ? null : estTokens(text.replace(/\r\n/g, '\n'))
+    if (text === null || tokens > CHANGE_DOCUMENT_TOKENS) {
+      advisories.push(`${relative} is ${tokens === null ? 'over 1 MiB' : `about ${tokens} tokens`}, over the ` +
+        `${CHANGE_DOCUMENT_TOKENS} limit: keep one shippable outcome per change ID; when its outcome delivers, move ` +
+        'settled contracts to docs/specs/ and leave remaining outcomes to new IDs the operator opens. Do not split an ' +
+        'approved document mid-build.')
+    }
+  }
+  const folder = localAt(directory)
+  let names = []
+  try { names = folder ? fs.readdirSync(folder).sort() : [] } catch {}
+  const documents = new Set(Object.values(artifacts))
+  for (const name of names.slice(0, 64)) {
+    const relative = `${directory}/${name}`
+    if (documents.has(relative)) continue
+    const file = localAt(relative)
+    let stat
+    try { stat = file && fs.lstatSync(file) } catch {}
+    if (!stat?.isFile()) continue
+    const text = smallFile(file, ADVISORY_BYTES)
+    const count = text === null ? null : text.replace(/\r?\n$/, '').split(/\r?\n/).length
+    if (text === null || count > CHANGE_STATUS_LINES) {
+      advisories.push(`${relative} has ${count === null ? 'over 1 MiB' : `${count} lines`}: a change directory holds ` +
+        `intent, spec and plan; keep a status within ${CHANGE_STATUS_LINES} lines, overwritten, and move logs, evidence ` +
+        'and review history to Git, checkpoints or private artifacts/.')
+    }
+  }
+  return advisories
+}
+
 function changeCheck(env, cwd, [stage, expectedId, ...extra]) {
   const required = CHANGE_STAGES.get(stage)
   const verificationOnly = stage === 'review' && extra.length === 1 && extra[0] === '--verification-only'
@@ -2544,8 +2585,10 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra]) {
     return { code: 0, out: JSON.stringify({ status: 'reported', id: record.id, stage,
       reused: evidence.verification.reuse, executed: [] }) }
   }
+  const advisories = changeAdvisories(directory, artifacts, localAt)
   return { code: 0, out: JSON.stringify({ status: 'ready', id: record.id, stage,
     ...(root !== location.cwd ? { assignmentRoot: path.relative(location.cwd, root) } : {}),
+    ...(advisories.length ? { advisories } : {}),
     ...(stage === 'plan' ?
       { next: 'Load the development workflow skill if needed, then read its references/change.md before opening any returned work record. Read the reference in a separate call.' } : {}),
     ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing.' +

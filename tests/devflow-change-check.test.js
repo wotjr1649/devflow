@@ -1458,3 +1458,31 @@ test('finding-attempt is an unknown command that prints the general usage', () =
     assert.deepEqual(main(['finding-attempt', ...args], () => assert.fail('No stdin'), f.env, f.root), general)
   }
 })
+
+test('a ready result advises on oversized change documents and long logs without changing holds (#311)', () => {
+  const f = fixture()
+  assert.equal(f.check('plan').advisories, undefined, 'no advice for small documents')
+  assert.equal(f.check('build').advisories, undefined)
+  const big = 'word '.repeat(5000)
+  fs.writeFileSync(path.join(f.directory, 'spec.md'), big)
+  fs.writeFileSync(path.join(f.directory, 'status.md'), Array.from({ length: 16 }, (_, i) => `- line ${i}`).join('\n') + '\n')
+  fs.writeFileSync(path.join(f.directory, 'notes.md'), Array.from({ length: 15 }, (_, i) => `- line ${i}`).join('\r\n') + '\r\n')
+  fs.mkdirSync(path.join(f.directory, 'nested'))
+  const plan = f.check('plan')
+  assert.equal(plan.status, 'ready')
+  assert.equal(plan.advisories.length, 2, JSON.stringify(plan.advisories))
+  assert.match(plan.advisories[0], /^docs\/changes\/example\/spec\.md is about 6250 tokens, over the 5000 limit: .*docs\/specs\/.*new IDs the operator opens/)
+  assert.match(plan.advisories[1], /^docs\/changes\/example\/status\.md has 16 lines: .*within 15 lines.*private artifacts\//)
+  // The approval no longer matches the enlarged spec: build holds exactly as before, with no advice.
+  const held = f.check('build')
+  assert.equal(held.code, 1)
+  assert.equal(held.status, 'hold')
+  assert.equal(held.advisories, undefined)
+  f.record.approvals.spec.sha256 = hashFile(path.join(f.directory, 'spec.md')).sha256
+  f.record.audit = undefined
+  f.persist()
+  const build = f.check('build')
+  assert.equal(build.code, 0)
+  assert.equal(build.status, 'ready')
+  assert.deepEqual(build.advisories, plan.advisories)
+})

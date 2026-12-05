@@ -7,7 +7,7 @@ Tracked: match Issue scope, pass baseline. Check checkout/BASE/use, bind ledger 
 Small unassigned: agree scope/checks, reuse note. No Git: local proof.
 ## Design and plan
 Issue intent/stage/decisions; ledger tasks/proof; both blockers. Update owning contracts with behavior changes; review/integrate docs with code in the same delivery.
-Edit `docs/changes/<id>/` in place, no copies; commit before review; approve all by one commit (no Git: sha256): intent/Issue=goal/impact/limits/decisions; spec=criteria/contracts/preservation; plan=files/Git/order/risks/deps/cmd/CI/inputs/conditions/private proof.
+Edit `docs/changes/<id>/` in place, no copies; one shippable outcome per ID; at delivery move settled contracts to `docs/specs/`; commit before review; approve all by one commit (or sha256; no Git: sha256): intent/Issue=goal/impact/limits/decisions; spec=criteria/contracts/preservation; plan=files/Git/order/risks/deps/cmd/CI/inputs/conditions/private proof.
 Audit path→input→effect→assertion. HOLD agreed gaps/required decisions/material flaws incl. defaults. Defer outside approval/build.
 Trust/security: independent read-only audit, plan→spec→intent/Issue: design/contracts/trust/preservation/regressions; hold build until operator binds READY to current approved inputs. HOLD→fix/reaudit/reapprove.
 ## Execution modes

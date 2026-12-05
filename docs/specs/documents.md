@@ -22,15 +22,15 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | plan | files, order, risks, proof, per-task interfaces | `docs/plans/` for tracked work, task folder otherwise | private for Issue-tracked work, follows the change's visibility for shared records | until the Issue closes for tracked work, through delivery otherwise |
 | plan summary | four lines: files, order, risks, proof | PR body or checkpoint | public | permanent |
 | prompt | only new instructions and the changed part of decisions | chat or `docs/prompts/` | private | one-off |
-| handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed |
-| evidence | raw logs, measurements | `artifacts/`, `.work/` | private | kept |
+| handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; a local status file is **overwritten** within the state block's 15 lines, and its history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in `artifacts/handoff/<id>.json` |
+| evidence | raw logs, measurements, conversation and transcript exports | `artifacts/`, `.work/` | private; never committed to a public repository, which links a publishable summary instead | kept |
 | lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/change.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
 
 Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top.
 For cross-component work, the specification links to the intent and the plan to the specification; approve all three
 once. For local work that needs all three documents, keep them together. Revise each document in place; Git keeps the
 history. Make no version, final or backup copies. In Git, commit documents before their first review. Approval
-names the documents and their commit (Git-free: sha256 hashes). An edit after approval needs approval of its diff;
+names the documents and their commit, or their sha256 hashes (the only form in Git-free work). An edit after approval needs approval of its diff;
 a verdict covers only the revision it names. Keep check results and private evidence outside approved documents, even
 when an older plan asks for them inside; reject a draft that asks the implementer to edit its own approved documents or
 to record results in them.
@@ -77,6 +77,7 @@ approved local storage.
 | Document | Limit | When over |
 |---|---|---|
 | SKILL.md, skill reference or spec file | under 5,000 tokens; SKILL.md keeps its rules at the top | split by topic; move branch-specific skill content to `references/` |
+| change intent, spec or plan in `docs/changes/<id>/` | under 5,000 tokens each, like a spec file | narrow or split a draft into separate IDs before approval; at the next delivery, move settled contracts to `docs/specs/` and give remaining outcomes their own IDs ([change lifetime](assigned-changes.md#change-lifetime)); an approved document is not split mid-build, since edits void its approval |
 | Devflow SKILL.md and its references combined | at most 2,000 `o200k_base` tokens, counted per file with LF line endings | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
 | project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |

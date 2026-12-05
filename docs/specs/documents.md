@@ -22,7 +22,7 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | plan | files, order, risks, proof, per-task interfaces | `docs/plans/` for tracked work, task folder otherwise | private for Issue-tracked work, follows the change's visibility for shared records | until the Issue closes for tracked work, through delivery otherwise |
 | plan summary | four lines: files, order, risks, proof | PR body or checkpoint | public | permanent |
 | prompt | only new instructions and the changed part of decisions | chat or `docs/prompts/` | private | one-off |
-| handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; a local status file is **overwritten** within the state block's 15 lines, and its history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in the evidence record |
+| handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; a local status file is **overwritten** within the state block's 15 lines, and its history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in `artifacts/handoff/<id>.json` |
 | evidence | raw logs, measurements, conversation and transcript exports | `artifacts/`, `.work/` | private; never committed to a public repository, which links a publishable summary instead | kept |
 | lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/change.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
 
@@ -77,7 +77,7 @@ approved local storage.
 | Document | Limit | When over |
 |---|---|---|
 | SKILL.md, skill reference or spec file | under 5,000 tokens; SKILL.md keeps its rules at the top | split by topic; move branch-specific skill content to `references/` |
-| change intent, spec or plan in `docs/changes/<id>/` | under 5,000 tokens each, like a spec file | at the next delivery, move settled contracts to `docs/specs/` and give remaining outcomes their own IDs ([change lifetime](assigned-changes.md#change-lifetime)); an approved document is not split mid-build, since edits void its approval |
+| change intent, spec or plan in `docs/changes/<id>/` | under 5,000 tokens each, like a spec file | narrow or split a draft into separate IDs before approval; at the next delivery, move settled contracts to `docs/specs/` and give remaining outcomes their own IDs ([change lifetime](assigned-changes.md#change-lifetime)); an approved document is not split mid-build, since edits void its approval |
 | Devflow SKILL.md and its references combined | at most 2,000 `o200k_base` tokens, counted per file with LF line endings | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
 | project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |

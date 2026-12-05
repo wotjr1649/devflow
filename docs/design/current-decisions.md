@@ -139,7 +139,7 @@ and returns later findings as a new intent.
 them: a hold would stop projects mid-build, where an approved document must not be split, and the
 [re-baselining steps](../specs/assigned-changes.md#re-baselining-an-outgrown-change) need an operator anyway. It does not
 detect several milestones in one ID, because plans name and tabulate milestones in no consistent form; the size advice
-points to new IDs instead.
+points to separate IDs instead.
 
 **Alternatives.** Per-file sha256 approvals stay valid in Git, where commit approval is the default, and are the only
 form in Git-free work. Approval through the PR review alone is not
@@ -147,7 +147,8 @@ taken because shared-contract work keeps a checkpoint before build.
 
 **Revisit when.** Review when Git-free assignments become common, a host offers its own document approval record, or a
 shared-contract change ships a defect that a sequential approval or audit would have caught. Make the advisories a hold,
-or add milestone detection, if re-baselined projects outgrow their IDs again despite them.
+or add milestone detection, if a re-baselined project's `change-check` still reports advisories after its next
+delivery.
 
 ## Verification and integration
 

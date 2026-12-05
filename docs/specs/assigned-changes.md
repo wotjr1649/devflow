@@ -72,21 +72,27 @@ correction changes a delivered decision, link a separate correction to that reco
 
 A change directory has outgrown its ID when it holds several shippable outcomes, a document past the
 [size budget](documents.md#size-budgets), or logs, evidence or review history in place of a short status;
-`change-check` advisories name the last two. Re-baseline it without rewriting approved history:
+`change-check` advisories flag documents past the budget and other files past 15 lines. The operator re-baselines it
+in the ID's closing delivery, before the directory counts as delivered, so no delivered directory changes:
 
-1. Finish or pause the outcome in build; an approved document is not split mid-build.
-2. In a delivery, move implemented, lasting contracts to `docs/specs/<topic>.md`, one fact in one place, and mark
-   contracts not yet proven as targets of the change that will prove them.
-3. Close the ID at its last delivered outcome. Its directory stays in place as history under the rules above.
-4. The operator opens one ID per remaining outcome, as for any new ID. Its spec links the owning contracts in
+1. Finish the outcome in build, or the operator approves transferring it, with its partial implementation, evidence
+   and next action, to a successor ID; an approved document is not split mid-build.
+2. In the closing delivery, move implemented, lasting contracts to `docs/specs/<topic>.md`, one fact in one place.
+   Contracts not yet proven stay in the spec of the successor that will prove them.
+3. Also in that delivery, remove logs, raw evidence and review history from the directory and keep at most a 15-line
+   status naming the delivered outcomes and those handed on. Originals go to private `artifacts/`; a public tree keeps
+   only publishable summaries. Removing a file does not remove it from public Git history; rewriting history is a
+   separate, explicitly authorized step.
+4. The operator retires the assignment record. Retirement is not completion: for Issue-tracked work, the remaining
+   outcomes become follow-up Issues the user decides on before the Issue closes.
+5. The operator opens one ID per remaining outcome, as for any new ID. Its spec links the owning contracts in
    `docs/specs/` instead of copying them.
-5. Move logs, raw evidence and review history out of the change directory, delivered or not: they are not approved
-   documents, and Git, checkpoints or private `artifacts/` keep them (never committed to a public repository). Keep at
-   most a 15-line, overwritten status.
-6. Point project instructions and the README at `docs/specs/` and the current change ID.
+6. Point project instructions, the README and code comments at `docs/specs/` and the assignment record, not at a
+   change directory or ID.
 
-Approvals bind content hashes, so each moved or rewritten document needs fresh approval, and a required audit is
-renewed before build.
+Approvals bind content hashes: commit each moved or rewritten document before its review, have it approved again,
+update the `contracts` entries of every assignment that declares a moved contract, and renew a required audit before
+build.
 
 ### Evidence for an assigned change
 

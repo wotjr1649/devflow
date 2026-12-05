@@ -2,7 +2,8 @@
 
 Defines why work runs the way it does: who writes code, when to delegate, and which model and effort run it. The
 procedure lives in the devflow skill: [SKILL.md](../../skills/devflow/SKILL.md) routes into
-[Change](../../skills/devflow/references/change.md) for design, plan, build, verification, delegation and review. This
+[Change](../../skills/devflow/references/change.md) for design, plan, build, verification and review, and into
+[Delegation](../../skills/devflow/references/delegation.md) for delegation. This
 spec keeps the rationale, policy boundaries and host facts delegation and tests rely on.
 
 ## Stages and paths
@@ -47,7 +48,7 @@ checkpoints, and confirming permissions and targets with the user. Subagents rep
 
 A brief gives a subagent one task with its files, check, exclusions and an end status, so the subagent needs no
 conversation history and the main session can judge the report without rereading the work. Its shape is in the
-[delegation procedure](../../skills/devflow/references/change.md#delegation). A brief is text agents read, so it is
+[delegation procedure](../../skills/devflow/references/delegation.md). A brief is text agents read, so it is
 written in English ([documents](documents.md#text-agents-read) item 9).
 
 ## Subagent questions
@@ -71,7 +72,7 @@ delegation still applies. The Stop hook's `counts` tracks unattended continuatio
 
 Run the same reproduction without weakening it, plus the affected and required checks. Ask an independent reviewer to
 recheck the open finding and the fix diff for regressions. Final independent review still applies. See [Build and
-verify](../../skills/devflow/references/change.md#build-and-verify) and [Delegation](../../skills/devflow/references/change.md#delegation).
+verify](../../skills/devflow/references/change.md#build-and-verify) and [Delegation](../../skills/devflow/references/delegation.md).
 
 ## Review
 
@@ -89,7 +90,7 @@ injects into subagents reach devflow's agents too: they run as `general-purpose`
 ## Models and effort
 
 The host supplies model and effort defaults for the main session and its workers. An explicit user choice can override
-those defaults when the runtime supports it. [Change](../../skills/devflow/references/change.md#delegation) routes
+those defaults when the runtime supports it. [Delegation](../../skills/devflow/references/delegation.md) routes
 work by evidence and permissions and records only confirmed overrides.
 
 In Claude Code, the `model` (aliases only) and `effort` given at call time take precedence over the session's model and
@@ -98,7 +99,7 @@ In Codex, the model and effort given at spawn take precedence over the defaults,
 instructions may limit what can be set. Read-only roles in Codex are kept only by instruction: a custom agent's
 `sandbox_mode` cannot narrow the parent sandbox ([host-facts](../research/host-facts.md#codex)).
 
-The [delegation reference](../../skills/devflow/references/change.md#delegation) specifies scoped implementation and independent read-only review. A brief carries the task permissions and evidence required to decide its result. Apply a focused review perspective when risk warrants it.
+The [delegation reference](../../skills/devflow/references/delegation.md) specifies scoped implementation and independent read-only review. A brief carries the task permissions and evidence required to decide its result. Apply a focused review perspective when risk warrants it.
 
 The plugin ships no agent definitions. Claude Code runs every role on `general-purpose` with the brief, and Codex on
 `spawn_agent`, so each host has one delegation path. Explore and Plan are not

@@ -49,7 +49,7 @@ unattended run, and parallel writes are used only when files do not overlap and 
 skill's Execution modes set the conditions per mode ([why](../specs/orchestration.md#execution-modes)). The host supplies
 model and effort defaults unless the user gives a supported override. A scoped brief and independent evidence carry
 across model changes. Past model comparisons are recorded in [host-facts](../research/host-facts.md).
-The Change reference defines what a task brief carries, including its permissions and evidence. Each brief can add a
+The Delegation reference defines what a task brief carries, including its permissions and evidence. Each brief can add a
 focused perspective when the work warrants it. The plugin ships no agent definitions (#159): Claude Code uses
 `general-purpose`, and Codex uses `spawn_agent`.
 The owner accepted the loss of the controls only a Claude definition gave - the reviewer's read-only tools, the
@@ -109,7 +109,7 @@ set tool limits.
 
 **Choice and reason.** One lifecycle skill, `devflow`, routes configured Issue work and consequential local changes
 and handoffs, including projects without Git.
-SKILL.md links Change, Resume, and Delivery directly. Ordinary standalone edits follow the project's normal workflow.
+SKILL.md links Change, Delegation, Resume, Delivery, and Cleanup directly. Ordinary standalone edits follow the project's normal workflow.
 One description decides invocation, so no two lifecycle descriptions compete for the same request. Each reference is
 one level from SKILL.md and finishes its procedure without reading another, so no step depends on a second hop. After
 compaction a host reattaches only the start of an invoked skill body, so the router puts scope, Issue I/O and the stop

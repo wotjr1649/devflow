@@ -32,7 +32,7 @@ updates, rollback, and session hooks. Git and Git-free handoffs are checked in s
 ## Use
 
 Ask in plain words to plan, implement approved work, resume, review, or check delivery readiness.
-The [devflow skill](skills/devflow/SKILL.md) routes eligible work to Change, Resume, or Delivery.
+The [devflow skill](skills/devflow/SKILL.md) routes eligible work to Change, Delegation, Resume, Delivery, or Cleanup.
 
 | Start here | Example request | First outcome |
 | --- | --- | --- |

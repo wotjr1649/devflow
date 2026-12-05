@@ -46,12 +46,12 @@ Small local changes use the applicable subset. Scope or contract changes may ret
 
 - **5 skills**
   - `devflow`: the one lifecycle skill. Its SKILL.md holds scope, Issue I/O, stop conditions, and routes actions to
-    Change, Resume, or Delivery in [`skills/devflow/references/`](../../skills/devflow/references/). A project with
+    Change, Delegation, Resume, Delivery, or Cleanup in [`skills/devflow/references/`](../../skills/devflow/references/). A project with
     `.devflow.json` uses Issue tracking; other projects can use local records for
     consequential changes and handoffs. Choice and reason: [Entry
     points and stages](current-decisions.md#entry-points-and-stages).
   - Independent skills: `decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`. Each can be used in any repository. The host selects them by description. Reason: [Independent skills](current-decisions.md#independent-skills).
-- **Delegation**: the Change reference defines scoped briefs for research, review, and implementation. Each brief
+- **Delegation**: the Delegation reference defines scoped briefs for research, review, and implementation. Each brief
   carries its task permissions, files, and verification criteria. Claude Code uses `general-purpose`,
   Codex on `spawn_agent` ([why](current-decisions.md#execution-and-delegation)).
   Models and effort follow the host or an explicit user override ([why](../specs/orchestration.md#models-and-effort)).

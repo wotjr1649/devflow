@@ -82,7 +82,7 @@ approved local storage.
 |---|---|---|
 | SKILL.md | under 5,000 tokens, rules to keep at the top | move branch-specific content to `references/` |
 | skill reference | under 5,000 tokens | split further |
-| Devflow SKILL.md and its three references combined | at most 2,000 `o200k_base` tokens, counted per file with LF line endings | remove duplication |
+| Devflow SKILL.md and its references combined | at most 2,000 `o200k_base` tokens, counted per file with LF line endings | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
 | project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |
 | spec file | under 5,000 tokens | split by topic |
@@ -154,10 +154,10 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
 ## Skill references
 
 - Each reference sits one level below its skill and is linked from SKILL.md with the situation that calls for it.
-  Devflow groups procedures in Change, Resume and Delivery so a session reads the applicable section at each
-  boundary. Read the complete applicable section, including its exit and guards.
+  Devflow groups procedures in Change, Delegation, Resume, Delivery and Cleanup so a session reads the applicable
+  section at each boundary. Read the complete applicable section, including its exit and guards.
 - A reference links no other reference. When a request spans procedures, return to SKILL.md for the next applicable
-  section so each read stays one level deep. Role text and delegation live together in Change.
+  section so each read stays one level deep. Role text and delegation rules live together in Delegation.
 - Skill files link only inside the skill folder and cite no plugin spec, so a session needs no plugin document outside
   the skill to finish a step; specs may link to the skill. A test enforces this. The plugin's runtime parts are the
   exceptions the skill relies on: the card's `Tool:` (`bin/devflow-state`) and the hooks. The plugin ships no agent

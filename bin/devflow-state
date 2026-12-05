@@ -3099,8 +3099,10 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     // A command names its script relative to the plugin root, as CLAUDE_PLUGIN_ROOT+'/x' or ${CLAUDE_PLUGIN_ROOT}/x.
     const targets = [...new Set(commands.flatMap(c => [...c.matchAll(/CLAUDE_PLUGIN_ROOT\}?(?:\s*\+\s*['"])?\/([\w./-]+)/g)].map(m => m[1])))]
     const missing = targets.filter(t => !isFile(path.join(root, t)))
-    say(missing.length ? 'fail' : 'ok', 'hooks', missing.length ? `missing ${missing.join(', ')}`
-      : `${commands.length} commands registered in the plugin, files present: ${targets.join(', ') || 'none named'}`)
+    // A command whose script path the pattern cannot read is not proof that its file exists.
+    if (missing.length) say('fail', 'hooks', `missing ${missing.join(', ')}`)
+    else if (commands.length && !targets.length) say('warn', 'hooks', `${commands.length} commands registered, but none names a plugin-root file this check can read`)
+    else say('ok', 'hooks', `${commands.length} commands registered in the plugin, files present: ${targets.join(', ') || 'none named'}`)
   }
 
   const skill = path.join(root, 'skills', 'devflow')

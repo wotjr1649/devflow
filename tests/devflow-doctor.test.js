@@ -27,7 +27,7 @@ test('doctor: this repository passes every check without a network call', () => 
   assert.equal(r.code, 0, r.out)
   assert.deepEqual(r.out.split('\n').map(l => l.split(':')[0]),
     ['ok node', 'ok tool', 'ok hooks', 'ok skills', 'skip gh'])
-  assert.match(r.out, /registered in the plugin/)
+  assert.match(r.out, /^ok hooks: \d+ commands registered in the plugin, files present: hooks\/devflow-hook\.js$/m)
   assert.match(r.out, /estimate/)
   assert.deepEqual(env.calls, [], 'no gh or git call without --gh')
 })
@@ -43,6 +43,17 @@ test('doctor: a hook command naming a missing file fails, and doctor writes noth
   assert.equal(r.code, 1)
   assert.match(r.out, /^fail hooks: missing hooks\/gone\.js$/m)
   assert.deepEqual(snapshot(root), before, 'no file added, removed or touched')
+})
+
+test('doctor: hook commands naming no readable plugin-root file warn instead of passing', () => {
+  const root = pluginCopy()
+  const hooksFile = path.join(root, 'hooks', 'hooks.json')
+  const hooks = JSON.parse(fs.readFileSync(hooksFile, 'utf8'))
+  for (const m of Object.values(hooks.hooks).flat()) for (const h of m.hooks) h.command = 'node hooks\\devflow-hook.js'
+  fs.writeFileSync(hooksFile, JSON.stringify(hooks))
+  const r = doctor(fakeEnv(), [], { root })
+  assert.equal(r.code, 0)
+  assert.match(r.out, /^warn hooks: \d+ commands registered, but none names a plugin-root file this check can read$/m)
 })
 
 test('doctor: Node below the minimum and a missing manifest fail', () => {

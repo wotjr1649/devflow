@@ -1564,3 +1564,12 @@ test('advice measures only what it can read safely and never changes the result 
   assert.ok(reads >= 7 && reads <= 9, `directory entries read: ${reads}`)
   assert.ok(realpaths >= 2, 'the read path was checked again')
 })
+
+test('a directory of exactly 64 entries is not called truncated (#311)', () => {
+  const f = fixture()
+  for (let i = 0; i < 61; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
+  assert.equal(fs.readdirSync(f.directory).length, 64)
+  const [advice] = f.check('plan').advisories
+  assert.match(advice, /^Over 15 lines or 1 MiB: /)
+  assert.match(advice, /and 53 more\./)
+})

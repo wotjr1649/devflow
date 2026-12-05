@@ -229,7 +229,7 @@ function pauseWork(env, cwd, session) {
     return promptContext('The owner paused the unattended task. Leave its code, checks and commits untouched on this turn. Handle only separately authorized requests. On explicit resume, recheck current approval and evidence. Resume in interactive mode unless the owner separately authorizes unattended work.')
   } catch (e) {
     // A ledger already over the limit cannot be read, so a retry alone never succeeds.
-    return blocked(/ledger is over 1 MiB/.test(e?.message) ? FULL : undefined)
+    return blocked(/^Issue #\d+'s ledger is over 1 MiB; trim its notes by hand$/.test(e?.message) ? FULL : undefined)
   }
 }
 

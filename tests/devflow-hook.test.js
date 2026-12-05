@@ -629,6 +629,9 @@ test('a pause that would pass the ledger size limit even without its note asks t
   const again = JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt: 'Pause the current implementation.', session_id: SID })))
   assert.match(again.reason, /trim its notes by hand, then retry the pause/, 'a ledger already over the limit gets the same guidance')
   assert.equal(fs.readFileSync(file, 'utf8'), over)
+  fs.writeFileSync(file, 'ledger is over 1 MiB')
+  const bad = JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt: 'Pause the current implementation.', session_id: SID })))
+  assert.doesNotMatch(bad.reason, /trim its notes/, 'a malformed ledger keeps the generic guidance')
 })
 
 test("another session's autonomous ledger starts no Git for this session's pause or Stop (#279)", () => {

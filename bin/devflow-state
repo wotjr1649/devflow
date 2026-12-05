@@ -7,7 +7,7 @@ const path = require('path')
 const os = require('os')
 const { isDeepStrictEqual } = require('util')
 const crypto = require('crypto')
-const { RUN_TIMEOUT_MS, realEnv, canonicalLocalPath, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
+const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
   sleep, token, TRANSIENT, LOCK_STALE_MS, LOCK_WAIT_MS, dropStale, withDirectoryLock,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, fileStamp, hashFileInfo, hashFile, provenMain,
   samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision, commitApprovalHash, contentSha256 } = require('../hooks/local-state.js')
@@ -40,7 +40,6 @@ const USAGE = `usage: devflow-state <command>
   doctor [--gh]               read-only setup checks (Node, tool, hooks, skill size); --gh also checks gh auth
   change-check <stage> [id]    verify an operator's local change assignment and approved inputs
   change-check review <id> --verification-only    report fully reusable check evidence directly
-  finding-attempt <id> <attempt> start|check|recover  manage a shared finding attempt
   merge-impact <base-sha> <candidate-sha> <protected-sha> [...]  check for indirect PR merges
   read [n]                    Issue body and latest checkpoint, writers only, as data
   state <n> < block           replace the state block; stdin starts with "## 현재 상태", at most 15 lines below it
@@ -2156,7 +2155,7 @@ function withCommitApprovals(record, artifacts, localAt, git) {
 
 const CHECK_ENVIRONMENT = new Set(['CI', 'LANG', 'LC_ALL', 'LC_CTYPE', 'NODE_ENV', 'NODE_OPTIONS', 'TZ'])
 const CHANGE_USAGE = 'usage: devflow-state change-check <plan|build|review> [change-id]'
-const FINDING_USAGE = 'usage: devflow-state finding-attempt <change-id> <attempt-id> start|check|recover'
+const RETIRED_SHARED_FINDING = 'shared finding history is retired; migrate it into finding.attempts (docs/specs/change-evidence.md#migrating-shared-finding-history)'
 
 
 function documentAuditBinding(record, { intent, spec, plan }) {
@@ -2209,447 +2208,6 @@ function findingProgress(finding, approvedPlan) {
     reason: pending.length ? 'unresolved finding attempt' : failedAttempts >= 2 ? 'two failed finding attempts; replan or hold' : null }
 }
 
-function sharedFindingPath(root, record, git) {
-  const common = record.git?.common
-  if (!common || !strictLocalPath(common).ok || !evidenceId(record.finding.id) || record.git.branch.length > 240 ||
-      !Array.isArray(record.finding.attempts) || record.finding.attempts.length !== 0) return null
-  const own = git(['rev-parse', '--absolute-git-dir'])
-  if (own.code !== 0 || !path.isAbsolute(own.stdout.trim()) || !strictLocalPath(own.stdout.trim()).ok) return null
-  const ownDir = own.stdout.trim()
-  const main = differs(common, path.join(root, '.git')) || differs(ownDir, common)
-    ? provenMain(root, ownDir, common) : root
-  return main && path.join(main, '.work', 'devflow', 'findings', `${record.id}.json`)
-}
-
-function validFindingRecovery(recovery) {
-  return ['rebind', 'retry', 'abandon'].includes(recovery?.action) &&
-    typeof recovery.fromWorktree === 'string' && CHANGE_HASH.test(recovery.fromWorktree) &&
-    typeof recovery.toWorktree === 'string' && CHANGE_HASH.test(recovery.toWorktree) &&
-    (recovery.execution === undefined || (typeof recovery.execution === 'string' && /^[0-9a-f]{16}$/.test(recovery.execution))) &&
-    (recovery.action !== 'retry' || (recovery.execution !== undefined && recovery.fromWorktree === recovery.toWorktree)) &&
-    (recovery.action !== 'rebind' || recovery.fromWorktree !== recovery.toWorktree) &&
-    typeof recovery.by === 'string' && recovery.by.trim() && recovery.by.length <= 80 &&
-    typeof recovery.reason === 'string' && recovery.reason.trim() && recovery.reason.length <= 240 &&
-    !/[\p{Cc}]/u.test(recovery.by + recovery.reason) && !leaks(recovery.by + '\n' + recovery.reason).length
-}
-
-function validFindingRecoveries(attempt) {
-  const recoveries = attempt.recoveries
-  if (recoveries === undefined) return true
-  return Array.isArray(recoveries) && recoveries.length > 0 && recoveries.at(-1)?.toWorktree === attempt.worktree &&
-    recoveries.every((step, i) => validFindingRecovery(step) &&
-      (i === 0 || recoveries[i - 1]?.toWorktree === step.fromWorktree) &&
-      (step.action !== 'abandon' || (i === recoveries.length - 1 && attempt.exitCode === null && attempt.execution === undefined)))
-}
-
-function safeSharedFindingFile(file) {
-  if (!file) return false
-  const local = strictLocalPath(file)
-  if (!local.ok || local.absent) return false
-  try {
-    const stat = fs.lstatSync(file)
-    return stat.isFile() && stat.nlink === 1 && !differs(fs.realpathSync(file), file)
-  } catch { return false }
-}
-
-function readSharedFinding(file, marker) {
-  if (!safeSharedFindingFile(file)) return null
-  try {
-    const stored = JSON.parse(smallFile(file, 16384))
-    if (stored?.id === marker.id && Array.isArray(stored.attempts) && stored.attempts.every(attempt =>
-      typeof attempt?.branch === 'string' && attempt.branch.length > 0 && attempt.branch.length <= 240 &&
-      !/[\p{Cc}]/u.test(attempt.branch) && typeof attempt.worktree === 'string' && CHANGE_HASH.test(attempt.worktree) &&
-      (attempt.reproductionBinding === undefined ? attempt.exitCode === null :
-        typeof attempt.reproductionBinding === 'string' && CHANGE_HASH.test(attempt.reproductionBinding)) &&
-      (attempt.execution === undefined || (attempt.exitCode === null && typeof attempt.execution === 'string' &&
-        /^[0-9a-f]{16}$/.test(attempt.execution))) &&
-      (attempt.snapshotExecution === undefined || (typeof attempt.snapshotExecution === 'string' &&
-        /^[0-9a-f]{16}$/.test(attempt.snapshotExecution))) &&
-      (attempt.environmentSha256 === undefined || (typeof attempt.environmentSha256 === 'string' &&
-        CHANGE_HASH.test(attempt.environmentSha256))) &&
-      (attempt.exitCode === null || ([0, 1].includes(attempt.exitCode) && evidenceId(attempt.proof?.check) &&
-        typeof attempt.proof.inputsSha256 === 'string' && CHANGE_HASH.test(attempt.proof.inputsSha256) &&
-        attempt.proof.environmentSha256 === attempt.environmentSha256)) &&
-      validFindingRecoveries(attempt)) &&
-      new Set(stored.attempts.map(attempt => attempt.id)).size === stored.attempts.length) {
-      return { id: marker.id, attempts: stored.attempts, reopen: marker.reopen }
-    }
-  } catch {}
-  return null
-}
-
-const abandonment = attempt => attempt.recoveries?.at(-1)?.action === 'abandon'
-
-function sharedProgress(history, plan, environment) {
-  const progress = findingProgress({ ...history, attempts: history.attempts.map(attempt =>
-    abandonment(attempt) ? { ...attempt, exitCode: 0 } : attempt) }, plan)
-  if (!progress.finding) return progress
-  const executions = progress.active.filter(attempt => attempt.execution !== undefined)
-  if (executions.length) {
-    progress.finding.executions = Object.fromEntries(executions.map(({ id, execution }) => [id, execution]))
-    progress.reason = 'previous reproduction execution must be reconciled'
-  }
-  if (progress.active.some(attempt => !abandonment(attempt) && attempt.environmentSha256 !== environment)) {
-    progress.environmentChanged = true
-    progress.reason = 'declared reproduction environment changed or is unverified'
-  }
-  return progress
-}
-
-function readSharedProgress(file, record, plan, policy, vars) {
-  const history = readSharedFinding(file, record.finding)
-  return history ? sharedProgress(history, plan, environmentDigest(policy.environment, vars)) :
-    { reason: 'missing, unverified or unsafe shared finding history' }
-}
-
-function reproductionPolicy(record) {
-  const approved = record.finding.reproduction
-  if (!evidenceId(record.finding.id) || !evidenceId(approved?.check) ||
-      typeof approved.sha256 !== 'string' || !CHANGE_HASH.test(approved.sha256) ||
-      !Array.isArray(record.verification) || record.verification.length > 16) return null
-  const policies = record.verification.filter(entry => entry?.id === approved.check)
-  if (policies.length !== 1) return null
-  const policy = policies[0]
-  const match = typeof policy.command === 'string' && /^node ([a-zA-Z0-9._/-]+\.(?:cjs|mjs|js))$/.exec(policy.command)
-  if (!match || !evidencePath(match[1]) || !validEvidencePaths(policy.paths)) return null
-  const environment = policy.environment ?? []
-  if (!Array.isArray(environment) || environment.length > CHECK_ENVIRONMENT.size ||
-      !environment.every(name => CHECK_ENVIRONMENT.has(name) && name !== 'NODE_OPTIONS') ||
-      new Set(environment).size !== environment.length) return null
-  const binding = crypto.createHash('sha256').update(JSON.stringify([approved.check, policy.command, approved.sha256,
-    [...policy.paths].sort(), [...environment].sort()])).digest('hex')
-  return { id: approved.check, relative: match[1], sha256: approved.sha256, paths: policy.paths, environment, binding }
-}
-
-function reproductionScope(policy, root, localAt) {
-  const { files, reason } = verificationInputs(policy.paths, localAt)
-  if (!files?.has(policy.relative)) return { reason: reason || 'reproduction scope does not include its adapter' }
-  const directories = new Set()
-  for (const relative of files) {
-    for (let dir = path.posix.dirname(relative); !directories.has(dir); dir = path.posix.dirname(dir)) {
-      directories.add(dir)
-    }
-  }
-  for (const dir of directories) {
-    const metadata = path.posix.join(dir, 'package.json')
-    const local = strictLocalPath(path.join(root, metadata))
-    if (!local.ok || (!local.absent && !localAt(metadata))) return { reason: 'unsafe reproduction package metadata' }
-    if (!local.absent) files.add(metadata)
-  }
-  return files.size <= 32 ? { files } : { reason: 'reproduction scope exceeds 32 files with package metadata' }
-}
-
-function reproductionInputs(policy, root, localAt, snapshot, deadline) {
-  const { files } = reproductionScope(policy, root, localAt)
-  if (!files) return null
-  const values = []
-  for (const relative of [...files].sort()) {
-    const file = localAt(relative)
-    const target = snapshot && path.join(snapshot, relative)
-    if (target) fs.mkdirSync(path.dirname(target), { recursive: true })
-    const hash = file && hashFileInfo(file, target, deadline).hash
-    if (!hash || (relative === policy.relative && hash.sha256 !== policy.sha256)) return null
-    values.push([relative, hash.sha256, hash.mode])
-  }
-  return crypto.createHash('sha256').update(JSON.stringify(values)).digest('hex')
-}
-
-// Windows may report an interrupted Node process as exit 1 even when it printed a verdict first.
-const FINDING_EXIT_HOOK = '--import=data:text/javascript,' + encodeURIComponent(`
-  import { writeSync } from 'node:fs';
-  const marker = process.env.DEVFLOW_REPRODUCTION_EXIT;
-  delete process.env.DEVFLOW_REPRODUCTION_EXIT;
-  if (marker) process.once('exit', () => writeSync(2, marker + '\\n'));
-`)
-
-// Run outside the synchronous caller so its death and a blocked adapter can both be observed.
-function superviseReproduction(cleanSnapshot) {
-  const path = require('node:path')
-  const { spawn } = require('node:child_process')
-  const [owner, timeout, exitHook, ownership, snapshot, adapter] = process.argv.slice(1)
-  const privateDir = path.dirname(snapshot)
-  const ownerAlive = () => {
-    if (process.ppid !== Number(owner)) return false
-    try { process.kill(Number(owner), 0); return true } catch (error) { return error.code !== 'ESRCH' }
-  }
-  const removeSnapshot = () => cleanSnapshot(privateDir, ownership)
-  if (!ownerAlive()) { removeSnapshot(); return }
-  // Automatic reproduction runs one approved Node program. Keep I/O and module resolution, with no child or addon grant.
-  const permission = process.allowedNodeEnvironmentFlags.has('--permission') ? '--permission' : '--experimental-permission'
-  const network = process.allowedNodeEnvironmentFlags.has('--allow-net') ? ['--allow-net'] : []
-  const child = spawn(process.execPath, [permission, '--allow-fs-read=*', '--allow-fs-write=*',
-    ...network, '--no-global-search-paths', exitHook, adapter], {
-    cwd: snapshot, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true,
-  })
-  let interrupted = false
-  const stop = () => {
-    interrupted = true
-    child.kill('SIGKILL')
-  }
-  const deadline = setTimeout(stop, Number(timeout))
-  const ownerWatch = setInterval(() => { if (!ownerAlive()) stop() }, 100)
-  if (process.platform !== 'win32') {
-    process.on('SIGTERM', stop)
-    process.on('SIGINT', stop)
-  }
-  const output = ['', '']
-  for (const [i, stream] of [child.stdout, child.stderr].entries()) {
-    stream.setEncoding('utf8')
-    stream.on('data', data => {
-      if (interrupted) return
-      if (output[i].length + data.length > 4096) stop()
-      else output[i] += data
-    })
-  }
-  child.on('error', () => { interrupted = true })
-  child.on('close', (code, signal) => {
-    clearTimeout(deadline)
-    clearInterval(ownerWatch)
-    process.removeListener('SIGTERM', stop)
-    process.removeListener('SIGINT', stop)
-    if (!removeSnapshot()) return
-    if (interrupted || signal || !ownerAlive()) return
-    const prefix = '(node:' + child.pid + ') ExperimentalWarning: '
-    const startupWarnings = new Set([
-      ...(network.length ? [prefix + 'The flag --allow-net is under experimental phase.'] : []),
-      ...(permission === '--experimental-permission' ? [prefix + 'Permission is an experimental feature'] : []),
-    ])
-    const executable = path.basename(process.execPath, process.platform === 'win32' ? '.exe' : '')
-    const hint = '(Use `' + executable + ' --trace-warnings ...` to show where the warning was created)'
-    const stderr = output[1].split(/\r?\n/)
-    if (startupWarnings.has(stderr[0]) && stderr[1] === hint) stderr.splice(0, 2)
-    process.stdout.write(JSON.stringify({ code, stdout: output[0], stderr: stderr.join('\n') }))
-  })
-}
-
-function runFindingReproduction(env, root, record, policy, localAt, before, snapshot, deadline, timeout, ownership) {
-  const vars = Object.fromEntries(Object.entries(env.vars || {}).filter(([name]) =>
-    /^(?:PATH|PATHEXT|SYSTEMROOT|SYSTEMDRIVE|WINDIR|COMSPEC|TMP|TEMP|TMPDIR)$/i.test(name)))
-  for (const name of policy.environment) if (env.vars?.[name] !== undefined) vars[name] = env.vars[name]
-  const marker = `devflow-reproduction-exit:${token()}`
-  vars.DEVFLOW_REPRODUCTION_EXIT = marker
-  const invocation = env.run(process.execPath, ['-e', `(${superviseReproduction})(${cleanReproductionFiles})`,
-    String(process.pid), String(timeout - 1000), FINDING_EXIT_HOOK, ownership, snapshot, path.join(snapshot, policy.relative)],
-    { cwd: path.dirname(path.dirname(snapshot)), env: vars, requireExit: true, timeout, killSignal: 'SIGTERM', ownedProcessGroup: true })
-  if (invocation.code !== 0) return null
-  let run
-  try { run = JSON.parse(invocation.stdout) } catch { return null }
-  if (!run || typeof run.stderr !== 'string' || typeof run.stdout !== 'string') return null
-  if (![0, 1].includes(run.code) || run.stderr.trim() !== marker || run.stdout.length > 4096 || !run.stdout.trim()) return null
-  let result
-  try { result = JSON.parse(run.stdout) } catch { return null }
-  if (result?.finding !== record.finding.id || Object.keys(result).length !== 2 ||
-      result.outcome !== (run.code === 1 ? 'reproduced' : 'passed') ||
-      before !== reproductionInputs(policy, root, localAt, null, deadline)) return null
-  return { exitCode: run.code, proof: { check: policy.id, inputsSha256: before } }
-}
-
-function applyFindingRecovery(record, previous, worktree, id) {
-  const grant = record.finding.recovery
-  if (grant?.attempt !== id || !validFindingRecovery(grant) || grant.toWorktree !== worktree) return null
-  const latest = previous.recoveries?.at(-1)
-  if (latest && latest.action === grant.action && latest.fromWorktree === grant.fromWorktree &&
-      latest.toWorktree === worktree && latest.by === grant.by && latest.reason === grant.reason &&
-      latest.execution === grant.execution) return 'already-recovered'
-  if (previous.exitCode !== null || abandonment(previous) || previous.worktree !== grant.fromWorktree ||
-      previous.branch !== record.git.branch || previous.execution !== grant.execution) return null
-  previous.recoveries = [...(previous.recoveries || []), { action: grant.action, fromWorktree: grant.fromWorktree,
-    toWorktree: worktree, by: grant.by, reason: grant.reason, ...(grant.execution !== undefined ? { execution: grant.execution } : {}) }]
-  previous.worktree = worktree
-  delete previous.execution
-  delete previous.snapshotExecution
-  return grant.action === 'abandon' ? 'abandoned' : 'recovered'
-}
-
-function reproductionDirectory(root, execution) {
-  const tempRoot = os.tmpdir()
-  const local = strictLocalPath(tempRoot)
-  if (!local.ok || local.absent) return null
-  // Use the same spelling as the cleanup subprocess, including Windows short-name aliases.
-  const temp = fs.realpathSync.native(tempRoot)
-  const workspace = fs.realpathSync.native(root)
-  if (!strictLocalPath(temp).ok || !differs(temp, workspace) ||
-      samePathKey(temp).startsWith(samePathKey(workspace) + path.sep)) return null
-  return path.join(temp, `devflow-reproduction-${execution}`)
-}
-
-const reproductionOwner = (record, attempt, worktree, execution) => ({
-  change: record.id, finding: record.finding.id, attempt, worktree, execution,
-})
-
-function cleanReproductionFiles(directory, ownership, allowEmpty = false) {
-  const fs = require('node:fs')
-  const path = require('node:path')
-  try {
-    const status = fs.lstatSync(directory, { throwIfNoEntry: false })
-    if (!status) return true
-    const canonical = file => {
-      const actual = fs.realpathSync.native(file)
-      return !path.relative(file, actual)
-    }
-    if (!status.isDirectory() || !canonical(directory)) return false
-    const marker = path.join(directory, 'owner.json')
-    const identity = fs.lstatSync(marker, { throwIfNoEntry: false })
-    if (!identity && allowEmpty) {
-      fs.rmdirSync(directory)
-      return true
-    }
-    if (!identity?.isFile() || !ownership || identity.size !== Buffer.byteLength(ownership) ||
-        fs.readFileSync(marker, 'utf8') !== ownership) return false
-    for (const name of fs.readdirSync(directory)) {
-      if (name !== 'owner.json') fs.rmSync(path.join(directory, name), { recursive: true, force: true, maxRetries: 2 })
-    }
-    fs.unlinkSync(marker)
-    try { fs.rmdirSync(directory) } catch {
-      if (canonical(directory)) fs.writeFileSync(marker, ownership, { flag: 'wx', mode: 0o600 })
-      return false
-    }
-    return true
-  } catch { return false }
-}
-
-function cleanRecoveredReproduction(root, record, owned) {
-  const { attempt, fromWorktree, execution } = record.finding.recovery
-  if (execution === undefined) return true
-  const directory = reproductionDirectory(root, execution)
-  if (!directory) return false
-  try {
-    const status = fs.lstatSync(directory, { throwIfNoEntry: false })
-    if (!status) return owned ? true : 'operator'
-    if (!status.isDirectory() || !canonicalLocalPath(directory)) return false
-    const marker = path.join(directory, 'owner.json')
-    const ownership = canonicalLocalPath(marker) && smallFile(marker)
-    if (!ownership) return owned && cleanReproductionFiles(directory, '', true)
-    if (!isDeepStrictEqual(JSON.parse(ownership), reproductionOwner(record, attempt, fromWorktree, execution))) return false
-    return cleanReproductionFiles(directory, ownership)
-  } catch { return false }
-}
-
-function updateSharedFinding(file, root, record, plan, action, hold, env, policy, localAt, recheck) {
-  if (!file || !readSharedFinding(file, record.finding)) return hold('missing or unsafe shared finding history')
-  try {
-    const result = withDirectoryLock(path.dirname(file), `${record.id}.lock`, () => {
-      const deadline = Date.now() + RUN_TIMEOUT_MS * 2
-      const history = readSharedFinding(file, record.finding)
-      if (!history) return hold('missing or unsafe shared finding history')
-      const environment = environmentDigest(policy.environment, env.vars)
-      const progress = sharedProgress(history, plan, environment)
-      const detail = progress.finding ? { finding: progress.finding } : {}
-      const previous = history.attempts.find(attempt => attempt.id === action.id)
-      const saved = (status, recovery = {}) => ({ code: 0, out: JSON.stringify({ status, attempt: action.id, ...detail, ...recovery }) })
-      const persist = (requireCurrentAuthority = true) => {
-        const value = { id: history.id, attempts: history.attempts }
-        if (Buffer.byteLength(JSON.stringify(value, null, 2) + '\n') > 16384) return hold('shared finding history is full', detail)
-        if (requireCurrentAuthority) {
-          const approval = recheck()
-          if (approval.code !== 0) return approval
-        }
-        if (!safeSharedFindingFile(file)) return hold('missing or unsafe shared finding history', detail)
-        if (Date.now() >= deadline) return hold('shared finding update exceeded its lock budget', detail)
-        writeJson(file, value)
-        return null
-      }
-      const worktree = crypto.createHash('sha256').update(samePathKey(root)).digest('hex')
-      if (!progress.finding) return hold(progress.reason)
-      if (previous && previous.planSha256 !== plan) return hold('finding attempt belongs to another plan', detail)
-      let status, recovery
-      if (action.kind === 'start') {
-        if (previous) return saved(abandonment(previous) ? 'already-abandoned' :
-          previous.exitCode === null ? 'already-pending' : 'already-recorded')
-        if (progress.reason) return hold(progress.reason, detail)
-        if (history.attempts.length === 64) return hold('shared finding history is full', detail)
-        if (!reproductionInputs(policy, root, localAt, null, deadline)) return hold('approved reproduction inputs are missing or changed', detail)
-        history.attempts.push({ id: action.id, exitCode: null, planSha256: plan, branch: record.git.branch, worktree,
-          reproductionBinding: policy.binding, ...(environment !== undefined ? { environmentSha256: environment } : {}) })
-        status = 'reserved'
-      } else {
-        if (!previous) return hold('finding attempt has no reservation', detail)
-        if (action.kind === 'recover') {
-          if (record.finding.recovery?.action !== 'abandon' && previous.reproductionBinding !== undefined &&
-              previous.reproductionBinding !== policy.binding) return hold('reserved reproduction policy changed', detail)
-          const owned = previous.execution === previous.snapshotExecution
-          status = applyFindingRecovery(record, previous, worktree, action.id)
-          if (!status) return hold('missing or mismatched operator finding recovery', detail)
-          if (status === 'already-recovered') return saved(status,
-            previous.recoveries.at(-1).snapshotCleanup === 'operator' ? { snapshotCleanup: 'operator' } : {})
-          if (record.finding.recovery.execution !== undefined) {
-            const approval = recheck()
-            if (approval.code !== 0) return approval
-            const cleanup = cleanRecoveredReproduction(root, record, owned)
-            if (!cleanup) return hold('could not safely clean the recovered reproduction snapshot', detail)
-            if (cleanup === 'operator') {
-              recovery = { snapshotCleanup: 'operator' }
-              Object.assign(previous.recoveries.at(-1), recovery)
-            }
-          }
-          if (status === 'recovered') previous.reproductionBinding = policy.binding
-        } else {
-          if (abandonment(previous)) return saved('already-abandoned')
-          if (previous.exitCode !== null) return saved('already-recorded')
-          if (previous.branch !== record.git.branch || previous.worktree !== worktree) {
-            return hold('resolve pending attempt in its original worktree or obtain operator recovery', detail)
-          }
-          if (previous.reproductionBinding !== policy.binding) return hold('reserved reproduction policy changed', detail)
-          if (progress.environmentChanged) return hold(progress.reason, detail)
-          if (progress.finding.executions) return hold('previous reproduction execution must be reconciled', detail)
-          const execution = token()
-          const privateDir = reproductionDirectory(root, execution)
-          if (!privateDir) return hold('unsafe reproduction snapshot location', detail)
-          const ownership = JSON.stringify(reproductionOwner(record, action.id, worktree, execution))
-          // A crash during capture must leave an execution ID the operator can recover.
-          previous.execution = execution
-          previous.snapshotExecution = execution
-          const startError = persist()
-          if (startError) return startError
-          let outcome, preparationError
-          let created = false
-          let dispatched = false
-          try {
-            const snapshot = path.join(privateDir, 'inputs')
-            fs.mkdirSync(privateDir, { mode: 0o700 })
-            created = true
-            fs.writeFileSync(path.join(privateDir, 'owner.json'), ownership, { flag: 'wx', mode: 0o600 })
-            // Isolate the module type from any package.json in the temporary directory's parents.
-            fs.writeFileSync(path.join(privateDir, 'package.json'), '{}', { flag: 'wx' })
-            const inputs = reproductionInputs(policy, root, localAt, snapshot, deadline)
-            const approval = inputs ? recheck() : hold('approved reproduction inputs are missing or changed', detail)
-            const timeout = Math.min(RUN_TIMEOUT_MS, deadline - Date.now())
-            if (approval.code !== 0) preparationError = approval
-            else if (timeout <= 1000) preparationError = hold('approved reproduction could not start within its time budget', detail)
-            else {
-              dispatched = true
-              outcome = runFindingReproduction(env, root, record, policy, localAt, inputs, snapshot, deadline, timeout, ownership)
-            }
-          } finally {
-            if (!dispatched) {
-              if (created && !cleanReproductionFiles(privateDir, ownership, true)) {
-                preparationError = hold('could not clean the reserved reproduction snapshot; reconcile it before retry', detail)
-              } else {
-                delete previous.execution
-                delete previous.snapshotExecution
-                preparationError = persist(false) || preparationError
-              }
-            }
-          }
-          if (preparationError) return preparationError
-          if (!outcome) return hold('approved reproduction did not establish a result; reconcile its execution before retry',
-            { finding: sharedProgress(history, plan, environment).finding })
-          if (environment !== undefined) outcome.proof.environmentSha256 = environment
-          Object.assign(previous, outcome)
-          delete previous.execution
-          delete previous.snapshotExecution
-          status = 'recorded'
-        }
-      }
-      const updated = sharedProgress(history, plan, environment)
-      const error = persist(action.kind !== 'check')
-      if (error) return error
-      return { code: 0, out: JSON.stringify({ status, attempt: action.id, finding: updated.finding, ...recovery }) }
-    }, LOCK_WAIT_MS, LOCK_STALE_MS + RUN_TIMEOUT_MS * 2)
-    return result.ok ? result.value : hold(`shared finding history is ${result.why}`)
-  } catch { return hold('could not update shared finding history') }
-}
-
 function validReceiptInputs(inputs) {
   return Array.isArray(inputs) && inputs.length > 0 && inputs.length <= 32 &&
     inputs.every(input => evidencePath(input?.path) && typeof input.sha256 === 'string' && CHANGE_HASH.test(input.sha256) &&
@@ -2662,11 +2220,10 @@ function environmentDigest(names, vars = {}) {
     [...names].sort().map(name => [name, vars[name] ?? null]))).digest('hex') : undefined
 }
 
-function verificationPlan(required, receipt, basis, localAt, verifies, vars, reproduction) {
+function verificationPlan(required, receipt, basis, localAt, verifies, vars) {
   if (!Array.isArray(required) || !required.length || required.length > 16) return { status: 'invalid' }
   const ids = new Set()
   const reuse = [], run = [], fresh = new Set(), directoryScopes = new Map(), environments = {}, runReasons = {}
-  let reproductionInputs, reproductionHold
   for (const policy of required) {
     if (!evidenceId(policy?.id) || ids.has(policy.id) || !evidenceCommand(policy.command) ||
         !validEvidencePaths(policy.paths)) return { status: 'invalid' }
@@ -2677,22 +2234,14 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
     const environment = environmentDigest(names, vars)
     if (environment) environments[policy.id] = environment
     const matches = receipt?.verificationBasis === basis ? receipt.checks.filter(check => check?.id === policy.id) : []
-    const check = matches.length === 1 ? matches[0] : null
-    const reproductionCheck = reproduction?.check === policy.id
-    const scope = reproductionCheck ? reproduction.scope : () => verificationInputs(policy.paths, localAt)
+    // A retired shared-reproduction entry is never evidence; it needs fresh ordinary proof.
+    const check = matches.length === 1 && !Object.hasOwn(matches[0], 'reproduction') ? matches[0] : null
+    const scope = () => verificationInputs(policy.paths, localAt)
     const { files, reason } = scope()
-    if (reproductionCheck && files) reproductionInputs = [...files].sort()
-    if (reproductionCheck) reproductionHold = reason
     if (reason) runReasons[policy.id] = reason
     const inputs = Array.isArray(check?.inputs) && check.inputs.length <= 32 ?
       new Map(check.inputs.map(input => [input.path, input])) : null
-    const verdict = check?.reproduction
-    const matchingReproduction = !reproductionCheck || (!reproductionHold && files?.has(reproduction.relative) &&
-      inputs?.get(reproduction.relative)?.sha256 === reproduction.sha256 &&
-      verdict?.binding === reproduction.binding && verdict.finding === reproduction.finding &&
-      check.exitCode === (verdict.outcome === 'passed' ? 0 : verdict.outcome === 'reproduced' ? 1 : -1))
-    if (reproductionCheck && !matchingReproduction && !reason) runReasons[policy.id] = 'missing or stale reproduction verdict'
-    const current = matchingReproduction && files && inputs?.size === files.size && check.inputs.length === inputs.size &&
+    const current = files && inputs?.size === files.size && check.inputs.length === inputs.size &&
       check.command === policy.command && Number.isInteger(check.exitCode) && check.exitCode >= 0 && check.node === process.version &&
       check.platform === process.platform && check.arch === process.arch &&
       (environment === undefined || check.environmentSha256 === environment) &&
@@ -2702,19 +2251,17 @@ function verificationPlan(required, receipt, basis, localAt, verifies, vars, rep
       })
     if (current) {
       fresh.add(policy.id)
-      if (reproductionCheck || policy.paths.some(input => input.endsWith('/'))) directoryScopes.set(policy.id, { scope, files })
+      if (policy.paths.some(input => input.endsWith('/'))) directoryScopes.set(policy.id, { scope, files })
     }
     if (current && check.exitCode === 0) reuse.push(policy.id)
     else run.push(policy.id)
   }
   return { status: 'ready', basis, reuse, run, fresh, directoryScopes,
-    ...(reproduction ? { reproduction: { check: reproduction.check, finding: reproduction.finding, binding: reproduction.binding,
-      ...(reproductionInputs ? { inputs: reproductionInputs } : {}), ...(reproductionHold ? { hold: reproductionHold } : {}) } } : {}),
     ...(Object.keys(runReasons).length ? { runReasons } : {}),
     ...(Object.keys(environments).length ? { environments } : {}) }
 }
 
-function assignedEvidence(root, record, identity, localAt, verifies, vars, reviewApproval, sharedEvidenceHold, capturePending) {
+function assignedEvidence(root, record, identity, localAt, verifies, vars, reviewApproval, capturePending) {
   const relative = `artifacts/handoff/${record.id}.json`
   const local = strictLocalPath(path.join(root, relative))
   const file = local.ok && !local.absent ? localAt(relative) : null
@@ -2736,16 +2283,8 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
       [check.node, check.platform, check.arch].every(value => typeof value === 'string') &&
       (record.verification === undefined || validReceiptInputs(check.inputs)))
   const basis = crypto.createHash('sha256').update(JSON.stringify(['verification', record.id, approvals])).digest('hex')
-  const shared = record.finding?.shared
-  const policy = shared === true ? reproductionPolicy(record) : shared === undefined || shared === false ? undefined : null
-  const reproduction = policy && { ...policy, check: policy.id, finding: record.finding.id,
-    scope: () => reproductionScope(policy, root, localAt),
-    binding: crypto.createHash('sha256').update(JSON.stringify([
-      'reproduction-exit-v1', record.finding.id, policy.binding,
-    ])).digest('hex') }
   const { fresh, directoryScopes, ...verification } = record.verification !== undefined ?
-    (policy === null ? { status: 'invalid' } :
-      verificationPlan(record.verification, validReceipt ? receipt : null, basis, localAt, verifies, vars, reproduction)) : {}
+    verificationPlan(record.verification, validReceipt ? receipt : null, basis, localAt, verifies, vars) : {}
   const recorded = validReceipt && receipt.binding === binding
   const checkInputs = inputs => {
     if (!validReceiptInputs(inputs)) return 'unknown'
@@ -2754,7 +2293,7 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
   }
   const checks = []
   for (const check of validReceipt ? receipt.checks : []) {
-    if (!recorded && !fresh?.has(check.id)) continue
+    if (Object.hasOwn(check, 'reproduction') || (!recorded && !fresh?.has(check.id))) continue
     let status = checkInputs(check.inputs)
     if (status === 'current' && (check.node !== process.version || check.platform !== process.platform ||
         check.arch !== process.arch || (verification.status && !fresh?.has(check.id)))) status = 'stale'
@@ -2796,7 +2335,7 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
   if (capturePending && local.ok && (local.absent || file)) {
     const deadline = Date.now() + 5000
     for (const id of verification.run ?? []) {
-      if ((invalidated.has(id) && verification.runReasons?.[id]) || id === reproduction?.check) continue
+      if (invalidated.has(id) && verification.runReasons?.[id]) continue
       const policy = record.verification.find(check => check.id === id)
       const scope = verificationInputs(policy.paths, localAt)
       if (!scope.files?.size) continue
@@ -2817,15 +2356,6 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
   }
   const approvalHold = reviewApproval?.()
   if (approvalHold) return { status: 'unknown', publicationHold: approvalHold }
-  if (sharedEvidenceHold && verification.reproduction && !verification.reproduction.hold) {
-    const reason = sharedEvidenceHold(policy)
-    if (reason) verification.reproduction.hold = reason
-  }
-  if (verification.reproduction && !verification.reproduction.hold && !verifies(reproduction.relative, reproduction.sha256)) {
-    verification.reproduction.hold = 'approved reproduction adapter changed'
-  }
-  const blocked = verification.reproduction?.hold ? reproduction.check : null
-  if (blocked) invalidateCheck(blocked, verification.reproduction.hold)
   if (reviewApproval && readReceipt() !== publishedReceipt) {
     return { status: 'unknown', publicationHold: 'verification receipt changed during verification' }
   }
@@ -2833,7 +2363,6 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
     verification.reuse = verification.reuse.filter(id => !invalidated.has(id))
     verification.run = record.verification.map(({ id }) => id).filter(id => !verification.reuse.includes(id))
   }
-  if (blocked) verification.run = verification.run.filter(id => id !== blocked)
   const prepared = pending.filter(entry => verification.run.includes(entry.id))
   return { ...(local.ok && (local.absent || file) ? { path: relative, binding, ...(reviewBinding ? { reviewBinding } : {}) } : {}),
     status: !validReceipt ? 'unknown' : recorded ? 'recorded' : 'stale',
@@ -2843,7 +2372,7 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
       review: { status: reviewStatus, ...(reviewStatus === 'current' ? { verdict: review.verdict } : {}) } } : {}) }
 }
 
-function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, lockedFinding) {
+function changeCheck(env, cwd, [stage, expectedId, ...extra]) {
   const required = CHANGE_STAGES.get(stage)
   const verificationOnly = stage === 'review' && extra.length === 1 && extra[0] === '--verification-only'
   if (!required || (extra.length && !verificationOnly) || (expectedId !== undefined && !CHANGE_ID.test(expectedId))) {
@@ -2931,38 +2460,11 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
       buildReason = 'missing or stale independent document audit'
     }
   }
+  // Any shared value other than false names the retired automatic runner; its history must be migrated inline first.
+  const shared = record.finding?.shared
+  if (!buildReason && shared !== undefined && shared !== false) buildReason = RETIRED_SHARED_FINDING
   if ((stage === 'build' || verificationOnly) && buildReason) return hold(buildReason)
-  let progress = {}
-  if (stage === 'build') {
-    if (record.finding?.shared !== undefined && typeof record.finding.shared !== 'boolean') {
-      if (findingAction) return hold('invalid shared finding assignment')
-      progress = { reason: 'invalid shared finding assignment' }
-    } else if (record.finding?.shared === true) {
-      const file = sharedFindingPath(root, record, git)
-      const policy = reproductionPolicy(record)
-      if (!policy) {
-        if (findingAction) return hold('missing or invalid approved finding reproduction')
-        progress = { reason: 'missing or invalid approved finding reproduction' }
-      } else {
-        if (findingAction) {
-          if (lockedFinding) {
-            if (!file || differs(file, lockedFinding.file) || !isDeepStrictEqual(assigned, lockedFinding.record) ||
-                !isDeepStrictEqual(assigned, changeRecord(root))) {
-              return hold('operator assignment changed while waiting for the shared finding lock')
-            }
-            return { code: 0 }
-          }
-          // Repeat assignment validation under the lock before starting an effect.
-          return updateSharedFinding(file, root, record, identity.plan, findingAction, hold, env, policy, localAt,
-            () => changeCheck(env, cwd, [stage, expectedId], findingAction, { file, record: assigned }))
-        }
-        progress = readSharedProgress(file, record, identity.plan, policy, env.vars)
-      }
-    } else {
-      if (findingAction) return hold('shared finding recording is not assigned')
-      progress = findingProgress(record.finding, identity.plan)
-    }
-  }
+  const progress = stage === 'build' ? findingProgress(record.finding, identity.plan) : {}
   const { finding, reason: findingReason } = progress
   if (!buildReason) buildReason = findingReason
   if (stage === 'build' && buildReason) return hold(buildReason, finding ? { finding } : {})
@@ -2971,13 +2473,8 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
       const file = localAt(relative)
       return [kind, contentSha256(file)]
     })) : null
-  const sharedEvidenceHold = stage === 'review' && record.finding?.shared === true ? policy => {
-    if (record.git === null) return 'shared finding reproduction requires a verified Git worktree'
-    const current = readSharedProgress(sharedFindingPath(root, record, git), record, identity.plan, policy, env.vars)
-    return current.finding ? null : current.reason
-  } : null
   let evidence = stage !== 'plan'
-    ? assignedEvidence(root, record, identity, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, sharedEvidenceHold, verificationOnly) : null
+    ? assignedEvidence(root, record, identity, localAt, verifies, env.vars || {}, stage === 'review' ? approvalProblem : null, verificationOnly) : null
   if (stage === 'review') {
     if (!isDeepStrictEqual(assigned, changeRecord(root))) {
       buildReason ||= 'operator assignment changed during verification'
@@ -2986,7 +2483,6 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
       buildReason ||= evidence.publicationHold
       evidence = { status: 'unknown' }
     }
-    buildReason ||= evidence.verification?.reproduction?.hold
     if (verificationOnly && buildReason) return hold(buildReason)
   }
   const verificationReady = stage === 'review' && !buildReason && evidence.verification?.status === 'ready'
@@ -3000,7 +2496,6 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
     ...(stage === 'plan' ?
       { next: 'Load the development workflow skill if needed, then read its references/change.md before opening any returned work record. Read the reference in a separate call.' } : {}),
     ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing.' +
-      (record.finding?.shared === true ? ' Before a new edit only, run finding-attempt <change-id> <attempt-id> start. Only reserved allows a new edit. Then use check with that command and ID to run and record the approved reproduction.' : '') +
       ' For status, report this result without opening records, rerunning checks or running anything else.' } : {}),
     ...(allChecksReused ? {
         next: 'For independent review, read the Devflow Change reference (references/change.md) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
@@ -3012,9 +2507,7 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra], findingAction, loc
       next: 'verificationHold blocks verification-only reuse and runs: report it and run or reuse no checks. Independent review of the diff may continue.' } : {}),
     ...(verificationReady && evidence.status !== 'unknown' &&
       evidence.verification.run.length > 0 ? {
-        verificationAction: 'For verification-only handoff, execute only authorized checks in evidence.verification.run and report results and reuse. The declared input comparison is already done. For independent review, drift outside declared inputs, or a wider request, continue normal review. Honor requested reruns.' +
-          (evidence.verification.reproduction && evidence.verification.run.includes(evidence.verification.reproduction.check) ?
-            ' For the reproduction check, require the assigned finding ID and a matching outcome and exit: passed with 0 or reproduced with 1.' : ''),
+        verificationAction: 'For verification-only handoff, execute only authorized checks in evidence.verification.run and report results and reuse. The declared input comparison is already done. For independent review, drift outside declared inputs, or a wider request, continue normal review. Honor requested reruns.',
       } : {}),
     artifacts,
     ...(drafts && Object.values(drafts).every(Boolean) ? { auditBinding: documentAuditBinding(record, drafts) } : {}),
@@ -3160,14 +2653,6 @@ function command(argv, stdin, env, cwd, context) {
       return mergeImpact(env, cwd, rest)
     case 'change-check':
       return changeCheck(env, cwd, rest)
-    case 'finding-attempt': {
-      const [change, id, outcome] = rest
-      if (rest.length !== 3 || change.length > 80 || !CHANGE_ID.test(change) || !evidenceId(id) ||
-          !['start', 'check', 'recover'].includes(outcome)) {
-        return { code: 2, out: FINDING_USAGE }
-      }
-      return changeCheck(env, cwd, ['build', change], { id, kind: outcome })
-    }
     case 'delegation-check': {
       const args = rest.at(-2) === '--state-dir' && rest.at(-1) ? rest.slice(0, -2) : rest
       const stateDir = args === rest ? undefined : rest.at(-1)

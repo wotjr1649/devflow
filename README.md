@@ -126,8 +126,7 @@ release channel ([distribution contract](docs/specs/release.md#distribution)).
 - The installed plugin's hooks and `devflow-state` commands require Node.js 22, 24, or 26 (the CI matrix). The standalone
   Markdown skills and unassigned local workflow can run without `devflow-state`.
 - Issue-tracked work also needs Git, an authenticated GitHub CLI (`gh`), a `github.com` origin and appropriate repository
-  access. Local assignment checks can run without Git or `gh`. Shared finding records require a Git repository with a
-  verifiable main worktree.
+  access. Local assignment checks can run without Git or `gh`.
 - Installing the plugin does not configure a project. See [existing project setup](#adopt-devflow-in-an-existing-project).
   Valid local assignments can receive hook guidance without a project profile.
 - Hooks resume work, track sessions and restrict supported editing tools during an assigned document revision.

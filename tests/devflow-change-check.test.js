@@ -5,7 +5,7 @@ const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 const tmpdir = require('./tmpdir')
-const { main, hashFile } = require('../bin/devflow-state')
+const { main, hashFile, hashFileInfo } = require('../bin/devflow-state')
 
 function checkInput(root, name) {
   const { sha256, mode } = hashFile(path.join(root, name))
@@ -753,132 +753,6 @@ test('review checks publications again before reporting reusable evidence', t =>
   }
 })
 
-test('shared reproduction receipts require the matched verdict and keep unrelated reuse', t => {
-  const f = fixture()
-  fs.writeFileSync(path.join(f.root, 'repro.cjs'), 'process.exitCode = 0\n')
-  fs.writeFileSync(path.join(f.root, 'plain.cjs'), 'module.exports = true\n')
-  f.record.verification = [
-    { id: 'repro', command: 'node repro.cjs', paths: ['repro.cjs'] },
-    { id: 'plain', command: 'node --check plain.cjs', paths: ['plain.cjs'] },
-  ]
-  f.record.finding = { id: 'f-1', shared: true, attempts: [], reproduction: { check: 'repro',
-    sha256: checkInput(f.root, 'repro.cjs').sha256 } }
-  f.persist()
-  const history = path.join(f.root, '.work', 'devflow', 'findings', 'example.json')
-  fs.mkdirSync(path.dirname(history), { recursive: true })
-  const historyValue = { id: 'f-1', attempts: [] }
-  fs.writeFileSync(history, JSON.stringify(historyValue))
-  const before = f.check('review').evidence
-  const receipt = path.join(f.root, before.path)
-  fs.mkdirSync(path.dirname(receipt), { recursive: true })
-  const checks = f.record.verification.map(({ id, command, paths }) => ({ id, command, exitCode: 0,
-    node: process.version, platform: process.platform, arch: process.arch, inputs: paths.map(name => checkInput(f.root, name)) }))
-  const proof = { id: f.record.id, binding: before.binding, verificationBasis: before.verification.basis, checks }
-  const review = () => {
-    fs.writeFileSync(receipt, JSON.stringify(proof))
-    return f.check('review', 'example', '--verification-only')
-  }
-  assert.deepEqual(review().evidence.verification.reuse, ['plain'])
-  const { finding, binding } = before.verification.reproduction
-  assert.match(binding, /^[0-9a-f]{64}$/)
-  checks[0].reproduction = { binding, finding, outcome: 'reproduced' }
-  assert.deepEqual(review().evidence.verification.run, ['repro'])
-  checks[0].exitCode = 1
-  assert.deepEqual(review().evidence.checks.map(({ status, exitCode }) => [status, exitCode]), [['current', 1], ['current', 0]])
-  checks[0].reproduction.outcome = 'passed'
-  checks[0].exitCode = 0
-  assert.deepEqual(review().reused, ['repro', 'plain'])
-  fs.writeFileSync(history, JSON.stringify({ ...historyValue, attempts: [{ id: 'pending',
-    branch: f.record.git.branch, worktree: 'a'.repeat(64), planSha256: f.record.approvals.plan.sha256, exitCode: null }] }))
-  assert.equal(f.check('build').status, 'hold')
-  assert.deepEqual(review().reused, ['repro', 'plain'])
-  const missingHistory = 'missing, unverified or unsafe shared finding history'
-  fs.unlinkSync(history)
-  assert.equal(review().reason, missingHistory)
-  fs.writeFileSync(history, JSON.stringify({ id: 'other', attempts: [] }))
-  assert.equal(review().reason, missingHistory)
-  const held = f.check('review')
-  assert.equal(held.verificationHold, missingHistory)
-  assert.equal(held.evidence.status, 'recorded')
-  assert.deepEqual(held.evidence.verification.reuse, ['plain'])
-  assert.deepEqual(held.evidence.verification.run, [])
-  assert.deepEqual(held.evidence.checks.map(({ status, exitCode }) => [status, exitCode]), [['stale', undefined], ['current', 0]])
-  assert.match(held.next, /^verificationHold blocks verification-only reuse and runs/)
-  assert.equal(held.verificationAction, undefined)
-  fs.writeFileSync(history, JSON.stringify(historyValue))
-  checks[0].reproduction.finding = 'other'
-  assert.deepEqual(review().evidence.verification.run, ['repro'])
-  checks[0].reproduction.finding = finding
-  const metadata = path.join(f.root, 'package.json')
-  fs.writeFileSync(metadata, '{"type":"commonjs"}')
-  const changed = review().evidence.verification
-  assert.deepEqual(changed.reproduction.inputs, ['package.json', 'repro.cjs'])
-  assert.deepEqual(changed.reuse, ['plain'])
-  checks[0].inputs.push(checkInput(f.root, 'package.json'))
-  assert.deepEqual(review().reused, ['repro', 'plain'])
-  fs.writeFileSync(metadata, '{"type":"module"}')
-  assert.deepEqual(review().evidence.verification.run, ['repro'])
-  const adapter = path.join(f.root, 'repro.cjs')
-  const plain = path.join(f.root, 'plain.cjs')
-  const open = fs.openSync
-  let replaced = false
-  const mock = t.mock.method(fs, 'openSync', (file, flags, ...args) => {
-    if (!replaced && file === plain && typeof flags === 'number') {
-      replaced = true
-      fs.writeFileSync(adapter, 'process.exitCode = 1\n')
-    }
-    return open(file, flags, ...args)
-  })
-  try { assert.equal(review().reason, 'approved reproduction adapter changed') } finally { mock.mock.restore() }
-  assert.ok(replaced)
-  const inspection = f.check('review')
-  assert.equal(inspection.verificationHold, 'approved reproduction adapter changed')
-  assert.deepEqual(inspection.evidence.verification.reuse, ['plain'])
-  assert.equal(inspection.verificationAction, undefined)
-  delete f.record.finding.id
-  f.persist()
-  assert.equal(review().evidence.verification.status, 'invalid')
-  f.record.finding.id = finding
-  f.record.finding.shared = 'true'
-  f.persist()
-  assert.equal(review().evidence.verification.status, 'invalid')
-})
-
-test('Git-free review holds a shared finding without hiding the receipt', () => {
-  const f = fixture(false)
-  const adapter = 'repro.cjs'
-  const command = `node ${adapter}`
-  fs.writeFileSync(path.join(f.root, adapter), "console.log(JSON.stringify({finding:'f-1', outcome:'passed'}))\n")
-  const input = checkInput(f.root, adapter)
-  f.record.verification = [{ id: 'repro', command, paths: [adapter] }]
-  f.record.finding = { id: 'f-1', shared: true, attempts: [], reproduction: { check: 'repro', sha256: input.sha256 } }
-  f.persist()
-  const before = f.check('review').evidence
-  const { binding, finding } = before.verification.reproduction
-  const result = spawnSync(process.execPath, [adapter], { cwd: f.root, encoding: 'utf8', timeout: 10000 })
-  assert.equal(result.status, 0, result.stderr)
-  const receipt = path.join(f.root, before.path)
-  fs.mkdirSync(path.dirname(receipt), { recursive: true })
-  fs.writeFileSync(receipt, JSON.stringify({ id: f.record.id, binding: before.binding, verificationBasis: before.verification.basis,
-    checks: [{ id: 'repro', command, exitCode: result.status, node: process.version, platform: process.platform, arch: process.arch,
-      inputs: [input], reproduction: { binding, finding, outcome: JSON.parse(result.stdout).outcome } }] }))
-  const reason = 'shared finding reproduction requires a verified Git worktree'
-  assert.deepEqual(f.check('review', 'example', '--verification-only'), { code: 1, status: 'hold', stage: 'review', reason })
-  const inspection = f.check('review')
-  assert.equal(inspection.verificationHold, reason)
-  assert.equal(inspection.evidence.status, 'recorded')
-  assert.deepEqual(inspection.evidence.verification.reuse, [])
-  assert.deepEqual(inspection.evidence.verification.run, [])
-  assert.equal(inspection.evidence.checks[0].status, 'stale')
-  assert.equal(inspection.evidence.checks[0].exitCode, undefined)
-  assert.match(inspection.next, /^verificationHold blocks verification-only reuse and runs/)
-  assert.equal(inspection.verificationAction, undefined)
-  assert.equal(f.check('build').status, 'hold', 'status holds on the shared finding without evidence')
-  delete f.record.finding
-  f.persist()
-  assert.deepEqual(f.check('review', 'example', '--verification-only').reused, ['repro'])
-})
-
 test('an input that changes while checking evidence moves its check back to run', t => {
   const f = fixture(false)
   const names = ['changed.js', 'unchanged.js']
@@ -1380,48 +1254,6 @@ test('a recorded receipt and review survive Git converting approved documents to
   assert.equal(check('review').reason, 'missing or stale spec approval')
 })
 
-test('a shared finding attempt keeps its plan identity across a CRLF conversion', () => {
-  const root = fs.realpathSync.native(tmpdir('crlf-finding-'))
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')))
-  const init = spawnSync('git', ['init', '-q', '-b', 'trial/example'], { cwd: root, encoding: 'utf8', env, windowsHide: true })
-  assert.equal(init.status, 0, init.stderr)
-  const directory = path.join(root, 'docs', 'changes', 'example')
-  fs.mkdirSync(directory, { recursive: true })
-  const approvals = {}
-  for (const kind of ['intent', 'spec', 'plan']) {
-    fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\n')
-    approvals[kind] = { by: 'operator', sha256: hashFile(path.join(directory, kind + '.md')).sha256 }
-  }
-  fs.writeFileSync(path.join(root, 'repro.cjs'), "console.log(JSON.stringify({ finding: 'f-1', outcome: 'passed' }))\n")
-  const store = path.join(root, '.work', 'devflow', 'findings', 'example.json')
-  fs.mkdirSync(path.dirname(store), { recursive: true })
-  fs.writeFileSync(store, JSON.stringify({ id: 'f-1', attempts: [] }))
-  const record = { root, id: 'example', approvals, contracts: [],
-    git: { branch: 'trial/example', common: path.join(root, '.git') },
-    verification: [{ id: 'repro', command: 'node repro.cjs', paths: ['repro.cjs'] }],
-    finding: { id: 'f-1', shared: true, attempts: [], reproduction: { check: 'repro', sha256: hashFile(path.join(root, 'repro.cjs')).sha256 } } }
-  const persist = () => fs.writeFileSync(path.join(root, '.work', 'devflow', 'change.json'), JSON.stringify(record))
-  const run = (...args) => {
-    const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), ...args],
-      { cwd: root, env, encoding: 'utf8', timeout: 15000, windowsHide: true })
-    assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
-    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
-  }
-  const attempt = () => run('finding-attempt', 'example', 'one', 'start')
-  persist()
-  assert.equal(attempt().status, 'reserved')
-  const plan = path.join(directory, 'plan.md')
-  fs.writeFileSync(plan, 'plan\r\n')
-  record.approvals.plan.sha256 = hashFile(plan).sha256
-  persist()
-  assert.equal(attempt().status, 'already-pending', 'the same content is the same plan')
-  assert.match(run('change-check', 'build', 'example').reason, /unresolved finding attempt/)
-  fs.writeFileSync(plan, 'plan changed\r\n')
-  record.approvals.plan.sha256 = hashFile(plan).sha256
-  persist()
-  assert.equal(attempt().reason, 'finding attempt belongs to another plan')
-})
-
 test('finding history and reopen compare approved plans by content', () => {
   const crypto = require('node:crypto')
   const sha = text => crypto.createHash('sha256').update(text).digest('hex')
@@ -1483,4 +1315,165 @@ test('a symlinked change directory holds even when the draft is absent', () => {
   fs.renameSync(f.directory, relocated)
   fs.symlinkSync(other, f.directory, process.platform === 'win32' ? 'junction' : 'dir')
   assert.match(f.check('plan').reason, /unsafe change artifact path/)
+})
+
+const RETIRED = 'shared finding history is retired; migrate it into finding.attempts (docs/specs/change-evidence.md#migrating-shared-finding-history)'
+const ordinaryEntry = (root, id, name) => ({ id, command: 'node --check ' + name, exitCode: 0, node: process.version,
+  platform: process.platform, arch: process.arch, inputs: [checkInput(root, name)] })
+
+test('a retired shared finding holds build and verification-only review, and ordinary review never reports it as a pass', () => {
+  const f = fixture()
+  fs.writeFileSync(path.join(f.root, 'plain.cjs'), 'module.exports = true\n')
+  f.record.verification = [{ id: 'plain', command: 'node --check plain.cjs', paths: ['plain.cjs'] }]
+  f.record.finding = { id: 'f-1', attempts: [{ id: 'one', exitCode: 0, planSha256: f.record.approvals.plan.sha256 }] }
+  f.persist()
+  const { evidence } = f.check('review')
+  const receipt = path.join(f.root, evidence.path)
+  fs.mkdirSync(path.dirname(receipt), { recursive: true })
+  fs.writeFileSync(receipt, JSON.stringify({ id: f.record.id, binding: evidence.binding,
+    verificationBasis: evidence.verification.basis, checks: [ordinaryEntry(f.root, 'plain', 'plain.cjs')] }))
+  const reported = { code: 0, status: 'reported', id: 'example', stage: 'review', reused: ['plain'], executed: [] }
+  for (const shared of [undefined, false]) {
+    f.record.finding.shared = shared
+    f.persist()
+    assert.equal(f.check('build').status, 'ready', `shared: ${shared} is inline history`)
+    assert.deepEqual(f.check('review', 'example', '--verification-only'), reported)
+  }
+  for (const shared of [true, 'yes', 'true', 'false', 1, 0, {}, [], null]) {
+    const label = `shared: ${JSON.stringify(shared)}`
+    f.record.finding.shared = shared
+    f.persist()
+    assert.deepEqual(f.check('build'), { code: 1, status: 'hold', stage: 'build', reason: RETIRED }, label)
+    assert.deepEqual(f.check('review', 'example', '--verification-only'),
+      { code: 1, status: 'hold', stage: 'review', reason: RETIRED }, label)
+    const inspection = f.check('review')
+    assert.equal(inspection.verificationHold, RETIRED, label)
+    assert.match(inspection.next, /^verificationHold blocks verification-only reuse and runs/, label)
+    assert.equal(inspection.verificationAction, undefined, label)
+    assert.equal(inspection.evidence.status, 'recorded', 'the evidence stays visible under the hold')
+    assert.deepEqual(inspection.evidence.verification.reuse, ['plain'], label)
+    assert.equal(f.check('plan').status, 'ready', label)
+  }
+})
+
+test('a receipt entry with a reproduction property is never evidence on either path, and ordinary entries stay reusable', () => {
+  const f = fixture()
+  for (const name of ['plain.cjs', 'legacy.cjs']) fs.writeFileSync(path.join(f.root, name), 'module.exports = true\n')
+  const plain = ordinaryEntry(f.root, 'plain', 'plain.cjs')
+  const legacy = ordinaryEntry(f.root, 'legacy', 'legacy.cjs')
+  const verdicts = [{ binding: 'a'.repeat(64), finding: 'f-1', outcome: 'reproduced' },
+    { binding: 'a'.repeat(64), finding: 'f-1', outcome: 'passed' }, null, 'passed', 1, {}]
+  f.record.verification = ['plain', 'legacy'].map(id => ({ id, command: `node --check ${id}.cjs`, paths: [`${id}.cjs`] }))
+  f.persist()
+  const declared = f.check('review').evidence
+  const file = path.join(f.root, declared.path)
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const save = (checks, basis = declared.verification.basis) => fs.writeFileSync(file, JSON.stringify({
+    id: f.record.id, binding: declared.binding, ...(basis ? { verificationBasis: basis } : {}), checks }))
+
+  // A pending ordinary check prepares its draft, and fresh ordinary proof completes the evidence.
+  const pending = f.check('review', 'example', '--verification-only')
+  assert.deepEqual(pending.evidence.receiptDraft.checks.map(check => check.id), ['plain', 'legacy'])
+  save([plain, legacy])
+  const reported = { code: 0, status: 'reported', id: 'example', stage: 'review', reused: ['plain', 'legacy'], executed: [] }
+  assert.deepEqual(f.check('review', 'example', '--verification-only'), reported)
+  assert.deepEqual(f.check('review').evidence.checks.map(check => [check.id, check.status]), [['plain', 'current'], ['legacy', 'current']])
+
+  for (const reproduction of verdicts) {
+    const label = `reproduction: ${JSON.stringify(reproduction)}`
+    save([plain, { ...legacy, reproduction }])
+    const result = f.check('review', 'example', '--verification-only')
+    assert.equal(result.status, 'ready', label)
+    assert.deepEqual(result.evidence.verification.reuse, ['plain'], label)
+    assert.deepEqual(result.evidence.verification.run, ['legacy'], label)
+    assert.deepEqual(result.evidence.checks.map(check => check.id), ['plain'], label)
+    assert.deepEqual(result.evidence.receiptDraft.checks.map(check => check.id), ['legacy'], 'fresh ordinary proof is prepared')
+  }
+  save([plain, legacy])
+  assert.deepEqual(f.check('review', 'example', '--verification-only'), reported)
+
+  delete f.record.verification
+  f.persist()
+  for (const reproduction of verdicts) {
+    save([plain, { ...legacy, exitCode: 0, reproduction }], null)
+    const { evidence } = f.check('build')
+    assert.equal(evidence.status, 'recorded')
+    assert.deepEqual(evidence.checks, [{ id: 'plain', command: plain.command, status: 'current', exitCode: 0 }],
+      `reproduction: ${JSON.stringify(reproduction)}`)
+  }
+  save([plain, legacy], null)
+  assert.deepEqual(f.check('build').evidence.checks.map(check => check.id), ['plain', 'legacy'])
+})
+
+test('a migrated inline history keeps its pending, two-failure and reopen rules and ignores leftover runner fields', () => {
+  const f = fixture()
+  const planSha256 = f.record.approvals.plan.sha256
+  f.record.finding = { id: 'f-1', reproduction: { check: 'repro', sha256: 'a'.repeat(64) },
+    recovery: { action: 'retry', by: 'operator', reason: 'migrated' },
+    attempts: [{ id: 'one', exitCode: 1, planSha256 }, { id: 'two', exitCode: null, planSha256 }] }
+  for (const shared of [undefined, false]) {
+    f.record.finding.shared = shared
+    f.persist()
+    assert.deepEqual(f.check('build'), { code: 1, status: 'hold', stage: 'build', reason: 'unresolved finding attempt',
+      finding: { id: 'f-1', failedAttempts: 1, pending: ['two'] } })
+  }
+  f.record.finding.attempts[1].exitCode = 1
+  f.persist()
+  assert.deepEqual(f.check('build'), { code: 1, status: 'hold', stage: 'build', reason: 'two failed finding attempts; replan or hold',
+    finding: { id: 'f-1', failedAttempts: 2, pending: [] } })
+  const plan = path.join(f.directory, 'plan.md')
+  fs.appendFileSync(plan, 'approved new approach\n')
+  f.record.approvals.plan.sha256 = hashFile(plan).sha256
+  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.finding.reopen = { after: 'two', planSha256: f.record.approvals.plan.sha256 }
+  f.persist()
+  const reopened = f.check('build')
+  assert.equal(reopened.status, 'ready')
+  assert.deepEqual(reopened.finding, { id: 'f-1', failedAttempts: 0, pending: [] })
+})
+
+test('a finding split across assignments holds once the coordinator carries its complete history', () => {
+  const first = fixture()
+  const second = fixture()
+  const failed = (f, id) => ({ id, exitCode: 1, planSha256: f.record.approvals.plan.sha256 })
+  first.record.finding = { id: 'f-1', attempts: [failed(first, 'one')] }
+  second.record.finding = { id: 'f-1', attempts: [failed(second, 'two')] }
+  for (const f of [first, second]) {
+    f.persist()
+    assert.equal(f.check('build').finding.failedAttempts, 1, 'one failure per assignment alone does not hold')
+  }
+  second.record.finding.attempts = [failed(second, 'one'), failed(second, 'two')]
+  second.persist()
+  assert.deepEqual(second.check('build'), { code: 1, status: 'hold', stage: 'build',
+    reason: 'two failed finding attempts; replan or hold', finding: { id: 'f-1', failedAttempts: 2, pending: [] } })
+})
+
+test('finding-attempt is an unknown command that prints the general usage', () => {
+  const f = fixture()
+  const general = main(['no-such-command'], () => assert.fail('No stdin'), f.env, f.root)
+  assert.equal(general.code, 2)
+  assert.match(general.out, /^usage: devflow-state <command>/)
+  assert.doesNotMatch(general.out, /finding-attempt/)
+  for (const args of [['example', 'one', 'start'], ['example', 'one', 'check'], ['example', 'one', 'recover'], []]) {
+    assert.deepEqual(main(['finding-attempt', ...args], () => assert.fail('No stdin'), f.env, f.root), general)
+  }
+})
+
+test('hashFileInfo copies the bytes it hashes, keeps permissions and never overwrites a destination', () => {
+  const folder = fs.realpathSync(tmpdir('hash-copy-'))
+  const source = path.join(folder, 'source.bin')
+  const target = path.join(folder, 'copy.bin')
+  const bytes = Buffer.from(Array.from({ length: 200 * 1024 }, (_, index) => (index * 7) % 256))
+  fs.writeFileSync(source, bytes)
+  if (process.platform !== 'win32') fs.chmodSync(source, 0o640)
+  const copied = hashFileInfo(source, target)
+  assert.deepEqual(copied.hash, hashFile(source))
+  assert.deepEqual(fs.readFileSync(target), bytes)
+  if (process.platform !== 'win32') assert.equal(fs.statSync(target).mode & 0o777, 0o640)
+  else assert.equal(fs.statSync(target).mode, fs.statSync(source).mode)
+  fs.writeFileSync(target, 'existing')
+  const refused = hashFileInfo(source, target)
+  assert.equal(refused.hash, null)
+  assert.equal(refused.error, 'EEXIST')
+  assert.equal(fs.readFileSync(target, 'utf8'), 'existing')
 })

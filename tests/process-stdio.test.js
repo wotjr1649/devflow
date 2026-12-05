@@ -35,7 +35,7 @@ test('Windows Git retries with the same invocation and separate UTF-8 file strea
     if (!options.stdio) return refused
     assert.ok(options.stdio.every(Number.isInteger))
     assert.ok(options.timeout > 0 && options.timeout < 5000)
-    assert.ok(!options.detached, 'Git is not detached')
+    assert.equal(options.detached, undefined, 'Git is not detached')
     assert.equal(options.windowsHide, true)
     assert.equal(options.input, undefined)
     return original(process.execPath, ['-e', script], options)

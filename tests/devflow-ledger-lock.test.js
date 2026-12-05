@@ -36,7 +36,7 @@ function env(root, { gh = null, vars = {}, branch = BRANCH } = {}) {
       calls.push({ cmd, args, input: opts.input })
       const a = args.join(' ')
       if (cmd === 'git') {
-        if (a === 'rev-parse --show-toplevel --path-format=absolute --git-dir --git-common-dir') return ok(`${root}\n${path.join(root, '.git')}\n${path.join(root, '.git')}\n`)
+        if (a === 'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel') return ok(`${path.join(root, '.git')}\n${path.join(root, '.git')}\n${root}\n`)
         if (a === 'rev-parse --path-format=absolute --git-dir --git-common-dir') return ok(`${path.join(root, '.git')}\n${path.join(root, '.git')}\n`)
         if (a === 'branch --show-current') return ok(branch + '\n')
         if (a === 'rev-parse --short HEAD') return ok('abc1234\n')

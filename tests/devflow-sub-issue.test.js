@@ -26,7 +26,7 @@ function fixture(options = {}) {
       if (cmd === 'git') {
         const a = args.join(' ')
         const values = {
-          'rev-parse --show-toplevel --path-format=absolute --git-dir --git-common-dir': `${root}\n${path.join(root, '.git')}\n${path.join(root, '.git')}`,
+          'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel': `${path.join(root, '.git')}\n${path.join(root, '.git')}\n${root}`,
           'rev-parse --path-format=absolute --git-dir --git-common-dir': `${path.join(root, '.git')}\n${path.join(root, '.git')}`,
           'branch --show-current': options.branch ?? 'feat/1-work',
           'rev-parse --short HEAD': 'abc1234',

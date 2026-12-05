@@ -349,3 +349,33 @@ test('hashFileInfo stops at its deadline, the argument a verification check pass
   assert.equal(hashFileInfo(p, Date.now() + 60000).hash.size, 1024)
   assert.equal(hashFileInfo(p).hash.size, 1024)
 })
+
+test('repoContext falls back to the top level and its own layout call when one answer cannot be trusted (#305)', () => {
+  const root = tmpdir('ctx-fallback-')
+  fs.writeFileSync(path.join(root, '.devflow.json'), '{}')
+  const gitDir = path.join(root, '.git')
+  const run = (combined, vars = {}) => {
+    const calls = []
+    const env = { vars, run(cmd, args) {
+      const q = args.join(' ')
+      calls.push(q)
+      if (q === 'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel') return { code: 0, stdout: combined, stderr: '' }
+      if (q === 'rev-parse --show-toplevel') return { code: 0, stdout: root + '\n', stderr: '' }
+      if (q === 'rev-parse --path-format=absolute --git-dir --git-common-dir') return { code: 0, stdout: `${gitDir}\n${gitDir}\n`, stderr: '' }
+      return { code: 0, stdout: '', stderr: '' }
+    } }
+    return { ctx: state.repoContext(env, root, { session: null }), calls }
+  }
+  const normal = run(`${gitDir}\n${gitDir}\n${root}\n`)
+  assert.equal(normal.ctx.root, root)
+  assert.equal(normal.calls.includes('rev-parse --show-toplevel'), false)
+  // A top level holding a newline prints a fourth line: the separate calls answer instead.
+  const newline = run(`${gitDir}\n${gitDir}\n${root}\nmore\n`)
+  assert.equal(newline.ctx.root, root)
+  assert.ok(newline.calls.includes('rev-parse --show-toplevel'))
+  for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR']) {
+    const inherited = run(`${gitDir}\n${gitDir}\n${root}\n`, { [name]: '../.git' })
+    assert.equal(inherited.calls.some(q => q.endsWith('--show-toplevel') && q !== 'rev-parse --show-toplevel'), false, name)
+    assert.equal(inherited.ctx.root, root, name)
+  }
+})

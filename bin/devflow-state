@@ -173,17 +173,20 @@ const GITHUB_ORIGIN = /^(?:https?:\/\/github\.com\/|(?:ssh|git):\/\/(?:git@)?git
 
 // opts.session is the session id hash; the hook passes its input's, and the CLI its own by default.
 function repoContext(env, cwd, opts = {}) {
-  // One call answers the top level and mainTree's layout (#305). When it fails, the top level alone decides between no
-  // work tree (null) and a layout failure, which mainTree's own call then reports.
-  const both = env.run('git', ['rev-parse', '--show-toplevel', ...LAYOUT_QUERY], { cwd })
-  const top = both.code === 0 ? both : env.run('git', ['rev-parse', '--show-toplevel'], { cwd })
-  if (top.code !== 0) return null
-  const [first, ...dirs] = gitLines(top.stdout)
-  const root = first.trim()
+  // One call answers mainTree's layout and then the top level (#305). The top level alone and mainTree's own call from
+  // it decide instead when that answer fails or is not exactly three lines (a path holding a newline), or when an
+  // inherited Git location variable could resolve a relative path against cwd rather than the top level.
+  const inherited = GIT_LOCATION_VARS.some(k => env.vars?.[k])
+  const both = inherited ? null : env.run('git', ['rev-parse', ...LAYOUT_QUERY, '--show-toplevel'], { cwd })
+  const lines = both?.code === 0 ? gitLines(both.stdout) : []
+  const combined = lines.length === 3
+  const top = combined ? null : env.run('git', ['rev-parse', '--show-toplevel'], { cwd })
+  if (top && top.code !== 0) return null
+  const root = combined ? lines[2].trim() : top.stdout.trim()
   if (!fs.existsSync(path.join(root, '.devflow.json'))) return null
   // The Issue folder lives in the main work tree, whichever worktree this is (Issue #14); which Issue a worktree works
   // for is bindingOf's (#73 G1).
-  const main = both.code === 0 ? layoutTree(root, dirs) : mainTree(env, root)
+  const main = combined ? layoutTree(root, lines.slice(0, 2)) : mainTree(env, root)
   const git = (...args) => env.run('git', args, { cwd: root }).stdout.trim()
   const branch = git('branch', '--show-current')
   const origin = GITHUB_ORIGIN.exec(git('remote', 'get-url', 'origin'))
@@ -225,6 +228,7 @@ class GitLayoutError extends Error {
 // git dir or bare layout, or a worktree git cannot vouch for. Failure to obtain the layout cannot establish which
 // folder is safe to use, so it throws.
 const LAYOUT_QUERY = ['--path-format=absolute', '--git-dir', '--git-common-dir']
+const GIT_LOCATION_VARS = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR']
 const gitLines = stdout => String(stdout).replace(/\r?\n$/, '').split(/\r?\n/)
 function mainTree(env, root, opts = {}) {
   const r = env.run('git', ['rev-parse', ...LAYOUT_QUERY], { cwd: root, ...opts })

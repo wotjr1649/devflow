@@ -255,6 +255,7 @@ test('the reviewer brief names the worktree, branch, BASE and head to review (#2
 
 test('delegated implementation reports a blocked check after at most two fixes (#161)', () => {
   const change = read(`${REFS}/delegation.md`)
+  assert.match(change, /Implementer brief: edit only assigned files and run stated checks; never delete or weaken tests;/)
   assert.match(change, /Implementer brief:.*≤2 total fixes\/delegation after first failure\. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`/)
   assert.match(change, /attempts, executed proof and limits/)
 })

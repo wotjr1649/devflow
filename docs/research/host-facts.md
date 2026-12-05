@@ -210,8 +210,9 @@ original in [sources](sources.md) again and fix this document.
   `last_assistant_message`, and the last response is read from this value instead of the transcript, which can be late.
 - On Windows, a command hook runs with Bash if Git Bash exists and with PowerShell otherwise. The `shell` field can
   choose, and for a hook used on both platforms the exec form using `args` is recommended.
-- The exec form (`"command": "node", "args": [...]`, Claude Code 2.1.139) spawns without a shell. A manifest `hooks`
-  entry is loaded together with `hooks/hooks.json` when that file exists
+- The exec form (`"command": "node", "args": [...]`, Claude Code 2.1.139) spawns without a shell
+  ([hooks](https://code.claude.com/docs/en/hooks)). A manifest `hooks` entry is loaded together with `hooks/hooks.json`
+  when that file exists
   ([plugins reference](https://code.claude.com/docs/en/plugins-reference)). Measured 2026-12-05 on Windows from a node
   parent (median of 15 PreToolUse calls): through Git Bash `-c` 78 ms, exec form 44 ms, bare node 33 ms. #275 kept the
   shared string command: the saving is about 34 ms a call, and Codex cannot read an exec-form entry (below).

@@ -131,18 +131,17 @@ function stateBlock(body) {
 
 // Why the state block, found as state finds it, does not record the stage done, or null when it does. 'shape': the block
 // is unclosed or ambiguous, which the state command refuses too, so it is fixed by hand. 'stage': the block is missing,
-// holds HTML that can hide what a reader sees, or not exactly one line names the stage (in any list, quote or emphasis
-// form), or that line is not "- 단계: done"; the state command writes or replaces it.
+// or is not only the plain "- label: value" lines the template writes with exactly one label "단계" reading "done"; the
+// state command writes or replaces it. An allowlist, because every search for disguised stage lines missed a form (#304).
+const STATE_ROW = /^- ([\p{L}\p{N}](?:[\p{L}\p{N} /()·.-]*[\p{L}\p{N})])?):(?: (?!<).*)?$/u
 function notDone(body) {
   const { span, unclosed, ambiguous } = stateSection(body)
   if (unclosed || ambiguous) return 'shape'
   if (!span) return 'stage'
-  const rows = bodyLines(body, { allowIndentedBlocks: true }).rows.filter(l => !l.skip && l.at >= span[0] && l.at < span[1])
-  // Markup a line may open with (list, quote, task box, emphasis); skipping all of it errs toward refusing close.
-  const lead = String.raw`^[\s>*_~\`+\-\[\]xX\d.)]*`
-  if (rows.some(l => new RegExp(lead + '<').test(l.text))) return 'stage'
-  const stages = rows.filter(l => new RegExp(lead + String.raw`단계[\s*_~\`]*:`).test(l.text))
-  return stages.length === 1 && /^- 단계: done[ \t]*$/.test(stages[0].text) ? null : 'stage'
+  const rows = body.slice(...span).split('\n').slice(1).map(l => l.replace(/\r$/, '')).filter(l => l.trim())
+  if (!rows.every(l => STATE_ROW.test(l))) return 'stage'
+  const stages = rows.filter(l => STATE_ROW.exec(l)[1] === '단계')
+  return stages.length === 1 && /^- 단계: done[ \t]*$/.test(stages[0]) ? null : 'stage'
 }
 
 function replaceState(body, block) {
@@ -1041,7 +1040,7 @@ function bodyRefusal(op, n, body, text) {
       return { code: 1, out: 'refused: the "## 현재 상태" block is unclosed or ambiguous (a Setext underline), which the state command refuses too; fix it by hand so it holds exactly one "- 단계: done" line, then close', guard: 'state-close-not-done' }
     }
     if (why) {
-      return { code: 1, out: 'refused: the "## 현재 상태" block is missing, holds an HTML block, or does not hold exactly one "- 단계: done" line outside code; write "- 단계: done" with the state command first, then close', guard: 'state-close-not-done' }
+      return { code: 1, out: 'refused: the "## 현재 상태" block is missing, or holds more than plain "- label: value" lines with exactly one "- 단계: done"; write "- 단계: done" with the state command first, then close', guard: 'state-close-not-done' }
     }
   }
   return null

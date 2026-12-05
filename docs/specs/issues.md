@@ -32,8 +32,8 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   containing '수용' or '기준', and when read shows the same checkboxes; otherwise check refuses, reporting the line and
   rule of the first problem, and intent carries no old checks over and reports only their count; line-start comments and
   code fences above it are skipped); close at ship once all acceptance criteria are confirmed (`close` refuses if any
-  criterion is unchecked, or unless the state block, found as for a state write, holds exactly one stage line outside
-  code, in any list or emphasis form, and it is `- 단계: done`; write that state first, which also adds a missing block or
+  criterion is unchecked, or unless the state block, found as for a state write, holds only the template's plain `- label: value`
+  lines with exactly one `- 단계: done` (any other markup refuses); write that state first, which also adds a missing block or
   replaces one holding an HTML block; fix by hand a block that is unclosed or ambiguous); reopen the same Issue when its scope is unfinished (the reason goes in a
   checkpoint); and create follow-up Issues. Create follow-ups right away only for what the user decided to defer and for reproduced
   defects; propose the rest as a list at ship. When requirements or acceptance criteria change, after the user confirms

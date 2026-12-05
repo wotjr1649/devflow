@@ -53,6 +53,7 @@ function fixture({ body = '', linked = false } = {}) {
       assert.equal(cmd, 'gh')
       if (args[0] === 'api') return ok(JSON.stringify({ data: { repository: { issue } } }))
       assert.deepEqual(args.slice(0, 3), ['issue', 'edit', '7'])
+      issue.body = opts.input
       return ok('')
     },
   }
@@ -68,8 +69,8 @@ test('state edits the visible state section and preserves the body on both sides
   const { env, run } = fixture({ body: before + existing + after })
   assert.equal(run(['state', '7'], replacement).code, 0)
   const service = env.calls.filter(call => call.cmd === 'gh')
-  assert.deepEqual(service.map(call => call.args[0]), ['api', 'issue'])
-  assert.equal(service[1].input, before + replacement + '\n\n' + after)
+  assert.deepEqual(service.map(call => call.args[0]), ['api', 'api', 'issue', 'api'])
+  assert.equal(service[2].input, before + replacement + '\n\n' + after)
 })
 
 test('state appends a new section when the only matching headings are examples', () => {

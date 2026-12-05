@@ -57,6 +57,11 @@ function env(root, { data = issue(), gh = null, log = ok(''), branch = BRANCH, h
         if (args[0] === 'log') return log
       }
       if (cmd === 'gh' && gh) return gh
+      // Like GitHub, an edit changes what the next read returns.
+      if (cmd === 'gh' && args[0] === 'issue' && args[1] === 'edit') {
+        const t = args.indexOf('--title')
+        data = { ...data, body: opts.input, ...(t < 0 ? {} : { title: args[t + 1] }) }
+      }
       // A test that sets headers gets them before the JSON only when the call asks for --include, as real gh does.
       if (cmd === 'gh' && args[0] === 'api' && headers !== null && args.includes('--include')) {
         return ok(headers + JSON.stringify({ data: { repository: { issue: data } } }))
@@ -1662,4 +1667,73 @@ test('ready ledgers remain readable, and stage names are the skill\'s to write (
   assert.equal(state.main(['ledger'], () => '', e, '.').code, 0)
   assert.equal(state.readLedger(root, 1).stage, 'ready')
   assert.equal(state.main(['ledger-update', '1'], () => '{"stage":"plan"}', e, '.').code, 0)
+})
+
+// Issue #283: a body write reads the Issue again before and after the edit, since GitHub cannot make it conditional.
+const raceCases = [
+  ['check', '1', undefined, `## 수용 기준\n- [ ] one\n\n${block()}\n`],
+  ['state', block(BRANCH, ['- 메모: new']), undefined, `## 문제\n본문\n\n${block()}\n`],
+  ['intent', intentOf(['- [ ] one'], ' new'), 'New title', oldBody(['- [ ] one'])],
+]
+// The nth Issue read returns reads[n] (the last repeats; null fails the lookup); edits change nothing it returns.
+function racing(reads) {
+  const e = env(repo())
+  const run = e.run
+  let i = 0
+  e.run = (cmd, args, opts) => {
+    if (cmd !== 'gh' || args[0] !== 'api') return run(cmd, args, opts)
+    e.calls.push({ cmd, args, input: opts && opts.input })
+    const data = reads[Math.min(i++, reads.length - 1)]
+    return data ? ok(JSON.stringify({ data: { repository: { issue: data } } })) : { code: 1, stdout: '', stderr: 'boom' }
+  }
+  return e
+}
+const apiReads = e => e.calls.filter(c => c.cmd === 'gh' && c.args[0] === 'api').length
+
+for (const [op, text, title, body] of raceCases) {
+  test(`${op} writes nothing when the Issue changed between the read and the write`, () => {
+    const first = issue({ body })
+    const changes = [issue({ body: body + 'another write\n' }), ...(title ? [issue({ body, title: 'Renamed' })] : [])]
+    for (const now of changes) {
+      const e = racing([first, now])
+      const r = state.write(e, '.', op, 1, text, title)
+      assert.equal(r.code, 1)
+      assert.equal(r.out, 'Issue #1 changed since it was read; nothing was written. Rerun the command to apply it to the new body')
+      assert.equal(ghWrites(e).length, 0)
+    }
+    const failed = racing([first, null])
+    assert.match(state.write(failed, '.', op, 1, text, title).out, /^Issue #1 lookup failed \(gh exit 1\) before the write; nothing was written$/)
+    assert.equal(ghWrites(failed).length, 0)
+  })
+
+  test(`${op} reports a body that differs from its write, or an unverified write`, () => {
+    const first = issue({ body: body.replace(/\n/g, '\r\n') })
+    const e = racing([first, issue({ body }), issue({ body: body + 'another write\n' })])
+    const r = state.write(e, '.', op, 1, text, title)
+    assert.equal(ghWrites(e).length, 1, 'a CRLF-only difference before the write is no change')
+    assert.equal(r.code, 1)
+    assert.equal(r.out, `${op} #1 was written, but Issue #1 now differs from it (another write landed at the same time); read the Issue and redo the change if it was lost`)
+    const lost = racing([first, first, null])
+    const u = state.write(lost, '.', op, 1, text, title)
+    assert.equal(u.code, 1)
+    assert.match(u.out, new RegExp(`^${op} #1 was written but is unverified: Issue #1 lookup failed`))
+  })
+
+  test(`${op} on an undisturbed Issue edits once and prints the same success output`, () => {
+    const e = env(repo(), { data: issue({ body: body.replace(/\n/g, '\r\n') }) })
+    const r = state.write(e, '.', op, 1, text, title)
+    assert.deepEqual(r, { code: 0, out: 'https://github.com/o/r/issues/1#issuecomment-9' })
+    assert.equal(ghWrites(e).length, 1)
+    assert.equal(apiReads(e), 3)
+  })
+}
+
+test('check and intent no-ops read the Issue once and write nothing', () => {
+  const [, , , body] = raceCases[0]
+  const e = env(repo(), { data: issue({ body: body.replace('- [ ] one', '- [x] one') }) })
+  assert.deepEqual(state.write(e, '.', 'check', 1, '1'), { code: 0, out: '#1: already checked' })
+  const same = oldBody(['- [ ] one'])
+  const i = env(repo(), { data: issue({ body: same }) })
+  assert.equal(state.write(i, '.', 'intent', 1, same.slice(0, same.indexOf('## 현재 상태'))).out, '#1: intent unchanged')
+  for (const x of [e, i]) assert.equal(apiReads(x), 1)
 })

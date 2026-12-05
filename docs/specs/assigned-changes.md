@@ -42,7 +42,10 @@ Projects that want the skill to load for these requests can add this scoped rule
 The trusted `devflow-state change-check <stage> [id]` returns root-relative ready paths or a hold, and includes
 `assignmentRoot` relative to a subdirectory launch. `plan` lists paths without requiring approval, `build` and
 `review` verify all three approvals, and all stages check declared contracts. Ready build points to Resume before work
-records or edits; a status request reports that result and stops. An explicit change ID must match the assignment.
+records or edits; a status request reports that result and stops. A ready result adds `advisories`, never a hold,
+when an intent, spec or plan exceeds about 5,000 estimated tokens or another file in the change directory exceeds 15
+lines; each lists the files and where their content belongs ([size limits](documents.md#size-budgets),
+[change lifetime](#change-lifetime)). An explicit change ID must match the assignment.
 For Git-free assignments with Git unavailable, the tool checks the root and its ancestors for repository markers and refuses explicit Git directory overrides. Git checks the checkout
 and branch without using its moving HEAD as the approval version. The operator establishes approval authority;
 the command only checks consistency against that supplied record. For a repeated operational event, reuse its

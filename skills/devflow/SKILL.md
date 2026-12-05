@@ -6,12 +6,12 @@ description: "Skip routine unassigned fixes with set checks or instruction edits
 # Devflow
 ## Stages and paths
 
-Spike: question/exit. Bounded: design. Shared contracts/architecture: approve intent/spec/plan together; trust/security also pre-build audit. Review: findings only; readiness is a separate request.
+A spike answers a feasibility question and stops. Bounded work gets a short design. Shared contracts/architecture: approve intent/spec/plan together. Review: findings only; readiness is a separate request.
 
 Bounded, known unassigned: reconcile named checkpoint, use named files/checks, keep proof. No assignment lookup. HOLD uncertain authority/effects.
 
 Operator assigns explicitly.
-For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. ID/paths/proof or HOLD. plan=docs/audit, build=code/status, review.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Use its ID, paths and proof, or HOLD and report why. `plan` plans or audits, `build` implements or reports status, `review` follows implementation.
 
 - [Resume](references/resume.md) status/handoff, unresolved effects/approvals. Status-only stops. Handoff Ready build: Resume first, approved edits.
 - [Change](references/change.md) Issues, design/plan, contracts, incident/debug, review.
@@ -24,4 +24,4 @@ Reuse proven success: match cmd/assertions/inputs/conditions. Run authorized aff
 
 Log Issue/push/integration. Defer unattended external effects.
 
-For Issue I/O, require the Tool from the user or a valid host card ending in a `Tool:` line. Never search for tools. Issue status/build: valid card; reconcile truncation/target/base.
+For Issue I/O, require the Tool from the user or a valid host card ending in a `Tool:` line. Never search for tools. Issue status/build: valid card; reconcile truncation.

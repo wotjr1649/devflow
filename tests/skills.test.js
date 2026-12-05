@@ -95,6 +95,21 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
   assert.match(delivery, /Publish reviewed secret-free summaries only; omit raw prompts\/logs\/private paths/)
 })
 
+test('devflow stage references carry the adopted stage practices (#319)', () => {
+  const ref = n => read(`${REFS}/${n}.md`)
+  assert.match(ref('plan'), /\n## Clarify\nAsk unresolved operator decisions one at a time; explain what each changes\./)
+  assert.match(ref('plan'), /State nonblocking assumptions; never assume away required decisions/)
+  assert.match(ref('design'), /compare viable alternatives with trade-offs and a recommendation/)
+  assert.match(ref('design'), /Before approval, reconcile intent\/spec\/plan with owning contracts; tell proposed contract changes from unresolved contradictions\./)
+  assert.match(ref('build'), /Read the whole approved plan before build; report material conflicts together\./)
+  assert.match(ref('build'), /Approved artifact edits hold dependent work until reapproved; renew affected audits\./)
+  assert.match(ref('build'), /New regression assertions must detect the original defect\./)
+  assert.match(ref('test'), /Report applicable evals, outcomes and unrun reasons\./)
+  assert.match(ref('test'), /REVIEW\.md when present: pinned base in Git, approved snapshot otherwise; review its proposed edits separately/)
+  assert.match(ref('maintain'), /Bind signals to affected revisions\/artifacts; separate observation from diagnosis; propose or reuse a linked intent\./)
+  assert.match(ref('maintain'), /Prefer test\/lint lessons, else the owning rule or note; remove only redundant non-safety instructions\./)
+})
+
 test('Deploy refreshes and verifies protected PR ancestry before readiness or merge', () => {
   const delivery = read(`${REFS}/deploy.md`)
   assert.match(delivery, /before ready\/merge, refresh hosted base\/head\/merge\/protected heads\/rules\/CI\/approvals\/threads/)

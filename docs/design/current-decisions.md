@@ -123,13 +123,20 @@ router, or when the independent skills need to ship outside devflow.
 ## Change documents
 
 **Choice and reason.** Each change document is one file revised in place, and version control keeps its history.
-Approval names the commit that holds the documents, so a revision becomes stale until its own commit is approved.
+Approval names the commit that holds the documents (or their per-file sha256 hashes), so a revision becomes stale
+until its own approval is recorded.
 Intent, spec and plan are approved once, together; the tool no longer gates them in sequence, and a pre-build audit
 is required only for trust or security boundary work, where an independent reading pays for its cost.
 Earlier wording asked to keep approved versions unchanged, and with per-file hashes every edit needed a manual rebind,
 which led to version-named copies that were hard to manage. [documents](../specs/documents.md) owns the rules.
 
-**Alternatives.** Per-file sha256 approvals remain only for Git-free work. Approval through the PR review alone is not
+One change ID holds one independently shippable outcome, and each change document keeps the spec-file budget: an ID
+that collects milestones grows its documents and logs without bound and leaves the current contract scattered
+across history instead of in `docs/specs/`. The AI-native SDLC playbook also treats intent, spec and plan per change
+and returns later findings as a new intent.
+
+**Alternatives.** Per-file sha256 approvals stay valid in Git, where commit approval is the default, and are the only
+form in Git-free work. Approval through the PR review alone is not
 taken because shared-contract work keeps a checkpoint before build.
 
 **Revisit when.** Review when Git-free assignments become common, a host offers its own document approval record, or a
@@ -223,6 +230,20 @@ SessionStart's `compact` source already restores the card, and each added plugin
 reproduces in instructions and real use.
 Before adding a mechanism, confirm the cause of the failure and the effect to protect.
 Revisit Interrupt for telling a user stop from a failure in unattended runs once both hosts document it.
+
+## Playbook practices not adopted
+
+**Choice and reason.** Three practices of the [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook)
+are not adopted. Running the behavior eval in CI on every instruction, skill or hook change costs model calls per
+run, so it stays a manual step chosen per change ([eval](../specs/eval.md)). A hook that blocks test-file edits
+during fixes depends on each project's test layout, and the review already flags weakened or removed checks.
+Plan-drift metrics, such as spec commits after the plan, have no consumer yet.
+
+**Alternatives.** A scheduled eval run without the per-change gate, and an opt-in test-protection hook shipped as a
+project template.
+
+**Revisit when.** Review when a skill or hook regression reaches a release that an automatic eval would have caught,
+a project asks for test-file protection, or someone needs drift numbers for a decision.
 
 ## Distribution and sources
 

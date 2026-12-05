@@ -71,6 +71,35 @@ when the repair needs a new decision, cross-component coordination, or separate 
 without those needs as routine work. Fix meaning-preserving typos and broken links in the owning document. If a
 correction changes a delivered decision, link a separate correction to that record.
 
+#### Re-baselining an outgrown change
+
+A change directory has outgrown its ID when it holds several shippable outcomes, a document past the
+[size budget](documents.md#size-budgets), or logs, evidence or review history in place of a short status;
+`change-check` advisories flag documents past the budget and other files past 15 lines or 1 MiB. Merges made under an
+outgrown ID do not deliver its directory: it counts as delivered only at the ID's closing delivery, where the operator
+re-baselines it, so no delivered directory changes.
+
+1. Finish the outcome in build, or the operator approves handing it to a successor with its partial implementation and
+   next action. Evidence bound to this ID is reference only; the successor reruns its checks. An approved document is
+   not split mid-build.
+2. In the closing delivery, move implemented, lasting contracts to `docs/specs/<topic>.md`, one fact in one place.
+   Contracts not yet proven stay in this ID's spec as history, and each successor's spec restates those it will prove.
+3. Also in that delivery, remove logs, raw evidence and review history from the directory and keep at most a 15-line
+   status naming the delivered outcomes and those handed on. History goes to Git, checkpoints or private
+   `artifacts/`; a public repository keeps only publishable summaries. Removing a file does not remove it from public
+   Git history; rewriting history is a separate, explicitly authorized step.
+4. Approvals bind content hashes. In Git, commit each rewritten document before its review; Git-free work approves its
+   sha256. Approve it again, update the `contracts` entries of every assignment that declares a moved contract, and
+   rerun the affected checks and independent review before the closing delivery.
+5. The operator retires the assignment record; retirement is not completion. For Issue-tracked work, before the Issue
+   closes, the user confirms the narrowed intent and criteria, written with the Issue's `intent` command, and decides
+   on follow-up Issues for the outcomes handed on.
+6. The operator opens one ID per remaining outcome, as for any new ID, with its own audit when required. Its spec links
+   the owning contracts in `docs/specs/` instead of copying them.
+7. Point project instructions and the README at `docs/specs/` and the trusted `change-check` invocation, which reports
+   the current ID, not at a change directory or ID. Code comments that cite the old directory move to `docs/specs/`
+   when their files next change under an approved plan.
+
 ### Evidence for an assigned change
 
 Record actual checks and independent review when handing off an assigned change. The [evidence contract](change-evidence.md)

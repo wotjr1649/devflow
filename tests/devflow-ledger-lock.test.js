@@ -276,8 +276,16 @@ test('a held lock refuses note without a guard-event file', () => {
   const root = repo({ stage: 'build' })
   fs.writeFileSync(lockFile(root), 'live-token')
   const r = state.note(env(root), '.', 1, 'x')
-  assert.deepEqual(r, { code: 1, out: 'refused: another write holds the ledger of Issue #1; try again' })
+  assert.deepEqual(r, { code: 1, out: 'refused: another write holds the ledger of Issue #1; try again. ' +
+    'If it stays held: .work/devflow/i1/ledger.lock names no owner, so keep it until its writer is reconciled' })
   assert.match(state.note(env(root), '.', 1, 'x').out, /another write holds the ledger/)
+})
+
+test('a held lock names its file and recorded owner PID, removable only once that PID is not devflow (#279)', () => {
+  const root = repo({ stage: 'build' })
+  fs.writeFileSync(lockFile(root), `${process.pid}:0123456789abcdef`)
+  assert.equal(state.note(env(root), '.', 1, 'x').out, 'refused: another write holds the ledger of Issue #1; try again. ' +
+    `If it stays held, confirm PID ${process.pid} is not devflow, then remove .work/devflow/i1/ledger.lock by hand`)
 })
 
 // Sessions: a write records its session (hashed); another session's write in the last 30 minutes is warned about.

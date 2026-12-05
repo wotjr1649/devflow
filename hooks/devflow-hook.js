@@ -4,7 +4,9 @@ const fs = require('fs')
 const path = require('path')
 const state = () => require('../bin/devflow-state')
 const { installedCheck, windowsBashCheck } = require('./check-command')
-const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, changeRevision, realEnv } = require('./local-state.js')
+const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, changeRevision, realEnv, LOCK_WAIT_MS } = require('./local-state.js')
+// A held ledger lock may use only the hook budget left after a margin for the write and the host (#279).
+const lockWait = env => ({ waitMs: Math.max(0, Math.min(LOCK_WAIT_MS, env.remaining() - 500)) })
 
 function devflowRoot(dir, stopAtGit = false) {
   if (!strictLocalPath(dir).ok) return null
@@ -25,15 +27,15 @@ function unattendedContext(env, cwd, session) {
   const configured = devflowRoot(cwd, true)
   if (!configured || !strictLocalPath(configured).ok) return null
   // Without a ledger that may be autonomous, nothing continues or pauses: skip git and devflow-state (#259).
-  if (!mayBeAutonomous(configured)) return null
+  if (!mayBeAutonomous(configured, session)) return null
   const ctx = state().repoContext(env, cwd, { session })
   return ctx && !path.relative(fs.realpathSync(configured), fs.realpathSync(ctx.root)) ? ctx : null
 }
 
 // File-only and conservative: false only when no store this checkout can use holds a ledger that may say autonomous.
 // The store is the configured root or, for a linked worktree, its main tree; a main tree git alone could name counts
-// as unknown.
-function mayBeAutonomous(configured) {
+// as unknown. With a session, only a ledger that session switched counts: Stop and pause act on no other (#279).
+function mayBeAutonomous(configured, session) {
   const stores = [configured]
   let dotGit = null
   try { dotGit = fs.lstatSync(path.join(configured, '.git')) } catch (e) { if (e.code !== 'ENOENT') return true }
@@ -64,7 +66,8 @@ function mayBeAutonomous(configured) {
       if (text === null) return true
       let value
       try { value = JSON.parse(text) } catch { return true }
-      return !value || typeof value !== 'object' || Array.isArray(value) || value.mode === 'autonomous'
+      return !value || typeof value !== 'object' || Array.isArray(value) ||
+        (value.mode === 'autonomous' && (!session || value.modeChanged?.session === session))
     })
   })
 }
@@ -101,7 +104,7 @@ function continueWork(env, cwd, session) {
     mine.continue = (mine.continue || 0) + 1
     counts[key] = mine
     return { ledger: { ...ledger, counts }, result: { task } }
-  })
+  }, lockWait(env))
   if (!r.ok || !r.result) return ''
   const { task } = r.result
   // The reason names the open task and the unattended limits; it repeats no ledger text, so a stage or other value
@@ -200,26 +203,33 @@ function pauseRequest(task) {
 function pauseWork(env, cwd, session) {
   if (!session || !devflowRoot(cwd, true)) return ''
   const owned = ledger => ledger?.mode === 'autonomous' && ledger.modeChanged?.session === session
-  const blocked = () => JSON.stringify({ decision: 'block', reason: 'Devflow could not record the pause. Retry the pause before this session continues.' })
+  const blocked = (reason = 'Devflow could not record the pause. Retry the pause before this session continues.') => JSON.stringify({ decision: 'block', reason })
+  const FULL = 'Devflow could not record the pause: the ledger is at its 1 MiB limit. The owner must trim its notes by hand, then retry the pause.'
   try {
     const ctx = unattendedContext(env, cwd, session)
     if (!ctx || ctx.bind !== 'own') return ''
-    const { legacyOf, readLedger, updateLedger } = state()
+    const { legacyOf, readLedger, updateLedger, MAX_LEDGER_BYTES } = state()
     if (legacyOf(ctx, ctx.issue)) return ''
     const file = strictLocalPath(path.join(ctx.store, '.work', 'devflow', `i${ctx.issue}`, 'ledger.json'))
     if (!file.ok || file.absent) return ''
     if (!owned(readLedger(ctx.store, ctx.issue))) return ''
     const result = updateLedger(ctx.store, ctx.issue, ledger => {
       if (!owned(ledger)) return { result: false }
-      const notes = [...(Array.isArray(ledger.notes) ? ledger.notes : []), 'mode interactive: owner paused the unattended task']
-      return { ledger: { ...ledger, mode: 'interactive', modeChanged: { to: 'interactive', at: new Date().toISOString(), session }, notes },
-        result: true }
-    })
+      const paused = { ...ledger, mode: 'interactive', modeChanged: { to: 'interactive', at: new Date().toISOString(), session } }
+      const noted = { ...paused, notes: [...(Array.isArray(ledger.notes) ? ledger.notes : []), 'mode interactive: owner paused the unattended task'] }
+      // A note that would pass the ledger size limit is skipped, so the owner's pause is still recorded (#279). A pause
+      // that passes it even without the note is not written: a ledger over the limit could not be read again.
+      const fits = value => Buffer.byteLength(JSON.stringify(value, null, 2) + '\n') <= MAX_LEDGER_BYTES
+      if (!fits(paused)) return { result: 'full' }
+      return { ledger: fits(noted) ? noted : paused, result: true }
+    }, lockWait(env))
     if (!result.ok) return blocked()
+    if (result.result === 'full') return blocked(FULL)
     if (!result.result) return ''
     return promptContext('The owner paused the unattended task. Leave its code, checks and commits untouched on this turn. Handle only separately authorized requests. On explicit resume, recheck current approval and evidence. Resume in interactive mode unless the owner separately authorizes unattended work.')
-  } catch {
-    return blocked()
+  } catch (e) {
+    // A ledger already over the limit cannot be read, so a retry alone never succeeds.
+    return blocked(/^Issue #\d+'s ledger is over 1 MiB; trim its notes by hand$/.test(e?.message) ? FULL : undefined)
   }
 }
 
@@ -341,7 +351,7 @@ function handle(raw, providedEnv, started = performance.now()) {
   const vars = Object.fromEntries(Object.entries(providedEnv?.vars || process.env)
     .filter(([name]) => !/^GIT_(?:DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|IMPLICIT_WORK_TREE)$/i.test(name)))
   if (process.platform === 'win32') vars.NoDefaultCurrentDirectoryInExePath = '1'
-  const env = { ...providedEnv, vars, run(command, args, options) {
+  const env = { ...providedEnv, vars, remaining, run(command, args, options) {
     const timeout = Math.min(options?.timeout ?? 10000, remaining())
     if (timeout <= 0) return { code: 'ETIMEDOUT', stdout: '', stderr: '' }
     return (providedEnv || realEnv).run(command, args, { ...options, env: options?.env || vars, timeout })
@@ -428,4 +438,4 @@ async function main() {
   process.exit(0)
 }
 
-module.exports = { handle, localPath, main, readStdin }
+module.exports = { handle, localPath, lockWait, main, readStdin }

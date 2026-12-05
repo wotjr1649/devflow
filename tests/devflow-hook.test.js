@@ -593,6 +593,90 @@ test('explicit owner pause persists across hook invocations and never grants una
   }
 })
 
+test('a pause at the ledger size limit still switches the mode and skips the note (#279)', () => {
+  const root = gitRepo('feat/1-example')
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const at = new Date().toISOString()
+  const open = { mode: 'autonomous', modeChanged: { to: 'autonomous', at, session: hashOf(SID) }, task: { current: 1, total: 2 }, notes: [''] }
+  const size = value => Buffer.byteLength(JSON.stringify(value, null, 2) + '\n')
+  open.notes[0] = 'x'.repeat((1 << 20) - 30 - size(open))
+  fs.writeFileSync(file, JSON.stringify(open, null, 2) + '\n')
+  const out = hook.handle(event('UserPromptSubmit', root, { prompt: 'Pause the current implementation.', session_id: SID }))
+  assert.match(out, /owner paused the unattended task/)
+  const paused = JSON.parse(fs.readFileSync(file, 'utf8'))
+  assert.equal(paused.mode, 'interactive')
+  assert.equal(paused.modeChanged.session, hashOf(SID))
+  assert.deepEqual(paused.notes, open.notes, 'the note that would pass the limit is skipped')
+})
+
+test('a pause that would pass the ledger size limit even without its note asks the owner to trim notes (#279)', () => {
+  const root = gitRepo('feat/1-example')
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const open = { mode: 'autonomous', modeChanged: { to: 'autonomous', at: new Date().toISOString(), session: hashOf(SID) }, task: { current: 1, total: 2 }, notes: [''] }
+  open.notes[0] = 'x'.repeat((1 << 20) - Buffer.byteLength(JSON.stringify(open, null, 2) + '\n'))
+  const text = JSON.stringify(open, null, 2) + '\n'
+  assert.equal(Buffer.byteLength(text), 1048576)
+  fs.writeFileSync(file, text)
+  const out = JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt: 'Pause the current implementation.', session_id: SID })))
+  assert.equal(out.decision, 'block')
+  assert.match(out.reason, /1 MiB limit/)
+  assert.match(out.reason, /trim its notes by hand, then retry the pause/)
+  assert.equal(fs.readFileSync(file, 'utf8'), text, 'the ledger is unchanged')
+  const over = text.replace('"x', '"xxxxx')
+  fs.writeFileSync(file, over)
+  const again = JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt: 'Pause the current implementation.', session_id: SID })))
+  assert.match(again.reason, /trim its notes by hand, then retry the pause/, 'a ledger already over the limit gets the same guidance')
+  assert.equal(fs.readFileSync(file, 'utf8'), over)
+  fs.writeFileSync(file, 'ledger is over 1 MiB')
+  const bad = JSON.parse(hook.handle(event('UserPromptSubmit', root, { prompt: 'Pause the current implementation.', session_id: SID })))
+  assert.doesNotMatch(bad.reason, /trim its notes/, 'a malformed ledger keeps the generic guidance')
+})
+
+test("another session's autonomous ledger starts no Git for this session's pause or Stop (#279)", () => {
+  const root = gitRepo('feat/1-x')
+  const file = path.join(root, '.work/devflow/i2/ledger.json')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, JSON.stringify({ mode: 'autonomous', modeChanged: { session: hashOf('another-session') }, task: { current: 1, total: 2 } }))
+  let calls = 0
+  const env = { vars: {}, run: () => { calls++; throw new Error('git fails') } }
+  const send = (name, more) => hook.handle(event(name, root, { session_id: SID, ...more }), env)
+  assert.equal(send('UserPromptSubmit', { prompt: 'Pause the current implementation.' }), '')
+  assert.equal(send('Stop', { stop_hook_active: false }), '')
+  assert.equal(calls, 0)
+})
+
+test('the hook lock wait is the time left minus a margin, capped and never negative (#279)', () => {
+  const { LOCK_WAIT_MS } = require('../hooks/local-state.js')
+  const wait = left => hook.lockWait({ remaining: () => left }).waitMs
+  assert.equal(wait(1e9), LOCK_WAIT_MS)
+  assert.equal(wait(2300), 1800)
+  assert.equal(wait(400), 0)
+  assert.equal(wait(-100), 0)
+})
+
+test('the hook passes its budget-bounded lock wait to the ledger update (#279)', t => {
+  const root = gitRepo('feat/1-example')
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  const ledger = { mode: 'autonomous', modeChanged: { to: 'autonomous', session: hashOf(SID) }, task: { current: 1, total: 2 } }
+  const state = require('../bin/devflow-state')
+  const original = state.updateLedger
+  t.after(() => { state.updateLedger = original })
+  for (const [name, more] of [['UserPromptSubmit', { prompt: 'Pause the current implementation.' }], ['Stop', {}]]) {
+    fs.writeFileSync(file, JSON.stringify(ledger))
+    const seen = []
+    state.updateLedger = (store, n, fn, opts) => {
+      seen.push(opts?.waitMs)
+      return { ok: false, why: 'busy' }
+    }
+    hook.handle(event(name, root, { session_id: SID, ...more }))
+    assert.equal(seen.length, 1, name)
+    assert.equal(typeof seen[0], 'number', name)
+  }
+})
+
 test('startup, pause and Stop use the input checkout despite inherited Git identity', () => {
   const root = gitRepo('feat/1-local')
   const other = gitRepo('feat/1-other')

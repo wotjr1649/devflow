@@ -235,7 +235,7 @@ const DEFINITIONS = {
   M2: /\bM2 one worker, large or unattended work;/,
   M3: /\bM3 workers on fixed contracts and disjoint writes, parallel or serial\./,
   HOLD: /\bHOLD: stop dependent work and report why; also an audit verdict\./,
-  READY: /\bREADY: the user's audit verdict bound to the current approved inputs\./,
+  READY: /\bREADY: an independent audit's verdict the user binds to current approved inputs\./,
   BASE: /\bBASE: the commit recorded before delegation or review \(ledger `base`\); without Git, artifact hashes\./,
 }
 const capsTerms = text => [...text.replace(/`[^`\n]*`/g, '').matchAll(/\bM\d\b|\b[A-Z][A-Z_]+s?\b/g)].map(m => m[0])
@@ -274,7 +274,7 @@ test('the devflow skill names the person the user and a session the owning sessi
 // #324: the safety-floor lines carry their reasons.
 test('safety-floor lines keep their wording and give a reason (#324)', () => {
   const skill = read(`${SKILL}/SKILL.md`)
-  assert.match(skill, /alone before records or diff\. Run it first so the assignment, not earlier reads, picks the documents, and alone so the revision hook accepts it\./)
+  assert.match(skill, /alone before records or diff\. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command\./)
   assert.match(skill, /Approve an equivalent before skipping, weakening or removing a check, because a weaker check can pass the defect it guards\./)
   assert.match(read(`${REFS}/delegation.md`), /never delete or weaken tests, which would hide defects;/)
   assert.match(read(`${REFS}/deploy.md`), /\bForce, `-D`, reset, clean, prune or rm only on user approval of the listed losses \(not the cleanup request\), because they destroy work that cannot be recovered; never on protected, primary or active items\./)
@@ -298,6 +298,9 @@ test('Deploy Cleanup is a numbered list that keeps every condition and ends with
     'never on protected, primary or active', '`.work/devflow/archive/`', 'deletes nothing', 'sessions.json', 'ledger.lock',
     'running hold it', 'the target exists', 'reopening moves it back', 'refusal or lock', 'no later steps'])
     assert.ok(section.includes(t), `Cleanup lost "${t}"`)
+  const archiveGuard = /\(this deletes nothing, so it needs no approval\) unless sessions\.json, ledger\.lock or running hold it or the target exists \(report it\);/
+  assert.match(section, archiveGuard, 'the archive step keeps its guard as an exception')
+  assert.doesNotMatch(section.replace(') unless sessions.json', ') even if sessions.json'), archiveGuard, 'counterexample: a reversed guard')
   assert.ok(!numbered(['1. a', '3. b']), 'counterexample: a skipped number')
 })
 

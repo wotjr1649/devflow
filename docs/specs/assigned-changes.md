@@ -1,6 +1,7 @@
 # Assigned changes
 
-This spec owns operator-assigned change directories, their lifetime and where their evidence is recorded.
+This spec owns operator-assigned change directories, their lifetime and where their evidence is recorded. The
+operator is the user who assigns the change; the devflow skill calls them the user.
 [Documents](documents.md) owns general document rules, and the [evidence contract](change-evidence.md) owns the record.
 
 ## Assigned change directories

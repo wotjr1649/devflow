@@ -6,14 +6,14 @@ description: "Guides consequential local, Git-free and Issue-tracked development
 # Devflow
 ## Stages and paths
 
-Terms: M0 lead implements alone (read-only helpers allowed), simple, no trust or contract change; M1 default, lead builds, checks and reviews; M2 one worker, large or unattended work; M3 workers on fixed contracts and disjoint writes, parallel or serial. HOLD: stop dependent work and report why; also an audit verdict. READY: the user's audit verdict bound to the current approved inputs. BASE: the commit recorded before delegation or review (ledger `base`); without Git, artifact hashes.
+Terms: M0 lead implements alone (read-only helpers allowed), simple, no trust or contract change; M1 default, lead builds, checks and reviews; M2 one worker, large or unattended work; M3 workers on fixed contracts and disjoint writes, parallel or serial. HOLD: stop dependent work and report why; also an audit verdict. READY: an independent audit's verdict the user binds to current approved inputs. BASE: the commit recorded before delegation or review (ledger `base`); without Git, artifact hashes.
 
 Spike: throwaway experiment for one question, then stop. Bounded work gets a design. Shared contracts or architecture: approve intent, spec and plan together; a trust or security change also gets a pre-build audit. A review reports findings only; readiness is a separate request.
 
 Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep proof, and look up no assignment; HOLD on uncertain authority or effects.
 
 Only the user assigns a change, explicitly.
-For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Run it first so the assignment, not earlier reads, picks the documents, and alone so the revision hook accepts it. Use its ID, paths and proof, or HOLD and report why. `plan`: plan or audit; `build`: implement or report status; `review`: after implementation.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command. Use its ID, paths and proof, or HOLD and report why. `plan`: plan or audit; `build`: implement or report status; `review`: after implementation.
 
 Playbook stages (stored values; stored `plan` is Design, `review` is Test):
 - [Plan](references/plan.md) (discover, start) Issues, scope, checks.

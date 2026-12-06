@@ -38,6 +38,10 @@ const noGit = { run: () => ({ code: 1, stdout: '', stderr: '' }) }
 
 const event = (name, cwd, extra = {}) => JSON.stringify({ hook_event_name: name, cwd, ...extra })
 const windowsWrapper = command => `pwsh -NoProfile -Command "${command}"`
+// #334: the SessionStart init hint for a folder with .work/devflow and no profile; from names a Git-free base above.
+const hintLine = from => '[devflow] This folder has devflow records (.work/devflow/) but no .devflow.json. If the user ' +
+  `wants devflow here, node "${path.resolve(__dirname, '../bin/devflow-state').split(path.sep).join('/')}" init writes ` +
+  `only .devflow.json; ask before running it${from ? `; run it from ${from}` : '.'}`
 
 test('a direct command timeout ends a child that handles SIGTERM', () => {
   const signal = path.join(dir(false), 'sigterm')
@@ -86,7 +90,11 @@ test('local assignments get a document or recheck cue without a Git probe or a T
   const subRecords = path.join(sub, '.work', 'devflow')
   fs.mkdirSync(subRecords, { recursive: true })
   fs.writeFileSync(path.join(subRecords, 'change.json'), JSON.stringify({ root, id: 'example', git: null }))
-  assert.deepEqual(JSON.parse(hook.handle(event('SessionStart', sub, { source: 'startup' }), env)).hookSpecificOutput, nested)
+  // #334: the cue is unchanged; the init hint follows it and names the nearest .work/devflow.
+  const [cue, hint] = nested.additionalContext.split('\n')
+  assert.equal(hint, hintLine('..'))
+  assert.equal(JSON.parse(hook.handle(event('SessionStart', sub, { source: 'startup' }), env)).hookSpecificOutput.additionalContext,
+    `${cue}\n${hintLine()}`)
 })
 
 test('configured non-Git startup supplies no Tool and holds tracked actions', () => {
@@ -1022,7 +1030,7 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
   const nestedRecords = path.join(nested, '.work', 'devflow')
   fs.mkdirSync(nestedRecords, { recursive: true })
   fs.writeFileSync(path.join(nestedRecords, 'change.json'), JSON.stringify({ root, id: 'example', revision: 'spec' }))
-  assert.equal(start(nested), '')
+  assert.equal(JSON.parse(start(nested)).hookSpecificOutput.additionalContext, hintLine(), 'no assignment cue, only the #334 init hint')
   assert.equal(route(nested), '')
   assert.equal(use(nested, 'Edit', { file_path: target }), '')
 })
@@ -1099,4 +1107,162 @@ test('stalled input ends without a decision within the input limit', async () =>
     assert.ok(r.ms < 6000, `took ${r.ms} ms`)
     assert.equal(r.out, '', JSON.stringify(partial))
   }
+})
+
+// #334: the Git-free card, Stop without an origin, and the init hint.
+test('a configured folder gets the Git-free card only on positive evidence (#334)', () => {
+  const context = (cwd, code, stderr = '') => {
+    const out = hook.handle(event('SessionStart', cwd, { source: 'startup' }), { vars: {}, run: () => ({ code, stdout: '', stderr }) })
+    return JSON.parse(out).hookSpecificOutput.additionalContext
+  }
+  const root = fs.realpathSync(dir(true))
+  const NOT_A_REPO = 'fatal: not a git repository (or any of the parent directories): .git'
+  for (const [code, stderr] of [[128, NOT_A_REPO], ['ENOENT']]) {
+    for (const cwd of [root, path.join(root, 'sub')]) {
+      const lines = context(cwd, code, stderr).split('\n')
+      assert.equal(lines[0], '[devflow] ? · (no Git) · HEAD ?', String(code))
+      assert.equal(lines[1], 'No Git repository; no Issue state shown.')
+      assert.match(lines.at(-1), /^Tool: node ".+\/bin\/devflow-state"$/)
+      assert.equal(lines.filter(l => l.startsWith('Tool:')).length, 1)
+    }
+  }
+  fs.mkdirSync(path.join(root, '.work', 'devflow'), { recursive: true })
+  fs.writeFileSync(path.join(root, '.work', 'devflow', 'change.json'), JSON.stringify({ root, id: 'example', git: null }))
+  fs.mkdirSync(path.join(root, 'docs', 'changes', 'example'), { recursive: true })
+  fs.writeFileSync(path.join(root, 'docs', 'changes', 'example', 'plan.md'), '')
+  assert.match(context(root, 128, NOT_A_REPO),
+    /^No Git repository; no Issue state shown\.\nChange: docs\/changes\/example\/: plan\.md\nAssignment: For assigned documents, /m)
+  const parent = fs.realpathSync(tmpdir('devflow-marked-'))
+  const marked = path.join(parent, 'p')
+  fs.mkdirSync(marked)
+  fs.writeFileSync(path.join(marked, '.devflow.json'), '{}')
+  fs.writeFileSync(path.join(parent, 'HEAD'), 'ref: refs/heads/main\n')
+  fs.mkdirSync(path.join(parent, 'objects'))
+  for (const [cwd, code, stderr] of [[marked, 'ENOENT'], [root, 'EPERM'], [root, 'ETIMEDOUT'], [root, 128, 'fatal: bad object HEAD'], [root, 1]]) {
+    const out = context(cwd, code, stderr)
+    assert.match(out, /tracked workspace could not be verified; no Issue state or Tool shown/, String(code))
+    assert.doesNotMatch(out, /(?:^|\n)Tool:|no Git/)
+  }
+})
+
+test('an owned autonomous ledger without a GitHub origin keeps its Stop behavior (#334)', () => {
+  const root = dir(true)
+  const ledgerFile = path.join(root, '.work', 'devflow', 'i7', 'ledger.json')
+  fs.mkdirSync(path.dirname(ledgerFile), { recursive: true })
+  fs.writeFileSync(ledgerFile, JSON.stringify({ mode: 'autonomous', stage: 'build', task: { current: 1, total: 2 },
+    modeChanged: { to: 'autonomous', at: '2026-11-03T00:00:00Z', session: hashOf(SID) } }))
+  const env = { vars: {}, run: (cmd, args) => {
+    const out = { 'branch --show-current': 'feat/7-x', 'rev-parse --short HEAD': 'abc1234',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel': `${path.join(root, '.git')}\n${path.join(root, '.git')}\n${root}` }[args.join(' ')]
+    return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 2, stdout: '', stderr: 'error: No such remote' }
+  } }
+  const stop = () => hook.handle(event('Stop', root, { stop_hook_active: false, session_id: SID }), env)
+  const first = JSON.parse(stop())
+  assert.equal(first.decision, 'block')
+  assert.match(first.reason, /task 1\/2 is open in autonomous mode/)
+  assert.equal(JSON.parse(stop()).decision, 'block')
+  assert.equal(stop(), '', 'the third stop in the same task is allowed')
+  assert.equal(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')).counts['1'].continue, 2)
+})
+
+test('SessionStart hints init only where .work/devflow exists and writes no file (#334)', t => {
+  const never = { vars: {}, run: () => assert.fail('the hint path starts no process') }
+  const FS_READS = ['lstatSync', 'statSync', 'readFileSync', 'openSync', 'opendirSync', 'readdirSync', 'existsSync', 'readlinkSync', 'accessSync', 'realpathSync']
+  const FS_WRITES = ['writeFileSync', 'appendFileSync', 'mkdirSync', 'renameSync', 'rmSync', 'unlinkSync', 'rmdirSync', 'symlinkSync']
+  const { O_WRONLY, O_RDWR, O_CREAT, O_APPEND } = fs.constants
+  // Runs the hook with every file-system path it touches recorded; any write fails the test.
+  const handle = (name, cwd, extra = {}) => {
+    const touched = []
+    const native = fs.realpathSync.native
+    for (const fn of FS_READS) {
+      const real = fs[fn]
+      t.mock.method(fs, fn, function (p, flags, ...rest) {
+        if (typeof p === 'string') touched.push(path.resolve(p))
+        if (fn === 'openSync' && (typeof flags === 'string' ? /[wa+]/.test(flags) : flags & (O_WRONLY | O_RDWR | O_CREAT | O_APPEND))) {
+          assert.fail(`write open of ${p}`)
+        }
+        return real.call(this, p, flags, ...rest)
+      })
+    }
+    fs.realpathSync.native = (p, ...rest) => { touched.push(path.resolve(String(p))); return native(p, ...rest) }
+    for (const fn of FS_WRITES) t.mock.method(fs, fn, p => assert.fail(`${fn} ${p}`))
+    let out
+    try { out = hook.handle(event(name, cwd, { session_id: SID, prompt: 'hello', ...extra }), never) } finally { t.mock.restoreAll() }
+    return { out, touched, text: out ? JSON.parse(out).hookSpecificOutput?.additionalContext : '' }
+  }
+  const startup = cwd => handle('SessionStart', cwd, { source: 'startup' })
+  const plain = fs.realpathSync(dir(false))
+  fs.mkdirSync(path.join(plain, '.work', 'devflow'), { recursive: true })
+  assert.equal(startup(plain).text, hintLine())
+  assert.doesNotMatch(startup(plain).text, /(?:^|\n)Tool:/)
+  assert.equal(startup(path.join(plain, 'sub')).text, hintLine('..'))
+  for (const source of ['resume', 'clear', 'compact', undefined]) assert.equal(handle('SessionStart', plain, { source }).out, '', String(source))
+  for (const name of ['Stop', 'UserPromptSubmit', 'SessionEnd', 'PreToolUse']) assert.equal(handle(name, plain, { tool_name: 'Edit', tool_input: {} }).out, '', name)
+
+  const inGit = fs.realpathSync(dir(false))
+  fs.mkdirSync(path.join(inGit, '.git'))
+  fs.mkdirSync(path.join(inGit, '.work', 'devflow'), { recursive: true })
+  assert.equal(startup(path.join(inGit, 'sub')).text, hintLine(), 'the Git top level is the base, so no run-from suffix')
+
+  const fileRecords = fs.realpathSync(dir(false))
+  fs.mkdirSync(path.join(fileRecords, '.work'))
+  fs.writeFileSync(path.join(fileRecords, '.work', 'devflow'), '')
+  assert.equal(startup(fileRecords).out, '')
+
+  // A linked .work or .work/devflow: no hint, no assignment, and nothing below the link is touched.
+  for (const linked of ['.work', path.join('.work', 'devflow')]) {
+    const root = fs.realpathSync(dir(false))
+    const target = fs.realpathSync(tmpdir('devflow-linked-'))
+    const records = linked === '.work' ? path.join(target, 'devflow') : target
+    fs.mkdirSync(records, { recursive: true })
+    fs.writeFileSync(path.join(records, 'change.json'), JSON.stringify({ root, id: 'example', git: null }))
+    fs.mkdirSync(path.dirname(path.join(root, linked)), { recursive: true })
+    fs.symlinkSync(target, path.join(root, linked), 'junction')
+    for (const cwd of [root, path.join(root, 'sub')]) {
+      for (const source of ['startup', 'resume']) {
+        const { out, touched } = handle('SessionStart', cwd, { source })
+        assert.equal(out, '', `${linked} ${source}`)
+        const below = touched.filter(p => p.startsWith(path.join(root, linked) + path.sep) || p.startsWith(target + path.sep))
+        assert.deepEqual(below, [], `${linked}: nothing below the link`)
+        assert.ok(touched.includes(path.join(root, linked)), 'the spy sees the link itself checked')
+      }
+    }
+  }
+
+  const quoted = hook.handle(event('SessionStart', plain, { source: 'startup' }), { ...never, tool: 'C:/a"b\'c/devflow-state' })
+  assert.match(JSON.parse(quoted).hookSpecificOutput.additionalContext,
+    /If the user wants devflow here, devflow-state init from the installed plugin writes only \.devflow\.json; ask before running it\.$/)
+
+  const assigned = fs.realpathSync(dir(false))
+  fs.mkdirSync(path.join(assigned, '.work', 'devflow'), { recursive: true })
+  fs.writeFileSync(path.join(assigned, '.work', 'devflow', 'change.json'), JSON.stringify({ root: assigned, id: 'example', git: null }))
+  const [cue, hint, ...rest] = startup(assigned).text.split('\n')
+  assert.match(cue, /^For assigned documents, implementation, status or independent review, load the devflow skill/)
+  assert.equal(hint, hintLine())
+  assert.deepEqual(rest, [])
+})
+
+test('Stop touches nothing below a linked .work and decides as before (#334 review)', t => {
+  const root = fs.realpathSync(dir(true))
+  const target = fs.realpathSync(tmpdir('devflow-linked-'))
+  fs.mkdirSync(path.join(target, 'devflow', 'i1'), { recursive: true })
+  fs.writeFileSync(path.join(target, 'devflow', 'i1', 'ledger.json'), JSON.stringify({ mode: 'autonomous', task: { current: 1, total: 2 },
+    modeChanged: { to: 'autonomous', at: '2026-11-03T00:00:00Z', session: hashOf(SID) } }))
+  fs.symlinkSync(target, path.join(root, '.work'), 'junction')
+  const env = { vars: {}, run: (cmd, args) => {
+    const out = { 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234', 'remote get-url origin': 'https://github.com/o/r.git',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel': `${path.join(root, '.git')}\n${path.join(root, '.git')}\n${root}` }[args.join(' ')]
+    return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 1, stdout: '', stderr: '' }
+  } }
+  const touched = []
+  for (const fn of ['lstatSync', 'statSync', 'readFileSync', 'openSync', 'opendirSync', 'readdirSync', 'existsSync', 'readlinkSync', 'realpathSync']) {
+    const real = fs[fn]
+    t.mock.method(fs, fn, function (p, ...rest) { if (typeof p === 'string') touched.push(path.resolve(p)); return real.call(this, p, ...rest) })
+  }
+  let out
+  try { out = hook.handle(event('Stop', root, { stop_hook_active: false, session_id: SID }), env) } finally { t.mock.restoreAll() }
+  assert.equal(out, '', 'the ledger readers refuse a linked .work, so the session stops as before')
+  const below = touched.filter(p => p.startsWith(path.join(root, '.work') + path.sep) || p.startsWith(target + path.sep))
+  assert.deepEqual(below, [])
+  assert.ok(touched.includes(path.join(root, '.work')), 'the spy sees the link itself checked')
 })

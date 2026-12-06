@@ -195,6 +195,7 @@ original in [sources](sources.md) again and fix this document.
   DirectoryAdded, FileChanged, WorktreeCreate, WorktreeRemove, PreCompact, PostCompact, PreModelSwitch,
   PostModelSwitch, Elicitation, ElicitationResult and SessionEnd. The 2.1.335 changelog adds `Interrupt` (a turn was
   interrupted, and by whom), which the event table does not list yet.
+- Setup (2026-12-06, [hooks](https://code.claude.com/docs/en/hooks#setup)), quoted from the reference: "Fires only when you launch Claude Code with `--init-only`, or with `--init` or `--maintenance` in non-interactive mode with the `-p` flag. Use it for one-time dependency installation or scheduled cleanup that you trigger explicitly from CI or scripts. For per-session initialization, use SessionStart instead." It adds: "Because Setup doesn’t fire on every launch, a plugin that needs a dependency installed can’t rely on Setup alone." Devflow registers no Setup hook, so only the user's `devflow-state init` writes `.devflow.json`.
 - SubagentStart and SubagentStop carry `agent_id` and `agent_type`; SubagentStop adds `agent_transcript_path` and
   `last_assistant_message`. For background agents, SubagentStop is reported to fire on normal completion but not on
   `TaskStop` or session exit ([claude-code#92716](https://github.com/anthropics/claude-code/issues/92716), closed as
@@ -322,7 +323,7 @@ original in [sources](sources.md) again and fix this document.
   process that chose the encoding were not captured. Comparing a JSON string with non-ASCII escaped in an explicit
   PowerShell 7.6.6 matched the original. In a diagnostic that also specified the same `pwsh.exe` and `login=false` in the
   normal TUI, child shell major 7 and a full match with the original were confirmed. Follow the procedure in
-  [Windows shell and read output](../local-development.md#windows-shell-and-read-output). Keep environment correction and skill
+  [Windows shell and read output](../development.md#windows-shell-and-read-output). Keep environment correction and skill
   efficiency improvement separate.
 
 **Plugins**
@@ -340,7 +341,7 @@ original in [sources](sources.md) again and fix this document.
   `codex plugin add <plugin>@<marketplace>` also installs (0.159.3). Observation (2026-10-03, 0.160.0, five times):
   reinstalling the same plugin made the cache equal to the deployment worktree. If a worktree is registered as the
   marketplace, the cache's `.git` is a file pointing to that worktree's gitdir. For the current development install
-  command, follow [Running and testing a local development build](../local-development.md#installing-and-running-codex).
+  command, follow [Running and testing a local development build](../development.md#installing-and-running-codex).
 - Codex requires another review after a hook definition or bundled script changes.
   [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
 - Trust is per hook entry (2026-12-04, 0.174.0 source, `discovery.rs`, `plugin_fingerprint.rs` and `plugin_trust.rs`

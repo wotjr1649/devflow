@@ -5,22 +5,9 @@ const path = require('path')
 const state = () => require('../bin/devflow-state')
 const { installedCheck, windowsBashCheck } = require('./check-command')
 const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, changeRevision, realEnv, LOCK_WAIT_MS,
-  CHANGE_STAGE_ALIASES } = require('./local-state.js')
+  CHANGE_STAGE_ALIASES, devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('./local-state.js')
 // A held ledger lock may use only the hook budget left after a margin for the write and the host (#279).
 const lockWait = env => ({ waitMs: Math.max(0, Math.min(LOCK_WAIT_MS, env.remaining() - 500)) })
-
-function devflowRoot(dir, stopAtGit = false) {
-  if (!strictLocalPath(dir).ok) return null
-  for (let d = path.resolve(dir); ; d = path.dirname(d)) {
-    try { fs.lstatSync(path.join(d, '.devflow.json')); return d } catch {}
-    if (stopAtGit) {
-      try { fs.lstatSync(path.join(d, '.git')); return null } catch (error) {
-        if (error.code !== 'ENOENT') return null
-      }
-    }
-    if (path.dirname(d) === d) return null
-  }
-}
 
 // Autonomous work continues while a task is open and nothing waits on a person; at most twice per task.
 const MAX_CONTINUES = 2
@@ -55,13 +42,17 @@ function mayBeAutonomous(configured, session, remaining = () => Infinity) {
   let unknown = false
   const may = stores.some(store => {
     const base = path.join(store, '.work', 'devflow')
+    // .work, then .work/devflow, by lstat before anything below either: the ledger readers refuse a linked or
+    // non-folder store, so either stays with the existing path, and a missing one leaves the path walk below to decide.
+    for (const p of [path.join(store, '.work'), base]) {
+      try { const s = fs.lstatSync(p); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) {
+        if (e.code !== 'ENOENT') return true
+        break
+      }
+    }
     const local = strictLocalPath(base)
     if (!local.ok) return true
     if (local.absent) return false
-    // The ledger readers refuse a linked or non-folder .work or Issue store, so either stays with the existing path.
-    for (const p of [path.join(store, '.work'), base]) {
-      try { const s = fs.lstatSync(p); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) { if (e.code !== 'ENOENT') return true }
-    }
     // Anything the ledger reader may refuse (a link, over 1 MiB, not JSON) stays with the existing path.
     const ledgerMay = folder => {
       try { const s = fs.lstatSync(folder); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) {
@@ -291,8 +282,8 @@ function startsWithPlanAudit(task) {
 
 const suppliedOnly = /\b(?:do not|don['’]t|never)\s+(?:run (?:any )?(?:shell |terminal )?commands|(?:read|open) (?:any )?files|use (?:any )?tools)\b|\buse\s+only\s+(?:the\s+)?(?:supplied|provided|pasted|attached)\s+(?:text|evidence|documents?)\b|(?:명령|도구)(?:도|을|를)?\s*(?:실행|사용)하지\s*(?:마|말)|파일(?:을|은|도)?\s*(?:읽지|열지)\s*(?:마|말)|(?:제공한|붙여넣은|첨부한)\s*(?:텍스트|내용|본문|증거|자료|문서)만\s*(?:사용|검토|보)/i
 
-function assignmentRootHint({ root, cwd }, scope) {
-  const base = root === cwd ? '' : ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
+function assignmentRootHint(location, scope) {
+  const base = assignmentRootSentence(location)
   if (!scope) return base
   const bash = installedCheck(scope, 'Bash')
   const powershell = installedCheck(scope, 'PowerShell')
@@ -301,15 +292,37 @@ function assignmentRootHint({ root, cwd }, scope) {
     (bash === powershell ? bash : `Bash: ${bash} or PowerShell: ${powershell}`)
 }
 
-function assignedChangeContext(cwd, source) {
+function assignedChangeCue(cwd, source) {
   if (!['startup', 'resume', 'clear', 'compact'].includes(source)) return ''
   const location = assignmentLocation(cwd)
   if (!location) return ''
-  const additionalContext = source === 'startup'
-    ? 'For assigned documents, implementation, status or independent review, load the devflow skill before selecting a stage. For drafting, revising or auditing documents, run its trusted stage check and read Design before opening records. For implementation, run the trusted build check before any edits.'
-    : 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted build check and read Resume before answering. Report its result without opening change records. Earlier results are history.'
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart',
-    additionalContext: additionalContext + assignmentRootHint(location) } })
+  return (source === 'startup' ? ASSIGNMENT_CUES.startup : ASSIGNMENT_CUES.recheck) + assignmentRootHint(location)
+}
+
+// Without a profile, a folder holding devflow records learns that init exists; the user decides. Lookups use lstat and
+// realpath only: this path writes nothing, starts no process and reads no file content.
+function initHint(cwd, tool) {
+  try {
+    const local = strictLocalPath(cwd)
+    if (!local.ok || local.absent) return ''
+    const here = fs.realpathSync(cwd)
+    let git = null
+    let work = null
+    for (let d = here; ; d = path.dirname(d)) {
+      if (gitBoundary(d)) { git = d; break }
+      if (!work) try { fs.lstatSync(path.join(d, '.work')); work = d } catch {}
+      if (path.dirname(d) === d) break
+    }
+    const base = git || work
+    if (!base || !workRecords(base)) return ''
+    const command = toolCommand(String(tool).split(path.sep).join('/'))
+    const from = !git && base !== here ? `; run it from ${path.relative(here, base).split(path.sep).join('/')}` : '.'
+    return '[devflow] This folder has devflow records (.work/devflow/) but no .devflow.json. If the user wants devflow ' +
+      `here, ${command ? `${command} init` : 'devflow-state init from the installed plugin'} writes only .devflow.json; ` +
+      `ask before running it${from}`
+  } catch {
+    return ''
+  }
 }
 
 function revisionRoute(task, location, scope) {
@@ -405,14 +418,17 @@ function handle(raw, providedEnv, started = performance.now()) {
   }
   const configured = input.hook_event_name === 'SessionEnd' ? null : devflowRoot(cwd, true)
   if (!configured && input.hook_event_name !== 'SessionEnd') {
-    return input.hook_event_name === 'SessionStart' ? assignedChangeContext(cwd, input.source) : ''
+    if (input.hook_event_name !== 'SessionStart') return ''
+    const hint = input.source === 'startup' ? initHint(cwd, providedEnv?.tool || path.join(__dirname, '..', 'bin', 'devflow-state')) : ''
+    const additionalContext = [assignedChangeCue(cwd, input.source), hint].filter(Boolean).join('\n')
+    return additionalContext ? JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } }) : ''
   }
   if (input.hook_event_name === 'SessionStart') {
     shareSessionId(env.vars || {}, input.session_id)
     const { card: resumeCard, terminalFailure } = state()
     let card
     try {
-      card = resumeCard(env, cwd, { sessionId: input.session_id || null, expectedRoot: configured })
+      card = resumeCard(env, cwd, { sessionId: input.session_id || null, expectedRoot: configured, source: input.source })
       if (!card) card = terminalFailure('tracked workspace could not be verified')
     } catch (e) {
       card = terminalFailure(e)

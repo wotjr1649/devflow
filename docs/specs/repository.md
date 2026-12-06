@@ -1,32 +1,17 @@
 # Repository contract
 
-This spec describes the layout, ignore rules, project instructions and machine profile Devflow recommends.
+This spec describes the ignore rules, project instructions, integration standard and setup check Devflow recommends.
 
 ## Folders
 
-Keep the project's layout and add only the paths it needs:
-
-```
-<project>/
-├── .git/                       primary checkout metadata, only for Git projects
-├── .gitignore                  ignores private files such as .work/ in Git projects
-├── AGENTS.md                   project facts, commands and boundaries
-├── CLAUDE.md                   shared instruction import where needed
-├── docs/
-│   ├── specs/                  current product contracts
-│   ├── changes/<id>/           spec and plan of that change, and intent without an Issue
-│   └── design/current-decisions.md
-├── artifacts/handoff/          private check evidence when needed
-└── .work/
-    ├── worktrees/<id>/         ignored linked checkout, when Git isolation is needed
-    └── devflow/                private assignment or Issue state when enabled
-```
+[Documents](documents.md#project-layout) owns the project layout, and the [profile](profile.md) owns `.devflow.json`.
 
 - Git-free work uses local checks and the same [change folders](documents.md#change-folders), approved by sha256.
-- Issue-tracked work adds the [profile](#devflowjson), keeps its plan and spec in the change folder
-  `docs/changes/i<issue>-<slug>/`, and can use the Issue template and private `docs/prompts/`. Plans written before
-  change folders stay in the ignored `docs/plans/`. Local-merge can use a pre-push gate. `REVIEW.md` and private `_ref/` are optional.
-- Keep the [delegation comparison directory](../local-development.md#release-smoke-checklist) outside the checkouts
+- Every adopting repository has the profile, written by `devflow-state init`; Issue tracking is decided at run time.
+  Issue-tracked work keeps its plan and spec in the change folder `docs/changes/i<issue>-<slug>/`, and
+  can use the Issue template and private `.work/prompts/`. Plans written before change folders stay in the ignored
+  `docs/plans/`. Local-merge can use a pre-push gate. `REVIEW.md` and private `_ref/` are optional.
+- Keep the [delegation comparison directory](../development.md#release-smoke-checklist) outside the checkouts
   and Git metadata.
 
 ### Main-first worktrees
@@ -41,7 +26,7 @@ conventions.
 For a sequential handoff, each participating session opens the same absolute checkout and confirms its branch,
 revision and change ID, and write ownership transfers at handoff. Concurrent writers use separate worktrees. Git-free
 projects hand off the approved local documents and check evidence. Before removing a worktree, see
-[workspace records and cleanup](../local-development.md#workspace-records-and-cleanup).
+[workspace records and cleanup](../development.md#workspace-records-and-cleanup).
 
 ### Issue folder
 
@@ -70,7 +55,7 @@ when a worktree is removed, and sessions in any worktree use the same ledger and
 
 ## .gitignore managed block
 
-In an existing project, add `/.work/devflow/` if the local assignment and ledger paths are not already ignored.
+In an existing project, add `/.work/` and `/artifacts/` if the local records, worktrees, prompts and evidence paths are not already ignored.
 Check the actual paths with `git check-ignore -v` and check the staged paths with `git diff --cached --name-only`.
 Preserve existing rules and exceptions for tracked documentation and publishable evidence. Add
 `/.claude/worktrees/` if the project uses Claude's default in-repository worktree location.
@@ -125,11 +110,15 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 - Project-specific limits: <effects needing separate instruction; restricted targets>.
 - Read-only: <paths>.
 
+## Language
+- <language of committed documents; language of reports to the owner>
+
 ## Gotchas
 ```
 
 - Agents read it, so write it in English ([documents](documents.md#text-agents-read)). `## Commands` and
-  `## Boundaries` are required sections. `(optional)` does not replace required gates or failure-reproduction tests.
+  `## Boundaries` are required sections; `## Language` names the language of committed documents and its absence is only
+  an advisory ([layout](assigned-changes.md#layout-advisories)). `(optional)` does not replace required gates or failure-reproduction tests.
 
 - Keep it within one page. Do not restate the user's global instructions.
 - Project-specific boundaries go in AGENTS.md. Follow the authority confirmed in the current request and in applicable
@@ -138,7 +127,7 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 
 ## REVIEW.md format
 
-The final reviewer reads it. Adapt it for each project. The reviewer reads it as it stands on the pinned base in Git, or
+The final reviewer reads it; adapt the template for each project. The reviewer reads it as it stands on the pinned base in Git, or
 without Git as the copy the approved plan records among its inputs by hash, so a change cannot rewrite the rules that judge
 it; edits the change proposes to `REVIEW.md` are reviewed separately
 ([rationale](../design/current-decisions.md#stage-practices)). A Git-free assignment in a project that has one declares
@@ -146,64 +135,11 @@ it; edits the change proposes to `REVIEW.md` are reviewed separately
 ([assigned changes](assigned-changes.md#assigned-change-directories)). Its passes and nits work within the
 [review](orchestration.md#review) scope.
 
-```markdown
-# Review instructions
-
-## Passes
-Run these passes and tag each finding with its pass:
-- Bugs: logic errors, broken edge cases, regressions
-- Security: injection, authentication gaps, secrets or personal data in logs
-- Compliance: the change matches the Issue's acceptance criteria, the spec and plan in docs/changes/ and docs/specs
-
-## What Important means here
-Important: breaks behavior, leaks data, or breaches a spec. Style and naming are nits.
-
-## Nits
-Report at most five; summarize the rest as a count.
-
-## Do not report
-Generated files and anything CI already enforces.
-```
+The template is [`assets/REVIEW.md`](../../skills/devflow/assets/REVIEW.md).
 
 ## .devflow.json
 
-It holds only machine values and no authority. The resume card, unattended continuation and session-release hooks work
-only in a repository that has this file.
-
-```json
-{
-  "integration": "pr-ci",
-  "branch": "{type}/{issue}-{slug}",
-  "verify": "<one-line full check command>"
-}
-```
-
-- `integration`: one of `pr-ci`, `local-merge`, `push-on-request`. It sets the integration method.
-- `branch`: records the project's branch naming convention for people and agents. The CLI uses a fixed Issue lookup
-  pattern: `<type>/<issue>-<slug>` (for example `feat/42-export`). Changing the profile value does not change that
-  parser. Use the fixed pattern for Issue cards and writes.
-- `verify`: the one-line full check command that is the integration gate. Ship and pre-push run it locally in
-  `local-merge`, CI runs it in `pr-ci`, and ship runs it locally in `push-on-request`.
-
-Other keys are ignored. There is no test lock. Review looks at test changes
-([why](../design/current-decisions.md#instructions-and-protections)). How hooks read input, decide the session-release path and where
-they fall short follows [hooks](hooks.md).
-
-In a `local-merge` repository the tracked `.githooks/pre-push` runs `verify` on a clean HEAD push and blocks the push if
-it fails. A tracked file flagged assume-unchanged or skip-worktree also blocks it, since status hides its changes from
-the clean check; so does a sparse checkout, whose files outside the cone carry skip-worktree. Deletion-only pushes skip
-it, and `verify` runs without the repository-selecting environment Git passed. This gate replaces the check record at
-integration. Turning it on (`git config core.hooksPath .githooks`, per clone) happens on the owner's instruction; in a
-clone with the hook off, write a check line in the integration commit. devflow's own standard follows [Integration and
-CI](#integration-and-ci).
-
-In a `pr-ci` repository the evidence for the full `verify` that is the integration gate is CI that actually checked the
-same revision. The project's `verify` step must succeed on HEAD for a branch push and on the latest merge result for a
-PR; how to confirm this follows the [integration](../../skills/devflow/references/deploy.md#ship) part of the devflow Deploy reference. Locally, run only checks that exercise the
-change and the behavior it affects (tests of the touched paths and their callers). When there is no basis for narrowing
-the scope (changes to shared code, configuration or test tooling), run the full `verify` locally then and there. When CI
-does not run `verify` or its result cannot be confirmed, run the full `verify` locally and wait for required CI
-separately. CI success does not replace per-criterion run evidence or independent review.
+The [profile spec](profile.md) owns the file, `devflow-state init` and the integration evidence rules.
 
 ## Setup check
 
@@ -221,6 +157,9 @@ separately. CI success does not replace per-criterion run evidence or independen
   whose `stage` is an old or unknown name, naming its stage and the rewrite, else one `ok` line (#331). It reads at most
   200 ledgers in Issue-number order, each as any ledger read (a regular file of at most 1 MiB), skips unreadable ones and
   the archive, and only warns. Finding the main tree takes local `git rev-parse`, `branch` and `remote` reads.
+- `layout`: read-only, on the project root: the Git top level, else the nearest ancestor with `.devflow.json`, else `skip
+  layout: no project root`. It prints `warn layout: <item>` per [layout advisory](assigned-changes.md#layout-advisories) 1
+  to 5, or `ok layout: the project follows the standard layout`, and never fails.
 - `gh`: skipped by default; `--gh` runs `gh auth status` once and reports only its exit status, never its output.
 
 Doctor reads the manifests, `hooks/hooks.json` and the skill files only as local plain files of at most 1 MiB, so a FIFO
@@ -238,7 +177,7 @@ The integration conditions are: the required checks of the latest PR run for the
 the SHA that got independent review (including M0) or a later SHA that adds only main merges and has the same diff.
 Record in the PR the reviewed SHA and, when only main merges were added, that SHA. A missing, cancelled or skipped run,
 a run on a different commit, or one with the same name from a different source is not a pass.
-The evidence for the full `verify` and the scope of local checks follow [.devflow.json](#devflowjson).
+The evidence for the full `verify` and the scope of local checks follow the [profile](profile.md#devflowjson).
 
 The PR body holds a public summary, review evidence with the reviewed SHA, and `Refs #<n>`. PR bodies, commits and
 merge commit messages do not use keywords that close an Issue. `devflow-state` closes the Issue after confirming the

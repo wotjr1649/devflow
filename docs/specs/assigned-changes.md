@@ -49,8 +49,8 @@ The trusted `devflow-state change-check <stage> [id]` returns root-relative read
 `design` and `test`: the result is the same, with the canonical `stage` and a `stageAlias` naming the given spelling, and
 an assigned revision's hook allows either spelling of the one check it permits (#331). Ready build points to Resume before work
 records or edits; a status request reports that result and stops. A ready result adds `advisories`, never a hold,
-when an intent, spec or plan exceeds about 5,000 estimated tokens or another file in the change directory exceeds 15
-lines; each lists the files and where their content belongs ([size limits](documents.md#size-budgets),
+when an intent, spec or plan exceeds about 5,000 estimated tokens, and with the [layout advisories](#layout-advisories);
+each lists the files and where their content belongs ([size limits](documents.md#size-budgets),
 [change lifetime](#change-lifetime)). An explicit change ID must match the assignment.
 For Git-free assignments with Git unavailable, the tool checks the root and its ancestors for repository markers and refuses explicit Git directory overrides. Git checks the checkout
 and branch without using its moving HEAD as the approval version. The operator establishes approval authority;
@@ -80,8 +80,8 @@ correction changes a delivered decision, link a separate correction to that reco
 #### Re-baselining an outgrown change
 
 A change directory has outgrown its ID when it holds several shippable outcomes, a document past the
-[size budget](documents.md#size-budgets), or logs, evidence or review history in place of a short status;
-`change-check` advisories flag documents past the budget and other files past 15 lines or 1 MiB. Merges made under an
+[size budget](documents.md#size-budgets), or files beyond its three documents, such as logs, evidence or review history;
+`change-check` advisories flag documents past the budget and [other text files](#layout-advisories). Merges made under an
 outgrown ID do not deliver its directory: it counts as delivered only at the ID's closing delivery, where the operator
 re-baselines it, so no delivered directory changes.
 
@@ -90,8 +90,8 @@ re-baselines it, so no delivered directory changes.
    not split mid-build.
 2. In the closing delivery, move implemented, lasting contracts to `docs/specs/<topic>.md`, one fact in one place.
    Contracts not yet proven stay in this ID's spec as history, and each successor's spec restates those it will prove.
-3. Also in that delivery, remove logs, raw evidence and review history from the directory and keep at most a 15-line
-   status naming the delivered outcomes and those handed on. History goes to Git, checkpoints or private
+3. Also in that delivery, remove logs, raw evidence, review history and any status file from the directory; the closing PR body names the
+   delivered outcomes and those handed on ([status](documents.md#change-folders)). History goes to Git, checkpoints or private
    `artifacts/`; a public repository keeps only publishable summaries. Removing a file does not remove it from public
    Git history; rewriting history is a separate, explicitly authorized step.
 4. Approvals bind content hashes. In Git, commit each rewritten document before its review; Git-free work approves its
@@ -105,6 +105,46 @@ re-baselines it, so no delivered directory changes.
 7. Point project instructions and the README at `docs/specs/` and the trusted `change-check` invocation, which reports
    the current ID, not at a change directory or ID. Code comments that cite the old directory move to `docs/specs/`
    when their files next change under an approved plan.
+
+### Layout advisories
+
+Reads directory entries of the root, `docs/`, `docs/specs/`, `docs/changes/` and the current change folder with opendir,
+at most 64 entries each plus one read to learn whether more exist, judged by lstat without following links; a linked or
+non-local folder is skipped. Reads `AGENTS.md` with `boundedRead` (at most 1 MiB). No Git, network or write. Names
+compare case-insensitively. change-check uses it on ready results, adding the items to `advisories` (holds, exit codes
+and other fields unchanged), and doctor uses it for its `layout` check. The SessionStart card does not.
+
+**Shown names.** A path is shown only when every component passes `SHOWN_NAME`, as on the Issue card's Change and
+Private lines; other entries are counted as "N entries with names not shown". Names are filtered before any list is cut
+or clipped. Each item shows at most 8 paths, then "and N more", and "(first 64 entries examined)" when cut.
+
+**Shipped text.** Advisory, doctor and hint text names only adopter folders (`docs/design/`, `docs/specs/`,
+`docs/changes/`, `docs/incidents/`, `.work/devflow/`, `artifacts/`) and change-document file names, never a path to a
+document under `docs/`. Text a model reads states facts and leaves the decision to the user.
+
+Items:
+
+1. `No AGENTS.md: project facts, commands, boundaries and a "## Language" section go there.` or `AGENTS.md has no "##
+   Language" section naming the language of committed documents.` An unsafe AGENTS.md is not read and gives `AGENTS.md
+   is not a plain file of at most 1 MiB; not read.`
+2. `Outside the layout: <entry> (<target>), …`, for entries under `docs/` and two root files only: `docs/spec/`, root
+   `SPEC.md` and `SPECS.md` go to `docs/specs/`; `docs/adr/`, `docs/adrs/`, `docs/decisions/` to `docs/design/`;
+   `docs/change/` to `docs/changes/`; `docs/incident/`, `docs/postmortems/` to `docs/incidents/`. Root folders are not
+   checked.
+3. `docs/specs/ holds subfolders: …; keep one flat file per contract.`
+4. `Not a change ID under docs/changes/: …; use i<issue>-<slug> for Issue work, <slug> otherwise.`
+5. `Other text files in docs/changes/<id>/: <paths>. Its documents are intent.md, spec.md and plan.md; progress goes to
+   the Issue state block or .work/devflow/, approvals to the assignment record, evidence to artifacts/, history to Git
+   and checkpoints, and the closing summary to the PR.` It names every other `.md`, `.markdown` or `.txt` file at the
+   top of the change folder, whatever its length; images, other files and subfolders are not named. The 5,000-token document advisory
+   is separate.
+6. change-check only: `No .devflow.json; the user can create it with devflow-state init, which writes it only when
+   absent.`
+
+**Doctor.** The read-only `layout` check ([setup check](repository.md#setup-check)) runs on the project root doctor is started in: the Git top level, else the
+nearest ancestor with `.devflow.json`, else `skip layout: no project root`. The current change is the assignment's, else
+the folder the branch names (`i<n>-<slug>` or `<slug>`). It prints `warn layout: <item>` per item 1 to 5, or `ok layout:
+the project follows the standard layout`, and never fails.
 
 ### Evidence for an assigned change
 

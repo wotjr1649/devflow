@@ -65,8 +65,9 @@ main-first planning, land the approved documents before creating any linked impl
 
 ### Optional GitHub Issue tracking
 
-A configured GitHub repository uses `.devflow.json`. A valid SessionStart card supplies the Issue state, local
-ledger and trusted `Tool:` path. [Issue profile](docs/specs/repository.md#devflowjson)
+Every adopting repository has `.devflow.json`, written by `devflow-state init`; Issue tracking is decided at run
+time. On an Issue branch with a GitHub origin, a valid SessionStart card supplies the Issue state, local ledger and
+trusted `Tool:` path. [Profile](docs/specs/profile.md#devflowjson)
 
 ### Operational follow-up
 
@@ -79,12 +80,14 @@ The three independent skills (`decision-interview`, `write-prompts`, which also 
 
 ### Adopt Devflow in an existing project
 
-Install the plugin in the host and open the existing checkout in a fresh session. Keep the project's layout,
+Install the plugin in the host and open the existing checkout in a fresh session. Keep the project's
 instructions and check commands. Compare `git status --short --untracked-files=all` before installation and
 after opening the session to confirm tracked and non-ignored paths are unchanged.
 
-Keep permanent contracts in the project's existing documentation. Put the plan and spec of each change that needs a
-plan in its [change folder](docs/specs/documents.md#change-folders), `docs/changes/<id>/`, with `intent.md` when no
+The [project layout](docs/specs/documents.md#project-layout) lists where documents go, with templates for intent, spec,
+plan and REVIEW.md in the skill's `assets/`. Existing repositories may move files to the layout when the owner chooses;
+doctor and change-check name the differences. Put the plan and spec of each change that needs a plan in its
+[change folder](docs/specs/documents.md#change-folders), `docs/changes/<id>/`, with `intent.md` when no
 Issue owns the intent; an assigned change always keeps `intent.md`, as the approval snapshot when an Issue owns it. For an
 [operator-assigned change](docs/specs/assigned-changes.md#assigned-change-directories), also give each participating
 session the exact trusted command.
@@ -93,7 +96,8 @@ host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> 
 Project checkouts only need their own tools and records.
 
 Use the [project ignore rules](docs/specs/repository.md#gitignore-managed-block) for local records and check
-the staged file list before committing. Add the optional [Issue profile](docs/specs/repository.md#devflowjson)
+the staged file list before committing. When the user asks, `devflow-state init` writes the
+[profile](docs/specs/profile.md#devflowjson) `.devflow.json` from detected values, only when the file is absent; run it
 after the full verification command runs from a fresh checkout and covers the project's required checks.
 Keep the project's existing CI and review gates in effect.
 
@@ -119,7 +123,7 @@ If Codex registers a local checkout of the shared catalog, use the
 
 For local development, this repository's catalogs are named `devflow-local`, with the identifier
 `devflow@devflow-local`. Codex installs from that catalog; Claude Code can load the same clean worktree directly
-with `--plugin-dir`, displayed as `devflow@inline`. See the [local development runbook](docs/local-development.md)
+with `--plugin-dir`, displayed as `devflow@inline`. See the [local development runbook](docs/development.md)
 for isolated profiles, startup, source and cache updates, and verification. This development path is not the
 release channel ([distribution contract](docs/specs/release.md#distribution)).
 
@@ -147,7 +151,7 @@ Installing, trusting hooks and updating a host remain owner actions.
 
 - [Overview and workflow](docs/design/overview.md) · [current decisions](docs/design/current-decisions.md)
 - [Documents](docs/specs/documents.md) · [lifecycle](docs/specs/lifecycle.md) · [repository](docs/specs/repository.md) ·
-  [hooks](docs/specs/hooks.md) · [release](docs/specs/release.md) · [local development and checkout verification](docs/local-development.md)
+  [profile](docs/specs/profile.md) · [hooks](docs/specs/hooks.md) · [release](docs/specs/release.md) · [local development and checkout verification](docs/development.md)
 - [Data handling and terms of use](docs/policies.md)
 
 ## License

@@ -13,7 +13,7 @@ Install paths and runners read and use the manifest's version.
 ## Distribution
 
 Both catalogs in [wotjr1649/marketplace](https://github.com/wotjr1649/marketplace) give the plugin the ID
-`devflow@wotjr1649` and pin the same immutable HTTPS source. See [package generation and pinning](../local-development.md#build-the-distribution-package).
+`devflow@wotjr1649` and pin the same immutable HTTPS source. See [package generation and pinning](../development.md#build-the-distribution-package).
 
 Describe both local and Issue-tracked use in listing metadata. Policy links target an immutable public revision
 that describes the data handled by the release.
@@ -33,7 +33,7 @@ A user-instructed release follows this order.
    is the current one. Pass checks, review and the [integration gate](repository.md#integration-and-ci), and integrate
    into main.
 2. Confirm the remote main, its integration commit and its passing CI on that checkout. Build the
-   [distribution package](../local-development.md#build-the-distribution-package) from that commit, verify it and
+   [distribution package](../development.md#build-the-distribution-package) from that commit, verify it and
    publish its `package-v0.y.z` tag, the release's only tag. If a tag with the same name exists, do not rewrite it.
    Keep every existing tag.
 3. Write changes, verification and limitations in that version's GitHub Release on the package tag. Name the source

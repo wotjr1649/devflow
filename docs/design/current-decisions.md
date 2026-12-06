@@ -57,7 +57,7 @@ and implementation cases with injected and hidden side effects on both hosts, an
 Role limits hold by instruction. In M1 and above and in unattended runs, `devflow-state delegation-check` before and
 after every explorer and reviewer is a tripwire for the effects it can see, not isolation (#163);
 [orchestration](../specs/orchestration.md#models-and-effort) owns how it reads state and why `after` runs no git, and the
-[release smoke checklist](../local-development.md#release-smoke-checklist) its platform handling. The owner accepted
+[release smoke checklist](../development.md#release-smoke-checklist) its platform handling. The owner accepted
 what it does not see: host configuration, the plugin installation and the runtimes it starts, same-user races, mounts
 that look local, review activity GitHub does not timestamp, edits to existing Issues and PRs, repository settings,
 network traffic, posts in other repositories, effects after the check, and an implementer's nested agents.
@@ -164,8 +164,8 @@ that collects milestones grows its documents and logs without bound and leaves t
 across history instead of in `docs/specs/`. The AI-native SDLC playbook also treats intent, spec and plan per change
 and returns later findings as a new intent.
 
-`change-check` reports oversized documents and long logs in a change directory as `advisories` and never holds on
-them: a hold would stop projects mid-build, where an approved document must not be split, and the
+`change-check` reports oversized documents and extra text files in a change directory as `advisories`, and layout
+deviations beside them, and never holds on them: a hold would stop projects mid-build, where an approved document must not be split, and the
 [re-baselining steps](../specs/assigned-changes.md#re-baselining-an-outgrown-change) need an operator anyway. It does not
 detect several milestones in one ID, because plans name and tabulate milestones in no consistent form; the size advice
 points to separate IDs instead.
@@ -197,6 +197,34 @@ the folder when an approval must bind the intent to a commit, or when Issue edit
 Make the advisories a hold, or add milestone detection, if a re-baselined project's `change-check` still reports advisories after its next
 delivery.
 
+## Project layout and profile
+
+**Choice and reason.** One layout and one change-ID rule, owned by [documents](../specs/documents.md#project-layout), give an
+adopting repository the same paths for intent, spec, plan and review rules, with templates in the skill's `assets/`. Templates
+sit outside `references/` because references count toward the token caps, and the Design reference keeps its list and
+only points to them, so the #323 contract holds. Local work names its change after its branch slug, with no sequence
+number or date, because parallel branches collide on numbers and the Issue number is already unique; a slug that starts
+with a letter cannot be read as an Issue number. Progress and status live in no committed file: a status file in a change
+folder drifts from the Issue state block and the ledger, and from checkpoints and Git, which already hold every part of it.
+The layout is advice, not a gate: `change-check` and doctor name deviations, never hold, and cap their reads and filter
+entry names, so a hostile folder cannot cost time or inject text.
+
+Every adopting repository has `.devflow.json`, written only by `devflow-state init` when the user asks. Hooks write no
+repository content, and the SessionStart card decides Issue tracking at run time from the branch and origin, so no stored
+switch can go stale. `init` detects values from fixed files and runs nothing it finds; CI YAML is not parsed for `verify`
+because no YAML parser is available and guessing a run step is not deterministic. Claude Code's Setup event fires only on
+explicit CI or script launches ([host facts](../research/host-facts.md)), so it cannot write the profile.
+
+**Alternatives.** A stored tracking switch, a hook that writes the profile in every project, local tracking for Stop, pause
+and Issue commands (it would change their branch binding), a layout line on every card (it costs tokens at each startup),
+checks on root folders such as `spec/`, `changes/` or `adr/` (in code repositories they are often tests, changelog
+fragments or modules), `<pm> test` and `pull_request_target` as detection results (`bun test` starts Bun's runner, and
+`pull_request_target` does not test the merge commit), numbered or dated local IDs, and renaming `docs/policies.md`
+(both manifests pin its URL, so that is a release change) are not taken.
+
+**Revisit when.** Review when a host offers a trusted per-project setup event, when adopters report layout advisories as
+noise, or when detection needs a CI format `init` cannot read.
+
 ## Verification and integration
 
 **Choice and reason.** Acceptance criteria are proven by real execution, and review separately checks defects and
@@ -207,7 +235,7 @@ The devflow skill's review reference owns the scope of checks and review ([why](
 devflow itself links the reviewed SHA to CI and the integration record through PRs, server protection and merge commits.
 CI must be evidence that the revision the event requires was actually checked, and it does not replace per-criterion
 execution evidence or independent review.
-[repository](../specs/repository.md#integration-and-ci) and [check evidence](../specs/repository.md#devflowjson) set the conditions
+[repository](../specs/repository.md#integration-and-ci) and [check evidence](../specs/profile.md#devflowjson) set the conditions
 for widening or substituting local checks, independent review including M0, CI on the latest PR merge
 result, the recheck right before integration, and the post-integration check.
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review
@@ -250,7 +278,8 @@ a boundary that blocks direct posting.
 authentication and OS isolation premises, [ledger](../specs/ledger.md) unattended runs, worktrees, delegation shutdown
 and checking partial effects, and the devflow skill blocker handling ([why](../specs/lifecycle.md#going-back)). There is no credential
 boundary between the same OS user's shell and child CLIs, and it is not called a boundary until the isolation premises
-are met.
+are met. The `sub-issue` command's API sources are [GraphQL Issues](https://docs.github.com/en/graphql/reference/issues)
+and [REST sub-issues](https://docs.github.com/en/rest/issues/sub-issues).
 
 **Alternatives.** Copying an individual's standing permissions into product defaults, or using values in the work folder
 or session names as permission, is not taken.

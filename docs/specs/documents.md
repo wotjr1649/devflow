@@ -21,8 +21,8 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | change specification | agreed scope and contracts for a cross-component change | `spec.md` in the change folder | follows the change folder | same as the plan |
 | plan | files, order, risks, proof, per-task interfaces | `plan.md` in the change folder | follows the change folder | kept after delivery as history ([change lifetime](assigned-changes.md#change-lifetime)) |
 | plan summary | four lines (files, order, risks, proof) and a link to the committed plan | PR body or checkpoint | public | permanent |
-| prompt | only new instructions and the changed part of decisions | chat or `docs/prompts/` | private | one-off |
-| handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; a local status file is **overwritten** within the state block's 15 lines, and its history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in `artifacts/handoff/<id>.json` |
+| prompt | only new instructions and the changed part of decisions | chat or `.work/prompts/` | private | one-off |
+| handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue; for local work `.work/devflow/<id>.md`, the assignment record and the PR; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in `artifacts/handoff/<id>.json` |
 | evidence | raw logs, measurements, conversation and transcript exports | `artifacts/`, `.work/` | private; never committed to a public repository, which links a publishable summary instead | kept |
 | lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/maintain.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
 
@@ -65,6 +65,28 @@ Write to the Issue only at stage boundaries, decisions and blockers; task-level 
 public edits and gives content a place to stay when it cannot be posted, as in an unattended run. The ledger exists only
 on its machine, so another machine continues only from the Issue's state block.
 
+## Project layout
+
+| Path | Holds |
+|---|---|
+| `AGENTS.md` | facts, commands, boundaries, and a `## Language` section naming the language of committed documents |
+| `CLAUDE.md` | `@AGENTS.md` import, where Claude Code is used |
+| `README.md` | what the project is, install and use |
+| `REVIEW.md` | final-review passes, when the project has review rules |
+| `.devflow.json` | machine profile ([profile](profile.md)) |
+| `docs/design/` | `overview.md`, `current-decisions.md` |
+| `docs/specs/<topic>.md` | lasting contracts, one flat file per topic |
+| `docs/changes/<id>/` | `intent.md`, `spec.md`, `plan.md` and images they link |
+| `docs/research/` | sourced external facts |
+| `docs/incidents/<date>-<slug>.md` | incident reviews |
+| `docs/development.md` | building, testing and releasing the project |
+| `artifacts/` (untracked) | private evidence, `artifacts/handoff/<id>.json` |
+| `.work/` (untracked) | `devflow/` records, `worktrees/<id>/`, private prompts in `prompts/` |
+
+Other public documents may sit at `docs/<topic>.md`. Paths are created when first needed. The skill's `assets/` holds
+templates for intent, spec, plan and REVIEW.md, and [layout advisories](assigned-changes.md#layout-advisories) name
+differences without holding work.
+
 ## Change folders
 
 A change folder, `docs/changes/<id>/`, holds the documents of one change that needs a plan: `plan.md` whenever the change has a
@@ -73,7 +95,7 @@ Issue work uses the ID `i<issue>-<slug>` with the slug of its branch (`feat/12-r
 and the Issue body owns its intent. An assigned change that is also Issue-tracked keeps `intent.md` only as the
 approval snapshot `change-check` binds ([assigned changes](assigned-changes.md#assigned-change-directories)); after
 the Issue's intent changes, reconcile the snapshot with it and approve it again before build. IDs use lowercase
-letters, digits and hyphens. In Git, commit the folder's documents before their first review, so a pull request shows
+letters, digits and hyphens ([naming](#naming)). In Git, commit the folder's documents before their first review, so a pull request shows
 them and another machine resumes from them; Git-free work uses the same folder and approves by sha256. Bounded work and
 spikes need no folder.
 
@@ -84,6 +106,8 @@ repository-relative path. A plan keeps commands, expected assertions and evidenc
 measurements; those go to the checkpoint or the evidence record, so recording a result never edits an approved
 document. Plans written before change folders stay in the ignored `docs/plans/` under their old names, and the resume
 card still lists them.
+
+devflow records progress and status in no committed file; a change folder holds no status file. Progress and next action go to the Issue state block, or for local work to the untracked, overwritten `.work/devflow/<id>.md`; approvals to the assignment record or the Issue checkpoint; evidence to `artifacts/handoff/<id>.json`; history to Git and checkpoints; the closing summary to the PR body (Git-free: the report to the user).
 
 ## Memory tools
 
@@ -112,10 +136,13 @@ lines, which a fresh model needs to read the references alone.
 
 ## Naming
 
-- Branches: `<type>/<issue>-<slug>` (for example `feat/12-resume-card`). A repository that pushes straight to the
-  default branch still works on a local branch with this name for each unit of work, then fast-forwards the default
-  branch and pushes when done. The resume card finds the Issue by branch name.
-- Change folders: `docs/changes/<id>/`, with `i<issue>-<slug>` for Issue work ([change folders](#change-folders)).
+- Issue work: branch `<type>/<issue>-<slug>` with `docs/changes/i<issue>-<slug>/` (for example `feat/12-resume-card` with
+  `docs/changes/i12-resume-card/`). A repository that pushes straight to the default branch still works Issue work on a
+  local branch with this name for each unit of work, then fast-forwards the default branch and pushes when done. The
+  resume card finds the Issue by branch name.
+- Other work: branch `<type>/<slug>` with `docs/changes/<slug>/`. The slug has at most 80 characters, starts with a
+  letter (so the Issue parser never reads it as a number) and is not `i<digits>` or `i<digits>-…`. Sequence numbers and
+  dates collide across parallel branches, so IDs carry neither ([change folders](#change-folders)).
 - Private files: `YYYY-MM-DD-i<issue>-<slug>-<kind>.md`, where `kind` is `prompt` or `handoff`; plans written before
   change folders also use `plan`
 - Current design decisions: update the single `docs/design/current-decisions.md` by topic.
@@ -176,6 +203,8 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
   section at each boundary. Read the complete applicable section, including its exit and guards.
 - A reference links no other reference. When a request spans procedures, return to SKILL.md for the next applicable
   section so each read stays one level deep. Role text and delegation rules live together in Delegation.
+- Templates for intent, spec, plan and REVIEW.md sit in the skill's `assets/`; a session reads one only when it starts that
+  document, so they count toward no cap ([layout](#project-layout)).
 - Skill files link only inside the skill folder and cite no plugin spec, so a session needs no plugin document outside
   the skill to finish a step; specs may link to the skill. A test enforces this. The plugin's runtime parts are the
   exceptions the skill relies on: the card's `Tool:` (`bin/devflow-state`) and the hooks. The plugin ships no agent

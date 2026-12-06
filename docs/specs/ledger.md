@@ -161,7 +161,7 @@ message.
   the parent's id; without an id, nothing is recorded or warned.
 - At a handoff, after finishing checks, commits, state records and delegated work, run `release <n>` as the last ledger
   action, then report the next action. Writing again after the release registers the session again. Follow
-  [host session recovery](../local-development.md#host-session-recovery) when switching threads. Never remove another
+  [host session recovery](../development.md#host-session-recovery) when switching threads. Never remove another
   session by guessing. When the host emits SessionEnd, the hook removes its session from every Issue.
   When the hook does not run (a Codex hook before it is trusted, an abnormal exit), the record
   is left to the 30-minute expiry. So a brief handed to another session (another host, a headless run) has that session

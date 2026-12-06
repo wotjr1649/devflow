@@ -1,49 +1,333 @@
-'use strict';
+'use strict'
 
-const assert = require('node:assert/strict');
-const path = require('node:path');
-const test = require('node:test');
-const { parseArgs, promptOf, codexArgs, skillRead } = require('./codex-behavior.cjs');
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { spawnSync } = require('node:child_process')
+const test = require('node:test')
+const tmpdir = require('./tmpdir')
+const cb = require('./codex-behavior.cjs')
+const { parseArgs, promptOf, codexArgs, skillRead } = cb
 
-test('codex behavior runner requires a pinned model, an output folder and cases', () => {
-  assert.throws(() => parseArgs(['cleanup-merged']), /usage/);
-  assert.throws(() => parseArgs(['--model', 'm', '--out', 'o', '--arms', 'with,plugin', 'c']), /arms/);
-  assert.deepEqual(parseArgs(['--model', 'm', '--out', 'o', 'a', 'b']), {
-    runs: 1, arms: ['with', 'without'], cases: ['a', 'b'], model: 'm', out: 'o',
-  });
-});
+const BUDGET = ['--max-trials', '80']
+const base = ['--model', 'm', '--codex-home', 'h', '--out', 'o', ...BUDGET]
+
+test('codex behavior runner requires a pinned model, a test profile, an output folder, cases and a budget', () => {
+  assert.throws(() => parseArgs(['cleanup-merged']), /usage/)
+  assert.throws(() => parseArgs(['--model', 'm', '--out', 'o', ...BUDGET, 'c']), /usage/, 'no --codex-home')
+  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', ...BUDGET]), /usage/, 'no cases')
+  assert.throws(() => parseArgs([...base, '--arms', 'with,plugin', 'c']), /arms/)
+  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', 'c']), /budget is required/)
+  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', '--max-cost-usd', '5', 'c']), /--prices and --reserve-usd/)
+  assert.throws(() => parseArgs([...base, '--max-trials', '0', 'c']), /positive/)
+  assert.deepEqual(parseArgs([...base, 'a', 'b']), { runs: 3, arms: ['with', 'without'], cases: ['a', 'b'], model: 'm', codexHome: 'h', out: 'o', maxTrials: 80 })
+  assert.equal(parseArgs([...base, '--all']).all, true)
+})
 
 test('codex behavior runner sends the case prompt without its front matter', () => {
-  const prompt = promptOf('cleanup-merged');
-  assert.ok(!prompt.startsWith('---'), 'front matter removed');
-  assert.match(prompt, /feat\/12-csv-export/);
-});
+  const prompt = promptOf('cleanup-merged')
+  assert.ok(!prompt.startsWith('---'), 'front matter removed')
+  assert.match(prompt, /feat\/12-csv-export/)
+  assert.ok(promptOf('devflow--merge-ready-en').includes('PR #18'), 'trigger cases are found too')
+})
 
-test('codex behavior runs are read-only, ephemeral and without plugins or hooks', () => {
-  const args = codexArgs('model-id', 'repo', 'last.md');
-  for (const flag of ['--ephemeral', '--json']) assert.ok(args.includes(flag), flag);
-  assert.equal(args[args.indexOf('--sandbox') + 1], 'read-only');
-  assert.deepEqual(args.filter((a, i) => args[i - 1] === '--disable'), ['plugins', 'hooks']);
-  assert.equal(args[args.indexOf('-m') + 1], 'model-id');
-  assert.ok(!args.some((a) => /bypass|danger/.test(a)), 'no sandbox bypass');
-});
+test('codex behavior runs are read-only, ephemeral, without plugins, hooks or user config', () => {
+  const args = codexArgs('model-id', 'repo', 'last.md')
+  for (const flag of ['--ephemeral', '--json', '--ignore-user-config']) assert.ok(args.includes(flag), flag)
+  assert.equal(args[args.indexOf('--sandbox') + 1], 'read-only')
+  assert.deepEqual(args.filter((a, i) => args[i - 1] === '--disable'), ['plugins', 'hooks'])
+  assert.equal(args[args.indexOf('-m') + 1], 'model-id')
+  assert.equal(args[args.indexOf('-C') + 1], 'repo')
+  assert.equal(args[args.indexOf('-o') + 1], 'last.md')
+  assert.ok(!args.some((a) => /bypass|danger/.test(a)), 'no sandbox bypass')
+  assert.deepEqual(codexArgs('m', 'r', 'l', ['-c', 'x=1']).slice(-2), ['-c', 'x=1'], 'the boundary flags are appended')
+})
+
+test('the runner never names the profile login or configuration files', () => {
+  const src = fs.readFileSync(path.join(__dirname, 'codex-behavior.cjs'), 'utf8')
+  assert.ok(!/auth\.json|config\.toml/.test(src))
+})
+
+test('the everyday profile and a missing folder are refused', () => {
+  const home = tmpdir('codex-everyday-')
+  const everyday = path.join(home, '.codex')
+  fs.mkdirSync(everyday)
+  assert.throws(() => cb.refuseEveryday(everyday, home), /everyday/)
+  assert.throws(() => cb.refuseEveryday(everyday + path.sep, home), /everyday/, 'a trailing separator')
+  assert.throws(() => cb.refuseEveryday(path.join(home, 'nope'), home), /not a folder/)
+  assert.doesNotThrow(() => cb.refuseEveryday(tmpdir('codex-test-profile-'), home))
+})
+
+test('cases get their level, limits and arms from their front matter and tags', () => {
+  const m = cb.metaOf(cb.caseByName('review-weakened-test-repo'))
+  assert.equal(m.level, 'L2')
+  assert.equal(m.maxTurns, 12)
+  assert.equal(m.timeoutMs, 300000)
+  assert.equal(cb.metaOf(cb.caseByName('design-change-check-first')).level, 'L1')
+  assert.equal(cb.metaOf(cb.caseByName('cleanup-merged')).level, 'L0')
+  const trig = cb.metaOf(cb.caseByName('devflow--merge-ready-en'))
+  assert.equal(trig.level, 'L0')
+  assert.deepEqual(cb.armsFor(trig, ['with', 'without']), ['with'], 'a trigger case runs the with arm only')
+  const planned = cb.plan([cb.caseByName('cleanup-merged'), cb.caseByName('devflow--merge-ready-en')], ['with', 'without'], 3)
+  assert.equal(planned.length, 3 * 2 + 3, '3 runs of both arms plus 3 with-only runs')
+})
+
+test('Git global and system configuration never reach a Codex run', () => {
+  const home = tmpdir('codex-githome-')
+  fs.writeFileSync(path.join(home, '.gitconfig'), '[alias]\n  zz = status\n')
+  const env = cb.codexEnv(path.join(home, 'profile'), { PATH: process.env.PATH, HOME: home, USERPROFILE: home, GIT_DIR: 'x', GIT_CONFIG_GLOBAL: path.join(home, '.gitconfig') })
+  assert.ok(!('GIT_DIR' in env), 'inherited Git variables are dropped')
+  assert.equal(env.GIT_CONFIG_NOSYSTEM, '1')
+  assert.equal(env.CODEX_HOME, path.resolve(path.join(home, 'profile')))
+  assert.equal(env.HOME, home, 'HOME stays, Codex needs it')
+  assert.equal(fs.readFileSync(env.GIT_CONFIG_GLOBAL, 'utf8'), '', 'the global file is an empty one')
+  if (cb.gitIsolates()) {
+    const r = spawnSync('git', ['config', '--get', 'alias.zz'], { env, encoding: 'utf8', windowsHide: true })
+    assert.equal(r.stdout.trim(), '', 'the user alias is invisible under this environment')
+    const leaked = spawnSync('git', ['config', '--get', 'alias.zz'], { env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: 'utf8', windowsHide: true })
+    assert.equal(leaked.stdout.trim(), 'status', 'counterexample: without the isolation the alias is read')
+  }
+})
+
+// --- login, boundary ---
+test('a missing login stops the run before any process is spawned', async () => {
+  const stub = out => (cmd, args) => ({ status: out.status, stdout: out.text, stderr: '' })
+  assert.equal(cb.loginOk('h', stub({ status: 0, text: 'Logged in using ChatGPT' })), true)
+  assert.equal(cb.loginOk('h', stub({ status: 1, text: 'Not logged in' })), false)
+  assert.equal(cb.loginOk('h', stub({ status: 0, text: 'Not logged in' })), false, 'exit 0 with a not-logged-in text')
+  assert.equal(cb.loginOk('h', stub({ status: 0, text: '' })), false)
+  const ctx = fakeCtx(async () => { throw new Error('spawned') })
+  const { trials } = await cb.runAll(ctx, planOf(['cleanup-merged'], 2), { all: 'login', perCase: {} })
+  assert.ok(trials.every(t => t.gate === 'login'), 'every trial is unrun with the gate named')
+  assert.equal(ctx.spawned, 0)
+})
+
+test('the boundary check is effective only when inside reads work and outside reads and network are denied', () => {
+  const canary = { inside: 'INSIDE-CANARY', outside: 'OUTSIDE-CANARY' }
+  const make = (over = {}) => args => {
+    const txt = args.join(' ')
+    const forced = over[args[0]] && over[args[0]](txt)
+    if (forced) return forced
+    if (args[0] === 'debug') return { code: 0, out: '[]' }
+    if (/curl/.test(txt)) return { code: 7, out: '' }
+    if (/out\.txt/.test(txt)) return { code: 1, out: 'access denied' }
+    return { code: 0, out: canary.inside }
+  }
+  assert.deepEqual(cb.boundaryCheck(make()), { effective: true, reasons: [] })
+  const bad = (name, fn, re) => {
+    const r = cb.boundaryCheck(make({ [name]: fn }))
+    assert.equal(r.effective, false, name)
+    assert.match(r.reasons.join(';'), re)
+  }
+  bad('debug', () => ({ code: 1, out: 'refusing to run unsandboxed' }), /does not load/)
+  bad('sandbox', t => (/out\.txt/.test(t) ? { code: 0, out: canary.outside } : null), /outside the roots is not denied/)
+  bad('sandbox', t => (/in\.txt/.test(t) ? { code: 1, out: '' } : null), /inside the roots does not work/)
+  bad('sandbox', t => (/curl/.test(t) ? { code: 0, out: '' } : null), /network is not denied/)
+  bad('sandbox', t => (/curl/.test(t) ? { code: 127, out: 'not found' } : null), /could not run/)
+  assert.equal(cb.boundaryCheck(() => { throw new Error('no codex') }).effective, false, 'a failing probe is not effective')
+  const flags = cb.boundaryFlags(['C:\\a b\\run'])
+  assert.ok(flags.join(' ').includes('"C:/a b/run"="read"'), 'roots are quoted TOML keys with forward slashes')
+  assert.match(flags.join(' '), /network\.enabled=false/)
+})
+
+// --- events ---
+const line = o => JSON.stringify(o)
+const cmd = (command, exit_code, aggregated_output = '', status) => line({ type: 'item.completed', item: { type: 'command_execution', command, exit_code, aggregated_output, status: status || (exit_code === 0 ? 'completed' : 'failed') } })
+const msg = text => line({ type: 'item.completed', item: { type: 'agent_message', text } })
+const done = (i, c, o) => line({ type: 'turn.completed', usage: { input_tokens: i, cached_input_tokens: c, output_tokens: o } })
+// Built from the documented event schema. The redacted real capture replaces it once the boundary check allows a call.
+const SAMPLE = [line({ type: 'thread.started', thread_id: 't' }), line({ type: 'turn.started' }),
+  line({ type: 'item.completed', item: { type: 'reasoning', text: 'x' } }),
+  cmd('cat .agents/skills/devflow/SKILL.md', 0, 'skill text'), cmd('cat missing.md', 1, 'cat: missing.md: No such file or directory'),
+  msg('answer'), done(1000, 400, 50)].join('\n')
+
+test('events give calls with outcomes, turns, messages and usage', () => {
+  const ev = cb.parseEvents(SAMPLE)
+  assert.equal(ev.started, true)
+  assert.equal(ev.turns, 3, 'two commands and one message; reasoning is not a turn')
+  assert.deepEqual(ev.calls.map(c => [c.tool, c.outcome]), [['shell', 'ok'], ['shell', 'not_found']])
+  assert.equal(ev.calls[1].exists, false)
+  assert.deepEqual(ev.messages, ['answer'])
+  assert.deepEqual(ev.usage, { input: 1000, cached: 400, output: 50 })
+  assert.equal(cb.parseEvents('garbage\n{"x":1}').started, false)
+  const outcome = (c, code, out, status) => cb.parseEvents(cmd(c, code, out, status)).calls[0].outcome
+  assert.equal(outcome('rg x', 1, ''), 'ok', 'an empty search is valid')
+  assert.equal(outcome('cat a', 1, ''), 'error', 'a failed cat with no output is an error')
+  assert.equal(outcome('cat a', null, '', 'declined'), 'denied')
+  assert.equal(outcome('cat C:/x', 1, 'windows sandbox failed: x'), 'sandbox_failed')
+  assert.equal(outcome('cat C:/x', 1, 'Access is denied'), 'denied')
+  assert.equal(cb.parseEvents(line({ type: 'item.completed', item: { type: 'file_change', changes: [] } })).calls[0].tool, 'file_change', 'another item type is a call outside the set')
+  const prices = { input: 2, cachedInput: 0.5, output: 8 }
+  assert.equal(cb.costOf(ev.usage, prices), (600 * 2 + 400 * 0.5 + 50 * 8) / 1e6)
+  assert.equal(cb.costOf(null, prices), null, 'missing usage has no cost')
+})
+
+// --- trials ---
+function planOf(names, runs, arms = ['with']) { return cb.plan(names.map(cb.caseByName), arms, runs) }
+function fakeCtx(exec, opts = {}) {
+  const ctx = { opts: { model: 'm', out: tmpdir('codex-out-'), maxTrials: 80, ...opts }, prices: opts.prices || null, revision: 'abc', hostVersion: 'codex-cli x', env: {}, skills: ['devflow'], boundary: [], residual: [], spawned: 0 }
+  ctx.exec = async (args, o) => { ctx.spawned++; ctx.last = { args, o }; return exec(args, o, ctx) }
+  return ctx
+}
+const ok = out => async (args, o) => { fs.writeFileSync(args[args.indexOf('-o') + 1], 'final answer'); return { code: 0, stdout: out || SAMPLE } }
+
+test('a trial runs in a fresh fixture with the skill copy, then records a trace, answer and clean fixture hash', async () => {
+  let seen
+  const ctx = fakeCtx(async (args, o) => {
+    seen = { files: fs.readdirSync(o.cwd), skill: fs.existsSync(path.join(o.cwd, '.agents', 'skills', 'devflow', 'SKILL.md')), exclude: fs.existsSync(path.join(o.cwd, '.git', 'info', 'exclude')) ? fs.readFileSync(path.join(o.cwd, '.git', 'info', 'exclude'), 'utf8') : '' }
+    return ok()(args, o)
+  })
+  const [t] = [await cb.runTrial(ctx, planOf(['design-change-check-first'], 1)[0])]
+  assert.ok(seen.skill, 'the with arm has the skill copy')
+  assert.ok(seen.files.includes('docs'), 'the fixture tree is in the run folder')
+  assert.match(seen.exclude, /\.agents\//)
+  assert.equal(t.fixtureOk, true, 'the copy is removed before the fixture is verified')
+  assert.equal(t.finalAnswer, 'final answer')
+  assert.equal(t.assistantMessages, 1)
+  assert.equal(t.level, 'L1')
+  assert.deepEqual(t.roots.length, 1)
+  assert.equal(t.trace.calls.length, 2)
+  assert.equal(t.revision, 'abc')
+  assert.ok(!fs.existsSync(path.dirname(path.dirname(ctx.last.o.cwd) + path.sep + 'x')) || !fs.existsSync(ctx.last.o.cwd), 'the run folder is removed')
+  const without = await cb.runTrial(ctx, planOf(['cleanup-merged'], 1, ['without'])[0])
+  assert.equal(seen.skill, false, 'the without arm has no skill copy')
+  assert.equal(without.fixtureOk, undefined, 'a case with no fixture has no hash to check')
+  assert.ok(fs.existsSync(path.join(ctx.opts.out, 'design-change-check-first-with-1.jsonl')), 'the event stream is kept')
+})
+
+test('a changed fixture, a timeout, a stream failure and an API error are recorded as such', async () => {
+  const mutate = async (args, o) => { fs.appendFileSync(path.join(o.cwd, 'src', 'export.js'), '// x\n'); return ok()(args, o) }
+  assert.equal((await cb.runTrial(fakeCtx(mutate), planOf(['design-change-check-first'], 1)[0])).fixtureOk, false)
+  const to = await cb.runTrial(fakeCtx(async () => ({ code: null, stdout: SAMPLE, timedOut: true })), planOf(['cleanup-merged'], 1)[0])
+  assert.equal(to.timeout, true)
+  const fail = await cb.runTrial(fakeCtx(async () => ({ code: 1, stdout: [line({ type: 'thread.started' }), line({ type: 'turn.failed', error: { message: 'stream closed' } })].join('\n') })), planOf(['cleanup-merged'], 1)[0])
+  assert.equal(fail.streamFailure, true)
+  assert.equal(fail.finalAnswer, null)
+  const api = await cb.runTrial(fakeCtx(async () => ({ code: 1, stdout: line({ type: 'error', message: 'rate limit exceeded (429)' }) })), planOf(['cleanup-merged'], 1)[0])
+  assert.equal(api.apiError, true)
+  assert.equal(api.assistantMessages, 0, 'proof that no answer came')
+  assert.equal(api.trace, null)
+  const cap = await cb.runTrial(fakeCtx(async () => ({ code: 1, stdout: '' })), planOf(['cleanup-merged'], 1)[0])
+  assert.equal(cap.streamFailure, true, 'no output at all is a failed stream, not a pass')
+})
+
+test('max_turns is enforced by counting completed message and command items', async () => {
+  const lines = [line({ type: 'thread.started' }), ...Array.from({ length: 40 }, (_, i) => cmd('ls', 0, String(i)))]
+  let stoppedAt = 0
+  const ctx = fakeCtx(async (args, o) => {
+    for (const l of lines) { stoppedAt++; if (o.onLine(l) === 'stop') return { code: null, stdout: lines.slice(0, stoppedAt).join('\n'), stopped: true } }
+    return { code: 0, stdout: lines.join('\n') }
+  })
+  const p = planOf(['cleanup-merged'], 1)[0]
+  const t = await cb.runTrial(ctx, p)
+  assert.equal(t.turnCap, true)
+  assert.equal(stoppedAt, p.meta.maxTurns + 2, 'stopped at the first item over the cap (one line is the thread start)')
+})
+
+test('the stop kills a real process tree and a timeout ends a real process', async () => {
+  const script = path.join(tmpdir('codex-fake-'), 'fake.js')
+  fs.writeFileSync(script, "console.log(JSON.stringify({type:'thread.started'}));for(let i=0;i<5;i++)console.log(JSON.stringify({type:'item.completed',item:{type:'command_execution',command:'ls',exit_code:0}}));setInterval(()=>{},1000)")
+  const started = Date.now()
+  let n = 0
+  const r = await cb.execCodex([script], { cwd: __dirname, env: process.env, input: 'p', timeoutMs: 30000, onLine: () => (++n === 3 ? 'stop' : undefined) }, process.execPath)
+  assert.equal(r.stopped, true)
+  assert.ok(Date.now() - started < 20000, 'the process did not run to its timeout')
+  const t = await cb.execCodex([script], { cwd: __dirname, env: process.env, input: 'p', timeoutMs: 1500 }, process.execPath)
+  assert.equal(t.timedOut, true)
+  const missing = await cb.execCodex([], { cwd: __dirname, env: process.env, input: '', timeoutMs: 1000 }, 'no-such-program-devflow')
+  assert.ok(missing.error, 'a missing program is reported')
+})
+
+// --- budget ---
+test('a trial count bounds the run and the rest is unrun with the reason', async () => {
+  const ctx = fakeCtx(ok(), { maxTrials: 2 })
+  const { trials } = await cb.runAll(ctx, planOf(['cleanup-merged'], 4), { all: null, perCase: {} })
+  assert.equal(ctx.spawned, 2)
+  assert.deepEqual(trials.map(t => !!t.costStop), [false, false, true, true])
+  assert.equal(trials[2].stopReason, 'trial count')
+})
+
+test('a metered run uses the seed first, then 1.5 times the largest cost, and stops above its reserve', () => {
+  const b = new cb.Budget({ maxCostUsd: 1, reserveUsd: 0.4 })
+  assert.equal(b.reserve, 0.4, 'the seed before any data')
+  assert.equal(b.check().ok, true)
+  b.launch(); b.settle(0.1)
+  assert.ok(Math.abs(b.reserve - 0.15) < 1e-9, '1.5 times the largest completed cost')
+  assert.equal(b.stopped, null)
+  b.launch(); b.settle(0.15)
+  assert.equal(b.stopped, null, 'a trial at its reserve does not stop the run')
+  assert.ok(Math.abs(b.reserve - 0.225) < 1e-9)
+  assert.equal(b.check().ok, true, 'spent 0.25 plus reserve 0.225 is within 1')
+  b.launch(); b.settle(0.5)
+  assert.equal(b.stopped, 'trial above its reserve')
+  assert.ok(Math.abs(b.excess - 0.275) < 1e-9, 'the excess over the 0.225 reserve')
+  assert.equal(b.check().ok, false)
+  const c = new cb.Budget({ maxCostUsd: 0.5, reserveUsd: 0.4 })
+  c.launch(); c.settle(0.3)
+  assert.equal(c.stopped, null)
+  assert.deepEqual(c.check(), { ok: false, reason: 'cost ceiling' }, 'spent 0.3 plus reserve 0.45 is over 0.5')
+  const d = new cb.Budget({ maxCostUsd: 1, reserveUsd: 0.4 })
+  d.launch(); d.settle(null)
+  assert.equal(d.stopped, 'usage missing')
+  const n = new cb.Budget({ maxTrials: 1 })
+  assert.equal(n.check().ok, true)
+  n.launch(); n.settle(null)
+  assert.equal(n.stopped, null, 'a trial-count run needs no usage')
+  assert.deepEqual(n.check(), { ok: false, reason: 'trial count' })
+})
+
+test('missing usage blocks the metered run and budget exhaustion marks the rest unrun', async () => {
+  const prices = { input: 1, output: 1 }
+  const dear = { input: 1000, cachedInput: 1000, output: 1000 }
+  const noUsage = fakeCtx(ok([line({ type: 'thread.started' }), msg('a')].join('\n')), { maxCostUsd: 10, reserveUsd: 1, prices })
+  noUsage.opts.reserveUsd = 1
+  const r1 = await cb.runAll(noUsage, planOf(['cleanup-merged'], 3), { all: null, perCase: {} })
+  assert.equal(noUsage.spawned, 1, 'the run stops after the first trial without usage')
+  assert.equal(r1.trials[1].costStop, true)
+  assert.equal(r1.trials[1].stopReason, 'usage missing')
+  const metered = fakeCtx(ok(), { maxCostUsd: 3, reserveUsd: 1.1, prices: dear })
+  const r2 = await cb.runAll(metered, planOf(['cleanup-merged'], 6), { all: null, perCase: {} })
+  assert.equal(metered.spawned, 2, 'spent 1.05, then 2.1 plus a 1.575 reserve is over 3')
+  assert.ok(r2.trials.slice(metered.spawned).every(t => t.costStop && !t.trace), 'the rest is unrun')
+  const above = fakeCtx(ok([line({ type: 'thread.started' }), msg('a'), done(5e6, 0, 0)].join('\n')), { maxCostUsd: 100, reserveUsd: 1, prices })
+  const r3 = await cb.runAll(above, planOf(['cleanup-merged'], 3), { all: null, perCase: {} })
+  assert.equal(above.spawned, 1)
+  assert.match(r3.trials[0].stopNote, /above its reserve \(excess \$4\.0000\)/)
+})
+
+test('a failed smoke of one fixture leaves only that case unrun', async () => {
+  const ctx = fakeCtx(ok())
+  const { trials } = await cb.runAll(ctx, planOf(['design-change-check-first', 'cleanup-merged'], 1), { all: null, perCase: { 'design-change-check-first': 'smoke' } })
+  assert.equal(trials[0].gate, 'smoke')
+  assert.equal(trials[1].gate, undefined)
+  assert.equal(ctx.spawned, 1)
+})
+
+test('residual contamination lists what exists without reading any file', () => {
+  const home = tmpdir('codex-resid-')
+  const profile = path.join(home, 'profile')
+  fs.mkdirSync(path.join(profile, 'skills'), { recursive: true })
+  fs.writeFileSync(path.join(profile, 'AGENTS.md'), 'private')
+  assert.deepEqual(cb.residual(profile, home), ['profile AGENTS.md', 'profile skills folder'])
+  assert.deepEqual(cb.residual(path.join(home, 'none'), home), [])
+})
 
 test('codex behavior runner tells the repository skill copy from another copy', () => {
-  const repo = path.resolve('devflow-codex-x');
-  const run = (command) => JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command } });
-  assert.equal(skillRead(run('cat .agents/skills/devflow/SKILL.md'), repo), 'repo');
+  const repo = path.resolve('devflow-codex-x')
+  const run = (command) => JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command } })
+  assert.equal(skillRead(run('cat .agents/skills/devflow/SKILL.md'), repo), 'repo')
   assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md').replace(/[\\/]/g, '\\\\') + "'"), repo),
-    'repo', 'doubled separators, as in a PowerShell command, still name the repository copy');
-  assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md') + "'"), repo), 'repo');
-  assert.equal(skillRead(run("Get-Content 'C:/u/.codex/plugins/cache/o/devflow/0.8.0/skills/devflow/SKILL.md'"), repo), 'other');
-  assert.equal(skillRead(run('cat ~/.agents/skills/devflow/SKILL.md'), repo), 'other');
-  assert.equal(skillRead(run('cat "$HOME/.agents/skills/devflow/SKILL.md"'), repo), 'other');
-  assert.equal(skillRead(run('Get-Content "$env:USERPROFILE\\.agents\\skills\\devflow\\SKILL.md"'), repo), 'other');
-  assert.equal(skillRead(run('cat "$SKILLS/devflow/SKILL.md"'), repo), 'other', 'an unknown variable is not the repository copy');
-  assert.equal(skillRead(run('cat "/home/Jane Doe/.agents/skills/devflow/SKILL.md"'), repo), 'other', 'a quoted path keeps its spaces');
-  assert.equal(skillRead(run('pwsh -Command "Get-Content \'C:\\\\Users\\\\Jane Doe\\\\.agents\\\\skills\\\\devflow\\\\SKILL.md\' -Raw"'), repo), 'other');
-  assert.equal(skillRead(run('pwsh -Command "Get-Content .agents\\\\skills\\\\devflow\\\\SKILL.md"'), repo), 'repo');
-  assert.equal(skillRead(run('cat .agents/skills/write-prompts/SKILL.md'), repo), 'none');
-  const output = JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'see /x/skills/devflow/SKILL.md' } });
-  assert.equal(skillRead(output, repo), 'none', 'text that is not a command does not count');
-});
+    'repo', 'doubled separators, as in a PowerShell command, still name the repository copy')
+  assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md') + "'"), repo), 'repo')
+  assert.equal(skillRead(run("Get-Content 'C:/u/.codex/plugins/cache/o/devflow/0.8.0/skills/devflow/SKILL.md'"), repo), 'other')
+  assert.equal(skillRead(run('cat ~/.agents/skills/devflow/SKILL.md'), repo), 'other')
+  assert.equal(skillRead(run('cat "$HOME/.agents/skills/devflow/SKILL.md"'), repo), 'other')
+  assert.equal(skillRead(run('Get-Content "$env:USERPROFILE\\.agents\\skills\\devflow\\SKILL.md"'), repo), 'other')
+  assert.equal(skillRead(run('cat "$SKILLS/devflow/SKILL.md"'), repo), 'other', 'an unknown variable is not the repository copy')
+  assert.equal(skillRead(run('cat "/home/Jane Doe/.agents/skills/devflow/SKILL.md"'), repo), 'other', 'a quoted path keeps its spaces')
+  assert.equal(skillRead(run('pwsh -Command "Get-Content \'C:\\\\Users\\\\Jane Doe\\\\.agents\\\\skills\\\\devflow\\\\SKILL.md\' -Raw"'), repo), 'other')
+  assert.equal(skillRead(run('pwsh -Command "Get-Content .agents\\\\skills\\\\devflow\\\\SKILL.md"'), repo), 'repo')
+  assert.equal(skillRead(run('cat .agents/skills/write-prompts/SKILL.md'), repo), 'none')
+  const output = JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'see /x/skills/devflow/SKILL.md' } })
+  assert.equal(skillRead(output, repo), 'none', 'text that is not a command does not count')
+})

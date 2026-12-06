@@ -252,5 +252,5 @@ function main(argv) {
   return 2
 }
 
-module.exports = { heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
+module.exports = { git, gitEnv, heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

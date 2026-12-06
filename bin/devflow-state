@@ -734,8 +734,8 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
     ].map(oneLine).concat(toolLine).join('\n')
   }
   // Over budget: the other state lines from the end, then the commits, the private files, the change files and the
-  // checkpoint link become
-  // counts or pointers, then the kept values and the title become ever shorter previews; past that, the minimal card.
+  // checkpoint link become counts or pointers, then the kept values and the title become ever shorter previews; past
+  // that, the minimal card.
   let out = render()
   while (!fits(out)) {
     const drop = rows.map(r => r.keep).lastIndexOf(false)

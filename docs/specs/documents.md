@@ -20,7 +20,7 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | current design decisions | current choices and reasons, alternatives not taken, conditions for revisiting | `docs/design/current-decisions.md` | public | updated in place when a choice changes |
 | change specification | agreed scope and contracts for a cross-component change | `spec.md` in the change folder | follows the change folder | same as the plan |
 | plan | files, order, risks, proof, per-task interfaces | `plan.md` in the change folder | follows the change folder | kept after delivery as history ([change lifetime](assigned-changes.md#change-lifetime)) |
-| plan summary | four lines: files, order, risks, proof, and the plan's path | PR body or checkpoint | public | permanent |
+| plan summary | four lines (files, order, risks, proof) and a link to the committed plan | PR body or checkpoint | public | permanent |
 | prompt | only new instructions and the changed part of decisions | chat or `docs/prompts/` | private | one-off |
 | handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; a local status file is **overwritten** within the state block's 15 lines, and its history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in `artifacts/handoff/<id>.json` |
 | evidence | raw logs, measurements, conversation and transcript exports | `artifacts/`, `.work/` | private; never committed to a public repository, which links a publishable summary instead | kept |
@@ -67,7 +67,7 @@ on its machine, so another machine continues only from the Issue's state block.
 
 ## Change folders
 
-A change folder, `docs/changes/<id>/`, holds the documents of one tracked change: `plan.md` whenever the change has a
+A change folder, `docs/changes/<id>/`, holds the documents of one change that needs a plan: `plan.md` whenever the change has a
 plan, `spec.md` where a spec is required (shared contracts or architecture), and `intent.md` for work without an Issue.
 Issue work uses the ID `i<issue>-<slug>` with the slug of its branch (`feat/12-resume-card` gives `i12-resume-card`),
 and the Issue body owns its intent. An assigned change that is also Issue-tracked keeps `intent.md` only as the

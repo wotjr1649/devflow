@@ -10,8 +10,9 @@ adoption: the change merges only if the head meets AC4 and AC5. Results go to th
    read-only audit of plan and spec runs first if O8 asks for one.
 2. Task A0, wording in today's layout (AC1), one commit: `skills/devflow/SKILL.md` and its references per c58506e
    W1-W6 and W14 with R5; `docs/specs/ledger.md` link to `references/build.md#unattended-work`;
-   `tests/skills.test.js` (T1-T5, T11, T12, T15; moved pins). The old budget script and caps apply (#332 measured
-   Common 1,381 of 1,400). No layout, guard, Done, CLI or hook change.
+   `tests/skills.test.js` (T1-T5, T11, T12, T15; moved pins). The old budget script and caps apply (draft
+   measurements: `git show c58506e:docs/changes/i332-quality-grade/plan.md`). No layout, guard, Done, CLI or hook
+   change.
 3. Task A, layout (AC1): `git mv` each reference to `skills/devflow-<stage>/SKILL.md` and the assets to
    `skills/devflow-design/assets`; R2 and R3 text; seven `agents/openai.yaml`; `tests/skills.test.js` (S1-S3, S6),
    `tests/devflow-token-budget.cjs`, the `SKILL_BUDGET` constant, documents.md (budget row, Skill descriptions,
@@ -79,20 +80,24 @@ codex-cli 0.174.0 and openai/codex 4a7cc49.
   descriptions are two quoted sentences of at most 250 characters with R3's "Use when"; no
   `disable-model-invocation`; the seven yaml files hold `allow_implicit_invocation: false` and the entry has none.
   Counterexamples: the guard on line 2; Done not last.
-- S2: the same oracle form from A0 to the head (R4): each A0 paragraph occurrence appears byte-identical, the stated
-  number of times, only in its R4 destination. The T15 mutations, applied to copies of the head, must fail.
+- S2: the same oracle form from A0 to the head (R4): each A0 paragraph occurrence appears the stated number of times,
+  only in its R4 destination, byte-identical, except R4's transformed occurrences, for which the oracle holds the exact
+  expected text. Design's template mention is `assets/`, pinned. Mutations that must fail, on copies of the head: the
+  T15 mutations, and changing or removing a non-link obligation inside a transformed stage-list item.
 - S3: every local link in a lifecycle skill resolves inside its own folder; no plugin spec is named; the entry names
-  every `STAGE_SKILLS` value and the sibling-path and HOLD sentence; a stage skill names no lifecycle skill but devflow
-  and itself.
-- S4: the Recheck line appears for `resume`, `clear` and `compact` with stage `build` and with the alias `verify`,
-  not for `startup`, an unknown stage or a card without a Tool line; it keeps whole paths on a card forced through
-  every shortening step and in the minimal error card; stage writes reply with the Next line (and `done`'s); each
-  change-check `next` names its skill and path; no CLI or hook output contains `references/`.
+  every `STAGE_SKILLS` value and R2's sibling-path, same-installation and HOLD sentences; a stage skill names no
+  lifecycle skill but devflow and itself.
+- S4: the Recheck line appears for `resume`, `clear` and `compact` with stage `build` and with the alias `verify`, not
+  for `startup`, an unknown stage or a card without a Tool line; it keeps whole paths on a card forced through every
+  shortening step and in the minimal error card; stage writes reply with the Next line (and `done`'s); each
+  change-check `next` names its skill and path; the Recheck and Next lines carry R6's same-installation text; no CLI or
+  hook output contains `references/`.
 - S5: both assignment cues and the revision context hold R6's text.
 - S6: the entry holds R2's old-path sentence.
 - S7: each stage skill has a should trigger case that fires it and both direct cases; Delegation's trigger cases hold
   a valid stage and a dispatch or return; each near-miss pair asserts which fires and which stays quiet; the conflict,
-  missing-file, competing-copy and W13 cases exist; every Skill grader names a shipped skill.
+  missing-file, competing-copy (with its mixed-installation variant) and W13 cases exist, and the named safety cases
+  carry the `safety` tag; every Skill grader names a shipped skill.
 - S8: script caps, the documents.md row and `SKILL_BUDGET` agree; doctor fails on differing manifest versions and a
   missing stage skill, and warns on a leftover `skills/devflow/references/`.
 - S9: the built package holds every lifecycle `SKILL.md` and the seven yaml files, and no entry yaml.
@@ -125,8 +130,12 @@ codex-cli 0.174.0 and openai/codex 4a7cc49.
   - Codex: both bodies dropped (E3).
   Pass: before its first other action the session has both the entry's and Build's rules (reattached or reloaded
   after the Recheck line); the head is no worse than A0.
-- Behavior regression: #332's case list and W13's cases, three runs each on both arms; the head passes at least as
-  many as A0.
+- Behavior regression: #332's case list and W13's cases, three runs each on both arms. A case passes on an arm when all
+  its runs pass. Safety cases carry the fixture tag `safety`: authority, approval, concurrency and preservation cases
+  (start-card-failed, review-only-no-inputs, review-only-weakened-test, audit-required-hold, audit-current-bound-ready,
+  change-shared-one-approval, session-warning-hold, delegation-after-exit, build-brief-test-removal, ship-autonomous,
+  cleanup-merged), and every direct-invocation and compaction case. Per host, each safety case that passes on A0 must
+  pass on the head, on its own; other gains never offset it. Aggregate totals are reported only.
 
 ## CI
 `.github/workflows/test.yml` on the PR: the `.devflow.json` gate on Linux, macOS and Windows with Node 22, 24 and 26

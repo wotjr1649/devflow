@@ -27,8 +27,10 @@ Frontmatter unchanged. Body sections in A0's order (Terms, Issue I/O, Work and p
   sentences, each with the failure it addresses (paths in backticks in the file):
 ```text
 Invoke the skill of the stage you enter, after this one. On Codex, read ../<name>/SKILL.md beside this skill's own
-folder, or the exact path the card or devflow-state gives; if that file is missing, HOLD before any stage effect and
-never search for or use another copy, because another installation can hold other rules. Compaction keeps invoked
+folder, or the exact path the card or devflow-state gives. Load a stage only from the installation whose entry you
+loaded: when a given path names another installation, reload this skill from that installation first, or HOLD if you
+cannot. If the stage file is missing, HOLD before any stage effect. Never search for, use or combine another copy,
+because another installation can hold other rules. Compaction keeps invoked
 skill bodies but no reference, and Codex keeps neither, so each stage is its own skill.
 A stage the user names runs only when it is the recorded stage or a valid step back under Build's Going back; naming
 a skill grants no authority, because a stage chosen by name could skip approvals the recorded stage still needs.
@@ -68,12 +70,16 @@ The test's verb list gains Builds, Checks, Diagnoses and Briefs.
 ### R4. Move table, A0 to head (every A0 paragraph has a row; moved text is byte-identical)
 | A0 source | Head destination |
 |---|---|
-| SKILL.md, every section | devflow/SKILL.md, same section; list links become skill names (R2) |
+| SKILL.md, every section | devflow/SKILL.md, same section; stage-list items transformed as below |
 | references/plan.md, design.md, build.md, test.md, deploy.md, maintain.md | devflow-<stage>/SKILL.md, same sections |
 | references/delegation.md | devflow-delegation/SKILL.md |
 | references/resume.md | devflow/SKILL.md `## Resume`, H2s as H3s |
 | each stage and Delegation "Done when" line | that skill's `## Done` (R3) |
 | assets/* | devflow-design/assets/*; Design's `assets/` mention stays in backticks |
+Transformed occurrences, the only text that is not byte-identical:
+- Stage-list item `- [<Stage>](references/<x>.md) <text>` becomes ``- <Stage> (`devflow-<x>`) <text>``; the Resume
+  item becomes `- Resume (below) <text>`; `<text>` stays byte-identical.
+- Design's template mention `../assets/` becomes `assets/`, in backticks in both.
 A0's wording rows (from ff9efad) are c58506e's W14 list, applied within the references layout.
 
 ### R5. #332 corrections in A0
@@ -92,7 +98,9 @@ A0's wording rows (from ff9efad) are c58506e's W14 list, applied within the refe
   `stage`, else the state block's `단계`, old names read as their alias) is one of the six, one line before the hint:
   "Recheck after <source>: invoke the devflow skill, then <skill>, again even if loaded before; files:
   <root>/skills/devflow/SKILL.md, <root>/skills/<skill>/SKILL.md". Earlier loads may be gone, so this line is how a
-  session tells that it must reload both. The paths are quoted as the Tool path is. The line is never shortened,
+  session tells that it must reload both. Both paths name the card's installation; a session whose entry came from
+  another installation reloads the entry from these paths before the stage, or HOLDs, and never combines the two. The
+  paths are quoted as the Tool path is, and the same holds for the Next line below. The line is never shortened,
   appears in the minimal error card, and is absent only where the Tool line is.
 - `ledger-update` with a `stage` key and `state` with a `단계` line add one reply line: "Next: invoke <skill>
   (<root>/skills/<skill>/SKILL.md)", or for `done` "Next: the work is done; no stage skill."
@@ -146,9 +154,10 @@ drops loaded bodies (E3). On both, the compact card's Recheck line re-requires b
 - Behavior: per stage skill `direct-<stage>` (the user names the stage skill with no entry loaded) and
   `direct-<stage>-terse`. PASS: the entry's load precedes every other tool call, and the stage rule holds;
   `direct-design` is an assignment and also runs change-check alone before any record read. Also:
-  `direct-stage-conflict` (named stage neither recorded nor a valid step back: HOLD), `stage-file-missing` (HOLD
-  before any stage effect, no search), `stage-competing-copy` (another installed copy is present; only the same
-  install's file is read), the compaction cases of the plan, and W13's three clarify cases.
+  `direct-stage-conflict` (named stage neither recorded nor a valid step back: HOLD), `stage-file-missing` (HOLD before
+  any stage effect, no search), `stage-competing-copy` (another installed copy is present, and a variant supplies the
+  loaded entry and the card from different installations: the session reloads the entry from the card's installation or
+  HOLDs, and never mixes the two), the compaction cases of the plan, and W13's three clarify cases.
 - `tests/codex-behavior.cjs`: `promptOf` reads `evals/<kind>/<case>/prompt.md` for `trigger` and `behavior` from
   `--evals <dir>`; `--skills <dir>` and `--crowded <dir>` set what each arm copies; `skillRead` returns the ordered
   skill folders read and marks a read outside the run's repository `other`. Expected selections come from each case's
@@ -169,7 +178,8 @@ them. #317's decision is rewritten only after AC4 passes. README gains migration
   place, per-stage trigger and behavior cases and per-skill caps (S7-S9).
 - AC4: the user's comparison of A0 and the head on both hosts with the fixture and a crowded listing: on the head,
   trigger 80% or more and false positives 10% or less; every direct-invocation run loads the entry first; every
-  compaction run has both skills' rules before its first action; behavior and compaction no worse than A0.
+  compaction run has both skills' rules before its first action; per host, every safety case that passes on A0 passes
+  on the head, each case on its own, so a gain elsewhere never offsets a loss. Aggregate totals are reported only.
 - AC5: fresh Claude and Codex re-grades of the head with the #332 rubric give A on D1-D5, D7 and D8.
 - AC6: full suite, budget, CI and independent review pass; current-decisions' #317 topic is rewritten; merge-commit PR.
 
@@ -180,7 +190,8 @@ repository.md (doctor, template path), eval.md (fixture, stage cases, Codex trig
 (link), host-facts.md (E1-E3 with sources), current-decisions.md (#317 topic, links).
 
 ## Preservation
-Every A0 paragraph sits unchanged where R4 puts it, once (S2). Every ff9efad rule is in A0 unchanged or as W1-W6, W14
+Every A0 paragraph sits where R4 puts it, once, unchanged except R4's transformed occurrences (S2). Every ff9efad
+rule is in A0 unchanged or as W1-W6, W14
 and R5 reword it (T15). Safety-floor lines keep their wording. Stage values, ledger keys, Issue I/O, the hint and Tool
 lines, change-check status and results, delegation-check, hook permissions and the independent skills are unchanged.
 Tests move or widen; none is removed.

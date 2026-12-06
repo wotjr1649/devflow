@@ -202,24 +202,23 @@ re-encode the file), and a test fails when the committed file differs. Host beha
 ### Running the Claude pilot (#341 T9)
 
 The pilot set is `evals/pilot.json` (chosen by the rule stored in it; `node tests/eval-pilot.cjs` prints it, a test pins it).
-`tests/claude-pilot.cjs` builds the exact `claude plugin eval` commands, one invocation per case with one run per arm, and runs them
-one after another. Run it only from an authenticated terminal, in a clean worktree whose HEAD is the commit under test (`--expect-head`)
-and whose `skills`, `hooks` and `bin` match the base. It makes no model call itself except through those commands. From PowerShell 7:
+`tests/claude-pilot.cjs` prints (`--dry-run`) or runs, one after another, one `claude plugin eval` command per case with one run per arm.
+Run it only from an authenticated terminal, in a clean worktree whose HEAD is the commit under test (`--expect-head`) and whose
+`skills`, `hooks` and `bin` match the base. From PowerShell 7:
 
 ```powershell
 $gitRoot = Split-Path (Split-Path (Split-Path (git --exec-path)))
 $env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixture scaffolds
-node tests/eval-fixture.cjs check-bash
-node tests/claude-pilot.cjs --dry-run --model claude-sonnet-5-5 --judge-model <judge full id> --ceiling-usd 30
-node tests/claude-pilot.cjs --probe   --model claude-sonnet-5-5 --judge-model <judge full id> --ceiling-usd 30 --expect-head <head sha>
-node tests/claude-pilot.cjs           --model claude-sonnet-5-5 --judge-model <judge full id> --ceiling-usd 30 --expect-head <head sha>
+node tests/claude-pilot.cjs --dry-run --probe --model <full id> --judge-model <full id> --ceiling-usd <usd>
+node tests/claude-pilot.cjs --probe --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <head sha>
+node tests/claude-pilot.cjs         --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <head sha>
 ```
 
-The probe runs one case on both arms first and reads the tool list of the init event in each kept trace; it must equal the case's
-`allowed_tools` (R5), otherwise the pilot refuses to start. The same check marks any pilot trial whose tool list differs as invalid.
-After each invocation the kept `out/` folder is copied under `artifacts/handoff/i341-pilot/` (ignored by Git), every file is
-hash-verified, and only then is the kept temp folder deleted. `summary.json` there holds the commands, costs, review reserves still
-outstanding and the unrun cells. The shell case does not run on Claude (D1). `--trust-plugin` is not passed unless you add it.
+`--probe` runs one case on both arms and prints the tool list of the init event in each kept trace; it must equal the case's
+`allowed_tools` (R5). The pilot marks any trial whose list differs invalid and stops. After each run the kept `out/` folder is copied
+under `artifacts/handoff/i341-pilot/` (ignored by Git), every file is hash-verified, and only then is the kept temp folder deleted.
+`summary.json` there holds the commands, the cost total and the unrun invocations. `--max-cost-usd` is what is left of the ceiling.
+The shell case does not run on Claude (D1).
 
 ### Windows shell and read output
 

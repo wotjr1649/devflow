@@ -31,7 +31,8 @@ hyphens up to 30 characters, and `runMode` starts with `M` and a digit.
 
 `sessions.json` and `ledger.lock` in the same folder are used for [concurrent sessions](#concurrent-sessions).
 At cleanup after an Issue closes, its main-tree folder moves to `.work/devflow/archive/` when no session record,
-`ledger.lock` or running entry holds it and no archived folder has that name, so the session hooks stop scanning it
+`ledger.lock`, running entry or post reservation (`.work/devflow/posts/i<n>-*.reserve`) holds it and no archived folder
+has that name, so the session hooks stop scanning it
 ([SessionEnd](hooks.md)). The records are kept, not deleted; a reopened Issue moves its folder back.
 Keys not in this table, including those older versions wrote, are ignored and left as they are; a `ledger-update`
 that sends `pendingPosts` is refused. Post candidates an
@@ -51,6 +52,18 @@ without its note would pass the 1 MiB limit, the ledger is left unchanged and th
 recheck approval and evidence. Unattended work needs fresh authorization and the `mode` command.
 When the person otherwise returns, switch with `devflow-state mode <n> interactive < reason` and show any post candidates
 in the notes. The command takes the reason on the first line of stdin and records the switch under the lock.
+Posts and switches to autonomous share one lock, `.work/devflow/posts/post.lock` in the main tree's store. Under it a
+guarded post (a write to the branch's Issue, a remark from an Issue branch, a create from an
+[independent worktree](#task-worktree)) repeats its check, its Issue's mode or for an independent create the
+unattended checks below, and publishes a reservation by one rename: `i<n>-<hex>.reserve` for Issue n or
+`create-<hex>.reserve`, naming its process. It removes the reservation when gh returns. A switch to autonomous, by
+`mode` or by a new ledger's `ledger-update`, and another session's claim of an unattended run write the ledger under the
+same lock and are refused while a reservation for its Issue or a create reservation exists. The tests show both orders: a switch during a post is refused, and a post
+after a switch, or whose recheck follows it, is refused before gh runs. Devflow never removes a reservation it did not
+publish in that run: its process may have died while gh still runs. The refusal names each file and PID; the user
+waits for the post or, if the file stays, confirms no gh process that PID started is still running, reconciles the
+Issue's comments and new Issues with what was being posted, and removes the file. A post killed while publishing leaves
+at most a temporary file, which no switch reads as a reservation.
 A switch to the same value is refused. But when `mode <n> autonomous` is run on a task another session already made
 autonomous, it is not refused and only `modeChanged.session` changes to this session (reattribution, with the reason in
 the notes). When a new session takes over an autonomous task, switch it to interactive if the user is present, and

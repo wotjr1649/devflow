@@ -190,7 +190,8 @@ Other keys are ignored. There is no test lock. Review looks at test changes
 they fall short follows [hooks](hooks.md).
 
 In a `local-merge` repository the tracked `.githooks/pre-push` runs `verify` on a clean HEAD push and blocks the push
-if it fails; deletion-only pushes skip it, and `verify` runs
+if it fails. A tracked file flagged assume-unchanged or skip-worktree also blocks it, since status hides its changes
+from the clean check. Deletion-only pushes skip it, and `verify` runs
 without the repository-selecting environment Git passed. This gate replaces the check record at integration. Turning it on (`git config core.hooksPath .githooks`,
 per clone) happens on the owner's instruction; in a clone with the hook off, write a check line in the integration
 commit. devflow's own standard follows [Integration and CI](#integration-and-ci).
@@ -216,6 +217,9 @@ separately. CI success does not replace per-criterion run evidence or independen
 - `skills`: `skills/devflow/SKILL.md` and `references/*.md` exist; a characters / 4 estimate, which runs above the
   exact count, warns only when it is more than 10% over the 3,600-token total and never fails, since CI counts `o200k_base` tokens exactly.
 - `gh`: skipped by default; `--gh` runs `gh auth status` once and reports only its exit status, never its output.
+
+Doctor reads the manifests, `hooks/hooks.json` and the skill files only as local plain files of at most 1 MiB, so a FIFO
+or an oversized file fails its check instead of holding doctor.
 
 It writes no file, Git or ledger state, and makes no network call without `--gh`.
 

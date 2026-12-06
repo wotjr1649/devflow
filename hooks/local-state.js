@@ -283,17 +283,31 @@ function exitedLockOwner(value) {
   try { process.kill(pid, 0); return false } catch (error) { return error.code === 'ESRCH' }
 }
 
+// Creates p, which must not exist, and writes data. A write that fails part way (a full disk) removes only the file this
+// call created, so no partial temporary file is left behind (#326).
+function writeNewFile(p, data, mode = 0o666) {
+  const fd = fs.openSync(p, 'wx', mode)
+  try {
+    fs.writeFileSync(fd, data)
+    fs.closeSync(fd)
+  } catch (error) {
+    try { fs.closeSync(fd) } catch {}
+    try { fs.unlinkSync(p) } catch {}
+    throw error
+  }
+}
+
 const ownerCandidate = (lock, owner) => path.join(path.dirname(lock), 'review-owner-' + owner.replace(':', '-') + '.tmp')
 function publishOwnedLock(lock, owner) {
   const temporary = ownerCandidate(lock, owner)
-  fs.writeFileSync(temporary, owner, { flag: 'wx', mode: 0o600 })
+  writeNewFile(temporary, owner, 0o600)
   try {
     fs.linkSync(temporary, lock)
   } catch (error) {
     // shortcut: filesystems without hard links can leave a partial lock after a hard kill, use a fresh session.
     if (!['ENOSYS', 'ENOTSUP', 'EOPNOTSUPP', 'EXDEV', 'EPERM'].includes(error.code) &&
         !(process.platform === 'win32' && error.code === 'EISDIR')) throw error
-    fs.writeFileSync(lock, owner, { flag: 'wx', mode: 0o600 })
+    writeNewFile(lock, owner, 0o600)
   } finally {
     try { fs.unlinkSync(temporary) } catch {}
   }
@@ -525,7 +539,7 @@ function noGitRepositoryOnDisk(root, vars = {}) {
 }
 
 module.exports = { realEnv, validContractPath, evidencePath, validEvidencePaths,
-  verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_WAIT_MS,
+  verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_WAIT_MS, writeNewFile,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,
   commitApprovalHash, contentSha256 }

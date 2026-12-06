@@ -353,6 +353,66 @@ test('P12: a normal start from an independent worktree posts while another sessi
   assert.deepEqual(snapshot(p.main, 14), before)
 })
 
+test('R67: a switch to autonomous cannot land between an independent worktree create\'s check and its post (#326)', t => {
+  const p = project('feat/14-x')
+  const wt = plain(p)
+  ledger(p.main, 14, { stage: 'build', mode: 'interactive' })
+  const switchTo = () => run(env('feat/14-x', 'T'), p.main, ['mode', '14', 'autonomous'], 'away')
+  const modeNow = () => JSON.parse(read(p.main, 14, 'ledger.json')).mode
+  // The switch arrives while the create's gh call runs: it is refused, and the create posts under the mode it checked.
+  const a = env('없음', 'S')
+  const runA = a.run
+  let during
+  a.run = (cmd, args, opts) => {
+    if (cmd === 'gh' && args[0] === 'issue' && args[1] === 'create') during = { switched: switchTo(), mode: modeNow() }
+    return runA(cmd, args, opts)
+  }
+  assert.equal(run(a, wt, ['create', '--title', 'new'], BODY).code, 0)
+  assert.equal(during.switched.code, 1)
+  assert.match(during.switched.out, /cannot switch to autonomous while a post reservation exists \(\.work\/devflow\/posts\/create-/)
+  assert.equal(during.mode, 'interactive')
+  // The switch lands after the create's first unattended check but before its post lock: the create checks again
+  // under the lock and is refused without posting.
+  let landed
+  const mkdir = fs.mkdirSync
+  t.mock.method(fs, 'mkdirSync', (dir, ...rest) => {
+    if (landed === undefined && path.basename(String(dir)) === 'posts') { landed = null; landed = switchTo() }
+    return mkdir(dir, ...rest)
+  })
+  const b = env('없음', 'S')
+  const r = run(b, wt, ['create', '--title', 'new'], BODY)
+  t.mock.restoreAll()
+  assert.equal(landed?.code, 0, 'the switch landed first')
+  assert.equal(r.code, 1)
+  assert.match(r.out, /Issue #14 runs unattended/)
+  assert.equal(posts(b), 0)
+})
+
+test('R67b: claiming another session\'s unattended Issue waits for an independent worktree create\'s post (#326)', () => {
+  const p = project('main')
+  const wt = plain(p)
+  ledger(p.main, 14, { stage: 'build', mode: 'autonomous', modeChanged: { to: 'autonomous', at: '2026-10-24T00:00:00.000Z', session: hashOf('T') } })
+  const claim = () => run(env('main', 'S'), p.main, ['mode', '14', 'autonomous'], 'take over')
+  const owner = () => JSON.parse(read(p.main, 14, 'ledger.json')).modeChanged.session
+  // The claim arrives while S's create runs its gh call: it is refused, and T still owns the run the create checked.
+  const a = env('없음', 'S')
+  const runA = a.run
+  let during
+  a.run = (cmd, args, opts) => {
+    if (cmd === 'gh' && args[0] === 'issue' && args[1] === 'create') during = { claimed: claim(), owner: owner() }
+    return runA(cmd, args, opts)
+  }
+  assert.equal(run(a, wt, ['create', '--title', 'new'], BODY).code, 0)
+  assert.equal(during.claimed.code, 1, during.claimed.out)
+  assert.match(during.claimed.out, /post reservation exists \(\.work\/devflow\/posts\/create-/)
+  assert.equal(during.owner, hashOf('T'))
+  // With no post in flight the same claim succeeds, so the refusal above came from the reservation.
+  const after = claim()
+  assert.equal(after.code, 0, after.out)
+  assert.match(after.out, /claimed by this session/)
+  assert.equal(owner(), hashOf('S'))
+})
+
 test('new: mode records the session that switched it', () => {
   const p = project('main')
   const own = plain(p, 'feat/14-x')

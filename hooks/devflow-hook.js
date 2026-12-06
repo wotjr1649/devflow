@@ -26,8 +26,11 @@ const MAX_CONTINUES = 2
 function unattendedContext(env, cwd, session) {
   const configured = devflowRoot(cwd, true)
   if (!configured || !strictLocalPath(configured).ok) return null
-  // Without a ledger that may be autonomous, nothing continues or pauses: skip git and devflow-state (#259).
-  if (!mayBeAutonomous(configured, session)) return null
+  // Without a ledger that may be autonomous, nothing continues or pauses: skip git and devflow-state (#259). A scan the
+  // event budget cut short is unknown: pause reports it as unrecorded, and Stop lets the session stop (#326).
+  const may = mayBeAutonomous(configured, session, env.remaining)
+  if (may === null) throw new Error('the ledger scan ran out of the event budget')
+  if (!may) return null
   const ctx = state().repoContext(env, cwd, { session })
   return ctx && !path.relative(fs.realpathSync(configured), fs.realpathSync(ctx.root)) ? ctx : null
 }
@@ -35,7 +38,9 @@ function unattendedContext(env, cwd, session) {
 // File-only and conservative: false only when no store this checkout can use holds a ledger that may say autonomous.
 // The store is the configured root or, for a linked worktree, its main tree; a main tree git alone could name counts
 // as unknown. With a session, only a ledger that session switched counts: Stop and pause act on no other (#279).
-function mayBeAutonomous(configured, session) {
+// Continue and pause act only on the current branch's Issue, so when local Git metadata names the branch only that
+// Issue's ledger is read; otherwise every Issue folder, while the event budget lasts, and null when it runs out (#326).
+function mayBeAutonomous(configured, session, remaining = () => Infinity) {
   const stores = [configured]
   let dotGit = null
   try { dotGit = fs.lstatSync(path.join(configured, '.git')) } catch (e) { if (e.code !== 'ENOENT') return true }
@@ -44,7 +49,10 @@ function mayBeAutonomous(configured, session) {
     if (!main) return true
     stores.push(main)
   }
-  return stores.some(store => {
+  const issue = branchIssue(configured)
+  if (issue === 0) return false
+  let unknown = false
+  const may = stores.some(store => {
     const base = path.join(store, '.work', 'devflow')
     const local = strictLocalPath(base)
     if (!local.ok) return true
@@ -53,23 +61,44 @@ function mayBeAutonomous(configured, session) {
     for (const p of [path.join(store, '.work'), base]) {
       try { const s = fs.lstatSync(p); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) { if (e.code !== 'ENOENT') return true }
     }
-    let entries
-    try { entries = fs.readdirSync(base, { withFileTypes: true }) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
-    return entries.some(entry => {
-      // A Windows short name such as I14~1 could open as i14 for the ledger reader, so it counts as unknown.
-      if (!/^i[1-9]\d*$/i.test(entry.name)) return process.platform === 'win32' && entry.name.includes('~')
-      if (!entry.isDirectory()) return true
-      const file = path.join(base, entry.name, 'ledger.json')
+    // Anything the ledger reader may refuse (a link, over 1 MiB, not JSON) stays with the existing path.
+    const ledgerMay = folder => {
+      try { const s = fs.lstatSync(folder); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) {
+        return !['ENOENT', 'ENOTDIR'].includes(e.code)
+      }
+      const file = path.join(folder, 'ledger.json')
       try { fs.lstatSync(file) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
-      // Anything the ledger reader may refuse (a link, over 1 MiB, not JSON) stays with the existing path.
       const text = smallFile(file, 1 << 20)
       if (text === null) return true
       let value
       try { value = JSON.parse(text) } catch { return true }
       return !value || typeof value !== 'object' || Array.isArray(value) ||
         (value.mode === 'autonomous' && (!session || value.modeChanged?.session === session))
+    }
+    if (issue) return ledgerMay(path.join(base, `i${issue}`))
+    let entries
+    try { entries = fs.readdirSync(base, { withFileTypes: true }) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
+    return entries.some(entry => {
+      if (remaining() <= 0) return (unknown = true)
+      // A Windows short name such as I14~1 could open as i14 for the ledger reader, so it counts as unknown.
+      if (!/^i[1-9]\d*$/i.test(entry.name)) return process.platform === 'win32' && entry.name.includes('~')
+      return ledgerMay(path.join(base, entry.name))
     })
   })
+  return unknown ? null : may
+}
+
+// The Issue number of the branch HEAD names in local Git metadata, as devflow-state reads Issue branches; 0 for a
+// detached HEAD or a branch of no Issue, and null when the metadata cannot say (no .git, or reftable's HEAD stub).
+function branchIssue(configured) {
+  const own = gitLocation(configured)?.own
+  const head = own && smallFile(path.join(own, 'HEAD'))
+  if (!head) return null
+  const ref = /^ref: refs\/heads\/(\S+)\s*$/.exec(head)
+  if (!ref) return /^[0-9a-f]{40,64}\s*$/.test(head) ? 0 : null
+  if (ref[1] === '.invalid') return null
+  const m = /^[^/]+\/(\d+)-/.exec(ref[1])
+  return m ? Number(m[1]) : 0
 }
 
 function continueWork(env, cwd, session) {

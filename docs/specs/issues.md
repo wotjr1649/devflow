@@ -42,7 +42,15 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   state block to the end as it is, do not trust check marks in the input, re-check one by one only the old checked
   criteria visible in the body written by a user with write access whose whitespace-normalized sentence is the same, and
   print the old numbers that could not be carried over. Before sending, check for local absolute paths, secret-shaped
-  values, HTML comments, invisible characters and the length limit; if any is caught, do not send. Even when gh reports a
+  values, HTML comments, invisible characters and the length limit; if any is caught, do not send. This is a pattern
+  filter and catches recognized forms only. Local paths are drive letters, shares and named POSIX roots (home, temporary,
+  mount, container workspace, service data and secret folders), never inferred from depth; a request target after an
+  HTTP method on the same line or inside a URL (`GET /data/items/42`, `https://host/home/x`) and prose such as `/api/v1`
+  pass.
+  Secrets are known token prefixes, credential assignments, Bearer values and Basic values: padded base64 of UTF-8 text
+  with a colon and no control character, at any length. An unpadded Basic value is not caught. A guarded post holds a
+  reservation that keeps a switch to autonomous from landing until gh returns
+  ([unattended runs](ledger.md#unattended-runs)). Even when gh reports a
   failure, comments and new Issues may have been posted, so read again to confirm, and treat what is there as posted. If
   it cannot be read, or gh was cut off by a timeout and the post is not yet visible, report "posting state unknown" (an
   authentication failure stays a failure). If another Issue write times out, read its current state before retrying.
@@ -183,7 +191,11 @@ meant to stay ignored. The card skips a `docs/changes` folder or change folder t
 a link. Both lines show only plain names and count the rest.
 
 The `Tool:` line is the path skills use to call `devflow-state`. Codex does not substitute path variables in skill
-bodies, but the hook knows where the plugin is. The card goes only into the local context and is not posted.
+bodies, but the hook knows where the plugin is. The path is in double quotes; one that bash or PowerShell would expand
+there (`$`, a backtick, `"`, `\`, `!` or a typographic double quote) is in single quotes instead, so the line runs the
+same file pasted into either shell. A path that also holds a single quote, or holds a control character, has no such
+form: the card is then the terminal failure line, with no `Tool:` line. The rendering targets bash and PowerShell; cmd
+does not support the single-quoted form. The card goes only into the local context and is not posted.
 
 The fixed line before the `Tool:` line, on every card that has one, tells the model to invoke the devflow skill
 for lifecycle requests before acting or answering: evals showed such requests answered without the skill, and so

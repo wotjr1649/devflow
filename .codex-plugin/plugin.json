@@ -23,8 +23,8 @@
       "Write"
     ],
     "websiteURL": "https://github.com/wotjr1649/devflow",
-    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/550126b91a791dd520f6e6971b19ac2c61b2e390/docs/policies.md#privacy-and-data-handling",
-    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/550126b91a791dd520f6e6971b19ac2c61b2e390/docs/policies.md#terms-of-use",
+    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/8d59bbd4815553d7ee625fc4d79e5eb425446651/docs/policies.md#privacy-and-data-handling",
+    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/8d59bbd4815553d7ee625fc4d79e5eb425446651/docs/policies.md#terms-of-use",
     "defaultPrompt": [
       "Check the status and next action for an assigned change.",
       "Review PR readiness without making changes.",

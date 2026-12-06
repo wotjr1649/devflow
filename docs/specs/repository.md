@@ -2,6 +2,11 @@
 
 This spec describes the ignore rules, project instructions, integration standard and setup check Devflow recommends.
 
+Contents: [Folders](#folders) · [.gitignore managed block](#gitignore-managed-block) ·
+[.gitattributes defaults](#gitattributes-defaults) · [Project AGENTS.md format](#project-agentsmd-format) ·
+[REVIEW.md format](#reviewmd-format) · [.devflow.json](#devflowjson) · [Setup check](#setup-check) ·
+[Integration and CI](#integration-and-ci) · [Version, distribution and release](#version-distribution-and-release)
+
 ## Folders
 
 [Documents](documents.md#project-layout) owns the project layout, and the [profile](profile.md) owns `.devflow.json`.

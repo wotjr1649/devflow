@@ -7,6 +7,13 @@ To verify distribution, install from the shared catalog in isolated profiles and
 This guide assumes PowerShell 7 and the root of the repository's main work tree. Real Windows backend tests are run only
 with PowerShell 7, and Windows PowerShell 5 is outside the verification scope.
 
+Contents: [Locations and labels](#locations-and-labels) ·
+[Opening a prepared environment](#opening-a-prepared-environment) · [First-time setup](#first-time-setup) ·
+[Testing the next development commit](#testing-the-next-development-commit) ·
+[Verifying installation and behavior](#verifying-installation-and-behavior) ·
+[Release smoke checklist](#release-smoke-checklist) · [Workspace records and cleanup](#workspace-records-and-cleanup) ·
+[Integration and distribution](#integration-and-distribution)
+
 ## Locations and labels
 
 | Target | Role | Loading method and label |

@@ -3,6 +3,10 @@
 Material used as design evidence. Originals are not copied; only links and our own summaries are kept. If a claim about
 host behavior looks doubtful, check the original here again. Host documentation changes often.
 
+Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources) ·
+[Host documentation](#host-documentation) · [Writing on orchestration](#writing-on-orchestration) ·
+[Scope of enforcement and measurement](#scope-of-enforcement-and-measurement) · [Security](#security)
+
 ## Workflow and skill design sources
 
 - [OpenAI: Rethinking skills and prompts for GPT-6 Astra](https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra)

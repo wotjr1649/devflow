@@ -5,6 +5,11 @@ The rules the executor follows live in the devflow skill, which owns them: [SKIL
 routes each request to the applicable procedure in a stage reference (Plan, Design, Build, Test, Deploy, Maintain), Resume or Delegation when needed. This spec keeps the reasons and the stage
 values the ledger and `devflow-state` check. How work runs inside a stage is explained by [orchestration](orchestration.md).
 
+Contents: [Router](#router) · [Work from intent to follow-up](#work-from-intent-to-follow-up) ·
+[Git-free walkthrough](#git-free-walkthrough) · [Stages](#stages) · [Stages by path](#stages-by-path) ·
+[Loops](#loops) · [Going back](#going-back) · [eval](#eval) · [Learn and memory](#learn-and-memory) ·
+[Operational follow-up](#operational-follow-up)
+
 ## Router
 
 - The `devflow` skill routes consequential work, resumption, review, delivery and operational follow-up. A valid
@@ -62,18 +67,20 @@ Git projects with main-first planning record approved documents before
 ## Stages
 
 Tracked work records its position in the ledger's `stage` and the Issue state block's `단계`. The stored values are
-`plan`, `design`, `build`, `test`, `deploy` and `maintain`, then `done` after ship; the steps inside a stage keep their
-reference headings. `ledger-update`, `state`, `create` and checkpoint heads take only these names (#331). Until #333
-removes them, the old values are read as aliases: discover and start as `plan`, verify as `build`, review as `test`,
-ship and cleanup as `deploy`, learn as `maintain`. The card and doctor name the stage and the rewrite, and a write of an
-old name is refused naming the new one. Old checkpoints stay history, close keeps its exact `- 단계: done` rule, and an
-old `plan`, which meant Design, now reads as Plan without a warning ([stage values](issues.md#stage-values)). The [skill](../../skills/devflow/SKILL.md) routes the work that applies to each
-change. Git-free work records local proof and any authorized delivery without the PR, hosted Git CI and Git cleanup steps.
+`plan`, `design`, `build`, `test`, `deploy` and `maintain`, then `done` after Deploy's ship step; the steps inside a
+stage keep their reference headings. `ledger-update`, `state`, `create` and checkpoint heads take only these names
+(#331). Until #333 removes them, the old values are read as aliases: discover and start as `plan`, verify as `build`,
+review as `test`, ship and cleanup as `deploy`, learn as `maintain`. The card and doctor name the stage and the rewrite,
+and a write of an old name is refused naming the new one. Old checkpoints stay history, close keeps its exact
+`- 단계: done` rule, and an old `plan`, which meant Design, now reads as Plan without a warning ([stage
+values](issues.md#stage-values)). The [skill](../../skills/devflow/SKILL.md) routes the work that applies to each
+change. Git-free work records local proof and any authorized delivery without the PR, hosted Git CI and Git cleanup
+steps.
 
-ship writes the state block as done on the Issue branch and closes the Issue. `local-merge` and `push-on-request` do this
-before integration, `pr-ci` after confirming the merged result. A partial integration with scope left does not close the
-Issue and keeps the remaining scope in the state. After the branch is deleted, the Issue can no longer be written, so
-Deploy's cleanup and any Maintain after it are recorded only in the ledger.
+Deploy's ship step writes the state block as done on the Issue branch and closes the Issue. `local-merge` and
+`push-on-request` do this before integration, `pr-ci` after confirming the merged result. A partial integration with
+scope left does not close the Issue and keeps the remaining scope in the state. After the branch is deleted, the Issue
+can no longer be written, so Deploy's cleanup and any Maintain after it are recorded only in the ledger.
 
 ## Stages by path
 

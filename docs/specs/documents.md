@@ -8,6 +8,11 @@ The skill owns executor decisions, including stages, work modes, delegation, rev
 Specs own tool, storage, hook, CI, packaging and evaluation contracts. Tests pin duplicated parser labels to
 their spec. Specs may link to the skill. Plugin sessions cannot rely on repository docs. Resolve conflicts together.
 
+Contents: [One source of truth per artifact](#one-source-of-truth-per-artifact) · [Project layout](#project-layout) ·
+[Change folders](#change-folders) · [Memory tools](#memory-tools) · [Size budgets](#size-budgets) · [Naming](#naming) ·
+[Reading, writing and caching](#reading-writing-and-caching) · [Text agents read](#text-agents-read) ·
+[Skill descriptions](#skill-descriptions) · [Skill references](#skill-references)
+
 ## One source of truth per artifact
 
 | Artifact | Holds | Location | Public | Lifetime |
@@ -26,14 +31,13 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | evidence | raw logs, measurements, conversation and transcript exports | `artifacts/`, `.work/` | private; never committed to a public repository, which links a publishable summary instead | kept |
 | lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/maintain.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
 
-Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top.
-For cross-component work, the specification links to the intent and the plan to the specification; approve all three
-once. For local work that needs all three documents, keep them together. Revise each document in place; Git keeps the
-history. Make no version, final or backup copies. In Git, commit documents before their first review. Approval
-names the documents and their commit, or their sha256 hashes (the only form in Git-free work). An edit after approval needs approval of its diff;
-a verdict covers only the revision it names. Keep check results and private evidence outside approved documents, even
-when an older plan asks for them inside; reject a draft that asks the implementer to edit its own approved documents or
-to record results in them.
+Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top. For
+cross-component work, the specification links to the intent and the plan to the specification; approve all three once.
+For local work that needs all three documents, keep them together. Revise each document in place; Git keeps the history.
+Make no version, final or backup copies. Approval names the documents and their commit, or their sha256 hashes (the only
+form in Git-free work). An edit after approval needs approval of its diff; a verdict covers only the revision it names.
+Keep check results and private evidence outside approved documents, even when an older plan asks for them inside; reject
+a draft that asks the implementer to edit its own approved documents or to record results in them.
 
 The devflow skill's [Design reference](../../skills/devflow/references/design.md#design-and-plan) owns approval gates:
 each agreed criterion and distinct runtime path maps to a named assertion with its input, expected effect and check,
@@ -83,9 +87,10 @@ on its machine, so another machine continues only from the Issue's state block.
 | `artifacts/` (untracked) | private evidence, `artifacts/handoff/<id>.json` |
 | `.work/` (untracked) | `devflow/` records, `worktrees/<id>/`, private prompts in `prompts/` |
 
-Other public documents may sit at `docs/<topic>.md`. Paths are created when first needed. The skill's `assets/` holds
-templates for intent, spec, plan and REVIEW.md, and [layout advisories](assigned-changes.md#layout-advisories) name
-differences without holding work.
+Other public documents may sit at `docs/<topic>.md`. Over 100 lines, README.md and each document in `docs/` outside
+`docs/changes/` (approved history) open with a linked contents list. Paths are created when first needed. The skill's
+`assets/` holds templates for intent, spec, plan and REVIEW.md, and
+[layout advisories](assigned-changes.md#layout-advisories) name differences without holding work.
 
 ## Change folders
 
@@ -95,13 +100,13 @@ Issue work uses the ID `i<issue>-<slug>` with the slug of its branch (`feat/12-r
 and the Issue body owns its intent. An assigned change that is also Issue-tracked keeps `intent.md` only as the
 approval snapshot `change-check` binds ([assigned changes](assigned-changes.md#assigned-change-directories)); after
 the Issue's intent changes, reconcile the snapshot with it and approve it again before build. IDs use lowercase
-letters, digits and hyphens ([naming](#naming)). In Git, commit the folder's documents before their first review, so a pull request shows
-them and another machine resumes from them; Git-free work uses the same folder and approves by sha256. Bounded work and
-spikes need no folder.
+letters, digits and hyphens ([naming](#naming)). In Git, commit the folder's documents before their first independent
+review, so a pull request shows them and another machine resumes from them; Git-free work uses the same folder and
+approves by sha256. Bounded work and spikes need no folder.
 
 Committed change documents hold only publishable text: no local absolute paths, secrets, raw logs, private file
-contents or private evidence. Review the text for publication before its first commit, because removing it later does
-not remove it from Git history. Private material stays in `artifacts/` or the ledger, and a plan links it by
+contents or private evidence. Run the publication check on the text before its first commit, because removing it later
+does not remove it from Git history. Private material stays in `artifacts/` or the ledger, and a plan links it by
 repository-relative path. A plan keeps commands, expected assertions and evidence links, never executed results or
 measurements; those go to the checkpoint or the evidence record, so recording a result never edits an approved
 document. Plans written before change folders stay in the ignored `docs/plans/` under their old names, and the resume

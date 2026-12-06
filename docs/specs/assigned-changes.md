@@ -4,6 +4,8 @@ This spec owns operator-assigned change directories, their lifetime and where th
 operator is the user who assigns the change; the devflow skill calls them the user.
 [Documents](documents.md) owns general document rules, and the [evidence contract](change-evidence.md) owns the record.
 
+Contents: [Assigned change directories](#assigned-change-directories)
+
 ## Assigned change directories
 
 An assigned change keeps `intent.md`, `spec.md` and `plan.md` in its [change folder](documents.md#change-folders)

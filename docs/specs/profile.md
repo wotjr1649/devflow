@@ -4,6 +4,9 @@ This spec owns the machine profile `.devflow.json`, `devflow-state init`, how th
 tracking at run time, and the hint that points to `init`. [Documents](documents.md#project-layout) owns the layout,
 [repository](repository.md) the ignore rules and integration standard, and [hooks](hooks.md) the hook contract.
 
+Contents: [.devflow.json](#devflowjson) · [init](#init) ·
+[Run-time tracking and the local card](#run-time-tracking-and-the-local-card) · [SessionStart hint](#sessionstart-hint)
+
 ## .devflow.json
 
 It holds only machine values and no authority. The resume card, unattended continuation and session-release hooks work

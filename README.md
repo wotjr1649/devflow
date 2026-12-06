@@ -3,6 +3,10 @@
 A development workflow plugin for AI agents. Plan, verify and hand off software changes with or without Git.
 GitHub Issue tracking is optional.
 
+Contents: [Install](#install) · [Use](#use) · [Update](#update) ·
+[Prerequisites and limits](#prerequisites-and-limits) · [Project documentation](#project-documentation) ·
+[License](#license)
+
 ## Install
 
 The [public marketplace](https://github.com/wotjr1649/marketplace) pins both catalogs to the same release of

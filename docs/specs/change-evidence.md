@@ -66,6 +66,8 @@ Include dependency locks and test configuration in the relevant paths. A check m
 `environmentSha256` only when recording the result from the same execution environment.
 Environment values stay out of the result. An older receipt missing the declared digest requires a new run.
 
+Contents: [Repeated findings on an assignment](#repeated-findings-on-an-assignment)
+
 ## Repeated findings on an assignment
 
 Example: a repeated request still creates two rows after a client-side retry fix. Keep the failing duplicate-row

@@ -7,6 +7,11 @@ procedure lives in the devflow skill: [SKILL.md](../../skills/devflow/SKILL.md) 
 [Delegation](../../skills/devflow/references/delegation.md) for delegation. This
 spec keeps the rationale, policy boundaries and host facts delegation and tests rely on.
 
+Contents: [Stages and paths](#stages-and-paths) · [Plan](#plan) · [Build and verification](#build-and-verification) ·
+[Execution modes](#execution-modes) · [What the main session owns](#what-the-main-session-owns) ·
+[Delegation brief](#delegation-brief) · [Subagent questions](#subagent-questions) · [Fix loop](#fix-loop) ·
+[Review](#review) · [Models and effort](#models-and-effort) · [The two hosts](#the-two-hosts)
+
 ## Stages and paths
 
 [lifecycle](lifecycle.md) explains stages, paths, loops and going back; the skill states them. Execution modes follow the

@@ -354,7 +354,18 @@ function execCodex(args, o, bin = 'codex') {
     let timedOut = false
     let killed = false
     let done = false
-    const kill = () => { killed = true; killTree(child.pid, watch ? [...watch.seen] : []) }
+    // killedLive: the root was definitely running when taskkill /T ended it, so the tree went with it.
+    let killedLive = false
+    const kill = () => {
+      killed = true
+      if (process.platform === 'win32') {
+        const q = spawnSync('tasklist', ['/FI', 'PID eq ' + child.pid, '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
+        const present = !!q && !q.error && q.status === 0 && new RegExp('","' + child.pid + '","').test(q.stdout || '')
+        const k = spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true })
+        killedLive = present && !k.error && k.status === 0
+      }
+      killTree(child.pid, watch ? [...watch.seen] : [])
+    }
     const finish = async (res) => {
       if (done) return
       done = true
@@ -366,8 +377,8 @@ function execCodex(args, o, bin = 'codex') {
       if (watch) {
         watch.stop()
         const rows = processTable()
-        // With no snapshot, only a tree we killed while its root was alive (taskkill /T covers it then) counts as recorded.
-        tree = rows && !watch.failed && (watch.snapshots > 0 || killed) ? [...new Set([...watch.seen, ...descendantsOf(rows, [child.pid, ...watch.seen])])] : null
+        // With no snapshot, only a tree whose live root taskkill /T ended successfully counts as recorded.
+        tree = rows && !watch.failed && (watch.snapshots > 0 || killedLive) ? [...new Set([...watch.seen, ...descendantsOf(rows, [child.pid, ...watch.seen])])] : null
       }
       const all = tree ? [child.pid, ...tree] : null
       let gone = false

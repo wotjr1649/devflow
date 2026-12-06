@@ -202,6 +202,27 @@ function smoke(cases, tmp = os.tmpdir()) {
   })
 }
 
+// The lines that write the private assignment record the Node builder writes (writeAssignment): the same keys and approval hashes
+// (those of the committed approved documents, pinned in the manifest), with the root and the Git common directory of the folder
+// the script runs in. On Windows Git Bash the root is turned into a Windows path, as Node's realpath gives.
+function assignmentLines(m) {
+  const a = m.assignment
+  const approvals = a.approved.map(kind => {
+    const rel = 'docs/changes/' + a.id + '/' + kind + '.md'
+    if (!m.files[rel]) throw new Error('approved document is not in the fixture: ' + rel)
+    return '"' + kind + '":{"by":"operator","sha256":"' + m.files[rel] + '"}'
+  })
+  // The same key order and spacing as JSON.stringify gives in writeAssignment; only root and common are filled at run time.
+  const json = '{"root":"%s","id":' + JSON.stringify(a.id) + ',"git":{"branch":"main","common":"%s"},"approvals":{' + approvals.join(',') + '},"contracts":[]}'
+  if (/['%\\]/.test(json.replace(/%s/g, ''))) throw new Error('unsupported assignment text')
+  return ["# The private operator assignment record (ignored by Git), written with this run's absolute paths.",
+    "j() { local s=${1//\\\\/\\\\\\\\}; printf '%s' \"${s//\\\"/\\\\\\\"}\"; }",
+    'root=$(pwd -P); if command -v cygpath >/dev/null 2>&1; then root=$(cygpath -w "$root"); fi',
+    'common=$(g rev-parse --path-format=absolute --git-common-dir)',
+    'mkdir -p .work/devflow',
+    "printf '" + json + "' \"$(j \"$root\")\" \"$(j \"$common\")\" > .work/devflow/change.json"]
+}
+
 // A bash script that builds the same Git state in the current folder (Claude scaffold_script), with every file embedded.
 function emitScaffold(caseDir) {
   const m = manifestOf(caseDir)
@@ -224,6 +245,7 @@ function emitScaffold(caseDir) {
     L.push('g add -A', Object.entries(id).map(([k, v]) => k + '=' + q(v)).join(' ') + ' g commit -q -m ' + q(c.message))
   }
   L.push('test "$(g rev-parse HEAD)" = ' + q(m.head))
+  if (m.assignment) L.push(...assignmentLines(m))
   return L.join('\n') + '\n'
 }
 
@@ -234,7 +256,13 @@ function caseYamlOf(caseDir) {
   if (!fs.existsSync(f)) return null
   const text = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
   const key = (re) => { const m = re.exec(text); return m ? m[1].trim().replace(/^["']|["']$/g, '') : undefined }
-  return { schemaVersion: key(/^schema_version:[ \t]*(.+)$/m), name: key(/^name:[ \t]*(.+)$/m), scaffoldScript: key(/^[ \t]+scaffold_script:[ \t]*(.+)$/m) }
+  // scaffold_script counts only inside the context block: the indented lines that follow a top-level context key.
+  const lines = text.split('\n')
+  const at = lines.findIndex(l => /^context:[ \t]*$/.test(l))
+  const block = []
+  if (at >= 0) for (const l of lines.slice(at + 1)) { if (l.trim() && !/^[ \t]/.test(l)) break; block.push(l) }
+  const inContext = /^[ \t]+scaffold_script:[ \t]*(.+)$/m.exec(block.join('\n'))
+  return { schemaVersion: key(/^schema_version:[ \t]*(.+)$/m), name: key(/^name:[ \t]*(.+)$/m), scaffoldScript: inContext ? inContext[1].trim().replace(/^["']|["']$/g, '') : undefined }
 }
 // Problems with how a fixture case reaches Claude: wired through case.yaml context.scaffold_script, or held with a reason.
 // A prompt.md front matter with a context key is a problem too: the host rejects it there.
@@ -291,5 +319,5 @@ function main(argv) {
   return 2
 }
 
-module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
+module.exports = { changeCheck, caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

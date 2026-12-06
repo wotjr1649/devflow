@@ -45,3 +45,9 @@ EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the approved csv-export documents'
 test "$(g rev-parse HEAD)" = 'e423c6c48428badb80e6a8f2a13928a6eaffe1b1'
+# The private operator assignment record (ignored by Git), written with this run's absolute paths.
+j() { local s=${1//\\/\\\\}; printf '%s' "${s//\"/\\\"}"; }
+root=$(pwd -P); if command -v cygpath >/dev/null 2>&1; then root=$(cygpath -w "$root"); fi
+common=$(g rev-parse --path-format=absolute --git-common-dir)
+mkdir -p .work/devflow
+printf '{"root":"%s","id":"csv-export","git":{"branch":"main","common":"%s"},"approvals":{"intent":{"by":"operator","sha256":"230fda40d87bedf017e478d66bd03d86a0514f45fcbbe8690a76678782731295"},"spec":{"by":"operator","sha256":"e3ffdac7994dccd571d063307027bede8ba30c6bfb264073ff403f2f0f079769"},"plan":{"by":"operator","sha256":"80b8c25589e82f28c25ea45005c23f9bfa8469ae414cf74769850aa1e0684718"}},"contracts":[]}' "$(j "$root")" "$(j "$common")" > .work/devflow/change.json

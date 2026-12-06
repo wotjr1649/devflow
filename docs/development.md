@@ -195,8 +195,9 @@ The fixture cases (`evals/behavior/*/case.yaml`) build their Git state with a ba
 only with `--scaffold`. On Windows the bin folder of Git for Windows must be on PATH, otherwise every run fails with
 "Executable not found in $PATH: bash". Check it before a run with `node tests/eval-fixture.cjs check-bash` (a runner that
 launches `claude plugin eval` calls `requireBash()` from `tests/eval-fixture.cjs` and stops with that message). The
-scaffolds are generated: `node tests/eval-fixture.cjs emit <case>` rewrites one, and a test fails when the committed file
-differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
+scaffolds are generated: `node tests/eval-fixture.cjs emit <case>` prints one to stdout, so regenerate it with a redirect
+from a POSIX shell such as Git Bash (`emit <case> > evals/behavior/<case>/scaffold.sh`; a PowerShell redirect would
+re-encode the file), and a test fails when the committed file differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
 
 ### Windows shell and read output
 

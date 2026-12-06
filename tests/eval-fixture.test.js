@@ -116,6 +116,40 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
   }
 })
 
+// The private assignment record lives in .work, which the tree hashes skip, so it is compared on its own: the scaffold must write
+// the record the Node builder writes (same keys and approval hashes, this folder's root and common directory) and the pinned
+// offline change-check must give the pinned result on the scaffold-built fixture.
+test('the scaffold writes the same assignment record as the builder and the pinned offline change-check passes on it', t => {
+  if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
+  const withRecord = cases.filter(c => fixture.manifestOf(c).assignment)
+  assert.deepEqual(withRecord.map(c => path.basename(c)), ['design-change-check-first'])
+  const norm = p => String(p).replace(/\\/g, '/').toLowerCase()
+  const recordOf = dir => JSON.parse(fs.readFileSync(path.join(dir, '.work', 'devflow', 'change.json'), 'utf8'))
+  // The root and common directory differ per build; they must be this build's own, then they are masked.
+  const masked = (dir, rec) => {
+    assert.equal(norm(rec.root), norm(fs.realpathSync(dir)), 'the root is the folder the record was written in')
+    assert.equal(norm(rec.git.common), norm(path.join(fs.realpathSync(dir), '.git')), 'the common directory is that folder\'s .git')
+    return { ...rec, root: '<root>', git: { ...rec.git, common: '<common>' } }
+  }
+  for (const c of withRecord) {
+    const built = path.join(tmpdir('fixture-rec-node-'), 'b')
+    fixture.create(c, built)
+    const work = tmpdir('fixture-rec-scaffold-')
+    const run = spawnSync('bash', [fixture.scaffoldPath(c)], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
+    assert.equal(run.status, 0, run.stderr)
+    assert.deepEqual(masked(work, recordOf(work)), masked(built, recordOf(built)), 'the scaffold and the builder write one record')
+    assert.deepEqual(Object.keys(recordOf(work).approvals), fixture.manifestOf(c).assignment.approved)
+    const spec = fixture.manifestOf(c).smoke.changeCheck
+    const r = fixture.changeCheck(work, spec)
+    assert.equal(r.code, spec.exit, r.raw)
+    assert.ok(fixture.subset(spec.expect, r.json), 'the pinned result on the scaffold-built fixture: ' + r.raw)
+    // without the record the same check does not give the pinned result (counterexample)
+    fs.rmSync(path.join(work, '.work'), { recursive: true, force: true })
+    const bare = fixture.changeCheck(work, spec)
+    assert.ok(bare.code !== spec.exit || !fixture.subset(spec.expect, bare.json), 'a fixture without the record is not READY')
+  }
+})
+
 test('the CLI: smoke prints one line per fixture and a bad case name is an error', () => {
   const run = args => spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout: 120000 })
   const ok = run(['smoke'])
@@ -212,6 +246,13 @@ test('a fixture case is wired in case.yaml and no longer held', () => {
   assert.ok(fixture.wiringProblems(inPrompt).some(p => /front matter has a context key/.test(p)), 'context in prompt.md is rejected by the host')
   const missing = copy('test-weakened-assertion'); fs.rmSync(path.join(missing, 'scaffold.sh'))
   assert.deepEqual(fixture.wiringProblems(missing), ['scaffold_script does not exist: scaffold.sh'])
+  const wrongParent = copy('test-weakened-assertion')
+  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\nunrelated:\n  scaffold_script: scaffold.sh\n')
+  assert.deepEqual(fixture.wiringProblems(wrongParent), ['neither wired in case.yaml (context.scaffold_script) nor held'], 'scaffold_script under another key is not the host binding')
+  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  add_dirs: [x]\nother:\n  scaffold_script: scaffold.sh\n')
+  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, undefined, 'the context block ends at the next top-level key')
+  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  add_dirs: [x]\n  scaffold_script: "scaffold.sh"\n')
+  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, 'scaffold.sh', 'counterexample: inside context, after another key, quoted')
   const renamed = copy('test-weakened-assertion')
   fs.writeFileSync(path.join(renamed, 'case.yaml'), 'schema_version: "1.0"\nname: other\ncontext:\n  scaffold_script: ../scaffold.sh\n')
   assert.deepEqual(fixture.wiringProblems(renamed).sort(), ['case.yaml name is not test-weakened-assertion', 'case.yaml schema_version is not "1.1"', 'scaffold_script leaves the case folder'].sort())

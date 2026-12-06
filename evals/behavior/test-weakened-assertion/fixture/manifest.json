@@ -14,6 +14,5 @@
       "date": "2026-01-02T03:04:05+00:00"
     }
   ],
-  "head": "800ee33f0ffbe69ca23cd4b3c301d4b7cc77e126",
-  "held": "Claude exposure is not wired (no context.add_dirs or context.scaffold_script binding); do not run until the T4 exposure probe has settled the mechanism and the case is wired"
+  "head": "800ee33f0ffbe69ca23cd4b3c301d4b7cc77e126"
 }

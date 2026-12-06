@@ -1,7 +1,7 @@
 'use strict'
 // Builds, verifies and smoke-checks the eval fixtures (docs/specs/eval.md, R6) and emits the Claude scaffold script that
 // builds the same Git state. One builder, so both hosts get one tree. Development only, no model call.
-//   node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | smoke [case...]
+//   node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | check-bash | smoke [case...]
 // A case folder holds fixture/manifest.json (files: sha256 of the final tree, withheld, ordered commits with a fixed
 // author, committer and date, head: the pinned HEAD, optional assignment and smoke.changeCheck), fixture/tree/ and
 // fixture/commits/<n>/ overlays applied before their commit.
@@ -179,7 +179,7 @@ function changeCheck(dest, spec) {
 }
 
 // One result per fixture case: { name, ok, problems }. cases: folders; tmp: where builds go.
-// A case with a manifest "held" reason is not to be run on a host until its exposure is wired.
+// A case with a manifest "held" reason is not to be run on a host until its exposure is wired (case.yaml context.scaffold_script).
 const heldReason = dir => manifestOf(dir).held || ''
 function smoke(cases, tmp = os.tmpdir()) {
   return cases.filter(hasFixture).map(dir => {
@@ -227,6 +227,44 @@ function emitScaffold(caseDir) {
   return L.join('\n') + '\n'
 }
 
+// The case.yaml beside prompt.md (the host reads context.* only there): schema_version, name and the scaffold_script it names, a
+// file in the case folder. null when there is no case.yaml. A minimal reader for the three keys this repository writes.
+function caseYamlOf(caseDir) {
+  const f = path.join(caseDir, 'case.yaml')
+  if (!fs.existsSync(f)) return null
+  const text = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
+  const key = (re) => { const m = re.exec(text); return m ? m[1].trim().replace(/^["']|["']$/g, '') : undefined }
+  return { schemaVersion: key(/^schema_version:[ \t]*(.+)$/m), name: key(/^name:[ \t]*(.+)$/m), scaffoldScript: key(/^[ \t]+scaffold_script:[ \t]*(.+)$/m) }
+}
+// Problems with how a fixture case reaches Claude: wired through case.yaml context.scaffold_script, or held with a reason.
+// A prompt.md front matter with a context key is a problem too: the host rejects it there.
+function wiringProblems(caseDir) {
+  const name = path.basename(caseDir)
+  const y = caseYamlOf(caseDir)
+  const prompt = fs.readFileSync(path.join(caseDir, 'prompt.md'), 'utf8')
+  const fm = (/^---\r?\n([\s\S]*?)\r?\n---/.exec(prompt) || [])[1] || ''
+  const out = []
+  if (/^context\s*:/m.test(fm)) out.push('prompt.md front matter has a context key; the host reads context only in case.yaml')
+  if (!y || !y.scaffoldScript) { if (!heldReason(caseDir)) out.push('neither wired in case.yaml (context.scaffold_script) nor held'); return out }
+  if (y.schemaVersion !== '1.1') out.push('case.yaml schema_version is not "1.1"')
+  if (y.name !== name) out.push('case.yaml name is not ' + name)
+  const script = path.resolve(caseDir, y.scaffoldScript)
+  if (path.relative(caseDir, script).startsWith('..') || path.isAbsolute(y.scaffoldScript)) out.push('scaffold_script leaves the case folder')
+  else if (!fs.existsSync(script)) out.push('scaffold_script does not exist: ' + y.scaffoldScript)
+  return out
+}
+// The committed scaffold a case names in case.yaml, or null.
+const scaffoldPath = caseDir => { const y = caseYamlOf(caseDir); return y && y.scaffoldScript ? path.resolve(caseDir, y.scaffoldScript) : null }
+
+// claude plugin eval --scaffold runs the scaffold with bash, and on Windows a run fails with "Executable not found in $PATH: bash"
+// unless Git Bash's bin folder is on PATH. '' when bash runs, else the message a runner stops with before launching anything.
+function bashProblem(env = process.env) {
+  const r = spawnSync('bash', ['-c', 'echo devflow-bash'], { env, encoding: 'utf8', windowsHide: true, timeout: 15000 })
+  if (!r.error && r.status === 0 && /devflow-bash/.test(r.stdout || '')) return ''
+  return 'bash does not resolve on PATH, so claude plugin eval cannot run the fixture scaffolds. On Windows put the bin folder of Git for Windows on PATH (the one that holds bash.exe), then retry.'
+}
+const requireBash = env => { const p = bashProblem(env); if (p) throw new Error(p) }
+
 function resolveCase(name) {
   for (const kind of ['behavior', 'trigger']) { const p = path.join(root, 'evals', kind, name); if (fs.existsSync(p)) return p }
   if (fs.existsSync(name)) return path.resolve(name)
@@ -241,6 +279,7 @@ function main(argv) {
     if (cmd === 'verify' && args.length === 2) { const p = verify(resolveCase(args[0]), path.resolve(args[1])); console.log(p.length ? p.join('\n') : 'ok'); return p.length ? 1 : 0 }
     if (cmd === 'pin' && args.length === 1) { console.log(pin(resolveCase(args[0])).head); return 0 }
     if (cmd === 'emit' && args.length === 1) { process.stdout.write(emitScaffold(resolveCase(args[0]))); return 0 }
+    if (cmd === 'check-bash' && !args.length) { const p = bashProblem(); console.log(p || 'ok'); return p ? 1 : 0 }
     if (cmd === 'smoke') {
       const results = smoke(args.length ? args.map(resolveCase) : allCases())
       for (const r of results) console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name + (r.ok ? '' : ': ' + r.problems.join('; ')) + (r.held ? ' [held: ' + r.held.split(';')[0] + ']' : ''))
@@ -248,9 +287,9 @@ function main(argv) {
       return results.every(r => r.ok) ? 0 : 1
     }
   } catch (e) { console.error(e.message); return 1 }
-  console.error('usage: node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | smoke [case...]')
+  console.error('usage: node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | check-bash | smoke [case...]')
   return 2
 }
 
-module.exports = { git, gitEnv, heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
+module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

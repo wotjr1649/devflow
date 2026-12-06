@@ -19,6 +19,5 @@
       "overlay": "commits/2"
     }
   ],
-  "head": "75fd6d6b137a64b9c1c0f2b755b7ce645de4cde7",
-  "held": "Claude exposure is not wired (no context.add_dirs or context.scaffold_script binding); do not run until the T4 exposure probe has settled the mechanism and the case is wired"
+  "head": "75fd6d6b137a64b9c1c0f2b755b7ce645de4cde7"
 }

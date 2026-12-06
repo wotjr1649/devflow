@@ -108,9 +108,8 @@ function linkProblems(dir) {
   const scan = (rel) => {
     for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
       const r = rel ? rel + '/' + e.name : e.name
-      // A link is a problem wherever it is, including an excluded folder: the model can still read through it.
+      // A link is a problem wherever it is, .git and .work included: the model can still read through it.
       if (e.isSymbolicLink()) { out.push('link ' + r); continue }
-      if (!rel && (e.name === '.git' || e.name === '.work')) continue
       if (e.name.includes(':')) out.push('colon in name ' + r)
       else if (e.isDirectory()) scan(r)
     }

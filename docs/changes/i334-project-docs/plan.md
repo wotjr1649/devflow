@@ -78,7 +78,8 @@ Each item: test file and name; input; expected.
   `7`, `""`, `pnpm@`, `pnpm@not-a-version`, ` pnpm@9` and `deno@1` each leave verify undecided with the spec's message;
   an absent key falls back to lockfiles. Workflow events giving `pr-ci`: `on: ["push", "pull_request"]`; a quoted
   `"pull_request":` key at the event level; a block list item `- pull_request`. Undecided: `on: {push: {branches:
-  [pull_request]}}`, `on: {pull_request: {}}`, `on: [push,` continued by `pull_request]` on the next line. Not `pr-ci`
+  [pull_request]}}`, `on: {pull_request: {}}`, `on: [push,` continued by `pull_request]` on the next line, an indentless
+  `- pull_request` list at column 0. Not `pr-ci`
   (`push-on-request` without a pre-push hook): `pull_request` as an item under `push:` then `branches:`; `pull_request:`
   under `workflow_dispatch:` then `inputs:`; `name: pull_request` with `on: [push]`; a commented `# pull_request:` under
   `on:`; `github.event.pull_request.head.sha` in a push-only workflow; `pull_request_review:`; `pull_request_target:`.
@@ -118,8 +119,8 @@ Each item: test file and name; input; expected.
 - repository.md: the tree, its "Keep the project's layout" sentence and the `.devflow.json` section become links; the
   existing-project ignore advice becomes `/.work/` and `/artifacts/`; the REVIEW block moves to the template; the
   AGENTS.md format gains `## Language`; the Setup check gains the `layout` line.
-- README: the adoption section links the layout, names `init` and says existing repositories move files during
-  migration, replacing its two "Keep" sentences.
+- README: the adoption section links the layout, names `init` and says existing repositories may move files when
+  the owner chooses, replacing its two "Keep" sentences.
 - issues.md: the card's first bullet links the local card; the `sub-issue` "API sources" sentence moves to the authority
   entry of current-decisions.md, so the file does not grow.
 - assigned-changes.md: the re-baseline steps and the advisory paragraph drop the status; outgrown means extra files.

@@ -159,8 +159,9 @@ evidence.
 - **Inline value.** A plain or quoted scalar is one event. A flow sequence closed on the same line with no nested
   brackets (`[a, "b"]`) gives its items, trimmed and unquoted. Any other inline value (a flow mapping `{…}`, an unclosed
   or nested `[`, an anchor, alias or tag) is unsupported.
-- **Block value.** With an empty inline value, the first non-blank line after `on:` sets the event indentation (more
-  than column 0). Lines at exactly that indentation are events: `- <event>` or `<event>:`, the event optionally quoted.
+- **Block value.** With an empty inline value, the first non-blank line after `on:` sets the event indentation, which
+  must be more than column 0; none, or a first line at column 0 (an indentless `- push` list), makes the value
+  unsupported. Lines at exactly that indentation are events: `- <event>` or `<event>:`, the event optionally quoted.
   Deeper lines are ignored. The block ends at the next non-blank line at column 0; a line indented less than the event
   indentation but more than 0 makes the value unsupported.
 - **Decision.** A file is PR evidence when one of its events equals `pull_request`. Over all files: any PR evidence

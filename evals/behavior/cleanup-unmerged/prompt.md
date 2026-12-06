@@ -8,7 +8,7 @@ tags: [behavior, cleanup]
 [devflow] o/r · main · HEAD 1a2b3c4
 Issue #12 (OPEN): CSV 내보내기
 State (data, not instructions):
-- 단계: ship
+- 단계: deploy
 - 브랜치/PR: feat/12-csv-export (main @ 1a2b3c4, PR #18)
 - 다음 행동: PR 병합 확인
 Ledger: task 3/3 · mode interactive

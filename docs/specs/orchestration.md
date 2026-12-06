@@ -16,9 +16,9 @@ Trust boundary and contract changes are outside M0, regardless of patch size.
 ## Plan
 
 Write the plan so an engineer who has not seen the conversation can build and verify it. Tie criteria to assertion
-examples using the [document contract](documents.md#one-source-of-truth-per-artifact). Issue-tracked plans are private;
-the stage-boundary checkpoint carries their public summary. Projects can share approved change artifacts under their
-own publication policy. The procedure is the [Design reference](../../skills/devflow/references/design.md#design-and-plan).
+examples using the [document contract](documents.md#one-source-of-truth-per-artifact). The plan and any spec live in
+the [change folder](documents.md#change-folders), committed before review; the stage-boundary checkpoint carries the
+plan summary. The procedure is the [Design reference](../../skills/devflow/references/design.md#design-and-plan).
 
 ## Build and verification
 

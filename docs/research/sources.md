@@ -46,9 +46,10 @@ host behavior looks doubtful, check the original here again. Host documentation 
   - Skills split into capability-uplift and preference-encoding kinds.
   - Evals and benchmarks, blind A/B, description trigger tuning.
 - [The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook)
-  - Each stage produces a committed artifact that the next stage reads.
+  - Each stage produces a committed artifact that the next stage reads; Issue work keeps its intent in the Issue body.
   - One source of truth per artifact.
-  - Plan mode, a short CLAUDE.md, skills as advice and hooks as enforcement.
+  - A short CLAUDE.md, skills as advice and hooks as enforcement. Plan mode is not adopted
+    ([why](../design/current-decisions.md#playbook-practices-not-adopted)).
   - Feedback loops, configuration evals, REVIEW.md.
   - Maintain uses the service's deterministic sensing and pre-approved response policy to feed a new intent
     into the workflow. [Devflow's operational boundary](../specs/lifecycle.md#operational-follow-up).

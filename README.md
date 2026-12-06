@@ -83,9 +83,11 @@ Install the plugin in the host and open the existing checkout in a fresh session
 instructions and check commands. Compare `git status --short --untracked-files=all` before installation and
 after opening the session to confirm tracked and non-ignored paths are unchanged.
 
-Keep permanent contracts and ordinary change records in the project's existing documentation. For an
-[operator-assigned change](docs/specs/assigned-changes.md#assigned-change-directories), put `intent.md`, `spec.md`
-and `plan.md` under `docs/changes/<id>/` and give each participating session the exact trusted command.
+Keep permanent contracts in the project's existing documentation. Put the plan and spec of each change that needs a
+plan in its [change folder](docs/specs/documents.md#change-folders), `docs/changes/<id>/`, with `intent.md` when no
+Issue owns the intent; an assigned change always keeps `intent.md`, as the approval snapshot when an Issue owns it. For an
+[operator-assigned change](docs/specs/assigned-changes.md#assigned-change-directories), also give each participating
+session the exact trusted command.
 Use the helper in each installed plugin: verify its path and authorize the exact standalone invocation in the
 host, such as `node '<installed plugin>/bin/devflow-state' change-check <stage> <id>`.
 Project checkouts only need their own tools and records.

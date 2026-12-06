@@ -440,7 +440,9 @@ const realEnv = {
 }
 
 
-const validContractPath = value => typeof value === 'string' && /^docs\/specs\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md$/.test(value)
+// REVIEW.md is allowed so a Git-free assignment can pin the review rules that judge it (docs/specs/assigned-changes.md).
+const validContractPath = value => typeof value === 'string' &&
+  (value === 'REVIEW.md' || /^docs\/specs\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.md$/.test(value))
 function evidencePath(value) {
   return typeof value === 'string' && value.length <= 240 && /^[\p{L}\p{N}._ /-]+$/u.test(value) &&
     value.split('/').every(part => part && !/[. ]$/.test(part) && !/^\.git$/i.test(part))

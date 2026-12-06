@@ -293,3 +293,31 @@ test('all execution modes keep their ledger identifiers', () => {
   assert.ok(modes.every(m => /^M\d+$/.test(m)), `modes: ${modes}`)
   assert.deepEqual(modeLines('x\n## Execution modes\nM7: y.\nSet runMode.\n## Next\nM8: z.\n'), ['M7'], 'mode lines are found under their heading')
 })
+
+test('Issue-tracked plans live in committed change folders, and the Design reference says where (#323)', () => {
+  const design = read(`${REFS}/design.md`)
+  assert.match(design, /Tracked plan\/spec go in `docs\/changes\/<id>\/` \(Issue: `i<n>-<branch slug>`, Issue owns intent; else `intent\.md`; assigned Issue: `intent\.md` is the approval snapshot, reconcile\+reapprove after Issue intent edits\)\./)
+  assert.match(design, /Committed docs: publishable text only, reviewed before first commit; private material in artifacts\/ledger\./)
+  assert.match(design, /inputs \(no Git: REVIEW\.md sha256 if present\)/)
+  assert.match(design, /expected assertions\/evidence links, no results\./)
+  assert.doesNotMatch(design, /private proof/)
+  const documents = read('docs/specs/documents.md')
+  assert.match(documents, /^\| plan \| [^|]+ \| `plan\.md` in the change folder \|/m)
+  assert.match(documents, /^## Change folders$/m)
+  assert.match(documents, /approval snapshot `change-check` binds/)
+  assert.match(documents, /A plan keeps commands, expected assertions and evidence links, never executed results or\nmeasurements/)
+  assert.match(read('docs/specs/assigned-changes.md'), /the Issue body still\nowns the intent and `intent\.md` is the approval snapshot/)
+  for (const rel of [...files('docs/specs'), 'AGENTS.md']) {
+    assert.doesNotMatch(read(rel), /Issue-tracked plans are private|`docs\/plans\/` for tracked work|private for Issue-tracked work|ignores `\/docs\/changes\/`/, rel)
+  }
+  assert.doesNotMatch(read('docs/specs/assigned-changes.md'), /A session does not create a new ID's directory/)
+})
+
+// A recognized-pattern check, not a publication guarantee: leaks() knows selected shapes (local paths under common
+// roots, credential forms), and publication review before the first commit stays the rule (docs/specs/documents.md).
+test('committed change folders contain none of the public filter\'s recognized leak patterns (#323)', () => {
+  const { leaks } = require('../bin/devflow-state')
+  const docs = fs.existsSync(path.join(root, 'docs/changes')) ? files('docs/changes') : []
+  for (const rel of docs) assert.deepEqual(leaks(read(rel)), [], rel)
+  assert.ok(leaks('evidence in ' + ['', 'home', 'me', 'run.log'].join('/')).length, 'a local absolute path is caught')
+})

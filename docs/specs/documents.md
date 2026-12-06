@@ -2,7 +2,7 @@
 
 This spec owns document location, size, format and writing rules. [Issues](issues.md) owns Issue bodies,
 checkpoints and resume cards. [Ledger](ledger.md) owns the ledger. [Assigned changes](assigned-changes.md) owns
-`docs/changes/<id>/`. Link to the owner for each rule.
+the assignment record and the lifetime of `docs/changes/<id>/`. Link to the owner for each rule.
 
 The skill owns executor decisions, including stages, work modes, delegation, review, fixes and lessons.
 Specs own tool, storage, hook, CI, packaging and evaluation contracts. Tests pin duplicated parser labels to
@@ -12,15 +12,15 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 
 | Artifact | Holds | Location | Public | Lifetime |
 |---|---|---|---|---|
-| intent | problem, outcome, affected users and systems, constraints, open questions, acceptance criteria | top of the Issue body for tracked work, task-folder `intent.md` otherwise | public when tracked, local otherwise | replaced only when the scope changes, after the user confirms |
+| intent | problem, outcome, affected users and systems, constraints, open questions, acceptance criteria | top of the Issue body for Issue work, `intent.md` in the [change folder](#change-folders) otherwise | public for Issue work, follows the change folder otherwise | replaced only when the scope changes, after the user confirms |
 | state block | stage, branch and PR, done and remaining, next action, blockers, latest checkpoint | block at the bottom of the Issue body | public | **overwritten** |
 | checkpoint | changes, verification (run and not run), decisions, next | Issue comment | public | **append only** |
 | ledger | stage, task progress, decisions and blockers, content an unattended run could not post ([keys](ledger.md#ledger-keys)) | `.work/devflow/i<issue>/ledger.json` ([main work tree](repository.md#issue-folder)) | private | until the Issue closes |
 | product contracts | lasting rules code, tests and developers rely on, and the reasons for the skill's rules | `docs/specs/` | public | when a contract changes |
 | current design decisions | current choices and reasons, alternatives not taken, conditions for revisiting | `docs/design/current-decisions.md` | public | updated in place when a choice changes |
-| change specification | agreed scope and contracts for a cross-component change | `spec.md` beside the plan | follows the change's visibility | same as the plan |
-| plan | files, order, risks, proof, per-task interfaces | `docs/plans/` for tracked work, task folder otherwise | private for Issue-tracked work, follows the change's visibility for shared records | until the Issue closes for tracked work, through delivery otherwise |
-| plan summary | four lines: files, order, risks, proof | PR body or checkpoint | public | permanent |
+| change specification | agreed scope and contracts for a cross-component change | `spec.md` in the change folder | follows the change folder | same as the plan |
+| plan | files, order, risks, proof, per-task interfaces | `plan.md` in the change folder | follows the change folder | kept after delivery as history ([change lifetime](assigned-changes.md#change-lifetime)) |
+| plan summary | four lines (files, order, risks, proof) and a link to the committed plan | PR body or checkpoint | public | permanent |
 | prompt | only new instructions and the changed part of decisions | chat or `docs/prompts/` | private | one-off |
 | handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue or existing project record; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; a local status file is **overwritten** within the state block's 15 lines, and its history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in `artifacts/handoff/<id>.json` |
 | evidence | raw logs, measurements, conversation and transcript exports | `artifacts/`, `.work/` | private; never committed to a public repository, which links a publishable summary instead | kept |
@@ -65,6 +65,26 @@ Write to the Issue only at stage boundaries, decisions and blockers; task-level 
 public edits and gives content a place to stay when it cannot be posted, as in an unattended run. The ledger exists only
 on its machine, so another machine continues only from the Issue's state block.
 
+## Change folders
+
+A change folder, `docs/changes/<id>/`, holds the documents of one change that needs a plan: `plan.md` whenever the change has a
+plan, `spec.md` where a spec is required (shared contracts or architecture), and `intent.md` for work without an Issue.
+Issue work uses the ID `i<issue>-<slug>` with the slug of its branch (`feat/12-resume-card` gives `i12-resume-card`),
+and the Issue body owns its intent. An assigned change that is also Issue-tracked keeps `intent.md` only as the
+approval snapshot `change-check` binds ([assigned changes](assigned-changes.md#assigned-change-directories)); after
+the Issue's intent changes, reconcile the snapshot with it and approve it again before build. IDs use lowercase
+letters, digits and hyphens. In Git, commit the folder's documents before their first review, so a pull request shows
+them and another machine resumes from them; Git-free work uses the same folder and approves by sha256. Bounded work and
+spikes need no folder.
+
+Committed change documents hold only publishable text: no local absolute paths, secrets, raw logs, private file
+contents or private evidence. Review the text for publication before its first commit, because removing it later does
+not remove it from Git history. Private material stays in `artifacts/` or the ledger, and a plan links it by
+repository-relative path. A plan keeps commands, expected assertions and evidence links, never executed results or
+measurements; those go to the checkpoint or the evidence record, so recording a result never edits an approved
+document. Plans written before change folders stay in the ignored `docs/plans/` under their old names, and the resume
+card still lists them.
+
 ## Memory tools
 
 Memory tools, including claude-mem and Claude auto memory, index Issues, Git, project instructions and other owning
@@ -94,13 +114,15 @@ always loaded costs every turn.
 - Branches: `<type>/<issue>-<slug>` (for example `feat/12-resume-card`). A repository that pushes straight to the
   default branch still works on a local branch with this name for each unit of work, then fast-forwards the default
   branch and pushes when done. The resume card finds the Issue by branch name.
-- Private files: `YYYY-MM-DD-i<issue>-<slug>-<kind>.md`, where `kind` is `prompt`, `plan` or `handoff`
+- Change folders: `docs/changes/<id>/`, with `i<issue>-<slug>` for Issue work ([change folders](#change-folders)).
+- Private files: `YYYY-MM-DD-i<issue>-<slug>-<kind>.md`, where `kind` is `prompt` or `handoff`; plans written before
+  change folders also use `plan`
 - Current design decisions: update the single `docs/design/current-decisions.md` by topic.
 
 ## Reading, writing and caching
 
-- Resume a tracked change from the Issue body, the latest checkpoint from a writer, and the relevant ledger, plan and
-  evidence. Read older or unrelated records only when the current evidence points to them.
+- Resume a tracked change from the Issue body, the latest checkpoint from a writer, its change folder, and the relevant
+  ledger and evidence. Read older or unrelated records only when the current evidence points to them.
 - Subagents read large documents or many files and return only a summary.
 - Link to Issue content from prompts and handoffs so each later session can read the owning record once.
 - Keep dates and progress out of shared instructions, skill invocation metadata and reusable hook guidance.

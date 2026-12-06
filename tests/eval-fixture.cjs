@@ -260,7 +260,7 @@ function caseYamlOf(caseDir) {
   const lines = text.split('\n')
   const at = lines.findIndex(l => /^context:[ \t]*$/.test(l))
   const block = []
-  if (at >= 0) for (const l of lines.slice(at + 1)) { if (l.trim() && !/^[ \t]/.test(l)) break; block.push(l) }
+  if (at >= 0) for (const l of lines.slice(at + 1)) { if (l.trim().startsWith('#')) continue; if (l.trim() && !/^[ \t]/.test(l)) break; block.push(l) }
   // Only a direct child of context: the indentation of the block's first key, not a deeper nested key.
   const keys = block.filter(l => l.trim() && !l.trim().startsWith('#')) // comments carry no structure
   const indent = ((keys[0] || '').match(/^[ \t]*/) || [''])[0]

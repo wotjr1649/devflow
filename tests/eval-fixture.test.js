@@ -257,6 +257,8 @@ test('a fixture case is wired in case.yaml and no longer held', () => {
   assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, undefined, 'a deeper comment does not set the context indentation')
   fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n # comment\n  scaffold_script: scaffold.sh\n')
   assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, 'scaffold.sh', 'a shallower comment does not hide a direct child')
+  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n# Builds the pinned fixture.\n  scaffold_script: scaffold.sh\n')
+  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, 'scaffold.sh', 'an unindented comment does not end the context block')
   fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  add_dirs: [x]\n  scaffold_script: "scaffold.sh"\n')
   assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, 'scaffold.sh', 'counterexample: inside context, after another key, quoted')
   const renamed = copy('test-weakened-assertion')

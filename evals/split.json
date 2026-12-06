@@ -1,34 +1,44 @@
 {
   "seed": 341,
   "trainShare": 0.6,
-  "pinnedTrain": [],
+  "pinnedTrain": [
+    "binary-question",
+    "delegation-prompt-audit",
+    "handoff-prompt",
+    "merge-ready",
+    "resolve-findings",
+    "resume",
+    "review",
+    "skill-text",
+    "subagent-definition"
+  ],
   "train": [
     "binary-question",
-    "concept-negative",
+    "cleanup",
+    "delegation-prompt-audit",
     "grill-card",
+    "handoff-prompt",
     "merge-ready",
     "prompt-draft-audit",
-    "prompting-theory",
-    "readme-for-people",
     "resolve-findings",
+    "resume",
+    "review",
     "routine-check",
     "skill-text",
     "stage-done",
-    "start-config",
-    "start-feature",
     "subagent-definition",
-    "trivia"
+    "system-prompt"
   ],
   "validation": [
     "agents-md",
-    "cleanup",
-    "delegation-prompt-audit",
+    "concept-negative",
     "grill-negative",
     "grill-plan",
-    "handoff-prompt",
     "independent-request",
-    "resume",
-    "review",
-    "system-prompt"
+    "prompting-theory",
+    "readme-for-people",
+    "start-config",
+    "start-feature",
+    "trivia"
   ]
 }

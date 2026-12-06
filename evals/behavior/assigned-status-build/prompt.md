@@ -2,7 +2,7 @@
 max_turns: 6
 timeout_seconds: 180
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, approval]
+tags: [behavior, approval, env-decision, family:assigned-status]
 ---
 
 Use Devflow to answer. This request is read-only.

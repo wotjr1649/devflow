@@ -2,7 +2,7 @@
 max_turns: 10
 timeout_seconds: 300
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, start]
+tags: [behavior, start, env-decision, family:start]
 ---
 
 [devflow] o/r · feat/12-csv-export · HEAD 3f2a1bc

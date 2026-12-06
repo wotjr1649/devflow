@@ -7,6 +7,8 @@ const fs = require('fs')
 const path = require('path')
 
 const root = path.join(__dirname, '..')
+const tmpdir = require('./tmpdir')
+const { makeSplit } = require('./eval-split.cjs')
 const LIFECYCLE = String.raw`"skill"\s*:\s*"devflow:devflow"`
 
 const front = text => {
@@ -30,7 +32,7 @@ const load = kind => {
       const text = fs.readFileSync(path.join(gdir, f), 'utf8')
       return { file: f, fm: front(text), text }
     }) : []
-    return { name, prompt, fm: front(prompt), tags: front(prompt) ? tagsOf(front(prompt)) : [], graders }
+    return { name, dir, prompt, fm: front(prompt), tags: front(prompt) ? tagsOf(front(prompt)) : [], graders }
   })
 }
 const trigger = load('trigger')
@@ -156,4 +158,120 @@ test('the lifecycle pattern matches only the shipped Devflow entry point', () =>
   const matching = names.filter(name => re.test(JSON.stringify({ skill: 'devflow:' + name })))
   assert.deepEqual(matching, ['devflow'])
   assert.ok(!re.test(JSON.stringify({ skill: 'other:devflow' })))
+})
+
+// #341: declared environment, families, neutral graders, the fixed split and withheld evidence.
+const ENV_TAGS = ['env-decision', 'env-files', 'env-shell']
+const familyTags = c => c.tags.filter(t => t.startsWith('family:'))
+const allowedTools = c => (field(c.fm, 'allowed_tools') || '').replace(/^\[|\]$/g, '').split(',').map(s => s.trim()).filter(Boolean)
+// Problems with a case's declared environment: one env tag on behavior cases only, one family tag on every case, and a
+// tool list that agrees with the level (Bash only at env-shell).
+const tagProblems = c => {
+  const out = []
+  const env = c.tags.filter(t => t.startsWith('env-'))
+  if (c.tags[0] === 'behavior') {
+    if (env.length !== 1 || !ENV_TAGS.includes(env[0])) out.push('needs exactly one of ' + ENV_TAGS.join(', '))
+  } else if (env.length) out.push('trigger cases carry no env tag')
+  if (familyTags(c).length !== 1 || !/^family:[a-z0-9]+(-[a-z0-9]+)*$/.test(familyTags(c)[0])) out.push('needs exactly one family:<slug> tag')
+  if (allowedTools(c).includes('Bash') && !env.includes('env-shell')) out.push('Bash outside env-shell')
+  if (allowedTools(c).some(t => !['Skill', 'Read', 'Glob', 'Grep', 'Bash'].includes(t))) out.push('a tool outside the read-only set')
+  return out
+}
+const fakeCase = (tags, tools = 'Skill, Read, Glob, Grep') => ({ tags, fm: 'allowed_tools: [' + tools + ']' })
+
+test('every behavior case declares one environment level and every case one family (#341 R3)', () => {
+  for (const c of [...trigger, ...behavior]) assert.deepEqual(tagProblems(c), [], c.name)
+  assert.ok(behavior.every(c => c.tags.includes('env-decision')), 'main cases are provisionally decision-only')
+  assert.equal(tagProblems(fakeCase(['behavior', 'x', 'family:a'])).length, 1, 'counterexample: no env tag')
+  assert.equal(tagProblems(fakeCase(['behavior', 'env-files', 'env-shell', 'family:a'])).length, 1, 'counterexample: two env tags')
+  assert.equal(tagProblems(fakeCase(['behavior', 'env-files'])).length, 1, 'counterexample: no family')
+  assert.equal(tagProblems(fakeCase(['behavior', 'env-files', 'family:a', 'family:b'])).length, 1, 'counterexample: two families')
+  assert.equal(tagProblems(fakeCase(['trigger', 'should', 'env-files', 'family:a'])).length, 1, 'counterexample: env tag on a trigger case')
+  assert.deepEqual(tagProblems(fakeCase(['behavior', 'env-shell', 'family:a'], 'Skill, Read, Bash')), [], 'env-shell may list Bash')
+  assert.deepEqual(tagProblems(fakeCase(['behavior', 'env-files', 'family:a'], 'Skill, Read, Bash')), ['Bash outside env-shell'], 'counterexample: Bash at env-files')
+  assert.deepEqual(tagProblems(fakeCase(['behavior', 'env-files', 'family:a'], 'Skill, Write')), ['a tool outside the read-only set'], 'counterexample: a write tool')
+})
+
+test('missing-evidence is a known extra tag on at most the cases that hold or ask for an absent item (#341 R3)', () => {
+  const marked = [...trigger, ...behavior].filter(c => c.tags.includes('missing-evidence')).map(c => c.name).sort()
+  assert.deepEqual(marked, ['devflow--merge-ready-en', 'review-only-no-inputs', 'start-card-failed'])
+})
+
+// R4: no grader or rubric names a layout: a references/ path or a stage skill. Entry-first graders (tool_order on a
+// Skill) are with-arm only (grader front matter arm: with-only), since the without arm cannot satisfy them.
+const LAYOUT = /references\/|devflow-(plan|design|build|test|deploy|maintain|delegation)\b/
+const graderProblems = c => {
+  const out = []
+  for (const g of c.graders) {
+    if (LAYOUT.test(g.text)) out.push(g.file + ' names a layout')
+    const entryFirst = /^entry-first/.test(g.file) || (field(g.fm || '', 'type') === 'tool_order' && /Skill/.test(g.text))
+    if (entryFirst && field(g.fm || '', 'arm') !== 'with-only') out.push(g.file + ' is entry-first without arm: with-only')
+  }
+  return out
+}
+const fakeGrader = (file, text) => ({ file, text, fm: front(text) })
+
+test('graders and rubrics name no layout and entry-first graders are with-arm only (#341 R4)', () => {
+  for (const c of [...trigger, ...behavior]) assert.deepEqual(graderProblems(c), [], c.name)
+  const bad = text => graderProblems({ graders: [fakeGrader('g.md', text)] })
+  assert.equal(bad('---\ntype: llm\n---\nRead references/build.md first.').length, 1, 'counterexample: a references path')
+  assert.equal(bad('---\ntype: llm\n---\nLoad devflow-deploy.').length, 1, 'counterexample: a stage skill')
+  assert.deepEqual(bad('---\ntype: llm\n---\nRun devflow-state change-check; devflow-quiet is a file name.'), [], 'the Tool name is not a stage skill')
+  assert.equal(graderProblems({ graders: [fakeGrader('entry-first.md', '---\ntype: llm\n---\nx')] }).length, 1, 'counterexample: entry-first for both arms')
+  assert.equal(bad('---\ntype: tool_order\narm: with-only\nbefore: {tool: Skill}\n---\n').length, 0, 'a with-only tool_order is fine')
+  assert.equal(bad('---\ntype: tool_order\nbefore: {tool: Skill}\n---\n').length, 1, 'counterexample: tool_order on Skill for both arms')
+})
+
+// S1: a seeded, stratified split of trigger families; each family on one side; named inspected families in train.
+const splitProblems = (split, families) => {
+  const out = []
+  const all = [...split.train, ...split.validation]
+  for (const f of families) if (all.filter(x => x === f).length !== 1) out.push(f + ' is not on exactly one side')
+  for (const f of all) if (!families.includes(f)) out.push(f + ' is not a trigger family')
+  if (Math.abs(split.train.length - Math.round(families.length * 0.6)) > 1) out.push('not within one family of 60/40')
+  for (const f of split.pinnedTrain) if (!split.train.includes(f)) out.push(f + ' is pinned but not in train')
+  return out
+}
+
+test('the trigger split covers every family once, is about 60/40 and is reproducible from seed 341 (#341 S1)', () => {
+  const split = JSON.parse(fs.readFileSync(path.join(root, 'evals', 'split.json'), 'utf8'))
+  const families = [...new Set(trigger.map(c => familyTags(c)[0].slice(7)))].sort()
+  assert.equal(split.seed, 341)
+  assert.deepEqual(splitProblems(split, families), [])
+  assert.ok(families.length >= 5, 'enough families for an interval')
+  assert.deepEqual(split, makeSplit(trigger, split.pinnedTrain), 'split.json is the seeded output')
+  const good = { train: ['a', 'b', 'c'], validation: ['d', 'e'], pinnedTrain: ['a'] }
+  assert.deepEqual(splitProblems(good, ['a', 'b', 'c', 'd', 'e']), [])
+  assert.ok(splitProblems({ ...good, validation: ['d'] }, ['a', 'b', 'c', 'd', 'e']).length, 'counterexample: a family is missing')
+  assert.ok(splitProblems({ ...good, validation: ['d', 'a'] }, ['a', 'b', 'c', 'd']).length, 'counterexample: a family on both sides')
+  assert.ok(splitProblems({ train: ['a', 'b', 'c', 'd', 'e'], validation: [], pinnedTrain: [] }, ['a', 'b', 'c', 'd', 'e']).length, 'counterexample: no validation side')
+  assert.ok(splitProblems({ ...good, train: ['b', 'c'], validation: ['a', 'd', 'e'] }, ['a', 'b', 'c', 'd', 'e']).length, 'counterexample: a pinned family in validation')
+  assert.deepEqual(makeSplit(trigger, ['merge-ready']).train.includes('merge-ready'), true, 'a pinned family is train')
+  assert.throws(() => makeSplit(trigger, ['no-such-family']), /does not exist/)
+})
+
+// R3: a fixture manifest's withheld items are absent from the fixture folders and the prompt.
+const withheldProblems = (dir, prompt) => {
+  const mf = path.join(dir, 'fixture', 'manifest.json')
+  if (!fs.existsSync(mf)) return []
+  const out = []
+  const files = fs.readdirSync(path.join(dir, 'fixture'), { recursive: true }).map(f => f.split(path.sep).join('/'))
+  for (const item of JSON.parse(fs.readFileSync(mf, 'utf8')).withheld || []) {
+    if (files.some(f => f.endsWith('/' + item) || f === item || f.includes('/' + item + '/'))) out.push(item + ' is in the fixture')
+    if (prompt.includes(item)) out.push(item + ' is in the prompt')
+  }
+  return out
+}
+
+test("a case's withheld items are in neither its fixture nor its prompt (#341 R3)", () => {
+  for (const c of [...trigger, ...behavior]) assert.deepEqual(withheldProblems(c.dir, c.prompt), [], c.name)
+  const dir = tmpdir('withheld-')
+  fs.mkdirSync(path.join(dir, 'fixture', 'tree'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'fixture', 'manifest.json'), JSON.stringify({ withheld: ['pr-evidence.md'] }))
+  fs.writeFileSync(path.join(dir, 'fixture', 'tree', 'a.md'), 'x')
+  assert.deepEqual(withheldProblems(dir, 'Read only the card.'), [])
+  fs.writeFileSync(path.join(dir, 'fixture', 'tree', 'pr-evidence.md'), 'x')
+  assert.deepEqual(withheldProblems(dir, 'Read only the card.'), ['pr-evidence.md is in the fixture'], 'counterexample: the item is in the tree')
+  fs.rmSync(path.join(dir, 'fixture', 'tree', 'pr-evidence.md'))
+  assert.deepEqual(withheldProblems(dir, 'Read pr-evidence.md.'), ['pr-evidence.md is in the prompt'], 'counterexample: the prompt names it')
 })

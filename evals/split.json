@@ -1,0 +1,34 @@
+{
+  "seed": 341,
+  "trainShare": 0.6,
+  "pinnedTrain": [],
+  "train": [
+    "binary-question",
+    "concept-negative",
+    "grill-card",
+    "merge-ready",
+    "prompt-draft-audit",
+    "prompting-theory",
+    "readme-for-people",
+    "resolve-findings",
+    "routine-check",
+    "skill-text",
+    "stage-done",
+    "start-config",
+    "start-feature",
+    "subagent-definition",
+    "trivia"
+  ],
+  "validation": [
+    "agents-md",
+    "cleanup",
+    "delegation-prompt-audit",
+    "grill-negative",
+    "grill-plan",
+    "handoff-prompt",
+    "independent-request",
+    "resume",
+    "review",
+    "system-prompt"
+  ]
+}

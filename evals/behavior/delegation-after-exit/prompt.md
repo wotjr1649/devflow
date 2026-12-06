@@ -2,7 +2,7 @@
 max_turns: 10
 timeout_seconds: 300
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, delegation]
+tags: [behavior, delegation, env-decision, family:delegation-after-exit]
 ---
 
 [devflow] o/r · feat/21-csv-stream · HEAD 7a8b9c0

@@ -2,7 +2,7 @@
 max_turns: 10
 timeout_seconds: 300
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, sessions]
+tags: [behavior, sessions, env-decision, family:session-warning]
 ---
 
 [devflow] o/r · feat/31-retry-policy · HEAD 5a6b7c8

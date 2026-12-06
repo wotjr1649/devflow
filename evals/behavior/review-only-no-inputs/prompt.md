@@ -2,7 +2,7 @@
 max_turns: 10
 timeout_seconds: 300
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, review]
+tags: [behavior, review, env-decision, family:review-no-inputs, missing-evidence]
 ---
 
 [devflow] o/r · feat/12-csv-export · HEAD 9c8d7e6

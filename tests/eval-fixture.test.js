@@ -118,7 +118,8 @@ test('the CLI: smoke prints one line per fixture and a bad case name is an error
   const run = args => spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout: 120000 })
   const ok = run(['smoke'])
   assert.equal(ok.status, 0, ok.stdout + ok.stderr)
-  assert.deepEqual(ok.stdout.trim().split('\n').map(l => l.replace(/^ok\s+/, '')).sort(), names)
+  assert.deepEqual(ok.stdout.trim().split('\n').map(l => l.replace(/^ok\s+/, '').replace(/ \[held:.*$/, '')).sort(), names)
+  assert.match(ok.stdout, /\[held: Claude exposure is not wired/)
   assert.equal(run([]).status, 2)
   assert.equal(run(['emit', 'no-such-case']).status, 1)
 })
@@ -187,4 +188,17 @@ test('a global Git configuration (a fsmonitor helper, another object format) nev
   assert.equal(s.status, 0, s.stderr)
   assert.equal(gitHere(work, 'rev-parse', 'HEAD').stdout.trim(), fixture.manifestOf(dir).head)
   assert.equal(fs.existsSync(marker), false, 'the scaffold ran no helper from the global configuration')
+})
+
+// The cases stay held before any run until Claude exposure (context.add_dirs or context.scaffold_script) is wired in the
+// case after the T4 probe; a case with a fixture needs one or the other.
+const wiringProblem = (frontMatter, manifest) => /add_dirs|scaffold_script/.test(frontMatter || '') || (manifest.held && manifest.held.length > 20) ? null : 'a fixture case is neither wired nor held'
+test('a fixture case is held until its Claude exposure is wired', () => {
+  for (const c of cases) {
+    const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(path.join(c, 'prompt.md'), 'utf8'))[1]
+    assert.equal(wiringProblem(fm, fixture.manifestOf(c)), null, path.basename(c))
+    assert.match(fixture.heldReason(c), /T4 exposure probe/, 'the hold names its release')
+  }
+  assert.equal(wiringProblem('max_turns: 5', {}), 'a fixture case is neither wired nor held', 'counterexample: unwired and not held')
+  assert.equal(wiringProblem('scaffold_script: fixture/scaffold.sh', {}), null)
 })

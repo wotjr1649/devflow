@@ -46,5 +46,6 @@
         "contracts": []
       }
     }
-  }
+  },
+  "held": "Claude exposure is not wired (no context.add_dirs or context.scaffold_script binding); do not run until the T4 exposure probe has settled the mechanism and the case is wired"
 }

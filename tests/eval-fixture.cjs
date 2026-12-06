@@ -154,6 +154,8 @@ function changeCheck(dest, spec) {
 }
 
 // One result per fixture case: { name, ok, problems }. cases: folders; tmp: where builds go.
+// A case with a manifest "held" reason is not to be run on a host until its exposure is wired.
+const heldReason = dir => manifestOf(dir).held || ''
 function smoke(cases, tmp = os.tmpdir()) {
   return cases.filter(hasFixture).map(dir => {
     const name = path.basename(dir)
@@ -170,7 +172,7 @@ function smoke(cases, tmp = os.tmpdir()) {
         if (r.code !== spec.exit || !subset(spec.expect, r.json)) problems.push('change-check returned ' + r.code + ' ' + r.raw)
       }
     } catch (e) { problems = [e.message] } finally { fs.rmSync(base, { recursive: true, force: true }) }
-    return { name, ok: !problems.length, problems }
+    return { name, ok: !problems.length, problems, held: heldReason(dir) }
   })
 }
 
@@ -215,7 +217,7 @@ function main(argv) {
     if (cmd === 'emit' && args.length === 1) { process.stdout.write(emitScaffold(resolveCase(args[0]))); return 0 }
     if (cmd === 'smoke') {
       const results = smoke(args.length ? args.map(resolveCase) : allCases())
-      for (const r of results) console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name + (r.ok ? '' : ': ' + r.problems.join('; ')))
+      for (const r of results) console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name + (r.ok ? '' : ': ' + r.problems.join('; ')) + (r.held ? ' [held: ' + r.held.split(';')[0] + ']' : ''))
       if (!results.length) console.log('no fixtures')
       return results.every(r => r.ok) ? 0 : 1
     }
@@ -224,5 +226,5 @@ function main(argv) {
   return 2
 }
 
-module.exports = { create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
+module.exports = { heldReason, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

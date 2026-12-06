@@ -122,3 +122,69 @@ test('the CLI: smoke prints one line per fixture and a bad case name is an error
   assert.equal(run([]).status, 2)
   assert.equal(run(['emit', 'no-such-case']).status, 1)
 })
+
+// Git context and configuration from outside must not reach a build (#341 review): both the Node builder and the scaffold
+// run with inherited GIT_* variables and a hostile global configuration.
+const gitHere = (cwd, ...args) => spawnSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', ...args], { cwd, encoding: 'utf8', windowsHide: true })
+const otherRepo = () => {
+  const dir = tmpdir('other-repo-')
+  gitHere(dir, 'init', '-q', '-b', 'main')
+  fs.writeFileSync(path.join(dir, 'keep.txt'), 'keep\n')
+  gitHere(dir, 'add', '-A')
+  gitHere(dir, 'commit', '-q', '-m', 'keep')
+  return dir
+}
+const repoState = dir => [gitHere(dir, 'rev-parse', 'HEAD').stdout, gitHere(dir, 'status', '--porcelain').stdout, gitHere(dir, 'log', '--oneline').stdout].join('|')
+const hasBash = !spawnSync('bash', ['--version'], { windowsHide: true }).error
+const buildInChild = (caseDir, dest, env) => spawnSync(process.execPath, ['-e', 'process.stdout.write(require(process.argv[1]).create(process.argv[2], process.argv[3]))', path.join(__dirname, 'eval-fixture.cjs'), caseDir, dest],
+  { encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
+const scaffoldIn = (caseDir, work, env) => spawnSync('bash', [path.join(caseDir, 'fixture', 'scaffold.sh')], { cwd: work, encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
+
+test('inherited GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE never reach the builder or the scaffold', () => {
+  const dir = byName('review-weakened-test-repo')
+  const other = otherRepo()
+  const before = repoState(other)
+  const env = { ...process.env, GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other, GIT_INDEX_FILE: path.join(other, '.git', 'index') }
+  const built = path.join(tmpdir('fixture-inherit-'), 'b')
+  const r = buildInChild(dir, built, env)
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout, fixture.manifestOf(dir).head)
+  assert.deepEqual(fixture.verify(dir, built), [])
+  assert.equal(repoState(other), before, 'the other repository is untouched by the builder')
+  if (!hasBash) return test.diagnostic('no bash: scaffold run skipped')
+  const work = tmpdir('fixture-inherit-scaffold-')
+  const s = scaffoldIn(dir, work, env)
+  assert.equal(s.status, 0, s.stderr)
+  assert.equal(gitHere(work, 'rev-parse', 'HEAD').stdout.trim(), fixture.manifestOf(dir).head)
+  assert.equal(repoState(other), before, 'the other repository is untouched by the scaffold')
+  assert.equal(fs.existsSync(path.join(other, 'src')), false, 'no fixture file landed in the other work tree')
+})
+
+test('a global Git configuration (a fsmonitor helper, another object format) never reaches the builder or the scaffold', () => {
+  const dir = byName('review-weakened-test-repo')
+  const home = tmpdir('fixture-gitcfg-')
+  const marker = path.join(home, 'marker')
+  const hook = path.join(home, 'hook.js')
+  fs.writeFileSync(hook, 'require("fs").writeFileSync(' + JSON.stringify(marker) + ', "ran")\n')
+  const cfg = path.join(home, 'gitconfig')
+  fs.writeFileSync(cfg, '[core]\n\tfsmonitor = node "' + hook.replace(/\\/g, '/') + '"\n[init]\n\tdefaultObjectFormat = sha256\n')
+  const env = { ...process.env, HOME: home, USERPROFILE: home, GIT_CONFIG_GLOBAL: cfg }
+  // control: this git does run the helper, so the absence below means something
+  const control = tmpdir('fixture-control-')
+  gitHere(control, 'init', '-q')
+  spawnSync('git', ['status'], { cwd: control, env, windowsHide: true })
+  const leaks = fs.existsSync(marker)
+  fs.rmSync(marker, { force: true })
+  if (!leaks) test.diagnostic('this git does not run the fsmonitor helper: only the object format is checked')
+  const built = path.join(tmpdir('fixture-cfg-'), 'b')
+  const r = buildInChild(dir, built, env)
+  assert.equal(r.status, 0, r.stderr)
+  assert.equal(r.stdout, fixture.manifestOf(dir).head, 'the pinned SHA-1 commit, whatever the global object format')
+  assert.equal(fs.existsSync(marker), false, 'the builder ran no helper from the global configuration')
+  if (!hasBash) return test.diagnostic('no bash: scaffold run skipped')
+  const work = tmpdir('fixture-cfg-scaffold-')
+  const s = scaffoldIn(dir, work, env)
+  assert.equal(s.status, 0, s.stderr)
+  assert.equal(gitHere(work, 'rev-parse', 'HEAD').stdout.trim(), fixture.manifestOf(dir).head)
+  assert.equal(fs.existsSync(marker), false, 'the scaffold ran no helper from the global configuration')
+})

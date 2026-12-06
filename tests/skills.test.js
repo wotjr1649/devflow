@@ -367,6 +367,7 @@ test('independent skills keep the #325 rules', () => {
   assert.match(wp, /`<file>\.audit\.json` beside it with the audited SHA-256, cycle, pass, revision count, verdict, reviewers \(the author, the user, or the subagent or session identifiers of non-authors\) and a review evidence reference/)
   assert.match(wp, /Reuse a PASS that gates write authority only when its record names a non-author reviewer and its evidence reference shows that reviewer and the audited SHA-256; otherwise the reused verdict is LIMITED\./)
   assert.match(wp, /For inline text, the current conversation is the record\./)
+  assert.match(wp, /the required non-author pass may review unchanged text and counts toward the cap\./)
   assert.doesNotMatch(descriptionOf(wp), /launch together|and launch/)
   assert.doesNotMatch(di, /be allowed|Should we allow/)
   assert.match(di, /Keep each original alternative in the user's words, including modal verbs such as “can”/)

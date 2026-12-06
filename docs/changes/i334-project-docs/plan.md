@@ -34,8 +34,8 @@ Each item: test file and name; input; expected.
   opened (read spy); the link is skipped; the same fixture without approvals holds with the output it gave before; no
   advisory text contains `docs/` followed by a `.md` name.
 - **2b** same file, the #311 test narrowed. `status.md` of 3 lines, `notes.txt`, `diagram.png` and `notes/`; `Spec.md`
-  on case-insensitive systems. Item 5 names `status.md` and `notes.txt` whatever their length, not `diagram.png` or
-  `notes/`; `Spec.md` is the spec there; no "15 lines" text remains.
+  on case-insensitive systems. Item 5 ("Other text files in docs/changes/<id>/") names `status.md` and `notes.txt`
+  whatever their length, not `diagram.png` or `notes/`; `Spec.md` is the spec there; no "15 lines" text remains.
 - **2c** devflow-state.test.js `the layout helper reports nothing for devflow's own checkout (#334)`. The repository
   root. `[]`.
 - **2d** devflow-change-check.test.js, devflow-state.test.js and devflow-doctor.test.js `hostile entry names are
@@ -56,27 +56,31 @@ Each item: test file and name; input; expected.
 - **4a** devflow-state.test.js `init writes detected values only when .devflow.json is absent (#334)`. GitHub origin, PR
   workflow, pnpm lockfile and a test script give `pr-ci` and `pnpm run test` with sources, and the spec's `next:` line
   last; an existing profile, with flags, stays byte-identical, exit 0, and nothing else is opened; a profile directory
-  exits 1 without a write; a Git-free folder is written in cwd; a subfolder run under a Git-free folder holding
-  `.work/devflow` writes `../.devflow.json` there; a subfolder run under an ancestor profile prints `unchanged:
-  ../.devflow.json exists`; a `.gitignore` holding only `/.work/devflow/` warns for the other three paths and stays
-  unchanged; a check-ignore error gives `warn gitignore: not checked`; Git-free runs print no gitignore line; bad flags
-  exit 2. Recorded subprocesses are at most the three git commands and never gh.
+  exits 1 without a write; a Git-free folder is written in cwd. Git-free subfolder runs: under an ancestor profile,
+  `unchanged: ../.devflow.json exists`; under an ancestor profile that is a directory, a link or (POSIX) a FIFO,
+  `refused`, exit 1; under a folder holding `.work/devflow`, the spec's refusal naming `..`, nothing written. Gitignore:
+  a `.gitignore` holding only `/.work/devflow/` warns for the other three paths and stays unchanged; a run from a
+  subfolder of a repository ignoring `/.work/` and `/artifacts/` gives no warn line; a check-ignore error gives `warn
+  gitignore: not checked`; Git-free runs print none. Bad flags exit 2. Recorded subprocesses are at most the three git
+  commands and never gh.
 - **4b** same file, `init leaves a key undecided when an input cannot be read safely (#334)`. An oversized package.json,
   a linked `.github`, a directory named Makefile, malformed package.json, a FIFO package.json (POSIX only) and a
-  workflow named with a newline (POSIX only). Each unsafe input exits 1, writes nothing and names the path and reason,
-  the hostile workflow as "a workflow file"; a read spy on `openSync`, `readFileSync` and `createReadStream`, as in the
-  doctor test, shows the oversized file, the FIFO and anything under the link never opened.
+  workflow named with a newline (POSIX only). Each exits 1, writes nothing and names the path and reason, the hostile
+  workflow as "an input with a name not shown"; a read spy on `openSync`, `readFileSync` and `createReadStream`, as in
+  the doctor test, shows the oversized file, the FIFO, the hostile workflow and anything under the link never opened.
 - **4c** same file, `init follows the detection table (#334)`. Each detector alone; two lockfile kinds with and without
   `packageManager`; a bun lockfile giving `bun run test`; empty, whitespace and default test scripts; Makefile with both
   targets, and `check := x` with a `test:` rule giving `make test`; two pytest markers counted once;
   `[tool.pytest-watcher]` alone giving no candidate; `uv.lock`, `poetry.lock` and both; package.json plus Cargo.toml; a
   pre-push hook alone; nothing. Expected per the spec's table. `packageManager`: `pnpm@9.1.0` gives `pnpm run test`;
   `7`, `""`, `pnpm@`, `pnpm@not-a-version`, ` pnpm@9` and `deno@1` each leave verify undecided with the spec's message;
-  an absent key falls back to lockfiles. Workflows: `github.event.pull_request.head.sha` in a push-only workflow,
-  `pull_request_review:` and `pull_request_target:` do not give `pr-ci`; 256 entries with `pull_request` only in the
-  last name give `pr-ci` and every `*.yml` is read; 257 entries exit 1 with the overflow message, nothing written, and
-  an opendir spy counts at most 257 entry reads. `--verify` opens no verify input and `--integration` makes no origin
-  call or workflow read (spies).
+  an absent key falls back to lockfiles. Workflow triggers giving `pr-ci`: `on: ["push", "pull_request"]`, a quoted
+  `"pull_request":` key under `on:`, `on: {pull_request: {}}`. Not `pr-ci`: `name: pull_request` with `on: [push]`, a
+  commented `# pull_request:` under `on:`, `github.event.pull_request.head.sha` in a push-only workflow,
+  `pull_request_review:`, `pull_request_target:`. Workflow count: 256 entries with a trigger only in the last name give
+  `pr-ci` and every `*.yml` is read; 257 exit 1 with the overflow message, nothing written, and an opendir spy counts at
+  most 257 entry reads. `--verify` opens no verify input and `--integration` makes no origin call or workflow read
+  (spies).
 - **4d** same file, `the card decides Issue tracking at run time and a local card makes no Issue lookup (#334)`.
   `feat/7-x` with origin; `feat/search-v2` with `docs/changes/search-v2/`; the same with an assignment; `feat/7-x`
   without origin; a layout-deviating checkout; a change folder of 70 entries. The Issue card as before; local cards make
@@ -91,11 +95,13 @@ Each item: test file and name; input; expected.
   `feat/7-x`, no origin, an autonomous ledger this session switched, an open task. Stop gives the same continuation as
   before this change.
 - **4g** same file, `SessionStart hints init only where .work/devflow exists and writes no file (#334)`. No profile,
-  with `.work/devflow` as a directory, a file or a link; `.work` itself as a link; with an assignment; every source and
-  event; `CLAUDE_ENV_FILE` unset. The spec's hint line exactly, only on `startup` with plain directories, after the cue,
-  with no `Tool:` line. A filesystem spy shows nothing below a linked `.work` or `.work/devflow` is touched. Write spies
-  on `writeFileSync`, `appendFileSync`, `openSync` with a write flag, `mkdirSync`, `renameSync`, `rmSync` and
-  `unlinkSync` see no call; no subprocess starts.
+  with `.work/devflow` as a directory, a file or a link; `.work` itself as a link; with an assignment; a Git-free
+  session in a subfolder; every source and event; `CLAUDE_ENV_FILE` unset. The spec's hint line exactly, only on
+  `startup` with plain directories, after the cue, with no `Tool:` line; the subfolder line ends `; run it from ..`. A
+  filesystem spy over the whole hook, assignment lookup included, shows nothing below a linked `.work` or
+  `.work/devflow` is touched, and a linked `.work` gives no assignment cue. Write spies on `writeFileSync`,
+  `appendFileSync`, `openSync` with a write flag, `mkdirSync`, `renameSync`, `rmSync` and `unlinkSync` see no call; no
+  subprocess starts.
 - **5** CI `test` matrix and the PR review record. Exit 0 on every job; the review names the head SHA with no open
   finding.
 
@@ -113,7 +119,8 @@ Each item: test file and name; input; expected.
 - issues.md: the card's first bullet links the local card; the `sub-issue` "API sources" sentence moves to the authority
   entry of current-decisions.md, so the file does not grow.
 - assigned-changes.md: the re-baseline steps and the advisory paragraph drop the status; outgrown means extra files.
-- hooks.md: the SessionStart row adds the hint and the hook-writes rule.
+- hooks.md: the SessionStart row adds the hint and the hook-writes rule; assignment lookup checks `.work` and
+  `.work/devflow` component by component before reading the record.
 - current-decisions.md: a new topic "Project layout and profile"; Change documents' advisory paragraph; links.
 - host-facts.md: the Setup event's firing conditions, copied verbatim at Build time from the Claude Code hooks
   reference, as the source states.
@@ -136,11 +143,13 @@ Each item: test file and name; input; expected.
 
 ### Files and order
 
-1. **Task 1, code and tests.** `hooks/local-state.js` (`devflowRoot`, the local change-ID check, a Git-free classifier
-   shared with change-check); `bin/devflow-state` (`layoutAdvisories` with shown-name filtering, `changeAdvisories` item
-   5, the doctor `layout` check, the local card, `init`, usage); `hooks/devflow-hook.js` (shared `devflowRoot`, the
-   source passed to the card, the hint). Tests 2a to 2e and 4a to 4g; the change-check `fixture()` gains a conforming
-   AGENTS.md and profile so existing expectations hold.
+1. **Task 1, code and tests.** `hooks/local-state.js` (`devflowRoot`, the component-wise `.work` helper and
+   `assignmentLocation` using it, the local change-ID check, a Git-free classifier shared with change-check);
+   `bin/devflow-state` (`layoutAdvisories` with shown-name filtering, `changeAdvisories` item 5, the doctor `layout`
+   check, the local card, `init`, usage); `hooks/devflow-hook.js` (shared `devflowRoot`, the source passed to the card,
+   the hint). Tests 2a to 2e and 4a to 4g. The change-check `fixture()` gains a conforming AGENTS.md and profile so
+   existing expectations hold, and the whole #311 advisory test group adapts (its directory-read counts and content-read
+   assertions), not only the long-status case.
 2. **Task 2, templates and skill.** `skills/devflow/assets/*`, the pointer in `references/design.md`; skills.test.js
    (1a, 1b, 3) and plugin-package.test.js (1c); then the token budget.
 3. **Task 3, documents and renames.** The files under Contracts changed, documents.md's Naming and README's adoption
@@ -172,11 +181,13 @@ The required `test` jobs pass on the PR's merge result, and the push run on main
   the user to review before commit. A same-user change racing init can yield a value from mixed content; same-user races
   are outside the threat model, as for delegation-check, and no reader change or race test is added.
 - **Profile in more repositories.** The `CLAUDE_ENV_FILE` append and the Stop and pause checks now run in every adopting
-  repository; both exist today, and without an autonomous ledger they start no Git (#259).
+  repository; without an autonomous ledger they start no Git (#259).
 - **Tool line in local cards.** Assigned sessions in a profiled repository now see the installed path; host permissions
-  still govern, and the assignment cue stays.
-- **Hostile names.** Entry names reach the card, doctor, JSON and init output only through `SHOWN_NAME` (2d, 4b).
+  still govern.
+- **Hostile names.** Entry names pass `SHOWN_NAME` before any output (2d, 4b).
 - **Advisory noise.** Adopters see notes on their next ready check or doctor run; nothing holds.
+- **Make variables.** A target-specific variable such as `check: CFLAGS = -g` still matches; init prints the source
+  and asks for review.
 - **Localized git.** The Git-free rule matches git's English "not a git repository"; a localized git fails closed
   (failure card, no Tool), as change-check does today.
 - **Budgets.** issues.md is at 4,994 tokens; the moved sentence pays for the new one, and the size test guards it.
@@ -206,9 +217,8 @@ The required `test` jobs pass on the PR's merge result, and the push run on main
   are often tests, changelog fragments or application modules.
 - **`<pm> test` and `pull_request_target`.** `bun test` starts Bun's built-in runner, not the script;
   `pull_request_target` runs in the base branch and does not test the PR's merge commit.
-- **Templates in references/ or devflow's docs.** They would count toward the caps or be absent from the plugin.
+- **Templates in references/.** They would count toward the token caps.
 - **Replacing design.md's document list with the templates.** It would break the #323 contract and its test.
-- **Parsing CI YAML for verify.** There is no YAML parser, and a heuristic run step is not deterministic.
+- **Parsing CI YAML for verify.** No YAML parser is available, and guessing a run step is not deterministic.
 - **Renaming docs/policies.md.** Its pinned manifest URLs make that a release change.
 - **Numbered or dated local IDs.** They collide across parallel branches.
-- **Scanning every change folder for status files.** Unbounded; the current change is checked.

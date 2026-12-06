@@ -650,3 +650,11 @@ test('T17: the specs give a linked .work the old Issue folder refusals and their
   }
   assert.match(sentencesOf(repository).find(s => /^Creating an Issue/.test(s)) || '', /SessionEnd/)
 })
+
+test('T9: AGENTS.md limits change-check to operator-assigned changes (#332)', () => {
+  const agents = read('AGENTS.md')
+  const assigned = flat(section(agents, 'Assigned changes')).trim()
+  assert.ok(assigned.startsWith('Only operator-assigned changes use change-check; other work, Issue-tracked work and ' +
+    'reviews included, skips it. For an operator-assigned change, load the devflow skill, then run '), assigned.slice(0, 200))
+  assert.ok(tokens(agents) < 1200, `AGENTS.md is ${tokens(agents)} tokens (characters / 4)`)
+})

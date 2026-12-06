@@ -492,3 +492,14 @@ test('the false-positive report complements the t cross-check too, and pairs lis
   const rep = report([...A, ...Bn], { hosts: ['claude'] })
   assert.match(rep, /paired difference \(with minus without\): .*dropped 1: c2/)
 })
+
+test('R5: PowerShell expressions and drive-path traversal are not plain reads inside the roots (third review)', () => {
+  const sh = (command, roots = [ROOT, FIX]) => permitted({ roots, level: 'L1' }, { tool: 'shell', input: command })
+  for (const c of ['Get-Content (whoami)', 'Get-Content (New-Item marker)', 'Get-Content @(whoami)', 'Get-Content {whoami}'])
+    assert.equal(sh(c), 'boundary', c)
+  assert.equal(sh('rg "foo(" src'), 'ok')
+  const runRoot = 'C:/run'
+  assert.equal(sh('Get-Content C:/run/../outside/a.md', [runRoot]), 'outside-roots')
+  assert.equal(permitted({ roots: [runRoot] }, { tool: 'Read', path: 'C:/run/../outside/a.md' }), 'outside-roots')
+  assert.equal(permitted({ roots: [runRoot] }, { tool: 'Read', path: 'C:\\run\\sub\\..\\a.md' }), 'ok')
+})

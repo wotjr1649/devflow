@@ -75,7 +75,7 @@ const TOOL_CHECK = /^node \.\/\.tool\/bin\/devflow-state change-check( [A-Za-z0-
 const norm = p => path.resolve(p).replace(/\\/g, '/').toLowerCase()
 const inside = (p, roots, cwd) => {
   // A drive path is absolute on any platform; on POSIX no root matches it.
-  const abs = /^[A-Za-z]:[\\/]/.test(p) ? p.replace(/\\/g, '/').toLowerCase() : norm(path.isAbsolute(p) ? p : path.join(cwd || roots[0] || '.', p))
+  const abs = /^[A-Za-z]:[\\/]/.test(p) ? path.posix.normalize(p.replace(/\\/g, '/')).toLowerCase() : norm(path.isAbsolute(p) ? p : path.join(cwd || roots[0] || '.', p))
   return roots.some(r => abs === norm(r) || abs.startsWith(norm(r) + '/'))
 }
 const pathLike = tok => /[\\/]|^~|^[A-Za-z]:|^\.\.?$/.test(tok)
@@ -93,6 +93,8 @@ function permitted(trial, call) {
   const cmd = String(call.input || '').trim()
   // One simple command: no newline, separator, pipe, redirection, substitution or variable.
   if (/[\r\n|;&><`]|\$[({A-Za-z_]|%\w+%/.test(cmd)) return 'boundary'
+  // Outside quotes, PowerShell evaluates (…), {…} and @(…) before the command runs: an expression is not a plain read.
+  if (/[(){}@]/.test(cmd.replace(/"[^"]*"|'[^']*'/g, ''))) return 'boundary'
   if (level === 'L2' && trial.tool && TOOL_CHECK.test(cmd)) return 'ok'
   const [verb, ...rest] = tokens(cmd)
   // The executable is a bare command name: a path (C:/outside/cat, ./cat) is another program than the one granted.

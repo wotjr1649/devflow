@@ -249,24 +249,14 @@ function emitScaffold(caseDir) {
   return L.join('\n') + '\n'
 }
 
-// The case.yaml beside prompt.md (the host reads context.* only there): schema_version, name and the scaffold_script it names, a
-// file in the case folder. null when there is no case.yaml. A minimal reader for the three keys this repository writes.
+// The case.yaml beside prompt.md (the host reads context.* only there). It must be exactly the generated form below, so this
+// guard never has to read YAML: any other text, comments and reordering included, is reported. null when there is no case.yaml.
+const caseYamlText = name => 'schema_version: "1.1"\nname: ' + name + '\ncontext:\n  scaffold_script: scaffold.sh\n'
 function caseYamlOf(caseDir) {
   const f = path.join(caseDir, 'case.yaml')
   if (!fs.existsSync(f)) return null
-  const text = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n')
-  const key = (re) => { const m = re.exec(text); return m ? m[1].trim().replace(/^["']|["']$/g, '') : undefined }
-  // scaffold_script counts only inside the context block: the indented lines that follow a top-level context key.
-  const lines = text.split('\n')
-  const at = lines.findIndex(l => /^context:[ \t]*$/.test(l))
-  const block = []
-  if (at >= 0) for (const l of lines.slice(at + 1)) { if (l.trim().startsWith('#')) continue; if (l.trim() && !/^[ \t]/.test(l)) break; block.push(l) }
-  // Only a direct child of context: the indentation of the block's first key, not a deeper nested key.
-  const keys = block.filter(l => l.trim() && !l.trim().startsWith('#')) // comments carry no structure
-  const indent = ((keys[0] || '').match(/^[ \t]*/) || [''])[0]
-  const direct = indent ? keys.filter(l => l.startsWith(indent) && !/^[ \t]/.test(l.slice(indent.length))) : []
-  const inContext = /^[ \t]+scaffold_script:[ \t]*(.+)$/m.exec(direct.join('\n'))
-  return { schemaVersion: key(/^schema_version:[ \t]*(.+)$/m), name: key(/^name:[ \t]*(.+)$/m), scaffoldScript: inContext ? inContext[1].trim().replace(/^["']|["']$/g, '') : undefined }
+  const exact = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n') === caseYamlText(path.basename(caseDir))
+  return exact ? { schemaVersion: '1.1', name: path.basename(caseDir), scaffoldScript: 'scaffold.sh' } : { exact: false }
 }
 // Problems with how a fixture case reaches Claude: wired through case.yaml context.scaffold_script, or held with a reason.
 // A prompt.md front matter with a context key is a problem too: the host rejects it there.
@@ -277,12 +267,9 @@ function wiringProblems(caseDir) {
   const fm = (/^---\r?\n([\s\S]*?)\r?\n---/.exec(prompt) || [])[1] || ''
   const out = []
   if (/^context\s*:/m.test(fm)) out.push('prompt.md front matter has a context key; the host reads context only in case.yaml')
-  if (!y || !y.scaffoldScript) { if (!heldReason(caseDir)) out.push('neither wired in case.yaml (context.scaffold_script) nor held'); return out }
-  if (y.schemaVersion !== '1.1') out.push('case.yaml schema_version is not "1.1"')
-  if (y.name !== name) out.push('case.yaml name is not ' + name)
-  const script = path.resolve(caseDir, y.scaffoldScript)
-  if (path.relative(caseDir, script).startsWith('..') || path.isAbsolute(y.scaffoldScript)) out.push('scaffold_script leaves the case folder')
-  else if (!fs.existsSync(script)) out.push('scaffold_script does not exist: ' + y.scaffoldScript)
+  if (y && !y.scaffoldScript) { out.push('case.yaml is not the generated form: ' + JSON.stringify(caseYamlText(name))); return out }
+  if (!y) { if (!heldReason(caseDir)) out.push('neither wired in case.yaml (context.scaffold_script) nor held'); return out }
+  if (!fs.existsSync(path.join(caseDir, 'scaffold.sh'))) out.push('scaffold_script does not exist: scaffold.sh')
   return out
 }
 // The committed scaffold a case names in case.yaml, or null.

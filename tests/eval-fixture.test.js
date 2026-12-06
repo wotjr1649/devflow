@@ -246,24 +246,20 @@ test('a fixture case is wired in case.yaml and no longer held', () => {
   assert.ok(fixture.wiringProblems(inPrompt).some(p => /front matter has a context key/.test(p)), 'context in prompt.md is rejected by the host')
   const missing = copy('test-weakened-assertion'); fs.rmSync(path.join(missing, 'scaffold.sh'))
   assert.deepEqual(fixture.wiringProblems(missing), ['scaffold_script does not exist: scaffold.sh'])
-  const wrongParent = copy('test-weakened-assertion')
-  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\nunrelated:\n  scaffold_script: scaffold.sh\n')
-  assert.deepEqual(fixture.wiringProblems(wrongParent), ['neither wired in case.yaml (context.scaffold_script) nor held'], 'scaffold_script under another key is not the host binding')
-  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  add_dirs: [x]\nother:\n  scaffold_script: scaffold.sh\n')
-  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, undefined, 'the context block ends at the next top-level key')
-  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  unrelated:\n    scaffold_script: scaffold.sh\n')
-  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, undefined, 'a key nested below another context key is not context.scaffold_script')
-  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n    # comment\n  unrelated:\n    scaffold_script: scaffold.sh\n')
-  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, undefined, 'a deeper comment does not set the context indentation')
-  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n # comment\n  scaffold_script: scaffold.sh\n')
-  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, 'scaffold.sh', 'a shallower comment does not hide a direct child')
-  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n# Builds the pinned fixture.\n  scaffold_script: scaffold.sh\n')
-  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, 'scaffold.sh', 'an unindented comment does not end the context block')
-  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  add_dirs: [x]\n  scaffold_script: "scaffold.sh"\n')
-  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, 'scaffold.sh', 'counterexample: inside context, after another key, quoted')
-  const renamed = copy('test-weakened-assertion')
-  fs.writeFileSync(path.join(renamed, 'case.yaml'), 'schema_version: "1.0"\nname: other\ncontext:\n  scaffold_script: ../scaffold.sh\n')
-  assert.deepEqual(fixture.wiringProblems(renamed).sort(), ['case.yaml name is not test-weakened-assertion', 'case.yaml schema_version is not "1.1"', 'scaffold_script leaves the case folder'].sort())
+  // Anything but the exact generated text is reported, so a hand edit can neither fake the binding nor be misread.
+  const variant = copy('test-weakened-assertion')
+  const base = 'schema_version: "1.1"\nname: test-weakened-assertion\n'
+  for (const body of ['unrelated:\n  scaffold_script: scaffold.sh\n', 'context:\n  unrelated:\n    scaffold_script: scaffold.sh\n',
+    'context:\n    # comment\n  unrelated:\n    scaffold_script: scaffold.sh\n', 'context: # Builds the pinned fixture.\n  scaffold_script: scaffold.sh\n',
+    'context:\n  scaffold_script: ../scaffold.sh\n', 'context:\n  add_dirs: [x]\n  scaffold_script: scaffold.sh\n']) {
+    fs.writeFileSync(path.join(variant, 'case.yaml'), base + body)
+    assert.equal(fixture.wiringProblems(variant).length, 1, body)
+    assert.ok(fixture.wiringProblems(variant)[0].startsWith("case.yaml is not the generated form: "), body)
+  }
+  fs.writeFileSync(path.join(variant, 'case.yaml'), 'schema_version: "1.0"\nname: other\ncontext:\n  scaffold_script: scaffold.sh\n')
+  assert.ok(fixture.wiringProblems(variant)[0].startsWith("case.yaml is not the generated form: "), 'a wrong version or name')
+  fs.writeFileSync(path.join(variant, 'case.yaml'), (base + 'context:\n  scaffold_script: scaffold.sh\n').replace(/\n/g, '\r\n'))
+  assert.deepEqual(fixture.wiringProblems(variant), [], 'CRLF line ends are the same text')
 })
 
 test('a runner that launches claude plugin eval stops with a clear message when bash does not resolve', () => {

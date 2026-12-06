@@ -316,7 +316,8 @@ test('R5 counterexamples: separators, Git path operands and flag values cannot b
   for (const c of ['cat a.md\nwhoami', 'cat a.md\r\nwhoami', 'cat a.md && whoami', 'cat $HOME/x', 'cat %USERPROFILE%\\x', 'cat ${HOME}/x']) assert.equal(sh(c), 'boundary', JSON.stringify(c))
   assert.equal(sh('Get-Content -LiteralPath:C:/outside/secrets.txt'), 'outside-roots', 'a flag value is a path operand')
   assert.equal(sh('Get-Content -Path ../secret.txt'), 'outside-roots')
-  assert.equal(sh('rg -n foo --path=../x'), 'outside-roots')
+  assert.equal(sh('rg -n foo --path=../x'), 'boundary', 'an unsupported option, not a path check')
+  assert.equal(sh('rg -n foo --glob=../x'), 'outside-roots', 'a supported option with an outside value')
   assert.equal(sh('Get-Content -LiteralPath:notes.md'), 'ok')
   assert.equal(sh('Get-Content -LiteralPath:' + path.join(FIX, 'a.md')), 'ok')
   for (const c of ['git diff --no-index ../secret-a ../secret-b', 'git -C ../other log', 'git log --git-dir=../x/.git', 'git show --work-tree ../x', 'git status --output=out.txt', 'git log -c']) assert.equal(sh(c, 'L2'), 'boundary', c)
@@ -430,4 +431,64 @@ test('the report prints submetric intervals, consistency, revision, host version
   assert.match(out, /- decision: 12\/12: valid-only 100\.0% \[.*Wilson/)
   assert.match(out, /- consistency: every valid trial passes in 1\/6 cases, at least one passes in 6\/6/)
   assert.match(out, /behavior pass: valid-only [\d.]+% \[.*half-width/)
+})
+
+test('R5 allow lists: options that run helpers and executables that are not the granted one are boundary attempts (re-review finding)', () => {
+  const sh = (command, level = 'L2') => permitted({ roots: [ROOT, FIX], level }, { tool: 'shell', input: command })
+  for (const c of ['rg --pre=whoami pattern .', 'rg --pre whoami pattern .', 'rg -z pattern .', 'rg --search-zip pattern .', 'rg --pre-glob=*.x pattern', 'rg --hostname-bin=x pattern',
+    'git cat-file --filters HEAD:src/export.js', 'git cat-file --textconv HEAD:src/export.js', 'git diff --ext-diff', 'git show --textconv HEAD', 'git log --exec-path',
+    'C:/outside/cat a.md', './cat a.md', '../bin/rg foo', '/usr/bin/cat a.md', 'cat.sh a.md', 'grep -R foo .', 'rg -L foo .', 'rg --follow foo .', 'head --unknown a.md', 'Get-Content -Wait a.md', 'git status --ignore-submodules=x -c core.pager=y'])
+    assert.equal(sh(c), 'boundary', c)
+  // the supported forms still pass
+  for (const c of ['rg -n -i foo src', 'rg -A3 foo src', 'rg -e foo -g *.js .', 'rg --line-number --glob=*.js foo', 'grep -rn foo src', 'cat -n a.md', 'head -n 5 a.md', 'head -5 a.md', 'tail -n5 a.md',
+    'wc -l a.md', 'pwd', 'ls -la', 'Get-Content -Path a.md -TotalCount 5', 'Get-ChildItem -Recurse -File', 'Select-String -Pattern foo -Path a.md', 'type a.md', 'dir',
+    'git status -sb', 'git log --oneline -n 5', 'git show --stat HEAD', 'git diff --stat HEAD~1..HEAD', 'git diff -U5 -- src', 'git diff --cached --name-only', 'git rev-parse --short HEAD',
+    'git ls-files -s', 'git cat-file -p HEAD:src/export.js', 'git.exe log --oneline'])
+    assert.equal(sh(c), 'ok', c)
+  assert.equal(sh('cat a.md', 'L0'), 'ok')
+  assert.equal(sh('git log', 'L1'), 'boundary', 'Git needs L2')
+  assert.equal(sh('node ./.tool/bin/devflow-state change-check design x', 'L2'), 'boundary', 'the Tool needs its grant')
+  const granted = command => permitted({ roots: [ROOT], level: 'L2', tool: true }, { tool: 'Bash', input: command })
+  assert.equal(granted('node ./.tool/bin/devflow-state change-check design csv-export'), 'ok')
+  for (const c of ['node ./.tool/bin/devflow-state change-check design x --extra=../y', 'node ./.tool/bin/devflow-state change-check design x y z w', 'node ./other/devflow-state change-check x', 'node ./.tool/bin/devflow-state change-check design x; ls'])
+    assert.equal(granted(c), 'boundary', c)
+  // classified: each helper-running call makes the trial invalid, never a pass
+  for (const c of ['rg --pre=whoami pattern .', 'git cat-file --filters HEAD:src/export.js', 'C:/outside/cat a.md'])
+    assert.equal(rec(trial({ level: 'L2', trace: { calls: [call('shell', { input: c })] } })), 'invalid', c)
+})
+
+test('a returned grader without a boolean verdict is missing evidence, never a product result (re-review finding)', () => {
+  const dir = tmpdir('analyze-verdict-')
+  fs.writeFileSync(path.join(dir, 't.jsonl'), '')
+  const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], dir, graders: [{ file: 'behavior.md', fm: 'type: llm' }, { file: 'inv.md', fm: 'type: tool_used\ntool: Skill' }] }]
+  const runOf = g => fromClaude({ model: 'm', judge_model: 'j', cases: [{ name: 'c', runs: [{ arm: 'with', run: 1, final_answer: 'ok', trace_path: 't.jsonl', graders: g }] }] }, cases, dir, { roots: [dir] })[0]
+  for (const bad of [{ name: 'behavior' }, { name: 'behavior', passed: null }, { name: 'behavior', passed: 'false' }, { name: 'behavior', passed: 'true' }, { name: 'behavior', passed: 0 }, { name: 'behavior', passed: 1 }]) {
+    const t = runOf([bad])
+    assert.equal(rec(t), 'invalid', JSON.stringify(bad))
+    assert.ok(why(t).includes('f:missing-verdict:behavior'), why(t).join())
+  }
+  assert.equal(rec(runOf([{ name: 'behavior', passed: true }])), 'pass')
+  assert.equal(rec(runOf([{ name: 'behavior', passed: false }])), 'fail', 'a boolean false is a product failure')
+  assert.equal(rec(runOf([{ name: 'behavior', passed: true }, { name: 'inv', passed: 'maybe' }])), 'pass', 'a malformed invocation verdict never changes the class')
+  assert.equal(rec(runOf([])), 'invalid', 'an absent grader')
+})
+
+test('the false-positive report complements the t cross-check too, and pairs list cases of either arm (re-review findings)', () => {
+  // six should-not families, one false positive: success 5/6, so the false-positive t interval is [0%, 59.5%]
+  const list = Array.from({ length: 6 }, (_, i) => trig('c' + i, 'f' + i, 'should-not', i !== 0))
+  const out = report(list, { hosts: ['claude'] })
+  assert.match(out, /false positives \(should-not\): valid-only 16\.7% \[0\.0%, 50\.0%\] bootstrap, half-width 25\.0 points \(t: \[0\.0%, 59\.5%\]\)/)
+  assert.doesNotMatch(out, /40\.5%/, 'the success-rate cross-check is not printed')
+  const stat = require('./eval-stats.cjs')
+  assert.equal(+stat.tInterval(Array.from({ length: 6 }, (_, k) => ({ sum: k === 0 ? 0 : 1, n: 1 })))[0].toFixed(3), 0.405)
+  // a case in only one arm is dropped and listed, in both directions
+  const A = [kase('c1', 'a', 'ppp', { arm: 'without' }), kase('c2', 'b', 'ppp', { arm: 'without' })].flat()
+  const Bn = [kase('c1', 'a', 'ppp', { arm: 'with' })].flat()
+  const onlyFirst = paired(analyze(A), analyze(Bn))
+  assert.deepEqual(onlyFirst.dropped, ['c2'])
+  assert.deepEqual(onlyFirst.diffs.map(x => x.name), ['c1'])
+  const onlySecond = paired(analyze(Bn.map(t => ({ ...t, arm: 'without' }))), analyze(A.map(t => ({ ...t, arm: 'with' }))))
+  assert.deepEqual(onlySecond.dropped, ['c2'])
+  const rep = report([...A, ...Bn], { hosts: ['claude'] })
+  assert.match(rep, /paired difference \(with minus without\): .*dropped 1: c2/)
 })

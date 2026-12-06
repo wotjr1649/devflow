@@ -209,7 +209,7 @@ test('a separate git dir keeps the ledger where the work tree is', () => {
   fs.writeFileSync(path.join(wt, '.devflow.json'), '{}')
   assert.equal(path.resolve(state.repoContext(env('main'), wt).store), wt)
   // Writes go on there, with no worktree warning: the work tree in hand is the store.
-  assert.equal(run(env('main'), wt, ['ledger-update', '3'], '{"stage":"start"}').code, 0)
+  assert.equal(run(env('main'), wt, ['ledger-update', '3'], '{"stage":"plan"}').code, 0)
   assert.equal(run(env('main'), wt, ['note', '3'], 'separate git dir').code, 0)
   assert.deepEqual(readJson(ledgerIn(wt, 3)).notes, ['separate git dir'])
 })

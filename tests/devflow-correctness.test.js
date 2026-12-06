@@ -8,7 +8,7 @@ const state = require('../bin/devflow-state')
 
 const branch = 'feat/7-example'
 const layoutQuery = 'rev-parse --path-format=absolute --git-dir --git-common-dir'
-const block = '- 단계: verify\n- 브랜치/PR: feat/7-example'
+const block = '- 단계: build\n- 브랜치/PR: feat/7-example'
 const replacement = `## 현재 상태\n${block}`
 const ok = stdout => ({ code: 0, stdout, stderr: '' })
 const ledgerPath = (root, n = 7) => path.join(root, '.work', 'devflow', `i${n}`, 'ledger.json')
@@ -128,7 +128,7 @@ test('the card finds the state heading before removing comments from its display
   const example = `<!-- hidden -->## 현재 상태\n- 단계: example\n- 브랜치/PR: ${branch}\n`
   const { run } = fixture({ body: `${example}\n${replacement}\n` })
   const result = run(['card'])
-  assert.match(result.out, /- 단계: verify/)
+  assert.match(result.out, /- 단계: build/)
   assert.doesNotMatch(result.out, /- 단계: example/)
 })
 
@@ -143,7 +143,7 @@ test('Git layout errors stop writes before they can use a linked worktree as a s
     env.layout = failed
     env.calls.length = 0
     for (const [argv, input] of [
-      [['ledger-update', '7'], '{"stage":"verify"}'],
+      [['ledger-update', '7'], '{"stage":"build"}'],
       [['note', '7'], 'example'],
       [['mode', '7', 'autonomous'], 'example'],
       [['running', '7', 'add', 'example'], ''],

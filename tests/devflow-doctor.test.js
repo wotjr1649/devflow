@@ -29,7 +29,8 @@ test('doctor: this repository passes every check without a network call', () => 
     ['ok node', 'ok tool', 'ok hooks', 'ok skills', 'skip gh'])
   assert.match(r.out, /^ok hooks: \d+ commands registered in the plugin, files present: hooks\/devflow-hook\.js$/m)
   assert.match(r.out, /estimate/)
-  assert.deepEqual(env.calls, [], 'no gh or git call without --gh')
+  // #331: finding the main tree for the stages check takes local Git reads only.
+  assert.ok(env.calls.every(([cmd, sub]) => cmd === 'git' && ['rev-parse', 'branch', 'remote'].includes(sub)), 'no gh call and only local git reads without --gh')
 })
 
 test('doctor: a hook command naming a missing file fails, and doctor writes nothing', () => {
@@ -115,10 +116,60 @@ test('doctor --gh: calls gh once and never prints its output', () => {
   for (const code of [0, 1]) {
     const env = fakeEnv(code, `Logged in\n  - Token: ${token}\n`)
     const r = main(['doctor', '--gh'], () => '', env)
-    assert.deepEqual(env.calls, [['gh', 'auth', 'status', '--hostname', 'github.com']])
+    assert.deepEqual(env.calls.filter(([cmd]) => cmd !== 'git'), [['gh', 'auth', 'status', '--hostname', 'github.com']])
     assert.match(r.out, code ? /^fail gh: /m : /^ok gh: /m)
     assert.equal(r.code, code)
     assert.ok(!r.out.includes('gho_') && !r.out.includes('Token'), 'no token-like value')
   }
   assert.equal(main(['doctor', '--bad'], () => '', fakeEnv()).code, 2)
+})
+
+// #331: Issue ledgers that still hold an old or unknown stage, read as every ledger read is.
+function stagesRepo(ledgers) {
+  const root = fs.realpathSync(tmpdir('doctor-stages-'))
+  fs.writeFileSync(path.join(root, '.devflow.json'), '{}')
+  for (const [dir, value] of Object.entries(ledgers)) {
+    const folder = path.join(root, '.work', 'devflow', ...dir.split('/'))
+    fs.mkdirSync(folder, { recursive: true })
+    if (value === 'folder') fs.mkdirSync(path.join(folder, 'ledger.json'))
+    else fs.writeFileSync(path.join(folder, 'ledger.json'), typeof value === 'string' ? value : JSON.stringify(value))
+  }
+  const git = path.join(root, '.git')
+  const env = { calls: [], vars: {}, run(cmd, args) {
+    env.calls.push([cmd, ...args])
+    if (cmd === 'git' && args[0] === 'rev-parse' && args.at(-1) === '--show-toplevel') return { code: 0, stdout: `${git}\n${git}\n${root}\n`, stderr: '' }
+    return { code: 0, stdout: '', stderr: '' }
+  } }
+  return { root, env, doctor: () => main(['doctor'], () => '', env, root) }
+}
+
+test('doctor warns on Issue ledgers holding old or unknown stages, within its read bounds (#331)', () => {
+  const { root, env, doctor } = stagesRepo({
+    i1: { stage: 'review' }, i2: { stage: 'build' }, i3: { stage: 'qa' }, i10: { stage: 'ship' }, i4: { notes: [] }, i11: { stage: 'plan' },
+    'archive/i9': { stage: 'review' }, i6: 'folder', i7: JSON.stringify({ stage: 'review', pad: 'x'.repeat(2 * 1024 * 1024) }), i8: '{broken',
+  })
+  const before = snapshot(root)
+  const r = doctor()
+  assert.equal(r.code, 0, r.out)
+  assert.deepEqual(r.out.split('\n').filter(l => l.startsWith('warn stages')), [
+    'warn stages: i1 ledger stage: test (stored as review, an old name; rewrite it with ledger-update)',
+    'warn stages: i3 ledger stage: unknown (stored as qa)',
+    'warn stages: i10 ledger stage: deploy (stored as ship, an old name; rewrite it with ledger-update)',
+  ])
+  assert.doesNotMatch(r.out, /^ok stages/m)
+  assert.deepEqual(snapshot(root), before, 'no file added, removed or touched')
+  assert.ok(env.calls.every(([cmd]) => cmd === 'git'))
+})
+
+test('doctor reads at most 200 Issue ledgers and reports none outside a configured repository (#331)', () => {
+  const many = Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`i${i + 1}`, { stage: 'build' }]))
+  const { root, doctor } = stagesRepo({ ...many, i200: { stage: 'learn' }, i201: { stage: 'review' } })
+  assert.deepEqual(doctor().out.split('\n').filter(l => /^\w+ stages:/.test(l)),
+    ['warn stages: i200 ledger stage: maintain (stored as learn, an old name; rewrite it with ledger-update)'])
+  fs.rmSync(path.join(root, '.work', 'devflow', 'i200'), { recursive: true })
+  assert.match(doctor().out, /^warn stages: i201 ledger stage: test /m, 'the 200th ledger by number is read')
+  fs.rmSync(path.join(root, '.work', 'devflow', 'i201'), { recursive: true })
+  assert.match(doctor().out, /^ok stages: no Issue ledger holds an old or unknown stage \(199 read\)$/m)
+  fs.rmSync(path.join(root, '.devflow.json'))
+  assert.doesNotMatch(doctor().out, /^\w+ stages:/m)
 })

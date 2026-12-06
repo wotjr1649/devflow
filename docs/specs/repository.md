@@ -189,12 +189,13 @@ Other keys are ignored. There is no test lock. Review looks at test changes
 ([why](../design/current-decisions.md#instructions-and-protections)). How hooks read input, decide the session-release path and where
 they fall short follows [hooks](hooks.md).
 
-In a `local-merge` repository the tracked `.githooks/pre-push` runs `verify` on a clean HEAD push and blocks the push
-if it fails. A tracked file flagged assume-unchanged or skip-worktree also blocks it, since status hides its changes
-from the clean check. Deletion-only pushes skip it, and `verify` runs
-without the repository-selecting environment Git passed. This gate replaces the check record at integration. Turning it on (`git config core.hooksPath .githooks`,
-per clone) happens on the owner's instruction; in a clone with the hook off, write a check line in the integration
-commit. devflow's own standard follows [Integration and CI](#integration-and-ci).
+In a `local-merge` repository the tracked `.githooks/pre-push` runs `verify` on a clean HEAD push and blocks the push if
+it fails. A tracked file flagged assume-unchanged or skip-worktree also blocks it, since status hides its changes from
+the clean check; so does a sparse checkout, whose files outside the cone carry skip-worktree. Deletion-only pushes skip
+it, and `verify` runs without the repository-selecting environment Git passed. This gate replaces the check record at
+integration. Turning it on (`git config core.hooksPath .githooks`, per clone) happens on the owner's instruction; in a
+clone with the hook off, write a check line in the integration commit. devflow's own standard follows [Integration and
+CI](#integration-and-ci).
 
 In a `pr-ci` repository the evidence for the full `verify` that is the integration gate is CI that actually checked the
 same revision. The project's `verify` step must succeed on HEAD for a branch push and on the latest merge result for a

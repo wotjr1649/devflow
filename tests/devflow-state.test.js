@@ -329,6 +329,9 @@ test('leaks catch Basic credentials of any length and private container and secr
     // A method on one line does not exempt a private path on the next; outside a URL, home and Users paths stay caught.
     ['GET\n' + p('home', 'person', 'private.txt'), /local absolute path/], ['POST\t\n' + p('Users', 'me', 'x'), /local absolute path/],
     ['see ' + p('home', 'person', 'notes.txt'), /local absolute path/], ['file:' + p('Users', 'me', 'x'), /local absolute path/],
+    // Repeated separators do not hide a private path.
+    ['see ' + p('workspace', '', 'customer', 'private.env'), /local absolute path/], ['see ' + p('run', '', 'secrets', 'token'), /local absolute path/],
+    ['see ' + p('home', '', 'person'), /local absolute path/],
   ]
   for (const [text, rule] of caught) assert.ok(state.leaks(text).some(l => rule.test(l)), text)
   const passes = [
@@ -336,6 +339,7 @@ test('leaks catch Basic credentials of any length and private container and secr
     'GET /data/items/42', 'GET /media/42', 'GET /workspace/items', 'POST /run/jobs/7', 'DELETE /home/feed/1',
     'https://host.example/workspace/x', 'https://host.example/data/items/42',
     'https://host.example/home/feed/1', 'https://host.example/Users/me/x', 'GET\t/home/feed/1',
+    'https://[::1]/workspace/items', 'https://[2001:db8::1]/home/feed/1',
     // Prose without a private second name.
     'GET /api/v1/users', 'use /data/items for the list', 'the /run command', 'the /workspace folder',
     // Basic: words, and values outside RFC 7617's shape (unpadded, no colon, control characters, not UTF-8).

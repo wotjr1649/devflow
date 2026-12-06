@@ -48,8 +48,8 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   HTTP method on the same line or inside a URL (`GET /data/items/42`, `https://host/home/x`) and prose such as `/api/v1`
   pass.
   Secrets are known token prefixes, credential assignments, Bearer values and Basic values: padded base64 of UTF-8 text
-  with a colon and no control character, at any length. An unpadded Basic value is not caught. A guarded post holds a
-  reservation that keeps a switch to autonomous from landing until gh returns
+  with a colon and no control character, at any length. An unpadded, quoted, URL-encoded or base64url Basic value is not
+  caught. A guarded post holds a reservation that keeps a switch to autonomous from landing until gh returns
   ([unattended runs](ledger.md#unattended-runs)). Even when gh reports a
   failure, comments and new Issues may have been posted, so read again to confirm, and treat what is there as posted. If
   it cannot be read, or gh was cut off by a timeout and the post is not yet visible, report "posting state unknown" (an

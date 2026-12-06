@@ -413,6 +413,22 @@ test('R67b: claiming another session\'s unattended Issue waits for an independen
   assert.equal(owner(), hashOf('S'))
 })
 
+test('a reservation that cannot be removed is reported with the post, not dropped silently (#326)', t => {
+  const p = project('main')
+  const wt = plain(p)
+  const unlink = fs.unlinkSync
+  t.mock.method(fs, 'unlinkSync', (f, ...rest) => {
+    if (String(f).endsWith('.reserve')) throw Object.assign(new Error('busy'), { code: 'EACCES' })
+    return unlink(f, ...rest)
+  })
+  const e = env('없음', 'S')
+  const r = run(e, wt, ['create', '--title', 'new'], BODY)
+  t.mock.restoreAll()
+  assert.equal(r.code, 0, r.out)
+  assert.equal(posts(e), 1)
+  assert.match(r.out, /warning: the post reservation \.work\/devflow\/posts\/create-[0-9a-f]+\.reserve could not be removed \(EACCES\)/)
+})
+
 test('new: mode records the session that switched it', () => {
   const p = project('main')
   const own = plain(p, 'feat/14-x')

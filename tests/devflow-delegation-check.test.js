@@ -414,7 +414,10 @@ test('a rejected state directory and files that are not its manifests stay untou
   // In an accepted directory: unrelated JSON with a manifest name, and another directory's manifest, stay.
   const keep = [plant(store, '1123456789abcdef.json', '{}'), plant(store, '2123456789abcdef.json', '{"version":1,"note":"mine"}'),
     plant(store, '3123456789abcdef.json', JSON.stringify({ ...JSON.parse(manifestText), stateDir: ownFor })),
-    plant(store, '4123456789abcdef.json', 'not json')]
+    plant(store, '4123456789abcdef.json', 'not json'),
+    // A record with the top-level shape of a manifest but none of before's remote and chain fields.
+    plant(store, '5123456789abcdef.json', JSON.stringify({ version: 1, root: '', caller: { path: '', links: [] }, roots: [], configs: [],
+      entries: [], remote: { slug: '', gh: { path: '' }, baseline: {} }, stateDir: store }))]
   assert.ok(/^token /m.test(command(f.env, f.root, 'before', '--state-dir', store).out))
   for (const p of keep) assert.equal(fs.existsSync(p), true, p)
 })

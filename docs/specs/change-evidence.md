@@ -10,6 +10,8 @@ checkout-relative file `path`, `sha256`, and integer `mode` from the file's Node
 missing it remain readable and require a fresh run. Include every file affecting the result or reviewed scope.
 Use a new result if other execution conditions change. Issue-tracked work still uses its checkpoint and ledger.
 
+Contents: [Repeated findings on an assignment](#repeated-findings-on-an-assignment)
+
 To reuse an independent review, the operator declares the complete `reviewPaths` in the assignment. Use the same
 relative file and trailing-slash directory syntax and limits as verification. Include the affected directories where
 new files could change the review. The reviewer records `review: { binding, verdict, inputs }` only after reviewing

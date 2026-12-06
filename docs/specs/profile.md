@@ -4,6 +4,9 @@ This spec owns the machine profile `.devflow.json`, `devflow-state init`, how th
 tracking at run time, and the hint that points to `init`. [Documents](documents.md#project-layout) owns the layout,
 [repository](repository.md) the ignore rules and integration standard, and [hooks](hooks.md) the hook contract.
 
+Contents: [.devflow.json](#devflowjson) · [init](#init) ·
+[Run-time tracking and the local card](#run-time-tracking-and-the-local-card) · [SessionStart hint](#sessionstart-hint)
+
 ## .devflow.json
 
 It holds only machine values and no authority. The resume card, unattended continuation and session-release hooks work
@@ -163,9 +166,11 @@ boundary from the canonical session directory, or without one the nearest ancest
 local directory (not a symlink, junction or other reparse point, so its realpath equals its spelled path; not on a
 network path). The first unsafe or absent component ends the lookup, and nothing below it is accessed.
 `assignmentLocation` uses the same helper before it reads `change.json`: an unsafe `.work` makes that folder yield no
-assignment (as its later checks conclude today), and the walk continues to outer folders as today. The hint and the
-assignment lookup touch nothing below the link; Stop's autonomy pre-check checks `.work` first, and the other ledger
-lookups keep their current rules. change-check's results are otherwise unchanged. Otherwise the hook prints one line, after the assignment cue when there is one: `[devflow] This folder has devflow records (.work/devflow/) but no
+assignment (as its later checks conclude today), and the walk continues to outer folders as today. The hint, the
+assignment lookup and the legacy-ledger check (`legacyOf`, by lstat) touch nothing below the link, which gets an old
+Issue folder's refusals and exceptions ([repository](repository.md)); Stop's autonomy pre-check checks `.work` first,
+and the other ledger lookups keep their current rules. change-check's results are otherwise unchanged.
+Otherwise the hook prints one line, after the assignment cue when there is one: `[devflow] This folder has devflow records (.work/devflow/) but no
 .devflow.json. If the user wants devflow here, node "<bin>" init writes only .devflow.json; ask before running it.`
 Git-free, when the base is not the session directory, the line ends `; run it from <rel>` with the up-path form. A path
 `toolCommand` cannot quote reads `devflow-state init from the installed plugin` in its place. The hint path writes

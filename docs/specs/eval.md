@@ -1,5 +1,7 @@
 # Evaluation contract
 
+Contents: [eval](#eval) · [Native closeout evidence](#native-closeout-evidence)
+
 ## eval
 
 The eval is an optional tool run with `claude plugin eval`. A score alone is never an acceptance criterion or a release condition

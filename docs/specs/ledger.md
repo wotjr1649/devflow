@@ -3,6 +3,9 @@
 Sets the ledger's keys, unattended runs, and what happens when several sessions write to the same Issue. Where the ledger
 lives is set by [repository](repository.md#issue-folder).
 
+Contents: [Ledger keys](#ledger-keys) · [Unattended runs](#unattended-runs) · [task worktree](#task-worktree) ·
+[Concurrent sessions](#concurrent-sessions)
+
 ## Ledger keys
 
 Written with `devflow-state ledger-update` and the per-key commands, and read by the resume card and the Stop hook.
@@ -18,7 +21,7 @@ checked: `runMode` starts with `M` and a digit.
 
 | Key | Holds |
 |---|---|
-| `stage`, `path` | The lifecycle stage and path (spike, bounded, architectural). Stage records follow the post-ship exception in [lifecycle](lifecycle.md#stages) and the [task loop](lifecycle.md#loops) |
+| `stage`, `path` | The lifecycle stage and path (spike, bounded, architectural). Stage records follow the exception after the ship step in [lifecycle](lifecycle.md#stages) and the [task loop](lifecycle.md#loops) |
 | `mode` | `interactive` or `autonomous`. Start a new ledger with `ledger-update`, switch with `devflow-state mode <n> autonomous\|interactive < reason`, or record the owner's explicit pause with the prompt hook ([unattended runs](#unattended-runs)) |
 | `modeChanged` | `{to, at, session}` of the last mode switch. The switch records the ISO time and the id hash of the owning session. Reattribution changes only `session`. The resume card shows it as `Mode: <to> since <at>` |
 | `runMode` | Starts with `M` and the mode number of the skill's Execution modes (a description may follow) |
@@ -29,7 +32,7 @@ checked: `runMode` starts with `M` and a digit.
 | `decisions` | Open decisions only. Task decisions already made go in checkpoints; lasting choices and their reasons go in [current design decisions](../design/current-decisions.md) |
 | `blocked` | Blockers or reasons for waiting on a person (including confirming a remote write). When it is not empty, there is no unattended continuation |
 | `running` | Names of background delegations that are running. Added with `running <n> add <name>` and removed with `done` once the result is recovered and the exit confirmed. For failure, timeout or interruption, confirm the exit of child processes and partial effects too. If they cannot be confirmed, leave a record, continue only independent work and do not run it again. The duty to confirm the exit is not permission to terminate. Remaining entries block Stop's unattended continuation. `ledger-update` does not replace the running list |
-| `followups` | Follow-up candidates to propose at ship |
+| `followups` | Follow-up candidates to propose at the ship step |
 
 `sessions.json` and `ledger.lock` in the same folder are used for [concurrent sessions](#concurrent-sessions).
 At cleanup after an Issue closes, its main-tree folder moves to `.work/devflow/archive/` when no session record,

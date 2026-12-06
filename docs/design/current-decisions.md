@@ -4,6 +4,15 @@ This document holds the current choices and their reasons, the alternatives not 
 them. The linked specs and the devflow skill own the rules, split as
 [documents](../specs/documents.md) sets, and take precedence over this document.
 
+Contents: [Single source](#single-source) · [State and resume](#state-and-resume) ·
+[Execution and delegation](#execution-and-delegation) · [Entry points and stages](#entry-points-and-stages) ·
+[Independent skills](#independent-skills) · [Change documents](#change-documents) ·
+[Project layout and profile](#project-layout-and-profile) ·
+[Verification and integration](#verification-and-integration) · [Authority and boundaries](#authority-and-boundaries) ·
+[Instructions and protections](#instructions-and-protections) ·
+[Playbook practices not adopted](#playbook-practices-not-adopted) · [Stage practices](#stage-practices) ·
+[Distribution and sources](#distribution-and-sources)
+
 ## Single source
 
 **Choice and reason.** The repository root is the single source of the plugin for both hosts, and project instructions
@@ -349,9 +358,10 @@ here has not been compared, which does not mean devflow adopts it.
   ([operational follow-up](../specs/lifecycle.md#operational-follow-up)), which CI runs without model calls.
 - Logging the prompt and skill versions with each spec: a release tag pins the skill text and check evidence records
   the conditions that affect a result, and a per-spec log has no reader.
-- `ask`-type hooks as approval gates: devflow's hooks grant and deny no permissions ([hooks](../specs/hooks.md));
-  approval prompts are host permission settings the user or an administrator owns, and integration is gated by server
-  protection and an explicit request.
+- `ask`-type hooks as approval gates: devflow's hooks grant no permission and ask for none; their one denial keeps an
+  operator-assigned single-document revision to its document and blocks delegation during it
+  ([hooks](../specs/hooks.md)); approval prompts are host permission settings the user or an administrator owns, and
+  integration is gated by server protection and an explicit request.
 - The UI loop of implementing, taking a screenshot, comparing it with the approved mock and adjusting: project-owned.
   It needs a browser or screenshot tool the project wires in, and a plan names the screenshot check among its
   commands like any other proof.

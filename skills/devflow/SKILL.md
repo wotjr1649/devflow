@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Guides consequential local, Git-free and Issue-tracked development, except routine unassigned fixes with set checks, instruction edits, or repositories the user says have no .devflow.json. Use when assigned or for Issues, design, shared contracts, handoff/resume, approvals, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness."
+description: "Guides consequential local, Git-free and Issue-tracked development, except routine unassigned fixes with named checks, instruction edits, or repositories the user says have no .devflow.json. Use when the user assigns a change or for Issues, design, shared contracts, handoff/resume, approvals, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness."
 ---
 
 # Devflow

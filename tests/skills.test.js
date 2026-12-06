@@ -240,14 +240,14 @@ test('skill descriptions: at most two sentences, no second person, what then whe
 const firstSentence = d => d.split('. ')[0]
 const whatFirst = d => /^[A-Z][a-z]+s\b/.test(d) && !/^(Skips?|Uses?)\b/.test(d) && !/\byou(r)?\b/i.test(d)
 const coversLocal = d => /\blocal\b/.test(firstSentence(d)) && /\bGit-free\b/.test(firstSentence(d))
-const EXCLUSIONS = ['routine unassigned fixes with set checks', 'instruction edits', 'the user says have no .devflow.json']
+const EXCLUSIONS = ['routine unassigned fixes with named checks', 'instruction edits', 'the user says have no .devflow.json']
 test('devflow description says what it does first, in the third person, with early exclusions and its triggers (#324)', () => {
   const d = descriptionOf(read(`${SKILL}/SKILL.md`)).replace(/^"|"$/g, '')
   assert.ok(whatFirst(d), 'the description must open with a third-person verb saying what the skill does')
   assert.ok(coversLocal(d), 'the first sentence must cover local and Git-free work, not only tracked work')
   for (const t of EXCLUSIONS) assert.ok(firstSentence(d).includes(t), `the first sentence lacks the exclusion "${t}"`)
   assert.ok(d.indexOf('except routine') < 100, 'exclusions start within the first 100 characters')
-  for (const t of ['Use when assigned', 'Issues', 'design', 'shared contracts', 'handoff/resume', 'approvals', 'status',
+  for (const t of ['Use when the user assigns a change', 'Issues', 'design', 'shared contracts', 'handoff/resume', 'approvals', 'status',
     'independent review', 'repeat failures', 'incidents', 'cleanup'])
     assert.ok(d.slice(firstSentence(d).length).includes(t), `the trigger sentence lost "${t}"`)
   for (const bad of ['Skip routine fixes. Use when x.', 'Use when x.', 'Helps you plan.']) assert.ok(!whatFirst(bad), `counterexample: ${bad}`)
@@ -632,4 +632,122 @@ test('devflow records status in no committed file, and no permissive wording rem
   const scanned = [...files('docs/specs'), ...files('docs/design'), ...files('skills'), 'README.md', 'AGENTS.md', 'bin/devflow-state']
   for (const rel of scanned) assert.doesNotMatch(read(rel), banned, rel)
   assert.match('a short status', banned, 'counterexample: the pattern catches the old wording')
+})
+
+test('T17: the specs give a linked .work the old Issue folder refusals and their create and SessionEnd exceptions (#332)', () => {
+  const repository = flat(read('docs/specs/repository.md'))
+  const profile = flat(read('docs/specs/profile.md'))
+  const rule = "If a worktree's `.work` or `.work/devflow` is a link, junction or not a folder, the card warns that devflow " +
+    'does not look inside it and refuses what it refuses for an old Issue folder: ledger writes, Issue writes other than ' +
+    "create, and release. Creating an Issue and SessionEnd's release of the session's own record work as they do for an " +
+    'old Issue folder.'
+  assert.ok(repository.includes(rule), 'repository.md states the link rule with its exceptions')
+  assert.ok(profile.includes('The hint, the assignment lookup and the legacy-ledger check (`legacyOf`, by lstat) touch ' +
+    "nothing below the link, which gets an old Issue folder's refusals and exceptions ([repository](repository.md));"))
+  // A link rule that refuses without naming its exceptions fails.
+  for (const s of sentencesOf(repository).filter(s => /link, junction or not a folder/.test(s) && /refuses/.test(s))) {
+    assert.match(s, /other than create/, s)
+  }
+  assert.match(sentencesOf(repository).find(s => /^Creating an Issue/.test(s)) || '', /SessionEnd/)
+})
+
+test('T9: AGENTS.md limits change-check to operator-assigned changes (#332)', () => {
+  const agents = read('AGENTS.md')
+  const assigned = flat(section(agents, 'Assigned changes')).trim()
+  assert.ok(assigned.startsWith('Only operator-assigned changes use change-check; other work, Issue-tracked work and ' +
+    'reviews included, skips it. For an operator-assigned change, load the devflow skill, then run '), assigned.slice(0, 200))
+  assert.ok(tokens(agents) < 1200, `AGENTS.md is ${tokens(agents)} tokens (characters / 4)`)
+})
+
+test('T6: documents.md runs the publication check before the first commit and commits before the first independent review (#332)', () => {
+  const documents = flat(read('docs/specs/documents.md'))
+  assert.ok(documents.includes('Run the publication check on the text before its first commit'))
+  assert.ok(documents.includes("In Git, commit the folder's documents before their first independent review"))
+  assert.ok(!documents.includes('In Git, commit documents before their first review.'), 'the duplicate sentence is gone')
+  assert.doesNotMatch(documents, /before their first review/)
+  assert.doesNotMatch(documents, /publication check[^.]*after its first commit/)
+})
+
+// Lines outside fenced code blocks, fenced ones emptied, as tests/links.test.js reads them.
+const unfencedLines = text => {
+  let fence = null
+  return text.split('\n').map(line => {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line)
+    if (marker) {
+      if (!fence) fence = marker[1][0]
+      else if (marker[1][0] === fence) fence = null
+      return ''
+    }
+    return fence ? '' : line
+  })
+}
+const lineCount = text => text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
+test('T7: README.md and each docs/ document over 100 lines outside docs/changes/ open with a linked contents list (#332)', () => {
+  assert.ok(flat(read('docs/specs/documents.md')).includes('Over 100 lines, README.md and each document in `docs/` outside ' +
+    '`docs/changes/` (approved history) open with a linked contents list.'))
+  const tracked = spawnSync('git', ['ls-files', '-z', 'README.md', 'docs'], { cwd: root, encoding: 'utf8' })
+  assert.equal(tracked.status, 0, tracked.stderr)
+  const inScope = tracked.stdout.split('\0').filter(f => /\.md$/.test(f) && !f.startsWith('docs/changes/'))
+    .filter(f => lineCount(read(f)) > 100)
+  assert.ok(inScope.length >= 15, inScope.join(', '))
+  for (const rel of inScope) {
+    const lines = unfencedLines(read(rel))
+    const first = lines.findIndex(l => l.startsWith('## '))
+    const start = lines.findIndex(l => l.startsWith('Contents: '))
+    assert.ok(start >= 0 && start < first, `${rel}: Contents comes before the first H2`)
+    const end = lines.indexOf('', start)
+    const block = lines.slice(start, end)
+    // Right after the opening paragraph, or after the title when the first H2 follows it directly.
+    const rest = [...lines.slice(0, start), ...lines.slice(end + 1)]
+    let at = rest.findIndex(l => l.startsWith('# ')) + 1
+    while (rest[at] === '') at++
+    if (!rest[at].startsWith('## ')) at = rest.indexOf('', at) + 1
+    assert.equal(start, at, `${rel}: the contents list comes right after the opening paragraph`)
+    assert.ok(block.every(l => l.length <= 120), `${rel}: contents lines wrap at 120 characters`)
+    const linked = [...block.join(' ').matchAll(/\[([^\]]+)\]\(#[^)]+\)/g)].map(m => m[1])
+    const h2 = lines.filter(l => l.startsWith('## ')).map(l => l.slice(3).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim())
+    assert.deepEqual(linked, h2, `${rel}: the contents list links every H2 in order`)
+  }
+})
+
+test('T8: the decision record names the one hook denial and never says it permits (#332)', () => {
+  const decisions = flat(read('docs/design/current-decisions.md'))
+  assert.ok(decisions.includes("devflow's hooks grant no permission and ask for none; their one denial keeps an " +
+    'operator-assigned single-document revision to its document and blocks delegation during it'))
+  assert.ok(!decisions.includes('grant and deny no permissions'))
+  for (const s of sentencesOf(decisions).filter(s => /\bdenial\b/.test(s))) {
+    assert.doesNotMatch(s, /\bdenial\b[^;.]*\b(permits|allows|grants)\b/, s)
+  }
+})
+
+test('T10: specs name Deploy\'s ship step in prose, not a ship stage (#332)', () => {
+  const lifecycle = flat(read('docs/specs/lifecycle.md'))
+  const issues = flat(read('docs/specs/issues.md'))
+  const ledger = flat(read('docs/specs/ledger.md'))
+  for (const s of ["then `done` after Deploy's ship step",
+    "Deploy's ship step writes the state block as done on the Issue branch and closes the Issue",
+    '`local-merge` and `push-on-request` do this before integration, `pr-ci` after confirming the merged result',
+    "Deploy's cleanup and any Maintain after it are recorded only in the ledger"]) assert.ok(lifecycle.includes(s), s)
+  for (const s of ['close at the ship step once all acceptance criteria are confirmed', 'propose the rest as a list at the ship step',
+    'The ship step uses the same format']) assert.ok(issues.includes(s), s)
+  for (const s of ['Stage records follow the exception after the ship step', 'Follow-up candidates to propose at the ship step']) {
+    assert.ok(ledger.includes(s), s)
+  }
+  assert.ok(!lifecycle.includes('`pr-ci` before integration'))
+  assert.ok(!lifecycle.includes('Maintain after it are recorded in the Issue'))
+  for (const name of fs.readdirSync(path.join(root, 'docs/specs')).filter(f => f.endsWith('.md'))) {
+    const text = read(path.join('docs/specs', name))
+    assert.doesNotMatch(text, /post-ship|\bat ship\b|\bafter ship\b/i, name)
+    assert.doesNotMatch(text, /^ship (writes|uses)\b/m, name)
+  }
+})
+
+test('T16: README gives each host its two install commands as separate lines in a bash fence (#332)', () => {
+  const install = section(read('README.md'), 'Install')
+  const bash = [...install.matchAll(/^```bash\n([\s\S]*?)^```$/gm)].flatMap(m => m[1].split('\n'))
+  for (const host of ['codex', 'claude']) {
+    assert.ok(bash.some(l => l.startsWith(`${host} plugin marketplace add `)), host)
+    assert.ok(bash.some(l => new RegExp(`^${host} plugin (add|install) `).test(l)), host)
+  }
+  assert.ok(!install.split('\n').some(l => /plugin marketplace add/.test(l) && /&&/.test(l)), 'no line joins the steps')
 })

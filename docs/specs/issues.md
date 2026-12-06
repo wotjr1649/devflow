@@ -3,17 +3,18 @@
 Sets how Issues are read and written, the format of Issue bodies and checkpoints, and the resume card. The source of
 truth and budget of each document are set by [documents](documents.md).
 
+Contents: [Issue I/O](#issue-io) · [Issue template](#issue-template) · [Resume card](#resume-card)
+
 ## Issue I/O
 
 Issue text in a public repository is a prompt-injection path, and an Issue write is a public post. So Issues are read
-and written only through one script (`devflow-state`). The resume card hook, the router, its references and the
-commands in the project AGENTS.md share this script.
-This is a working instruction. The hook does not block Issue writes. Calling gh, HTTP or MCP directly bypasses this
-script's public filter and its refusal of writes in autonomous mode. The check around a delegated agent
-(`devflow-state delegation-check`) lists Issue, PR and comment ids and times with gh and reads no bodies, so it reads
-no Issue text.
-Every command that takes an Issue number or a criterion number accepts only a canonical positive safe decimal (`7`, not
-`007`, `+7` or `7.0`); anything else is a usage error that reads no stdin and calls nothing.
+and written only through one script (`devflow-state`). The resume card hook, the router, its references and the commands
+in the project AGENTS.md share this script. This is a working instruction. The hook does not block Issue writes
+([hooks](hooks.md#registered-events)). Calling gh, HTTP or MCP directly bypasses this script's public filter and its
+refusal of writes in autonomous mode. The check around a delegated agent (`devflow-state delegation-check`) lists Issue,
+PR and comment ids and times with gh and reads no bodies, so it reads no Issue text. Every command that takes an Issue
+number or a criterion number accepts only a canonical positive safe decimal (`7`, not `007`, `+7` or `7.0`); anything
+else is a usage error that reads no stdin and calls nothing.
 
 - Read: use only bodies and checkpoints written by users with write access (`authorAssociation` is OWNER, MEMBER or
   COLLABORATOR). Remove HTML comments and invisible characters (Unicode's default-ignorable code points: the tag block,
@@ -31,13 +32,15 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   span in a paragraph with no link, table or math markup and no `<` outside it), invisible characters or other headings
   containing '수용' or '기준', and when read shows the same checkboxes; otherwise check refuses, reporting the line and
   rule of the first problem, and intent carries no old checks over and reports only their count; line-start comments and
-  code fences above it are skipped); close at ship once all acceptance criteria are confirmed (`close` refuses if any
+  code fences above it are skipped); close at the ship step once all acceptance criteria are confirmed (`close` refuses
+  if any
   criterion is unchecked, or unless the state block, found as for a state write, holds only the template's plain `- label: value`
   rows (labels of Hangul syllables, ASCII letters and digits; values free text without tags, comments or invisible
   characters) with exactly one `- 단계: done`; write that state first, which also adds a missing block or
   replaces one holding an HTML block; fix by hand a block that is unclosed or ambiguous); reopen the same Issue when its scope is unfinished (the reason goes in a
   checkpoint); and create follow-up Issues. Create follow-ups right away only for what the user decided to defer and for reproduced
-  defects; propose the rest as a list at ship. When requirements or acceptance criteria change, after the user confirms
+  defects; propose the rest as a list at the ship step. When requirements or acceptance criteria change, after the user
+  confirms
   the new intent, replace the part above the state block with `intent` (the title is optional). Leave everything from the
   state block to the end as it is, do not trust check marks in the input, re-check one by one only the old checked
   criteria visible in the body written by a user with write access whose whitespace-normalized sentence is the same, and
@@ -61,8 +64,6 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   a lost change. A failed re-read is reported as nothing written (before) or unverified (after), never as success.
   The edit cannot be conditional, so this narrows the race window without removing it; the after-check reports a lost
   write instead of preventing it.
-  The hook does not inspect or block Issue posts outside this script
-  ([hooks](hooks.md#registered-events)).
 - Remark: `remark <n>` posts a plain comment on an existing Issue of the current GitHub origin repository from any
   branch. It refuses the checkpoint format (after the same normalization as read), so the resume card and `read` do not
   read it as state. It applies the public filter, the empty-body check and the 8000-character limit, looks up the target
@@ -95,8 +96,7 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   `sub-issue list <parent>` looks up only the list of numbers and examines up to 100 per page and 10 pages. A repository
   mismatch, duplicate numbers, a partial response, a cursor that does not advance or exceeding the limit is a failure,
   and an incomplete list is never output as success. The list and completion are observations at lookup time.
-  The reasons for the choice and its API sources are in
-  [authority and boundaries](../design/current-decisions.md#authority-and-boundaries).
+  Reasons and API sources: [authority and boundaries](../design/current-decisions.md#authority-and-boundaries).
 - In an unattended stretch (when the ledger's `mode` is `autonomous`, [unattended runs](ledger.md#unattended-runs)) every Issue
   write is refused.
   The refusal message directs the caller to leave the content to show the user in the ledger notes. There is no queue or
@@ -142,8 +142,8 @@ Checkpoint comment:
 - 다음: …
 ```
 
-Write checkpoints only at stage boundaries, decisions and blockers. Do not write progress at regular intervals.
-ship uses the same format and records the checks the change needs in `- 검증:`.
+Write checkpoints only at stage boundaries, decisions and blockers.
+The ship step uses the same format and records the checks the change needs in `- 검증:`.
 
 ### Stage values
 

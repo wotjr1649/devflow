@@ -2,6 +2,11 @@
 
 This spec describes the ignore rules, project instructions, integration standard and setup check Devflow recommends.
 
+Contents: [Folders](#folders) · [.gitignore managed block](#gitignore-managed-block) ·
+[.gitattributes defaults](#gitattributes-defaults) · [Project AGENTS.md format](#project-agentsmd-format) ·
+[REVIEW.md format](#reviewmd-format) · [.devflow.json](#devflowjson) · [Setup check](#setup-check) ·
+[Integration and CI](#integration-and-ci) · [Version, distribution and release](#version-distribution-and-release)
+
 ## Folders
 
 [Documents](documents.md#project-layout) owns the project layout, and the [profile](profile.md) owns `.devflow.json`.
@@ -52,6 +57,10 @@ when a worktree is removed, and sessions in any worktree use the same ledger and
   worktree does not write to the ledger or the Issue ([ledger](ledger.md)).
 - If an old Issue folder exists only in a worktree, the resume card warns to move it and refuses ledger and Issue writes
   for that Issue until it is moved.
+- If a worktree's `.work` or `.work/devflow` is a link, junction or not a folder, the card warns that devflow does not
+  look inside it and refuses what it refuses for an old Issue folder: ledger writes, Issue writes other than create, and
+  release. Creating an Issue and SessionEnd's release of the session's own record work as they do for an old Issue
+  folder.
 
 ## .gitignore managed block
 

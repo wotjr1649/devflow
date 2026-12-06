@@ -24,8 +24,8 @@ GitHub Issues track work.
 | relying on host behavior | `docs/research/host-facts.md`; if local behavior differs, `docs/research/sources.md` |
 | adapting material from another project | `SOURCES.md` |
 
-Each contract has one owner, set in `docs/specs/documents.md`: the devflow skill for what a session does, specs for what
-code and tests rely on. The owner wins over other files; fix a wrong owner rather than working around it.
+Each contract has one owner, set in `docs/specs/documents.md`. The owner wins over other files; fix a wrong owner
+rather than working around it.
 Specs and task records do not independently grant authority for external, host or security changes.
 
 ## Commands
@@ -44,6 +44,7 @@ Hook setup requires explicit instruction.
 
 ## Assigned changes
 
+Only operator-assigned changes use change-check; other work, Issue-tracked work and reviews included, skips it.
 For an operator-assigned change, load the devflow skill, then run `node bin/devflow-state change-check <stage> [id]`
 alone before opening its documents or diff: `design` to plan or audit, `build` to implement or report status, `test`
 after implementation. On a hold, report its reason without checking other stages or opening work documents. Record checks and review in the

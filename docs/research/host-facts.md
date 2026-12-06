@@ -7,6 +7,9 @@ a date, and entries where the version matters carry the version too (for example
 installation. Behavior can change when versions rise, so if this document differs from actual behavior, check the
 original in [sources](sources.md) again and fix this document.
 
+Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-2026-10-02) ·
+[Claude Code](#claude-code) · [Codex](#codex)
+
 ## gh and GitHub credentials (2026-10-02)
 
 - `GH_TOKEN`, then `GITHUB_TOKEN`, take precedence over stored credentials. The Windows default of `GH_CONFIG_DIR` is

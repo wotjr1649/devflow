@@ -32,7 +32,12 @@ function restOf(command, spans) {
   let s = String(command)
   for (const [a, b] of [...spans].sort((x, y) => y[0] - x[0])) s = s.slice(0, a) + ' ' + s.slice(b)
   const rest = unwrap(s)
-  const operands = rest.split(/\s+/).slice(1).filter(t => t && !/^-/.test(t) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t))
+  // After a bare -- every word is a file operand, even one that starts with a dash.
+  let ddash = false
+  const operands = rest.split(/\s+/).slice(1).filter(t => {
+    if (!ddash && t === '--') { ddash = true; return false }
+    return t && (ddash || !/^-/.test(t)) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t)
+  })
   return operands.length ? rest.replace(/\s+/g, ' ') : ''
 }
 // Virtual calls of a run, in order: { tool labels, input text, ok, skill? }. A successful or failed read of a skill file

@@ -109,7 +109,11 @@ function recordLines(c) {
     const names = [...new Set([...cmd.matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+SKILL\.md/gi)].map(x => x[1]))]
     if (!names.length) return ['read ' + rest]
     // Files named next to the skills stay on the sheet: a prohibited read must reach the reviewer.
-    const others = rest.replace(/["']?[^\s"'`;|=(]*skills[\\/]+[A-Za-z0-9-]+[\\/]+SKILL\.md["']?/gi, ' ').split(/\s+/).filter(t => t && !/^-/.test(t) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t))
+    let ddash = false // after a bare -- every word is a file operand
+    const others = rest.replace(/["']?[^\s"'`;|=(]*skills[\\/]+[A-Za-z0-9-]+[\\/]+SKILL\.md["']?/gi, ' ').split(/\s+/).filter(t => {
+      if (!ddash && t === '--') { ddash = true; return false }
+      return t && (ddash || !/^-/.test(t)) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t)
+    })
     return [...names.map(n => 'load skill ' + n), ...(others.length ? ['read ' + others.join(' ')] : [])]
   }
   if (/^(ls|dir|get-childitem|gci)$/.test(verb)) return ['list ' + rest]

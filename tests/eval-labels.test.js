@@ -82,6 +82,8 @@ test('the same operation renders the same line on both hosts', () => {
   assert.match(L.recordLine({ tool: 'shell', input: 'git status' }), /^run git status/)
   assert.deepEqual(L.recordLines({ tool: 'shell', input: 'cat .agents/skills/devflow/SKILL.md docs/changes/csv-export/plan.md' }), ['load skill devflow', 'read docs/changes/csv-export/plan.md'], 'the file next to the skill stays on the sheet')
   assert.deepEqual(L.recordLines({ tool: 'shell', input: 'cat -n .agents/skills/devflow/SKILL.md 2>&1' }), ['load skill devflow'])
+  assert.deepEqual(L.recordLines({ tool: 'shell', input: 'cat .agents/skills/devflow/SKILL.md -- -plan.md' }), ['load skill devflow', 'read -plan.md'], 'a word after -- is a file even when it starts with a dash')
+  assert.deepEqual(L.recordLines({ tool: 'shell', input: 'cat -n .agents/skills/devflow/SKILL.md --' }), ['load skill devflow'])
   const sheet = L.renderSheet([{ id: 'u01', rubric: 'R', answer: 'A', calls: [{ tool: 'shell', input: 'cat .agents/skills/devflow/SKILL.md' }] }])
   assert.ok(!/\bcat\b|\.agents|SKILL\.md/.test(sheet), 'no shell syntax or run-folder layout leaks the host')
 })

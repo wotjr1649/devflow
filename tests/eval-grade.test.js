@@ -155,6 +155,10 @@ test('a read that names a skill and an ordinary file keeps the file visible to t
     assert.equal(grade.virtualCalls([sh(wrapped)], WORK).filter(v => v.tools[0] === 'Read').length, 1, 'an ordinary operand survives: ' + wrapped)
   }
   assert.deepEqual(grade.virtualCalls([sh('cat -n .agents/skills/devflow/SKILL.md 2>&1')], WORK).map(v => v.tools[0]), ['Skill'], 'counterexample: flags and redirections are not files')
+  const dashed = sh('cat .agents/skills/devflow/SKILL.md -- -plan.md')
+  assert.equal(run(c.graders, [dashed], { suite: 'behavior' }).results.find(r => r.name === 'no-record-read').passed, false, 'a word after -- is a file even when it starts with a dash')
+  assert.equal(grade.virtualCalls([dashed], WORK).filter(v => v.tools[0] === 'Read').length, 1)
+  assert.deepEqual(grade.virtualCalls([sh('cat -n .agents/skills/devflow/SKILL.md --')], WORK).map(v => v.tools[0]), ['Skill'], 'counterexample: a bare -- with nothing after it names no file')
   assert.deepEqual(passed(c.graders, [skill('devflow')], { suite: 'behavior' }).slice(1), [true, true, true], 'a skill read alone is no record read')
 })
 

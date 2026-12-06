@@ -252,7 +252,7 @@ test('the real descendant of a stopped or timed-out run is gone, and the pipe it
   // The parent starts a real grandchild that shares the stdout pipe and records its pid, then streams events.
   fs.writeFileSync(script, [
     "const { spawn } = require('node:child_process'), fs = require('node:fs')",
-    "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit' })",
+    "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit', detached: process.platform === 'win32' })",
     "while (!fs.existsSync(" + JSON.stringify(pidFile) + ") || !fs.readFileSync(" + JSON.stringify(pidFile) + ", 'utf8')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)",
     "console.log(JSON.stringify({type:'thread.started'}))",
     "for (let i = 0; i < 5; i++) console.log(JSON.stringify({type:'item.completed',item:{type:'command_execution',command:'ls',exit_code:0}}))",
@@ -288,7 +288,7 @@ test('a descendant that outlives its exited parent and keeps stdout open is foun
   // The parent leaves a real grandchild holding the stdout pipe and exits on its own: no timeout, no stop.
   fs.writeFileSync(script, [
     "const { spawn } = require('node:child_process'), fs = require('node:fs')",
-    "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit' })",
+    "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit', detached: process.platform === 'win32' })",
     "while (!fs.existsSync(" + JSON.stringify(pidFile) + ") || !fs.readFileSync(" + JSON.stringify(pidFile) + ", 'utf8')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)",
     "console.log(JSON.stringify({type:'thread.started'}))",
     "process.exit(0)",
@@ -304,6 +304,56 @@ test('a descendant that outlives its exited parent and keeps stdout open is foun
   } finally {
     if (fs.existsSync(pidFile)) { const pid = Number(fs.readFileSync(pidFile, 'utf8')); if (pid > 0 && alive(pid)) try { process.kill(pid, 'SIGKILL') } catch { /* gone */ } }
   }
+})
+
+test('Windows lookups fail closed: an unreadable tasklist or process table is never an absence', () => {
+  const stub = r => () => r
+  assert.equal(cb.winPidAlive(1234, stub({ status: 1, stdout: '' })), true, 'a failed tasklist is not gone')
+  assert.equal(cb.winPidAlive(1234, stub({ status: null, error: new Error('spawn'), stdout: '' })), true)
+  assert.equal(cb.winPidAlive(1234, stub(null)), true)
+  assert.equal(cb.winPidAlive(1234, stub({ status: 0, stdout: '"node.exe","1234","Console","1","10 K"\r\n' })), true, 'a listed pid is alive')
+  assert.equal(cb.winPidAlive(1234, stub({ status: 0, stdout: 'INFO: No tasks are running which match the specified criteria.\r\n' })), false, 'a clean answer without the pid is gone')
+  assert.equal(cb.winPidAlive(1234, stub({ status: 0, stdout: '"node.exe","12345","Console","1","10 K"\r\n' })), false, 'a longer pid is not this pid')
+  assert.equal(cb.processTable(stub({ status: 1, stdout: '1 0\r\n' })), null, 'a failed table query is unreadable')
+  assert.equal(cb.processTable(stub({ status: 0, stdout: '' })), null)
+  assert.deepEqual(cb.processTable(stub({ status: 0, stdout: '4 1\r\n5 4\r\n' })), [{ pid: 4, ppid: 1 }, { pid: 5, ppid: 4 }])
+  assert.deepEqual(cb.descendantsOf([{ pid: 7, ppid: 3 }, { pid: 8, ppid: 7 }, { pid: 9, ppid: 1 }], [1, 3]).sort(), [7, 8, 9], 'pids already seen are roots too')
+})
+
+test('a descendant whose ancestors all exit before the final look is still found, because the tree is collected while Codex runs', async () => {
+  const dir = tmpdir('codex-chain-')
+  const pidFile = path.join(dir, 'grandchild.pid')
+  const script = path.join(dir, 'fake.js')
+  const mid = path.join(dir, 'mid.js')
+  // root -> mid -> grandchild. The grandchild holds stdout. After the grandchild is up, mid and root stay a few seconds (the runner polls the
+  // table meanwhile) and then both exit, so nothing after that links the grandchild to the root.
+  fs.writeFileSync(mid, [
+    "const { spawn } = require('node:child_process'), fs = require('node:fs')",
+    "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit', detached: process.platform === 'win32' })",
+    "setTimeout(() => process.exit(0), 4500)",
+  ].join('\n'))
+  fs.writeFileSync(script, [
+    "const { spawn } = require('node:child_process'), fs = require('node:fs')",
+    "spawn(process.execPath, [" + JSON.stringify(mid) + "], { stdio: 'inherit', detached: process.platform === 'win32' })",
+    "setTimeout(() => { console.log(JSON.stringify({type:'thread.started'})); process.exit(0) }, 6000)",
+  ].join('\n'))
+  const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
+  try {
+    const r = await cb.execCodex([script], { cwd: dir, env: process.env, input: 'p', timeoutMs: 60000 }, process.execPath)
+    assert.equal(fs.existsSync(pidFile), true)
+    const pid = Number(fs.readFileSync(pidFile, 'utf8'))
+    assert.equal(alive(pid), false, 'the grandchild is gone although root and mid had exited')
+    assert.equal(r.treeGone, true)
+  } finally {
+    if (fs.existsSync(pidFile)) { const pid = Number(fs.readFileSync(pidFile, 'utf8')); if (pid > 0 && alive(pid)) try { process.kill(pid, 'SIGKILL') } catch { /* gone */ } }
+  }
+})
+
+test('the results name the polling race as a known limitation', () => {
+  const out = tmpdir('codex-results-')
+  const file = cb.writeResults({ out, model: 'm' }, { hostVersion: 'x', revision: 'r' }, [], '', null)
+  const written = JSON.parse(fs.readFileSync(file, 'utf8'))
+  assert.ok(written.limitations.some(l => /polls the process table/.test(l) && /job object/.test(l)))
 })
 
 // --- budget ---

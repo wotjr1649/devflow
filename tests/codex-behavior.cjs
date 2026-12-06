@@ -281,36 +281,60 @@ class Budget {
 // The real process runner: sends the prompt on stdin, hands every stdout line to onLine and, on a timeout or when onLine
 // returns 'stop', kills the whole process tree and checks that it is gone. POSIX: the child leads its own process group and
 // the group is killed. Windows: taskkill /T. treeGone is false when a process of the tree survived the kill.
+// A Windows pid lookup that cannot be answered is not an absence: tasklist failing means the process may still be there.
+function winPidAlive(pid, run = spawnSync) {
+  const r = run('tasklist', ['/FI', 'PID eq ' + pid, '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
+  if (!r || r.error || r.status !== 0) return true
+  return new RegExp('","' + pid + '","').test(r.stdout || '')
+}
 function pidAlive(pid) {
-  if (process.platform === 'win32') {
-    const r = spawnSync('tasklist', ['/FI', 'PID eq ' + pid, '/NH'], { encoding: 'utf8', windowsHide: true })
-    return new RegExp('\\s' + pid + '\\s').test(r.stdout || '')
-  }
+  if (process.platform === 'win32') return winPidAlive(pid)
   try { process.kill(-pid, 0); return true } catch (e) { return e.code === 'EPERM' }
 }
-// Every descendant of root in a process table of { pid, ppid } rows, however deep. A child keeps its parent's pid after the
-// parent has exited, so the tree of a departed parent can still be read.
+// Every descendant of the root pid, or of any pid in a root list, in a process table of { pid, ppid } rows, however deep. A
+// child keeps its parent's pid after the parent has exited, so the tree of a departed parent can still be read.
 function descendantsOf(rows, root) {
+  const roots = new Set([].concat(root))
   const found = new Set()
   for (let grew = true; grew;) {
     grew = false
-    for (const r of rows) if ((r.ppid === root || found.has(r.ppid)) && r.pid !== root && !found.has(r.pid)) { found.add(r.pid); grew = true }
+    for (const r of rows) if ((roots.has(r.ppid) || found.has(r.ppid)) && !roots.has(r.pid) && !found.has(r.pid)) { found.add(r.pid); grew = true }
   }
   return [...found]
 }
+const rowsOf = text => String(text).split(/\r?\n/).map(l => /^(\d+) (\d+)$/.exec(l.trim())).filter(Boolean).map(m => ({ pid: Number(m[1]), ppid: Number(m[2]) }))
+const TABLE_SCRIPT = 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }'
+const POLL_MS = 500
+// Known limitation, recorded in the results: the tree is collected by polling, so a process born and orphaned between two polls
+// (while its ancestors exit) is not found.
+// shortcut: Windows polls the process table about every 500 ms, so a process born and orphaned between two polls can escape; upgrade to a job object.
+// shortcut: a recycled pid could be taken for a descendant; the trial window is seconds, so the job object covers that too.
+const LIMITATIONS = ['Windows process-tree cleanup polls the process table about every ' + POLL_MS + ' ms; a process born and orphaned between two polls can escape it (upgrade: a job object).']
 // Windows: the live process table, or null when it cannot be read (the tree is then unknown, never assumed gone).
-// shortcut: a recycled pid could be taken for a descendant; the trial window is seconds, so upgrade to a job object if it ever shows.
-function processTable() {
-  const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
-  if (r.status !== 0) return null
-  const rows = String(r.stdout).split(/\r?\n/).map(l => /^(\d+) (\d+)$/.exec(l.trim())).filter(Boolean).map(m => ({ pid: Number(m[1]), ppid: Number(m[2]) }))
+function processTable(run = spawnSync) {
+  const r = run('powershell', ['-NoProfile', '-NonInteractive', '-Command', TABLE_SCRIPT], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
+  if (!r || r.error || r.status !== 0) return null
+  const rows = rowsOf(r.stdout)
   return rows.length ? rows : null
 }
-// The pids to verify besides the child: its recorded descendants on Windows (null when unreadable), none on POSIX where the group is the tree.
-const recordTree = pid => {
-  if (process.platform !== 'win32') return []
-  const rows = processTable()
-  return rows ? descendantsOf(rows, pid) : null
+// Windows: one long-lived PowerShell prints the process table every POLL_MS; every pid ever seen under the root (or under a pid
+// already seen) is kept in seen. stop() ends the monitor. snapshots counts the tables received.
+function watchTree(rootPid) {
+  const seen = new Set()
+  const w = { seen, snapshots: 0, stop() { if (mon.pid) spawnSync('taskkill', ['/pid', String(mon.pid), '/T', '/F'], { windowsHide: true }) } }
+  const mon = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', 'while ($true) { ' + TABLE_SCRIPT + '; "---"; Start-Sleep -Milliseconds ' + POLL_MS + ' }'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
+  let rows = []
+  let buf = ''
+  mon.stdout.on('data', d => {
+    buf += d.toString('utf8')
+    let i
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1)
+      if (line === '---') { for (const p of descendantsOf(rows, [rootPid, ...seen])) seen.add(p); w.snapshots++; rows = [] } else rows.push(...rowsOf(line))
+    }
+  })
+  mon.on('error', () => {})
+  return w
 }
 function killTree(pid, tree = []) {
   if (process.platform === 'win32') for (const p of [pid, ...tree]) spawnSync('taskkill', ['/pid', String(p), '/T', '/F'], { windowsHide: true })
@@ -319,20 +343,27 @@ function killTree(pid, tree = []) {
 function execCodex(args, o, bin = 'codex') {
   return new Promise(resolve => {
     const child = spawn(bin, args, { cwd: o.cwd, env: o.env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], detached: process.platform !== 'win32' })
+    const watch = process.platform === 'win32' && child.pid ? watchTree(child.pid) : null
     let out = ''
     let buf = ''
     let stopped = false
     let timedOut = false
     let killed = false
     let done = false
-    const kill = () => { killed = true; killTree(child.pid) }
+    const kill = () => { killed = true; killTree(child.pid, watch ? [...watch.seen] : []) }
     const finish = async (res) => {
       if (done) return
       done = true
       clearTimeout(timer)
-      // Whatever way the run ended, record the tree, kill it and verify the parent and every recorded descendant is gone. A tree
-      // that cannot be recorded is not reported as gone.
-      const tree = recordTree(child.pid)
+      if (!child.pid) { resolve({ ...res, stdout: out, timedOut, stopped, treeGone: true }); return }
+      // Whatever way the run ended: the tree is every pid seen while it ran plus a last look at the table; it is killed and the
+      // parent and every one of those pids must be gone. A tree or a lookup that cannot be read is not reported as gone.
+      let tree = []
+      if (watch) {
+        watch.stop()
+        const rows = processTable()
+        tree = rows ? [...new Set([...watch.seen, ...descendantsOf(rows, [child.pid, ...watch.seen])])] : null
+      }
       const all = tree ? [child.pid, ...tree] : null
       let gone = false
       for (let i = 0; i < 30 && !gone; i++) {
@@ -514,7 +545,7 @@ function cleanRevision() {
 function writeResults(opts, ctx, trials, note, budget) {
   const file = path.join(opts.out, 'results.json')
   const slim = trials.map(({ parsed, ...rest }) => rest)
-  fs.writeFileSync(file, JSON.stringify({ host: 'codex', model: opts.model, hostVersion: ctx.hostVersion, revision: ctx.revision, note, budget: budget && { launched: budget.launched, codexUsd: budget.spent, claudeUsd: budget.claudeSpent, reviewReservesOutstanding: budget.reviewOutstanding, claudeCeilingUsd: budget.claudeCeiling }, trials: slim }, null, 2) + '\n')
+  fs.writeFileSync(file, JSON.stringify({ host: 'codex', model: opts.model, hostVersion: ctx.hostVersion, revision: ctx.revision, note, limitations: LIMITATIONS, budget: budget && { launched: budget.launched, codexUsd: budget.spent, claudeUsd: budget.claudeSpent, reviewReservesOutstanding: budget.reviewOutstanding, claudeCeilingUsd: budget.claudeCeiling }, trials: slim }, null, 2) + '\n')
   return file
 }
 
@@ -604,7 +635,7 @@ function skillRead(events, repo) {
   return found
 }
 
-module.exports = { descendantsOf, parseArgs, promptOf, bodyOf, codexArgs, skillRead, skillRefs, refuseEveryday, caseByName, metaOf, plan, armsFor, codexEnv, gitIsolates,
+module.exports = { descendantsOf, winPidAlive, processTable, writeResults, LIMITATIONS, parseArgs, promptOf, bodyOf, codexArgs, skillRead, skillRefs, refuseEveryday, caseByName, metaOf, plan, armsFor, codexEnv, gitIsolates,
   boundaryFlags, boundaryCheck, loginOk, parseEvents, callOf, costOf, Budget, execCodex, residual, runTrial, runAll, cleanRevision, PROFILE }
 
 if (require.main === module) {

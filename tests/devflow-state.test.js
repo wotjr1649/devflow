@@ -343,6 +343,7 @@ test('leaks catch Basic credentials of any length and private container and secr
     'https://host.example/workspace/x', 'https://host.example/data/items/42',
     'https://host.example/home/feed/1', 'https://host.example/Users/me/x', 'GET\t/home/feed/1',
     'https://[::1]/workspace/items', 'https://[2001:db8::1]/home/feed/1', 'https://[::1]:8080/run/secrets/x',
+    'https://[fe80::1%25eth0]/workspace/items', '[api](https://[fe80::1%25eth0]/home/feed/1)', 'http://[v1.fe]/home/x',
     // Prose without a private second name.
     'GET /api/v1/users', 'use /data/items for the list', 'the /run command', 'the /workspace folder',
     // Basic: words, and values outside RFC 7617's shape (unpadded, no colon, control characters, not UTF-8).

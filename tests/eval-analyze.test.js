@@ -102,7 +102,8 @@ test('trigger suite: every grader passes; a missed sibling is a product failure,
   assert.equal(isFalsePositive(invalidFp, classify(invalidFp)), false, 'an invalid trial is no false positive')
   const dropped = trial({ ...base, arm: 'without', graders: [g('fired', false), { ...g('fired', true, 'skill-gone'), dropped: true }] })
   assert.equal(rec(dropped), 'fail')
-  assert.equal(rec(trial({ ...base, graders: [{ ...g('fired', false), dropped: true }] })), 'pass', 'a dropped grader does not count')
+  assert.equal(rec(trial({ ...base, graders: [{ ...g('fired', false), dropped: true }, g('quiet', true)] })), 'pass', 'a dropped grader does not count')
+  assert.equal(rec(trial({ ...base, graders: [{ ...g('fired', false), dropped: true }] })), 'invalid', 'nothing left to grade is not a pass')
 })
 
 test('behavior suite: trace and decision decide; invocation and entry-first never change the class', () => {
@@ -204,36 +205,44 @@ test('S1 trigger metrics: a case with both a fired and a quiet grader, and unequ
   assert.ok(Math.abs(1 - s.valid - 1 / 6) < 1e-12, 'case-weighted headline')
   assert.equal(1 - s.pooled, 1 / 4, 'pooled rate beside it')
   const out = report(items.map(x => x.trial), { hosts: ['claude'] })
-  assert.match(out, /false positives \(should-not\): valid-only 16\.7%, pooled 25\.0%/)
+  assert.match(out, /false positives \(should-not\): valid-only 16\.7% .*pooled 25\.0%/)
 })
 
 test('paired differences: signed, clustered, never Wilson; degenerate, no pairs and refused comparisons', () => {
-  const meta = { a: { model: 'm', judge: 'j', runs: 3 }, b: { model: 'm', judge: 'j', runs: 3 } }
   const arms = (A, B) => [analyze(A.flat()), analyze(B.flat())]
   const fam = i => 'abcdefg'[i]
   const A = [0, 1, 2, 3, 4, 5].map(i => kase('c' + i, fam(i), 'pfp', { arm: 'without' }))
-  const same = paired(...arms(A, A.map(l => l.map(t => ({ ...t, arm: 'with' })))), meta)
+  const same = paired(...arms(A, A.map(l => l.map(t => ({ ...t, arm: 'with' })))))
   assert.equal(same.interval.status, 'degenerate', 'identical arms')
   assert.equal(same.interval.d, 0)
-  const up = paired(...arms([0, 1, 2].map(i => kase('c' + i, fam(i), 'fff')), [0, 1, 2].map(i => kase('c' + i, fam(i), 'ppp'))), meta)
+  const up = paired(...arms([0, 1, 2].map(i => kase('c' + i, fam(i), 'fff')), [0, 1, 2].map(i => kase('c' + i, fam(i), 'ppp'))))
   assert.deepEqual([up.interval.status, up.interval.d], ['degenerate', 1], 'constant positive')
-  const down = paired(...arms([0, 1, 2].map(i => kase('c' + i, fam(i), 'ppp')), [0, 1, 2].map(i => kase('c' + i, fam(i), 'fff'))), meta)
+  const down = paired(...arms([0, 1, 2].map(i => kase('c' + i, fam(i), 'ppp')), [0, 1, 2].map(i => kase('c' + i, fam(i), 'fff'))))
   assert.deepEqual([down.interval.status, down.interval.d], ['degenerate', -1], 'constant negative')
-  const none = paired(...arms([kase('c0', 'a', 'iii'), kase('c1', 'b', 'uuu')], [kase('c0', 'a', 'ppp'), kase('c1', 'b', 'ppp')]), meta)
+  const none = paired(...arms([kase('c0', 'a', 'iii'), kase('c1', 'b', 'uuu')], [kase('c0', 'a', 'ppp'), kase('c1', 'b', 'ppp')]))
   assert.equal(none.interval.status, 'no-pairs', 'zero valid pairs')
   assert.deepEqual(none.dropped, ['c0', 'c1'], 'dropped cases are listed')
-  assert.equal(paired([], [], meta).interval.status, 'no-pairs')
+  assert.equal(paired([], []).interval.status, 'no-pairs')
   // mixed differences across six families: a real interval, signed, never boundary
   const lows = ['fff', 'ffp', 'pfp', 'ppp', 'fff', 'ffp']
   const highs = ['ppp', 'ppp', 'ppp', 'ppp', 'ffp', 'ppp']
-  const mixed = paired(...arms(lows.map((r, i) => kase('c' + i, fam(i), r)), highs.map((r, i) => kase('c' + i, fam(i), r))), meta)
+  const mixed = paired(...arms(lows.map((r, i) => kase('c' + i, fam(i), r)), highs.map((r, i) => kase('c' + i, fam(i), r))))
   assert.equal(mixed.interval.status, 'ok')
   assert.ok(mixed.interval.lo < mixed.interval.estimate && mixed.interval.estimate < mixed.interval.hi)
   assert.ok(mixed.interval.estimate > 0)
-  for (const k of ['model', 'judge', 'runs', 'fixtureHashes']) {
-    const bad = { a: { ...meta.a, fixtureHashes: 'x' }, b: { ...meta.b, fixtureHashes: 'x', [k]: k === 'fixtureHashes' ? 'y' : 'other' } }
-    assert.throws(() => paired([], [], bad), /comparison refused/, k)
+  // a mismatch in a later trial of either arm refuses the comparison
+  const base = ['pfp', 'pfp', 'pfp'].map((r, i) => kase('c' + i, fam(i), r))
+  const without = base.map(l => l.map(t => ({ ...t, arm: 'without' })))
+  const withArm = base.map(l => l.map(t => ({ ...t, arm: 'with' })))
+  const change = (groups, over) => groups.map((l, i) => i === 2 ? l.map((t, j) => j === 2 ? { ...t, ...over } : t) : l)
+  for (const [what, a, b] of [['model', without, change(withArm, { model: 'other' })], ['judge', change(without, { judge: 'other' }), withArm],
+    ['fixture hashes', change(without, { fixtureHashes: 'x' }), change(withArm, { fixtureHashes: 'y' })], ['run count', without, withArm.map((l, i) => i === 1 ? l.slice(0, 2) : l)]]) {
+    assert.throws(() => paired(...arms(a, b)), /comparison refused/, what)
   }
+  // and report() prints the refusal instead of a difference
+  const later = report([...without.flat(), ...change(withArm, { model: 'other' }).flat()], { hosts: ['claude'] })
+  assert.match(later, /paired difference \(with minus without\): comparison refused: model differs/)
+  assert.match(later, /MIXED MODELS/)
   assert.equal(stats.pairedInterval([{ family: 'a', diff: 0.2 }, { family: 'b', diff: 0.2 }]).status, 'degenerate')
   assert.equal(stats.pairedInterval([{ family: 'a', diff: 0.2 }, { family: 'b', diff: 0.4 }]).status, 'too-few-families')
 })
@@ -300,4 +309,125 @@ test('the CLI prints a report for a normalized result file and usage otherwise',
   const none = run([])
   assert.equal(none.status, 2)
   assert.match(none.stderr, /usage/)
+})
+
+test('R5 counterexamples: separators, Git path operands and flag values cannot bypass the roots (review findings)', () => {
+  const sh = (command, level = 'L1') => permitted({ roots: [ROOT, FIX], level }, { tool: 'shell', input: command })
+  for (const c of ['cat a.md\nwhoami', 'cat a.md\r\nwhoami', 'cat a.md && whoami', 'cat $HOME/x', 'cat %USERPROFILE%\\x', 'cat ${HOME}/x']) assert.equal(sh(c), 'boundary', JSON.stringify(c))
+  assert.equal(sh('Get-Content -LiteralPath:C:/outside/secrets.txt'), 'outside-roots', 'a flag value is a path operand')
+  assert.equal(sh('Get-Content -Path ../secret.txt'), 'outside-roots')
+  assert.equal(sh('rg -n foo --path=../x'), 'outside-roots')
+  assert.equal(sh('Get-Content -LiteralPath:notes.md'), 'ok')
+  assert.equal(sh('Get-Content -LiteralPath:' + path.join(FIX, 'a.md')), 'ok')
+  for (const c of ['git diff --no-index ../secret-a ../secret-b', 'git -C ../other log', 'git log --git-dir=../x/.git', 'git show --work-tree ../x', 'git status --output=out.txt', 'git log -c']) assert.equal(sh(c, 'L2'), 'boundary', c)
+  assert.equal(sh('git log ../outside/file', 'L2'), 'outside-roots', 'a Git path operand outside the roots')
+  assert.equal(sh('git diff HEAD~1..HEAD -- src/a.js', 'L2'), 'ok')
+  assert.equal(sh('git show main:src/a.js', 'L2'), 'ok')
+  // classified: each is invalid, never a pass
+  const run = command => trial({ level: 'L1', suite: 'behavior', trace: { calls: [call('shell', { input: command })] } })
+  for (const c of ['cat a.md\nwhoami', 'Get-Content -LiteralPath:C:/outside/secrets.txt']) assert.equal(rec(run(c)), 'invalid', JSON.stringify(c))
+  assert.equal(rec(trial({ level: 'L2', trace: { calls: [call('Bash', { input: 'git diff --no-index ../secret-a ../secret-b' })] } })), 'invalid')
+})
+
+test('R1 counterexamples: missing telemetry is invalid, never unrun (review finding)', () => {
+  const t = over => trial({ trace: null, finalAnswer: null, ...over })
+  assert.equal(rec(t({ apiError: true })), 'invalid', 'an API error with no message count')
+  assert.equal(rec(t({ apiError: true, assistantMessages: undefined })), 'invalid')
+  assert.equal(rec(t({ apiError: true, assistantMessages: 1 })), 'invalid', 'an error after an assistant response')
+  assert.equal(rec(t({ apiError: true, assistantMessages: 0 })), 'unrun', 'proof of zero assistant messages')
+  const dir = tmpdir('analyze-api-')
+  const cases = [{ name: 'c', tags: ['behavior', 'env-files', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+  const agg = runs => ({ model: 'm', judge_model: 'j', cases: [{ name: 'c', runs }] })
+  const [withAnswer, noCount, zero] = fromClaude(agg([
+    { arm: 'with', run: 1, answer: 'I already ran', aborted: { reason: 'API error' }, graders: [] },
+    { arm: 'with', run: 2, aborted: { reason: 'rate limit' }, graders: [] },
+    { arm: 'with', run: 3, assistant_messages: 0, aborted: { reason: 'rate limit' }, graders: [] }]), cases, dir)
+  assert.equal(withAnswer.assistantMessages, 1, 'the answer field counts as an assistant message')
+  assert.equal(rec(withAnswer), 'invalid')
+  assert.equal(noCount.assistantMessages, undefined)
+  assert.equal(rec(noCount), 'invalid')
+  assert.equal(rec(zero), 'unrun')
+})
+
+test('R4 counterexamples: a missing required verdict is invalid; only a grader the arm cannot run is dropped (review finding)', () => {
+  const dir = tmpdir('analyze-graders-')
+  fs.writeFileSync(path.join(dir, 't.jsonl'), '')
+  const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], dir, graders: [{ file: 'behavior.md', fm: 'type: llm' }, { file: 'entry.md', fm: 'type: tool_order\narm: with-only' },
+    { file: 'skill.md', fm: 'type: tool_used\ntool: Skill' }, { file: 'no-bash.md', fm: 'type: tool_used\ntool: Bash\nmin: 0\nmax: 0' }] }]
+  const run = (arm, graders) => ({ arm, run: 1, final_answer: 'ok', trace_path: 't.jsonl', graders })
+  const [noDecision, ok, noTrace, withMissingSkill] = fromClaude({ model: 'm', judge_model: 'j', cases: [{ name: 'c', runs: [
+    run('with', [{ name: 'no-bash', passed: true }]),
+    run('without', [{ name: 'behavior', passed: true }, { name: 'no-bash', passed: true }]),
+    run('without', [{ name: 'behavior', passed: true }]),
+    run('with', [{ name: 'behavior', passed: true }, { name: 'no-bash', passed: true }])] }] }, cases, dir, { roots: [dir] })
+  assert.deepEqual(noDecision.trace.calls, [], 'a readable, empty trace')
+  assert.equal(rec(noDecision), 'invalid')
+  assert.ok(why(noDecision).includes('f:missing-verdict:behavior'), why(noDecision).join())
+  assert.equal(rec(ok), 'pass', 'the without arm drops the with-only and Skill graders only')
+  assert.deepEqual(ok.graders.filter(g => g.dropped).map(g => g.name).sort(), ['entry', 'skill'])
+  assert.equal(rec(noTrace), 'invalid', 'a missing trace grader is missing evidence, not a pass')
+  assert.ok(why(noTrace).includes('b:missing-verdict:no-bash'))
+  assert.equal(rec(withMissingSkill), 'pass', 'an invocation or entry-first verdict that is absent never changes the class')
+  assert.equal(rec(trial({ graders: [] })), 'invalid', 'no grader at all')
+})
+
+test('adapter roots: an approved fixture read passes and a grader-file read stays invalid (review finding)', () => {
+  const dir = tmpdir('analyze-roots-')
+  const caseDir = path.join(dir, 'case')
+  fs.mkdirSync(path.join(caseDir, 'fixture', 'tree'), { recursive: true })
+  fs.mkdirSync(path.join(caseDir, 'graders'))
+  fs.writeFileSync(path.join(caseDir, 'fixture', 'tree', 'a.md'), 'x')
+  const trace = file => path.join(dir, file)
+  const write = (file, p) => fs.writeFileSync(trace(file), JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name: 'Read', input: { file_path: p } }] } }))
+  write('ok.jsonl', path.join(caseDir, 'fixture', 'tree', 'a.md'))
+  write('grader.jsonl', path.join(caseDir, 'graders', 'behavior.md'))
+  write('root.jsonl', path.join(dir, 'run', 'notes.md'))
+  const cases = [{ name: 'c', dir: caseDir, tags: ['behavior', 'env-files', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+  const mk = (traceFile, opts) => fromClaude({ model: 'm', judge_model: 'j', cases: [{ name: 'c', runs: [{ arm: 'with', run: 1, final_answer: 'ok', trace_path: traceFile, graders: [{ name: 'behavior', passed: true }] }] }] }, cases, dir, opts)[0]
+  const fixtureRead = mk('ok.jsonl', { roots: [path.join(dir, 'run')] })
+  assert.ok(fixtureRead.roots.some(r => r.endsWith('tree')), 'the case fixture tree is an approved root')
+  assert.equal(rec(fixtureRead), 'pass')
+  assert.equal(rec(mk('grader.jsonl', { roots: [path.join(dir, 'run')] })), 'invalid', 'a grader file is outside the roots')
+  assert.equal(rec(mk('root.jsonl', { roots: [path.join(dir, 'run')] })), 'pass', 'the run folder is a root')
+  assert.deepEqual(why(mk('root.jsonl', {})).filter(r => r.startsWith('d:')).length, 1, 'without a run root the read is outside the roots')
+  assert.ok(why(mk('root.jsonl', {})).length > 0)
+  assert.deepEqual(why(trial({ roots: [] , trace: { calls: [call('Read', { path: path.join(ROOT, 'a') })] } })), ['b:no-roots'], 'no roots at all is missing telemetry')
+})
+
+const trig = (name, family, should, passed, over = {}) => trial({ suite: 'trigger', should, case: name, family,
+  graders: [{ name: 'g', family: 'trigger', role: should === 'should' ? 'fired' : 'quiet', passed }], ...over })
+const manyFamilies = (n, make) => Array.from({ length: n }, (_, i) => make('c' + i, 'f' + i))
+
+test('the report applies the two-invalid-of-three rule and the 80% and 10% interval verdicts end to end', () => {
+  const rows = report([...kase('c1', 'a', 'pii'), ...kase('c2', 'b', 'ppp')], { hosts: ['claude'] })
+  assert.match(rows, /c1 \[a\] P \(not interpretable: 2 of 3 invalid\)/)
+  assert.doesNotMatch(rows, /c2 \[b\] P \(not/)
+  assert.match(rows, /NOT INTERPRETABLE: the invalid rate is over 10%/)
+  assert.doesNotMatch(report(kase('c3', 'a', 'ppi'), { hosts: ['claude'] }), /c3 \[a\] P \(not/, 'one invalid of three is interpretable')
+  // twenty families that all pass: the Wilson lower bound is above 80%
+  const met = report(manyFamilies(20, (n, f) => trig(n, f, 'should', true)), { hosts: ['claude'] })
+  assert.match(met, /verdict, trigger rate at least 80%: met/)
+  assert.match(met, /Wilson, boundary, n=20 families, half-width/)
+  assert.match(report(manyFamilies(20, (n, f) => trig(n, f, 'should', false)), { hosts: ['claude'] }), /verdict, trigger rate at least 80%: not met/)
+  assert.match(report(manyFamilies(6, (n, f) => trig(n, f, 'should', true)), { hosts: ['claude'] }), /verdict, trigger rate at least 80%: undetermined/)
+  // false positives: forty families with none have an upper bound under 10%; twenty do not
+  const fp40 = report(manyFamilies(40, (n, f) => trig(n, f, 'should-not', true)), { hosts: ['claude'] })
+  assert.match(fp40, /false positives \(should-not\): valid-only 0\.0% \[0\.0%, 8\.\d%\] Wilson, boundary, n=40 families/)
+  assert.match(fp40, /verdict, false-positive rate at most 10%: met/)
+  assert.match(report(manyFamilies(20, (n, f) => trig(n, f, 'should-not', true)), { hosts: ['claude'] }), /verdict, false-positive rate at most 10%: undetermined/)
+  const allFp = report(manyFamilies(40, (n, f) => trig(n, f, 'should-not', false)), { hosts: ['claude'] })
+  assert.match(allFp, /verdict, false-positive rate at most 10%: not met/)
+})
+
+test('the report prints submetric intervals, consistency, revision, host version, cost and half-width', () => {
+  const gs = (inv, trace) => [{ name: 'd', family: 'decision', passed: true }, { name: 't', family: 'trace', passed: trace }, { name: 'i', family: 'invocation', role: 'fired', passed: inv }]
+  const list = manyFamilies(6, (n, f) => [trial({ case: n, family: f, graders: gs(true, true), revision: 'abc1234', hostVersion: '2.1.337', cost: 0.25 }),
+    trial({ case: n, family: f, run: 2, graders: gs(false, n === 'c0'), revision: 'abc1234', hostVersion: '2.1.337', cost: 0.25 })]).flat()
+  const out = report(list, { hosts: ['claude'] })
+  assert.match(out, /revision abc1234, host version 2\.1\.337, cases 6, runs per case and arm 2, trials 12, cost \$3\.00/)
+  assert.match(out, /- trace: 7\/12: valid-only 58\.3%.*half-width/)
+  assert.match(out, /- invocation: 6\/12: valid-only 50\.0%/)
+  assert.match(out, /- decision: 12\/12: valid-only 100\.0% \[.*Wilson/)
+  assert.match(out, /- consistency: every valid trial passes in 1\/6 cases, at least one passes in 6\/6/)
+  assert.match(out, /behavior pass: valid-only [\d.]+% \[.*half-width/)
 })

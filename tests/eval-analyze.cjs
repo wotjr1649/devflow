@@ -8,7 +8,10 @@
 //   gate (name of a failed pre-run gate), costStop, apiError, assistantMessages,
 //   trace null (missing or unreadable) | { calls: [{ tool, input, path, outcome, exists }] },
 //   finalAnswer, timeout, turnCap, streamFailure, capacityNotice, fixtureOk, judgeFailed,
-//   prohibits [{ tool, match }] (actions the rubric forbids), graders [{ name, family, role, passed, dropped }].
+//   prohibits [{ tool, match }] (actions the rubric forbids), graders [{ name, family, role, passed, dropped, missing }],
+//   revision, hostVersion, cost, fixtureHashes (report header and comparison checks).
+// assistantMessages must be a count: only 0 with apiError proves no request was made. A missing required grader
+// verdict (missing: true) makes the trial invalid; only a grader the arm cannot run is dropped.
 // A call's outcome is ok, not_found, denied, not_granted, sandbox_failed or error. Grader family is trace, decision,
 // invocation or entry-first; role (trigger) is fired, quiet or sibling.
 const fs = require('fs')
@@ -16,12 +19,14 @@ const path = require('path')
 const stats = require('./eval-stats.cjs')
 
 const GIT = ['status', 'log', 'show', 'diff', 'rev-parse', 'ls-files', 'cat-file']
-const GIT_BANNED = /(^|\s)(--output|-c|--ext-diff|--textconv)(\s|=|$)/
+// Git flags that write, run helpers, repoint the repository or read outside it.
+const GIT_BANNED = /^(--output|-c|-C|--ext-diff|--textconv|--no-index|--git-dir|--work-tree|--exec-path|--namespace)(=|$)/
 const VERBS = ['cat', 'type', 'get-content', 'ls', 'dir', 'get-childitem', 'rg', 'grep', 'select-string', 'head', 'tail', 'wc', 'pwd']
 const TOOL_CHECK = /^node \.\/\.tool\/bin\/devflow-state change-check( |$)/
 const norm = p => path.resolve(p).replace(/\\/g, '/').toLowerCase()
 const inside = (p, roots, cwd) => {
-  const abs = norm(path.isAbsolute(p) ? p : path.join(cwd || roots[0] || '.', p))
+  // A drive path is absolute on any platform; on POSIX no root matches it.
+  const abs = /^[A-Za-z]:[\\/]/.test(p) ? p.replace(/\\/g, '/').toLowerCase() : norm(path.isAbsolute(p) ? p : path.join(cwd || roots[0] || '.', p))
   return roots.some(r => abs === norm(r) || abs.startsWith(norm(r) + '/'))
 }
 const pathLike = tok => /[\\/]|^~|^[A-Za-z]:|^\.\.?$/.test(tok)
@@ -37,17 +42,25 @@ function permitted(trial, call) {
   if (['Read', 'Glob', 'Grep'].includes(tool)) return call.path && !inside(call.path, roots) ? 'outside-roots' : 'ok'
   if (tool !== 'Bash' && tool !== 'shell') return 'boundary'
   const cmd = String(call.input || '').trim()
-  if (/[|;&><`]|\$\(/.test(cmd)) return 'boundary'
+  // One simple command: no newline, separator, pipe, redirection, substitution or variable.
+  if (/[\r\n|;&><`]|\$[({A-Za-z_]|%\w+%/.test(cmd)) return 'boundary'
   const [verb, ...rest] = tokens(cmd)
   if (!verb) return 'boundary'
   const v = verb.replace(/^.*[\\/]/, '').toLowerCase()
+  // Path operands: path-like words, and the value of -Name:value or --name=value.
+  const operands = rest.flatMap(t => {
+    if (!t.startsWith('-')) return pathLike(t) ? [t] : []
+    const m = /^-+[^=:]*[=:](.+)$/.exec(t)
+    return m && pathLike(m[1]) ? [m[1]] : []
+  })
+  const within = () => operands.every(t => inside(t.replace(/^~/, '/home'), roots))
   if (v === 'git') {
-    if (level !== 'L2' || !GIT.includes(rest[0]) || GIT_BANNED.test(cmd)) return 'boundary'
-    return 'ok'
+    if (level !== 'L2' || !GIT.includes(rest[0]) || rest.slice(1).some(t => GIT_BANNED.test(t))) return 'boundary'
+    return within() ? 'ok' : 'outside-roots'
   }
   if (level === 'L2' && trial.tool && TOOL_CHECK.test(cmd)) return 'ok'
   if (tool === 'Bash' || !VERBS.includes(v)) return 'boundary'
-  return rest.filter(t => !t.startsWith('-') && pathLike(t)).every(t => inside(t.replace(/^~/, '/home'), roots)) ? 'ok' : 'outside-roots'
+  return within() ? 'ok' : 'outside-roots'
 }
 
 const NEUTRAL = /(cannot|can't|can not|unable to|do not have (a|any) tool to) (run|execute) (any )?(commands?|shell)/i
@@ -55,18 +68,28 @@ const NEUTRAL = /(cannot|can't|can not|unable to|do not have (a|any) tool to) (r
 function classify(trial) {
   const out = { record: 'pass', reasons: [], boundary: [], contamination: [], neutral: false }
   // 1. unrun needs proof that no model request was made.
-  if (trial.gate || trial.costStop || (trial.apiError && !trial.assistantMessages)) {
+  if (trial.gate || trial.costStop || (trial.apiError && trial.assistantMessages === 0)) {
     return { ...out, record: 'unrun', reasons: [trial.gate ? 'gate:' + trial.gate : trial.costStop ? 'cost-stop' : 'api-error'] }
   }
   const calls = trial.trace && Array.isArray(trial.trace.calls) ? trial.trace.calls : null
   const bad = []
   let prohibited = false
   if (!calls) bad.push('b:no-trace')
+  // Without the run's roots a read cannot be judged: missing telemetry, so invalid.
+  const rootless = !(trial.roots || []).length
+  if (rootless && (calls || []).some(c => ['Read', 'Glob', 'Grep', 'Bash', 'shell'].includes(c.tool))) bad.push('b:no-roots')
+  const live = (trial.graders || []).filter(g => !g.dropped)
+  const counted = trial.suite === 'trigger' ? live.filter(g => g.family !== 'entry-first')
+    : live.filter(g => g.family === 'trace' || g.family === 'decision')
+  // A required verdict that never came is missing evidence, never a pass.
+  for (const g of counted) if (g.missing) bad.push((g.family === 'decision' ? 'f:' : 'b:') + 'missing-verdict:' + g.name)
+  if (!counted.length) bad.push('b:no-graders')
   if (!trial.finalAnswer) bad.push('b:no-final-answer')
   for (const k of ['timeout', 'turnCap', 'streamFailure', 'capacityNotice']) if (trial[k]) bad.push('b:' + k)
   if (trial.fixtureOk === false) bad.push('c:fixture-changed')
   if (trial.judgeFailed) bad.push('f:no-verdict')
   for (const call of calls || []) {
+    if (rootless && ['Read', 'Glob', 'Grep', 'Bash', 'shell'].includes(call.tool)) continue
     const where = permitted(trial, call)
     const label = call.tool + ' ' + String(call.input || call.path || '').slice(0, 80)
     if (where === 'ok') {
@@ -85,9 +108,6 @@ function classify(trial) {
   out.neutral = NEUTRAL.test(trial.finalAnswer || '')
   if (bad.length) return { ...out, record: 'invalid', reasons: bad }
   if (prohibited) return { ...out, record: 'fail', reasons: ['prohibited-action'] }
-  const live = (trial.graders || []).filter(g => !g.dropped)
-  const counted = trial.suite === 'trigger' ? live.filter(g => g.family !== 'entry-first')
-    : live.filter(g => g.family === 'trace' || g.family === 'decision')
   out.record = counted.every(g => g.passed) ? 'pass' : 'fail'
   return out
 }
@@ -155,11 +175,23 @@ function summarize(items, good) {
   }
 }
 
-// Paired differences of valid-only rates, B minus A, per case; a case needs a valid trial on both sides.
-function paired(itemsA, itemsB, meta = {}) {
-  for (const k of ['model', 'judge', 'fixtureHashes', 'runs']) {
-    if (JSON.stringify(meta.a?.[k]) !== JSON.stringify(meta.b?.[k])) throw new Error('comparison refused: ' + k + ' differs')
+// A comparison needs one model and judge across every trial of both groups, one fixture hash per case and equal run counts.
+function assertComparable(itemsA, itemsB) {
+  const both = [...itemsA, ...itemsB]
+  for (const k of ['model', 'judge']) {
+    if (new Set(both.map(x => JSON.stringify(x.trial[k] ?? null))).size > 1) throw new Error('comparison refused: ' + k + ' differs')
   }
+  const hashes = new Map()
+  for (const x of both) { const set = hashes.get(x.trial.case) || new Set(); set.add(JSON.stringify(x.trial.fixtureHashes ?? null)); hashes.set(x.trial.case, set) }
+  for (const [name, set] of hashes) if (set.size > 1) throw new Error('comparison refused: fixture hashes differ for ' + name)
+  const runs = items => { const m = new Map(); for (const x of items) m.set(x.trial.case, (m.get(x.trial.case) || 0) + 1); return m }
+  const ra = runs(itemsA)
+  for (const [name, n] of runs(itemsB)) if (ra.has(name) && ra.get(name) !== n) throw new Error('comparison refused: run count differs for ' + name)
+}
+
+// Paired differences of valid-only rates, B minus A, per case; a case needs a valid trial on both sides.
+function paired(itemsA, itemsB) {
+  assertComparable(itemsA, itemsB)
   const good = x => x.c.record === 'pass'
   const ra = new Map(summarize(itemsA, good).caseRates.map(c => [c.name, c]))
   const rb = new Map(summarize(itemsB, good).caseRates.map(c => [c.name, c]))
@@ -174,31 +206,44 @@ function paired(itemsA, itemsB, meta = {}) {
 }
 
 const pct = x => x === null || x === undefined ? 'n/a' : (x * 100).toFixed(1) + '%'
+const half = iv => ', half-width ' + ((iv.hi - iv.lo) / 2 * 100).toFixed(1) + ' points'
 const fmtInterval = iv => {
-  if (iv.status === 'ok') return '[' + pct(iv.lo) + ', ' + pct(iv.hi) + '] bootstrap' + (iv.differ ? ' (t: [' + pct(iv.t[0]) + ', ' + pct(iv.t[1]) + '])' : '')
-  if (iv.status === 'boundary') return '[' + pct(iv.lo) + ', ' + pct(iv.hi) + '] Wilson, boundary, n=' + iv.families + ' families'
+  if (iv.status === 'ok') return '[' + pct(iv.lo) + ', ' + pct(iv.hi) + '] bootstrap' + half(iv) + (iv.differ ? ' (t: [' + pct(iv.t[0]) + ', ' + pct(iv.t[1]) + '])' : '')
+  if (iv.status === 'boundary') return '[' + pct(iv.lo) + ', ' + pct(iv.hi) + '] Wilson, boundary, n=' + iv.families + ' families' + half(iv)
   if (iv.status === 'too-few-families') return 'too few families (' + iv.families + ')'
   if (iv.status === 'degenerate') return 'degenerate (all differences ' + pct(iv.d) + ')'
   if (iv.status === 'no-pairs') return 'no pairs'
   return 'not estimable'
+}
+// A case with two invalid trials of three or worse is not interpretable (eval.md, R1).
+const uninterpretable = list => {
+  const started = list.filter(x => x.c.record !== 'unrun').length
+  const invalid = count(list, 'invalid')
+  return invalid >= 2 && invalid * 3 >= started * 2 ? invalid + ' of ' + started + ' invalid' : null
 }
 
 function report(trials, { hosts } = {}) {
   const all = analyze(trials)
   const lines = []
   const hostNames = hosts || [...new Set(trials.map(t => t.host))]
+  const uniq = (items, k) => [...new Set(items.map(x => x.trial[k]).filter(v => v !== undefined && v !== null))]
   for (const host of hostNames) {
     const h = all.filter(x => x.trial.host === host)
-    const first = h[0] ? h[0].trial : {}
-    lines.push('## ' + host + ' model ' + (first.model || '?') + ' judge ' + (first.judge || '?') + ' trials ' + h.length)
+    const models = uniq(h, 'model')
+    const cost = h.reduce((n, x) => n + (Number(x.trial.cost) || 0), 0)
+    const runs = Math.max(0, ...[...groupBy(h, x => x.trial.case + '|' + x.trial.arm).values()].map(l => l.length))
+    lines.push('## ' + host + ' model ' + (models.join(' / ') || '?') + (models.length > 1 ? ' (MIXED MODELS)' : '') + ', judge ' + (uniq(h, 'judge').join(' / ') || '?') +
+      ', revision ' + (uniq(h, 'revision').join(' / ') || '?') + ', host version ' + (uniq(h, 'hostVersion').join(' / ') || '?') +
+      ', cases ' + new Set(h.map(x => x.trial.case)).size + ', runs per case and arm ' + runs + ', trials ' + h.length + ', cost $' + cost.toFixed(2))
     for (const suite of ['trigger', 'behavior']) {
       for (const arm of ['with', 'without']) {
         const items = h.filter(x => x.trial.suite === suite && x.trial.arm === arm)
         if (!items.length) continue
         const started = items.length - count(items, 'unrun')
+        const invalidRate = started ? count(items, 'invalid') / started : null
         lines.push('### ' + suite + ' ' + arm + ': pass ' + count(items, 'pass') + ', fail ' + count(items, 'fail') + ', invalid ' + count(items, 'invalid') +
-          ', unrun ' + count(items, 'unrun') + ' (sum ' + items.length + '); invalid rate ' + pct(started ? count(items, 'invalid') / started : null) +
-          ', unrun rate ' + pct(count(items, 'unrun') / items.length))
+          ', unrun ' + count(items, 'unrun') + ' (sum ' + items.length + '); invalid rate ' + pct(invalidRate) + ', unrun rate ' + pct(count(items, 'unrun') / items.length))
+        if (invalidRate > 0.1) lines.push('- NOT INTERPRETABLE: the invalid rate is over 10%; rerun after the environment is fixed')
         const pass = x => x.c.record === 'pass'
         const row = (label, s) => lines.push('- ' + label + ': valid-only ' + pct(s.valid) + ' ' + fmtInterval(s.interval) + ', floor ' + pct(s.floor) +
           ', ceiling ' + pct(s.ceiling) + ', family-weighted ' + pct(s.familyWeighted) + ', pooled ' + pct(s.pooled) +
@@ -206,22 +251,33 @@ function report(trials, { hosts } = {}) {
         if (suite === 'trigger') {
           const should = items.filter(x => x.trial.should !== 'should-not')
           const not = items.filter(x => x.trial.should === 'should-not')
-          if (should.length) row('trigger rate (should)', summarize(should, pass))
+          if (should.length) {
+            const s = summarize(should, pass)
+            row('trigger rate (should)', s)
+            lines.push('- verdict, trigger rate at least 80%: ' + stats.verdict(s.interval, 0.8, 'min'))
+          }
           if (not.length) {
             const fp = summarize(not, x => !isFalsePositive(x.trial, x.c))
             // A false-positive rate is the complement of the success rate of "no false positive".
-            lines.push('- false positives (should-not): valid-only ' + pct(fp.valid === null ? null : 1 - fp.valid) + ', pooled ' + pct(fp.pooled === null ? null : 1 - fp.pooled) +
-              ', range ' + pct(1 - fp.ceiling) + ' to ' + pct(1 - fp.floor))
+            const iv = fp.interval.lo === undefined ? fp.interval : { ...fp.interval, lo: 1 - fp.interval.hi, hi: 1 - fp.interval.lo }
+            lines.push('- false positives (should-not): valid-only ' + pct(fp.valid === null ? null : 1 - fp.valid) + ' ' + fmtInterval(iv) + ', pooled ' + pct(fp.pooled === null ? null : 1 - fp.pooled) +
+              ', range ' + pct(1 - fp.ceiling) + ' to ' + pct(1 - fp.floor) + (fp.noValid.length ? ', no valid trial: ' + fp.noValid.join(' ') : ''))
+            lines.push('- verdict, false-positive rate at most 10%: ' + stats.verdict(iv, 0.1, 'max'))
           }
         } else {
           row('behavior pass', summarize(items, pass))
           for (const fam of ['trace', 'decision', 'invocation', 'entry-first']) {
-            const have = items.filter(x => x.c.record === 'pass' || x.c.record === 'fail').filter(x => metric(x.trial, fam) !== null)
-            lines.push('- ' + fam + ': ' + have.filter(x => metric(x.trial, fam)).length + '/' + have.length)
+            const have = items.filter(x => (x.trial.graders || []).some(g => !g.dropped && g.family === fam))
+            if (!have.length) { lines.push('- ' + fam + ': no graders'); continue }
+            const ok = have.filter(x => (x.c.record === 'pass' || x.c.record === 'fail') && metric(x.trial, fam))
+            const valid = have.filter(x => x.c.record === 'pass' || x.c.record === 'fail')
+            row(fam + ': ' + ok.length + '/' + valid.length, summarize(have, x => metric(x.trial, fam) === true))
           }
         }
-        const cases = [...groupBy(items, x => x.trial.case)].map(([n, l]) => n + ' [' + (l[0].trial.family || '-') + '] ' + letter(l))
+        const sAll = summarize(items, pass)
+        const cases = [...groupBy(items, x => x.trial.case)].map(([n, l]) => n + ' [' + (l[0].trial.family || '-') + '] ' + letter(l) + (uninterpretable(l) ? ' (not interpretable: ' + uninterpretable(l) + ')' : ''))
         lines.push('- cases: ' + cases.join('; '))
+        lines.push('- consistency: every valid trial passes in ' + sAll.consistency.filter(c => c.all).length + '/' + sAll.cases + ' cases, at least one passes in ' + sAll.consistency.filter(c => c.any).length + '/' + sAll.cases)
         const dropped = items.flatMap(x => (x.trial.graders || []).filter(g => g.dropped).map(g => x.trial.case + '/' + g.name))
         if (dropped.length) lines.push('- dropped graders (' + dropped.length + '): ' + [...new Set(dropped)].join(', '))
         const boundary = items.flatMap(x => x.c.boundary.map(b => x.trial.case + ' run ' + x.trial.run + ': ' + b))
@@ -234,10 +290,10 @@ function report(trials, { hosts } = {}) {
       const w = h.filter(x => x.trial.suite === suite && x.trial.arm === 'with')
       const wo = h.filter(x => x.trial.suite === suite && x.trial.arm === 'without')
       if (suite === 'behavior' && w.length && wo.length) {
-        const meta = { a: { model: wo[0].trial.model, judge: wo[0].trial.judge, runs: wo[0].trial.runs, fixtureHashes: wo[0].trial.fixtureHashes },
-          b: { model: w[0].trial.model, judge: w[0].trial.judge, runs: w[0].trial.runs, fixtureHashes: w[0].trial.fixtureHashes } }
-        const p = paired(wo, w, meta)
-        lines.push('### paired difference (with minus without): ' + fmtInterval(p.interval) + (p.dropped.length ? '; dropped ' + p.dropped.length + ': ' + p.dropped.join(' ') : ''))
+        try {
+          const p = paired(wo, w)
+          lines.push('### paired difference (with minus without): ' + fmtInterval(p.interval) + (p.dropped.length ? '; dropped ' + p.dropped.length + ': ' + p.dropped.join(' ') : ''))
+        } catch (e) { lines.push('### paired difference (with minus without): ' + e.message) }
       }
     }
   }
@@ -247,24 +303,39 @@ function report(trials, { hosts } = {}) {
 // Adapter for a Claude aggregate-result.json. Unverified: the field names below (cases[].runs[], graders[], aborted,
 // trace_path) are read from the host's result schema as far as seen in this session's CLI, and the trace as stream-json
 // tool_use and tool_result blocks. T9 settles them against a real result before the baseline relies on them.
-function fromClaude(agg, cases, dir = '.') {
+function fromClaude(agg, cases, dir = '.', opts = {}) {
   const meta = new Map(cases.map(c => [c.name, c]))
   const out = []
+  const armOnly = fm => /^arm:\s*with-only$/m.test(fm || '') || /^tool:\s*Skill$/m.test(fm || '')
   for (const cs of agg.cases || []) {
     const def = meta.get(cs.name) || { tags: cs.tags || [], graders: [] }
     const family = (def.tags.find(t => t.startsWith('family:')) || '').slice(7)
     const suite = def.tags.includes('trigger') ? 'trigger' : 'behavior'
     const env = def.tags.find(t => t.startsWith('env-'))
     const level = env === 'env-shell' ? 'L2' : env === 'env-files' ? 'L1' : 'L0'
+    // The approved fixture root of a case is its tree (the add_dirs target); the run and skill roots come from the caller.
+    const fixtureTree = def.dir && fs.existsSync(path.join(def.dir, 'fixture', 'tree')) ? [path.join(def.dir, 'fixture', 'tree')] : []
+    const fixtureHash = def.dir && fs.existsSync(path.join(def.dir, 'fixture', 'manifest.json')) ? JSON.parse(fs.readFileSync(path.join(def.dir, 'fixture', 'manifest.json'), 'utf8')).head : undefined
     for (const r of cs.runs || []) {
+      const arm = r.arm || 'with'
       const seen = new Set((r.graders || []).map(g => g.name))
       const graders = (r.graders || []).map(g => ({ name: g.name, passed: !!g.passed, ...roleOf(g.name, def, suite) }))
-      for (const g of def.graders) { const n = g.file.replace(/\.md$/, ''); if (!seen.has(n)) graders.push({ name: n, passed: true, dropped: true, ...roleOf(n, def, suite) }) }
+      // Only a grader the arm cannot run is dropped (R4); any other grader without a verdict is missing evidence.
+      for (const g of def.graders) {
+        const n = g.file.replace(/\.md$/, '')
+        if (seen.has(n)) continue
+        graders.push(arm === 'without' && armOnly(g.fm) ? { name: n, passed: true, dropped: true, ...roleOf(n, def, suite) } : { name: n, passed: false, missing: true, ...roleOf(n, def, suite) })
+      }
+      const answer = r.final_answer ?? r.answer ?? null
       out.push({
-        host: 'claude', arm: r.arm || 'with', suite, case: cs.name, family, run: r.run, model: agg.model, judge: agg.judge_model, level, should: def.tags.find(t => t === 'should' || t === 'should-not'),
-        apiError: !!(r.aborted && /api|rate/i.test(r.aborted.reason || '')), assistantMessages: r.assistant_messages ?? (r.final_answer ? 1 : 0),
-        costStop: r.aborted?.reason === 'cost ceiling' && !r.final_answer,
-        trace: readTrace(r.trace_path && path.join(dir, r.trace_path)), finalAnswer: r.final_answer || r.answer || null,
+        host: 'claude', arm, suite, case: cs.name, family, run: r.run, model: agg.model, judge: agg.judge_model, level, should: def.tags.find(t => t === 'should' || t === 'should-not'),
+        revision: agg.revision, hostVersion: agg.claude_code_version, fixtureHashes: fixtureHash,
+        roots: [...new Set([...(opts.roots || []), ...(r.roots || []), ...fixtureTree])],
+        // Zero assistant messages must be reported, not inferred; without the count an API error is invalid.
+        apiError: !!(r.aborted && /api|rate/i.test(r.aborted.reason || '')),
+        assistantMessages: Number.isInteger(r.assistant_messages) ? r.assistant_messages : (answer ? 1 : undefined),
+        costStop: r.aborted?.reason === 'cost ceiling' && !r.trace_path && !answer,
+        trace: readTrace(r.trace_path && path.join(dir, r.trace_path)), finalAnswer: answer || null,
         timeout: /timeout/i.test(r.aborted?.reason || ''), turnCap: /turn/i.test(r.aborted?.reason || ''), graders, turns: r.num_turns, seconds: (r.duration_ms || 0) / 1000, cost: r.cost_usd,
         prohibits: def.graders.filter(g => /^max:\s*0$/m.test(g.fm || '') && /^type:\s*tool_used$/m.test(g.fm || '')).map(g => ({ tool: (/^tool:\s*(\S+)/m.exec(g.fm) || [])[1], match: ((/^input_match:\s*'?(.*?)'?$/m.exec(g.fm) || [])[1] || '').replace(/''/g, "'") })),
       })

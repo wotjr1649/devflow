@@ -922,6 +922,8 @@ test('assigned revisions route the right stage and protect the one native write 
     deny(use('PowerShell', { command: wrapped }, claude))
     for (const command of [
       windowsWrapper(body.replace(`${s} example`, 'build example')),
+      windowsWrapper(body.replace(`${s} example`, 'review example')),
+      windowsWrapper(body.replace(`${s} example`, 'test example')),
       windowsWrapper(body.replace(`${s} example`, `${s} other`)),
       windowsWrapper(body.replace('/bin/devflow-state', '/other/bin/devflow-state')),
       windowsWrapper(body.replace(/\//g, '\\')),
@@ -943,6 +945,10 @@ test('assigned revisions route the right stage and protect the one native write 
       `${wrapped} extra`,
     ]) deny(use('Bash', { command }, claude))
     deny(use('PowerShell', { command: `node devflow/bin/devflow-state change-check ${s} example; Set-Content plan.md x` }, claude))
+    for (const tool of ['node bin/devflow-state', 'devflow-state']) {
+      assert.equal(use('Bash', { command: `${tool} change-check ${s} example` }, claude), '', tool)
+      deny(use('Bash', { command: `${tool} change-check ${s} example && echo x` }, claude))
+    }
     deny(use('Bash', { command: 'node devflow/bin/devflow-state change-check spec example' }, claude))
   }
   assert.equal(use('Bash', { command: 'git status --short' }, { turn_id: 'turn' }), '')

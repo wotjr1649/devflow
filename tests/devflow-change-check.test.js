@@ -12,6 +12,14 @@ function checkInput(root, name) {
   return { path: name, sha256, mode }
 }
 
+// #331: until #333 an old spelling must give the same result plus stageAlias.
+const OLD_SPELLINGS = { design: 'plan', test: 'review' }
+function withAlias(run, stage, ...args) {
+  const result = run(stage, ...args)
+  if (OLD_SPELLINGS[stage]) assert.deepEqual(run(OLD_SPELLINGS[stage], ...args), { ...result, stageAlias: OLD_SPELLINGS[stage] }, stage)
+  return result
+}
+
 function fixture(gitMode = true, folder = tmpdir('change-check-')) {
   const root = fs.realpathSync(folder)
   const branch = 'trial/example'
@@ -103,11 +111,12 @@ for (const withGit of [false, true]) {
     const launch = (...args) => spawnSync(process.execPath, args,
       { cwd: f.root, env, encoding: 'utf8', timeout: 15000, windowsHide: true })
     const command = path.join(__dirname, '../bin/devflow-state')
-    const review = (...extra) => {
-      const result = launch(command, 'change-check', 'test', 'example', ...extra)
+    const reviewAs = (stage, ...extra) => {
+      const result = launch(command, 'change-check', stage, 'example', ...extra)
       assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
       return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
     }
+    const review = (...extra) => withAlias(reviewAs, 'test', ...extra)
     const scoped = () => review('--verification-only')
     const fallback = () => {
       const result = scoped()
@@ -951,10 +960,11 @@ test('nested stage checks keep the verified root and stop at a nested Git bounda
       assert.equal(options.cwd, f.root, 'Git identity is checked at the assignment root')
       return f.env.run(command, args)
     } }
-    const check = directory => {
-      const result = main(['change-check', 'design', 'example'], () => assert.fail('No stdin'), env, directory)
+    const checkAs = (stage, directory) => {
+      const result = main(['change-check', stage, 'example'], () => assert.fail('No stdin'), env, directory)
       return { code: result.code, ...JSON.parse(result.out) }
     }
+    const check = directory => withAlias(checkAs, 'design', directory)
     const ready = check(f.directory)
     assert.equal(ready.status, 'ready')
     assert.equal(ready.assignmentRoot, path.relative(f.directory, f.root))
@@ -987,7 +997,7 @@ test('plan returns an audit binding only when all three documents exist and need
 test('start, resume and spellings that are not a stage exit 2 with the plain usage (#331)', () => {
   const f = fixture(false)
   const usage = 'usage: devflow-state change-check <design|build|test> [change-id]'
-  for (const stage of ['start', 'resume', 'Design', 'PLAN', 'verify']) {
+  for (const stage of ['start', 'resume', 'Design', 'PLAN', 'verify', 'qa']) {
     const result = main(['change-check', stage, 'example'], () => assert.fail('No stdin'), f.env, f.root)
     assert.equal(result.code, 2, stage)
     assert.equal(result.out, usage, stage)
@@ -1057,12 +1067,13 @@ test('commit approvals follow in-place revisions and line-ending conversion only
   const recordFile = path.join(root, '.work', 'devflow', 'change.json')
   fs.mkdirSync(path.dirname(recordFile), { recursive: true })
   const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
-  const check = stage => {
+  const checkOnce = stage => {
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
     return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
   }
+  const check = stage => withAlias(checkOnce, stage)
   persist()
   record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
@@ -1153,12 +1164,13 @@ test('a READY bound to LF documents survives Git converting them to CRLF', () =>
   const recordFile = path.join(root, '.work', 'devflow', 'change.json')
   fs.mkdirSync(path.dirname(recordFile), { recursive: true })
   const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
-  const check = stage => {
+  const checkOnce = stage => {
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
     return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
   }
+  const check = stage => withAlias(checkOnce, stage)
   persist()
   record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
@@ -1243,12 +1255,13 @@ test('a recorded receipt and review survive Git converting approved documents to
   const recordFile = path.join(root, '.work', 'devflow', 'change.json')
   fs.mkdirSync(path.dirname(recordFile), { recursive: true })
   const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
-  const check = stage => {
+  const checkOnce = stage => {
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
     return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
   }
+  const check = stage => withAlias(checkOnce, stage)
   persist()
   const start = check('test').evidence
   const receiptFile = path.join(root, start.path)

@@ -1944,9 +1944,10 @@ test('a ledger with an old or unknown stage stays readable and repairable (#331)
 test('state takes exactly one stage row with a stored stage as its first word (#331)', () => {
   const put = text => {
     const e = env(repo())
-    return { r: state.main(['state', '1'], () => text, e, '.'), writes: ghWrites(e).length }
+    return { r: state.main(['state', '1'], () => text, e, '.'), writes: e.calls.filter(c => c.cmd === 'gh').length }
   }
   const at = value => block().replace('- 단계: build', value)
+  const fence = '```'
   for (const [name, text, why] of [
     ['old', at('- 단계: verify'), /^refused: 단계 verify is an old stage name; write build$/],
     ['unknown', at('- 단계: qa'), /^refused: 단계 starts with one of plan, design, build, test, deploy, maintain, done; got "qa"$/],
@@ -1955,15 +1956,19 @@ test('state takes exactly one stage row with a stored stage as its first word (#
     ['joined suffix', at('- 단계: build:2'), /got "build:2"/],
     ['missing', block().replace('- 단계: build\n', ''), /holds no "- 단계:" row; write exactly one/],
     ['duplicate', block() + '\n- 단계: test', /holds more than one "- 단계:" row; write exactly one/],
+    ['row after another heading', '## 현재 상태\n## Other\n- 단계: build', /holds no "- 단계:" row/],
+    ['row only in a code fence', at(`${fence}\n- 단계: build\n${fence}`), /holds no "- 단계:" row/],
+    ['value after two spaces', at('- 단계:  build'), /got " build"$/],
   ]) {
     const { r, writes } = put(text)
     assert.equal(r.code, 1, name)
     assert.match(r.out, why, name)
-    assert.equal(writes, 0, name)
+    assert.equal(writes, 0, `${name}: no gh call`)
   }
   for (const value of ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'done', 'build (Task 2/3)', 'test\tby reviewer']) {
     assert.equal(put(at('- 단계: ' + value)).r.code, 0, value)
   }
+  assert.equal(put(block() + `\n${fence}\n- 단계: review\n${fence}`).r.code, 0, 'a fenced example is not a stage row')
   // An Issue that still holds an old stage is repaired by writing the new name.
   const old = env(repo(), { data: issue({ body: issue().body.replace('- 단계: build', '- 단계: review') }) })
   assert.equal(state.main(['state', '1'], () => at('- 단계: test'), old, '.').code, 0)
@@ -2021,6 +2026,8 @@ test('the card reads old stage names as their new stage and says what is stored 
   assert.match(unknown, /^Stage: unknown \(stored as qa\)$/m)
   assert.match(unknown, /Ledger stage: unknown \(stored as qa\)/)
   assert.doesNotMatch(card('- 단계: build', { stage: 'build' }), /Stage: |Ledger stage: |old name/, 'new values add no line')
+  assert.doesNotMatch(card('- 단계: build\n```\n- 단계: review\n```', { stage: 'build' }), /Stage: /, 'a fenced row is data')
+  assert.match(card('- 단계: build', { stage: 'build extra' }), /Ledger stage: unknown \(stored as "build extra"\)/, 'a ledger stage is read whole')
 })
 
 test('an old plan record reads as the Plan stage without a warning (#331)', () => {
@@ -2038,6 +2045,12 @@ test('create checks the stage row of a supplied state block (#331)', () => {
   const criteria = '## 문제\nx\n\n## 수용 기준\n- [ ] a\n'
   assert.equal(created(criteria).r.code, 0, 'no state block')
   assert.equal(created(criteria + '\n' + block().replace('- 단계: build', '- 단계: plan') + '\n').r.code, 0)
+  for (const heading of ['## 현재 상태 ##', '##  현재 상태', '   ## 현재 상태']) {
+    const { r, writes } = created(criteria + '\n' + block().replace('## 현재 상태', heading).replace('- 단계: build', '- 단계: review') + '\n')
+    assert.equal(r.code, 1, heading)
+    assert.match(r.out, /단계 review is an old stage name; write test/, heading)
+    assert.equal(writes, 0, heading)
+  }
   for (const [row, why] of [['- 단계: review', /단계 review is an old stage name; write test/], ['- 메모: x', /holds no "- 단계:" row/]]) {
     const { r, writes } = created(criteria + '\n' + block().replace('- 단계: build', row) + '\n')
     assert.equal(r.code, 1, row)

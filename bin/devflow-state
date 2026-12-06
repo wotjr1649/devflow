@@ -173,6 +173,8 @@ function notDone(body) {
 function stageRows(rows) {
   return rows.map(l => l.replace(/\r$/, '')).filter(l => STATE_ROW.test(l) && STATE_ROW.exec(l)[1].replace(/ /g, '') === '단계')
 }
+// The stage rows of a state section as a reader sees them: below its heading and outside code fences and comments.
+const blockStageRows = block => stageRows(bodyLines(block, { allowIndentedBlocks: true }).rows.slice(1).filter(r => !r.skip).map(r => r.text))
 const rowValue = row => row.replace(/^- [^:]*:[ \t]?/, '')
 const stageWord = value => /^\S*/.exec(value)[0]
 function stageValueError(value, what) {
@@ -180,18 +182,22 @@ function stageValueError(value, what) {
   const word = stageWord(value)
   const next = OLD_STAGES.get(word)
   return next ? `${what} ${word} is an old stage name; write ${next}` :
-    `${what} starts with one of ${STAGES.join(', ')}; got ${JSON.stringify(clip(word, 40))}`
+    `${what} starts with one of ${STAGES.join(', ')}; got ${JSON.stringify(clip(value, 40))}`
 }
-function stageRowError(rows) {
-  const found = stageRows(rows)
+function stageRowError(block) {
+  const found = blockStageRows(block)
   if (found.length !== 1) return `the state block holds ${found.length ? 'more than one' : 'no'} "- 단계:" row; write exactly one`
   return stageValueError(rowValue(found[0]), '단계')
 }
-// What the card adds for a stored value that is not a stored stage name.
-function stageNote(label, value, fix) {
-  const word = typeof value === 'string' ? clip(stripHidden(stageWord(value)), 40) : clip(JSON.stringify(value) ?? 'none', 40)
-  const next = OLD_STAGES.get(word)
-  return next ? `${label}: ${next} (stored as ${word}, an old name; rewrite it with ${fix})` : `${label}: unknown (stored as ${word})`
+// What the card adds for a stored value that is not a stored stage name. A state row is read by its first word, a ledger
+// stage (whole) as a whole; an unknown value is shown whole, quoted when it is not one plain word.
+function stageNote(label, value, fix, whole = false) {
+  const text = typeof value === 'string' ? stripHidden(value) : JSON.stringify(value) ?? 'none'
+  const key = typeof value === 'string' ? (whole ? text : stageWord(text)) : null
+  const next = key !== null && OLD_STAGES.get(key)
+  const shown = clip(text, 40)
+  return next ? `${label}: ${next} (stored as ${key}, an old name; rewrite it with ${fix})` :
+    `${label}: unknown (stored as ${/^\S+$/.test(shown) ? shown : JSON.stringify(shown)})`
 }
 
 function replaceState(body, block) {
@@ -715,7 +721,7 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
       // Only a missing key is the default: a present false, 0, null or "" is a malformed value, shown as invalid.
       const mode = !Object.hasOwn(ledger, 'mode') ? 'interactive' : MODES.includes(ledger.mode) ? ledger.mode : 'invalid (writes treat it as interactive)'
       ledgerLines.push(`Ledger: task ${count(task.current)}/${count(task.total)} · mode ${mode}`)
-      if (Object.hasOwn(ledger, 'stage') && !STAGES.includes(ledger.stage)) ledgerLines.push(stageNote('Ledger stage', ledger.stage, 'ledger-update'))
+      if (Object.hasOwn(ledger, 'stage') && !STAGES.includes(ledger.stage)) ledgerLines.push(stageNote('Ledger stage', ledger.stage, 'ledger-update', true))
       const changed = ledger.modeChanged
       if (changed && typeof changed === 'object' && MODES.includes(changed.to) && typeof changed.at === 'string' && STAMP.test(changed.at)) {
         ledgerLines.push(`Mode: ${changed.to} since ${changed.at}`)
@@ -763,7 +769,7 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
   // Next and blockers are kept wherever they sit in the block; other lines past the fifteenth are left out.
   const all = lines(block).slice(1)
   // Stored rows stay as data; an old or unknown stage adds the stage it reads as.
-  const stageRow = stageRows(all)
+  const stageRow = blockStageRows(block)
   const stageLines = stageRow.length === 1 && !STAGE_VALUE.test(rowValue(stageRow[0])) ? [stageNote('Stage', rowValue(stageRow[0]), `state ${n}`)] : []
   let rows = all.map(text => ({ text, keep: PROTECTED.test(text) })).filter((r, i) => i < MAX_STATE_LINES || r.keep)
   // Searched in the same lines the block is shown as, so text after a lone CR or line separator is no state line.
@@ -865,14 +871,16 @@ function refusal(op, text, title) {
     if (bodyLines(text, { allowIndentedBlocks: true }).unclosed) {
       return no('state-block-shape', 'refused: the supplied state block has an unclosed code fence or HTML comment')
     }
-    const why = stageRowError(ls.slice(1))
+    // Checked on the section a reader will select from the written body, so rows after another heading do not count.
+    const why = stageRowError(stateBlock(text) || '')
     if (why) return no('state-stage', `refused: ${why}`)
   }
   if (op === 'create') {
     if (!title || title.length > MAX_TITLE_CHARS) return no('state-create-shape', `refused: a new Issue needs a title of at most ${MAX_TITLE_CHARS} characters`)
     if (text.length > MAX_BODY_CHARS) return no('state-create-shape', `refused: a new Issue body is over ${MAX_BODY_CHARS} characters`)
-    const block = STATE_HEADING.test(text) ? stateBlock(text) : null
-    const blockWhy = block && stageRowError(lines(block).slice(1))
+    // Any heading form the state parser accepts holds a state block, so each is checked.
+    const block = stateBlock(text)
+    const blockWhy = block && stageRowError(block)
     if (blockWhy) return no('state-stage', `refused: ${blockWhy}`)
     // The same rule intent and check follow, so a new Issue can have its criteria checked later (Issue #27).
     const c = criteria(text)
@@ -2976,7 +2984,7 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
       checked++
       if (Object.hasOwn(ledger, 'stage') && !STAGES.includes(ledger.stage)) {
         old++
-        say('warn', 'stages', `${d} ${stageNote('ledger stage', ledger.stage, 'ledger-update')}`)
+        say('warn', 'stages', `${d} ${stageNote('ledger stage', ledger.stage, 'ledger-update', true)}`)
       }
     }
     if (!old) say('ok', 'stages', `no Issue ledger holds an old or unknown stage (${checked} read)`)

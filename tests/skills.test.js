@@ -538,9 +538,12 @@ test('stored stage names are the playbook stages everywhere they are written (#3
 test('paths and going back live in the Plan and Build references and lifecycle links them (#331)', () => {
   const section = (text, heading) => (new RegExp(`^## ${heading}\\r?\\n(.+)$`, 'm').exec(text) || [])[1] || ''
   const paths = section(read(`${REFS}/plan.md`), 'Paths')
-  for (const p of ['Spike: Plan', 'Bounded: Plan', 'Architectural: all six']) assert.ok(paths.includes(p), p)
+  for (const p of ['Spike: Plan, a throwaway Build, then report.', 'Bounded: Plan, a short Design, Build, Test, Deploy.',
+    'Architectural: all six; Maintain only for a lesson or signal.']) assert.ok(paths.includes(p), p)
   const back = section(read(`${REFS}/build.md`), 'Going back')
-  for (const to of ['returns to Build', 'fixed in Design', 'returns to Design', 'return to Plan']) assert.ok(back.includes(to), to)
+  for (const to of ['A self-made defect, failed check or review finding returns to Build.',
+    'A wrong plan under a valid design is fixed in Design;', 'a broken design assumption returns to Design, and the user decides when only they can.',
+    'Changed intent or criteria return to Plan, and the user is asked.']) assert.ok(back.includes(to), to)
   const lifecycle = read('docs/specs/lifecycle.md')
   assert.ok(lifecycle.includes('(../../skills/devflow/references/plan.md#paths)'))
   assert.ok(lifecycle.includes('(../../skills/devflow/references/build.md#going-back)'))

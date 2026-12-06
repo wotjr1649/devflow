@@ -336,3 +336,18 @@ test('N2 A10: with the legacy-ledger warning, a Tool too long for any card ends 
   assert.equal(out.split('\n').filter(l => l.startsWith('Tool:')).length, 0)
   assert.ok(state.estTokens(out) < 1000, `card is ${state.estTokens(out)} tokens`)
 })
+
+test('doctor run in a linked worktree reads the main tree Issue ledgers (#331)', () => {
+  const { main, wt } = project('main', 'fix/9-wt')
+  const put = (root, n, stage) => {
+    fs.mkdirSync(path.dirname(ledgerIn(root, n)), { recursive: true })
+    fs.writeFileSync(ledgerIn(root, n), JSON.stringify({ stage }))
+  }
+  put(main, 1, 'review')
+  put(wt, 2, 'ship')
+  const r = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'doctor'],
+    { cwd: wt, env: cleanEnv, encoding: 'utf8', windowsHide: true, timeout: 15000 })
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(r.stdout.split('\n').filter(l => /^\w+ stages:/.test(l)),
+    ['warn stages: i1 ledger stage: test (stored as review, an old name; rewrite it with ledger-update)'])
+})

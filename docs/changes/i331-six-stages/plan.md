@@ -23,9 +23,48 @@ correct owners.
 | `maintain` | Maintain | `learn` | learn, incident follow-up |
 | `done` | (terminal) | none | none |
 
-The old `plan` meant writing the implementation plan (Design). It is now a valid value for the Plan stage, so a record
-written before this change reads as Plan. No Issue was open at base. issues.md and ledger.md say this in one sentence,
-and no code handles it.
+The old `plan` meant writing the implementation plan (Design). It is now a valid value for the Plan stage, so a
+record written before this change reads as Plan. The record class is Issue state blocks and ledgers written by 0.11.0
+or earlier in configured repositories. At base the only such record is this Issue's own, which moves to `design` when
+its plan is approved. Adopting repositories have no Issue state or ledger, and their `change-check plan` is an
+unambiguous alias. The card routes nothing by stage. issues.md and ledger.md state the policy, and a test pins it (1h).
+The user decides it at plan approval.
+
+### Stage rows, writers and readers
+
+- **Stage row.** A stage row is a state row whose label, with spaces removed, is `단계`. This is the rule close already
+  uses. One helper finds stage rows for `state`, `create`, close and the card, so the parsers agree.
+- **Writers** (`state`, and `create` when its body holds a `## 현재 상태` block):
+  - Exactly one stage row is allowed.
+  - Its value must match `^(plan|design|build|test|deploy|maintain|done)(?=$|[ \t])`. Free text may follow after a
+    space or tab.
+  - Refused: a missing or duplicate row, an old name (the message names the new stage), an unknown name and a broken
+    boundary (`buildx`, `build:2`).
+  - Close keeps its exact `- 단계: done` rule.
+- **Comment writes:** the checkpoint head's stage word must be one of the seven. `isCheckpoint` stays shape-only, so old
+  checkpoints are still selected as history.
+- **Ledger writes:** `ledger-update` validates only the submitted keys. A ledger holding an old or unknown stage stays
+  readable. Its other keys still update, and a new `stage` repairs it. A refusal leaves the file's bytes unchanged.
+- **Readers:**
+  - `read` and `ledger` print stored bytes as data.
+  - The card shows stored values, plus a warning line for an old name (naming the new stage) or an unknown name, for
+    both the state block and the ledger.
+  - `doctor`, run in a configured repository, adds a `warn stages` line for each Issue ledger in the main tree's
+    `.work/devflow/i*/` holding an old or unknown stage. It reads only regular files of at most 1 MiB, at most 200
+    ledgers, and skips the archive.
+  - No reader rewrites a record.
+
+### Hook arms
+
+During an assigned revision, the hook allows the stage check in three arms, each by exact string equality against a
+finite list:
+- the installed command `node '<bin>' change-check <s> <id>`;
+- the Windows `pwsh -NoProfile -Command "…"` wrapper of it;
+- at the root, `node bin/devflow-state`, `node devflow/bin/devflow-state` or `devflow-state` followed by
+  ` change-check <s> <id>`.
+
+`<s>` is `design` or `plan`. The wrapper's literal validation runs first, and its parsed stage is canonicalized before
+it is compared. No pattern is loosened.
 
 `change-check` takes `design` (was `plan`), `build` and `test` (was `review`). `plan` and `review` stay aliases.
 Every JSON result names the canonical `stage`. A given alias adds `stageAlias` with the given name.
@@ -36,12 +75,16 @@ Every JSON result names the canonical `stage`. A given alias adds `stageAlias` w
 | # | Criterion | Test (file: name) | Input | Expected |
 |---|---|---|---|---|
 | 1a | `ledger-update` takes only the seven values | devflow-state.test.js: `ledger stage takes the seven playbook values and refuses old and unknown names (#331)` | `stage` each new value; `review`, `verify`, `ready`, `test-x` | New values stored. Old values refused naming the new one (`review` -> `test`). Others refused. Ledger unchanged after a refusal |
-| 1b | `state` checks the 단계 row | same file: `state refuses an old or unknown 단계 value and keeps free text after the stage word (#331)` | `- 단계: build (task 2/3)`; `- 단계: review`; `- 단계: qa` | First posts. Second is refused naming `test`. Third is refused. No gh call on refusal |
-| 1c | Checkpoint heads use the new names | same file: `a checkpoint head names a stored stage (#331)` | `### Checkpoint deploy — x`; `### Checkpoint ship — x` | First posts. Second is refused naming `deploy`. Reading old checkpoints is unchanged |
+| 1b | `state` checks the stage row | same file: `state takes exactly one stage row with a stored stage as its first word (#331)` | `- 단계: build (task 2/3)`; `- 단계: review`; `- 단계: qa`; `- 단 계: review`; `buildx`; `build:2`; no stage row; two stage rows; then `- 단계: test` over an Issue holding `review` | First posts. Old names are refused naming the new stage, others are refused. No gh call on refusal. The repair posts. Close still needs exactly `- 단계: done` |
+| 1f | `create` checks a supplied state block | same file: `create checks the stage row of a supplied state block (#331)` | Bodies with `- 단계: review`, `- 단계: plan`, and none | First refused, second posts, third posts as before |
+| 1c | Checkpoint heads use the new names | same file: `a checkpoint head names a stored stage (#331)` | `### Checkpoint deploy — x`; `### Checkpoint ship — x`; an existing `### Checkpoint ship — y` comment | First posts. Second is refused naming `deploy`. The old comment is still the card's latest checkpoint |
+| 1g | Ledgers stay readable and repairable | same file: `a ledger with an old or unknown stage stays readable and repairable (#331)` (replaces the #150 test) | Ledger `stage: ready`; `ledger-update` of `{"runMode":"M1"}`, then `{"stage":"review"}`, then `{"stage":"build"}` | `ledger` and `read` print stored bytes. The first update lands. The second is refused with the bytes unchanged. The third repairs |
+| 1h | Old `plan` reads as Plan | same file: `an old plan record reads as the Plan stage without a warning (#331)` | State `- 단계: plan`, ledger `stage: plan` | The card shows `plan` with no stage warning |
+| 1e | doctor warns on old ledgers | devflow-doctor.test.js: `doctor warns on Issue ledgers holding old or unknown stages, within its read bounds (#331)` | Configured repo with `i1` `review`, `i2` `build`, `i3` `qa`, an archived `review`, a 2 MiB ledger | `warn stages` names i1 (`test`) and i3 only. Exit 0. The oversized file is not read |
 | 1d | The card warns on old values it reads | same file: `the card reads old stage names with a warning that names the new stage (#331)` | State `- 단계: review`; ledger `stage: ship` (written directly) | Card shows both values plus `Warning: stage review is an old name for test; rewrite it with state <n>` and the ledger equivalent (`ship` -> `deploy`) |
 | 2a | change-check takes the new arguments | devflow-change-check.test.js: existing stage cases rerun with `design`, `test` | Current fixtures | Same status, holds and fields as before, with `stage` `design` or `test` |
-| 2b | Aliases give the same result | same file: `plan and review are aliases of design and test until #333 (#331)` | `change-check plan <id>`, `change-check review <id> --verification-only` | Identical JSON except `stageAlias`. Unknown `qa` gives the usage error |
-| 2c | The revision hook allows both forms | devflow-hook.test.js: `an assigned revision allows the stage check by its new name and its alias (#331)` | Revision of `spec`; direct, project-relative and Windows pwsh-wrapped commands with `design` and `plan` | All allowed. Other commands are still denied. The cue names `change-check design <id>` |
+| 2b | Aliases give the same result | same file: one helper runs every existing `plan` and `review` fixture under both names. This covers drafts and `auditBinding`, approval and audit holds, early holds, verification-only `reported`, `verificationHold` and `next` texts | Current fixtures | Exit code and the whole JSON are equal except `stageAlias`. Holds carry the canonical `stage`. Unknown `qa` gives the usage error |
+| 2c | The revision hook allows both forms and nothing more | devflow-hook.test.js: the existing allow and deny cases (around lines 911 and 921) run with both spellings, plus `an assigned revision allows the stage check by its new name and its alias only (#331)` | Revisions of intent, spec and plan; from the root and a subdirectory; every arm with `design` and `plan` | Allowed. Denied: `Design` and `PLAN`, doubled spaces, a wrong ID, `build`, `test` and `review`, an extra argument, and `&&` composition. The cue names `change-check design <id>` |
 | 3 | No old stage names remain outside alias text | skills.test.js: `stored stage names are the playbook stages everywhere they are written (#331)` | SKILL.md, references, specs, `.github/ISSUE_TEMPLATE/intent.md`, eval prompts and graders | No `단계: <old>`, `"stage": "<old>"`, `change-check plan|review` or "stored `plan` is Design". The alias sentences in issues.md, ledger.md, assigned-changes.md and lifecycle.md are allowed |
 | 3b | Paths and going back have an owner | skills.test.js: `paths and going back live in the Plan and Build references and lifecycle links them (#331)` | references/plan.md, references/build.md, lifecycle.md | Plan lists each path's stages. Build lists the returns. lifecycle.md no longer says SKILL.md holds them |
 | 4 | Full suite, CI and independent review pass | CI `test` matrix; review record in the PR | | Exit 0 on every job; review names the head SHA with no open finding |
@@ -101,11 +144,12 @@ Every JSON result names the canonical `stage`. A given alias adds `stageAlias` w
      - `hooks/local-state.js`: DOCUMENT_STAGES maps revisions to `design`.
      - `hooks/check-command.js`: the regex takes new names and aliases and returns the canonical stage.
      - `hooks/devflow-hook.js`: the cue, and comparing on the canonical stage.
-     - `bin/devflow-state`: the stage sets and alias map, the `ledger-update`, `state` and `comment` checks, card
-       warnings, change-check stages and `stageAlias`, and usage text.
+     - `bin/devflow-state`: the stage sets and alias map, the stage-row helper, the `ledger-update`, `state`,
+       `create` and `comment` checks, card and doctor warnings, change-check stages and `stageAlias`, and usage text.
    - Tests updated: the stage fixtures in the state, correctness, ledger-lock, main-tree, worktree-binding,
      sub-issue, change-check and hook tests.
-   - Tests added: 1a to 1d and 2a to 2c.
+   - Tests added: 1a to 1h and 2a to 2c. Test files: devflow-state, devflow-doctor, devflow-change-check and
+     devflow-hook.
 2. **Task 2, documents and skill:**
    - Files: the specs and design files listed above, SKILL.md, references/plan.md and build.md, AGENTS.md, README if
      it names an argument, the Issue template, and skills.test.js (3 and 3b).
@@ -142,6 +186,7 @@ push run on main passes.
   - Response: the 0.12.0 release notes say so.
 - **Strict writes refuse text the skill used to write.**
   - Response: the first-word rule keeps free text after the stage. A refusal names the new stage.
+  - Old records stay readable and repairable (1b, 1g).
 - **No budget headroom.** The SKILL.md stage list gets shorter, and the budget check guards this.
 
 ### Dependencies and conditions
@@ -154,8 +199,8 @@ push run on main passes.
 
 ## Decided before planning (user, 2026-12-06)
 
-- Rename stored values to the six stages plus `done`. Read old values as aliases with a warning. Writes take only new
-  names.
+- Rename stored values to the six stages plus `done`. Read old values as aliases. The card and doctor warn on them.
+  Writes take only new names.
 - Change the `change-check` arguments to `design|build|test`, keeping `plan` and `review` as aliases.
 - Remove the aliases in #333 after 0.12.0 and the migration of adopting repositories.
 
@@ -167,4 +212,3 @@ push run on main passes.
   playbook's names, and the overlap has no open record.
 - **Rewrite old values silently on write.** That hides the writer's drift. A refusal that names the new stage corrects
   the writer.
-- **A doctor warning.** Doctor reads no Issue or ledger. The card and change-check carry the warning.

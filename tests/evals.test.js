@@ -56,14 +56,28 @@ test('every eval case has tags and every grader has a type', () => {
     }
 })
 
+// A should case named after an independent skill must fire that skill, not any skill (#325).
+const INDEPENDENT_SKILLS = ['agent-instruction-design', 'decision-interview', 'write-prompts']
+const skillGraders = c => c.graders.filter(g => field(g.fm, 'type') === 'tool_used' && field(g.fm, 'tool') === 'Skill')
+const firesOwn = c => {
+  const own = c.name.split('--')[0]
+  return !INDEPENDENT_SKILLS.includes(own) || skillGraders(c).some(g => mustFire(g) && skillNamed(g) === own)
+}
+
 test('should-not trigger cases have a zero-call grader and should cases a Skill grader that must fire', () => {
   for (const c of trigger) {
-    const skill = c.graders.filter(g => field(g.fm, 'type') === 'tool_used' && field(g.fm, 'tool') === 'Skill')
+    const skill = skillGraders(c)
     if (c.tags.includes('should-not'))
       assert.ok(skill.some(isQuiet), `${c.name} needs a zero-call Skill grader`)
-    else
+    else {
       assert.ok(skill.some(mustFire), `${c.name} needs a firing Skill grader`)
+      assert.ok(firesOwn(c), `${c.name} must fire its own skill`)
+    }
   }
+  const wrong = { name: 'write-prompts--x', graders: [graderOf(`type: tool_used\ntool: Skill\ninput_match: '"skill"\\s*:\\s*"devflow:decision-interview"'`)] }
+  assert.ok(!firesOwn(wrong), 'counterexample: a grader that fires a sibling')
+  const right = { name: 'write-prompts--x', graders: [graderOf(`type: tool_used\ntool: Skill\ninput_match: '"skill"\\s*:\\s*"devflow:write-prompts"'`)] }
+  assert.ok(firesOwn(right), 'a grader that fires the case skill')
 })
 
 test('lifecycle trigger cases use exactly the lifecycle pattern', () => {

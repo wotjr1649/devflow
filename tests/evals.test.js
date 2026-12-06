@@ -242,6 +242,11 @@ test('the trigger split covers every family once, is about 60/40 and is reproduc
   assert.deepEqual(splitProblems(split, families), [])
   assert.ok(families.length >= 5, 'enough families for an interval')
   assert.deepEqual(split, makeSplit(trigger, split.pinnedTrain), 'split.json is the seeded output')
+  // The #337 A0-miss families are asserted here, not read from the file they protect.
+  const REQUIRED_TRAIN = ['skill-text', 'subagent-definition', 'binary-question', 'merge-ready', 'resolve-findings', 'resume', 'review', 'delegation-prompt-audit', 'handoff-prompt']
+  for (const f of REQUIRED_TRAIN) assert.ok(split.train.includes(f) && split.pinnedTrain.includes(f), f + ' is a pinned train family')
+  const unpinned = makeSplit(trigger, [])
+  assert.ok(REQUIRED_TRAIN.some(f => !unpinned.train.includes(f)), 'counterexample: without pins the seeded split moves inspected families to validation')
   const good = { train: ['a', 'b', 'c'], validation: ['d', 'e'], pinnedTrain: ['a'] }
   assert.deepEqual(splitProblems(good, ['a', 'b', 'c', 'd', 'e']), [])
   assert.ok(splitProblems({ ...good, validation: ['d'] }, ['a', 'b', 'c', 'd', 'e']).length, 'counterexample: a family is missing')

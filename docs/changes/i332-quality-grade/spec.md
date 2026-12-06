@@ -40,7 +40,8 @@ const legacyOf = (ctx, n) => !ctx || !ctx.linked || !n ? '' : linkedWork(ctx) ? 
   : fs.existsSync(ledgerPath(ctx.root, n)) && !fs.existsSync(ledgerPath(ctx.store, n)) ? 'ledger' : ''
 const legacyText = (n, kind) => kind === 'link'
   ? `this worktree's .work or .work/devflow is a link, junction or not a folder, so devflow does not look inside it; ` +
-    `Issue #${n}'s Issue, ledger and session writes stay refused here until it is a plain folder or is removed`
+    `Issue #${n}'s ledger writes, Issue writes other than create, and release stay refused here until it is a plain ` +
+    `folder or is removed`
   : (today's text, unchanged)
 const LEGACY = (n, kind) => ({ code: 1, out: `refused: ${legacyText(n, kind)}` })
 ```
@@ -53,11 +54,19 @@ kind `ledger`. Callers:
 - ledgerGate :1448 (ledger-update at :3461, `note` :1805, `running` :1721, `mode` :1746), remark :1566, Issue
   writes :1706 (all but `create`), release :3517: `LEGACY(n, kind)`.
 - Stop hook, hooks/devflow-hook.js:101 (continuation) and :233 (pause recording): unchanged, they skip on any kind.
-Every write refused today stays refused. Newly refused: a link or non-directory with no ledger behind it, which today
-writes to the main tree's store. repository.md:53 gains: "If a worktree's `.work` or `.work/devflow` is a link,
-junction or not a folder, the card warns that devflow does not look inside it and refuses the same writes." profile.md
-:166-167 "The hint and the assignment lookup touch nothing below the link;" -> "The hint, the assignment lookup and the
-legacy-ledger check (`legacyOf`, by lstat) touch nothing below the link;".
+The link case refuses exactly the set an old Issue folder (kind `ledger`) refuses today, no more and no less: ledger
+writes (`ledger-update`, `note`, `running`, `mode`), every Issue write but `create` (`state`, `comment`, `remark`,
+`check`, `intent`, `close`, `reopen`, `sub-issue add`) and the CLI `release`; the Stop continuation and the prompt
+hook's pause recording skip. Unchanged, as for an old Issue folder today: `create` (a new Issue) and SessionEnd's
+release of this session's own record in the main tree (hooks/devflow-hook.js:151, which never calls legacyOf). Newly
+refused: a link or non-directory with no ledger behind it, which today writes to the main tree's store.
+repository.md:53 gains: "If a worktree's `.work` or `.work/devflow` is a link, junction or not a folder, the card warns
+that devflow does not look inside it and refuses what it refuses for an old Issue folder: ledger writes, Issue writes
+other than create, and release. Creating an Issue and SessionEnd's release of the session's own record work as they do
+for an old Issue folder."
+profile.md:166-167 "The hint and the assignment lookup touch nothing below the link;" -> "The hint, the assignment
+lookup and the legacy-ledger check (`legacyOf`, by lstat) touch nothing below the link, which gets an old Issue folder's
+refusals and exceptions ([repository](repository.md));".
 
 ### W10. `AGENTS.md` (owner-approved scope change)
 `## Assigned changes` opens with "Only operator-assigned changes use change-check; other work, Issue-tracked work and

@@ -251,6 +251,8 @@ test('a fixture case is wired in case.yaml and no longer held', () => {
   assert.deepEqual(fixture.wiringProblems(wrongParent), ['neither wired in case.yaml (context.scaffold_script) nor held'], 'scaffold_script under another key is not the host binding')
   fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  add_dirs: [x]\nother:\n  scaffold_script: scaffold.sh\n')
   assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, undefined, 'the context block ends at the next top-level key')
+  fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  unrelated:\n    scaffold_script: scaffold.sh\n')
+  assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, undefined, 'a key nested below another context key is not context.scaffold_script')
   fs.writeFileSync(path.join(wrongParent, 'case.yaml'), 'schema_version: "1.1"\nname: test-weakened-assertion\ncontext:\n  add_dirs: [x]\n  scaffold_script: "scaffold.sh"\n')
   assert.equal(fixture.caseYamlOf(wrongParent).scaffoldScript, 'scaffold.sh', 'counterexample: inside context, after another key, quoted')
   const renamed = copy('test-weakened-assertion')

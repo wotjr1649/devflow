@@ -261,7 +261,10 @@ function caseYamlOf(caseDir) {
   const at = lines.findIndex(l => /^context:[ \t]*$/.test(l))
   const block = []
   if (at >= 0) for (const l of lines.slice(at + 1)) { if (l.trim() && !/^[ \t]/.test(l)) break; block.push(l) }
-  const inContext = /^[ \t]+scaffold_script:[ \t]*(.+)$/m.exec(block.join('\n'))
+  // Only a direct child of context: the indentation of the block's first key, not a deeper nested key.
+  const indent = ((block.find(l => l.trim()) || '').match(/^[ \t]*/) || [''])[0]
+  const direct = indent ? block.filter(l => l.startsWith(indent) && !/^[ \t]/.test(l.slice(indent.length))) : []
+  const inContext = /^[ \t]+scaffold_script:[ \t]*(.+)$/m.exec(direct.join('\n'))
   return { schemaVersion: key(/^schema_version:[ \t]*(.+)$/m), name: key(/^name:[ \t]*(.+)$/m), scaffoldScript: inContext ? inContext[1].trim().replace(/^["']|["']$/g, '') : undefined }
 }
 // Problems with how a fixture case reaches Claude: wired through case.yaml context.scaffold_script, or held with a reason.

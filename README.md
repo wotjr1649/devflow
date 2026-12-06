@@ -65,8 +65,9 @@ main-first planning, land the approved documents before creating any linked impl
 
 ### Optional GitHub Issue tracking
 
-A configured GitHub repository uses `.devflow.json`. A valid SessionStart card supplies the Issue state, local
-ledger and trusted `Tool:` path. [Profile](docs/specs/profile.md#devflowjson)
+Every adopting repository has `.devflow.json`, written by `devflow-state init`; Issue tracking is decided at run
+time. On an Issue branch with a GitHub origin, a valid SessionStart card supplies the Issue state, local ledger and
+trusted `Tool:` path. [Profile](docs/specs/profile.md#devflowjson)
 
 ### Operational follow-up
 

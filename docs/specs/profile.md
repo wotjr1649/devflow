@@ -164,7 +164,7 @@ local directory (not a symlink, junction or other reparse point, so its realpath
 network path). The first unsafe or absent component ends the lookup, and nothing below it is accessed.
 `assignmentLocation` uses the same helper before it reads `change.json`: an unsafe `.work` makes that folder yield no
 assignment (as its later checks conclude today), the walk continues to outer folders as today, and nothing below the
-link is touched anywhere in the hook. change-check's results are otherwise unchanged. Otherwise the hook prints one
+link is touched on SessionStart or Stop; pause keeps its current ledger lookup. change-check's results are otherwise unchanged. Otherwise the hook prints one
 line, after the assignment cue when there is one: `[devflow] This folder has devflow records (.work/devflow/) but no
 .devflow.json. If the user wants devflow here, node "<bin>" init writes only .devflow.json; ask before running it.`
 Git-free, when the base is not the session directory, the line ends `; run it from <rel>` with the up-path form. A path

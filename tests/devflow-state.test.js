@@ -2623,3 +2623,68 @@ test('init follows the detection table (#334)', t => {
   assert.ok(!seen.some(p => p.includes(path.join('.github', 'workflows'))))
   assert.equal(fs.readFileSync(path.join(integrationFlag.root, '.devflow.json'), 'utf8'), '{\n  "integration": "local-merge",\n  "verify": "cargo test"\n}\n')
 })
+
+// #334 review fixes.
+test('the layout helper validates the root before any read or enumeration (#334 review)', t => {
+  const root = process.platform === 'win32' ? '\\\\server\\share\\repo' : '//server/share/repo'
+  const seen = []
+  for (const name of ['lstatSync', 'statSync', 'openSync', 'readFileSync', 'opendirSync', 'readdirSync', 'realpathSync', 'readlinkSync']) {
+    t.mock.method(fs, name, p => { seen.push(`${name} ${p}`); throw Object.assign(new Error('not here'), { code: 'ENOENT' }) })
+  }
+  const advice = state.layoutAdvisories(root, 'search-v2')
+  t.mock.restoreAll()
+  assert.deepEqual(seen, [], 'a non-local root is not touched')
+  assert.deepEqual(advice, [])
+})
+
+test('an Issue change ID is not held to the 80-character limit of local IDs (#334 review)', () => {
+  const root = fs.realpathSync(repo())
+  put(root, 'AGENTS.md', '## Language\n')
+  fs.mkdirSync(path.join(root, 'docs/changes', 'i7-' + 'a'.repeat(78)), { recursive: true })
+  assert.deepEqual(state.layoutAdvisories(root), [])
+  fs.mkdirSync(path.join(root, 'docs/changes', 'b'.repeat(81)))
+  assert.match(state.layoutAdvisories(root)[0], /^Not a change ID under docs\/changes\/: docs\/changes\/b{81}\/; /)
+})
+
+test('the local card names the assignment root for a session in a subfolder (#334 review)', () => {
+  const root = fs.realpathSync(repo())
+  put(root, 'docs/changes/search-v2/plan.md')
+  put(root, 'sub/x.txt')
+  put(root, '.work/devflow/change.json', JSON.stringify({ root, id: 'search-v2', git: null }))
+  const at = cwd => linesOf(state.card(env(root, { branch: 'feat/other' }), cwd, { source: 'startup' })).find(l => l.startsWith('Assignment:'))
+  assert.match(at(root), /before any edits\.$/, 'no root sentence at the root')
+  assert.match(at(path.join(root, 'sub')), /before any edits\. The assignment root is \.\. from the session directory; work paths are relative to that root\. Use absolute tool paths for files outside the session directory\.$/)
+})
+
+test('init leaves verify undecided when a Makefile name cannot be checked, and prints its on-disk name (#334 review)', t => {
+  const root = fs.realpathSync(tmpdir('init-make-'))
+  put(root, 'Makefile', 'test:\n\ttrue\n')
+  const lstat = fs.lstatSync
+  t.mock.method(fs, 'lstatSync', (p, ...rest) => {
+    if (path.basename(String(p)) === 'GNUmakefile') throw Object.assign(new Error('denied'), { code: 'EACCES' })
+    return lstat.call(fs, p, ...rest)
+  })
+  const r = runInit(initEnv(root), root)
+  t.mock.restoreAll()
+  assert.equal(r.code, 1, r.out)
+  assert.match(r.out, /^undecided verify: GNUmakefile could not be checked \(EACCES\); rerun with --verify "<command>"$/m)
+  assert.ok(!fs.existsSync(path.join(root, '.devflow.json')))
+  const written = runInit(initEnv(root), root)
+  assert.equal(written.code, 0, written.out)
+  // A case-insensitive file system finds Makefile under the makefile probe; the printed name is the file's own.
+  if (process.platform === 'win32') assert.match(written.out, /^verify: make test \(Makefile test target\)$/m)
+  else assert.match(written.out, /^verify: make test \([Mm]akefile test target\)$/m)
+})
+
+test('a PR workflow with an unsafe .githooks leaves integration undecided (#334 review)', () => {
+  const root = fs.realpathSync(tmpdir('init-hooks-'))
+  put(root, '.github/workflows/ci.yml', 'on: [pull_request]\n')
+  put(root, 'Cargo.toml')
+  fs.symlinkSync(fs.realpathSync(tmpdir('init-hooks-out-')), path.join(root, '.githooks'), 'junction')
+  const r = runInit(initEnv(root), root)
+  assert.equal(r.code, 1, r.out)
+  assert.match(r.out, /^undecided integration: \.githooks is not a plain directory; rerun with --integration$/m)
+  const e = initEnv(root)
+  assert.equal(runInit(e, root, '--integration', 'pr-ci').code, 0, '--integration skips every integration read')
+  assert.ok(!e.calls.some(c => c.includes('remote')))
+})

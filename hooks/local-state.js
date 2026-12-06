@@ -586,13 +586,16 @@ function toolCommand(file) {
   return /['\u2018-\u201b]/.test(file) ? null : `node '${file}'`
 }
 
+// The sentence that tells a session in a subfolder where the assignment root is; empty at the root itself.
+const assignmentRootSentence = ({ root, cwd }) => root === cwd ? '' : ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
+
 // The SessionStart cues for a local assignment: on startup, and on a later start of the same session.
 const ASSIGNMENT_CUES = {
   startup: 'For assigned documents, implementation, status or independent review, load the devflow skill before selecting a stage. For drafting, revising or auditing documents, run its trusted stage check and read Design before opening records. For implementation, run the trusted build check before any edits.',
   recheck: 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted build check and read Resume before answering. Report its result without opening change records. Earlier results are history.',
 }
 
-module.exports = { realEnv, devflowRoot, workRecords, localChangeId, gitFreeAnswer, gitBoundary, toolCommand, ASSIGNMENT_CUES, validContractPath, evidencePath, validEvidencePaths,
+module.exports = { realEnv, devflowRoot, workRecords, localChangeId, gitFreeAnswer, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_WAIT_MS, writeNewFile,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, changeRevision,

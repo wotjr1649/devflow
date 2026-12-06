@@ -1578,10 +1578,9 @@ test('advice reads no other file in the change folder and never changes the resu
   fs.writeFileSync(big, 'x')
   fs.truncateSync(big, 1024 * 1024 + 1)
   fs.writeFileSync(path.join(f.directory, 'image.bin'), Buffer.from('a\n\0'.repeat(40)))
-  if (process.platform !== 'linux') {
-    fs.rmSync(path.join(f.directory, 'spec.md'))
-    fs.writeFileSync(path.join(f.directory, 'Spec.md'), 'x\n'.repeat(20)) // the spec itself on a case-insensitive system
-  }
+  // Change-document names compare case-insensitively on every platform, so Spec.md is never another text file.
+  fs.rmSync(path.join(f.directory, 'spec.md'))
+  fs.writeFileSync(path.join(f.directory, 'Spec.md'), 'x\n'.repeat(20))
   fs.writeFileSync(path.join(f.directory, 'denied.md'), 'y\n'.repeat(20))
   const { openSync, readdirSync } = fs
   const opened = []

@@ -11,7 +11,7 @@ const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificati
   sleep, token, TRANSIENT, LOCK_WAIT_MS, withDirectoryLock, writeNewFile,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile, provenMain,
   samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256,
-  devflowRoot, workRecords, localChangeId, gitFreeAnswer, toolCommand, ASSIGNMENT_CUES } = require('../hooks/local-state.js')
+  devflowRoot, workRecords, localChangeId, gitFreeAnswer, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
@@ -672,7 +672,7 @@ function localLines(root, branch, cwd, source) {
   const named = files.filter(name => SHOWN_NAME.test(name))
   const cut = listing?.cut ? ` (first ${LAYOUT_ENTRIES} entries examined)` : ''
   const lead = `Change: docs/changes/${id}/: `
-  const cue = assigned ? [`Assignment: ${source === 'startup' ? ASSIGNMENT_CUES.startup : ASSIGNMENT_CUES.recheck}`] : []
+  const cue = assigned ? [`Assignment: ${source === 'startup' ? ASSIGNMENT_CUES.startup : ASSIGNMENT_CUES.recheck}${assignmentRootSentence(location)}`] : []
   const unnamed = files.length - named.length
   return files.length ? [
     [lead + [...named, ...(unnamed ? [`${unnamed} files with names not shown`] : [])].join(', ') + cut, ...cue],
@@ -2724,7 +2724,7 @@ const DOCS_TARGETS = new Map([['spec', 'docs/specs/'], ['adr', 'docs/design/'], 
   ['decisions', 'docs/design/'], ['change', 'docs/changes/'], ['incident', 'docs/incidents/'], ['postmortems', 'docs/incidents/']])
 const ROOT_TARGETS = new Map([['spec.md', 'docs/specs/'], ['specs.md', 'docs/specs/']])
 const ISSUE_CHANGE_ID = /^i[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/
-const changeIdOk = name => name.length <= 80 && (ISSUE_CHANGE_ID.test(name) || localChangeId(name))
+const changeIdOk = name => ISSUE_CHANGE_ID.test(name) || localChangeId(name)
 
 // The first LAYOUT_ENTRIES entries of a folder under root, and whether more exist (one more read). null for an absent,
 // linked or non-local folder: every component below root is judged by lstat, so no link is followed.
@@ -2758,6 +2758,8 @@ function layoutList(items, cut) {
 }
 
 function layoutAdvisories(root, changeId) {
+  const local = strictLocalPath(root)
+  if (!local.ok || local.absent) return []
   const items = []
   let agents
   try { agents = boundedRead(path.join(root, 'AGENTS.md'), ADVISORY_BYTES) } catch (e) {
@@ -2787,10 +2789,8 @@ function layoutAdvisories(root, changeId) {
     items.push(`Not a change ID under docs/changes/: ${layoutList(odd, changes.cut)}; use i<issue>-<slug> for Issue work, <slug> otherwise.`)
   }
   const folder = changeId && CHANGE_ID.test(changeId) ? layoutEntries(root, `docs/changes/${changeId}`) : null
-  // Windows and macOS file systems usually ignore case, so Spec.md there is the spec.
-  const fold = ['win32', 'darwin'].includes(process.platform) ? s => s.toLowerCase() : s => s
   const documents = new Set(['intent.md', 'spec.md', 'plan.md'])
-  const others = (folder?.entries || []).filter(e => e.isFile() && /\.(?:md|markdown|txt)$/i.test(e.name) && !documents.has(fold(e.name)))
+  const others = (folder?.entries || []).filter(e => e.isFile() && /\.(?:md|markdown|txt)$/i.test(e.name) && !documents.has(e.name.toLowerCase()))
     .map(e => `docs/changes/${changeId}/${e.name}`).sort().map(p => [p, p])
   if (others.length) {
     items.push(`Other text files in docs/changes/${changeId}/: ${layoutList(others, folder.cut)}. Its documents are intent.md, ` +
@@ -3246,13 +3246,13 @@ function init(env, cwd, args) {
         else if (events.includes('pull_request')) evidence.push(shown(`.github/workflows/${name}`))
       }
     }
+    const hooks = folder('.githooks')
+    if (typeof hooks === 'string') integrationWhy.push(hooks)
     if (integrationWhy.length) integration = undefined
     else if (evidence.length) [integration, integrationFrom] = ['pr-ci', `GitHub origin and pull_request in ${evidence[0]}`]
     else if (unreadable.length) integrationWhy.push(...unreadable.map(f => `${f} has an on: value init cannot read`))
     else {
-      const hooks = folder('.githooks')
-      if (typeof hooks === 'string') integrationWhy.push(hooks)
-      else if (hooks && marker('.githooks/pre-push')) [integration, integrationFrom] = ['local-merge', shown('.githooks/pre-push')]
+      if (hooks && marker('.githooks/pre-push')) [integration, integrationFrom] = ['local-merge', shown('.githooks/pre-push')]
       else [integration, integrationFrom] = ['push-on-request', 'no pull_request workflow on a GitHub origin and no .githooks/pre-push']
     }
   }
@@ -3284,7 +3284,19 @@ function init(env, cwd, args) {
         if (pm) candidates.push([`${pm} run test`, `${shown('package.json')} scripts.test, ${pm} from ${from}`])
       }
     }
-    const makefile = ['GNUmakefile', 'makefile', 'Makefile'].find(name => { try { fs.lstatSync(at(name)); return true } catch { return false } })
+    // The first present name; any lstat error other than absence leaves verify undecided. A regular file is named as
+    // spelled on disk, since a case-insensitive file system finds Makefile under makefile.
+    let makefile
+    for (const name of ['GNUmakefile', 'makefile', 'Makefile']) {
+      try {
+        makefile = fs.lstatSync(at(name)).isFile() ? path.basename(fs.realpathSync.native(at(name))) : name
+        break
+      } catch (e) {
+        if (['ENOENT', 'ENOTDIR'].includes(e.code)) continue
+        verifyWhy.push(`${shown(name)} could not be checked (${e.code || 'error'})`)
+        break
+      }
+    }
     const make = makefile && content(makefile)
     if (make?.why) verifyWhy.push(make.why)
     else if (make) {

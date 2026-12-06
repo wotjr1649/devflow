@@ -7,7 +7,8 @@ This spec describes the ignore rules, project instructions, integration standard
 [Documents](documents.md#project-layout) owns the project layout, and the [profile](profile.md) owns `.devflow.json`.
 
 - Git-free work uses local checks and the same [change folders](documents.md#change-folders), approved by sha256.
-- Issue-tracked work adds the profile, keeps its plan and spec in the change folder `docs/changes/i<issue>-<slug>/`, and
+- Every adopting repository has the profile, written by `devflow-state init`; Issue tracking is decided at run time.
+  Issue-tracked work keeps its plan and spec in the change folder `docs/changes/i<issue>-<slug>/`, and
   can use the Issue template and private `.work/prompts/`. Plans written before change folders stay in the ignored
   `docs/plans/`. Local-merge can use a pre-push gate. `REVIEW.md` and private `_ref/` are optional.
 - Keep the [delegation comparison directory](../development.md#release-smoke-checklist) outside the checkouts

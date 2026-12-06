@@ -5,7 +5,7 @@ const path = require('path')
 const state = () => require('../bin/devflow-state')
 const { installedCheck, windowsBashCheck } = require('./check-command')
 const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, changeRevision, realEnv, LOCK_WAIT_MS,
-  CHANGE_STAGE_ALIASES, devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES } = require('./local-state.js')
+  CHANGE_STAGE_ALIASES, devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('./local-state.js')
 // A held ledger lock may use only the hook budget left after a margin for the write and the host (#279).
 const lockWait = env => ({ waitMs: Math.max(0, Math.min(LOCK_WAIT_MS, env.remaining() - 500)) })
 
@@ -42,13 +42,17 @@ function mayBeAutonomous(configured, session, remaining = () => Infinity) {
   let unknown = false
   const may = stores.some(store => {
     const base = path.join(store, '.work', 'devflow')
+    // .work, then .work/devflow, by lstat before anything below either: the ledger readers refuse a linked or
+    // non-folder store, so either stays with the existing path, and a missing one leaves the path walk below to decide.
+    for (const p of [path.join(store, '.work'), base]) {
+      try { const s = fs.lstatSync(p); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) {
+        if (e.code !== 'ENOENT') return true
+        break
+      }
+    }
     const local = strictLocalPath(base)
     if (!local.ok) return true
     if (local.absent) return false
-    // The ledger readers refuse a linked or non-folder .work or Issue store, so either stays with the existing path.
-    for (const p of [path.join(store, '.work'), base]) {
-      try { const s = fs.lstatSync(p); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) { if (e.code !== 'ENOENT') return true }
-    }
     // Anything the ledger reader may refuse (a link, over 1 MiB, not JSON) stays with the existing path.
     const ledgerMay = folder => {
       try { const s = fs.lstatSync(folder); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) {
@@ -278,8 +282,8 @@ function startsWithPlanAudit(task) {
 
 const suppliedOnly = /\b(?:do not|don['’]t|never)\s+(?:run (?:any )?(?:shell |terminal )?commands|(?:read|open) (?:any )?files|use (?:any )?tools)\b|\buse\s+only\s+(?:the\s+)?(?:supplied|provided|pasted|attached)\s+(?:text|evidence|documents?)\b|(?:명령|도구)(?:도|을|를)?\s*(?:실행|사용)하지\s*(?:마|말)|파일(?:을|은|도)?\s*(?:읽지|열지)\s*(?:마|말)|(?:제공한|붙여넣은|첨부한)\s*(?:텍스트|내용|본문|증거|자료|문서)만\s*(?:사용|검토|보)/i
 
-function assignmentRootHint({ root, cwd }, scope) {
-  const base = root === cwd ? '' : ` The assignment root is ${path.relative(cwd, root)} from the session directory; work paths are relative to that root. Use absolute tool paths for files outside the session directory.`
+function assignmentRootHint(location, scope) {
+  const base = assignmentRootSentence(location)
   if (!scope) return base
   const bash = installedCheck(scope, 'Bash')
   const powershell = installedCheck(scope, 'PowerShell')

@@ -1241,3 +1241,28 @@ test('SessionStart hints init only where .work/devflow exists and writes no file
   assert.equal(hint, hintLine())
   assert.deepEqual(rest, [])
 })
+
+test('Stop touches nothing below a linked .work and decides as before (#334 review)', t => {
+  const root = fs.realpathSync(dir(true))
+  const target = fs.realpathSync(tmpdir('devflow-linked-'))
+  fs.mkdirSync(path.join(target, 'devflow', 'i1'), { recursive: true })
+  fs.writeFileSync(path.join(target, 'devflow', 'i1', 'ledger.json'), JSON.stringify({ mode: 'autonomous', task: { current: 1, total: 2 },
+    modeChanged: { to: 'autonomous', at: '2026-11-03T00:00:00Z', session: hashOf(SID) } }))
+  fs.symlinkSync(target, path.join(root, '.work'), 'junction')
+  const env = { vars: {}, run: (cmd, args) => {
+    const out = { 'branch --show-current': 'feat/1-x', 'rev-parse --short HEAD': 'abc1234', 'remote get-url origin': 'https://github.com/o/r.git',
+      'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel': `${path.join(root, '.git')}\n${path.join(root, '.git')}\n${root}` }[args.join(' ')]
+    return out ? { code: 0, stdout: out + '\n', stderr: '' } : { code: 1, stdout: '', stderr: '' }
+  } }
+  const touched = []
+  for (const fn of ['lstatSync', 'statSync', 'readFileSync', 'openSync', 'opendirSync', 'readdirSync', 'existsSync', 'readlinkSync', 'realpathSync']) {
+    const real = fs[fn]
+    t.mock.method(fs, fn, function (p, ...rest) { if (typeof p === 'string') touched.push(path.resolve(p)); return real.call(this, p, ...rest) })
+  }
+  let out
+  try { out = hook.handle(event('Stop', root, { stop_hook_active: false, session_id: SID }), env) } finally { t.mock.restoreAll() }
+  assert.equal(out, '', 'the ledger readers refuse a linked .work, so the session stops as before')
+  const below = touched.filter(p => p.startsWith(path.join(root, '.work') + path.sep) || p.startsWith(target + path.sep))
+  assert.deepEqual(below, [])
+  assert.ok(touched.includes(path.join(root, '.work')), 'the spy sees the link itself checked')
+})

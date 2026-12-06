@@ -2688,3 +2688,27 @@ test('a PR workflow with an unsafe .githooks leaves integration undecided (#334 
   assert.equal(runInit(e, root, '--integration', 'pr-ci').code, 0, '--integration skips every integration read')
   assert.ok(!e.calls.some(c => c.includes('remote')))
 })
+
+test('init leaves a key undecided when a marker file cannot be checked (#334 review)', t => {
+  const cases = [
+    [{ 'Cargo.toml': '', 'go.mod': '' }, 'Cargo.toml', /^undecided verify: Cargo\.toml could not be checked \(EACCES\); "go test \.\/\.\.\." from go\.mod; rerun with --verify "<command>"$/m],
+    [{ 'package.json': JSON.stringify({ scripts: { test: 'node --test' } }), 'pnpm-lock.yaml': '', 'package-lock.json': '' }, 'pnpm-lock.yaml',
+      /^undecided verify: pnpm-lock\.yaml could not be checked \(EACCES\); "npm run test" from package\.json scripts\.test, npm from package-lock\.json; rerun/m],
+    [{ 'Cargo.toml': '', '.githooks/pre-push': '' }, 'pre-push', /^undecided integration: \.githooks\/pre-push could not be checked \(EACCES\); rerun with --integration$/m],
+  ]
+  for (const [files, denied, message] of cases) {
+    const root = fs.realpathSync(tmpdir('init-marker-'))
+    for (const [rel, text] of Object.entries(files)) put(root, rel, text)
+    const lstat = fs.lstatSync
+    t.mock.method(fs, 'lstatSync', (p, ...rest) => {
+      if (path.basename(String(p)) === denied) throw Object.assign(new Error('denied'), { code: 'EACCES' })
+      return lstat.call(fs, p, ...rest)
+    })
+    const r = runInit(initEnv(root), root)
+    t.mock.restoreAll()
+    assert.equal(r.code, 1, r.out)
+    assert.match(r.out, message)
+    assert.match(r.out, /\nnothing written$/)
+    assert.ok(!fs.existsSync(path.join(root, '.devflow.json')), denied)
+  }
+})

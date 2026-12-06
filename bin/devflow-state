@@ -3194,7 +3194,14 @@ function init(env, cwd, args) {
   }
 
   const at = relative => path.join(root, ...relative.split('/'))
-  const marker = relative => { try { return fs.lstatSync(at(relative)).isFile() } catch { return false } }
+  // A marker file, by lstat only: a regular file counts and any other entry is absent; an lstat error other than absence
+  // adds the reason to why, which leaves that key undecided.
+  const marker = (relative, why) => {
+    try { return fs.lstatSync(at(relative)).isFile() } catch (e) {
+      if (!['ENOENT', 'ENOTDIR'].includes(e.code)) why.push(`${shown(relative)} could not be checked (${e.code || 'error'})`)
+      return false
+    }
+  }
   // A folder that must be plain where present: true, false when absent, or the reason it cannot be used.
   const folder = relative => {
     try { return fs.lstatSync(at(relative)).isDirectory() || `${shown(relative)} is not a plain directory` } catch (e) {
@@ -3252,7 +3259,9 @@ function init(env, cwd, args) {
     else if (evidence.length) [integration, integrationFrom] = ['pr-ci', `GitHub origin and pull_request in ${evidence[0]}`]
     else if (unreadable.length) integrationWhy.push(...unreadable.map(f => `${f} has an on: value init cannot read`))
     else {
-      if (hooks && marker('.githooks/pre-push')) [integration, integrationFrom] = ['local-merge', shown('.githooks/pre-push')]
+      const prePush = hooks && marker('.githooks/pre-push', integrationWhy)
+      if (integrationWhy.length) integration = undefined
+      else if (prePush) [integration, integrationFrom] = ['local-merge', shown('.githooks/pre-push')]
       else [integration, integrationFrom] = ['push-on-request', 'no pull_request workflow on a GitHub origin and no .githooks/pre-push']
     }
   }
@@ -3276,7 +3285,7 @@ function init(env, cwd, args) {
           if (m) [pm, from] = [m[1], 'packageManager']
           else verifyWhy.push('packageManager is not <name>@<version> for npm, pnpm, yarn or bun')
         } else {
-          const locks = LOCKFILES.filter(([file]) => marker(file))
+          const locks = LOCKFILES.filter(([file]) => marker(file, verifyWhy))
           const kinds = [...new Set(locks.map(([, kind]) => kind))]
           if (kinds.length > 1) verifyWhy.push(`lockfiles of several package managers: ${locks.map(([file]) => shown(file)).join(', ')}`)
           else [pm, from] = [kinds[0] || 'npm', locks.length ? shown(locks[0][0]) : 'no lockfile']
@@ -3303,17 +3312,17 @@ function init(env, cwd, args) {
       const target = /^check\s*:(?!:?:?=)/m.test(make.text) ? 'check' : /^test\s*:(?!:?:?=)/m.test(make.text) ? 'test' : null
       if (target) candidates.push([`make ${target}`, `${shown(makefile)} ${target} target`])
     }
-    if (marker('Cargo.toml')) candidates.push(['cargo test', shown('Cargo.toml')])
-    if (marker('go.mod')) candidates.push(['go test ./...', shown('go.mod')])
-    const pytest = ['pytest.ini', '.pytest.ini', 'pytest.toml', '.pytest.toml'].filter(marker)
+    if (marker('Cargo.toml', verifyWhy)) candidates.push(['cargo test', shown('Cargo.toml')])
+    if (marker('go.mod', verifyWhy)) candidates.push(['go test ./...', shown('go.mod')])
+    const pytest = ['pytest.ini', '.pytest.ini', 'pytest.toml', '.pytest.toml'].filter(file => marker(file, verifyWhy))
     for (const [file, sections] of PYTEST_SECTIONS) {
       const read = content(file)
       if (read?.why) verifyWhy.push(read.why)
       else if (read && read.text.split(/\r?\n/).some(row => sections.includes(row))) pytest.push(file)
     }
     if (pytest.length) {
-      const uv = marker('uv.lock')
-      const poetry = marker('poetry.lock')
+      const uv = marker('uv.lock', verifyWhy)
+      const poetry = marker('poetry.lock', verifyWhy)
       const sources = pytest.map(shown).join(', ')
       if (uv && poetry) verifyWhy.push(`pytest (${sources}) with both uv.lock and poetry.lock`)
       else candidates.push([uv ? 'uv run pytest' : poetry ? 'poetry run pytest' : 'python -m pytest', sources + (uv ? ', uv.lock' : poetry ? ', poetry.lock' : '')])

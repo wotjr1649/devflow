@@ -39,12 +39,14 @@ function defaultRun(args, input) {
 }
 function oneVote(run, args, prompt) {
   let r
-  try { r = run(args, prompt) } catch { return { vote: null, cost: 0 } }
+  try { r = run(args, prompt) } catch { return { vote: null, cost: null } }
   let j = null
   try { j = JSON.parse(r.stdout) } catch { /* not JSON */ }
-  const cost = j && Number(j.total_cost_usd) > 0 ? Number(j.total_cost_usd) : 0
+  // A missing, negative or non-finite cost is unknown, never zero: the budget stops on it (S5).
+  const cost = j && typeof j.total_cost_usd === 'number' && Number.isFinite(j.total_cost_usd) && j.total_cost_usd >= 0 ? j.total_cost_usd : null
   if (r.code !== 0 || !j || j.is_error) return { vote: null, cost }
-  return { vote: verdictOf(j.result), cost }
+  // Only a string reply can carry a verdict; any other shape (an array, an object) is no verdict.
+  return { vote: typeof j.result === 'string' ? verdictOf(j.result) : null, cost }
 }
 
 // judge(unit) -> { passed, votes, cost, failed }. A round is three votes; it decides when two or more votes came and one
@@ -54,10 +56,10 @@ function makeJudge({ model, run = defaultRun }) {
   return function judge({ rubric, answer, record = '' }) {
     const prompt = PROMPT(rubric, answer, record)
     const all = []
-    let cost = 0
+    let cost = 0 // null once any call's cost is unknown
     for (let round = 0; round < 2; round++) {
       const votes = []
-      for (let i = 0; i < 3; i++) { const v = oneVote(run, args, prompt); cost += v.cost; votes.push(v.vote) }
+      for (let i = 0; i < 3; i++) { const v = oneVote(run, args, prompt); cost = cost === null || v.cost === null ? null : cost + v.cost; votes.push(v.vote) }
       all.push(...votes)
       const pass = votes.filter(v => v === true).length
       const fail = votes.filter(v => v === false).length

@@ -10,17 +10,20 @@ const cb = require('./codex-behavior.cjs')
 const { parseArgs, promptOf, codexArgs, skillRead } = cb
 
 const BUDGET = ['--max-trials', '80']
-const base = ['--model', 'm', '--codex-home', 'h', '--out', 'o', ...BUDGET]
+const CLAUDE = ['--claude-ceiling-usd', '30', '--judge-reserve-usd', '0.5', '--review-reserve-usd', '1']
+const base = ['--model', 'm', '--codex-home', 'h', '--out', 'o', ...BUDGET, ...CLAUDE]
 
 test('codex behavior runner requires a pinned model, a test profile, an output folder, cases and a budget', () => {
   assert.throws(() => parseArgs(['cleanup-merged']), /usage/)
-  assert.throws(() => parseArgs(['--model', 'm', '--out', 'o', ...BUDGET, 'c']), /usage/, 'no --codex-home')
-  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', ...BUDGET]), /usage/, 'no cases')
+  assert.throws(() => parseArgs(['--model', 'm', '--out', 'o', ...BUDGET, ...CLAUDE, 'c']), /usage/, 'no --codex-home')
+  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', ...BUDGET, ...CLAUDE]), /usage/, 'no cases')
   assert.throws(() => parseArgs([...base, '--arms', 'with,plugin', 'c']), /arms/)
-  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', 'c']), /budget is required/)
-  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', '--max-cost-usd', '5', 'c']), /--prices and --reserve-usd/)
+  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', ...CLAUDE, 'c']), /budget is required/)
+  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', ...CLAUDE, '--max-cost-usd', '5', 'c']), /--prices and --reserve-usd/)
+  assert.throws(() => parseArgs(['--model', 'm', '--codex-home', 'h', '--out', 'o', ...BUDGET, 'c']), /--claude-ceiling-usd/, 'the Claude dollar ceiling is its own required bound')
+  assert.throws(() => parseArgs([...base, '--claude-ceiling-usd', 'Infinity', 'c']), /finite/)
   assert.throws(() => parseArgs([...base, '--max-trials', '0', 'c']), /positive/)
-  assert.deepEqual(parseArgs([...base, 'a', 'b']), { runs: 3, arms: ['with', 'without'], cases: ['a', 'b'], model: 'm', codexHome: 'h', out: 'o', maxTrials: 80 })
+  assert.deepEqual(parseArgs([...base, 'a', 'b']), { runs: 3, arms: ['with', 'without'], cases: ['a', 'b'], model: 'm', codexHome: 'h', out: 'o', maxTrials: 80, claudeCeilingUsd: 30, judgeReserveUsd: 0.5, reviewReserveUsd: 1 })
   assert.equal(parseArgs([...base, '--all']).all, true)
   assert.equal(parseArgs([...base, '--judge-model', 'claude-haiku-4-5', 'c']).judgeModel, 'claude-haiku-4-5')
 })
@@ -166,7 +169,9 @@ test('events give calls with outcomes, turns, messages and usage', () => {
 // --- trials ---
 function planOf(names, runs, arms = ['with']) { return cb.plan(names.map(cb.caseByName), arms, runs) }
 function fakeCtx(exec, opts = {}) {
-  const ctx = { opts: { model: 'm', out: tmpdir('codex-out-'), maxTrials: 80, ...opts }, prices: opts.prices || null, revision: 'abc', hostVersion: 'codex-cli x', env: {}, skills: ['devflow'], boundary: [], residual: [], spawned: 0 }
+  const ctx = { opts: { model: 'm', out: tmpdir('codex-out-'), maxTrials: 80, ...opts }, prices: opts.prices || null, revision: 'abc', hostVersion: 'codex-cli x', env: {}, skills: ['devflow'], residual: [], spawned: 0, boundaryChecks: [], promptInputs: [] }
+  ctx.boundaryCheck = (roots, file) => { ctx.boundaryChecks.push({ roots, file }); return { effective: true, reasons: [] } }
+  ctx.promptInput = work => { ctx.promptInputs.push(work); return { code: 0, out: JSON.stringify([{ type: 'message', role: 'developer', content: 'x' }, { type: 'function', name: 'shell_command' }]) } }
   ctx.exec = async (args, o) => { ctx.spawned++; ctx.last = { args, o }; return exec(args, o, ctx) }
   return ctx
 }
@@ -239,6 +244,41 @@ test('the stop kills a real process tree and a timeout ends a real process', asy
   assert.ok(missing.error, 'a missing program is reported')
 })
 
+test('the real descendant of a stopped or timed-out run is gone, and the pipe it held does not hold the trial', async () => {
+  const dir = tmpdir('codex-tree-')
+  const pidFile = path.join(dir, 'grandchild.pid')
+  const script = path.join(dir, 'fake.js')
+  // The parent starts a real grandchild that shares the stdout pipe and records its pid, then streams events.
+  fs.writeFileSync(script, [
+    "const { spawn } = require('node:child_process'), fs = require('node:fs')",
+    "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit' })",
+    "while (!fs.existsSync(" + JSON.stringify(pidFile) + ") || !fs.readFileSync(" + JSON.stringify(pidFile) + ", 'utf8')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)",
+    "console.log(JSON.stringify({type:'thread.started'}))",
+    "for (let i = 0; i < 5; i++) console.log(JSON.stringify({type:'item.completed',item:{type:'command_execution',command:'ls',exit_code:0}}))",
+    "setInterval(() => {}, 1000)",
+  ].join('\n'))
+  const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
+  const gone = async pid => { for (let i = 0; i < 50 && alive(pid); i++) await new Promise(r => setTimeout(r, 100)); return !alive(pid) }
+  const grandchild = () => Number(fs.readFileSync(pidFile, 'utf8'))
+  try {
+    let n = 0
+    const r = await cb.execCodex([script], { cwd: dir, env: process.env, input: 'p', timeoutMs: 30000, onLine: () => (++n === 3 ? 'stop' : undefined) }, process.execPath)
+    assert.equal(r.stopped, true)
+    const pid1 = grandchild()
+    assert.ok(pid1 > 0)
+    assert.equal(await gone(pid1), true, 'the grandchild is gone after a stop')
+    assert.equal(r.treeGone, true)
+    fs.rmSync(pidFile)
+    const t = await cb.execCodex([script], { cwd: dir, env: process.env, input: 'p', timeoutMs: 2500 }, process.execPath)
+    assert.equal(t.timedOut, true)
+    const pid2 = grandchild()
+    assert.equal(await gone(pid2), true, 'the grandchild is gone after a timeout')
+    assert.equal(t.treeGone, true)
+  } finally {
+    if (fs.existsSync(pidFile)) { const pid = grandchild(); if (pid > 0 && alive(pid)) try { process.kill(pid, 'SIGKILL') } catch { /* gone */ } }
+  }
+})
+
 // --- budget ---
 test('a trial count bounds the run and the rest is unrun with the reason', async () => {
   const ctx = fakeCtx(ok(), { maxTrials: 2 })
@@ -246,6 +286,31 @@ test('a trial count bounds the run and the rest is unrun with the reason', async
   assert.equal(ctx.spawned, 2)
   assert.deepEqual(trials.map(t => !!t.costStop), [false, false, true, true])
   assert.equal(trials[2].stopReason, 'trial count')
+})
+
+test('usage that is missing, partial or not a count is unknown, never zero, and so is a price table that cannot price it', async () => {
+  const turn = usage => line({ type: 'turn.completed', usage })
+  assert.equal(cb.parseEvents(turn({})).usage, null, 'an empty usage object')
+  assert.equal(cb.parseEvents(turn({ input_tokens: 5, output_tokens: 1 })).usage, null, 'a missing cached count')
+  assert.equal(cb.parseEvents(turn({ input_tokens: '5', cached_input_tokens: 0, output_tokens: 1 })).usage, null, 'a string is not a count')
+  assert.equal(cb.parseEvents(turn({ input_tokens: -1, cached_input_tokens: 0, output_tokens: 1 })).usage, null)
+  assert.equal(cb.parseEvents(turn({ input_tokens: 5, cached_input_tokens: 9, output_tokens: 1 })).usage, null, 'cached above input')
+  assert.equal(cb.parseEvents([turn({ input_tokens: 5, cached_input_tokens: 0, output_tokens: 1 }), turn({})].join('\n')).usage, null, 'one bad turn makes the whole usage unknown')
+  assert.deepEqual(cb.parseEvents(turn({ input_tokens: 5, cached_input_tokens: 0, output_tokens: 1 })).usage, { input: 5, cached: 0, output: 1 })
+  const u = { input: 10, cached: 0, output: 1 }
+  for (const bad of [{}, { input: 1 }, { input: 1, output: NaN }, { input: -1, output: 1 }, { input: 'x', output: 1 }, null]) assert.equal(cb.costOf(u, bad), null, 'prices ' + JSON.stringify(bad))
+  assert.equal(cb.costOf({ input: Infinity, cached: 0, output: 0 }, { input: 1, output: 1 }), null)
+  assert.equal(cb.costOf({ input: 0, cached: 0, output: 0 }, { input: 1, output: 1 }), 0, 'a real zero is still zero')
+  // end to end: a metered run stops on usage {} instead of counting it as free, and on an empty price table
+  const empty = fakeCtx(ok([line({ type: 'thread.started' }), msg('a'), turn({})].join('\n')), { maxCostUsd: 10, reserveUsd: 1, prices: { input: 1, output: 1 } })
+  const r1 = await cb.runAll(empty, planOf(['cleanup-merged'], 3), { all: null, perCase: {} })
+  assert.equal(empty.spawned, 1)
+  assert.equal(r1.trials[1].stopReason, 'usage missing')
+  const noPrices = fakeCtx(ok(), { maxCostUsd: 10, reserveUsd: 1, prices: {} })
+  const r2 = await cb.runAll(noPrices, planOf(['cleanup-merged'], 3), { all: null, perCase: {} })
+  assert.equal(noPrices.spawned, 1, 'an empty price table cannot price the trial')
+  assert.equal(r2.trials[0].cost, null)
+  assert.equal(r2.trials[1].stopReason, 'usage missing')
 })
 
 test('a metered run uses the seed first, then 1.5 times the largest cost, and stops above its reserve', () => {
@@ -277,6 +342,53 @@ test('a metered run uses the seed first, then 1.5 times the largest cost, and st
   assert.deepEqual(n.check(), { ok: false, reason: 'trial count' })
 })
 
+test('the Claude dollar ceiling is its own ledger: reviews stay reserved until settled and judge spend counts, also in a trial-count run', async () => {
+  const claude = { claudeCeilingUsd: 3, judgeReserveUsd: 0.2, reviewReserveUsd: 1 }
+  const b = new cb.Budget({ maxTrials: 80, ...claude })
+  assert.equal(b.check({ review: true }).ok, true)
+  b.launch({ review: true }); b.settle(null, 0)
+  assert.equal(b.reviewOutstanding, 1, 'the review reserve is still outstanding after grading')
+  b.launch({ review: true }); b.settle(null, 0)
+  assert.equal(b.check({ review: true }).ok, true, '2 reserved plus 1 is exactly the 3 ceiling')
+  b.launch({ review: true }); b.settle(null, 0)
+  assert.deepEqual(b.check({ review: true }), { ok: false, reason: 'claude ceiling' }, 'three reserved reviews leave no room for a fourth')
+  assert.equal(b.check({}).ok, true, 'a trial that needs no Claude spend reserves nothing')
+  b.settleReview(0.4)
+  assert.ok(Math.abs(b.claudeSpent - 0.4) < 1e-9 && b.reviewOutstanding === 2, 'a settled review swaps its reserve for its cost')
+  assert.equal(b.check({ review: true }).ok, false, '0.4 spent plus 2 reserved plus 1 is over 3')
+  b.settleReview(0.4)
+  assert.equal(b.check({ review: true }).ok, true, '0.8 spent plus 1 reserved plus 1 fits')
+  assert.equal(b.launched, 3, 'the Codex trial count is a separate limit')
+  const j = new cb.Budget({ maxTrials: 80, ...claude })
+  j.launch({ judge: true }); j.settle(null, 0.5)
+  assert.equal(j.stopped, 'judge above its reserve')
+  const u = new cb.Budget({ maxTrials: 80, ...claude })
+  u.launch({ judge: true }); u.settle(null, null)
+  assert.equal(u.stopped, 'judge cost unknown')
+  const r = new cb.Budget({ maxTrials: 80, ...claude })
+  r.settleReview(undefined)
+  assert.equal(r.stopped, 'review cost unknown')
+  assert.equal(new cb.Budget({ maxTrials: 1, ...claude }).check({ review: true }).ok, true)
+  // end to end: behavior trials reserve a review each, so a 2.5 ceiling allows two of six while the trial count would allow all
+  const ctx = fakeCtx(ok(), { maxTrials: 80, claudeCeilingUsd: 2.5, judgeReserveUsd: 0.2, reviewReserveUsd: 1 })
+  const res = await cb.runAll(ctx, planOf(['design-change-check-first'], 6), { all: null, perCase: {} })
+  assert.equal(ctx.spawned, 2)
+  assert.equal(res.trials[2].stopReason, 'claude ceiling')
+  assert.equal(res.budget.reviewOutstanding, 2)
+  // a judge that cost more than its reserve stops the run
+  const dear = fakeCtx(ok(), { maxTrials: 80, claudeCeilingUsd: 30, judgeReserveUsd: 0.2, reviewReserveUsd: 1 })
+  dear.grade = async t => { t.judgeCost = 5 }
+  const r2 = await cb.runAll(dear, planOf(['design-change-check-first'], 3), { all: null, perCase: {} })
+  assert.equal(dear.spawned, 1)
+  assert.match(r2.trials[0].stopNote, /judge above its reserve/)
+  // a gated trial gives its reserve back
+  const gated = fakeCtx(ok(), { maxTrials: 80, claudeCeilingUsd: 2.5, judgeReserveUsd: 0.2, reviewReserveUsd: 1 })
+  gated.boundaryCheck = () => ({ effective: false, reasons: ['x'] })
+  const r3 = await cb.runAll(gated, planOf(['design-change-check-first'], 6), { all: null, perCase: {} })
+  assert.equal(r3.budget.reviewOutstanding, 0)
+  assert.ok(r3.trials.every(t => t.gate === 'boundary'))
+})
+
 test('missing usage blocks the metered run and budget exhaustion marks the rest unrun', async () => {
   const prices = { input: 1, output: 1 }
   const dear = { input: 1000, cachedInput: 1000, output: 1000 }
@@ -294,6 +406,53 @@ test('missing usage blocks the metered run and budget exhaustion marks the rest 
   const r3 = await cb.runAll(above, planOf(['cleanup-merged'], 3), { all: null, perCase: {} })
   assert.equal(above.spawned, 1)
   assert.match(r3.trials[0].stopNote, /above its reserve \(excess \$4\.0000\)/)
+})
+
+test('the boundary is built and checked for the roots of each trial and the same restrictions go to the run', async () => {
+  const ctx = fakeCtx(ok())
+  const t = await cb.runTrial(ctx, planOf(['cleanup-merged'], 1)[0])
+  const args = ctx.last.args
+  const norm = p => fs.realpathSync(p).replace(/\\/g, '/')
+  const root = t.roots[0].replace(/\\/g, '/')
+  assert.deepEqual(ctx.boundaryChecks.map(c => c.roots), [t.roots], 'the check ran for the roots of the trial')
+  assert.match(ctx.boundaryChecks[0].file, /\.git[\\/]HEAD$/, 'its inside read is a file of the trial folder')
+  const flags = args.filter((a, i) => args[i - 1] === '-c')
+  assert.ok(flags.includes('default_permissions="devflow-eval"'), 'the profile is selected')
+  assert.ok(flags.some(f => f.startsWith('permissions.devflow-eval.filesystem=') && f.includes(JSON.stringify(root) + '="read"')), 'it lists the trial root as readable')
+  assert.ok(flags.includes('permissions.devflow-eval.network.enabled=false'))
+  assert.equal(args.filter(a => a === '-c').length, 3)
+  // not effective, or no check at all: no model call
+  const refused = fakeCtx(ok()); refused.boundaryCheck = () => ({ effective: false, reasons: ['a read outside the roots is not denied'] })
+  const g = await cb.runTrial(refused, planOf(['cleanup-merged'], 1)[0])
+  assert.equal(g.gate, 'boundary'); assert.deepEqual(g.boundaryReasons, ['a read outside the roots is not denied']); assert.equal(refused.spawned, 0)
+  const unwired = fakeCtx(ok()); delete unwired.boundaryCheck
+  assert.equal((await cb.runTrial(unwired, planOf(['cleanup-merged'], 1)[0])).gate, 'boundary')
+  assert.equal(unwired.spawned, 0)
+  // the checker itself builds its flags from the roots it is given and reads a file inside them
+  const calls = []
+  const run = a => { calls.push(a); return { code: 0, out: 'INSIDE-CANARY ref: x' } }
+  cb.boundaryCheck(run, { roots: [path.resolve('trial-root')], insideFile: path.resolve('trial-root', '.git', 'HEAD'), insideExpect: /ref:/ })
+  const sandboxed = calls.filter(a => a[0] === 'sandbox')
+  assert.ok(sandboxed.length >= 3)
+  assert.ok(sandboxed.every(a => a.some(x => String(x).includes(path.resolve('trial-root').replace(/\\/g, '/')))), 'every probe carries the trial root')
+  assert.ok(sandboxed.some(a => a.join(' ').includes('HEAD')), 'the inside read is the given file')
+})
+
+test('each arm records its model-visible prompt input, tool inventory and MCP tools as contamination', async () => {
+  const ctx = fakeCtx(ok())
+  ctx.promptInput = work => { ctx.promptInputs.push(work); return { code: 0, out: JSON.stringify([{ type: 'function', name: 'shell_command' }, { type: 'function', name: 'mcp__notes__search' }]) } }
+  const a = await cb.runTrial(ctx, planOf(['cleanup-merged'], 1, ['with'])[0])
+  const b = await cb.runTrial(ctx, planOf(['cleanup-merged'], 1, ['with'])[0])
+  assert.equal(ctx.promptInputs.length, 1, 'once per arm')
+  assert.ok(fs.existsSync(path.join(ctx.opts.out, 'prompt-input-with.json')), 'the output is kept in the results folder')
+  assert.deepEqual(a.inventory, ['mcp__notes__search', 'shell_command'])
+  assert.ok(a.contamination.includes('mcp tool mcp__notes__search'), 'an MCP tool is contamination')
+  assert.deepEqual(b.contamination, a.contamination)
+  const failing = fakeCtx(ok()); failing.promptInput = () => ({ code: 1, out: 'boom' })
+  const f = await cb.runTrial(failing, planOf(['cleanup-merged'], 1, ['without'])[0])
+  assert.ok(f.contamination.some(x => /contamination record missing/.test(x)), 'a failed record is shown, not hidden')
+  const mentions = fakeCtx(ok()); mentions.promptInput = () => ({ code: 0, out: JSON.stringify([{ type: 'message', content: 'use mcp__srv__x here' }]) })
+  assert.ok((await cb.runTrial(mentions, planOf(['cleanup-merged'], 1)[0])).contamination.includes('mcp tool mcp__srv__x'), 'an MCP name in the prompt text counts too')
 })
 
 test('a failed smoke of one fixture leaves only that case unrun', async () => {

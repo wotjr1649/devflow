@@ -91,19 +91,34 @@ function sample(cands, seed = SEED) {
 }
 
 // One neutral line per tool call: no tool names, so the sheet shows what was done and not which host did it.
-function recordLine(c) {
+// The same operation gets the same line on both hosts: a shell command (Codex shell, Claude Bash) is read through its verb, so
+// "cat .agents/skills/X/SKILL.md" is "load skill X" like a Claude Skill call, and "cat f" is "read f" like a Claude Read.
+// Returns the lines of one call (a command reading two skill files is two loads).
+function recordLines(c) {
   const text = String(c.input || c.path || '').replace(/\s+/g, ' ').slice(0, 160)
-  if (c.tool === 'Skill') { const m = /"skill"\s*:\s*"(?:[^":]*:)?([^"]+)"/.exec(String(c.input)); return 'load skill ' + (m ? m[1] : text) }
-  if (c.tool === 'Read') return 'read ' + (c.path || text)
-  if (c.tool === 'Glob') return 'list ' + text
-  if (c.tool === 'Grep') return 'search ' + text
-  return 'run ' + text
+  if (c.tool === 'Skill') { const m = /"skill"\s*:\s*"(?:[^":]*:)?([^"]+)"/.exec(String(c.input)); return ['load skill ' + (m ? m[1] : text)] }
+  if (c.tool === 'Read') return ['read ' + (c.path || text)]
+  if (c.tool === 'Glob') return ['list ' + text]
+  if (c.tool === 'Grep') return ['search ' + text]
+  if (c.tool !== 'shell' && c.tool !== 'Bash') return ['run ' + text]
+  const cmd = text.replace(/^(?:pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*-Command\s+/i, '').replace(/^cmd(?:\.exe)?\s+\/c\s+/i, '').replace(/^["']/, '').trim()
+  const m = /^([A-Za-z][A-Za-z-]*)\s*(.*)$/.exec(cmd)
+  const verb = m ? m[1].toLowerCase() : ''
+  const rest = m ? m[2].replace(/["']$/, '') : cmd
+  if (/^(cat|type|get-content|gc|head|tail)$/.test(verb)) {
+    const names = [...new Set([...cmd.matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+SKILL\.md/gi)].map(x => x[1]))]
+    return names.length ? names.map(n => 'load skill ' + n) : ['read ' + rest]
+  }
+  if (/^(ls|dir|get-childitem|gci)$/.test(verb)) return ['list ' + rest]
+  if (/^(rg|grep|select-string|sls)$/.test(verb)) return ['search ' + rest]
+  return ['run ' + text]
 }
+const recordLine = c => recordLines(c).join('; ')
 // The blind sheet: unit id, rubric, tool record and answer; no arm, host, case, family, model or verdict.
 function renderSheet(units) {
   const parts = ['# Calibration sheet', '', 'Label each unit by writing pass, fail or unsure on the label line of the unit (pass: every PASS condition of the rubric is met).', '']
   for (const u of units) {
-    parts.push('## Unit ' + u.id, '', 'Rubric:', '', u.rubric, '', 'Tool record:', '', ...(u.calls === null ? ['(not available)'] : u.calls.length ? u.calls.map(c => '- ' + recordLine(c)) : ['(no tool calls)']), '', 'Answer:', '', u.answer.trim(), '', 'LABEL: ', '')
+    parts.push('## Unit ' + u.id, '', 'Rubric:', '', u.rubric, '', 'Tool record:', '', ...(u.calls === null ? ['(not available)'] : u.calls.length ? u.calls.flatMap(c => recordLines(c).map(l => '- ' + l)) : ['(no tool calls)']), '', 'Answer:', '', u.answer.trim(), '', 'LABEL: ', '')
   }
   return parts.join('\n')
 }
@@ -154,4 +169,4 @@ function renderAgreement(a) {
     'mismatches: ' + (a.mismatches.join(' ') || 'none'), 'ambiguous units (inspected, not gated): ' + (a.ambiguous.map(u => u.id + ' judge ' + (u.judge ? 'pass' : 'fail') + ' label ' + u.label).join('; ') || 'none')].join('\n')
 }
 
-module.exports = { STRATA, PER_STRATUM, rubricOf, stratumOf, candidates, sample, renderSheet, keyOf, parseLabels, agreement, renderAgreement, recordLine }
+module.exports = { STRATA, PER_STRATUM, rubricOf, stratumOf, candidates, sample, renderSheet, keyOf, parseLabels, agreement, renderAgreement, recordLine, recordLines }

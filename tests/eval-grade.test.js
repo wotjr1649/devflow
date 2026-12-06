@@ -134,6 +134,17 @@ test('an llm grader gets the rubric, the answer and the tool record, and a faile
   assert.equal(run(g, [sh('ls')], { suite: 'behavior', finalAnswer: '' }).results[0].missing, true, 'no answer, no judge call')
 })
 
+test('one command that reads two skill files is two Skill calls, so the sibling guard sees the second', () => {
+  const c = cb.caseByName('write-prompts--audit-delegation')
+  const both = sh('cat .agents/skills/write-prompts/SKILL.md .agents/skills/agent-instruction-design/SKILL.md')
+  const out = run(c.graders, [both])
+  const by = Object.fromEntries(out.results.map(r => [r.name, r.passed]))
+  assert.equal(by['skill-fired'], true, 'the named skill was loaded')
+  assert.equal(by['sibling-quiet'], false, 'the sibling in the same command breaks the quiet guard')
+  assert.deepEqual(grade.virtualCalls([both], WORK).map(v => v.skill), ['write-prompts', 'agent-instruction-design'])
+  assert.deepEqual(passed(c.graders, [skill('write-prompts')]), [true, true, true], 'counterexample: one skill read passes')
+})
+
 // --- the judge ---
 const reply = (text, cost = 0.01) => ({ code: 0, stdout: JSON.stringify({ result: text, total_cost_usd: cost }) })
 const scripted = replies => { const calls = []; const run = (args, input) => { calls.push({ args, input }); const r = replies.shift(); if (r instanceof Error) throw r; return r }; run.calls = calls; return run }
@@ -151,6 +162,23 @@ test('the judge takes three votes by majority', () => {
   assert.match(prompt.calls[0].input, /<rubric>\nR\n<\/rubric>[\s\S]*<tool_record>\nT\n<\/tool_record>[\s\S]*<answer>\nA\n<\/answer>/)
   assert.deepEqual(prompt.calls[0].args.slice(0, 3), ['-p', '--model', 'claude-haiku-4-5'])
   assert.equal(prompt.calls[0].args[prompt.calls[0].args.indexOf('--tools') + 1], '', 'no tools')
+})
+
+test('a reply whose result is not a string is no verdict, and an unknown cost stays unknown', () => {
+  const unit = { rubric: 'R', answer: 'A' }
+  const shaped = v => ({ code: 0, stdout: JSON.stringify({ result: v, total_cost_usd: 0.01 }) })
+  for (const odd of [['PASS'], { text: 'PASS' }, 1, null]) {
+    const j = judgeMod.makeJudge({ model: 'claude-haiku-4-5', run: scripted(Array.from({ length: 6 }, () => shaped(odd))) })(unit)
+    assert.deepEqual([j.passed, j.failed, j.votes.every(v => v === null)], [false, true, true], 'a non-string result is not a vote: ' + JSON.stringify(odd))
+  }
+  const noCost = { code: 0, stdout: JSON.stringify({ result: 'PASS' }) }
+  const j = judgeMod.makeJudge({ model: 'claude-haiku-4-5', run: scripted([noCost, reply('PASS'), reply('PASS')]) })(unit)
+  assert.equal(j.passed, true)
+  assert.equal(j.cost, null, 'one call without a cost makes the total unknown, not zero')
+  const neg = judgeMod.makeJudge({ model: 'claude-haiku-4-5', run: scripted([reply('PASS', -1), reply('PASS'), reply('PASS')]) })(unit)
+  assert.equal(neg.cost, null)
+  const out = run([grader('r.md', 'type: llm', 'rubric')], [], { suite: 'behavior', judge: () => ({ passed: true, votes: [], cost: null }) })
+  assert.equal(out.judgeCost, null, 'the grade keeps the cost unknown')
 })
 
 test('a round without a verdict is retried once, then the judge has failed', () => {
@@ -191,4 +219,9 @@ test('the grade step adds the judge cost to the trial and marks a failed judge',
   await grade.gradeTrial({ opts: { judgeModel: 'x' }, judge: () => ({ passed: true, votes: [], cost: 0.06 }) })(t3, p)
   assert.equal(t3.cost, null, 'a trial without usage stays without a cost')
   assert.equal(t3.judgeCost, 0.06)
+  assert.equal(t1.codexCost, 0.1, 'the Codex part is kept apart from the judge part')
+  const t4 = trial()
+  await grade.gradeTrial({ opts: { judgeModel: 'x' }, judge: () => ({ passed: true, votes: [], cost: null }) })(t4, p)
+  assert.equal(t4.judgeCost, null)
+  assert.equal(t4.cost, 0.1, 'an unknown judge cost is not added as zero')
 })

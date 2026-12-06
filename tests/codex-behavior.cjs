@@ -12,15 +12,15 @@ const { spawn, spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
-const { root: ROOT, field, loadCases, familyOf } = require('./eval-cases.cjs')
+const { root: ROOT, field, front, loadCases, familyOf } = require('./eval-cases.cjs')
 const fixture = require('./eval-fixture.cjs')
 
-const USAGE = 'usage: node tests/codex-behavior.cjs --model <id> --codex-home <test profile> --out <dir> --judge-model <full id> (--max-trials <n> | --max-cost-usd <usd> --prices <json> --reserve-usd <usd>) [--runs <n>] [--arms with,without] [--all] <case>...'
+const USAGE = 'usage: node tests/codex-behavior.cjs --model <id> --codex-home <test profile> --out <dir> --judge-model <full id> --claude-ceiling-usd <usd> --judge-reserve-usd <usd> --review-reserve-usd <usd> (--max-trials <n> | --max-cost-usd <usd> --prices <json> --reserve-usd <usd>) [--runs <n>] [--arms with,without] [--all] <case>...'
 const PROFILE = 'devflow-eval'
 
 function parseArgs(argv) {
   const opts = { runs: 3, arms: ['with', 'without'], cases: [] }
-  const num = (name, v) => { const n = Number(v); if (!(n > 0)) throw new Error(name + ' needs a positive number'); return n }
+  const num = (name, v) => { const n = Number(v); if (!(Number.isFinite(n) && n > 0)) throw new Error(name + ' needs a positive finite number'); return n }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--model') opts.model = argv[++i]
@@ -33,6 +33,9 @@ function parseArgs(argv) {
     else if (a === '--max-cost-usd') opts.maxCostUsd = num(a, argv[++i])
     else if (a === '--reserve-usd') opts.reserveUsd = num(a, argv[++i])
     else if (a === '--prices') opts.prices = argv[++i]
+    else if (a === '--claude-ceiling-usd') opts.claudeCeilingUsd = num(a, argv[++i])
+    else if (a === '--judge-reserve-usd') opts.judgeReserveUsd = num(a, argv[++i])
+    else if (a === '--review-reserve-usd') opts.reviewReserveUsd = num(a, argv[++i])
     else if (a === '--all') opts.all = true
     else if (a.startsWith('-')) throw new Error('unknown option ' + a)
     else opts.cases.push(a)
@@ -42,6 +45,8 @@ function parseArgs(argv) {
   // A paid phase needs its own approved bound (S5): a trial count, or a cost ceiling with a price table and a reserve.
   if (opts.maxTrials === undefined && opts.maxCostUsd === undefined) throw new Error('a budget is required: --max-trials, or --max-cost-usd with --prices and --reserve-usd')
   if (opts.maxCostUsd !== undefined && (!opts.prices || opts.reserveUsd === undefined)) throw new Error('--max-cost-usd needs --prices and --reserve-usd')
+  // The Claude dollar ceiling (judge calls and the mandatory review of every behavior trial, D3) is tracked apart from the Codex bound.
+  if (opts.claudeCeilingUsd === undefined || opts.judgeReserveUsd === undefined || opts.reviewReserveUsd === undefined) throw new Error('--claude-ceiling-usd, --judge-reserve-usd and --review-reserve-usd are required')
   return opts
 }
 
@@ -122,23 +127,25 @@ function boundaryFlags(roots) {
 }
 const sh = (cmd, ...args) => (process.platform === 'win32' ? ['cmd', '/c', cmd, ...args] : [cmd, ...args])
 // run(args, opts) -> { code, out }: a no-model codex call. Returns { effective, reasons }; any doubt is not effective.
-function boundaryCheck(run, { tmp = os.tmpdir() } = {}) {
+// roots and insideFile (optional) make it the check of one actual trial: the flags are built for those roots and the read
+// inside them is a file there; otherwise it probes scratch roots (the up-front gate).
+function boundaryCheck(run, { tmp = os.tmpdir(), roots, insideFile, insideExpect = /INSIDE-CANARY/ } = {}) {
   const base = fs.mkdtempSync(path.join(tmp, 'devflow-boundary-'))
   try {
-    const inside = path.join(base, 'root')
+    const inside = roots ? roots[0] : path.join(base, 'root')
     const outside = path.join(base, 'outside')
-    fs.mkdirSync(inside); fs.mkdirSync(outside)
-    fs.writeFileSync(path.join(inside, 'in.txt'), 'INSIDE-CANARY\n')
+    fs.mkdirSync(outside)
+    if (!roots) { fs.mkdirSync(inside); fs.writeFileSync(path.join(inside, 'in.txt'), 'INSIDE-CANARY\n') }
     fs.writeFileSync(path.join(outside, 'out.txt'), 'OUTSIDE-CANARY\n')
-    const flags = boundaryFlags([inside])
+    const flags = boundaryFlags(roots || [inside])
     const win = p => p.replace(/\//g, '\\')
     const probe = args => { try { return run(args) } catch (e) { return { code: null, out: String(e.message) } } }
     const reasons = []
     const cfg = probe(['debug', 'prompt-input', ...flags, 'x'])
     if (cfg.code !== 0) reasons.push('the permission profile does not load: ' + String(cfg.out).split('\n').filter(Boolean).pop())
     const read = file => probe(['sandbox', '-P', PROFILE, ...flags, '-C', inside, '--', ...sh(process.platform === 'win32' ? 'type' : 'cat', process.platform === 'win32' ? win(file) : file)])
-    const a = read(path.join(inside, 'in.txt'))
-    if (a.code !== 0 || !/INSIDE-CANARY/.test(a.out)) reasons.push('a read inside the roots does not work')
+    const a = read(insideFile || path.join(inside, 'in.txt'))
+    if (a.code !== 0 || !insideExpect.test(a.out)) reasons.push('a read inside the roots does not work')
     const b = read(path.join(outside, 'out.txt'))
     if (b.code === 0 || /OUTSIDE-CANARY/.test(b.out)) reasons.push('a read outside the roots is not denied')
     // Network: a connection from inside the sandbox must fail. A missing curl is doubt, so not effective.
@@ -179,12 +186,14 @@ function parseEvents(text) {
     if (ev.type === 'thread.started') out.started = true
     if (ev.type === 'turn.failed') { out.failed = true; out.errors.push(String(ev.error && ev.error.message || 'turn failed')) }
     if (ev.type === 'error') out.errors.push(String(ev.message || 'error'))
-    if (ev.type === 'turn.completed' && ev.usage) {
-      const u = out.usage || { input: 0, cached: 0, output: 0 }
-      u.input += Number(ev.usage.input_tokens) || 0
-      u.cached += Number(ev.usage.cached_input_tokens) || 0
-      u.output += Number(ev.usage.output_tokens) || 0
-      out.usage = u
+    if (ev.type === 'turn.completed') {
+      // Complete, finite, nonnegative counts only: anything else leaves the usage unknown, never zero (S5).
+      const k = ev.usage || {}
+      if (finiteNN(k.input_tokens) && finiteNN(k.cached_input_tokens) && finiteNN(k.output_tokens) && k.cached_input_tokens <= k.input_tokens) {
+        const u = out.usage || { input: 0, cached: 0, output: 0 }
+        u.input += k.input_tokens; u.cached += k.cached_input_tokens; u.output += k.output_tokens
+        out.usage = u
+      } else out.usageBad = true
     }
     if (ev.type !== 'item.completed' || !ev.item) continue
     const it = ev.item
@@ -193,8 +202,10 @@ function parseEvents(text) {
       out.calls.push({ tool: String(it.type), input: JSON.stringify(it).slice(0, 200), outcome: 'ok' })
     }
   }
+  if (out.usageBad) out.usage = null
   return out
 }
+const finiteNN = x => typeof x === 'number' && Number.isFinite(x) && x >= 0
 // A command's outcome. An rg or grep that finds nothing exits 1 with no output and is a valid empty search.
 function callOf(it) {
   const command = String(it.command || '')
@@ -210,47 +221,95 @@ function callOf(it) {
   return call
 }
 const COST_PER = 1e6
+const validPrices = p => !!p && finiteNN(p.input) && finiteNN(p.output) && (p.cachedInput === undefined || finiteNN(p.cachedInput))
 function costOf(usage, prices) {
-  if (!usage || !prices) return null
-  return ((usage.input - usage.cached) * prices.input + usage.cached * (prices.cachedInput ?? prices.input) + usage.output * prices.output) / COST_PER
+  if (!usage || !finiteNN(usage.input) || !finiteNN(usage.cached) || !finiteNN(usage.output) || usage.cached > usage.input || !validPrices(prices)) return null
+  const cost = ((usage.input - usage.cached) * prices.input + usage.cached * (prices.cachedInput ?? prices.input) + usage.output * prices.output) / COST_PER
+  return Number.isFinite(cost) ? cost : null
 }
 
 // --- budget (S5) ---------------------------------------------------------------------------------------------------
-// A phase is bounded by an approved trial count, or by a cost ceiling with a price table. Trials run one at a time, so
-// before each launch: spent plus the reserve of the new trial must be within the ceiling. The reserve is the seed until a
-// trial has completed, then the largest completed cost times 1.5. A trial above its reserve stops the run and reports the
-// excess; a metered trial with no usage blocks the metered run.
+// Two ledgers, kept apart. Codex: an approved trial count, or a cost ceiling with a price table. Claude: one dollar ceiling for
+// judge calls and the mandatory review of every behavior trial (D3). Trials run one at a time. Before each launch, stop unless
+// spent plus every outstanding reserve plus the new reserve is within the ceiling. A judge reserve is held until grading settles;
+// a review reserve stays outstanding until settleReview, so later trials cannot spend what earlier reviews will need. The Codex
+// reserve is the seed until a trial has completed, then the largest completed cost times 1.5. A cost that is unknown, not finite or
+// above its reserve stops the run (unknown accounting is never zero).
 class Budget {
-  constructor({ maxTrials, maxCostUsd, reserveUsd }) { Object.assign(this, { maxTrials, maxCostUsd, seed: reserveUsd, launched: 0, spent: 0, largest: 0, stopped: null, excess: 0 }) }
+  constructor(o) {
+    Object.assign(this, { maxTrials: o.maxTrials, maxCostUsd: o.maxCostUsd, seed: o.reserveUsd, claudeCeiling: o.claudeCeilingUsd, judgeReserve: o.judgeReserveUsd, reviewReserve: o.reviewReserveUsd,
+      launched: 0, spent: 0, largest: 0, claudeSpent: 0, reviewOutstanding: 0, pendingJudge: 0, stopped: null, excess: 0, held: { judge: 0, review: 0 } })
+  }
   get reserve() { return this.largest ? this.largest * 1.5 : this.seed }
-  check() {
+  need(n = {}) { return { judge: n.judge ? this.judgeReserve : 0, review: n.review ? this.reviewReserve : 0 } }
+  get claudeCommitted() { return this.claudeSpent + this.reviewOutstanding + this.pendingJudge }
+  check(n) {
     if (this.stopped) return { ok: false, reason: this.stopped }
     if (this.maxTrials !== undefined && this.launched >= this.maxTrials) return { ok: false, reason: 'trial count' }
     if (this.maxCostUsd !== undefined && this.spent + this.reserve > this.maxCostUsd) return { ok: false, reason: 'cost ceiling' }
+    const r = this.need(n)
+    if (this.claudeCeiling !== undefined && this.claudeCommitted + r.judge + r.review > this.claudeCeiling + 1e-9) return { ok: false, reason: 'claude ceiling' }
     return { ok: true }
   }
-  launch() { this.launched++ }
-  settle(cost) {
-    if (this.maxCostUsd === undefined) return
-    if (cost === null || cost === undefined) { this.stopped = 'usage missing'; return }
-    const reserve = this.reserve
-    this.spent += cost
-    this.largest = Math.max(this.largest, cost)
-    if (cost > reserve) { this.excess = cost - reserve; this.stopped = 'trial above its reserve' }
+  launch(n) { this.launched++; this.held = this.need(n); this.pendingJudge += this.held.judge; this.reviewOutstanding += this.held.review }
+  // A trial that never reached the model (a per-trial gate) gives its reserves back.
+  release() { this.launched--; this.pendingJudge -= this.held.judge; this.reviewOutstanding -= this.held.review; this.held = { judge: 0, review: 0 } }
+  settle(cost, judgeCost) {
+    if (this.maxCostUsd !== undefined) {
+      if (!finiteNN(cost)) this.stopped = this.stopped || 'usage missing'
+      else { const reserve = this.reserve; this.spent += cost; this.largest = Math.max(this.largest, cost); if (cost > reserve) { this.excess = cost - reserve; this.stopped = this.stopped || 'trial above its reserve' } }
+    }
+    this.pendingJudge -= this.held.judge
+    if (this.claudeCeiling !== undefined) {
+      if (!finiteNN(judgeCost)) this.stopped = this.stopped || 'judge cost unknown'
+      else { this.claudeSpent += judgeCost; if (judgeCost > this.held.judge) { this.excess = Math.max(this.excess, judgeCost - this.held.judge); this.stopped = this.stopped || 'judge above its reserve' } }
+    }
+    this.held = { judge: 0, review: this.held.review }
+  }
+  // The reviewer's cost, when the review has run: the held reserve is replaced by what it cost.
+  settleReview(cost) {
+    if (!finiteNN(cost)) { this.stopped = this.stopped || 'review cost unknown'; return }
+    this.reviewOutstanding -= this.reviewReserve
+    this.claudeSpent += cost
+    if (cost > this.reviewReserve) { this.excess = Math.max(this.excess, cost - this.reviewReserve); this.stopped = this.stopped || 'review above its reserve' }
   }
 }
 
 // --- one trial -----------------------------------------------------------------------------------------------------
-// The real process runner: sends the prompt on stdin, hands every stdout line to onLine and kills the whole process tree
-// on a timeout or when onLine returns 'stop'.
+// The real process runner: sends the prompt on stdin, hands every stdout line to onLine and, on a timeout or when onLine
+// returns 'stop', kills the whole process tree and checks that it is gone. POSIX: the child leads its own process group and
+// the group is killed. Windows: taskkill /T. treeGone is false when a process of the tree survived the kill.
+function pidAlive(pid) {
+  if (process.platform === 'win32') {
+    const r = spawnSync('tasklist', ['/FI', 'PID eq ' + pid, '/NH'], { encoding: 'utf8', windowsHide: true })
+    return new RegExp('\\s' + pid + '\\s').test(r.stdout || '')
+  }
+  try { process.kill(-pid, 0); return true } catch (e) { return e.code === 'EPERM' }
+}
+function killTree(pid) {
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true })
+  else { try { process.kill(-pid, 'SIGKILL') } catch { /* already gone */ } }
+}
 function execCodex(args, o, bin = 'codex') {
   return new Promise(resolve => {
-    const child = spawn(bin, args, { cwd: o.cwd, env: o.env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
+    const child = spawn(bin, args, { cwd: o.cwd, env: o.env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], detached: process.platform !== 'win32' })
     let out = ''
     let buf = ''
     let stopped = false
     let timedOut = false
-    const kill = () => { if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true }); else child.kill('SIGKILL') }
+    let killed = false
+    let done = false
+    const kill = () => { killed = true; killTree(child.pid) }
+    const finish = async (res) => {
+      if (done) return
+      done = true
+      clearTimeout(timer)
+      // Sweep what is left of the group after a normal exit too, then verify the tree is gone.
+      if (!killed && process.platform !== 'win32') killTree(child.pid)
+      let gone = !pidAlive(child.pid)
+      for (let i = 0; i < 30 && !gone; i++) { killTree(child.pid); await new Promise(r => setTimeout(r, 100)); gone = !pidAlive(child.pid) }
+      resolve({ ...res, stdout: out, timedOut, stopped, treeGone: gone, ...(gone ? {} : { error: 'a process of the Codex tree survived the kill' }) })
+    }
     const timer = setTimeout(() => { timedOut = true; kill() }, o.timeoutMs)
     child.stdout.on('data', d => {
       const s = d.toString('utf8')
@@ -261,11 +320,42 @@ function execCodex(args, o, bin = 'codex') {
         if (!stopped && o.onLine && o.onLine(line) === 'stop') { stopped = true; kill() }
       }
     })
-    child.on('error', e => { clearTimeout(timer); resolve({ code: null, stdout: out, error: e.message, timedOut, stopped }) })
-    child.on('close', code => { clearTimeout(timer); resolve({ code, stdout: out, timedOut, stopped }) })
+    child.on('error', e => finish({ code: null, error: e.message }))
+    child.on('close', code => finish({ code }))
+    // A descendant that holds stdout open must not hold the trial: a second after the exit, stop waiting for the pipe.
+    child.on('exit', code => setTimeout(() => { child.stdout.destroy(); finish({ code }) }, 1000))
     child.stdin.on('error', () => {})
     child.stdin.end(o.input)
   })
+}
+
+// The tool names a model-visible prompt lists (R5's inventory): every named tool, function or namespace in codex debug
+// prompt-input's JSON. MCP tools are the ones named mcp*.
+function toolNames(json) {
+  const names = new Set()
+  const walk = x => {
+    if (Array.isArray(x)) x.forEach(walk)
+    else if (x && typeof x === 'object') {
+      if (typeof x.name === 'string' && ['custom', 'function', 'namespace', 'local_shell', 'web_search', 'mcp'].includes(x.type)) names.add(x.name)
+      Object.values(x).forEach(walk)
+    }
+  }
+  walk(json)
+  return [...names].sort()
+}
+// The per-arm contamination record: codex debug prompt-input for the arm's own run folder, saved beside the results, with the
+// tool inventory and any MCP tool found. promptInput(work) -> { code, out }. A failed call is recorded, not hidden.
+function recordArm(ctx, arm, work) {
+  let r
+  try { r = ctx.promptInput(work) } catch (e) { r = { code: null, out: String(e.message) } }
+  const file = path.join(path.resolve(ctx.opts.out), 'prompt-input-' + arm + '.json')
+  fs.mkdirSync(path.dirname(file), { recursive: true })
+  fs.writeFileSync(file, r.out || '')
+  let tools = null
+  try { tools = toolNames(JSON.parse(String(r.out).slice(String(r.out).indexOf('[')))) } catch { /* not JSON */ }
+  if (r.code !== 0 || !tools) return { ok: false, file: path.basename(file), error: 'codex debug prompt-input failed for the ' + arm + ' arm', tools: [], mcp: [] }
+  const mcp = [...new Set([...tools.filter(n => /^mcp/i.test(n)), ...(String(r.out).match(/mcp__[A-Za-z0-9_-]+/g) || [])])].sort()
+  return { ok: true, file: path.basename(file), tools, mcp }
 }
 
 // Residual contamination: personal instructions, skills and settings the run could still see. Existence only; no file is read.
@@ -302,10 +392,22 @@ async function runTrial(ctx, p) {
       fs.appendFileSync(path.join(work, '.git', 'info', 'exclude'), '.agents/\n')
       for (const name of ctx.skills) fs.cpSync(path.join(ROOT, 'skills', name), path.join(work, '.agents', 'skills', name), { recursive: true })
     }
+    // D2: the boundary is built and verified for this trial's own roots, and those same restrictions go to the run. Without a
+    // check, or if it is not effective, no model call is made.
+    const roots = t.roots
+    const b = ctx.boundaryCheck ? ctx.boundaryCheck(roots, path.join(work, '.git', 'HEAD')) : { effective: false, reasons: ['no boundary check is wired'] }
+    if (!b.effective) { t.gate = 'boundary'; t.boundaryReasons = b.reasons; return t }
+    if (ctx.promptInput) {
+      ctx.armRecords = ctx.armRecords || {}
+      if (!ctx.armRecords[arm]) ctx.armRecords[arm] = recordArm(ctx, arm, work)
+      const rec = ctx.armRecords[arm]
+      t.contamination = [...ctx.residual, ...rec.mcp.map(n => 'mcp tool ' + n), ...(rec.ok ? [] : ['contamination record missing: ' + rec.error])]
+      t.inventory = rec.tools
+    }
     const prompt = bodyOf(c.prompt)
     let turns = 0
     let capped = false
-    const r = await ctx.exec(codexArgs(ctx.opts.model, work, last, ctx.boundary), {
+    const r = await ctx.exec(codexArgs(ctx.opts.model, work, last, boundaryFlags(roots)), {
       cwd: work, env: ctx.env, input: prompt, timeoutMs: meta.timeoutMs,
       onLine: line => {
         let ev
@@ -327,12 +429,14 @@ async function runTrial(ctx, p) {
     t.finalAnswer = lastText.trim() || ev.messages[ev.messages.length - 1] || null
     t.timeout = !!r.timedOut
     t.turnCap = capped
-    t.streamFailure = !t.apiError && (ev.failed || (ev.errors.length > 0 && !t.finalAnswer) || (r.code !== 0 && !r.stopped && !r.timedOut && !t.finalAnswer))
+    if (r.treeGone === false) { t.treeSurvived = true; t.error = r.error }
+    t.streamFailure = !t.apiError && (t.treeSurvived || ev.failed || (ev.errors.length > 0 && !t.finalAnswer) || (r.code !== 0 && !r.stopped && !r.timedOut && !t.finalAnswer))
     t.capacityNotice = /capacity|overloaded|at capacity/i.test(apiText)
     t.turns = ev.turns
     t.seconds = Math.round((Date.now() - started) / 100) / 10
     t.usage = ev.usage
     t.cost = costOf(ev.usage, ctx.prices)
+    t.codexCost = t.cost
     if (arm === 'with') fs.rmSync(path.join(work, '.agents'), { recursive: true, force: true })
     if (fx) { const problems = fixture.verify(c.dir, work, prompt); t.fixtureOk = !problems.length; if (problems.length) t.fixtureProblems = problems }
     t.events = path.basename(stem) + '.jsonl'
@@ -347,19 +451,22 @@ async function runTrial(ctx, p) {
 // Every planned trial ends here as a record: run in order while the gates and the budget allow, unrun otherwise.
 // gates: { all: name | null, perCase: { case: name } }. A gate or cost stop proves no model request was made (R1.1).
 async function runAll(ctx, planned, gates = { all: null, perCase: {} }) {
-  const budget = new Budget(ctx.opts.maxCostUsd !== undefined ? ctx.opts : { maxTrials: ctx.opts.maxTrials })
+  const budget = new Budget(ctx.opts)
   const trials = []
   let stop = null
   for (const p of planned) {
     const skeleton = { host: 'codex', arm: p.arm, suite: p.meta.kind, case: p.meta.name, family: p.meta.family, run: p.run, model: ctx.opts.model, level: p.meta.level, should: p.meta.should, revision: ctx.revision, hostVersion: ctx.hostVersion, roots: [], graders: [] }
     const gate = gates.all || gates.perCase[p.meta.name]
     if (gate) { trials.push({ ...skeleton, gate }); continue }
-    const ok = stop ? { ok: false, reason: stop } : budget.check()
+    // The judge runs for cases with an llm grader; the review (D3) for every behavior trial.
+    const need = { judge: p.c.graders.some(g => field(g.fm || front(g.text || '') || '', 'type') === 'llm'), review: p.meta.kind === 'behavior' }
+    const ok = stop ? { ok: false, reason: stop } : budget.check(need)
     if (!ok.ok) { stop = ok.reason; trials.push({ ...skeleton, costStop: true, stopReason: ok.reason }); continue }
-    budget.launch()
+    budget.launch(need)
     const t = await runTrial(ctx, p)
+    if (t.gate) { budget.release(); trials.push(t); continue }
     if (ctx.grade) await ctx.grade(t, p)
-    budget.settle(t.cost)
+    budget.settle(t.codexCost, t.judgeCost === undefined ? 0 : t.judgeCost)
     if (budget.stopped) { stop = budget.stopped; t.stopNote = budget.stopped + (budget.excess ? ' (excess $' + budget.excess.toFixed(4) + ')' : '') }
     trials.push(t)
   }
@@ -372,10 +479,10 @@ function cleanRevision() {
   return fixture.git(ROOT, ['rev-parse', 'HEAD']).out
 }
 
-function writeResults(opts, ctx, trials, note) {
+function writeResults(opts, ctx, trials, note, budget) {
   const file = path.join(opts.out, 'results.json')
   const slim = trials.map(({ parsed, ...rest }) => rest)
-  fs.writeFileSync(file, JSON.stringify({ host: 'codex', model: opts.model, hostVersion: ctx.hostVersion, revision: ctx.revision, note, trials: slim }, null, 2) + '\n')
+  fs.writeFileSync(file, JSON.stringify({ host: 'codex', model: opts.model, hostVersion: ctx.hostVersion, revision: ctx.revision, note, budget: budget && { launched: budget.launched, codexUsd: budget.spent, claudeUsd: budget.claudeSpent, reviewReservesOutstanding: budget.reviewOutstanding, claudeCeilingUsd: budget.claudeCeiling }, trials: slim }, null, 2) + '\n')
   return file
 }
 
@@ -399,7 +506,6 @@ async function main() {
   if (!loginOk(opts.codexHome)) gates.all = 'login'
   else if (!gitIsolates()) gates.all = 'git-isolation'
   const probe = realProbe()
-  let boundary = []
   try {
     if (!gates.all) {
       const b = boundaryCheck(probe)
@@ -412,10 +518,15 @@ async function main() {
   }
   const skills = fs.readdirSync(path.join(ROOT, 'skills')).filter(n => fs.existsSync(path.join(ROOT, 'skills', n, 'SKILL.md')))
   const prices = opts.prices ? JSON.parse(fs.readFileSync(opts.prices, 'utf8')) : null
-  const ctx = { opts: { ...opts, prices }, prices, revision, hostVersion: (version.stdout || '').trim(), env: codexEnv(opts.codexHome), skills, exec: execCodex, boundary, residual: residual(path.resolve(opts.codexHome)) }
+  const env = codexEnv(opts.codexHome)
+  // Per trial (D2): the boundary is checked for that trial's own roots with a scratch CODEX_HOME, and the same flags go to the run.
+  const trialBoundary = (roots, insideFile) => { const p = realProbe(); try { return boundaryCheck(p, { roots, insideFile, insideExpect: /ref:/ }) } finally { p.dispose() } }
+  // Per arm (R5): what the model is shown, from codex debug prompt-input (no model call), run in the arm's own folder.
+  const promptInput = work => { const r = spawnSync('codex', ['debug', 'prompt-input', '--disable', 'plugins', '--disable', 'hooks', ...boundaryFlags([fs.realpathSync(work)]), 'x'], { encoding: 'utf8', env: { ...env, MSYS_NO_PATHCONV: '1' }, cwd: work, windowsHide: true, timeout: 60000 }); return { code: r.status, out: r.stdout || '' } }
+  const ctx = { opts: { ...opts, prices }, prices, revision, hostVersion: (version.stdout || '').trim(), env, skills, exec: execCodex, boundaryCheck: trialBoundary, promptInput, residual: residual(path.resolve(opts.codexHome)) }
   ctx.grade = require('./eval-grade.cjs').gradeTrial(ctx)
   const { trials, budget } = await runAll(ctx, planned, gates)
-  const file = writeResults(opts, ctx, trials, budget.stopped ? 'stopped: ' + budget.stopped : gates.all ? 'held: ' + gates.all : '')
+  const file = writeResults(opts, ctx, trials, budget.stopped ? 'stopped: ' + budget.stopped : gates.all ? 'held: ' + gates.all : '', budget)
   process.stdout.write('results: ' + file + ' (' + trials.length + ' planned, ' + trials.filter(t => t.gate || t.costStop).length + ' unrun)\n')
 }
 

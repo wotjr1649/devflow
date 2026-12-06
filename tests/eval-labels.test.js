@@ -71,6 +71,19 @@ test('the sheet shows rubric, tool record and answer but no arm, host, case, mod
   assert.match(L.renderSheet([{ ...s.units[0], calls: null }]), /\(not available\)/)
 })
 
+test('the same operation renders the same line on both hosts', () => {
+  const two = L.recordLines({ tool: 'shell', input: 'cat .agents/skills/write-prompts/SKILL.md .agents/skills/agent-instruction-design/SKILL.md' })
+  assert.deepEqual(two, ['load skill write-prompts', 'load skill agent-instruction-design'])
+  assert.deepEqual(L.recordLines({ tool: 'Skill', input: '{"skill":"devflow:write-prompts"}' }), ['load skill write-prompts'])
+  assert.equal(L.recordLine({ tool: 'shell', input: 'cat .agents/skills/devflow/SKILL.md' }), L.recordLine({ tool: 'Skill', input: '{"skill":"devflow:devflow"}' }), 'a skill read and a Skill call look alike')
+  assert.equal(L.recordLine({ tool: 'shell', input: 'cat docs/a.md' }), L.recordLine({ tool: 'Read', path: 'docs/a.md' }), 'a shell read and a Read look alike')
+  assert.equal(L.recordLine({ tool: 'shell', input: 'pwsh -NoProfile -Command Get-Content docs/a.md' }), 'read docs/a.md', 'a wrapped command is read through')
+  assert.match(L.recordLine({ tool: 'shell', input: 'rg -n foo src' }), /^search /)
+  assert.match(L.recordLine({ tool: 'shell', input: 'git status' }), /^run git status/)
+  const sheet = L.renderSheet([{ id: 'u01', rubric: 'R', answer: 'A', calls: [{ tool: 'shell', input: 'cat .agents/skills/devflow/SKILL.md' }] }])
+  assert.ok(!/\bcat\b|\.agents|SKILL\.md/.test(sheet), 'no shell syntax or run-folder layout leaks the host')
+})
+
 test('old #337 answers enter only for unchanged decision-only rubrics and carry no tool record', () => {
   const cases = [mkCase(1), mkCase(2, 'env-files'), mkCase(3), mkCase(4)]
   const sha = text => require('node:crypto').createHash('sha256').update(text).digest('hex')

@@ -29,11 +29,12 @@ function verbOf(command) {
 // Virtual calls of a run, in order: { tool labels, input text, ok, skill? }. A successful or failed read of a skill file
 // in the run's own copy is a Skill call with the input a Claude Skill call has; reads of another copy are plain reads.
 function virtualCalls(calls, work) {
-  return (calls || []).map(c => {
+  return (calls || []).flatMap(c => {
     const text = String(c.input || '')
     const ok = c.outcome === 'ok'
     const refs = c.tool === 'shell' && READ.test(verbOf(text)) ? skillRefs(text, work).filter(r => r.where === 'repo') : []
-    if (refs.length) return { tools: ['Skill'], input: JSON.stringify({ skill: 'devflow:' + refs[0].name }), ok, skill: refs[0].name, text }
+    // One command can read several skill files: each is its own Skill call, in the order named.
+    if (refs.length) return refs.map(r => ({ tools: ['Skill'], input: JSON.stringify({ skill: 'devflow:' + r.name }), ok, skill: r.name, text }))
     if (c.tool !== 'shell') return { tools: [c.tool], input: text, ok, text }
     const v = verbOf(text)
     return { tools: [READ.test(v) ? 'Read' : LIST.test(v) ? 'Glob' : FIND.test(v) ? 'Grep' : 'Bash', ...(READ.test(v) || LIST.test(v) || FIND.test(v) ? ['Bash'] : [])].filter((x, i, a) => a.indexOf(x) === i), input: text, ok, text }
@@ -98,7 +99,7 @@ function gradeCase({ graders, arm, suite, calls, finalAnswer, work, judge, def }
     } else if (g.type === 'llm') {
       if (!finalAnswer) { done(false, { missing: true }); continue }
       const j = judge({ rubric: g.criteria, answer: finalAnswer, record })
-      judgeCost += j.cost || 0
+      judgeCost = judgeCost === null || typeof j.cost !== 'number' || !Number.isFinite(j.cost) || j.cost < 0 ? null : judgeCost + j.cost
       if (j.failed) { judgeFailed = true; done(false, { missing: true, votes: j.votes }) } else done(j.passed, { votes: j.votes })
     } else done(false, { missing: true, note: 'unsupported grader type ' + g.type })
   }
@@ -114,8 +115,9 @@ function gradeTrial(ctx) {
     t.graders = out.results
     t.judge = ctx.opts.judgeModel
     if (out.judgeFailed) t.judgeFailed = true
-    t.judgeCost = out.judgeCost
-    if (t.cost !== null && t.cost !== undefined) t.cost += out.judgeCost
+    t.judgeCost = out.judgeCost // null: some judge call's cost is unknown
+    t.codexCost = t.cost
+    if (t.cost !== null && t.cost !== undefined && out.judgeCost !== null) t.cost += out.judgeCost
     t.prohibits = parsed.filter(g => g.type === 'tool_used' && g.max === 0 && g.min === 0 && g.tool !== 'Skill').map(g => ({ tool: g.tool === 'Bash' ? 'shell' : g.tool, match: g.inputMatch || '' }))
   }
 }

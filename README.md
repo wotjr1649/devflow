@@ -74,8 +74,8 @@ The project's monitoring and deployment tools supply the signal, evidence and au
 Devflow routes diagnosis and the proposed follow-up through the same approval and verification workflow.
 [Lifecycle contract](docs/specs/lifecycle.md#operational-follow-up)
 
-The four independent skills (`decision-interview`, `write-prompts`, `audit-prompts`, `agent-instruction-design`)
-work in any repository. The host selects them by their descriptions.
+The three independent skills (`decision-interview`, `write-prompts`, which also audits prompts, and
+`agent-instruction-design`) work in any repository. The host selects them by their descriptions.
 
 ### Adopt Devflow in an existing project
 

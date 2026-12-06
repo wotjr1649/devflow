@@ -1,7 +1,7 @@
 interface:
   display_name: "Decision Interview"
-  short_description: "Clarify ideas, plans, and consequential choices"
-  default_prompt: "Use $decision-interview to clarify my idea, plan, or implementation choice."
+  short_description: "Ask the questions that settle an open decision"
+  default_prompt: "Use $decision-interview to ask me, one question at a time, about an open decision I own."
 
 policy:
   allow_implicit_invocation: true

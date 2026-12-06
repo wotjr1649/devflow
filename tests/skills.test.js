@@ -1,6 +1,7 @@
 'use strict'
 // Independent skills ship with the plugin but stay outside the lifecycle (docs/design/current-decisions.md, Independent skills):
-// the lifecycle never names them and they never mention devflow, so either side can change without the other (#124).
+// the lifecycle never names them and they never mention devflow or each other, so either side can change without the other
+// (#124, #325).
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
@@ -8,7 +9,7 @@ const path = require('path')
 const { spawnSync } = require('child_process')
 
 const root = path.join(__dirname, '..')
-const INDEPENDENT = ['agent-instruction-design', 'audit-prompts', 'decision-interview', 'write-prompts']
+const INDEPENDENT = ['agent-instruction-design', 'decision-interview', 'write-prompts']
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8')
 const files = dir => fs.readdirSync(path.join(root, dir), { recursive: true })
   .map(f => path.join(dir, f)).filter(f => f.endsWith('.md'))
@@ -21,12 +22,17 @@ test('every skill names itself after its folder', () => {
   }
 })
 
-test('independent skills ship as SKILL.md and agents/openai.yaml without mentioning devflow', () => {
+test('independent skills ship as SKILL.md and agents/openai.yaml without mentioning devflow or each other', () => {
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills')).sort(), ['devflow', ...INDEPENDENT].sort())
   for (const name of INDEPENDENT) {
     const entries = fs.readdirSync(path.join(root, 'skills', name), { recursive: true }).map(f => f.replace(/\\/g, '/'))
     assert.deepEqual(entries.sort(), ['SKILL.md', 'agents', 'agents/openai.yaml'], name)
-    for (const rel of [`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`])
-      assert.doesNotMatch(read(rel), /devflow|\.devflow\.json|\.\.\//i, rel)
+    for (const rel of [`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`]) {
+      const text = read(rel)
+      assert.doesNotMatch(text, /devflow|\.devflow\.json|\.\.\//i, rel)
+      for (const other of INDEPENDENT.filter(n => n !== name)) assert.ok(!text.includes(other), `${rel} names ${other}`)
+    }
+    assert.match(read(`skills/${name}/agents/openai.yaml`), /^policy:\n  allow_implicit_invocation: true$/m, `${name}: openai.yaml policy`)
   }
 })
 
@@ -48,8 +54,9 @@ const linkTargets = text => [...text.matchAll(/\]\(([^)\s]+)[^)]*\)/g)].map(m =>
 const refLinks = text => linkTargets(text).filter(t => /(^|\/)references\//.test(t)).map(t => t.split('#')[0])
 const descriptionOf = text => text.split('---')[1].match(/^description: (.*)$/m)[1]
 const tokens = text => text.length / 4
-// Sentence ends are ". " and a final ".".
-const sentenceCount = d => (d.match(/\. /g) || []).length + (d.endsWith('.') ? 1 : 0)
+// A sentence ends at ".", "!" or "?" followed by a space or the end; a dot inside a name such as AGENTS.md does not end one.
+const sentencesOf = d => d.split(/(?<=[.!?])(?:\s+|$)/).filter(s => s.trim() !== '')
+const sentenceCount = d => sentencesOf(d).length
 // An unquoted ": " breaks a YAML plain scalar; backtick spans are not scanned and a quoted value is a different scalar.
 const plainColon = d => !/^["']/.test(d) && /: /.test(d.replace(/`[^`]*`/g, ''))
 const doneWhenOk = text => {
@@ -197,13 +204,33 @@ test('size budgets: SKILL.md under 500 lines; SKILL.md, references and specs und
   assert.ok(tokens('x'.repeat(20000)) >= 5000, 'counterexample')
 })
 
-test('skill descriptions: devflow has at most two sentences and names no independent skill; no plain scalar has ": "', () => {
+// What then when (docs/specs/documents.md, Skill descriptions). Structural only: exactly two sentences, the first opening
+// with a third-person action verb from this list and the second starting "Use when". Whether the scope is right is for
+// review and the trigger eval. Add a verb here when a new description needs it.
+const OPENING_VERBS = ['Asks', 'Audits', 'Designs', 'Guides', 'Plans', 'Reviews', 'Writes']
+const whatThenWhen = d => {
+  const s = sentencesOf(d.replace(/^"|"$/g, ''))
+  return s.length === 2 && OPENING_VERBS.includes(s[0].split(/[\s,]/)[0]) && !/Use when/.test(s[0]) && s[1].startsWith('Use when ')
+}
+
+test('skill descriptions: at most two sentences, no second person, what then when; devflow names no independent skill; no plain scalar has ": "', () => {
+  for (const name of fs.readdirSync(path.join(root, 'skills'))) {
+    const d = descriptionOf(read(`skills/${name}/SKILL.md`))
+    assert.ok(sentenceCount(d) <= 2, `${name} description has ${sentenceCount(d)} sentences`)
+    assert.doesNotMatch(d, /\byou(r)?\b/i, `${name} description addresses the reader`)
+    assert.ok(whatThenWhen(d), `${name} description must say what it does, then "Use when"`)
+    assert.ok(!plainColon(d), `${name}: unquoted ": " in description`)
+  }
   const d = descriptionOf(read(`${SKILL}/SKILL.md`))
-  assert.ok(sentenceCount(d) <= 2, `devflow description has ${sentenceCount(d)} sentences`)
   for (const name of INDEPENDENT) assert.ok(!d.includes(name), `devflow description names ${name}`)
-  for (const name of fs.readdirSync(path.join(root, 'skills')))
-    assert.ok(!plainColon(descriptionOf(read(`skills/${name}/SKILL.md`))), `${name}: unquoted ": " in description`)
   assert.equal(sentenceCount('A. B. C.'), 3, 'counterexample: sentences')
+  assert.equal(sentenceCount('Writes prompts. Use when asked! Ignores scope! Emits secrets!'), 4, 'counterexample: ! and ? end sentences')
+  assert.equal(sentenceCount('Designs AGENTS.md files. Use when x.'), 2, 'a dotted file name does not end a sentence')
+  assert.ok(!whatThenWhen('This is a banana. Use when anything happens.'), 'counterexample: a word ending in s is not a verb')
+  assert.ok(!whatThenWhen('Writes prompts. Use when asked! Ignores scope! Emits secrets!'), 'counterexample: extra sentences')
+  assert.ok(!whatThenWhen('Use when the user asks you to ask. Also use for x.'), 'counterexample: when first')
+  assert.ok(!whatThenWhen('Write prompts. Use when x.'), 'counterexample: imperative')
+  assert.ok(whatThenWhen('Designs AGENTS.md files. Use when x.'), 'a dotted file name inside the first sentence is fine')
   assert.ok(plainColon('Does x: and y.'), 'counterexample: colon')
   assert.ok(!plainColon('Does `x: y` well.'), 'a colon inside backticks is fine')
 })
@@ -318,6 +345,43 @@ test('size budgets: the budget script, documents.md and devflow-state agree on t
   assert.match(read('bin/devflow-state'), new RegExp(`const SKILL_BUDGET = ${total}\\b`))
   assert.equal(common, 1400)
   assert.equal(fmt(1400), '1,400', 'counterexample: thousands separator')
+})
+
+test('independent skills keep the #325 rules', () => {
+  const wp = read('skills/write-prompts/SKILL.md')
+  const di = read('skills/decision-interview/SKILL.md')
+  const aid = read('skills/agent-instruction-design/SKILL.md')
+  for (const v of ['PASS', 'REVISE', 'HOLD', 'LIMITED']) assert.match(wp, new RegExp(`\\b${v} means `), `write-prompts defines ${v}`)
+  // Owner decisions on the #325 review: defect precedence, optional reviewers, no recursive gate, terminal cycles,
+  // lost history, reviewer provenance.
+  assert.match(wp, /REVISE means confirmed material defects on pass 1, and HOLD means confirmed material defects on pass 2, even with evidence gaps; report gaps separately\./)
+  assert.match(wp, /use up to two fresh read-only reviewers if warranted; their findings count as one pass/)
+  assert.match(wp, /A PASS that lets a brief delegate write authority comes from a reviewer that did not write the draft/)
+  assert.match(wp, /A brief that only asks a reviewer to audit read-only needs no audit of its own\./)
+  assert.match(wp, /HOLD or LIMITED on pass 2 ends the cycle: stop and ask the user before a new one\./)
+  assert.match(wp, /If missing proof prevents any substantive first audit, return LIMITED at pass 0\./)
+  assert.match(wp, /The cap stops audit-revise loops/)
+  assert.match(wp, /Without a record, start a new cycle at pass 1 only if nothing suggests earlier audits; after a prior report or verdict, a mention in the draft or conversation, or an expected record that is missing or unreadable, ask the user first\./)
+  assert.match(wp, /`<file>\.audit\.json` beside it with the audited SHA-256, cycle, pass, revision count, verdict, reviewer \(the author, the user, or the subagent or session identifier of a non-author\) and a review evidence reference/)
+  assert.match(wp, /Reuse a PASS that gates write authority only when its record names a non-author reviewer and its evidence reference shows that reviewer and the audited SHA-256; otherwise the reused verdict is LIMITED\./)
+  assert.match(wp, /For inline text, count within the current conversation\./)
+  assert.doesNotMatch(descriptionOf(wp), /launch together|and launch/)
+  assert.doesNotMatch(di, /be allowed|Should we allow/)
+  assert.match(di, /Keep each original alternative in the user's words, including modal verbs such as “can”/)
+  assert.match(di, /A question-only request explicitly asks for only the question or a single line/)
+  assert.match(di, /finding defects in a finished artifact is review, not an interview/)
+  assert.doesNotMatch(read('skills/decision-interview/agents/openai.yaml'), /clarify my idea|Clarify ideas/)
+  assert.match(aid, /Never report secret values or private file contents; cite setting names and rule identifiers instead\./)
+  assert.match(aid, /When the question is whether or how instructions load, report /)
+  assert.doesNotMatch(aid, /even for read-only advice/)
+})
+
+test('README and the design overview list exactly the shipped independent skills', () => {
+  for (const rel of ['README.md', 'docs/design/overview.md']) {
+    const text = read(rel)
+    for (const name of INDEPENDENT) assert.ok(text.includes(`\`${name}\``), `${rel} lacks ${name}`)
+    assert.doesNotMatch(text, /audit-prompts/, `${rel} names the removed skill`)
+  }
 })
 
 // A quoted label: Korean words, optionally ending in an ASCII part after a slash (`브랜치/PR`).

@@ -6,7 +6,7 @@ Every file in this repository that is derived from another project has a row her
 |---|---|---|---|---|---|
 | `skills/devflow/` (from the owner's `development-start`, `pr-review-workflow` and `workspace-cleanup` skills) | owner's deployed skill set (`~/.claude/skills` and `~/.agents/skills`, identical) | no VCS; imported as LF in `1d1b75d` (2026-10-01), whose tree keeps the original files and the deployed hashes | `<skill>/…` | Apache-2.0 (owner) | #133 merged the three skills into the `devflow` router and its references, rewritten in English; Git keeps the earlier per-skill changes. Current behavior is defined by the `devflow` skill and the specs. |
 | none now; `skills/writing-for-agents/` and `skills/grilling/` were removed in #124 | [mattpocock/skills](https://github.com/mattpocock/skills) | `0ab1b63` | `skills/productivity/writing-for-agents/SKILL.md`, `skills/productivity/grilling/` | MIT, Copyright (c) 2026 Matt Pocock: [LICENSES/mattpocock-skills-MIT.txt](LICENSES/mattpocock-skills-MIT.txt) | No file in this repository carries text from this upstream (no shared six-word passage with `0ab1b63`); the license text stays for the releases that shipped the adapted files. |
-| `skills/decision-interview/`, `skills/write-prompts/`, `skills/audit-prompts/`, `skills/agent-instruction-design/` (`SKILL.md`, `agents/openai.yaml`) | owner-supplied skill drafts | no VCS; per-file SHA-256 under [Owner skill drafts](#owner-skill-drafts) | `<skill>/…` | Apache-2.0 (owner) | Added in #124 as independent skills with minimal edits: descriptions narrowed to non-overlapping situations, revision left to the caller or user instead of another skill, audit limits as defaults that an explicit request to reach stated criteria can extend, each further pass only after a change or new evidence, product changes during an interview limited to explicitly authorized work no open decision affects, file delivery for requested prompt files, size reporting only when size matters. The initial YAML import and later metadata edits are tracked separately. The accompanying design notes were not imported. |
+| `skills/decision-interview/`, `skills/write-prompts/`, `skills/agent-instruction-design/` (`SKILL.md`, `agents/openai.yaml`); the `audit-prompts` draft, merged into `write-prompts` | owner-supplied skill drafts | no VCS; per-file SHA-256 under [Owner skill drafts](#owner-skill-drafts) | `<skill>/…` | Apache-2.0 (owner) | Added in #124 as independent skills with minimal edits: descriptions narrowed to non-overlapping situations, revision left to the caller or user instead of another skill, each further pass only after a change or new evidence, product changes during an interview limited to explicitly authorized work no open decision affects, file delivery for requested prompt files, size reporting only when size matters. #325 merged the `audit-prompts` draft into `write-prompts` (two passes and one revision per cycle, a stated cycle record, verdicts defined inline, a PASS that delegates write authority only from a reviewer other than the author) and removed its folder. The initial YAML import and later metadata edits are tracked separately. The accompanying design notes were not imported. |
 
 ## Patterns without copied text
 
@@ -34,7 +34,8 @@ above; they are listed so the ideas can be traced.
 ## Owner skill drafts
 
 These hashes describe the drafts supplied 2026-11-01 for #124. Each `SKILL.md` was edited before the initial
-commit. The YAML hashes identify the supplied versions, and Git records subsequent metadata edits.
+commit. The YAML hashes identify the supplied versions, and Git records subsequent metadata edits. The `audit-prompts` rows
+stay as history after #325 removed that folder.
 
 | File | Supplied SHA-256 |
 |---|---|

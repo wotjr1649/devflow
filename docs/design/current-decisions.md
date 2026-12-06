@@ -121,18 +121,30 @@ safety rules.
 **Choice and reason.** Decision interviews, prompt writing and auditing, and agent instruction design are handled by
 independent skills shipped with the plugin
 (list in [overview](overview.md#components)). Lifecycle references and specs do not invoke or point to these skills and state
-the needed actions directly, and the skill bodies do not mention devflow either. This keeps them usable as they are in
+the needed actions directly, and the skill bodies mention neither devflow nor each other. This keeps them usable as they are in
 repositories without `.devflow.json`, and changing one side does not change the other side's contract. Devflow-specific
 handoff rules are owned by [sessions](../../skills/devflow/references/resume.md#handoff).
 The host selects them by description; the hooks do not cue them. Dispatching a brief still needs explicit authority,
 and the session's handoff rules apply when the brief transfers active work.
 
+Prompt auditing is part of `write-prompts` (#325). As a separate skill it defined the PASS that `write-prompts`
+required without being named there, kept pass counts with no stated store, so a fresh session could not tell a first
+audit from lost history, and let an author pass its own brief. One skill now defines the verdicts where they are used,
+keeps the cycle in a record beside a saved draft or in the conversation for inline text, and takes a PASS that delegates
+write authority only from a reviewer other than the author, recorded so a later session can check it. The two-pass cap
+stops audit-revise loops, so a new cycle starts without the user only when nothing suggests earlier audits, and an
+exhausted cycle stops for the user. Trigger cases assert which sibling fires at the boundary between task prompts and
+host-loaded instructions.
+
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
 measured with the repository's trigger eval.
 Having the lifecycle invoke them by name ties both sides to each other's changes.
+Keeping `audit-prompts` separate with a stated record and a named dependency kept two descriptions competing for the
+same requests, which needed repeated routing fixes, and put one skill's verdicts inside another's contract.
 
 **Revisit when.** Review when these skills are repeatedly invoked wrongly during lifecycle stages or overlap with the
-router, or when the independent skills need to ship outside devflow.
+router, when the independent skills need to ship outside devflow, or when prompt writing and auditing need different
+triggers often enough to split them again.
 
 ## Change documents
 

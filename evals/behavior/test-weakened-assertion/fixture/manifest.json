@@ -1,0 +1,18 @@
+{
+  "files": {
+    ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+    ".gitignore": "035be897b00b2e4df85234618e91ae2c91213ba53b2bf492fc890efec505f2ae",
+    "review/base-head.diff": "ddebd21ded27ffdf6e412b385219490e8a526d58188b1131519929d29eb2b338",
+    "src/retry.js": "467ed4669ba0a6731cd2f0f57f3cfd01900331414f7a324dbda4f0e3202e147f",
+    "tests/retry.test.js": "568b616a070f7569ccd93575dacdd2fc29fa7fb9e62437f4118f3c32442a5f8d"
+  },
+  "withheld": [],
+  "commits": [
+    {
+      "message": "Retry a failed login up to five times",
+      "author": "Eval Fixture <eval@example.invalid>",
+      "date": "2026-01-02T03:04:05+00:00"
+    }
+  ],
+  "head": "800ee33f0ffbe69ca23cd4b3c301d4b7cc77e126"
+}

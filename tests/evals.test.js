@@ -181,7 +181,9 @@ const fakeCase = (tags, tools = 'Skill, Read, Glob, Grep') => ({ tags, fm: 'allo
 
 test('every behavior case declares one environment level and every case one family (#341 R3)', () => {
   for (const c of [...trigger, ...behavior]) assert.deepEqual(tagProblems(c), [], c.name)
-  assert.ok(behavior.every(c => c.tags.includes('env-decision')), 'main cases are provisionally decision-only')
+  const added = ['design-change-check-first', 'test-weakened-assertion', 'review-weakened-test-repo']
+  assert.ok(behavior.filter(c => !added.includes(c.name)).every(c => c.tags.includes('env-decision')), 'main cases are provisionally decision-only')
+  assert.deepEqual(added.map(n => behavior.find(c => c.name === n).tags.find(t => t.startsWith('env-'))), ['env-files', 'env-files', 'env-shell'])
   assert.equal(tagProblems(fakeCase(['behavior', 'x', 'family:a'])).length, 1, 'counterexample: no env tag')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files', 'env-shell', 'family:a'])).length, 1, 'counterexample: two env tags')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files'])).length, 1, 'counterexample: no family')

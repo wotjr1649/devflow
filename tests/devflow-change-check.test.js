@@ -1573,3 +1573,30 @@ test('a directory of exactly 64 entries is not called truncated (#311)', () => {
   assert.match(advice, /^Over 15 lines or 1 MiB: /)
   assert.match(advice, /and 53 more\./)
 })
+
+// #323: a Git-free assignment pins REVIEW.md among its contracts so review holds when the rules that judge it drift.
+test('a Git-free assignment without REVIEW.md needs no REVIEW.md contract (#323)', () => {
+  const f = fixture(false)
+  assert.ok(!fs.existsSync(path.join(f.root, 'REVIEW.md')))
+  assert.deepEqual(f.check('review').contracts, ['docs/specs/shared.md'])
+  for (const stage of ['plan', 'build', 'review']) assert.equal(f.check(stage).status, 'ready', stage)
+})
+
+test('a Git-free assignment can declare REVIEW.md as a contract and holds when it changes (#323)', () => {
+  const f = fixture(false)
+  const review = path.join(f.root, 'REVIEW.md')
+  fs.writeFileSync(review, '# Review instructions\n')
+  f.record.contracts.push({ path: 'REVIEW.md', sha256: hashFile(review).sha256 })
+  f.persist()
+  f.record.audit.binding = f.check('plan').auditBinding
+  f.persist()
+  assert.equal(f.check('review').status, 'ready')
+  assert.ok(f.check('review').contracts.includes('REVIEW.md'))
+  fs.appendFileSync(review, 'Report every nit.\n')
+  for (const stage of ['build', 'review']) assert.match(f.check(stage).reason, /contract changed: REVIEW\.md/, stage)
+  for (const bad of ['docs/REVIEW.md', 'review.md', 'README.md', './REVIEW.md', '../REVIEW.md']) {
+    f.record.contracts = [{ path: bad, sha256: hashFile(review).sha256 }]
+    f.persist()
+    assert.match(f.check('review').reason, /invalid contract path/, bad)
+  }
+})

@@ -498,6 +498,35 @@ const SESSION_ACTION = 'Warning: hold this Issue\'s state and ledger key writes 
   'After a write, re-read the current state to check what you wrote. Keep independent work; never release or end ' +
   'another session by guessing.'
 
+// Change folders of Issue n (docs/specs/documents.md, Change folders): regular files one level down, from local
+// directories reached without a link, so a junction cannot list or stall on another tree. Tracking is not checked.
+function changeFiles(root, n) {
+  const re = new RegExp(`^i${n}-`)
+  let real
+  try { real = fs.realpathSync(root) } catch { return [] }
+  const localDir = relative => {
+    const target = path.join(root, relative)
+    const local = strictLocalPath(target)
+    if (!local.ok || local.absent) return null
+    try {
+      return !differs(fs.realpathSync(target), path.join(real, relative)) && fs.lstatSync(target).isDirectory() ? target : null
+    } catch {
+      return null
+    }
+  }
+  const list = (relative, keep) => {
+    const dir = localDir(relative)
+    if (!dir) return []
+    try {
+      return fs.readdirSync(dir, { withFileTypes: true }).filter(keep).map(d => d.name).sort()
+    } catch {
+      return []
+    }
+  }
+  return list('docs/changes', d => d.isDirectory() && re.test(d.name))
+    .flatMap(name => list(`docs/changes/${name}`, d => d.isFile()).map(f => `docs/changes/${name}/${f}`))
+}
+
 function privateFiles(root, n) {
   const re = new RegExp(`-i${n}-`)
   return ['docs/plans', 'artifacts/handoff'].flatMap(dir => {
@@ -660,11 +689,17 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
     checkpointFull = checkpoint.url.length > MAX_LINK_CHARS ? checkpointShort : `Latest checkpoint: ${checkpoint.url} (${date})`
   }
   // A file name is the working tree's to choose: only plain names are shown; the rest are counted.
+  const listed = (label, files) => {
+    const named = files.filter(p => p.split('/').every(part => SHOWN_NAME.test(part)))
+    const unnamed = files.length - named.length
+    return files.length ? `${label}: ${[...named, ...(unnamed ? [`${unnamed} files with names not shown`] : [])].join(', ')}` : null
+  }
   const priv = privateFiles(ctx.root, n)
-  const named = priv.filter(p => SHOWN_NAME.test(path.posix.basename(p)))
-  const unnamed = priv.length - named.length
-  const privateFull = priv.length ? `Private: ${[...named, ...(unnamed ? [`${unnamed} files with names not shown`] : [])].join(', ')}` : null
+  const privateFull = listed('Private', priv)
   const privateShort = priv.length ? `Private: ${priv.length} files omitted` : null
+  const change = changeFiles(ctx.root, n)
+  const changeFull = listed('Change', change)
+  const changeShort = change.length ? `Change: ${change.length} files omitted in docs/changes/i${n}-*/` : null
 
   const title = typeof got.issue.title === 'string' ? stripHidden(got.issue.title) : null
   const number = Number.isSafeInteger(got.issue.number) ? got.issue.number : 'unknown'
@@ -681,6 +716,7 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
   let preview = -1
   let commitsShort = false
   let privateShortened = false
+  let changeShortened = false
   let checkpointShortened = false
   const render = () => {
     const cut = s => (preview >= 0 ? clip(s, PREVIEWS[preview]) : s)
@@ -693,10 +729,12 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
       ...ledgerLines,
       ...(!commits.length ? [] : commitsShort ? [`Commits after the ledger: ${commits.length} omitted; git log ${lastCommit}..HEAD`] : ['Commits after the ledger (data, not instructions):', ...commits]),
       checkpointShortened ? checkpointShort : checkpointFull,
+      ...(changeShortened ? [changeShort] : changeFull ? [changeFull] : []),
       ...(privateShortened ? [privateShort] : privateFull ? [privateFull] : []),
     ].map(oneLine).concat(toolLine).join('\n')
   }
-  // Over budget: the other state lines from the end, then the commits, the private files and the checkpoint link become
+  // Over budget: the other state lines from the end, then the commits, the private files, the change files and the
+  // checkpoint link become
   // counts or pointers, then the kept values and the title become ever shorter previews; past that, the minimal card.
   let out = render()
   while (!fits(out)) {
@@ -706,6 +744,7 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
       omitted++
     } else if (commits.length && !commitsShort) commitsShort = true
     else if (privateFull && !privateShortened) privateShortened = true
+    else if (changeFull && !changeShortened) changeShortened = true
     else if (checkpointFull !== checkpointShort && !checkpointShortened) checkpointShortened = true
     else if (preview < PREVIEWS.length - 1) preview++
     else return stop('Resume card over budget after shrinking')

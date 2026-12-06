@@ -86,6 +86,11 @@ and handoffs, including projects without Git.
 SKILL.md links one reference per playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume and Delegation
 directly, and names the stored stage values each stage reference covers, so the stages are visible without renaming
 stored values (#317). Ordinary standalone edits follow the project's normal workflow.
+Review maps to Test, although the playbook places AI review of pull requests under Deploy: devflow's independent
+review is the check that judges a change against its criteria before delivery, which is what the playbook's Test
+stage is for. The Test practices a session applies to its own work (a feedback loop, a failing regression assertion
+first, proof before done) sit in Build and Delegation, where that work runs, and Deploy keeps readiness and
+integration, which consume the review's result.
 One description decides invocation, so no two lifecycle descriptions compete for the same request. Each reference is
 one level from SKILL.md and finishes its procedure without reading another, so no step depends on a second hop. After
 compaction a host reattaches only the start of an invoked skill body, so the router puts scope, Issue I/O and the stop
@@ -150,13 +155,31 @@ them: a hold would stop projects mid-build, where an approved document must not 
 detect several milestones in one ID, because plans name and tabulate milestones in no consistent form; the size advice
 points to separate IDs instead.
 
+Tracked work keeps its plan, and its spec where one is required, in one committed change folder per change
+([documents](../specs/documents.md#change-folders)). Issue work names it `i<issue>-<slug>` after its branch, so the
+Issue, the branch and the folder lead to each other. A pull request then shows the documents beside the diff, an
+approval binds a commit that holds them, and another machine resumes from them, as the AI-native SDLC playbook asks of
+every stage's artifact. The Issue body stays the intent of Issue work: it is public, keeps its edit history, is
+written through the Issue `intent` command and is what the resume card reads, and a copy in the folder would need
+its own approval and could drift from it. Work without an Issue keeps `intent.md` in the folder; Git-free work uses
+the same folder and sha256 approvals. Committed documents hold only publishable text, reviewed before their first
+commit, and private material stays in `artifacts/` or the ledger. An assigned change that is also Issue-tracked keeps
+`intent.md` as the approval snapshot `change-check` binds, because the check reads no Issue; the Issue still owns the
+intent, and an Issue intent change means reconciling and reapproving the snapshot.
+
 **Alternatives.** Per-file sha256 approvals stay valid in Git, where commit approval is the default, and are the only
 form in Git-free work. Approval through the PR review alone is not
 taken because shared-contract work keeps a checkpoint before build.
+Keeping Issue-tracked plans in the ignored `docs/plans/`, the earlier rule, kept them from reviewers and other
+machines and left "commit before review" out of reach for them. An `intent.md` in the folder for Issue work too would
+give every change the playbook's full file set and let one commit approval cover the intent, but it costs a second
+copy of the Issue's intent, kept in step by hand and approved again after every `intent` edit, or a stale intent
+that reviewers read as current.
 
 **Revisit when.** Review when Git-free assignments become common, a host offers its own document approval record, or a
-shared-contract change ships a defect that a sequential approval or audit would have caught. Make the advisories a hold,
-or add milestone detection, if a re-baselined project's `change-check` still reports advisories after its next
+shared-contract change ships a defect that a sequential approval or audit would have caught. Move Issue intent into
+the folder when an approval must bind the intent to a commit, or when Issue edits change approved intent unnoticed.
+Make the advisories a hold, or add milestone detection, if a re-baselined project's `change-check` still reports advisories after its next
 delivery.
 
 ## Verification and integration
@@ -176,6 +199,11 @@ Delivery does not rely on host-native delivery features such as Claude Code's `/
 commands, or host command guards and rules ([host facts](../research/host-facts.md)). They start only when the user
 types them or configures the host, and they differ between the hosts, so relying on them would make the hosts behave
 differently. Delivery rules stay in the skill, `devflow-state` and GitHub server protection, which both hosts share.
+Devflow's own main ruleset requires zero approvals
+([server protection](../specs/repository.md#server-protection-of-main)): the repository has one operator, so a required approval would mean the author approving their own pull request or
+a bypass actor. The writer and the judge still differ, because an independent review agent's evidence is recorded in
+the PR, and a merge needs its own user request ([lifecycle](../specs/lifecycle.md#router)), so a human authorizes
+each integration.
 Cleanup defaults to non-destructive Git forms. Force, `-D`, reset, clean and prune can be needed to discard
 confirmed-disposable work, so they are not banned outright; they run only after the user approves a list of what they
 destroy, and a refusal or lock stops cleanup instead of escalating.
@@ -183,12 +211,13 @@ destroy, and a refusal or lock stops cleanup instead of escalating.
 **Alternatives.** A structured report CLI is not added without evidence that the cost of the report format leads to
 fewer defects.
 Updating main through local gates alone does not replace server protection. Squash and rebase do not fit preserving the
-reviewed commit SHA.
+reviewed commit SHA. A required code-owner approval, as the playbook recommends, needs a second human.
 An absolute ban on destructive Git forms leaves no path for approved discards, and host deny rules match only command
 prefixes, one host at a time.
 
 **Revisit when.** Review when the prose format itself is confirmed as the cause of repeated defects, when review findings
-at the same spot recur, or when the link between CI evidence, reviewed revision and integration method must change. Do
+at the same spot recur, when the link between CI evidence, reviewed revision and integration method must change, or
+when the repository gains a second maintainer who can approve. Do
 not bypass the rules or server protection first.
 
 ## Authority and boundaries
@@ -250,17 +279,51 @@ Revisit Interrupt for telling a user stop from a failure in unattended runs once
 
 ## Playbook practices not adopted
 
-**Choice and reason.** Three practices of the [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook)
-are not adopted. Running the behavior eval in CI on every instruction, skill or hook change costs model calls per
-run, so it stays a manual step chosen per change ([eval](../specs/eval.md)). A hook that blocks test-file edits
-during fixes depends on each project's test layout, and the review already flags weakened or removed checks.
-Plan-drift metrics, such as spec commits after the plan, have no consumer yet.
+**Choice and reason.** These practices of the
+[AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) are not adopted, or are
+left to the project, the host or an administrator. The list covers the practices compared so far; a practice missing
+here has not been compared, which does not mean devflow adopts it.
+
+- Behavior evals in CI on every instruction, skill or hook change: each run costs model calls, so the eval stays a
+  manual step chosen per change ([eval](../specs/eval.md)).
+- A hook that blocks test-file edits during fixes: it depends on each project's test layout, and the review already
+  flags weakened or removed checks.
+- Plan mode as the start of Build: it is a host feature ([host facts](../research/host-facts.md) record it for Claude
+  Code only) whose plan stays in the session. Devflow's gate is the approved plan document, read the same way on both
+  hosts. On the Issue path that gate is an instruction; only an assignment's `change-check` holds build in code.
+- Keeping `plan.md` in step with the diff: the plan is what review judges the diff against, so the implementer does
+  not edit its own approved documents; a departure returns to Design for an approved revision
+  ([documents](../specs/documents.md#one-source-of-truth-per-artifact)).
+- Metrics: plan drift (spec commits after the plan), time to a committed intent, intent survival rate, first-pass CI
+  rate, review time, the eval pass-rate trend and DORA measures have no consumer yet; usage analytics and
+  OpenTelemetry export are administrator settings.
+- Accepting an artifact starts the next stage automatically: devflow moves between stages inside a session, and an
+  automatic transition must keep the applicable approval gates (intent, spec and plan approval, a merge on its own
+  request) and the [unattended authority](../specs/ledger.md#unattended-runs) of the run. A non-interactive job that
+  fires on a merge would hold neither, and CI jobs that run an agent belong to the project.
+- An eval for each production incident: the follow-up keeps a deterministic regression check for the failed behavior
+  ([operational follow-up](../specs/lifecycle.md#operational-follow-up)), which CI runs without model calls.
+- Logging the prompt and skill versions with each spec: a release tag pins the skill text and check evidence records
+  the conditions that affect a result, and a per-spec log has no reader.
+- `ask`-type hooks as approval gates: devflow's hooks grant and deny no permissions ([hooks](../specs/hooks.md));
+  approval prompts are host permission settings the user or an administrator owns, and integration is gated by server
+  protection and an explicit request.
+- The UI loop of implementing, taking a screenshot, comparing it with the approved mock and adjusting: project-owned.
+  It needs a browser or screenshot tool the project wires in, and a plan names the screenshot check among its
+  commands like any other proof.
+- Monthly reviewer tuning, where a tech lead rates findings and caps nits in REVIEW.md: project-owned. The project
+  owns its REVIEW.md ([format](../specs/repository.md#reviewmd-format)), and devflow keeps no store of rated findings
+  to tune from.
+- Recurring security scans and on-call chat agents: an administrator enables these organization services; Maintain
+  starts from the signal a project supplies.
 
 **Alternatives.** A scheduled eval run without the per-change gate, and an opt-in test-protection hook shipped as a
-project template.
+project template. A Claude-only hint to start Build in plan mode, about 15 skill tokens, would make the hosts start
+Build differently.
 
 **Revisit when.** Review when a skill or hook regression reaches a release that an automatic eval would have caught,
-a project asks for test-file protection, or someone needs drift numbers for a decision.
+a project asks for test-file protection, someone needs drift or flow numbers for a decision, both hosts offer a plan
+mode that can load an approved plan document, or Issue-path builds are found starting before plan approval.
 
 ## Stage practices
 

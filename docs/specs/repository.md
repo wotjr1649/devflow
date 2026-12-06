@@ -14,7 +14,7 @@ Keep the project's layout and add only the paths it needs:
 ├── CLAUDE.md                   shared instruction import where needed
 ├── docs/
 │   ├── specs/                  current product contracts
-│   ├── changes/<id>/           approved intent, spec and plan for that change
+│   ├── changes/<id>/           spec and plan of that change, and intent without an Issue
 │   └── design/current-decisions.md
 ├── artifacts/handoff/          private check evidence when needed
 └── .work/
@@ -22,9 +22,10 @@ Keep the project's layout and add only the paths it needs:
     └── devflow/                private assignment or Issue state when enabled
 ```
 
-- Git-free work uses local checks and [change records](assigned-changes.md#assigned-change-directories).
-- Issue-tracked work adds the [profile](#devflowjson) and can use the Issue template and private `docs/plans/` and
-  `docs/prompts/`. Local-merge can use a pre-push gate. `REVIEW.md` and private `_ref/` are optional.
+- Git-free work uses local checks and the same [change folders](documents.md#change-folders), approved by sha256.
+- Issue-tracked work adds the [profile](#devflowjson), keeps its plan and spec in the change folder
+  `docs/changes/i<issue>-<slug>/`, and can use the Issue template and private `docs/prompts/`. Plans written before
+  change folders stay in the ignored `docs/plans/`. Local-merge can use a pre-push gate. `REVIEW.md` and private `_ref/` are optional.
 - Keep the [delegation comparison directory](../local-development.md#release-smoke-checklist) outside the checkouts
   and Git metadata.
 
@@ -140,7 +141,9 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 The final reviewer reads it. Adapt it for each project. The reviewer reads it as it stands on the pinned base in Git, or
 without Git as the copy the approved plan records among its inputs by hash, so a change cannot rewrite the rules that judge
 it; edits the change proposes to `REVIEW.md` are reviewed separately
-([rationale](../design/current-decisions.md#stage-practices)). Its passes and nits work within the
+([rationale](../design/current-decisions.md#stage-practices)). A Git-free assignment in a project that has one declares
+`REVIEW.md` among its `contracts`, so `change-check` holds when it drifts from the recorded copy
+([assigned changes](assigned-changes.md#assigned-change-directories)). Its passes and nits work within the
 [review](orchestration.md#review) scope.
 
 ```markdown
@@ -150,7 +153,7 @@ it; edits the change proposes to `REVIEW.md` are reviewed separately
 Run these passes and tag each finding with its pass:
 - Bugs: logic errors, broken edge cases, regressions
 - Security: injection, authentication gaps, secrets or personal data in logs
-- Compliance: the change matches the Issue's acceptance criteria, the plan summary and docs/specs
+- Compliance: the change matches the Issue's acceptance criteria, the spec and plan in docs/changes/ and docs/specs
 
 ## What Important means here
 Important: breaks behavior, leaks data, or breaches a spec. Style and naming are nits.

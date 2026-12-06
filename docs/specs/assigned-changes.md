@@ -5,12 +5,15 @@ This spec owns operator-assigned change directories, their lifetime and where th
 
 ## Assigned change directories
 
-Projects may use `docs/changes/<id>/` for local or Git-shared artifacts. Keep the existing Issue-led policy for
-tracked private records. Declared current product contracts remain in `docs/specs/`; completed change directories
+An assigned change keeps `intent.md`, `spec.md` and `plan.md` in its [change folder](documents.md#change-folders)
+`docs/changes/<id>/`, because `change-check` binds each by hash. When it is also Issue-tracked, the Issue body still
+owns the intent and `intent.md` is the approval snapshot `change-check` binds, since the check reads no Issue; after
+the Issue's intent changes, reconcile the snapshot with it and record its new approval before build. Declared current product contracts remain in `docs/specs/`; completed change directories
 remain in place. An assigned workspace uses its own operator-supplied, untracked `.work/devflow/change.json`. The record contains
 the change `id`, canonical absolute `root`, `git` identity (`common` directory and `branch`, or `null` for Git-free work),
 `approvals` keyed by artifact kind with `by` and either `commit` (a full ID; CRLF endings match LF) or `sha256`,
-and `contracts` with relative `path` and `sha256`.
+and `contracts` with relative `path` (a file under `docs/specs/`, or `REVIEW.md`) and `sha256`. A Git-free assignment
+in a project with a `REVIEW.md` declares it there, so review holds when the rules that judge the change drift.
 
 For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The `plan` stage check permits
 it, and build holds until the operator clears the revision. Use the host's native edit
@@ -59,8 +62,8 @@ Reapprove changed artifacts and renew any audit whose bound inputs changed befor
 
 Give a distinct outcome that can ship independently, or new behavior after delivery, its own ID. An outcome is distinct
 when it can merge or ship on its own against its own acceptance criteria, as a milestone or separately reviewed
-delivery does. A session does not create a new ID's directory; the operator opens it with its own assignment record and
-approvals. Its intent links any relevant predecessor with its approved delivery revision or artifact hashes and names
+delivery does. The operator assigns a new ID with its own assignment record and approvals; the session drafts its documents in
+the new directory. Its intent links any relevant predecessor with its approved delivery revision or artifact hashes and names
 the outcomes it takes over, and the earlier decisions stay as history. A delivered directory changes only by the
 meaning-preserving typo and link fixes below; a correction to a delivered decision is a separate linked record.
 Plan from the current owning contract in `docs/specs/` and update it with the implementation in the same delivery

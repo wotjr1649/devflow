@@ -8,7 +8,7 @@ GitHub Issues track work.
 
 | When you are… | Read |
 |---|---|
-| resuming an Issue | its body, latest checkpoint, `.work/devflow/i<issue>/`, and matching files in `docs/plans/` and `artifacts/handoff/` |
+| resuming an Issue | its body, latest checkpoint, `.work/devflow/i<issue>/`, `docs/changes/i<issue>-*/`, and matching files in `docs/plans/` and `artifacts/handoff/` |
 | changing the product's purpose, layers or components | `docs/design/overview.md` |
 | writing or reviewing plans, prompts, instructions or agent outputs | `docs/specs/documents.md` |
 | writing Issues or checkpoints, or changing I/O or resume cards | `docs/specs/issues.md` |

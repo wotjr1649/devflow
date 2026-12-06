@@ -85,19 +85,31 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
   const build = read(`${REFS}/build.md`)
   const test = read(`${REFS}/test.md`)
   const delivery = read(`${REFS}/deploy.md`)
-  assert.match(skill, /Ready build: Resume first, approved edits/)
-  assert.match(skill, /Reuse proven success.*Run authorized affected\/unproven checks verbatim, alone/)
-  assert.match(plan, /match Issue scope, pass baseline/)
-  assert.match(build, /Direct runs\/targeted tests prove criteria; others stay open/i)
-  assert.match(build, /Log cmd\/rev\/scope\/exit\/hashes\/conditions\. Edit assigned rev by approval only\./)
+  assert.match(skill, /\]\(references\/resume\.md\)[^\n]*ready handoff[^\n]*Resume first[^\n]*only approved edits/)
+  assert.match(skill, /Reuse a proven success[^\n]*command, assertions, inputs and conditions match/)
+  assert.match(skill, /authorized checks[^\n]*affected or unproven[^\n]*verbatim, each alone/)
+  assert.match(plan, /match the Issue scope, pass the baseline, check the checkout, BASE and all active use/)
+  assert.match(build, /Leaving both build and verify moves `task` current past total/)
+  assert.match(delivery, /Before a retry, prove the earlier attempt exited and that it had no effect or the write is idempotent\./)
+  assert.match(build, /Direct runs or targeted tests prove criteria; other criteria stay open/)
+  assert.match(build, /Log the command, revision, scope, exit status, hashes and conditions/)
+  assert.match(build, /Edit an assigned revision only with approval/)
   assert.match(read(`${REFS}/delegation.md`), /deps\/tests need approval/)
-  assert.match(test, /independent read-only reviewers.*BASE\/head\/diff\/attempts\/dirty\+ignored inputs\/contracts, no verdict/)
-  assert.match(delivery, /Publish reviewed secret-free summaries only; omit raw prompts\/logs\/private paths/)
+  const brief = test.match(/\n## Review\n(Brief independent read-only reviewers[^\n]*?no verdict)\./)
+  assert.ok(brief, 'the Review section opens with the reviewer brief, which gives no verdict')
+  for (const t of ['M1-M3 verifiers', 'criteria', 'command', 'worktree', 'branch', 'BASE', 'head', 'diff', 'attempts', 'dirty and ignored inputs', 'contracts'])
+    assert.ok(brief[1].includes(t), `the reviewer brief lacks ${t}`)
+  assert.match(delivery, /Publish only reviewed, secret-free summaries; omit raw prompts, logs and private paths/)
 })
 
 test('devflow stage references carry the adopted stage practices (#319)', () => {
   const ref = n => read(`${REFS}/${n}.md`)
-  assert.match(ref('plan'), /\n## Clarify\nAsk unresolved operator decisions one at a time; explain what each changes\./)
+  const clarify = ref('plan').split('\n## Clarify\n')[1]
+  assert.match(clarify, /^Ask the user's unresolved decisions: /)
+  assert.match(clarify, /dependent ones one at a time/)
+  assert.match(clarify, /independent ones together in one prompt, since a host question form can carry several/)
+  assert.match(clarify, /unless the user asked to be interviewed or for one question at a time/)
+  assert.match(clarify, /Explain what each changes\./)
   assert.match(ref('plan'), /State nonblocking assumptions; never assume away required decisions/)
   assert.match(ref('design'), /compare viable alternatives with trade-offs and a recommendation/)
   assert.match(ref('design'), /Before approval, reconcile intent\/spec\/plan with owning contracts; tell proposed contract changes from unresolved contradictions\./)
@@ -112,10 +124,13 @@ test('devflow stage references carry the adopted stage practices (#319)', () => 
 
 test('Deploy refreshes and verifies protected PR ancestry before readiness or merge', () => {
   const delivery = read(`${REFS}/deploy.md`)
-  assert.match(delivery, /before ready\/merge, refresh hosted base\/head\/merge\/protected heads\/rules\/CI\/approvals\/threads/)
+  const refresh = delivery.match(/`pr-ci`: before marking ready or merging, refresh ([^\n]*?)\./)
+  assert.ok(refresh, 'pr-ci refreshes hosted state before ready or merge')
+  for (const t of ['hosted base', 'head', 'merge result', 'protected heads', 'rules', 'CI', 'approvals', 'threads'])
+    assert.ok(refresh[1].includes(t), `the pr-ci refresh lacks ${t}`)
   assert.match(delivery, /Run `merge-impact` for protected PRs\. HOLD unless ready\./)
-  assert.match(delivery, /Pin head\. Approved method only\./)
-  assert.match(delivery, /^# Deploy\n\nDone when [^\n]*read back[^\n]*\n[\s\S]*\n## Cleanup\n[^\n]*\. Read back\.\n$/)
+  assert.match(delivery, /Pin the head\. Use the approved method only\./)
+  assert.match(delivery, /^# Deploy\n\nDone when [^\n]*read back[^\n]*\n[\s\S]*\n## Cleanup\n(?:\d+\. [^\n]+\n)+$/)
 })
 
 test('devflow: a reference links no other reference and no agents/ file', () => {
@@ -193,6 +208,118 @@ test('skill descriptions: devflow has at most two sentences and names no indepen
   assert.ok(!plainColon('Does `x: y` well.'), 'a colon inside backticks is fine')
 })
 
+// #324: the description says what the skill does first, in the third person, with its essential exclusions in that first
+// sentence, so a host that shortens descriptions keeps them; the first sentence covers local and Git-free work, not only tracked work.
+const firstSentence = d => d.split('. ')[0]
+const whatFirst = d => /^[A-Z][a-z]+s\b/.test(d) && !/^(Skips?|Uses?)\b/.test(d) && !/\byou(r)?\b/i.test(d)
+const coversLocal = d => /\blocal\b/.test(firstSentence(d)) && /\bGit-free\b/.test(firstSentence(d))
+const EXCLUSIONS = ['routine unassigned fixes with set checks', 'instruction edits', 'the user says have no .devflow.json']
+test('devflow description says what it does first, in the third person, with early exclusions and its triggers (#324)', () => {
+  const d = descriptionOf(read(`${SKILL}/SKILL.md`)).replace(/^"|"$/g, '')
+  assert.ok(whatFirst(d), 'the description must open with a third-person verb saying what the skill does')
+  assert.ok(coversLocal(d), 'the first sentence must cover local and Git-free work, not only tracked work')
+  for (const t of EXCLUSIONS) assert.ok(firstSentence(d).includes(t), `the first sentence lacks the exclusion "${t}"`)
+  assert.ok(d.indexOf('except routine') < 100, 'exclusions start within the first 100 characters')
+  for (const t of ['Use when assigned', 'Issues', 'design', 'shared contracts', 'handoff/resume', 'approvals', 'status',
+    'independent review', 'repeat failures', 'incidents', 'cleanup'])
+    assert.ok(d.slice(firstSentence(d).length).includes(t), `the trigger sentence lost "${t}"`)
+  for (const bad of ['Skip routine fixes. Use when x.', 'Use when x.', 'Helps you plan.']) assert.ok(!whatFirst(bad), `counterexample: ${bad}`)
+  assert.ok(!coversLocal('Runs tracked development work. Use when x.'), 'counterexample: a tracked-only lead')
+})
+
+// #324: the Terms line defines each term the references share rather than naming it, so a reference read alone resolves it.
+const ACRONYMS = new Set(['CI', 'PR', 'PRs', 'ID', 'SHA', 'REVIEW'])
+const DEFINITIONS = {
+  M0: /\bM0 lead implements alone \(read-only helpers allowed\), simple, no trust or contract change;/,
+  M1: /\bM1 default, lead builds, checks and reviews;/,
+  M2: /\bM2 one worker, large or unattended work;/,
+  M3: /\bM3 workers on fixed contracts and disjoint writes, parallel or serial\./,
+  HOLD: /\bHOLD: stop dependent work and report why; also an audit verdict\./,
+  READY: /\bREADY: an independent audit's verdict the user binds to current approved inputs\./,
+  BASE: /\bBASE: the commit recorded before delegation or review \(ledger `base`\); without Git, artifact hashes\./,
+}
+const capsTerms = text => [...text.replace(/`[^`\n]*`/g, '').matchAll(/\bM\d\b|\b[A-Z][A-Z_]+s?\b/g)].map(m => m[0])
+const definedIn = terms => t => ACRONYMS.has(t) || (DEFINITIONS[t] ? DEFINITIONS[t].test(terms) : false)
+test('SKILL.md defines the terms the references share and maps stored stage values to stages (#324)', () => {
+  const skill = read(`${SKILL}/SKILL.md`)
+  const terms = lines(skill).find(l => l.startsWith('Terms: '))
+  assert.ok(terms, 'SKILL.md has a Terms line')
+  assert.ok(skill.indexOf(terms) < skill.indexOf('](references/'), 'the Terms line precedes the stage links')
+  const defined = definedIn(terms)
+  for (const t of Object.keys(DEFINITIONS)) assert.ok(defined(t), `the Terms line does not define ${t}`)
+  assert.match(skill, /stored `plan` is Design, `review` is Test/)
+  for (const n of refNames())
+    for (const t of capsTerms(read(`${REFS}/${n}`))) assert.ok(defined(t), `${n} uses ${t}, which SKILL.md does not define`)
+  assert.deepEqual(capsTerms('M2 and M1-M3 use `DONE` with XYZ'), ['M2', 'M1', 'M3', 'XYZ'])
+  assert.ok(!defined('XYZ'), 'counterexample: an undefined term')
+  const mention = definedIn("Terms: M0-M3 are Build's execution modes. HOLD blocks build until READY. BASE is a commit.")
+  for (const t of ['M0', 'M3', 'HOLD', 'READY', 'BASE']) assert.ok(!mention(t), `counterexample: a bare mention of ${t} is not a definition`)
+})
+
+// #324: SKILL.md is always loaded, so it spells out lists instead of chaining three or more words with slashes.
+const slashChains = text => [...text.replace(/`[^`\n]*`/g, '').replace(/\]\([^)]*\)/g, ']')
+  .matchAll(/[\w+.-]+(?:\/[\w+.-]+){2,}/g)].map(m => m[0])
+test('SKILL.md has no slash chain of three or more words outside code and links (#324)', () => {
+  assert.deepEqual(slashChains(read(`${SKILL}/SKILL.md`)), [])
+  assert.deepEqual(slashChains('check target/authority/base/proof and [a](references/plan.md)'), ['target/authority/base/proof'])
+})
+
+test('the devflow skill names the person the user and a session the owning session (#324)', () => {
+  for (const rel of skillFiles()) assert.doesNotMatch(read(rel), /\b(?:operator|owner)s?\b/i, rel)
+  assert.match(read(`${REFS}/resume.md`), /The owning session runs `release <issue>` last/)
+  assert.match(read(`${REFS}/resume.md`), /A user pause switches to interactive/)
+  assert.match('Owner `release` last', /\b(?:operator|owner)s?\b/i, 'counterexample')
+})
+
+// #324: the safety-floor lines carry their reasons.
+test('safety-floor lines keep their wording and give a reason (#324)', () => {
+  const skill = read(`${SKILL}/SKILL.md`)
+  assert.match(skill, /alone before records or diff\. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command\./)
+  assert.match(skill, /Approve an equivalent before skipping, weakening or removing a check, because a weaker check can pass the defect it guards\./)
+  assert.match(read(`${REFS}/delegation.md`), /never delete or weaken tests, which would hide defects;/)
+  assert.match(read(`${REFS}/deploy.md`), /\bForce, `-D`, reset, clean, prune or rm only on user approval of the listed losses \(not the cleanup request\), because they destroy work that cannot be recovered; never on protected, primary or active items\./)
+})
+
+// #324: Cleanup is a numbered procedure; every condition of the former paragraph stays.
+test('Deploy Cleanup is a numbered list that keeps every condition and ends with the readback (#324)', () => {
+  const section = read(`${REFS}/deploy.md`).split('\n## Cleanup\n')[1]
+  const steps = lines(section.trimEnd())
+  const numbered = s => s.every((l, i) => l.startsWith(`${i + 1}. `))
+  assert.ok(numbered(steps), 'Cleanup steps are numbered 1..n with no other lines')
+  assert.equal(steps.at(-1), `${steps.length}. Read back.`)
+  const order = ['list candidates only', 'Prove integration', 'Keep protected', 'Recheck each approved removal',
+    'outside the target worktree', 'only on user approval', 'Closed Issue (main tree)', 'stop and report', 'Read back']
+  const at = order.map(t => steps.findIndex(l => l.includes(t)))
+  assert.ok(at.every((x, i) => x >= 0 && (i === 0 || x > at[i - 1])), `Cleanup steps out of order: ${at}`)
+  for (const t of ['integration', 'ID', 'tip', 'owning session', 'use', 'locks', 'submodules', 'index', 'worktree', 'untracked',
+    'ignored', 'recovery', 'protected, primary, active or uncertain', 'unique data or history', 'normal worktree removal',
+    'branch `-d`', 'reviewed remote SHA', 'cd out in an earlier command', 'no command started in it still running',
+    'stopping it is not cleanup', 'Force, `-D`, reset, clean, prune or rm', 'listed losses', 'not the cleanup request',
+    'never on protected, primary or active', '`.work/devflow/archive/`', 'deletes nothing', 'sessions.json', 'ledger.lock',
+    'running hold it', 'the target exists', 'reopening moves it back', 'refusal or lock', 'no later steps'])
+    assert.ok(section.includes(t), `Cleanup lost "${t}"`)
+  const archiveGuard = /\(this deletes nothing, so it needs no approval\) unless sessions\.json, ledger\.lock or running hold it or the target exists \(report it\);/
+  assert.match(section, archiveGuard, 'the archive step keeps its guard as an exception')
+  assert.doesNotMatch(section.replace(') unless sessions.json', ') even if sessions.json'), archiveGuard, 'counterexample: a reversed guard')
+  assert.ok(!numbered(['1. a', '3. b']), 'counterexample: a skipped number')
+})
+
+// #324: the token budget script, the document contract and devflow-state's estimate use the same caps.
+test('size budgets: the budget script, documents.md and devflow-state agree on the devflow caps (#324)', () => {
+  const script = read('tests/devflow-token-budget.cjs')
+  const common = Number(script.match(/const COMMON_CAP = (\d+)/)[1])
+  const total = Number(script.match(/const limit = (\d+)/)[1])
+  const row = read('docs/specs/documents.md').split('\n').find(l => l.startsWith('| Devflow SKILL.md and its references combined |'))
+  const fmt = n => n.toLocaleString('en-US')
+  assert.ok(row.includes(`at most ${fmt(total)} `), 'documents.md total cap')
+  assert.ok(row.includes(`together at most ${fmt(common)};`), 'documents.md common cap')
+  for (const [, name, cap] of script.matchAll(/'references\/(\w+)\.md': (\d+)/g))
+    assert.ok(row.includes(`${name[0].toUpperCase()}${name.slice(1)} ${cap}`), `documents.md cap for ${name}`)
+  assert.match(read('bin/devflow-state'), new RegExp(`const SKILL_BUDGET = ${total}\\b`))
+  assert.equal(common, 1400)
+  assert.equal(fmt(1400), '1,400', 'counterexample: thousands separator')
+})
+
 // A quoted label: Korean words, optionally ending in an ASCII part after a slash (`브랜치/PR`).
 const LABEL = /[가-힣][가-힣/ ]*(?:[가-힣]|\/[A-Za-z]+):|[가-힣]:/g
 
@@ -268,13 +395,13 @@ test('delegation specifies scoped edits, independent review and reported outcome
 })
 
 test('the reviewer brief names the worktree, branch, BASE and head to review (#274)', () => {
-  assert.match(read(`${REFS}/test.md`), /\n## Review\nBrief independent read-only reviewers\/M1\+ verifiers: criteria\/cmd\/worktree\/branch\/BASE\/head\/diff\//)
+  assert.match(read(`${REFS}/test.md`), /\n## Review\nBrief independent read-only reviewers[^\n]*worktree, branch, BASE, head, diff/)
 })
 
 test('delegated implementation reports a blocked check after at most two fixes (#161)', () => {
   const change = read(`${REFS}/delegation.md`)
-  assert.match(change, /Implementer brief: edit only assigned files and run stated checks; never delete or weaken tests;/)
-  assert.match(change, /Implementer brief:.*≤2 total fixes\/delegation after first failure\. `BLOCKED` if failing; out of scope: `NEEDS_DECISION`/)
+  assert.match(change, /Implementer brief: edit only assigned files and run stated checks; never delete or weaken tests\b/)
+  assert.match(change, /Implementer brief:[^\n]*At most two fixes in total per delegation after the first failure\. `BLOCKED` if a check still fails; out of scope: `NEEDS_DECISION`/)
   assert.match(change, /attempts, executed proof and limits/)
 })
 

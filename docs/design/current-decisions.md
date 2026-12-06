@@ -329,9 +329,10 @@ mode that can load an approved plan document, or Issue-path builds are found sta
 
 **Choice and reason.** The stage references carry practices that the
 [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) and popular workflow tools
-share, each worded so it adds no approval gate to routine work (#319). Plan asks unresolved operator decisions one at a
-time and states nonblocking assumptions. Design compares viable alternatives with a recommendation for material choices
-and reconciles intent, spec and plan with the owning contracts before approval. Build reads the whole approved plan
+share, each worded so it adds no approval gate to routine work (#319). Plan asks dependent user decisions one at a time
+and independent ones together in one prompt, since a host question form can carry several, unless the user asked to be
+interviewed or for one question at a time, and states nonblocking assumptions. Design compares viable alternatives
+with a recommendation for material choices and reconciles intent, spec and plan with the owning contracts before approval. Build reads the whole approved plan
 first, holds dependent work after an approved artifact changes, and requires a new regression assertion to detect the
 original defect. Test reports applicable evals and why any did not run, and applies a project's REVIEW.md from a
 pinned base (without Git, the copy the approved plan records). Maintain binds a signal to the affected revision, keeps observation apart from diagnosis, and records a

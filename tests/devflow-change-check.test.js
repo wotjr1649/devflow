@@ -12,6 +12,14 @@ function checkInput(root, name) {
   return { path: name, sha256, mode }
 }
 
+// #331: until #333 an old spelling must give the same result plus stageAlias.
+const OLD_SPELLINGS = { design: 'plan', test: 'review' }
+function withAlias(run, stage, ...args) {
+  const result = run(stage, ...args)
+  if (OLD_SPELLINGS[stage]) assert.deepEqual(run(OLD_SPELLINGS[stage], ...args), { ...result, stageAlias: OLD_SPELLINGS[stage] }, stage)
+  return result
+}
+
 function fixture(gitMode = true, folder = tmpdir('change-check-')) {
   const root = fs.realpathSync(folder)
   const branch = 'trial/example'
@@ -43,13 +51,22 @@ function fixture(gitMode = true, folder = tmpdir('change-check-')) {
       return { code: 0, stdout: outputs[args.at(-1)] }
     },
   }
+  // #331: until #333 every check also runs under the old spelling, which must give the same result plus stageAlias.
+  // A test that changes inputs or counts reads during a check calls singleRun, since a second run would see its changes.
+  const OLD_SPELLING = { design: 'plan', test: 'review' }
+  let alias = true
   function check(stage, ...args) {
-    const result = main(['change-check', stage, ...args], () => assert.fail('No stdin'), env, root)
-    return { code: result.code, ...JSON.parse(result.out) }
+    const run = given => {
+      const result = main(['change-check', given, ...args], () => assert.fail('No stdin'), env, root)
+      return { code: result.code, ...JSON.parse(result.out) }
+    }
+    const result = run(stage)
+    if (alias && OLD_SPELLING[stage]) assert.deepEqual(run(OLD_SPELLING[stage]), { ...result, stageAlias: OLD_SPELLING[stage] })
+    return result
   }
-  record.audit = { by: 'reviewer', verdict: 'READY', binding: check('plan').auditBinding }
+  record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
-  return { root, record, directory, contract, persist, check, env }
+  return { root, record, directory, contract, persist, check, env, singleRun: () => { alias = false } }
 }
 
 for (const withGit of [false, true]) {
@@ -94,11 +111,12 @@ for (const withGit of [false, true]) {
     const launch = (...args) => spawnSync(process.execPath, args,
       { cwd: f.root, env, encoding: 'utf8', timeout: 15000, windowsHide: true })
     const command = path.join(__dirname, '../bin/devflow-state')
-    const review = (...extra) => {
-      const result = launch(command, 'change-check', 'review', 'example', ...extra)
+    const reviewAs = (stage, ...extra) => {
+      const result = launch(command, 'change-check', stage, 'example', ...extra)
       assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
       return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
     }
+    const review = (...extra) => withAlias(reviewAs, 'test', ...extra)
     const scoped = () => review('--verification-only')
     const fallback = () => {
       const result = scoped()
@@ -139,7 +157,7 @@ for (const withGit of [false, true]) {
     const assignment = path.join(f.root, '.work', 'devflow', 'change.json')
     const approved = fs.readFileSync(assignment, 'utf8')
 
-    const direct = { code: 0, status: 'reported', id: 'example', stage: 'review', reused: ['suite'], executed: [] }
+    const direct = { code: 0, status: 'reported', id: 'example', stage: 'test', reused: ['suite'], executed: [] }
     assert.deepEqual(scoped(), direct)
     assert.equal(fs.readFileSync(runs, 'utf8'), 'ran\n')
     assert.equal(fs.readFileSync(assignment, 'utf8'), approved)
@@ -186,7 +204,7 @@ for (const withGit of [false, true]) {
     delete f.record.revision
     f.record.auditRequired = true
     f.persist()
-    const plan = launch(command, 'change-check', 'plan', 'example')
+    const plan = launch(command, 'change-check', 'design', 'example')
     assert.equal(plan.status, 0, plan.stderr)
     const currentAudit = { ...f.record.audit, binding: JSON.parse(plan.stdout).auditBinding }
     f.record.audit = currentAudit
@@ -196,7 +214,7 @@ for (const withGit of [false, true]) {
     for (const audit of [undefined, { ...currentAudit, binding: '0'.repeat(64) }]) {
       f.record.audit = audit
       f.persist()
-      assert.deepEqual(scoped(), { code: 1, status: 'hold', stage: 'review', reason: expectedReason })
+      assert.deepEqual(scoped(), { code: 1, status: 'hold', stage: 'test', reason: expectedReason })
       const build = launch(command, 'change-check', 'build', 'example')
       assert.equal(build.status, 1)
       assert.equal(JSON.parse(build.stderr).reason, expectedReason)
@@ -217,8 +235,8 @@ for (const withGit of [false, true]) {
     assert.equal(fs.readFileSync(runs, 'utf8'), 'ran\n', 'report and all fallbacks are read-only')
     assert.equal(launch('verify.cjs').status, 0, 'an explicitly requested rerun can use the original command')
     assert.equal(fs.readFileSync(runs, 'utf8'), 'ran\nran\n')
-    for (const args of [['review', '--verification-only'], ['build', 'example', '--verification-only'],
-      ['review', 'example', '--verification-only', '--verification-only']]) {
+    for (const args of [['test', '--verification-only'], ['build', 'example', '--verification-only'],
+      ['test', 'example', '--verification-only', '--verification-only']]) {
       assert.equal(launch(command, 'change-check', ...args).status, 2)
     }
     if (withGit) assert.equal(git(primary, 'status', '--short'), '')
@@ -229,17 +247,17 @@ test('document HOLD overrides plan approval and only a current independent READY
   const f = fixture()
   f.record.auditRequired = true
   f.persist()
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   f.record.audit.verdict = 'HOLD'
   f.persist()
   assert.match(f.check('build').reason, /document audit HOLD/)
   assert.equal(f.check('build').status, 'hold', 'status uses build and reports the hold')
   assert.equal(f.check('build').code, 1)
-  assert.equal(f.check('plan').auditBinding, f.record.audit.binding)
+  assert.equal(f.check('design').auditBinding, f.record.audit.binding)
   delete f.record.audit
   f.persist()
   assert.match(f.check('build').reason, /missing or stale independent document audit/)
-  const binding = f.check('plan').auditBinding
+  const binding = f.check('design').auditBinding
   const spec = path.join(f.directory, 'spec.md')
   fs.appendFileSync(spec, 'updated specification\n')
   f.record.approvals.spec.sha256 = hashFile(spec).sha256
@@ -251,7 +269,7 @@ test('document HOLD overrides plan approval and only a current independent READY
     [path.join(f.directory, 'plan.md'), sha256 => { f.record.approvals.plan.sha256 = sha256 }],
     [f.contract, sha256 => { f.record.contracts[0].sha256 = sha256 }],
   ]) {
-    f.record.audit.binding = f.check('plan').auditBinding
+    f.record.audit.binding = f.check('design').auditBinding
     f.persist()
     assert.equal(f.check('build').status, 'ready')
     fs.appendFileSync(file, 'changed after audit\n')
@@ -259,7 +277,7 @@ test('document HOLD overrides plan approval and only a current independent READY
     f.persist()
     assert.match(f.check('build').reason, /missing or stale independent document audit/)
   }
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   f.persist()
   assert.equal(f.check('build').status, 'ready')
 })
@@ -269,7 +287,7 @@ test('a single document revision is open at plan and gates build and review', ()
   for (const revision of ['intent', 'spec', 'plan']) {
     f.record.revision = revision
     f.persist()
-    assert.equal(f.check('plan').status, 'ready', revision + ' revision is allowed at plan')
+    assert.equal(f.check('design').status, 'ready', revision + ' revision is allowed at plan')
     assert.match(f.check('build').reason, /revision is still open/)
   }
   f.record.revision = 'spec'
@@ -285,12 +303,12 @@ test('an explicit audit requirement applies without contracts and is bound to th
   const f = fixture(false)
   f.record.contracts = []
   f.persist()
-  const old = f.check('plan').auditBinding
+  const old = f.check('design').auditBinding
   f.record.auditRequired = true
   f.record.audit.binding = old
   f.persist()
   assert.match(f.check('build').reason, /missing or stale independent document audit/)
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   assert.notEqual(f.record.audit.binding, old)
   f.persist()
   assert.equal(f.check('build').status, 'ready')
@@ -304,10 +322,10 @@ test('a recorded HOLD blocks build without contracts or an audit requirement', (
   f.record.contracts = []
   delete f.record.auditRequired
   f.persist()
-  f.record.audit = { by: 'reviewer', verdict: 'HOLD', binding: f.check('plan').auditBinding }
+  f.record.audit = { by: 'reviewer', verdict: 'HOLD', binding: f.check('design').auditBinding }
   f.persist()
   assert.match(f.check('build').reason, /document audit HOLD/)
-  const review = f.check('review')
+  const review = f.check('test')
   assert.match(review.verificationHold, /document audit HOLD/)
   assert.match(review.next, /run or reuse no checks/)
 })
@@ -318,7 +336,7 @@ test('a local assignment returns its own paths and the required next read withou
   assert.equal(result.status, 'ready')
   assert.match(result.next, /read its Resume reference before opening any returned work record or editing/)
   assert.match(result.next, /For status, report this result without opening records, rerunning checks or running anything else\.$/)
-  assert.match(f.check('plan').next, /read its references\/design\.md before opening any returned work record/)
+  assert.match(f.check('design').next, /read its references\/design\.md before opening any returned work record/)
   assert.equal(result.artifacts.plan, 'docs/changes/example/plan.md')
   assert.deepEqual(result.contracts, ['docs/specs/shared.md'])
   assert.equal(f.check('build','other-change').status, 'hold')
@@ -347,7 +365,7 @@ test('finding history counts unique failed attempts across status checks and hol
     assert.deepEqual(f.check('build').finding, { id: 'r-17', failedAttempts: 2, pending: [] })
     assert.match(f.check('build').reason, /two failed finding attempts/)
     assert.equal(f.check('build').status, 'hold')
-    assert.equal(f.check('plan').status, 'ready')
+    assert.equal(f.check('design').status, 'ready')
     f.record.finding.attempts.push({ ...pending, exitCode: 0 })
     f.persist()
     assert.match(f.check('build').reason, /conflicting finding attempt/)
@@ -371,7 +389,7 @@ test('only an explicit finding reopen with a newly approved approach resets the 
   fs.appendFileSync(plan, 'approved new approach\n')
   const newHash = hashFile(plan).sha256
   f.record.approvals.plan.sha256 = newHash
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   delete f.record.finding.reopen
   f.persist()
   assert.match(f.check('build').reason, /two failed finding attempts/)
@@ -390,7 +408,7 @@ test('build status classifies missing, current and stale handoff evidence withou
   const unknown = f.check('build').evidence
   assert.deepEqual(unknown, { path: relative, binding: unknown.binding, status: 'unknown' })
   assert.match(unknown.binding, /^[0-9a-f]{64}$/)
-  assert.equal(f.check('plan').evidence, undefined)
+  assert.equal(f.check('design').evidence, undefined)
   const files = ['src/code.js', 'tests/check.js']
   const inputs = files.map(name => {
     const target = path.join(f.root, name)
@@ -404,7 +422,7 @@ test('build status classifies missing, current and stale handoff evidence withou
   })
   f.record.reviewPaths = ['src/', 'tests/']
   f.persist()
-  const { reviewBinding } = f.check('review').evidence
+  const { reviewBinding } = f.check('test').evidence
   assert.match(reviewBinding, /^[0-9a-f]{64}$/)
   const receipt = {
     id: 'example', binding: unknown.binding,
@@ -433,7 +451,7 @@ test('build status classifies missing, current and stale handoff evidence withou
   const spec = path.join(f.directory, 'spec.md')
   fs.appendFileSync(spec, 'updated design\n')
   f.record.approvals.spec.sha256 = hashFile(spec).sha256
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   f.persist()
   const reapproved = f.check('build').evidence
   assert.equal(reapproved.status, 'stale')
@@ -444,7 +462,7 @@ test('build status classifies missing, current and stale handoff evidence withou
   fs.appendFileSync(f.contract, 'updated contract\n')
   f.record.contracts[0].sha256 = hashFile(f.contract).sha256
   f.persist()
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   f.persist()
   const contractChanged = f.check('build').evidence ?? assert.fail(JSON.stringify(f.check('build')))
   assert.equal(contractChanged.status, 'stale')
@@ -457,6 +475,7 @@ test('build status classifies missing, current and stale handoff evidence withou
 test('review evidence covers its declared file set independently of verification reuse', t => {
   for (const gitMode of [true, false]) {
     const f = fixture(gitMode)
+    f.singleRun()
     const source = 'src/code.js'
     const check = 'tests/check.js'
     const write = (file, content) => {
@@ -468,7 +487,7 @@ test('review evidence covers its declared file set independently of verification
     write(check, 'check\n')
     f.record.verification = [{ id: 'suite', command: 'node --test tests/check.js', paths: ['tests/'] }]
     f.persist()
-    const before = f.check('review').evidence
+    const before = f.check('test').evidence
     const receipt = {
       id: f.record.id,
       binding: before.binding,
@@ -478,7 +497,7 @@ test('review evidence covers its declared file set independently of verification
       review: { verdict: 'no-findings', inputs: [checkInput(f.root, source), checkInput(f.root, check)] },
     }
     const save = () => write(before.path, JSON.stringify(receipt))
-    const decide = () => f.check('review')
+    const decide = () => f.check('test')
     save()
     assert.deepEqual(decide().evidence.review, { status: 'unknown' }, 'old receipts do not prove the file set')
     f.record.reviewPaths = ['src/', check]
@@ -551,9 +570,9 @@ test('review evidence covers its declared file set independently of verification
 test('plan needs no approvals while build and review hold a stale specification', () => {
   const f = fixture()
   fs.appendFileSync(path.join(f.directory, 'spec.md'), 'modified\n')
-  assert.equal(f.check('plan').status, 'ready')
+  assert.equal(f.check('design').status, 'ready')
   assert.match(f.check('build').reason, /stale spec approval/)
-  assert.match(f.check('review').reason, /stale spec approval/)
+  assert.match(f.check('test').reason, /stale spec approval/)
 })
 
 test('assigned review reuses only complete matching successful checks after a contract is reapproved', () => {
@@ -571,11 +590,11 @@ test('assigned review reuses only complete matching successful checks after a co
     { id: 'syntax', command: 'node --check ' + src, paths: [src] },
   ]
   f.persist()
-  const before = f.check('review').evidence
-  const decide = () => f.check('review').evidence.verification
+  const before = f.check('test').evidence
+  const decide = () => f.check('test').evidence.verification
   assert.deepEqual(before.verification.run, ['http', 'syntax'])
-  assert.equal(f.check('review').next, undefined, 'missing evidence cannot finish a handoff')
-  assert.equal(f.check('review').verificationAction, undefined, 'missing evidence does not give a reuse shortcut')
+  assert.equal(f.check('test').next, undefined, 'missing evidence cannot finish a handoff')
+  assert.equal(f.check('test').verificationAction, undefined, 'missing evidence does not give a reuse shortcut')
   assert.deepEqual(f.check('build').evidence.verification, before.verification)
   const proof = { id: f.record.id, binding: before.binding, verificationBasis: before.verification.basis,
     checks: f.record.verification.map((policy, index) => ({
@@ -587,14 +606,14 @@ test('assigned review reuses only complete matching successful checks after a co
   const save = () => fs.writeFileSync(target, JSON.stringify(proof))
   save()
   assert.deepEqual(decide().reuse, ['http', 'syntax'])
-  assert.match(f.check('review').next, /For a verification-only handoff, report the reused IDs and that no checks ran/)
-  assert.match(f.check('review').next, /For independent review, read the Devflow Test reference \(references\/test\.md\) before opening work records or diff/)
-  assert.match(f.check('review').next, /wider request, known check-input drift, or requested rerun/)
+  assert.match(f.check('test').next, /For a verification-only handoff, report the reused IDs and that no checks ran/)
+  assert.match(f.check('test').next, /For independent review, read the Devflow Test reference \(references\/test\.md\) before opening work records or diff/)
+  assert.match(f.check('test').next, /wider request, known check-input drift, or requested rerun/)
   fs.writeFileSync(path.join(f.root, 'tests/new.js'), 'another test')
   assert.deepEqual(decide().run, ['http'])
-  assert.equal(f.check('review').next, undefined, 'a changed test requires normal routing')
-  assert.match(f.check('review').verificationAction, /execute only authorized checks in evidence\.verification\.run/)
-  assert.match(f.check('review').verificationAction, /independent review, drift outside declared inputs/)
+  assert.equal(f.check('test').next, undefined, 'a changed test requires normal routing')
+  assert.match(f.check('test').verificationAction, /execute only authorized checks in evidence\.verification\.run/)
+  assert.match(f.check('test').verificationAction, /independent review, drift outside declared inputs/)
   fs.unlinkSync(path.join(f.root, 'tests/new.js'))
   assert.deepEqual(decide().run, [])
   proof.checks[0].command += ' --test-only'
@@ -610,11 +629,11 @@ test('assigned review reuses only complete matching successful checks after a co
   proof.checks[0].exitCode = 0
   save()
   fs.appendFileSync(f.contract, 'approved requirement')
-  assert.match(f.check('review').reason, /contract changed/)
+  assert.match(f.check('test').reason, /contract changed/)
   f.record.contracts[0].sha256 = hashFile(f.contract).sha256
   f.persist()
-  assert.equal(f.check('review').evidence.status, 'stale')
-  assert.match(f.check('review').next, /^verificationHold blocks verification-only reuse and runs/, 'a stale contract binding requires normal routing')
+  assert.equal(f.check('test').evidence.status, 'stale')
+  assert.match(f.check('test').next, /^verificationHold blocks verification-only reuse and runs/, 'a stale contract binding requires normal routing')
   assert.deepEqual(decide().run, ['http'])
   assert.deepEqual(decide().reuse, ['syntax'])
   f.record.approvals.intent.by = 'next approver'
@@ -634,8 +653,8 @@ test('verification rechecks the affected inputs, execution options and environme
     { id: 'lint', command: 'node validate.cjs', paths: names.slice(2) },
   ]
   f.persist()
-  const state = f.check('review').evidence
-  const decide = () => f.check('review').evidence.verification
+  const state = f.check('test').evidence
+  const decide = () => f.check('test').evidence.verification
   const receipt = { id: f.record.id, binding: state.binding, verificationBasis: state.verification.basis,
     checks: f.record.verification.map(policy => ({
       id: policy.id, command: policy.command, exitCode: 0, node: process.version, platform: process.platform, arch: process.arch,
@@ -680,7 +699,7 @@ test('verification rechecks the affected inputs, execution options and environme
   f.env.vars.NODE_OPTIONS = '--no-warnings'
   assert.deepEqual(decide().run, ['http'])
   assert.equal(JSON.stringify(decide()).includes('--no-warnings'), false)
-  for (const stage of ['build', 'review']) {
+  for (const stage of ['build', 'test']) {
     const evidence = f.check(stage).evidence
     assert.deepEqual(evidence.verification.run, ['http'], stage)
     assert.deepEqual(evidence.verification.reuse, ['lint'], stage)
@@ -704,12 +723,13 @@ test('verification rechecks the affected inputs, execution options and environme
 
 test('review checks publications again before reporting reusable evidence', t => {
   const f = fixture(false)
+  f.singleRun()
   const input = path.join(f.root, 'sample.cjs')
   const assignment = path.join(f.root, '.work', 'devflow', 'change.json')
   fs.writeFileSync(input, 'module.exports = true\n')
   f.record.verification = [{ id: 'sample', command: 'node --check sample.cjs', paths: ['sample.cjs'] }]
   f.persist()
-  const evidence = f.check('review').evidence
+  const evidence = f.check('test').evidence
   const receipt = path.join(f.root, evidence.path)
   fs.mkdirSync(path.dirname(receipt), { recursive: true })
   const check = { id: 'sample', command: 'node --check sample.cjs', exitCode: 0, node: process.version,
@@ -726,7 +746,7 @@ test('review checks publications again before reporting reusable evidence', t =>
       f.persist()
       fs.writeFileSync(receipt, JSON.stringify(passed))
       const original = fs.readFileSync(target)
-      assert.equal(f.check('review', 'example', '--verification-only').status, 'reported')
+      assert.equal(f.check('test', 'example', '--verification-only').status, 'reported')
       let published = false
       const mock = t.mock.method(fs, 'openSync', (file, flags, ...args) => {
         if (!published && file === input && typeof flags === 'number') {
@@ -737,12 +757,12 @@ test('review checks publications again before reporting reusable evidence', t =>
         return open(file, flags, ...args)
       })
       let result
-      try { result = f.check('review', 'example', ...(direct ? ['--verification-only'] : [])) } finally {
+      try { result = f.check('test', 'example', ...(direct ? ['--verification-only'] : [])) } finally {
         mock.mock.restore()
         fs.writeFileSync(target, original)
       }
       assert.ok(published)
-      if (direct) assert.deepEqual(result, { code: 1, status: 'hold', stage: 'review', reason })
+      if (direct) assert.deepEqual(result, { code: 1, status: 'hold', stage: 'test', reason })
       else {
         assert.equal(result.verificationHold, reason)
         assert.deepEqual(result.evidence, { status: 'unknown' })
@@ -755,6 +775,7 @@ test('review checks publications again before reporting reusable evidence', t =>
 
 test('an input that changes while checking evidence moves its check back to run', t => {
   const f = fixture(false)
+  f.singleRun()
   const names = ['changed.js', 'unchanged.js']
   const original = 'const value = 1;\n'
   for (const name of names) fs.writeFileSync(path.join(f.root, name), original)
@@ -762,7 +783,7 @@ test('an input that changes while checking evidence moves its check back to run'
     id: path.basename(name, '.js'), command: 'node --check ' + name, paths: [name],
   }))
   f.persist()
-  const before = f.check('review').evidence
+  const before = f.check('test').evidence
   const receipt = path.join(f.root, before.path)
   fs.mkdirSync(path.dirname(receipt), { recursive: true })
   fs.writeFileSync(receipt, JSON.stringify({
@@ -772,11 +793,11 @@ test('an input that changes while checking evidence moves its check back to run'
       inputs: paths.map(name => checkInput(f.root, name)),
     })),
   }))
-  assert.match(f.check('review').next, /For a verification-only handoff/)
+  assert.match(f.check('test').next, /For a verification-only handoff/)
 
   const changed = path.join(f.root, names[0])
   const open = fs.openSync
-  for (const stage of ['build', 'review']) {
+  for (const stage of ['build', 'test']) {
     fs.writeFileSync(changed, original)
     let reads = 0
     const mock = t.mock.method(fs, 'openSync', (file, flags, ...args) => {
@@ -791,12 +812,13 @@ test('an input that changes while checking evidence moves its check back to run'
     assert.equal(result.evidence.checks[0].status, 'stale', stage)
     assert.deepEqual(result.evidence.verification.reuse, ['unchanged'], stage)
     assert.deepEqual(result.evidence.verification.run, ['changed'], stage)
-    if (stage === 'review') assert.equal(result.next, undefined, 'a stale check cannot finish a handoff')
+    if (stage === 'test') assert.equal(result.next, undefined, 'a stale check cannot finish a handoff')
   }
 })
 
 test('a new directory input during evidence checking invalidates only its check', t => {
   const f = fixture(false)
+  f.singleRun()
   const src = 'tests/existing.test.cjs'
   const added = path.join(f.root, 'tests/added.test.cjs')
   const stable = 'server.cjs'
@@ -807,7 +829,7 @@ test('a new directory input during evidence checking invalidates only its check'
     { id: 'syntax', command: 'node --check ' + stable, paths: [stable] },
   ]
   f.persist()
-  const before = f.check('review').evidence
+  const before = f.check('test').evidence
   const receipt = path.join(f.root, before.path)
   fs.mkdirSync(path.dirname(receipt), { recursive: true })
   fs.writeFileSync(receipt, JSON.stringify({
@@ -817,7 +839,7 @@ test('a new directory input during evidence checking invalidates only its check'
       inputs: [checkInput(f.root, index ? stable : src)],
     })),
   }))
-  assert.match(f.check('review').next, /For a verification-only handoff/)
+  assert.match(f.check('test').next, /For a verification-only handoff/)
 
   const open = fs.openSync
   const input = path.join(f.root, src)
@@ -836,17 +858,17 @@ test('a new directory input during evidence checking invalidates only its check'
     fs.unlinkSync(added)
     return result
   }
-  for (const stage of ['build', 'review']) {
+  for (const stage of ['build', 'test']) {
     const result = checkDuringAddition(stage, 2)
     assert.deepEqual(result.evidence.checks.map(check => check.status), ['stale', 'current'])
-    if (stage === 'review') assert.equal(result.next, undefined, 'a late directory entry prevents early completion')
+    if (stage === 'test') assert.equal(result.next, undefined, 'a late directory entry prevents early completion')
   }
 
   fs.appendFileSync(f.contract, 'approved unrelated contract change\n')
   f.record.contracts[0].sha256 = hashFile(f.contract).sha256
   f.persist()
-  assert.deepEqual(f.check('review').evidence.verification.reuse, ['suite', 'syntax'])
-  assert.equal(checkDuringAddition('review', 1).evidence.status, 'stale')
+  assert.deepEqual(f.check('test').evidence.verification.reuse, ['suite', 'syntax'])
+  assert.equal(checkDuringAddition('test', 1).evidence.status, 'stale')
 })
 
 test('a malformed receipt cannot authorize reuse and oversized scopes explain reruns', () => {
@@ -897,14 +919,14 @@ test('a linked receipt is refused without losing the required rerun plan', () =>
   const directory = path.dirname(path.join(f.root, before.path))
   fs.mkdirSync(path.dirname(directory), { recursive: true })
   fs.symlinkSync(backing, directory, process.platform === 'win32' ? 'junction' : 'dir')
-  for (const stage of ['build', 'review']) {
+  for (const stage of ['build', 'test']) {
     assert.deepEqual(f.check(stage).evidence, { status: 'unknown', verification: before.verification }, stage)
   }
 })
 
 test('Git-free work confirms its hashes and declared shared contracts', () => {
   const f = fixture(false)
-  assert.equal(f.check('review').status, 'ready')
+  assert.equal(f.check('test').status, 'ready')
   fs.appendFileSync(f.contract, 'new contract\n')
   assert.match(f.check('build').reason, /contract changed/)
 })
@@ -938,10 +960,11 @@ test('nested stage checks keep the verified root and stop at a nested Git bounda
       assert.equal(options.cwd, f.root, 'Git identity is checked at the assignment root')
       return f.env.run(command, args)
     } }
-    const check = directory => {
-      const result = main(['change-check', 'plan', 'example'], () => assert.fail('No stdin'), env, directory)
+    const checkAs = (stage, directory) => {
+      const result = main(['change-check', stage, 'example'], () => assert.fail('No stdin'), env, directory)
       return { code: result.code, ...JSON.parse(result.out) }
     }
+    const check = directory => withAlias(checkAs, 'design', directory)
     const ready = check(f.directory)
     assert.equal(ready.status, 'ready')
     assert.equal(ready.assignmentRoot, path.relative(f.directory, f.root))
@@ -959,22 +982,22 @@ test('plan returns an audit binding only when all three documents exist and need
   const intent = path.join(f.directory, 'intent.md')
   const kept = fs.readFileSync(intent)
   fs.unlinkSync(intent)
-  const missing = f.check('plan')
+  const missing = f.check('design')
   assert.equal(missing.status, 'ready')
   assert.equal(missing.auditBinding, undefined)
   assert.equal(missing.intentExists, undefined)
   assert.equal(missing.artifacts.intent, 'docs/changes/example/intent.md')
   fs.writeFileSync(intent, kept)
-  assert.match(f.check('plan').auditBinding, /^[0-9a-f]{64}$/)
+  assert.match(f.check('design').auditBinding, /^[0-9a-f]{64}$/)
   fs.writeFileSync(intent, 'draft waiting signal\n')
-  assert.notEqual(f.check('plan').auditBinding, f.record.audit.binding, 'the binding follows the current documents')
+  assert.notEqual(f.check('design').auditBinding, f.record.audit.binding, 'the binding follows the current documents')
   assert.match(f.check('build').reason, /missing or stale intent approval/)
 })
 
-test('start, design and resume exit 2 with the plain usage like any unknown stage', () => {
+test('start, resume and spellings that are not a stage exit 2 with the plain usage (#331)', () => {
   const f = fixture(false)
-  const usage = 'usage: devflow-state change-check <plan|build|review> [change-id]'
-  for (const stage of ['start', 'design', 'resume']) {
+  const usage = 'usage: devflow-state change-check <design|build|test> [change-id]'
+  for (const stage of ['start', 'resume', 'Design', 'PLAN', 'verify', 'qa']) {
     const result = main(['change-check', stage, 'example'], () => assert.fail('No stdin'), f.env, f.root)
     assert.equal(result.code, 2, stage)
     assert.equal(result.out, usage, stage)
@@ -985,12 +1008,12 @@ test('start, design and resume exit 2 with the plain usage like any unknown stag
 
 test('a plan binding equals the one build accepts after approval', () => {
   const f = fixture(false)
-  const binding = f.check('plan').auditBinding
+  const binding = f.check('design').auditBinding
   f.record.approvals = {}
   f.record.audit = { by: 'reviewer', verdict: 'READY', binding }
   f.persist()
   assert.match(f.check('build').reason, /missing or stale intent approval/)
-  assert.equal(f.check('plan').auditBinding, binding, 'unapproved drafts still bind the same documents')
+  assert.equal(f.check('design').auditBinding, binding, 'unapproved drafts still bind the same documents')
   for (const kind of ['intent', 'spec', 'plan']) {
     f.record.approvals[kind] = { by: 'operator', sha256: hashFile(path.join(f.directory, kind + '.md')).sha256 }
   }
@@ -1004,17 +1027,17 @@ test('declared contracts alone need no audit, but a recorded READY must still ma
   delete f.record.audit
   f.persist()
   assert.equal(f.check('build').status, 'ready', 'contracts without auditRequired or audit proceed')
-  assert.equal(f.check('review').status, 'ready')
-  const before = f.check('plan').auditBinding
+  assert.equal(f.check('test').status, 'ready')
+  const before = f.check('design').auditBinding
   fs.appendFileSync(f.contract, 'changed contract\n')
   f.record.contracts[0].sha256 = hashFile(f.contract).sha256
   f.persist()
-  assert.notEqual(f.check('plan').auditBinding, before, 'contracts stay part of the binding')
+  assert.notEqual(f.check('design').auditBinding, before, 'contracts stay part of the binding')
   f.record.audit = { by: 'reviewer', verdict: 'READY', binding: before }
   f.persist()
   assert.equal(f.check('build').reason, 'missing or stale independent document audit')
-  assert.equal(f.check('plan').status, 'ready')
-  f.record.audit.binding = f.check('plan').auditBinding
+  assert.equal(f.check('design').status, 'ready')
+  f.record.audit.binding = f.check('design').auditBinding
   f.persist()
   assert.equal(f.check('build').status, 'ready')
 })
@@ -1044,14 +1067,16 @@ test('commit approvals follow in-place revisions and line-ending conversion only
   const recordFile = path.join(root, '.work', 'devflow', 'change.json')
   fs.mkdirSync(path.dirname(recordFile), { recursive: true })
   const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
-  const check = stage => {
+  const checkOnce = stage => {
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
-    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+    return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
+  // The exit code takes part in the alias comparison and is left out of what the test reads.
+  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
   persist()
-  record.audit = { by: 'reviewer', verdict: 'READY', binding: check('plan').auditBinding }
+  record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
   assert.equal(check('build').status, 'ready')
 
@@ -1067,10 +1092,10 @@ test('commit approvals follow in-place revisions and line-ending conversion only
   record.approvals.plan.commit = git('rev-parse', 'HEAD')
   persist()
   assert.equal(check('build').reason, 'missing or stale independent document audit', 'READY stays bound to the reviewed plan')
-  record.audit.binding = check('plan').auditBinding
+  record.audit.binding = check('design').auditBinding
   persist()
   assert.equal(check('build').status, 'ready')
-  assert.equal(check('review').status, 'ready', 'review compares the unchanged operator record')
+  assert.equal(check('test').status, 'ready', 'review compares the unchanged operator record')
 
   const intent = path.join(directory, 'intent.md')
   git('config', 'core.autocrlf', 'true')
@@ -1098,13 +1123,13 @@ test('audit binding reads CRLF as LF and equals the old formula for LF documents
     const contracts = f.record.contracts.map(({ path, sha256 }) => [path, sha256]).sort()
     return sha(JSON.stringify(['document-audit', f.record.id, h.intent, h.spec, h.plan, contracts]))
   }
-  assert.equal(f.check('plan').auditBinding, old(), 'LF bindings keep the raw sha256 formula')
+  assert.equal(f.check('design').auditBinding, old(), 'LF bindings keep the raw sha256 formula')
   assert.equal(f.check('build').status, 'ready')
-  const bound = f.check('plan').auditBinding
+  const bound = f.check('design').auditBinding
   const intent = path.join(f.directory, 'intent.md')
   fs.writeFileSync(intent, 'intent\r\n')
-  assert.equal(f.check('plan').auditBinding, bound, 'CRLF bytes keep the binding')
-  assert.equal(f.check('plan').auditBinding, f.check('plan').auditBinding, 'stable for unchanged bytes')
+  assert.equal(f.check('design').auditBinding, bound, 'CRLF bytes keep the binding')
+  assert.equal(f.check('design').auditBinding, f.check('design').auditBinding, 'stable for unchanged bytes')
   f.record.approvals.intent.sha256 = hashFile(intent).sha256
   f.persist()
   assert.equal(f.check('build').status, 'ready', 'sha256 approval of CRLF bytes keeps the recorded READY')
@@ -1140,20 +1165,22 @@ test('a READY bound to LF documents survives Git converting them to CRLF', () =>
   const recordFile = path.join(root, '.work', 'devflow', 'change.json')
   fs.mkdirSync(path.dirname(recordFile), { recursive: true })
   const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
-  const check = stage => {
+  const checkOnce = stage => {
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
-    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+    return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
+  // The exit code takes part in the alias comparison and is left out of what the test reads.
+  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
   persist()
-  record.audit = { by: 'reviewer', verdict: 'READY', binding: check('plan').auditBinding }
+  record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
   assert.equal(check('build').status, 'ready')
   git('config', 'core.autocrlf', 'true')
   for (const kind of ['intent', 'spec', 'plan']) fs.writeFileSync(path.join(directory, kind + '.md'), kind + '\r\n')
   assert.equal(check('build').status, 'ready', 'CRLF working copies keep approvals and the READY binding')
-  assert.equal(check('review').status, 'ready')
+  assert.equal(check('test').status, 'ready')
   fs.writeFileSync(path.join(directory, 'spec.md'), 'spec changed\r\n')
   assert.equal(check('build').reason, 'missing or stale spec approval')
 })
@@ -1178,7 +1205,7 @@ function crlfReceipt(f, name = 'src.js') {
 test('receipt and review bindings read CRLF as LF and equal the old formula for LF documents', () => {
   const f = fixture(false)
   const { sha, old, input } = crlfReceipt(f)
-  const start = f.check('review').evidence
+  const start = f.check('test').evidence
   assert.equal(start.binding, old().binding, 'LF bindings keep the raw sha256 formula')
   assert.equal(start.reviewBinding, old().reviewBinding)
   const relative = start.path
@@ -1186,7 +1213,7 @@ test('receipt and review bindings read CRLF as LF and equal the old formula for 
     review: { binding: start.reviewBinding, verdict: 'no-findings', inputs: [input()] } }
   fs.mkdirSync(path.dirname(path.join(f.root, relative)), { recursive: true })
   fs.writeFileSync(path.join(f.root, relative), JSON.stringify(receipt))
-  const settled = () => f.check('review').evidence
+  const settled = () => f.check('test').evidence
   assert.deepEqual([settled().status, settled().review.status], ['recorded', 'current'])
 
   const spec = path.join(f.directory, 'spec.md')
@@ -1230,19 +1257,21 @@ test('a recorded receipt and review survive Git converting approved documents to
   const recordFile = path.join(root, '.work', 'devflow', 'change.json')
   fs.mkdirSync(path.dirname(recordFile), { recursive: true })
   const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
-  const check = stage => {
+  const checkOnce = stage => {
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
-    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+    return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
+  // The exit code takes part in the alias comparison and is left out of what the test reads.
+  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
   persist()
-  const start = check('review').evidence
+  const start = check('test').evidence
   const receiptFile = path.join(root, start.path)
   fs.mkdirSync(path.dirname(receiptFile), { recursive: true })
   fs.writeFileSync(receiptFile, JSON.stringify({ id: 'example', binding: start.binding, checks: [],
     review: { binding: start.reviewBinding, verdict: 'no-findings', inputs: [checkInput(root, 'src.js')] } }))
-  const settled = () => check('review').evidence
+  const settled = () => check('test').evidence
   assert.deepEqual([settled().status, settled().review.status], ['recorded', 'current'])
 
   git('config', 'core.autocrlf', 'true')
@@ -1251,7 +1280,7 @@ test('a recorded receipt and review survive Git converting approved documents to
   assert.equal(settled().reviewBinding, start.reviewBinding)
   assert.deepEqual([settled().status, settled().review.status], ['recorded', 'current'])
   fs.writeFileSync(path.join(directory, 'spec.md'), 'spec changed\r\n')
-  assert.equal(check('review').reason, 'missing or stale spec approval')
+  assert.equal(check('test').reason, 'missing or stale spec approval')
 })
 
 test('finding history and reopen compare approved plans by content', () => {
@@ -1273,7 +1302,7 @@ test('finding history and reopen compare approved plans by content', () => {
   assert.match(f.check('build').reason, /invalid finding reopen/, 'CRLF conversion is not a new approach')
   fs.writeFileSync(plan, 'plan\r\nnew approach\r\n')
   f.record.approvals.plan.sha256 = hashFile(plan).sha256
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   f.record.finding.reopen = { after: 'two', planSha256: sha('plan\nnew approach\n') }
   f.persist()
   assert.deepEqual(f.check('build').finding, { id: 'r-17', failedAttempts: 0, pending: [] })
@@ -1314,7 +1343,7 @@ test('a symlinked change directory holds even when the draft is absent', () => {
   const relocated = path.join(f.root, 'relocated')
   fs.renameSync(f.directory, relocated)
   fs.symlinkSync(other, f.directory, process.platform === 'win32' ? 'junction' : 'dir')
-  assert.match(f.check('plan').reason, /unsafe change artifact path/)
+  assert.match(f.check('design').reason, /unsafe change artifact path/)
 })
 
 const RETIRED = 'shared finding history is retired; migrate it into finding.attempts (https://github.com/wotjr1649/devflow/blob/f1a7d989ba8d89fd48ac55878d1d66565f4f428e/docs/specs/change-evidence.md#migrating-shared-finding-history)'
@@ -1327,32 +1356,32 @@ test('a retired shared finding holds build and verification-only review, and ord
   f.record.verification = [{ id: 'plain', command: 'node --check plain.cjs', paths: ['plain.cjs'] }]
   f.record.finding = { id: 'f-1', attempts: [{ id: 'one', exitCode: 0, planSha256: f.record.approvals.plan.sha256 }] }
   f.persist()
-  const { evidence } = f.check('review')
+  const { evidence } = f.check('test')
   const receipt = path.join(f.root, evidence.path)
   fs.mkdirSync(path.dirname(receipt), { recursive: true })
   fs.writeFileSync(receipt, JSON.stringify({ id: f.record.id, binding: evidence.binding,
     verificationBasis: evidence.verification.basis, checks: [ordinaryEntry(f.root, 'plain', 'plain.cjs')] }))
-  const reported = { code: 0, status: 'reported', id: 'example', stage: 'review', reused: ['plain'], executed: [] }
+  const reported = { code: 0, status: 'reported', id: 'example', stage: 'test', reused: ['plain'], executed: [] }
   for (const shared of [undefined, false]) {
     f.record.finding.shared = shared
     f.persist()
     assert.equal(f.check('build').status, 'ready', `shared: ${shared} is inline history`)
-    assert.deepEqual(f.check('review', 'example', '--verification-only'), reported)
+    assert.deepEqual(f.check('test', 'example', '--verification-only'), reported)
   }
   for (const shared of [true, 'yes', 'true', 'false', 1, 0, {}, [], null]) {
     const label = `shared: ${JSON.stringify(shared)}`
     f.record.finding.shared = shared
     f.persist()
     assert.deepEqual(f.check('build'), { code: 1, status: 'hold', stage: 'build', reason: RETIRED }, label)
-    assert.deepEqual(f.check('review', 'example', '--verification-only'),
-      { code: 1, status: 'hold', stage: 'review', reason: RETIRED }, label)
-    const inspection = f.check('review')
+    assert.deepEqual(f.check('test', 'example', '--verification-only'),
+      { code: 1, status: 'hold', stage: 'test', reason: RETIRED }, label)
+    const inspection = f.check('test')
     assert.equal(inspection.verificationHold, RETIRED, label)
     assert.match(inspection.next, /^verificationHold blocks verification-only reuse and runs/, label)
     assert.equal(inspection.verificationAction, undefined, label)
     assert.equal(inspection.evidence.status, 'recorded', 'the evidence stays visible under the hold')
     assert.deepEqual(inspection.evidence.verification.reuse, ['plain'], label)
-    assert.equal(f.check('plan').status, 'ready', label)
+    assert.equal(f.check('design').status, 'ready', label)
   }
 })
 
@@ -1365,24 +1394,24 @@ test('a receipt entry with a reproduction property is never evidence on either p
     { binding: 'a'.repeat(64), finding: 'f-1', outcome: 'passed' }, null, 'passed', 1, {}]
   f.record.verification = ['plain', 'legacy'].map(id => ({ id, command: `node --check ${id}.cjs`, paths: [`${id}.cjs`] }))
   f.persist()
-  const declared = f.check('review').evidence
+  const declared = f.check('test').evidence
   const file = path.join(f.root, declared.path)
   fs.mkdirSync(path.dirname(file), { recursive: true })
   const save = (checks, basis = declared.verification.basis) => fs.writeFileSync(file, JSON.stringify({
     id: f.record.id, binding: declared.binding, ...(basis ? { verificationBasis: basis } : {}), checks }))
 
   // A pending ordinary check prepares its draft, and fresh ordinary proof completes the evidence.
-  const pending = f.check('review', 'example', '--verification-only')
+  const pending = f.check('test', 'example', '--verification-only')
   assert.deepEqual(pending.evidence.receiptDraft.checks.map(check => check.id), ['plain', 'legacy'])
   save([plain, legacy])
-  const reported = { code: 0, status: 'reported', id: 'example', stage: 'review', reused: ['plain', 'legacy'], executed: [] }
-  assert.deepEqual(f.check('review', 'example', '--verification-only'), reported)
-  assert.deepEqual(f.check('review').evidence.checks.map(check => [check.id, check.status]), [['plain', 'current'], ['legacy', 'current']])
+  const reported = { code: 0, status: 'reported', id: 'example', stage: 'test', reused: ['plain', 'legacy'], executed: [] }
+  assert.deepEqual(f.check('test', 'example', '--verification-only'), reported)
+  assert.deepEqual(f.check('test').evidence.checks.map(check => [check.id, check.status]), [['plain', 'current'], ['legacy', 'current']])
 
   for (const reproduction of verdicts) {
     const label = `reproduction: ${JSON.stringify(reproduction)}`
     save([plain, { ...legacy, reproduction }])
-    const result = f.check('review', 'example', '--verification-only')
+    const result = f.check('test', 'example', '--verification-only')
     assert.equal(result.status, 'ready', label)
     assert.deepEqual(result.evidence.verification.reuse, ['plain'], label)
     assert.deepEqual(result.evidence.verification.run, ['legacy'], label)
@@ -1390,7 +1419,7 @@ test('a receipt entry with a reproduction property is never evidence on either p
     assert.deepEqual(result.evidence.receiptDraft.checks.map(check => check.id), ['legacy'], 'fresh ordinary proof is prepared')
   }
   save([plain, legacy])
-  assert.deepEqual(f.check('review', 'example', '--verification-only'), reported)
+  assert.deepEqual(f.check('test', 'example', '--verification-only'), reported)
 
   delete f.record.verification
   f.persist()
@@ -1424,7 +1453,7 @@ test('a migrated inline history keeps its pending, two-failure and reopen rules 
   const plan = path.join(f.directory, 'plan.md')
   fs.appendFileSync(plan, 'approved new approach\n')
   f.record.approvals.plan.sha256 = hashFile(plan).sha256
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   f.record.finding.reopen = { after: 'two', planSha256: f.record.approvals.plan.sha256 }
   f.persist()
   const reopened = f.check('build')
@@ -1461,7 +1490,7 @@ test('finding-attempt is an unknown command that prints the general usage', () =
 
 test('a ready result advises on oversized change documents and long files without changing holds (#311)', t => {
   const f = fixture()
-  assert.equal(f.check('plan').advisories, undefined, 'no advice for small documents')
+  assert.equal(f.check('design').advisories, undefined, 'no advice for small documents')
   assert.equal(f.check('build').advisories, undefined)
   const lines = (n, eol = '\n') => Array.from({ length: n }, (_, i) => `- line ${i}`).join(eol) + eol
   // 6250 ASCII tokens; CRLF read as LF (4999, under the budget; 6249 if counted raw); one token per non-ASCII character.
@@ -1477,7 +1506,7 @@ test('a ready result advises on oversized change documents and long files withou
   fs.writeFileSync(outside, lines(40))
   let linked = true
   try { fs.symlinkSync(outside, path.join(f.directory, 'linked.md')) } catch { linked = false }
-  const plan = f.check('plan')
+  const plan = f.check('design')
   assert.equal(plan.status, 'ready')
   assert.deepEqual(plan.advisories.map(a => a.split(':')[0] + ': ' + a.split(': ')[1].split('. ')[0]), [
     'Over the 5000-token budget: docs/changes/example/spec.md (about 6250 tokens), docs/changes/example/plan.md (about 5000 tokens)',
@@ -1502,6 +1531,7 @@ test('a ready result advises on oversized change documents and long files withou
 
 test('advice stays bounded and skips unreadable entries (#311)', () => {
   const f = fixture()
+  f.singleRun()
   for (let i = 0; i < 80; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
   fs.rmSync(path.join(f.directory, 'intent.md'))
   fs.mkdirSync(path.join(f.directory, 'intent.md'))
@@ -1514,7 +1544,7 @@ test('advice stays bounded and skips unreadable entries (#311)', () => {
     return dir
   }
   let plan
-  try { plan = f.check('plan') } finally { fs.opendirSync = opendirSync }
+  try { plan = f.check('design') } finally { fs.opendirSync = opendirSync }
   assert.equal(reads, 65, 'the first 64 entries and one probe for more')
   assert.equal(plan.status, 'ready')
   assert.equal(plan.advisories.length, 1, 'a directory in place of a document gets no size advice')
@@ -1528,6 +1558,7 @@ test('advice stays bounded and skips unreadable entries (#311)', () => {
 
 test('advice measures only what it can read safely and never changes the result (#311)', () => {
   const f = fixture()
+  f.singleRun()
   const big = path.join(f.directory, 'status.md')
   fs.writeFileSync(big, 'x')
   fs.truncateSync(big, 1024 * 1024 + 1) // one line, over the read limit
@@ -1557,7 +1588,7 @@ test('advice measures only what it can read safely and never changes the result 
     return dir
   }
   let plan
-  try { plan = f.check('plan') } finally { Object.assign(fs, { openSync, realpathSync, opendirSync, readdirSync }) }
+  try { plan = f.check('design') } finally { Object.assign(fs, { openSync, realpathSync, opendirSync, readdirSync }) }
   assert.equal(plan.status, 'ready')
   assert.deepEqual(plan.advisories, [plan.advisories[0]], JSON.stringify(plan.advisories))
   assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB: docs\/changes\/example\/status\.md \(over 1 MiB\)\. /)
@@ -1569,7 +1600,7 @@ test('a directory of exactly 64 entries is not called truncated (#311)', () => {
   const f = fixture()
   for (let i = 0; i < 61; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
   assert.equal(fs.readdirSync(f.directory).length, 64)
-  const [advice] = f.check('plan').advisories
+  const [advice] = f.check('design').advisories
   assert.match(advice, /^Over 15 lines or 1 MiB: /)
   assert.match(advice, /and 53 more\./)
 })
@@ -1578,8 +1609,8 @@ test('a directory of exactly 64 entries is not called truncated (#311)', () => {
 test('a Git-free assignment without REVIEW.md needs no REVIEW.md contract (#323)', () => {
   const f = fixture(false)
   assert.ok(!fs.existsSync(path.join(f.root, 'REVIEW.md')))
-  assert.deepEqual(f.check('review').contracts, ['docs/specs/shared.md'])
-  for (const stage of ['plan', 'build', 'review']) assert.equal(f.check(stage).status, 'ready', stage)
+  assert.deepEqual(f.check('test').contracts, ['docs/specs/shared.md'])
+  for (const stage of ['design', 'build', 'test']) assert.equal(f.check(stage).status, 'ready', stage)
 })
 
 test('a Git-free assignment can declare REVIEW.md as a contract and holds when it changes (#323)', () => {
@@ -1588,15 +1619,15 @@ test('a Git-free assignment can declare REVIEW.md as a contract and holds when i
   fs.writeFileSync(review, '# Review instructions\n')
   f.record.contracts.push({ path: 'REVIEW.md', sha256: hashFile(review).sha256 })
   f.persist()
-  f.record.audit.binding = f.check('plan').auditBinding
+  f.record.audit.binding = f.check('design').auditBinding
   f.persist()
-  assert.equal(f.check('review').status, 'ready')
-  assert.ok(f.check('review').contracts.includes('REVIEW.md'))
+  assert.equal(f.check('test').status, 'ready')
+  assert.ok(f.check('test').contracts.includes('REVIEW.md'))
   fs.appendFileSync(review, 'Report every nit.\n')
-  for (const stage of ['build', 'review']) assert.match(f.check(stage).reason, /contract changed: REVIEW\.md/, stage)
+  for (const stage of ['build', 'test']) assert.match(f.check(stage).reason, /contract changed: REVIEW\.md/, stage)
   for (const bad of ['docs/REVIEW.md', 'review.md', 'README.md', './REVIEW.md', '../REVIEW.md']) {
     f.record.contracts = [{ path: bad, sha256: hashFile(review).sha256 }]
     f.persist()
-    assert.match(f.check('review').reason, /invalid contract path/, bad)
+    assert.match(f.check('test').reason, /invalid contract path/, bad)
   }
 })

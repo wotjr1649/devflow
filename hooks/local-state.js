@@ -218,7 +218,10 @@ const samePathKey = p => (process.platform === 'win32' ? path.resolve(p).toLower
 const differs = (a, b) => samePathKey(a) !== samePathKey(b)
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const DOCUMENT_STAGES = new Map([['intent', 'plan'], ['spec', 'plan'], ['plan', 'plan']])
+// The change-check stage of each revision target, and the old argument spellings read until #333
+// (docs/specs/assigned-changes.md).
+const DOCUMENT_STAGES = new Map([['intent', 'design'], ['spec', 'design'], ['plan', 'design']])
+const CHANGE_STAGE_ALIASES = new Map([['plan', 'design'], ['review', 'test']])
 
 function changeRecord(root) {
   const file = path.join(root, '.work/devflow/change.json')
@@ -541,5 +544,5 @@ function noGitRepositoryOnDisk(root, vars = {}) {
 module.exports = { realEnv, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_WAIT_MS, writeNewFile,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile,
-  provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,
+  provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, changeRevision,
   commitApprovalHash, contentSha256 }

@@ -260,9 +260,9 @@ test('on a named branch that is no Issue branch, note appends only to a ledger t
     assert.match(r.out, /no ledger for Issue #7/)
   }
   assert.equal(fs.existsSync(issueDir(root, 7)), false)
-  // ledger-update still creates a ledger there: start does that before the Issue branch exists.
-  assert.equal(ledgerCmd(root, 'main', ['ledger-update', '7'], '{"stage":"start"}').code, 0)
-  assert.equal(JSON.parse(fs.readFileSync(path.join(issueDir(root, 7), 'ledger.json'), 'utf8')).stage, 'start')
+  // ledger-update still creates a ledger there: Plan does that before the Issue branch exists.
+  assert.equal(ledgerCmd(root, 'main', ['ledger-update', '7'], '{"stage":"plan"}').code, 0)
+  assert.equal(JSON.parse(fs.readFileSync(path.join(issueDir(root, 7), 'ledger.json'), 'utf8')).stage, 'plan')
 })
 
 test('on another Issue branch or a detached HEAD no ledger command writes that ledger (#12)', () => {

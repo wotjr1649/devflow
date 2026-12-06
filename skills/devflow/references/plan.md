@@ -4,5 +4,7 @@ Done when scope and checks are agreed.
 ## Start
 Tracked work: match the Issue scope, pass the baseline, check the checkout, BASE and all active use, and record scope and checks in the ledger. Reread new Issues and sub-Issues before a retry.
 Small unassigned work: agree scope and checks, and reuse a note. Without Git, keep proof locally.
+## Paths
+Spike: Plan, a throwaway Build, then report. Bounded: Plan, a short Design, Build, Test, Deploy. Architectural: all six; Maintain only for a lesson or signal. When unsure, take the heavier path.
 ## Clarify
 Ask the user's unresolved decisions: dependent ones one at a time, and independent ones together in one prompt, since a host question form can carry several, unless the user asked to be interviewed or for one question at a time. Explain what each changes. State nonblocking assumptions; never assume away required decisions.

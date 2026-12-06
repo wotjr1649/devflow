@@ -217,6 +217,10 @@ separately. CI success does not replace per-criterion run evidence or independen
   name no plugin-root file it can read, warn. This says what the plugin registers, not what a host loaded.
 - `skills`: `skills/devflow/SKILL.md` and `references/*.md` exist; a characters / 4 estimate, which runs above the
   exact count, warns only when it is more than 10% over the 3,600-token total and never fails, since CI counts `o200k_base` tokens exactly.
+- `stages`: in a configured repository, a `warn` line for each Issue ledger in the main tree's `.work/devflow/i<n>/`
+  whose `stage` is an old or unknown name, naming its stage and the rewrite, else one `ok` line (#331). It reads at most
+  200 ledgers in Issue-number order, each as any ledger read (a regular file of at most 1 MiB), skips unreadable ones and
+  the archive, and only warns. Finding the main tree takes local `git rev-parse`, `branch` and `remote` reads.
 - `gh`: skipped by default; `--gh` runs `gh auth status` once and reports only its exit status, never its output.
 
 Doctor reads the manifests, `hooks/hooks.json` and the skill files only as local plain files of at most 1 MiB, so a FIFO

@@ -20,10 +20,11 @@ function windowsBashCheck(input) {
   const body = command.slice(prefix.length, -1)
   // Require Bash to pass the PowerShell body verbatim.
   if (/["\\$!\x60\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(body)) return null
-  const args = / change-check (plan|build|review) ([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(body)
+  const args = / change-check (design|build|test|plan|review) ([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(body)
   if (!args) return null
   const [, stage, id] = args
   if (body !== installedCheck({ stage, id }, 'PowerShell')) return null
+  // The literal command matched the spelling given; the hook reads an alias as its stage before comparing.
   return { stage, id, bin: installedBin, node: 'node', wrapped: true }
 }
 

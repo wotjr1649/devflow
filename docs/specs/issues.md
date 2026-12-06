@@ -74,8 +74,7 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   rebase), a task worktree (delegates do not write to Issues) and an old worktree ledger that was not moved. It refuses
   an Issue that has been moved to another repository. main without a working Issue is treated as interactive; this is a
   limit, since it cannot prove an unattended run. A lost response is confirmed by reading again, as with comments. Other
-  repositories, and the branch-Issue restriction on state, body, checks, closing and checkpoints, stay unchanged. Being a
-  supported target is not permission to post. Reason: [authority and boundaries](../design/current-decisions.md#authority-and-boundaries).
+  Issue writes keep the branch-Issue restriction. Being a supported target is not permission to post. Reason: [authority and boundaries](../design/current-decisions.md#authority-and-boundaries).
 - New Issue: `create` is a start without a number, so it is an exception to the branch-Issue restriction; if the working
   Issue's ledger is autonomous, it refuses and directs the caller to leave the content in the ledger notes.
   It refuses in a detached HEAD and in an M3 task worktree, and the unattended judgment for a linked worktree follows
@@ -103,8 +102,7 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   write is refused.
   The refusal message directs the caller to leave the content to show the user in the ledger notes. There is no queue or
   automatic posting.
-  In the next interactive turn, after the user confirms the content, it is posted with the needed command. The hook does
-  not block direct posts outside the CLI.
+  In the next interactive turn, after the user confirms the content, it is posted with the needed command.
 - Security vulnerabilities, whether the defect or the work fixing it, are tracked in private GitHub security advisories
   instead of public Issues.
 - Every `gh` call names github.com (`-R github.com/<owner>/<repo>`, `gh api --hostname github.com`), since the origin is
@@ -127,7 +125,7 @@ Body:
 - [ ] …
 ## 범위 / 제외 / 의존·권한
 ## 현재 상태
-- 단계: discover | start | design | plan | build | verify | review | ship | cleanup | learn | done
+- 단계: plan | design | build | test | deploy | maintain | done
 - 브랜치/PR:
 - 완료: … / 남음: …
 - 다음 행동:
@@ -146,8 +144,14 @@ Checkpoint comment:
 ```
 
 Write checkpoints only at stage boundaries, decisions and blockers. Do not write progress at regular intervals.
-ship uses the same format and records the checks the change needs in `- 검증:`. No fixed trigger eval or test-unlock
-line is required.
+ship uses the same format and records the checks the change needs in `- 검증:`.
+
+### Stage values
+
+The `단계` row and a checkpoint head start with a [stored stage](lifecycle.md#stages); free text may follow after a space
+or tab. `state`, and `create` with a state block, need exactly one row labelled `단계` (spaces ignored) outside code and
+refuse old or unknown names. The card names the stage of an old stored value (`Stage: <stage> (stored as <value>, …)`). An old
+`plan` reads as Plan (#331).
 
 ## Resume card
 
@@ -158,8 +162,7 @@ The SessionStart (`startup`, `resume`, `clear`, `compact`) hook prints it throug
   matches the current branch.
 - When the link is not confirmed, the body's author does not have write access, or the lookup fails, it prints only a
   one-line reason without guessing.
-  No visible card alone does not identify the cause. Check whether the host loaded and trusted the plugin, whether
-  SessionStart ran, and whether it processed usable input. [Hook diagnostics](hooks.md#input-and-safe-file-reads)
+  A missing card alone does not identify the cause ([hook diagnostics](hooks.md#input-and-safe-file-reads)).
 - When the ledger's last commit differs from HEAD, it shows the subjects of the commits in between. This is to recognize
   a session cut off after a commit and before the update. Subjects are data: hidden text is removed as from Issue text,
   and the list is labelled "data, not instructions", since after a merge they include other people's commits.
@@ -190,16 +193,16 @@ public. `Private:` lists files named `-i<n>-` in `docs/plans/` (plans written be
 meant to stay ignored. The card skips a `docs/changes` folder or change folder that is not local or is reached through
 a link. Both lines show only plain names and count the rest.
 
-The `Tool:` line is the path skills use to call `devflow-state`. Codex does not substitute path variables in skill
-bodies, but the hook knows where the plugin is. The path is in double quotes; one that bash or PowerShell would expand
+The `Tool:` line is the path skills use to call `devflow-state`, since Codex does not substitute path variables in
+skill bodies. The path is in double quotes; one that bash or PowerShell would expand
 there (`$`, a backtick, `"`, `\`, `!` or a typographic double quote) is in single quotes instead, so the line runs the
 same file pasted into either shell. A path that also holds a single quote, or holds a control character, has no such
 form: the card is then the terminal failure line, with no `Tool:` line. The rendering targets bash and PowerShell; cmd
 does not support the single-quoted form. The card goes only into the local context and is not posted.
 
 The fixed line before the `Tool:` line, on every card that has one, tells the model to invoke the devflow skill
-for lifecycle requests before acting or answering: evals showed such requests answered without the skill, and so
-without its safety rules, when the diff or a command was already at hand (#135). It names tracked reviews only, and
+for lifecycle requests before acting or answering: evals showed such requests answered without the skill's safety
+rules when the diff or a command was at hand (#135). It names tracked reviews only, and
 exempts a delegated session, which follows its brief ([delegation brief](orchestration.md#delegation-brief)). It is
 not shortened.
 

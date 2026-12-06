@@ -422,9 +422,9 @@ test('ledger-update preserves old pendingPosts and keeps running delegations (#2
   const up = body => state.main(['ledger-update', '1'], () => body, e, '.')
   assert.match(up('{"running":[]}').out, /running .*running <issue> done/)
   assert.match(up('{"pendingPosts":[]}').out, /pendingPosts from an older devflow are kept/)
-  assert.equal(up('{"stage":"verify"}').code, 0)
+  assert.equal(up('{"stage":"test"}').code, 0)
   const ledger = JSON.parse(fs.readFileSync(path.join(root, '.work/devflow/i1/ledger.json'), 'utf8'))
-  assert.deepEqual([ledger.running, ledger.pendingPosts, ledger.stage], [['reviewer'], [{ id: 'p1' }], 'verify'])
+  assert.deepEqual([ledger.running, ledger.pendingPosts, ledger.stage], [['reviewer'], [{ id: 'p1' }], 'test'])
   // A new ledger, or one with no delegation running, may still set running.
   const fresh = repo()
   assert.equal(state.main(['ledger-update', '1'], () => '{"stage":"build","running":[]}', env(fresh), '.').code, 0)
@@ -571,12 +571,12 @@ test('ledger-update reserves mode for the command once a ledger exists, even an 
     fs.writeFileSync(file, JSON.stringify(old))
     const before = fs.readFileSync(file, 'utf8')
     for (const value of ['autonomous', 'interactive', null]) {
-      const r = update({ mode: value, stage: 'ship' })
+      const r = update({ mode: value, stage: 'deploy' })
       assert.equal(r.code, 1)
       assert.match(r.out, /mode.*devflow-state mode/)
       assert.equal(fs.readFileSync(file, 'utf8'), before, 'the whole patch is refused')
     }
-    assert.equal(update({ stage: 'verify' }).code, 0)
+    assert.equal(update({ stage: 'test' }).code, 0)
   }
 })
 
@@ -640,15 +640,20 @@ test('ledger-update checks the values of the keys the router and the Stop hook r
   const branch = up({ path: 'fix/251-empty-reply-native-retry' })
   assert.equal(branch.code, 1)
   assert.match(branch.out, /path is the lifecycle path \(spike, bounded or architectural\), not a branch/)
-  // #150: stage and mode names are the skill's; only their shape is checked, which still refuses a branch.
-  for (const stage of ['fix/251-x', 'Build', '', 3, 'a'.repeat(31)]) assert.match(up({ stage }).out, /stage is a lowercase stage name/, String(stage))
+  // #331: stage takes the stored stages; an old name is refused naming its stage, anything else names the list.
+  for (const stage of ['fix/251-x', 'Build', '', 3, 'polish', 'ready', 'a'.repeat(31)]) {
+    assert.match(up({ stage }).out, /stage is one of plan, design, build, test, deploy, maintain, done/, String(stage))
+  }
+  for (const [old, next] of [['review', 'test'], ['ship', 'deploy'], ['start', 'plan'], ['verify', 'build'], ['learn', 'maintain']]) {
+    assert.match(up({ stage: old }).out, new RegExp(`stage ${old} is an old stage name; write ${next}`), old)
+  }
   for (const runMode of ['X1', '4', 'm2', 3]) assert.match(up({ runMode }).out, /runMode starts with M and the mode number/, String(runMode))
   assert.match(up({ task: { current: 1 } }).out, /task is \{current, total\}/)
   assert.match(up({ task: { current: -1, total: 2 } }).out, /task is \{current, total\}/)
   assert.match(up({ task: { current: 0, total: 0 } }).out, /task is \{current, total\}/, 'the Stop hook would read 0/0 as an open task')
   assert.match(up({ path: null }).out, /path is the lifecycle path/, 'a checked key is not cleared with null')
   assert.match(state.main(['ledger-update', '1'], () => '[1]', env(root), '.').out, /JSON object of keys/)
-  for (const ok of [{ path: 'architectural' }, { stage: 'done' }, { stage: 'polish' }, { stage: 'ready' }, { runMode: 'M2 for task 1, M1 otherwise' },
+  for (const ok of [{ path: 'architectural' }, { stage: 'done' }, { stage: 'test' }, { stage: 'maintain' }, { runMode: 'M2 for task 1, M1 otherwise' },
     { runMode: 'M3' }, { runMode: 'M4' }, { task: { current: 3, total: 2 } }, { notes: [] }]) {
     assert.equal(up(ok).code, 0, JSON.stringify(ok))
   }
@@ -1895,7 +1900,7 @@ test('old ledger fields do not block interactive writes or affect the resume car
   const out = state.card(e, '.')
   assert.match(out, /Ledger: task 1\/2 · mode interactive/)
   assert.doesNotMatch(out, /pending|locked|metrics/)
-  const text = '### Checkpoint ship — complete\n- 검증: tests passed'
+  const text = '### Checkpoint deploy — complete\n- 검증: tests passed'
   assert.equal(state.main(['comment', '1'], () => text, e, '.').code, 0)
   assert.equal(ghWrites(e).length, 1)
   assert.equal(fs.readFileSync(file, 'utf8'), before)
@@ -1914,15 +1919,147 @@ test('removed commands and running --worktree have no effects', () => {
   assert.equal(fs.existsSync(path.join(root, '.work')), false)
 })
 
-test('ready ledgers remain readable, and stage names are the skill\'s to write (#150)', () => {
+test('a ledger with an old or unknown stage stays readable and repairable (#331)', () => {
   const root = repo({ ledger: { stage: 'ready', mode: 'interactive' } })
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
   const data = issue({ body: issue().body.replace('- 단계: build', '- 단계: ready') })
   const e = env(root, { data })
   assert.match(state.card(e, '.'), /- 단계: ready/)
   assert.match(state.read(e, '.', 1).out, /- 단계: ready/)
-  assert.equal(state.main(['ledger'], () => '', e, '.').code, 0)
+  const printed = state.main(['ledger'], () => '', e, '.')
+  assert.equal(printed.code, 0)
+  assert.match(printed.out, /"stage": ?"ready"/)
   assert.equal(state.readLedger(root, 1).stage, 'ready')
-  assert.equal(state.main(['ledger-update', '1'], () => '{"stage":"plan"}', e, '.').code, 0)
+  const up = patch => state.main(['ledger-update', '1'], () => JSON.stringify(patch), e, '.')
+  assert.equal(up({ runMode: 'M1' }).code, 0, 'other keys still update')
+  const before = fs.readFileSync(file, 'utf8')
+  const old = up({ stage: 'review' })
+  assert.equal(old.code, 1)
+  assert.match(old.out, /stage review is an old stage name; write test/)
+  assert.equal(fs.readFileSync(file, 'utf8'), before, 'a refusal leaves the bytes')
+  assert.equal(up({ stage: 'build' }).code, 0)
+  assert.equal(state.readLedger(root, 1).stage, 'build')
+})
+
+test('state takes exactly one stage row with a stored stage as its first word (#331)', () => {
+  const put = text => {
+    const e = env(repo())
+    return { r: state.main(['state', '1'], () => text, e, '.'), writes: e.calls.filter(c => c.cmd === 'gh').length }
+  }
+  const at = value => block().replace('- 단계: build', value)
+  const fence = '```'
+  for (const [name, text, why] of [
+    ['old', at('- 단계: verify'), /^refused: 단계 verify is an old stage name; write build$/],
+    ['unknown', at('- 단계: qa'), /^refused: 단계 starts with one of plan, design, build, test, deploy, maintain, done; got "qa"$/],
+    ['spaced label', at('- 단 계: review'), /단계 review is an old stage name; write test/],
+    ['longer word', at('- 단계: buildx'), /got "buildx"/],
+    ['joined suffix', at('- 단계: build:2'), /got "build:2"/],
+    ['missing', block().replace('- 단계: build\n', ''), /holds no "- 단계:" row; write exactly one/],
+    ['duplicate', block() + '\n- 단계: test', /holds more than one "- 단계:" row; write exactly one/],
+    ['row after another heading', '## 현재 상태\n## Other\n- 단계: build', /holds no "- 단계:" row/],
+    ['row only in a code fence', at(`${fence}\n- 단계: build\n${fence}`), /holds no "- 단계:" row/],
+    ['value after two spaces', at('- 단계:  build'), /got " build"$/],
+  ]) {
+    const { r, writes } = put(text)
+    assert.equal(r.code, 1, name)
+    assert.match(r.out, why, name)
+    assert.equal(writes, 0, `${name}: no gh call`)
+  }
+  for (const value of ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'done', 'build (Task 2/3)', 'test\tby reviewer']) {
+    assert.equal(put(at('- 단계: ' + value)).r.code, 0, value)
+  }
+  assert.equal(put(block() + `\n${fence}\n- 단계: review\n${fence}`).r.code, 0, 'a fenced example is not a stage row')
+  // An Issue that still holds an old stage is repaired by writing the new name.
+  const old = env(repo(), { data: issue({ body: issue().body.replace('- 단계: build', '- 단계: review') }) })
+  assert.equal(state.main(['state', '1'], () => at('- 단계: test'), old, '.').code, 0)
+  assert.match(ghWrites(old)[0].input, /- 단계: test/)
+  // Close keeps its exact rule: a stored stage that is not done does not close.
+  const closing = row => {
+    const e = env(repo(), { data: issue({ body: '## 수용 기준\n- [x] a\n\n' + at(row) + '\n' }) })
+    return state.main(['close', '1'], () => assert.fail('input was read'), e, '.').code
+  }
+  assert.equal(closing('- 단계: deploy'), 1)
+  assert.equal(closing('- 단계: done'), 0)
+})
+
+test('ledger stage takes the seven playbook values and refuses old and unknown names (#331)', () => {
+  const root = repo({ ledger: { stage: 'build' } })
+  const file = path.join(root, '.work/devflow/i1/ledger.json')
+  const up = stage => state.main(['ledger-update', '1'], () => JSON.stringify({ stage }), env(root), '.')
+  for (const stage of ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'done']) {
+    assert.equal(up(stage).code, 0, stage)
+    assert.equal(state.readLedger(root, 1).stage, stage)
+  }
+  const before = fs.readFileSync(file, 'utf8')
+  for (const [stage, why] of [['review', /^refused: stage review is an old stage name; write test$/], ['verify', /write build$/],
+    ['ready', /stage is one of plan, design, build, test, deploy, maintain, done/], ['test-x', /stage is one of/]]) {
+    const r = up(stage)
+    assert.equal(r.code, 1, stage)
+    assert.match(r.out, why, stage)
+    assert.equal(fs.readFileSync(file, 'utf8'), before, stage)
+  }
+})
+
+test('a checkpoint head names a stored stage (#331)', () => {
+  const post = text => {
+    const e = env(repo())
+    return { r: state.main(['comment', '1'], () => text, e, '.'), writes: ghWrites(e).length }
+  }
+  for (const [stage, why] of [['ship', /^refused: the checkpoint stage ship is an old stage name; write deploy$/], ['qa', /starts with one of plan, design/]]) {
+    const { r, writes } = post(`### Checkpoint ${stage} — x\n- 검증: ok`)
+    assert.equal(r.code, 1, stage)
+    assert.match(r.out, why, stage)
+    assert.equal(writes, 0, stage)
+  }
+  for (const stage of ['design', 'deploy', 'maintain']) assert.equal(post(`### Checkpoint ${stage} — x\n- 검증: ok`).r.code, 0, stage)
+  const comments = { nodes: [{ body: '### Checkpoint ship — y\n- 줄', authorAssociation: 'OWNER', url: 'https://github.com/o/r/issues/1#c2', createdAt: '2026-10-02T00:00:00Z' }] }
+  assert.match(state.card(env(repo(), { data: issue({ comments }) }), '.'), /^Latest checkpoint: https:\/\/github\.com\/o\/r\/issues\/1#c2 /m)
+})
+
+test('the card reads old stage names as their new stage and says what is stored (#331)', () => {
+  const card = (row, ledger) => state.card(env(repo({ ledger }), { data: issue({ body: issue().body.replace('- 단계: build', row) }) }), '.')
+  const out = card('- 단계: review', { stage: 'ship', mode: 'interactive' })
+  assert.match(out, /^- 단계: review$/m)
+  assert.match(out, /^Stage: test \(stored as review, an old name; rewrite it with state 1\)$/m)
+  assert.match(out, /Ledger stage: deploy \(stored as ship, an old name; rewrite it with ledger-update\)/)
+  const unknown = card('- 단계: qa', { stage: 'qa' })
+  assert.match(unknown, /^Stage: unknown \(stored as qa\)$/m)
+  assert.match(unknown, /Ledger stage: unknown \(stored as qa\)/)
+  assert.doesNotMatch(card('- 단계: build', { stage: 'build' }), /Stage: |Ledger stage: |old name/, 'new values add no line')
+  assert.doesNotMatch(card('- 단계: build\n```\n- 단계: review\n```', { stage: 'build' }), /Stage: /, 'a fenced row is data')
+  assert.match(card('- 단계: build', { stage: 'build extra' }), /Ledger stage: unknown \(stored as "build extra"\)/, 'a ledger stage is read whole')
+  const control = card('- 단계: build', { stage: '\u001b[31mx\u007f\u0085' })
+  assert.ok(control.includes('Ledger stage: unknown (stored as "\\u001b[31mx\\u007f\\u0085")'), 'control characters are escaped')
+  assert.doesNotMatch(control, /[\u001b\u007f\u0085]/)
+})
+
+test('an old plan record reads as the Plan stage without a warning (#331)', () => {
+  const e = env(repo({ ledger: { stage: 'plan' } }), { data: issue({ body: issue().body.replace('- 단계: build', '- 단계: plan') }) })
+  const out = state.card(e, '.')
+  assert.match(out, /^- 단계: plan$/m)
+  assert.doesNotMatch(out, /Stage: |Ledger stage: |old name|unknown/)
+})
+
+test('create checks the stage row of a supplied state block (#331)', () => {
+  const created = body => {
+    const e = env(repo())
+    return { r: state.write(e, '.', 'create', undefined, body, 'title'), writes: ghWrites(e).length }
+  }
+  const criteria = '## 문제\nx\n\n## 수용 기준\n- [ ] a\n'
+  assert.equal(created(criteria).r.code, 0, 'no state block')
+  assert.equal(created(criteria + '\n' + block().replace('- 단계: build', '- 단계: plan') + '\n').r.code, 0)
+  for (const heading of ['## 현재 상태 ##', '##  현재 상태', '   ## 현재 상태']) {
+    const { r, writes } = created(criteria + '\n' + block().replace('## 현재 상태', heading).replace('- 단계: build', '- 단계: review') + '\n')
+    assert.equal(r.code, 1, heading)
+    assert.match(r.out, /단계 review is an old stage name; write test/, heading)
+    assert.equal(writes, 0, heading)
+  }
+  for (const [row, why] of [['- 단계: review', /단계 review is an old stage name; write test/], ['- 메모: x', /holds no "- 단계:" row/]]) {
+    const { r, writes } = created(criteria + '\n' + block().replace('- 단계: build', row) + '\n')
+    assert.equal(r.code, 1, row)
+    assert.match(r.out, why, row)
+    assert.equal(writes, 0, row)
+  }
 })
 
 // Issue #283: a body write reads the Issue again before and after the edit, since GitHub cannot make it conditional.

@@ -84,8 +84,11 @@ set tool limits.
 **Choice and reason.** One lifecycle skill, `devflow`, routes configured Issue work and consequential local changes
 and handoffs, including projects without Git.
 SKILL.md links one reference per playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume and Delegation
-directly, and names the stored stage values each stage reference covers, so the stages are visible without renaming
-stored values (#317). Ordinary standalone edits follow the project's normal workflow.
+directly (#317). Since #331 each stage is stored under its own name, so records, cards and routing use one vocabulary;
+the old values are read as aliases until #333, because other repositories' records and authorized commands still name
+them. Ordinary standalone edits follow the project's normal workflow.
+The implementation plan stays in Design, although the playbook starts Build with plan mode: the user approves intent,
+spec and plan together before any build, so the plan is part of the approved design rather than the first build step.
 Review maps to Test, although the playbook places AI review of pull requests under Deploy: devflow's independent
 review is the check that judges a change against its criteria before delivery, which is what the playbook's Test
 stage is for. The Test practices a session applies to its own work (a feedback loop, a failing regression assertion

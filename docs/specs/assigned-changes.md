@@ -16,14 +16,14 @@ the change `id`, canonical absolute `root`, `git` identity (`common` directory a
 and `contracts` with relative `path` (a file under `docs/specs/`, or `REVIEW.md`) and `sha256`. A Git-free assignment
 in a project with a `REVIEW.md` declares it there, so review holds when the rules that judge the change drift.
 
-For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The `plan` stage check permits
+For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The `design` stage check permits
 it, and build holds until the operator clears the revision. Use the host's native edit
 tool to revise that file in place. The operator reviews the diff, records its approval and clears the revision.
 Approvals and audit verdicts live in the assignment record, where an edited document invalidates matching evidence.
 
 For trust or security boundary work, the operator sets `auditRequired: true` and records an independent pre-build
 document audit as `audit: { "by": "...", "verdict": "READY", "binding": "..." }` (or `HOLD`). Declared contracts alone
-require no audit. The reviewer runs `change-check plan` once all three documents exist and reports the returned
+require no audit. The reviewer runs `change-check design` once all three documents exist and reports the returned
 `auditBinding` and verdict to the operator. A document's approved identity is its content hash (CRLF read as LF,
 up to 1 MiB, from the bytes the approval verified); evidence and finding bindings use it too. The audit binding covers
 the three identities, the declared contracts and the explicit audit requirement. A recorded `HOLD` blocks build even
@@ -34,7 +34,7 @@ Give each host the exact trusted invocation in its handoff or project instructio
 `@AGENTS.md` in `CLAUDE.md` if needed. Run individually authorized commands separately. For status, use `build`;
 report its result or hold reason without opening records or rerunning verification. Finish status before dependent
 review and stop only dependent steps on hold. Follow document stage `next` to read Design first. For pre-build audit, use
-`plan`. Report a stage hold directly; when ready, read its returned records and reuse unchanged reads.
+`design`. Report a stage hold directly; when ready, read its returned records and reuse unchanged reads.
 
 Projects that want the skill to load for these requests can add this scoped rule to their shared `AGENTS.md`:
 
@@ -44,8 +44,10 @@ Projects that want the skill to load for these requests can add this scoped rule
 > documents.
 
 The trusted `devflow-state change-check <stage> [id]` returns root-relative ready paths or a hold, and includes
-`assignmentRoot` relative to a subdirectory launch. `plan` lists paths without requiring approval, `build` and
-`review` verify all three approvals, and all stages check declared contracts. Ready build points to Resume before work
+`assignmentRoot` relative to a subdirectory launch. `design` lists paths without requiring approval, `build` and
+`test` verify all three approvals, and all stages check declared contracts. Until #333, `plan` and `review` are read as
+`design` and `test`: the result is the same, with the canonical `stage` and a `stageAlias` naming the given spelling, and
+an assigned revision's hook allows either spelling of the one check it permits (#331). Ready build points to Resume before work
 records or edits; a status request reports that result and stops. A ready result adds `advisories`, never a hold,
 when an intent, spec or plan exceeds about 5,000 estimated tokens or another file in the change directory exceeds 15
 lines; each lists the files and where their content belongs ([size limits](documents.md#size-budgets),

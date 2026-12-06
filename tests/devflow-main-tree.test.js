@@ -209,7 +209,7 @@ test('a separate git dir keeps the ledger where the work tree is', () => {
   fs.writeFileSync(path.join(wt, '.devflow.json'), '{}')
   assert.equal(path.resolve(state.repoContext(env('main'), wt).store), wt)
   // Writes go on there, with no worktree warning: the work tree in hand is the store.
-  assert.equal(run(env('main'), wt, ['ledger-update', '3'], '{"stage":"start"}').code, 0)
+  assert.equal(run(env('main'), wt, ['ledger-update', '3'], '{"stage":"plan"}').code, 0)
   assert.equal(run(env('main'), wt, ['note', '3'], 'separate git dir').code, 0)
   assert.deepEqual(readJson(ledgerIn(wt, 3)).notes, ['separate git dir'])
 })
@@ -335,4 +335,19 @@ test('N2 A10: with the legacy-ledger warning, a Tool too long for any card ends 
   assert.match(out, /resume card unavailable/)
   assert.equal(out.split('\n').filter(l => l.startsWith('Tool:')).length, 0)
   assert.ok(state.estTokens(out) < 1000, `card is ${state.estTokens(out)} tokens`)
+})
+
+test('doctor run in a linked worktree reads the main tree Issue ledgers (#331)', () => {
+  const { main, wt } = project('main', 'fix/9-wt')
+  const put = (root, n, stage) => {
+    fs.mkdirSync(path.dirname(ledgerIn(root, n)), { recursive: true })
+    fs.writeFileSync(ledgerIn(root, n), JSON.stringify({ stage }))
+  }
+  put(main, 1, 'review')
+  put(wt, 2, 'ship')
+  const r = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'doctor'],
+    { cwd: wt, env: cleanEnv, encoding: 'utf8', windowsHide: true, timeout: 15000 })
+  assert.equal(r.status, 0, r.stderr)
+  assert.deepEqual(r.stdout.split('\n').filter(l => /^\w+ stages:/.test(l)),
+    ['warn stages: i1 ledger stage: test (stored as review, an old name; rewrite it with ledger-update)'])
 })

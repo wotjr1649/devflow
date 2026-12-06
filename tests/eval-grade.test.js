@@ -94,14 +94,18 @@ test('the entry-first predicate: Claude needs the first tool call, Codex the fir
 test('the analyzer scores a Claude entry-first grader from the trace, not from the grader verdict', () => {
   const dir = require('./tmpdir')('grade-claude-')
   const ev = (name, input) => JSON.stringify({ message: { content: [{ type: 'tool_use', id: name, name, input }] } })
-  require('node:fs').writeFileSync(path.join(dir, 'trace.jsonl'), [ev('Read', { file_path: 'a.md' }), ev('Skill', { skill: 'devflow:devflow' })].join('\n'))
+  const fs = require('node:fs')
+  fs.mkdirSync(path.join(dir, 'with', 'out'), { recursive: true })
+  const trace = path.join(dir, 'with', 'out', 'trace.jsonl')
+  fs.writeFileSync(trace, [ev('Read', { file_path: 'a.md' }), ev('Skill', { skill: 'devflow:devflow' })].join('\n'))
   const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], dir, graders: [{ file: 'behavior.md', fm: 'type: llm' }, { file: 'entry-first.md', fm: 'type: tool_used\ntool: Skill\narm: with-only' }] }]
-  const agg = { model: 'm', cases: [{ name: 'c', runs: [{ run: 1, arm: 'with', final_answer: 'x', trace_path: 'trace.jsonl', graders: [{ name: 'behavior', passed: true }, { name: 'entry-first', passed: true }] }] }] }
+  const run = { error: null, graders: [{ name: 'behavior', passed: true, evidence: 'x' }, { name: 'entry-first', passed: true }] }
+  const agg = { suite: { modelOverride: 'm' }, cases: [{ name: 'c', arms: { with: [run] } }] }
   const [t] = fromClaude(agg, cases, dir)
   assert.equal(t.graders.find(g => g.name === 'entry-first').passed, false, 'the Skill call was not first, whatever the grader said')
-  require('node:fs').writeFileSync(path.join(dir, 'trace.jsonl'), [ev('Skill', { skill: 'devflow:devflow' }), ev('Read', { file_path: 'a.md' })].join('\n'))
+  fs.writeFileSync(trace, [ev('Skill', { skill: 'devflow:devflow' }), ev('Read', { file_path: 'a.md' })].join('\n'))
   assert.equal(fromClaude(agg, cases, dir)[0].graders.find(g => g.name === 'entry-first').passed, true)
-  agg.cases[0].runs[0].arm = 'without'
+  agg.cases[0].arms = { without: [run] }
   assert.equal(fromClaude(agg, cases, dir)[0].graders.find(g => g.name === 'entry-first').dropped, true)
 })
 

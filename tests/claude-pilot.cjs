@@ -13,9 +13,10 @@ const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const { root: ROOT, field } = require('./eval-cases.cjs')
 const fixture = require('./eval-fixture.cjs')
+const { runFolder } = require('./eval-analyze.cjs')
 const judgeMod = require('./eval-judge.cjs')
 
-const USAGE = 'usage: node tests/claude-pilot.cjs [--probe] [--dry-run] --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <sha> [--base <sha>] [--out <dir>] [--trust-plugin] [--timeout-minutes 30]'
+const USAGE = 'usage: node tests/claude-pilot.cjs [--probe] [--dry-run] --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <sha> [--base <sha>] [--runs <n>] [--out <dir>] [--trust-plugin] [--timeout-minutes 30]'
 const DEFAULT_BASE = '0164860'
 // R5 lists Agent TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop. The trace names the subagent tool Task, and the 2.1.337
 // probe still showed Task, TaskStop and ToolSearch with allowed_tools [Read, Glob, Grep], so those are removed too.
@@ -24,7 +25,7 @@ const DISALLOW = ['Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskLi
 const nonneg = x => typeof x === 'number' && Number.isFinite(x) && x >= 0
 const finitePos = (name, v) => { const n = Number(v); if (!(Number.isFinite(n) && n > 0)) throw new Error(name + ' needs a positive finite number'); return n }
 function parseArgs(argv) {
-  const o = { base: DEFAULT_BASE, timeoutMinutes: 30, out: path.join(ROOT, 'artifacts', 'handoff', 'i341-pilot'), target: ROOT }
+  const o = { base: DEFAULT_BASE, runs: 1, timeoutMinutes: 30, out: path.join(ROOT, 'artifacts', 'handoff', 'i341-pilot'), target: ROOT }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--probe') o.probe = true
@@ -33,6 +34,7 @@ function parseArgs(argv) {
     else if (a === '--model') o.model = argv[++i]
     else if (a === '--judge-model') o.judge = argv[++i]
     else if (a === '--ceiling-usd') o.ceiling = finitePos(a, argv[++i])
+    else if (a === '--runs') o.runs = finitePos(a, argv[++i])
     else if (a === '--timeout-minutes') o.timeoutMinutes = finitePos(a, argv[++i])
     else if (a === '--expect-head') o.expectHead = argv[++i]
     else if (a === '--base') o.base = argv[++i]
@@ -42,6 +44,7 @@ function parseArgs(argv) {
   for (const [k, name] of [['model', '--model'], ['judge', '--judge-model']]) {
     if (!judgeMod.FULL_ID.test(String(o[k]))) throw new Error(name + ' must be a full model ID, not an alias: ' + o[k])
   }
+  if (!Number.isInteger(o.runs)) throw new Error('--runs needs a whole number')
   if (o.ceiling === undefined) throw new Error('--ceiling-usd is required (the approved ceiling)\n' + USAGE)
   if (!o.dryRun && !o.expectHead) throw new Error('--expect-head <sha> is required for a real run\n' + USAGE)
   return o
@@ -67,7 +70,7 @@ const trials = list => list.reduce((n, i) => n + i.arms.length, 0)
 
 // The target comes first: --disallow-tools and --json read a target that follows them as their own value.
 function evalArgs(inv, o, maxCost, jsonPath, outDir) {
-  return ['plugin', 'eval', o.target, '--case', inv.case, '--runs', '1', '--ablation', inv.kind === 'trigger' ? 'none' : 'with-without',
+  return ['plugin', 'eval', o.target, '--case', inv.case, '--runs', String(o.runs), '--ablation', inv.kind === 'trigger' ? 'none' : 'with-without',
     '--model', o.model, '--judge-model', o.judge, '--disallow-tools', ...DISALLOW, '--max-cost-usd', String(maxCost),
     '--no-publish', '--keep-temp', ...(inv.scaffold ? ['--scaffold'] : []), ...(o.trust ? ['--trust-plugin'] : []), '--output-dir', outDir, '--json', jsonPath]
 }
@@ -140,32 +143,35 @@ function readResult(inv, result, o, dest, deps = {}) {
   const c = (result.cases || []).find(x => x.name === inv.case)
   if (!c) { out.problems.push('the result has no case ' + inv.case); return out }
   const expected = expectedTools(inv.case)
+  const kept = new Map()
   for (const arm of inv.arms) {
     const runs = c.arms && c.arms[arm]
-    if (!Array.isArray(runs) || runs.length !== 1) { out.problems.push(arm + ' arm has ' + (Array.isArray(runs) ? runs.length : 'no') + ' runs, expected 1'); continue }
-    const r = runs[0]
-    const t = { id: inv.id, case: inv.case, arm, passed: r.passed, error: r.error || null, problems: [] }
-    t.cost = (nonneg(r.costUsd) ? r.costUsd : 0) + (nonneg(r.judgeCostUsd) ? r.judgeCostUsd : 0)
-    out.cost += t.cost
-    if (t.error) t.problems.push('run error: ' + String(t.error).slice(0, 200))
-    if (typeof r.tracePath !== 'string' || !fs.existsSync(r.tracePath)) t.problems.push('no kept trace')
-    else {
-      const src = path.dirname(r.tracePath)
-      const copyTo = path.join(dest, arm, 'out')
-      const v = copyVerify(src, copyTo, deps.copy)
-      if (!v.ok) t.problems.push('trace copy not verified: ' + v.problems.join('; '))
+    if (!Array.isArray(runs) || runs.length !== o.runs) { out.problems.push(arm + ' arm has ' + (Array.isArray(runs) ? runs.length : 'no') + ' runs, expected ' + o.runs); continue }
+    runs.forEach((r, i) => {
+      const t = { id: inv.id, case: inv.case, arm, run: i + 1, passed: r.passed, error: r.error || null, problems: [] }
+      t.cost = (nonneg(r.costUsd) ? r.costUsd : 0) + (nonneg(r.judgeCostUsd) ? r.judgeCostUsd : 0)
+      out.cost += t.cost
+      if (t.error) t.problems.push('run error: ' + String(t.error).slice(0, 200))
+      if (typeof r.tracePath !== 'string' || !fs.existsSync(r.tracePath)) t.problems.push('no kept trace')
       else {
-        t.trace = path.relative(o.out, path.join(copyTo, 'trace.jsonl')).replace(/\\/g, '/')
-        t.toolCheck = toolCheck(fs.readFileSync(path.join(copyTo, 'trace.jsonl'), 'utf8'), expected)
-        if (!t.toolCheck.ok) t.problems.push('exposed tools differ from R5: ' + t.toolCheck.problems.join('; '))
-        const tempRoot = path.dirname(src) // only now is the kept folder of this run removed
-        if (removableTemp(tempRoot, tmp)) fs.rmSync(tempRoot, { recursive: true, force: true })
-        else t.problems.push('kept temp folder left in place: not a claude-eval folder under the temp folder')
+        const src = path.dirname(r.tracePath)
+        const copyTo = path.join(dest, runFolder(arm, i + 1, runs.length)) // where fromClaude looks for it
+        const v = copyVerify(src, copyTo, deps.copy)
+        if (!v.ok) t.problems.push('trace copy not verified: ' + v.problems.join('; '))
+        else {
+          t.trace = path.relative(o.out, path.join(copyTo, 'trace.jsonl')).replace(/\\/g, '/')
+          t.toolCheck = toolCheck(fs.readFileSync(path.join(copyTo, 'trace.jsonl'), 'utf8'), expected)
+          if (!t.toolCheck.ok) t.problems.push('exposed tools differ from R5: ' + t.toolCheck.problems.join('; '))
+        }
+        const tempRoot = path.dirname(src)
+        kept.set(tempRoot, (kept.get(tempRoot) ?? true) && v.ok)
       }
-    }
-    t.valid = !t.problems.length
-    out.trials.push(t)
+      t.valid = !t.problems.length
+      out.trials.push(t)
+    })
   }
+  // A kept folder goes only after every run in it has a verified copy (runs may share one folder).
+  for (const [tempRoot, ok] of kept) if (ok && removableTemp(tempRoot, tmp)) fs.rmSync(tempRoot, { recursive: true, force: true })
   return out
 }
 

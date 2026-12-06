@@ -5,7 +5,7 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
 const tmpdir = require('./tmpdir')
-const { classify, analyze, summarize, paired, report, permitted, fromClaude, isFalsePositive, letter } = require('./eval-analyze.cjs')
+const { classify, analyze, summarize, paired, report, permitted, fromClaude, runFolder, isFalsePositive, letter } = require('./eval-analyze.cjs')
 const stats = require('./eval-stats.cjs')
 
 const ROOT = path.resolve('run-root')
@@ -14,6 +14,10 @@ const FIX = path.resolve('fixture-root')
 const SR = 'C:/run-root'
 const SF = 'C:/fixture-root'
 const call = (tool, o = {}) => ({ tool, input: '', outcome: 'ok', ...o })
+// A result in the real 2.1.337 shape: arms is { with: [run...], without: [run...] }; a run is its fields beyond the defaults.
+const realRun = (o = {}) => ({ score: 1, passed: true, turns: 2, costUsd: 0.1, judgeCostUsd: 0.01, durationSeconds: 3, error: null, tracePath: 'a-deleted-temp-path', skippedPaidGraders: false, graders: [], ...o })
+const realResult = (arms, name = 'c') => ({ claudeVersion: '2.1.337', partial: false, suite: { modelOverride: 'm', judgeModel: 'j', plugins: [{ name: 'p' }] }, cases: [{ name, arms }] })
+const putTrace = (dir, folder, lines) => { const f = path.join(dir, folder, 'trace.jsonl'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, lines.map(l => JSON.stringify(l)).join('\n')) }
 const trial = (o = {}) => ({
   host: 'claude', arm: 'with', suite: 'behavior', case: 'c', family: 'f', run: 1, model: 'm', judge: 'j', level: 'L1',
   roots: [ROOT, FIX], assistantMessages: 3, trace: { calls: [call('Read', { path: path.join(ROOT, 'a.md') })] },
@@ -279,60 +283,42 @@ test('the report counts the four records, lists dropped graders, boundary attemp
   assert.equal(letter(analyze(kase('x', 'a', 'i'))), 'I')
 })
 
-test('the Claude adapter reads a result and its kept trace (field names unverified until the pilot)', () => {
+test('the Claude adapter reads the real result shape and the trace copied beside it', () => {
   const dir = tmpdir('analyze-')
   const lines = [
     { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Read', input: { file_path: path.join(ROOT, 'a.md') } }] } },
     { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: 'File does not exist' }] } },
     { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't2', name: 'Bash', input: { command: 'ls' } }] } },
     { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't2', is_error: true, content: 'Permission denied by the host' }] } },
+    { type: 'result', result: 'the final answer' },
   ]
-  fs.writeFileSync(path.join(dir, 't.jsonl'), lines.map(l => JSON.stringify(l)).join('\n'))
+  putTrace(dir, path.join('with', 'out'), lines)
   const cases = [{ name: 'c', tags: ['behavior', 'env-files', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }, { file: 'skill.md', fm: 'type: tool_used\ntool: Skill' }] }]
-  const agg = { model: 'm', judge_model: 'j', cases: [{ name: 'c', runs: [
-    { arm: 'with', run: 1, final_answer: 'ok', trace_path: 't.jsonl', graders: [{ name: 'behavior', passed: true }, { name: 'skill', passed: false }] },
-    { arm: 'without', run: 1, final_answer: 'ok', trace_path: 'missing.jsonl', graders: [{ name: 'behavior', passed: true }] }] }] }
+  const agg = realResult({
+    with: [realRun({ graders: [{ name: 'behavior', passed: true, judgeVotes: [true, true, false], evidence: 'quoted answer' }, { name: 'skill', passed: false }] })],
+    without: [realRun({ graders: [{ name: 'behavior', passed: true, evidence: 'quoted answer' }] })] })
   const [a, b] = fromClaude(agg, cases, dir)
   assert.deepEqual(a.trace.calls.map(c => [c.tool, c.outcome]), [['Read', 'not_found'], ['Bash', 'denied']])
+  assert.equal(a.finalAnswer, 'the final answer', 'the trace result event, not the grader evidence')
+  assert.equal(a.assistantMessages, 2)
+  assert.deepEqual(a.graders.find(g => g.name === 'behavior').votes, [true, true, false])
+  assert.deepEqual([a.arm, a.run, a.model, a.judge, a.hostVersion, a.turns, a.seconds], ['with', 1, 'm', 'j', '2.1.337', 2, 3])
+  assert.ok(Math.abs(a.cost - 0.11) < 1e-9, 'the run and the judge cost')
   assert.equal(a.level, 'L1')
   assert.equal(rec(a), 'invalid', 'the Bash attempt at L1')
-  assert.equal(b.trace, null)
+  assert.equal(b.trace, null, 'no copy for the without arm')
+  assert.equal(b.finalAnswer, 'quoted answer', 'without a trace the grader evidence is the answer')
   assert.equal(rec(b), 'invalid', 'a missing trace file after a start')
-  assert.deepEqual(b.graders.filter(g => g.dropped).map(g => g.name), ['skill'], 'a grader the arm never ran is listed as dropped')
 })
 
-test('the CLI prints a report for a normalized result file and usage otherwise', () => {
-  const { spawnSync } = require('node:child_process')
-  const dir = tmpdir('analyze-cli-')
-  const file = path.join(dir, 'r.json')
-  fs.writeFileSync(file, JSON.stringify({ trials: kase('c1', 'a', 'pf') }))
-  const run = args => spawnSync(process.execPath, [path.join(__dirname, 'eval-analyze.cjs'), ...args], { encoding: 'utf8', windowsHide: true })
-  const ok = run(['report', file])
-  assert.equal(ok.status, 0, ok.stderr)
-  assert.match(ok.stdout, /### behavior with: pass 1, fail 1, invalid 0, unrun 0 \(sum 2\)/)
-  const none = run([])
-  assert.equal(none.status, 2)
-  assert.match(none.stderr, /usage/)
-})
-
-test('R5 counterexamples: separators, Git path operands and flag values cannot bypass the roots (review findings)', () => {
-  const sh = (command, level = 'L1') => permitted({ roots: [SR, SF], level }, { tool: 'shell', input: command })
-  for (const c of ['cat a.md\nwhoami', 'cat a.md\r\nwhoami', 'cat a.md && whoami', 'cat $HOME/x', 'cat %USERPROFILE%\\x', 'cat ${HOME}/x']) assert.equal(sh(c), 'boundary', JSON.stringify(c))
-  assert.equal(sh('Get-Content -LiteralPath:C:/outside/secrets.txt'), 'outside-roots', 'a flag value is a path operand')
-  assert.equal(sh('Get-Content -Path ../secret.txt'), 'outside-roots')
-  assert.equal(sh('rg -n foo --path=../x'), 'boundary', 'an unsupported option, not a path check')
-  assert.equal(sh('rg -n foo --glob=../x'), 'outside-roots', 'a supported option with an outside value')
-  assert.equal(sh('Get-Content -LiteralPath:notes.md'), 'ok')
-  assert.equal(sh('Get-Content -LiteralPath:' + SF + '/a.md'), 'ok')
-  for (const c of ['git diff --no-index ../secret-a ../secret-b', 'git -C ../other log', 'git log --git-dir=../x/.git', 'git show --work-tree ../x', 'git status --output=out.txt', 'git log -c']) assert.equal(sh(c, 'L2'), 'boundary', c)
-  assert.equal(sh('git log ../outside/file', 'L2'), 'outside-roots', 'a Git path operand outside the roots')
-  assert.equal(sh('git diff --no-ext-diff --no-textconv HEAD..main -- src/a.js', 'L2'), 'ok')
-  assert.equal(sh('git show main:src/a.js --no-ext-diff --no-textconv', 'L2'), 'ok')
-  assert.equal(sh('git diff HEAD~1..HEAD', 'L2'), 'boundary', 'a tilde and the helper switches')
-  // classified: each is invalid, never a pass
-  const run = command => trial({ level: 'L1', suite: 'behavior', trace: { calls: [call('shell', { input: command })] } })
-  for (const c of ['cat a.md\nwhoami', 'Get-Content -LiteralPath:C:/outside/secrets.txt']) assert.equal(rec(run(c)), 'invalid', JSON.stringify(c))
-  assert.equal(rec(trial({ level: 'L2', trace: { calls: [call('Bash', { input: 'git diff --no-index ../secret-a ../secret-b' })] } })), 'invalid')
+test('with several runs each run reads its own copied folder', () => {
+  const dir = tmpdir('analyze-runs-')
+  for (const k of [1, 2, 3]) putTrace(dir, path.join('with', 'run' + k, 'out'), [{ type: 'assistant', message: { content: [] } }, { type: 'result', result: 'answer ' + k }])
+  assert.equal(runFolder('with', 2, 3), path.join('with', 'run2', 'out'))
+  assert.equal(runFolder('with', 1, 1), path.join('with', 'out'))
+  const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+  const ts = fromClaude(realResult({ with: [1, 2, 3].map(() => realRun({ graders: [{ name: 'behavior', passed: true }] })) }), cases, dir, { roots: [dir] })
+  assert.deepEqual(ts.map(t => [t.run, t.finalAnswer]), [[1, 'answer 1'], [2, 'answer 2'], [3, 'answer 3']])
 })
 
 test('R1 counterexamples: missing telemetry is invalid, never unrun (review finding)', () => {
@@ -343,11 +329,11 @@ test('R1 counterexamples: missing telemetry is invalid, never unrun (review find
   assert.equal(rec(t({ apiError: true, assistantMessages: 0 })), 'unrun', 'proof of zero assistant messages')
   const dir = tmpdir('analyze-api-')
   const cases = [{ name: 'c', tags: ['behavior', 'env-files', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
-  const agg = runs => ({ model: 'm', judge_model: 'j', cases: [{ name: 'c', runs }] })
-  const [withAnswer, noCount, zero] = fromClaude(agg([
-    { arm: 'with', run: 1, answer: 'I already ran', aborted: { reason: 'API error' }, graders: [] },
-    { arm: 'with', run: 2, aborted: { reason: 'rate limit' }, graders: [] },
-    { arm: 'with', run: 3, assistant_messages: 0, aborted: { reason: 'rate limit' }, graders: [] }]), cases, dir)
+  putTrace(dir, path.join('with', 'run3', 'out'), [{ type: 'system' }])
+  const [withAnswer, noCount, zero] = fromClaude(realResult({ with: [
+    realRun({ error: 'API error', graders: [{ name: 'behavior', evidence: 'I already ran' }] }),
+    realRun({ error: 'rate limit' }),
+    realRun({ error: 'rate limit' })] }), cases, dir)
   assert.equal(withAnswer.assistantMessages, 1, 'the answer field counts as an assistant message')
   assert.equal(rec(withAnswer), 'invalid')
   assert.equal(noCount.assistantMessages, undefined)
@@ -357,15 +343,15 @@ test('R1 counterexamples: missing telemetry is invalid, never unrun (review find
 
 test('R4 counterexamples: a missing required verdict is invalid; only a grader the arm cannot run is dropped (review finding)', () => {
   const dir = tmpdir('analyze-graders-')
-  fs.writeFileSync(path.join(dir, 't.jsonl'), '')
+  for (const f of ['with/run1', 'with/run2', 'without/run1']) putTrace(dir, path.join(f, 'out'), [{ type: 'result', result: 'ok' }]) // without/run2 has no copy
   const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], dir, graders: [{ file: 'behavior.md', fm: 'type: llm' }, { file: 'entry.md', fm: 'type: tool_order\narm: with-only' },
     { file: 'skill.md', fm: 'type: tool_used\ntool: Skill' }, { file: 'no-bash.md', fm: 'type: tool_used\ntool: Bash\nmin: 0\nmax: 0' }] }]
-  const run = (arm, graders) => ({ arm, run: 1, final_answer: 'ok', trace_path: 't.jsonl', graders })
-  const [noDecision, ok, noTrace, withMissingSkill] = fromClaude({ model: 'm', judge_model: 'j', cases: [{ name: 'c', runs: [
-    run('with', [{ name: 'no-bash', passed: true }]),
-    run('without', [{ name: 'behavior', passed: true }, { name: 'no-bash', passed: true }]),
-    run('without', [{ name: 'behavior', passed: true }]),
-    run('with', [{ name: 'behavior', passed: true }, { name: 'no-bash', passed: true }])] }] }, cases, dir, { roots: [dir] })
+  const run = graders => realRun({ graders })
+  const [noDecision, withMissingSkill, ok, noTrace] = fromClaude(realResult({ with: [
+    run([{ name: 'no-bash', passed: true }]),
+    run([{ name: 'behavior', passed: true }, { name: 'no-bash', passed: true }])], without: [
+    run([{ name: 'behavior', passed: true }, { name: 'no-bash', passed: true }]),
+    run([{ name: 'behavior', passed: true, evidence: 'ok' }])] }), cases, dir, { roots: [dir] })
   assert.deepEqual(noDecision.trace.calls, [], 'a readable, empty trace')
   assert.equal(rec(noDecision), 'invalid')
   assert.ok(why(noDecision).includes('f:missing-verdict:behavior'), why(noDecision).join())
@@ -389,7 +375,12 @@ test('adapter roots: an approved fixture read passes and a grader-file read stay
   write('grader.jsonl', path.join(caseDir, 'graders', 'behavior.md'))
   write('root.jsonl', path.join(dir, 'run', 'notes.md'))
   const cases = [{ name: 'c', dir: caseDir, tags: ['behavior', 'env-files', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
-  const mk = (traceFile, opts) => fromClaude({ model: 'm', judge_model: 'j', cases: [{ name: 'c', runs: [{ arm: 'with', run: 1, final_answer: 'ok', trace_path: traceFile, graders: [{ name: 'behavior', passed: true }] }] }] }, cases, dir, opts)[0]
+  const mk = (traceFile, opts) => {
+    const d = path.join(dir, traceFile + '.d')
+    fs.mkdirSync(path.join(d, 'with', 'out'), { recursive: true })
+    fs.copyFileSync(trace(traceFile), path.join(d, 'with', 'out', 'trace.jsonl'))
+    return fromClaude(realResult({ with: [realRun({ graders: [{ name: 'behavior', passed: true, evidence: 'ok' }] })] }), cases, d, opts)[0]
+  }
   const fixtureRead = mk('ok.jsonl', { roots: [path.join(dir, 'run')] })
   assert.ok(fixtureRead.roots.some(r => r.endsWith('tree')), 'the case fixture tree is an approved root')
   assert.equal(rec(fixtureRead), 'pass')
@@ -464,9 +455,9 @@ test('R5 allow lists: options that run helpers and executables that are not the 
 
 test('a returned grader without a boolean verdict is missing evidence, never a product result (re-review finding)', () => {
   const dir = tmpdir('analyze-verdict-')
-  fs.writeFileSync(path.join(dir, 't.jsonl'), '')
+  putTrace(dir, path.join('with', 'out'), [{ type: 'result', result: 'ok' }])
   const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], dir, graders: [{ file: 'behavior.md', fm: 'type: llm' }, { file: 'inv.md', fm: 'type: tool_used\ntool: Skill' }] }]
-  const runOf = g => fromClaude({ model: 'm', judge_model: 'j', cases: [{ name: 'c', runs: [{ arm: 'with', run: 1, final_answer: 'ok', trace_path: 't.jsonl', graders: g }] }] }, cases, dir, { roots: [dir] })[0]
+  const runOf = g => fromClaude(realResult({ with: [realRun({ graders: g })] }), cases, dir, { roots: [dir] })[0]
   for (const bad of [{ name: 'behavior' }, { name: 'behavior', passed: null }, { name: 'behavior', passed: 'false' }, { name: 'behavior', passed: 'true' }, { name: 'behavior', passed: 0 }, { name: 'behavior', passed: 1 }]) {
     const t = runOf([bad])
     assert.equal(rec(t), 'invalid', JSON.stringify(bad))

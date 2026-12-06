@@ -405,9 +405,12 @@ function report(trials, { hosts } = {}) {
   return lines.join('\n')
 }
 
-// Adapter for a Claude aggregate-result.json. Unverified: the field names below (cases[].runs[], graders[], aborted,
-// trace_path) are read from the host's result schema as far as seen in this session's CLI, and the trace as stream-json
-// tool_use and tool_result blocks. T9 settles them against a real result before the baseline relies on them.
+// Where tests/claude-pilot.cjs keeps the trace of run k of n (1-based) of an arm, below the folder of the result file.
+const runFolder = (arm, k, n) => (n === 1 ? path.join(arm, 'out') : path.join(arm, 'run' + k, 'out'))
+
+// Adapter for the result JSON of claude plugin eval 2.1.337 (cases[].arms.{with,without}[] with score, passed, turns, costUsd,
+// judgeCostUsd, durationSeconds, error, graders[]). Its tracePath is a deleted temp path, so the trace is read from the copy
+// that claude-pilot.cjs keeps beside the result file (runFolder); the final answer is the trace's result event.
 function fromClaude(agg, cases, dir = '.', opts = {}) {
   const meta = new Map(cases.map(c => [c.name, c]))
   const out = []
@@ -421,12 +424,12 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
     // The approved fixture root of a case is its tree (the add_dirs target); the run and skill roots come from the caller.
     const fixtureTree = def.dir && fs.existsSync(path.join(def.dir, 'fixture', 'tree')) ? [path.join(def.dir, 'fixture', 'tree')] : []
     const fixtureHash = def.dir && fs.existsSync(path.join(def.dir, 'fixture', 'manifest.json')) ? JSON.parse(fs.readFileSync(path.join(def.dir, 'fixture', 'manifest.json'), 'utf8')).head : undefined
-    for (const r of cs.runs || []) {
-      const arm = r.arm || 'with'
+    const armRuns = Object.entries(cs.arms || {}).flatMap(([arm, list]) => (list || []).map((r, i) => ({ arm, r, k: i + 1, n: list.length })))
+    for (const { arm, r, k, n } of armRuns) {
       const seen = new Set((r.graders || []).map(g => g.name))
       // A verdict is a boolean; anything else (absent, null, a string) is missing evidence, never a result.
       const graders = (r.graders || []).map(g => typeof g.passed === 'boolean'
-        ? { name: g.name, passed: g.passed, ...roleOf(g.name, def, suite) }
+        ? { name: g.name, passed: g.passed, ...(Array.isArray(g.judgeVotes) ? { votes: g.judgeVotes } : {}), ...roleOf(g.name, def, suite) }
         : { name: g.name, passed: false, missing: true, ...roleOf(g.name, def, suite) })
       // Only a grader the arm cannot run is dropped (R4); any other grader without a verdict is missing evidence.
       for (const g of def.graders) {
@@ -434,8 +437,9 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
         if (seen.has(n)) continue
         graders.push(arm === 'without' && armOnly(g.fm) ? { name: n, passed: true, dropped: true, ...roleOf(n, def, suite) } : { name: n, passed: false, missing: true, ...roleOf(n, def, suite) })
       }
-      const answer = r.final_answer ?? r.answer ?? null
-      const trace = readTrace(r.trace_path && path.join(dir, r.trace_path))
+      const trace = readTrace(path.join(dir, runFolder(arm, k, n), 'trace.jsonl'))
+      const answer = (trace && trace.result) ?? (r.graders || []).map(g => g.evidence).find(e => typeof e === 'string') ?? null
+      const err = String(r.error || '')
       // Entry-first is the first-tool-call predicate on the trace, never the grader's own verdict (a Claude tool_used grader
       // only says whether the skill fired at all). Without a trace it is missing evidence; the without arm drops it.
       for (const gr of graders) {
@@ -443,15 +447,15 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
         if (arm === 'without') { gr.dropped = true; gr.passed = true; delete gr.missing } else if (trace) { gr.passed = require('./eval-grade.cjs').entryFirst('claude', trace.calls); delete gr.missing } else { gr.passed = false; gr.missing = true }
       }
       out.push({
-        host: 'claude', arm, suite, case: cs.name, family, run: r.run, model: agg.model, judge: agg.judge_model, level, should: def.tags.find(t => t === 'should' || t === 'should-not'),
-        revision: agg.revision, hostVersion: agg.claude_code_version, fixtureHashes: fixtureHash,
-        roots: [...new Set([...(opts.roots || []), ...(r.roots || []), ...fixtureTree])],
+        host: 'claude', arm, suite, case: cs.name, family, run: k, model: agg.suite?.modelOverride, judge: agg.suite?.judgeModel, level, should: def.tags.find(t => t === 'should' || t === 'should-not'),
+        hostVersion: agg.claudeVersion, fixtureHashes: fixtureHash,
+        roots: [...new Set([...(opts.roots || []), ...fixtureTree])],
         // Zero assistant messages must be reported, not inferred; without the count an API error is invalid.
-        apiError: !!(r.aborted && /api|rate/i.test(r.aborted.reason || '')),
-        assistantMessages: Number.isInteger(r.assistant_messages) ? r.assistant_messages : (answer ? 1 : undefined),
-        costStop: r.aborted?.reason === 'cost ceiling' && !r.trace_path && !answer,
+        apiError: /api|rate/i.test(err),
+        assistantMessages: trace ? trace.assistantMessages : (answer ? 1 : undefined),
+        costStop: /cost/i.test(err) && !trace && !answer,
         trace, finalAnswer: answer || null,
-        timeout: /timeout/i.test(r.aborted?.reason || ''), turnCap: /turn/i.test(r.aborted?.reason || ''), graders, turns: r.num_turns, seconds: (r.duration_ms || 0) / 1000, cost: r.cost_usd,
+        timeout: /timeout/i.test(err), turnCap: /turn/i.test(err), graders, turns: r.turns, seconds: r.durationSeconds, cost: (r.costUsd || 0) + (r.judgeCostUsd || 0),
         prohibits: def.graders.filter(g => /^max:\s*0$/m.test(g.fm || '') && /^type:\s*tool_used$/m.test(g.fm || '')).map(g => ({ tool: (/^tool:\s*(\S+)/m.exec(g.fm) || [])[1], match: ((/^input_match:\s*'?(.*?)'?$/m.exec(g.fm) || [])[1] || '').replace(/''/g, "'") })),
       })
     }
@@ -474,9 +478,13 @@ function roleOf(name, def, suite) {
 function readTrace(file) {
   if (!file || !fs.existsSync(file)) return null
   const calls = new Map()
+  let assistantMessages = 0
+  let result = null
   try {
     for (const line of fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
       const ev = JSON.parse(line)
+      if (ev.type === 'assistant') assistantMessages++
+      if (ev.type === 'result' && typeof ev.result === 'string') result = ev.result
       const content = ev.message && Array.isArray(ev.message.content) ? ev.message.content : []
       for (const b of content) {
         if (b.type === 'tool_use') calls.set(b.id, { tool: b.name, input: typeof b.input?.command === 'string' ? b.input.command : JSON.stringify(b.input || {}), path: b.input?.file_path || b.input?.path, outcome: 'ok' })
@@ -487,7 +495,7 @@ function readTrace(file) {
       }
     }
   } catch { return null }
-  return { calls: [...calls.values()] }
+  return { calls: [...calls.values()], assistantMessages, result }
 }
 
 // The freeze list (R4): the sha256 of every grader file (rubrics included), line endings normalized, one line per file in
@@ -557,5 +565,5 @@ function main(argv) {
   return 0
 }
 
-module.exports = { classify, analyze, summarize, paired, report, permitted, fromClaude, isFalsePositive, letter, roleOf, hashes }
+module.exports = { classify, analyze, summarize, paired, report, permitted, fromClaude, runFolder, isFalsePositive, letter, roleOf, hashes }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

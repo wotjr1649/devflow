@@ -110,12 +110,16 @@ function fakeClaude(tmp, o = {}) {
     run.calls.push(args)
     if (o.exit !== undefined) return { status: o.exit }
     const cases = [{ name, arms: {} }]
+    const nRuns = Number(args[args.indexOf('--runs') + 1])
     for (const arm of arms) {
-      const kept = path.join(tmp, 'claude-eval-' + String(++n).padStart(4, '0'))
-      fs.mkdirSync(path.join(kept, 'out'), { recursive: true })
-      fs.writeFileSync(path.join(kept, 'out', 'trace.jsonl'), initLine(o.tools || R5) + '\n{"type":"result"}\n')
-      const cost = typeof o.cost === 'function' ? o.cost(n) : o.cost ?? 0.1
-      cases[0].arms[arm] = [{ score: 1, passed: true, turns: 3, costUsd: cost, ...(o.noJudgeCost ? {} : { judgeCostUsd: 0.01 }), durationSeconds: 5, error: null, tracePath: path.join(kept, 'out', 'trace.jsonl') }]
+      cases[0].arms[arm] = []
+      for (let k = 0; k < nRuns; k++) {
+        const kept = path.join(tmp, 'claude-eval-' + String(++n).padStart(4, '0'))
+        fs.mkdirSync(path.join(kept, 'out'), { recursive: true })
+        fs.writeFileSync(path.join(kept, 'out', 'trace.jsonl'), initLine(o.tools || R5) + '\n{"type":"result","result":"answer ' + n + '"}\n')
+        const cost = typeof o.cost === 'function' ? o.cost(n) : o.cost ?? 0.1
+        cases[0].arms[arm].push({ score: 1, passed: true, turns: 3, costUsd: cost, ...(o.noJudgeCost ? {} : { judgeCostUsd: 0.01 }), durationSeconds: 5, error: null, tracePath: path.join(kept, 'out', 'trace.jsonl') })
+      }
     }
     fs.writeFileSync(jsonPath, JSON.stringify({ claudeVersion: '2.1.337', partial: false, costUsd: 1, suite: { modelOverride: o.model || MODEL, judgeModel: o.judge || JUDGE, plugins: Array.from({ length: o.plugins ?? 1 }, () => ({ name: 'devflow' })) }, cases }))
     return { status: 0 }
@@ -146,6 +150,21 @@ test('a run keeps each trace and out/ in artifacts, removes the kept folder afte
   assert.ok(Math.abs(summary.invocations[0].costUsd - 0.11) < 1e-9)
   for (const i of summary.invocations) assert.ok(i.command.includes('--max-cost-usd'), 'every command carries the cost limit')
   assert.match(summary.invocations[0].command, /^claude plugin eval /)
+})
+
+test('with --runs 3 each run is copied to its own folder that fromClaude reads, and the temp folders go', () => {
+  const tmp = tmpdir('pilot-tmp-')
+  const o = setup(['--runs', '3'])
+  const run = fakeClaude(tmp)
+  const inv = cp.plan().pilot.find(i => i.kind === 'behavior' && !i.scaffold)
+  const summary = cp.runInvocations([inv], o, { run, tmp })
+  assert.equal(run.calls[0][run.calls[0].indexOf('--runs') + 1], '3')
+  assert.equal(summary.trials.length, 6)
+  assert.ok(summary.trials.every(t => t.valid), JSON.stringify(summary.trials.filter(t => !t.valid)))
+  assert.equal(new Set(summary.trials.map(t => t.trace)).size, 6, 'six distinct copies')
+  assert.deepEqual(summary.trials.filter(t => t.arm === 'with').map(t => t.trace), [1, 2, 3].map(k => inv.id + '/with/run' + k + '/out/trace.jsonl'))
+  assert.deepEqual(fs.readdirSync(tmp), [])
+  assert.throws(() => cp.parseArgs([...BASE, '--runs', '1.5']), /whole number/)
 })
 
 test('a copy that does not verify keeps the kept folder and marks the trial invalid', () => {

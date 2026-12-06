@@ -27,7 +27,8 @@ Contents: [Locations and labels](#locations-and-labels) ·
 
 Code changes are made on the Issue working branch. `source` is kept as a copy of the commit under test, and tests that
 can create session records or a ledger are done in `smoke`. Before changing the commit both hosts use, end the tests in
-progress first.
+progress first. Codex eval runs use the owner-logged-in test profile as `--codex-home`, never the everyday profile, and
+never copy its authentication or config.
 
 `inline` is not a remote release label. With Claude's direct loading, `devflow @ inline` appears under Installed even
 without registering a development marketplace. The `devflow@devflow-local` identifier is used only when marketplace

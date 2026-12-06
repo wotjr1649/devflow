@@ -973,3 +973,14 @@ test('T15: every ff9efad skill sentence sits in A0 where the #332 wording puts i
   }
   for (const [name, fails] of Object.entries(mutations)) assert.ok(fails.length > 0, `counterexample: ${name}`)
 })
+
+// #341: the eval contract names the four outcome records and three environment levels and links the method spec.
+test('eval.md names the four outcome records and three levels and links eval-method.md (#341)', () => {
+  const evalSpec = read('docs/specs/eval.md')
+  for (const re of [/\*\*Unrun\*\*/, /\*\*Invalid\*\*/, /pass, product failure, invalid trial or unrun/, /\*\*L0\*\* `env-decision`/,
+    /\*\*L1\*\* `env-files`/, /\*\*L2\*\* `env-shell`/, /\]\(eval-method\.md/]) assert.match(evalSpec, re)
+  assert.ok(fs.existsSync(path.join(root, 'docs/specs/eval-method.md')), 'eval-method.md exists')
+  assert.match(read('docs/specs/documents.md'), /\(eval-method\.md\)/, 'documents.md points to the method spec')
+  assert.match(read('AGENTS.md'), /docs\/specs\/eval-method\.md/)
+  assert.doesNotMatch(evalSpec.replace('pass, product failure, invalid trial or unrun', ''), /excluding\s+runs that errored/, 'the old verdict wording is gone')
+})

@@ -199,6 +199,28 @@ scaffolds are generated: `node tests/eval-fixture.cjs emit <case>` prints one to
 from a POSIX shell such as Git Bash (`emit <case> > evals/behavior/<case>/scaffold.sh`; a PowerShell redirect would
 re-encode the file), and a test fails when the committed file differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
 
+### Running the Claude pilot (#341 T9)
+
+The pilot set is `evals/pilot.json` (chosen by the rule stored in it; `node tests/eval-pilot.cjs` prints it, a test pins it).
+`tests/claude-pilot.cjs` builds the exact `claude plugin eval` commands, one invocation per case with one run per arm, and runs them
+one after another. Run it only from an authenticated terminal, in a clean worktree whose HEAD is the commit under test (`--expect-head`)
+and whose `skills`, `hooks` and `bin` match the base. It makes no model call itself except through those commands. From PowerShell 7:
+
+```powershell
+$gitRoot = Split-Path (Split-Path (Split-Path (git --exec-path)))
+$env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixture scaffolds
+node tests/eval-fixture.cjs check-bash
+node tests/claude-pilot.cjs --dry-run --model claude-sonnet-5-5 --judge-model <judge full id> --ceiling-usd 30
+node tests/claude-pilot.cjs --probe   --model claude-sonnet-5-5 --judge-model <judge full id> --ceiling-usd 30 --expect-head <head sha>
+node tests/claude-pilot.cjs           --model claude-sonnet-5-5 --judge-model <judge full id> --ceiling-usd 30 --expect-head <head sha>
+```
+
+The probe runs one case on both arms first and reads the tool list of the init event in each kept trace; it must equal the case's
+`allowed_tools` (R5), otherwise the pilot refuses to start. The same check marks any pilot trial whose tool list differs as invalid.
+After each invocation the kept `out/` folder is copied under `artifacts/handoff/i341-pilot/` (ignored by Git), every file is
+hash-verified, and only then is the kept temp folder deleted. `summary.json` there holds the commands, costs, review reserves still
+outstanding and the unrun cells. The shell case does not run on Claude (D1). `--trust-plugin` is not passed unless you add it.
+
 ### Windows shell and read output
 
 A terminal that opened the TUI being PowerShell 7 is not evidence that the model's tools chose the same shell.

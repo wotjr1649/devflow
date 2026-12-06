@@ -98,7 +98,7 @@ approved local storage.
 |---|---|---|
 | SKILL.md, skill reference or spec file | under 5,000 tokens; SKILL.md keeps its rules at the top | split by topic; move branch-specific skill content to `references/` |
 | change intent, spec or plan in `docs/changes/<id>/` | under 5,000 tokens each, like a spec file | narrow or split a draft into separate IDs before approval; at the next delivery, move settled contracts to `docs/specs/` and give remaining outcomes their own IDs ([change lifetime](assigned-changes.md#change-lifetime), [re-baselining](assigned-changes.md#re-baselining-an-outgrown-change)); an approved document is not split mid-build, since edits void its approval |
-| Devflow SKILL.md and its references combined | at most 3,600 `o200k_base` tokens, counted per file with LF line endings: SKILL.md, Resume and Delegation together at most 1,200; Plan 300, Design 450, Build 400, Test 450, Deploy 500, Maintain 300 | remove duplication |
+| Devflow SKILL.md and its references combined | at most 3,600 `o200k_base` tokens, counted per file with LF line endings: SKILL.md, Resume and Delegation together at most 1,400; Plan 300, Design 450, Build 400, Test 450, Deploy 500, Maintain 300 | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
 | project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |
 | state block | 15 lines | move old content to checkpoints |
@@ -107,7 +107,8 @@ approved local storage.
 | resume card | under 1,000 tokens | [reduction order in issues](issues.md#budget-and-preserving-meaning) |
 
 Why: the amount reattached after compaction is limited ([host-facts](../research/host-facts.md)), and text that is
-always loaded costs every turn.
+always loaded costs every turn. The common devflow cap leaves room for one terms line and the reasons on safety-floor
+lines, which a fresh model needs to read the references alone.
 
 ## Naming
 

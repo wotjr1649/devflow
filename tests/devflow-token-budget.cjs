@@ -10,7 +10,7 @@ const files = ['SKILL.md', ...fs.readdirSync(path.join(skill, 'references'))
 const STAGE_CAPS = { 'references/plan.md': 300, 'references/design.md': 450, 'references/build.md': 400,
   'references/test.md': 450, 'references/deploy.md': 500, 'references/maintain.md': 300 }
 const COMMON = ['SKILL.md', 'references/resume.md', 'references/delegation.md']
-const COMMON_CAP = 1200
+const COMMON_CAP = 1400
 const limit = 3600
 const encoder = get_encoding('o200k_base')
 

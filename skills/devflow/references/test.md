@@ -2,6 +2,6 @@
 
 Done when findings are reported.
 ## Review
-Brief independent read-only reviewers/M1+ verifiers: criteria/cmd/worktree/branch/BASE/head/diff/attempts/dirty+ignored inputs/contracts, no verdict. Check task acceptance and preservation of existing behavior and checks separately. Flag check weakening/removal, caller/authority defects: location/impact/proof/limits.
+Brief independent read-only reviewers, and M1-M3 verifiers, with the criteria, command, worktree, branch, BASE, head, diff, attempts, dirty and ignored inputs, and contracts, but no verdict. Check task acceptance and preservation of existing behavior and checks separately. Flag weakened or removed checks and caller or authority defects, each with location, impact, proof and limits.
 Report applicable evals, outcomes and unrun reasons.
 Use the project's REVIEW.md when present: pinned base in Git, approved snapshot otherwise; review its proposed edits separately.

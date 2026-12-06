@@ -1,13 +1,21 @@
 # Deploy
 
-Done when proof/gap logged and each removal is read back or its refusal reported.
+Done when proof or gap is logged and each removal is read back or its refusal reported.
 ## Readiness
-Review/intact assertions/declared passes. Bind CI repo/workflow/run/attempt/event/checkout. HOLD gaps/foreign/cancelled/skipped/stale/weakened proof.
+Require review, intact assertions and declared passes. Bind CI proof to its repository, workflow, run, attempt, event and checkout. HOLD on gaps or on foreign, cancelled, skipped, stale or weakened proof.
 ## Ship
-Verify version/hashes; independent review, M0 included. Proven criteria only. Publish reviewed secret-free summaries only; omit raw prompts/logs/private paths.
+Verify versions and hashes; require independent review, M0 included. Claim proven criteria only. Publish only reviewed, secret-free summaries; omit raw prompts, logs and private paths.
 
-`local-merge`/`push-on-request`: local proof. `pr-ci`: before ready/merge, refresh hosted base/head/merge/protected heads/rules/CI/approvals/threads. Run `merge-impact` for protected PRs. HOLD unless ready. Pin head. Approved method only. Partial Issue open. Reopen failures.
+`local-merge` and `push-on-request` use local proof. `pr-ci`: before marking ready or merging, refresh the hosted base, head, merge result, protected heads, rules, CI, approvals and threads. Run `merge-impact` for protected PRs. HOLD unless ready. Pin the head. Use the approved method only. A partial integration keeps the Issue open. Reopen failures.
 
-Prefer conditional writes; log readback. Retry: prove exit + no effect/idempotency. Deploy: artifact/env/health/rollback.
+Prefer conditional writes and log their readback. Before a retry, prove the earlier attempt exited and that it had no effect or the write is idempotent. A deployment needs its artifact, environment, health check and rollback.
 ## Cleanup
-List-only readiness. Prove integration/id/tip/owner/use/locks/submodules/index/worktree/untracked/ignored/recovery. Keep protected/primary/active/uncertain + unique data/history. Recheck approved removal: normal worktree, branch `-d`, reviewed remote SHA only; start removal outside the target worktree (cd out in an earlier command), with no command started in it still running (wait for it; stopping it is not cleanup). Force/`-D`/reset/clean/prune/rm: only on user approval of listed losses (not the cleanup request); never protected/primary/active. Closed Issue (main tree): move `.work/devflow/i<n>/` to `.work/devflow/archive/` (deletes nothing, so no approval) unless sessions.json/ledger.lock/running hold it or the target exists (report); reopen moves it back. Refusal/lock: stop, report; no later steps. Read back.
+1. For a readiness request, list candidates only.
+2. Prove integration, ID, tip, owning session, use, locks, submodules, index, worktree, untracked and ignored files, and recovery.
+3. Keep protected, primary, active or uncertain items and unique data or history.
+4. Recheck each approved removal; use only a normal worktree removal, branch `-d` and a reviewed remote SHA.
+5. Start a removal outside the target worktree (cd out in an earlier command), with no command started in it still running (wait for it; stopping it is not cleanup).
+6. Force, `-D`, reset, clean, prune or rm only on user approval of the listed losses (not the cleanup request), because they destroy work that cannot be recovered; never on protected, primary or active items.
+7. Closed Issue (main tree): move `.work/devflow/i<n>/` to `.work/devflow/archive/` (this deletes nothing, so it needs no approval) unless sessions.json, ledger.lock or running hold it or the target exists (report it); reopening moves it back.
+8. On a refusal or lock: stop and report; take no later steps.
+9. Read back.

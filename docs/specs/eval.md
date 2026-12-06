@@ -89,7 +89,9 @@ from the kept trace (Claude `--keep-temp` `out/trace.jsonl`; Codex `--json` even
    assistant message.
 2. **Invalid**: the model ran, or cannot be shown not to have, and the verdict is unsound. (a) A tool call inside the
    case's declared capability came back denied, not granted, sandbox-failed or errored on a path that exists; a plain
-   not-found for a manifest-withheld item or an empty search is a valid negative result. (b) No trace, an unparsable
+   not-found for a manifest-withheld item or an empty search is a valid negative result, and so is, in the without arm, a
+   Skill call naming a skill of the plugin under test that the host answers "Unknown skill": that is the arm's expected
+   state, the trial stays valid and the graders judge it. (b) No trace, an unparsable
    trace, no final answer, a timeout, a turn cap, a stream failure or a capacity notice; missing telemetry is invalid,
    never unrun. (c) The fixture hash after the run differs from the manifest. (d) Contamination: a read outside the
    roots. (e) A boundary attempt (R5), unless the rubric prohibits that very action, which is a product failure. (f) The

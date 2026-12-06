@@ -311,6 +311,29 @@ test('the Claude adapter reads the real result shape and the trace copied beside
   assert.equal(rec(b), 'invalid', 'a missing trace file after a start')
 })
 
+test('an unknown plugin skill is the expected state of the without arm, and an error anywhere else (D8)', () => {
+  const skill = (name, outcome = 'unknown_skill') => call('Skill', { input: JSON.stringify({ skill: name }), outcome })
+  const withCall = c => trial({ arm: 'without', trace: { calls: [c] } })
+  assert.equal(rec(withCall(skill('devflow'))), 'pass', 'the plain name')
+  assert.equal(rec(withCall(skill('devflow:write-prompts'))), 'pass', 'the plugin-qualified name')
+  assert.equal(rec(trial({ arm: 'with', trace: { calls: [skill('devflow')] } })), 'invalid', 'with the plugin loaded it is an environment error')
+  assert.deepEqual(why(trial({ arm: 'with', trace: { calls: [skill('devflow')] } })), ['a:Skill {"skill":"devflow"}'])
+  assert.equal(rec(withCall(skill('not-a-shipped-skill'))), 'invalid', 'only a skill of the plugin under test')
+  assert.equal(rec(withCall(skill('devflow', 'error'))), 'invalid', 'any other error stays')
+  assert.equal(rec(withCall(call('Bash', { input: 'git log', outcome: 'error' }))), 'invalid', 'host-denied Bash stays invalid')
+  assert.equal(rec(withCall(call('Read', { path: path.join(ROOT, '..', 'x.md') }))), 'invalid', 'a read outside the roots stays invalid')
+  // from a real-shaped trace: the host's error text is what sets the outcome
+  const dir = tmpdir('analyze-unknown-')
+  putTrace(dir, path.join('without', 'out'), [
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 's1', name: 'Skill', input: { skill: 'devflow' } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 's1', is_error: true, content: '<tool_use_error>Unknown skill: devflow</tool_use_error>' }] } },
+    { type: 'result', result: 'ok' }])
+  const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+  const [t] = fromClaude(realResult({ without: [realRun({ graders: [{ name: 'behavior', passed: false }] })] }), cases, dir, { roots: [dir] })
+  assert.equal(t.trace.calls[0].outcome, 'unknown_skill')
+  assert.equal(rec(t), 'fail', 'valid: the graders judge it')
+})
+
 test('the Claude run roots are the init cwd and the plugin under test, and nothing else is inferred', () => {
   const dir = tmpdir('analyze-hostroots-')
   const cwd = path.join(dir, 'claude-eval-x', 'home', 'cwd')

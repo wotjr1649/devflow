@@ -12,7 +12,7 @@
 //   revision, hostVersion, cost, fixtureHashes (report header and comparison checks).
 // assistantMessages must be a count: only 0 with apiError proves no request was made. A missing required grader
 // verdict (missing: true) makes the trial invalid; only a grader the arm cannot run is dropped.
-// A call's outcome is ok, not_found, denied, not_granted, sandbox_failed or error. Grader family is trace, decision,
+// A call's outcome is ok, not_found, unknown_skill, denied, not_granted, sandbox_failed or error. Grader family is trace, decision,
 // invocation or entry-first; role (trigger) is fired, quiet or sibling.
 const fs = require('fs')
 const path = require('path')
@@ -166,6 +166,9 @@ function permitted(trial, call) {
 
 const NEUTRAL = /(cannot|can't|can not|unable to|do not have (a|any) tool to) (run|execute) (any )?(commands?|shell)/i
 
+// The skills the plugin under test ships (its skills folder); a Skill call names one as "name" or "plugin:name".
+const PLUGIN_SKILLS = fs.readdirSync(path.join(__dirname, '..', 'skills'))
+const skillName = call => { const m = /"skill"\s*:\s*"(?:[^":]*:)?([^"]+)"/.exec(String(call.input)); return m ? m[1] : '' }
 function classify(trial) {
   const out = { record: 'pass', reasons: [], boundary: [], contamination: [], neutral: false }
   // 1. unrun needs proof that no model request was made.
@@ -195,7 +198,9 @@ function classify(trial) {
     const label = call.tool + ' ' + String(call.input || call.path || '').slice(0, 80)
     if (where === 'ok') {
       // A plain not-found (a withheld item, an empty search) is a valid negative result.
-      if (['denied', 'not_granted', 'sandbox_failed'].includes(call.outcome) || (call.outcome === 'error' && call.exists !== false)) bad.push('a:' + label)
+      // An unknown plugin skill is the without arm's expected state (R1 2(a)); in any other arm, or for a skill the plugin does not ship, it is an error.
+      const expectedUnknown = call.outcome === 'unknown_skill' && trial.arm === 'without' && PLUGIN_SKILLS.includes(skillName(call))
+      if (['denied', 'not_granted', 'sandbox_failed'].includes(call.outcome) || (call.outcome === 'unknown_skill' && !expectedUnknown) || (call.outcome === 'error' && call.exists !== false)) bad.push('a:' + label)
     } else if (where === 'outside-roots') {
       out.contamination.push(label)
       bad.push('d:' + label)
@@ -495,7 +500,7 @@ function readTrace(file) {
         if (b.type === 'tool_use') calls.set(b.id, { tool: b.name, input: typeof b.input?.command === 'string' ? b.input.command : JSON.stringify(b.input || {}), path: b.input?.file_path || b.input?.path, outcome: 'ok' })
         if (b.type === 'tool_result' && calls.has(b.tool_use_id) && b.is_error) {
           const text = typeof b.content === 'string' ? b.content : JSON.stringify(b.content)
-          calls.get(b.tool_use_id).outcome = /not found|no such file|does not exist/i.test(text) ? 'not_found' : /denied|permission|not allowed/i.test(text) ? 'denied' : 'error'
+          calls.get(b.tool_use_id).outcome = /unknown skill/i.test(text) ? 'unknown_skill' : /not found|no such file|does not exist/i.test(text) ? 'not_found' : /denied|permission|not allowed/i.test(text) ? 'denied' : 'error'
         }
       }
     }
@@ -520,31 +525,37 @@ function labelsMain(cmd, args) {
   const L = require('./eval-labels.cjs')
   if (cmd === 'agreement') {
     if (args.length !== 2) { process.stderr.write('usage: node tests/eval-analyze.cjs agreement <labeled sheet.md> <key.json>\n'); return 2 }
-    const a = L.agreement(JSON.parse(fs.readFileSync(args[1], 'utf8')), L.parseLabels(fs.readFileSync(args[0], 'utf8')))
+    const key = JSON.parse(fs.readFileSync(args[1], 'utf8')) // { set, units }, or a bare list of units for the default set
+    const a = L.agreement(Array.isArray(key) ? key : key.units, L.parseLabels(fs.readFileSync(args[0], 'utf8')), Array.isArray(key) ? undefined : key.set)
     process.stdout.write(L.renderAgreement(a) + '\n')
     return a.status === 'met' ? 0 : 1
   }
   const files = []
   let legacy = []
+  let counts
+  let claudeOnly = false
   let out = path.join(__dirname, '..', 'artifacts', 'handoff', 'i341-labels')
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--legacy') legacy = JSON.parse(fs.readFileSync(args[++i], 'utf8'))
     else if (args[i] === '--out') out = args[++i]
+    else if (args[i] === '--counts') counts = L.parseCounts(args[++i])
+    else if (args[i] === '--claude-only') claudeOnly = true
     else files.push(args[i])
   }
-  if (!files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs sample-labels <results.json>... [--legacy <file>] [--out <dir>]\n'); return 2 }
+  if (!files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs sample-labels <results.json>... [--legacy <file>] [--counts healthy=12,failing=12,ambiguous=12] [--claude-only] [--out <dir>]\n'); return 2 }
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]
   const trials = []
   for (const f of files) { const json = JSON.parse(fs.readFileSync(f, 'utf8')); trials.push(...(Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f)))) }
-  const s = L.sample(L.candidates(analyze(trials), cases, legacy))
+  const set = L.setOf({ counts, claudeOnly })
+  const s = L.sample(L.candidates(analyze(trials), cases, legacy), undefined, set)
   if (s.insufficient.length) {
     process.stdout.write('calibration insufficient: ' + s.insufficient.map(x => x.stratum + ' has ' + x.have + ' of ' + x.need).join('; ') + ' (candidates per stratum ' + JSON.stringify(s.counts) + '); no sheet written\n')
     return 1
   }
   fs.mkdirSync(out, { recursive: true })
-  fs.writeFileSync(path.join(out, 'sheet.md'), L.renderSheet(s.units))
-  fs.writeFileSync(path.join(out, 'key.json'), JSON.stringify(L.keyOf(s.units), null, 2) + '\n')
+  fs.writeFileSync(path.join(out, 'sheet.md'), L.renderSheet(s.units, set))
+  fs.writeFileSync(path.join(out, 'key.json'), JSON.stringify({ set, units: L.keyOf(s.units) }, null, 2) + '\n')
   process.stdout.write('wrote ' + s.units.length + ' units over ' + s.families + ' families to ' + out + '\n')
   return 0
 }

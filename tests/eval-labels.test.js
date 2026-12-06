@@ -194,3 +194,54 @@ test('the command writes the sheet and key outside the commit and scores a label
   assert.equal(a.status, 1, 'all pass labels fail the threshold: 12 failing units are false passes')
   assert.match(a.stdout, /calibration not met: 12 of 24 decisive units match/)
 })
+
+// D9: a reduced, Claude-only set. 13 healthy, 13 failing and 2 ambiguous candidates, every one on Claude.
+function claudeWorld() {
+  const trials = []
+  const cases = []
+  let n = 0
+  const add = (count, passed, votes) => { for (let i = 0; i < count; i++) { n++; trials.push(mkTrial(n, { passed, votes, over: { host: 'claude' } })); cases.push(mkCase(n)) } }
+  add(13, true, [true, true, true])
+  add(13, false, [false, false, false])
+  add(2, true, [true, false, true])
+  return { trials, cases }
+}
+
+test('--counts and --claude-only: the set is drawn, written into the sheet header and the key, and read back by the gate', () => {
+  assert.deepEqual(L.parseCounts('healthy=12,failing=12,ambiguous=2'), { healthy: 12, failing: 12, ambiguous: 2 })
+  for (const bad of ['healthy=12,failing=12', 'healthy=13,failing=12,ambiguous=1', 'healthy=1,healthy=2,failing=1,ambiguous=1', 'healthy=a,failing=1,ambiguous=1', '12,12,12'])
+    assert.throws(() => L.parseCounts(bad), /--counts needs/, bad)
+  const w = claudeWorld()
+  const set = L.setOf({ counts: { ambiguous: 2 }, claudeOnly: true })
+  assert.deepEqual(set, { counts: { healthy: 12, failing: 12, ambiguous: 2 }, claudeOnly: true, gate: { minMatches: 22, ofDecisive: 24, maxFalsePasses: 1 } })
+  assert.deepEqual(L.setOf(), { counts: { healthy: 12, failing: 12, ambiguous: 12 }, claudeOnly: false, gate: L.GATE }, 'the default stays 12/12/12 and both hosts')
+  const s = L.sample(L.candidates(analyze(w.trials), w.cases), undefined, set)
+  assert.equal(s.units.length, 26)
+  assert.deepEqual(L.STRATA.map(st => s.units.filter(u => u.stratum === st).length), [12, 12, 2])
+  assert.ok(s.units.every(u => u.host === 'claude'), 'Claude only needs no Codex unit')
+  // without the flag the same candidates fail the two-host rule, and a stratum short of its count is insufficient
+  assert.deepEqual(L.sample(L.candidates(analyze(w.trials), w.cases), undefined, L.setOf({ counts: { ambiguous: 2 } })).insufficient, [{ stratum: 'hosts', have: 1, need: 2 }])
+  assert.deepEqual(L.sample(L.candidates(analyze(w.trials), w.cases), undefined, L.setOf({ claudeOnly: true })).insufficient, [{ stratum: 'ambiguous', have: 2, need: 12 }])
+  // Codex trials never count for a Claude-only set: only the 13 Claude healthy trials remain, so the other strata are short
+  const mixed = { trials: [...w.trials.slice(0, 13), ...world().trials.filter(t => t.host === 'codex').map(t => ({ ...t, case: 'x' + t.case }))], cases: w.cases }
+  assert.deepEqual(L.sample(L.candidates(analyze(mixed.trials), w.cases), undefined, set).insufficient.map(x => x.stratum), ['failing', 'ambiguous'])
+  // the sheet header and the key carry the set; the header says nothing per unit
+  const sheet = L.renderSheet(s.units, set)
+  assert.match(sheet.split('\n').slice(0, 4).join('\n'), /Set: 12 healthy, 12 failing, 2 ambiguous; Claude only\. Gate: at least 22 of 24 decisive units match, at most 1 false pass\./)
+  assert.ok(!/codex/i.test(sheet))
+  assert.match(L.renderSheet(draw(world()).units).split('\n').slice(0, 4).join('\n'), /Set: 12 healthy, 12 failing, 12 ambiguous\. Gate/, 'the default header has no Claude-only note')
+  // agreement reads the set from the key file: 24 of 24 decisive units match, so the gate is met with 2 ambiguous units
+  const key = { set, units: L.keyOf(s.units) }
+  const dir = tmpdir('labels-reduced-')
+  fs.writeFileSync(path.join(dir, 'key.json'), JSON.stringify(key))
+  fs.writeFileSync(path.join(dir, 'sheet.md'), sheet.replace(/^LABEL: $/gm, 'LABEL: pass'))
+  const cli = args => spawnSync(process.execPath, [path.join(__dirname, 'eval-analyze.cjs'), ...args], { encoding: 'utf8' })
+  const gate = cli(['agreement', path.join(dir, 'sheet.md'), path.join(dir, 'key.json')])
+  assert.equal(gate.status, 1, 'all-pass labels give 12 false passes')
+  assert.match(gate.stdout, /calibration not met: 12 of 24 decisive units match/)
+  const byJudge = new Map(key.units.map(u => [u.id, u.judge ? 'pass' : 'fail']))
+  const agree = L.agreement(key.units, byJudge, set)
+  assert.deepEqual([agree.status, agree.matches, agree.decisive, agree.ambiguous.length], ['met', 24, 24, 2])
+  assert.equal(L.agreement(key.units.filter(u => u.stratum !== 'ambiguous'), byJudge, set).reason, 'ambiguous has 0 of 2', 'the set counts replace 12')
+  assert.equal(L.agreement(key.units, byJudge).status, 'insufficient', 'without the set the default 12 ambiguous units are needed')
+})

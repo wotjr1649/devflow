@@ -262,8 +262,9 @@ function caseYamlOf(caseDir) {
   const block = []
   if (at >= 0) for (const l of lines.slice(at + 1)) { if (l.trim() && !/^[ \t]/.test(l)) break; block.push(l) }
   // Only a direct child of context: the indentation of the block's first key, not a deeper nested key.
-  const indent = ((block.find(l => l.trim()) || '').match(/^[ \t]*/) || [''])[0]
-  const direct = indent ? block.filter(l => l.startsWith(indent) && !/^[ \t]/.test(l.slice(indent.length))) : []
+  const keys = block.filter(l => l.trim() && !l.trim().startsWith('#')) // comments carry no structure
+  const indent = ((keys[0] || '').match(/^[ \t]*/) || [''])[0]
+  const direct = indent ? keys.filter(l => l.startsWith(indent) && !/^[ \t]/.test(l.slice(indent.length))) : []
   const inContext = /^[ \t]+scaffold_script:[ \t]*(.+)$/m.exec(direct.join('\n'))
   return { schemaVersion: key(/^schema_version:[ \t]*(.+)$/m), name: key(/^name:[ \t]*(.+)$/m), scaffoldScript: inContext ? inContext[1].trim().replace(/^["']|["']$/g, '') : undefined }
 }

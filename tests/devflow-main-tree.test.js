@@ -202,6 +202,171 @@ test('a ledger left in a worktree is warned about and blocks every write until i
   assert.equal(run(e, wt, ['note', '14'], 'moved').code, 0)
 })
 
+// #332 T14: a .work or .work/devflow that is a link, junction or file is never looked through (fail closed): the card
+// warns, and the writes an old Issue folder refuses are refused, nothing else.
+const hook = require('../hooks/devflow-hook')
+const SID = '0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0'
+const hashOf = id => require('crypto').createHash('sha256').update(id).digest('hex').slice(0, 12)
+const LINK_TEXT = "this worktree's .work or .work/devflow is a link, junction or not a folder, so devflow does not look " +
+  "inside it; Issue #14's ledger writes, Issue writes other than create, and release stay refused here until it is a " +
+  'plain folder or is removed'
+const ISSUE_BODY = ['## 문제', 'x', '', '## 원하는 결과', 'x', '', '## 영향받는 사용자·시스템', 'x', '', '## 제약', 'x', '',
+  '## 열린 질문', 'x', '', '## 수용 기준', '- [ ] a', '', '## 범위 / 제외 / 의존·권한', 'x', ''].join('\n')
+const REFUSED = [[['ledger-update', '14'], '{"x":1}'], [['note', '14'], 'x'], [['running', '14', 'add', 'job'], ''],
+  [['mode', '14', 'interactive'], 'reason'], [['state', '14'], block('feat/14-x')],
+  [['comment', '14'], '### Checkpoint build — x\n- a'], [['remark', '14'], '의견'], [['check', '14', '1'], ''],
+  [['intent', '14'], ISSUE_BODY], [['close', '14'], ''], [['reopen', '14'], ''], [['sub-issue', 'add', '14', '15'], ''],
+  [['release', '14'], '']]
+// Every file and its contents under a folder, or null when it is absent.
+const snapshot = dir => {
+  if (!fs.existsSync(dir)) return null
+  const out = {}
+  const walk = d => {
+    for (const name of fs.readdirSync(d).sort()) {
+      const p = path.join(d, name)
+      if (fs.statSync(p).isDirectory()) walk(p)
+      else out[path.relative(dir, p)] = fs.readFileSync(p, 'utf8')
+    }
+  }
+  walk(dir)
+  return out
+}
+// The kinds of fixture: an old Issue folder in plain folders, and the four linked or non-folder ones.
+function linkedFixture(kind, behind) {
+  const f = project('main', 'feat/14-x')
+  const work = path.join(f.wt, '.work')
+  const target = path.join(f.base, 'target')
+  if (kind === 'plain') {
+    fs.mkdirSync(path.dirname(ledgerIn(f.wt, 14)), { recursive: true })
+    fs.writeFileSync(ledgerIn(f.wt, 14), JSON.stringify({ stage: 'build' }))
+    return f
+  }
+  if (kind === 'devflow-link' || kind === 'devflow-file') fs.mkdirSync(work)
+  const at = kind.startsWith('work') ? work : path.join(work, 'devflow')
+  if (kind.endsWith('-file')) {
+    fs.writeFileSync(at, '')
+    return { ...f, at }
+  }
+  const ledger = kind === 'work-link' ? path.join(target, 'devflow', 'i14', 'ledger.json') : path.join(target, 'i14', 'ledger.json')
+  fs.mkdirSync(behind ? path.dirname(ledger) : target, { recursive: true })
+  if (behind) fs.writeFileSync(ledger, JSON.stringify({ stage: 'build' }))
+  try { fs.symlinkSync(target, at, 'junction') } catch { return null }
+  return { ...f, at, target }
+}
+const WATCHED = ['existsSync', 'lstatSync', 'statSync', 'realpathSync', 'readFileSync', 'openSync', 'readdirSync', 'opendirSync']
+// Records each path below the given roots that the fs calls above see while fn runs.
+function recordBelow(roots, fn) {
+  const seen = []
+  const keys = roots.map(r => path.resolve(r).toLowerCase() + path.sep)
+  const note = p => {
+    if (typeof p !== 'string' && !Buffer.isBuffer(p) && !(p instanceof URL)) return
+    const r = path.resolve(p instanceof URL ? require('url').fileURLToPath(p) : String(p)).toLowerCase()
+    if (keys.some(k => r.startsWith(k))) seen.push(r)
+  }
+  const saved = WATCHED.map(name => [name, fs[name], fs[name].native])
+  for (const [name, orig, native] of saved) {
+    fs[name] = function (p, ...rest) { note(p); return orig.call(this, p, ...rest) }
+    if (native) fs[name].native = function (p, ...rest) { note(p); return native.call(this, p, ...rest) }
+  }
+  try { return { value: fn(), seen } } finally { for (const [name, orig] of saved) fs[name] = orig }
+}
+const ownedSeed = main => {
+  fs.mkdirSync(path.dirname(ledgerIn(main, 14)), { recursive: true })
+  fs.writeFileSync(ledgerIn(main, 14), JSON.stringify({ mode: 'autonomous', stage: 'build', task: { current: 1, total: 2 },
+    modeChanged: { to: 'autonomous', at: '2026-12-01T00:00:00Z', session: hashOf(SID) } }))
+  fs.writeFileSync(path.join(main, '.work', 'devflow', 'i14', 'sessions.json'),
+    JSON.stringify({ [hashOf(SID)]: { host: 'claude', at: Date.now() }, '0123456789ab': { host: 'codex', at: Date.now() } }))
+}
+const FIXTURES = [['work-link', true], ['work-link', false], ['devflow-link', true], ['devflow-link', false],
+  ['work-file'], ['devflow-file']]
+
+test('T14: a linked or non-folder .work is warned about, refused like an old Issue folder and never looked through (#332)', t => {
+  const plainCreate = (() => {
+    const { wt } = linkedFixture('plain')
+    return run(env('feat/14-x'), wt, ['create', '--title', 'T'], ISSUE_BODY)
+  })()
+  for (const [kind, behind] of FIXTURES) {
+    const label = kind + (behind === undefined ? '' : behind ? ' with a ledger behind it' : ' with no ledger behind it')
+    const f = linkedFixture(kind, behind)
+    if (!f) return t.skip('directory links are unavailable')
+    const roots = [f.at, ...(f.target ? [f.target] : [])]
+    const e = env('feat/14-x')
+    const ctx = state.repoContext(e, f.wt)
+    // (1) and (2): legacyOf and the card read nothing below the link, and the card carries the link warning.
+    const checked = recordBelow(roots, () => [state.legacyOf(ctx, 14), state.card(e, f.wt)])
+    assert.deepEqual(checked.seen, [], label)
+    assert.equal(checked.value[0], 'link', label)
+    assert.ok(checked.value[1].includes(`Warning: ${LINK_TEXT}`), label)
+    assert.doesNotMatch(checked.value[1], /ledger is in this worktree/, label)
+    // (3): the refused set, each with the link refusal; the main tree store is unchanged.
+    const before = snapshot(path.join(f.main, '.work'))
+    for (const [argv, input] of REFUSED) {
+      const r = recordBelow(roots, () => run(e, f.wt, argv, input))
+      assert.deepEqual(r.seen, [], `${label}: ${argv.join(' ')}`)
+      assert.deepEqual(r.value, { code: 1, out: `refused: ${LINK_TEXT}` }, `${label}: ${argv.join(' ')}`)
+      assert.doesNotMatch(r.value.out, /session writes/)
+    }
+    assert.equal(posts(e), 0, label)
+    assert.deepEqual(snapshot(path.join(f.main, '.work')), before, label)
+    // (4): create as with an old Issue folder.
+    const created = recordBelow(roots, () => run(env('feat/14-x'), f.wt, ['create', '--title', 'T'], ISSUE_BODY))
+    assert.deepEqual(created.seen, [], label)
+    assert.deepEqual(created.value, plainCreate, label)
+    // (5) and (6): an owned autonomous run in the main tree neither continues nor pauses from here.
+    ownedSeed(f.main)
+    const seeded = snapshot(path.join(f.main, '.work'))
+    const send = (name, more) => hook.handle(JSON.stringify({ hook_event_name: name, cwd: f.wt, session_id: SID, ...more }),
+      env('feat/14-x'))
+    assert.equal(send('Stop', { stop_hook_active: false }), '', label)
+    assert.equal(send('UserPromptSubmit', { prompt: 'Pause the current implementation.' }), '', label)
+    assert.deepEqual(snapshot(path.join(f.main, '.work')), seeded, label)
+    // (4): SessionEnd still releases this session's own record in the main tree, and only it.
+    assert.equal(send('SessionEnd', {}), '', label)
+    assert.deepEqual(Object.keys(readJson(path.join(f.main, '.work', 'devflow', 'i14', 'sessions.json'))), ['0123456789ab'], label)
+  }
+})
+
+test('T14: plain folders, an absent .work, an lstat error and an aliased ancestor keep today\'s result (#332)', t => {
+  // (7): an old Issue folder in plain folders keeps its warning and refusals, not the link text.
+  const plain = linkedFixture('plain')
+  const e = env('feat/14-x')
+  const ctx = state.repoContext(e, plain.wt)
+  assert.equal(state.legacyOf(ctx, 14), 'ledger')
+  const card = state.card(e, plain.wt)
+  assert.match(card, /Warning: Issue #14's ledger is in this worktree/)
+  assert.ok(!card.includes(LINK_TEXT))
+  for (const [argv, input] of REFUSED) {
+    const r = run(e, plain.wt, argv, input)
+    assert.equal(r.code, 1, argv.join(' '))
+    assert.match(r.out, /^refused: Issue #14's ledger is in this worktree/, argv.join(' '))
+  }
+  // (8): an lstat error on .work is read as no link, as before.
+  const lstat = fs.lstatSync
+  t.mock.method(fs, 'lstatSync', (p, ...rest) => {
+    if (path.resolve(String(p)) === path.join(plain.wt, '.work')) throw Object.assign(new Error('denied'), { code: 'EACCES' })
+    return lstat(p, ...rest)
+  })
+  assert.equal(state.legacyOf(ctx, 14), 'ledger')
+  t.mock.restoreAll()
+  // (8): plain folders reached through an aliased ancestor are not resolved, so they keep today's result.
+  const alias = path.join(tmp(), 'alias')
+  let aliased = true
+  try { fs.symlinkSync(plain.base, alias, 'junction') } catch { aliased = false }
+  if (aliased) assert.equal(state.legacyOf({ ...ctx, root: path.join(alias, 'wt') }, 14), 'ledger')
+  // (8): with no .work the run continues and pauses as before, and writes go on.
+  const none = project('main', 'feat/14-x')
+  const ctxNone = state.repoContext(env('feat/14-x'), none.wt)
+  assert.equal(state.legacyOf(ctxNone, 14), '')
+  ownedSeed(none.main)
+  const send = (name, more) => hook.handle(JSON.stringify({ hook_event_name: name, cwd: none.wt, session_id: SID, ...more }),
+    env('feat/14-x'))
+  assert.equal(JSON.parse(send('Stop', { stop_hook_active: false })).decision, 'block')
+  assert.match(send('UserPromptSubmit', { prompt: 'Pause the current implementation.' }), /owner paused the unattended task/)
+  assert.equal(readJson(ledgerIn(none.main, 14)).mode, 'interactive')
+  assert.equal(run(env('feat/14-x'), none.wt, ['note', '14'], 'x').code, 0)
+  if (!aliased) t.skip('directory links are unavailable for the aliased ancestor')
+})
+
 test('a separate git dir keeps the ledger where the work tree is', () => {
   const base = tmp()
   git(base, 'init', '-q', '--separate-git-dir', path.join(base, 'gd'), 'wt')

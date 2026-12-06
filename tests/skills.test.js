@@ -633,3 +633,20 @@ test('devflow records status in no committed file, and no permissive wording rem
   for (const rel of scanned) assert.doesNotMatch(read(rel), banned, rel)
   assert.match('a short status', banned, 'counterexample: the pattern catches the old wording')
 })
+
+test('T17: the specs give a linked .work the old Issue folder refusals and their create and SessionEnd exceptions (#332)', () => {
+  const repository = flat(read('docs/specs/repository.md'))
+  const profile = flat(read('docs/specs/profile.md'))
+  const rule = "If a worktree's `.work` or `.work/devflow` is a link, junction or not a folder, the card warns that devflow " +
+    'does not look inside it and refuses what it refuses for an old Issue folder: ledger writes, Issue writes other than ' +
+    "create, and release. Creating an Issue and SessionEnd's release of the session's own record work as they do for an " +
+    'old Issue folder.'
+  assert.ok(repository.includes(rule), 'repository.md states the link rule with its exceptions')
+  assert.ok(profile.includes('The hint, the assignment lookup and the legacy-ledger check (`legacyOf`, by lstat) touch ' +
+    "nothing below the link, which gets an old Issue folder's refusals and exceptions ([repository](repository.md));"))
+  // A link rule that refuses without naming its exceptions fails.
+  for (const s of sentencesOf(repository).filter(s => /link, junction or not a folder/.test(s) && /refuses/.test(s))) {
+    assert.match(s, /other than create/, s)
+  }
+  assert.match(sentencesOf(repository).find(s => /^Creating an Issue/.test(s)) || '', /SessionEnd/)
+})

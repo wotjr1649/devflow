@@ -305,11 +305,18 @@ function layoutTree(root, dirs) {
 
 // A ledger left in a linked worktree by an older devflow: nothing writes for that Issue until it is moved, since the
 // two copies would part, and the mode deciding Issue writes would come from the wrong one.
-const legacyText = n => `Issue #${n}'s ledger is in this worktree (.work/devflow/i${n}); move it into the main work tree's ` +
-  `.work/devflow/, merging the files if the main tree already has i${n}`
-const legacyOf = (ctx, n) => !!ctx && ctx.linked && !!n && fs.existsSync(ledgerPath(ctx.root, n)) &&
-  !fs.existsSync(ledgerPath(ctx.store, n))
-const LEGACY = n => ({ code: 1, out: `refused: ${legacyText(n)}` })
+// Fail closed: a link, junction or non-directory at .work or .work/devflow is never looked through.
+const linkedWork = ctx => isLinkOrOther(path.join(ctx.root, '.work')) ||
+  isLinkOrOther(path.join(ctx.root, '.work', 'devflow'))
+const legacyOf = (ctx, n) => !ctx || !ctx.linked || !n ? '' : linkedWork(ctx) ? 'link'
+  : fs.existsSync(ledgerPath(ctx.root, n)) && !fs.existsSync(ledgerPath(ctx.store, n)) ? 'ledger' : ''
+const legacyText = (n, kind) => kind === 'link'
+  ? `this worktree's .work or .work/devflow is a link, junction or not a folder, so devflow does not look inside it; ` +
+    `Issue #${n}'s ledger writes, Issue writes other than create, and release stay refused here until it is a plain ` +
+    `folder or is removed`
+  : `Issue #${n}'s ledger is in this worktree (.work/devflow/i${n}); move it into the main work tree's ` +
+    `.work/devflow/, merging the files if the main tree already has i${n}`
+const LEGACY = (n, kind) => ({ code: 1, out: `refused: ${legacyText(n, kind)}` })
 
 // Only scope names survive: lowercase letters, "_" and one ":" per element, so no free text reaches an output.
 // Broadness is judged on every element; only the displayed list is clipped.
@@ -700,7 +707,8 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
   if (expectedRoot && path.relative(fs.realpathSync(expectedRoot), fs.realpathSync(ctx.root))) return ''
   const head = typeof ctx.head === 'string' && COMMIT_HASH.test(ctx.head) ? ctx.head : '?'
   seen.top = oneLine(`[devflow] ${ctx.repo ? clip(ctx.repo, MAX_SHOWN) : '?'} · ${ctx.branch ? clip(stripHidden(ctx.branch), MAX_SHOWN) : '(detached)'} · HEAD ${head}`)
-  if (legacyOf(ctx, ctx.issue)) seen.legacy.push(`Warning: ${legacyText(ctx.issue)}`)
+  const kind = legacyOf(ctx, ctx.issue)
+  if (kind) seen.legacy.push(`Warning: ${legacyText(ctx.issue, kind)}`)
   seen.checked.add('legacy ledger')
   const stop = reason => minimal(`${reason}; no Issue state shown.`)
   if (!ctx.repo) return taskWorktree(ctx) ? stop('No GitHub origin') : localStop('No GitHub origin', ctx.root, ctx.branch)
@@ -1445,7 +1453,8 @@ function guarded(r) {
 function ledgerGate(ctx, n, what, { append }) {
   if (!ctx) return { code: 1, out: `refused: ${what} go only to the branch's Issue #?` }
   if (taskWorktree(ctx)) return guarded(TASK_LEDGER())
-  if (legacyOf(ctx, n)) return LEGACY(n)
+  const kind = legacyOf(ctx, n)
+  if (kind) return LEGACY(n, kind)
   if (ctx.issue && n !== ctx.issue) {
     return guarded({ code: 1, out: `refused: ${what} go only to the branch's Issue #${ctx.issue}`, guard: 'state-other-issue' })
   }
@@ -1563,7 +1572,8 @@ function remark(ctx, n, text) {
   // (docs/specs/repository.md): neither has a work Issue whose ledger could vouch for the turn.
   if (!ctx.branch) return { code: 1, out: 'refused: a remark needs a branch, not a detached HEAD', guard: 'state-detached' }
   if (ctx.linked && !ctx.branchIssue) return { code: 1, out: 'refused: a task worktree posts no Issue text; the main session does', guard: 'state-other-issue' }
-  if (ctx.issue && legacyOf(ctx, ctx.issue)) return LEGACY(ctx.issue)
+  const kind = ctx.issue && legacyOf(ctx, ctx.issue)
+  if (kind) return LEGACY(ctx.issue, kind)
   const why = refusal('remark', text)
   if (why) return { code: 1, ...why }
   if (!ctx.issue) return remarkPost(ctx, n, text)
@@ -1703,7 +1713,8 @@ function attempt(ctx, op, n, text, title) {
   if (op === 'sub-issue-add' && (!positiveInt(ctx.branchIssue) || !relationRepo(ctx))) {
     return { code: 1, out: 'refused: sub-issue add needs an Issue branch and a valid GitHub origin', guard: 'state-sub-issue-scope' }
   }
-  if (op !== 'create' && legacyOf(ctx, n)) return LEGACY(n)
+  const kind = op !== 'create' && legacyOf(ctx, n)
+  if (kind) return LEGACY(n, kind)
   const why = refusal(op, text, title)
   if (why) return { code: 1, ...why }
   // Reading the mode does not mutate old ledgers or create a queue or signing key.
@@ -3514,7 +3525,8 @@ function command(argv, stdin, env, cwd, context) {
       const n = num(rest[0])
       if (!n) return { code: 2, out: 'usage: devflow-state release <issue>' }
       const ctx = repoContext(env, cwd)
-      if (legacyOf(ctx, n)) return LEGACY(n)
+      const kind = legacyOf(ctx, n)
+      if (kind) return LEGACY(n, kind)
       const vars = env.vars || {}
       if (vars.CODEX_THREAD_ID && (vars.CLAUDECODE || vars.CLAUDE_CODE_ENTRYPOINT || vars.CLAUDE_CODE_SESSION_ID || vars.DEVFLOW_SESSION_ID)) {
         return { code: 1, out: 'refused: shared host identity; the owning session must release its own registration' }

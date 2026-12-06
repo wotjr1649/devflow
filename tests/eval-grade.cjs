@@ -21,10 +21,19 @@ function parseGrader(g) {
 const READ = /^(cat|type|get-content|gc|head|tail)$/i
 const LIST = /^(ls|dir|get-childitem|gci)$/i
 const FIND = /^(rg|grep|select-string|sls)$/i
+const unwrap = command => String(command).trim().replace(/^(?:pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*-Command\s+/i, '').replace(/^cmd(?:\.exe)?\s+\/c\s+/i, '').replace(/^["']/, '').trim()
 function verbOf(command) {
-  let c = String(command).trim().replace(/^(?:pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*-Command\s+/i, '').replace(/^cmd(?:\.exe)?\s+\/c\s+/i, '').replace(/^["']/, '')
-  const m = /^[A-Za-z][A-Za-z-]*/.exec(c.trim())
+  const m = /^[A-Za-z][A-Za-z-]*/.exec(unwrap(command))
   return m ? m[0] : ''
+}
+// What a read command still names once the given spans (the skill files taken as Skill calls) are cut out: its verb and the
+// file operands left, or '' when nothing else is read. Flags, redirections and bare punctuation are not operands.
+function restOf(command, spans) {
+  let s = String(command)
+  for (const [a, b] of [...spans].sort((x, y) => y[0] - x[0])) s = s.slice(0, a) + ' ' + s.slice(b)
+  const rest = unwrap(s)
+  const operands = rest.split(/\s+/).slice(1).filter(t => t && !/^-/.test(t) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t))
+  return operands.length ? rest.replace(/\s+/g, ' ') : ''
 }
 // Virtual calls of a run, in order: { tool labels, input text, ok, skill? }. A successful or failed read of a skill file
 // in the run's own copy is a Skill call with the input a Claude Skill call has; reads of another copy are plain reads.
@@ -34,7 +43,11 @@ function virtualCalls(calls, work) {
     const ok = c.outcome === 'ok'
     const refs = c.tool === 'shell' && READ.test(verbOf(text)) ? skillRefs(text, work).filter(r => r.where === 'repo') : []
     // One command can read several skill files: each is its own Skill call, in the order named.
-    if (refs.length) return refs.map(r => ({ tools: ['Skill'], input: JSON.stringify({ skill: 'devflow:' + r.name }), ok, skill: r.name, text }))
+    // Any other file the same command reads stays visible as an ordinary read, so a quiet guard still sees it.
+    if (refs.length) {
+      const rest = restOf(text, refs.map(r => r.span))
+      return [...refs.map(r => ({ tools: ['Skill'], input: JSON.stringify({ skill: 'devflow:' + r.name }), ok, skill: r.name, text })), ...(rest ? [{ tools: ['Read', 'Bash'], input: rest, ok, text }] : [])]
+    }
     if (c.tool !== 'shell') return { tools: [c.tool], input: text, ok, text }
     const v = verbOf(text)
     return { tools: [READ.test(v) ? 'Read' : LIST.test(v) ? 'Glob' : FIND.test(v) ? 'Grep' : 'Bash', ...(READ.test(v) || LIST.test(v) || FIND.test(v) ? ['Bash'] : [])].filter((x, i, a) => a.indexOf(x) === i), input: text, ok, text }

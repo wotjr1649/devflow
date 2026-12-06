@@ -237,7 +237,7 @@ function costOf(usage, prices) {
 // above its reserve stops the run (unknown accounting is never zero).
 class Budget {
   constructor(o) {
-    Object.assign(this, { maxTrials: o.maxTrials, maxCostUsd: o.maxCostUsd, seed: o.reserveUsd, claudeCeiling: o.claudeCeilingUsd, judgeReserve: o.judgeReserveUsd, reviewReserve: o.reviewReserveUsd,
+    Object.assign(this, { prices: o.prices, maxTrials: o.maxTrials, maxCostUsd: o.maxCostUsd, seed: o.reserveUsd, claudeCeiling: o.claudeCeilingUsd, judgeReserve: o.judgeReserveUsd, reviewReserve: o.reviewReserveUsd,
       launched: 0, spent: 0, largest: 0, claudeSpent: 0, reviewOutstanding: 0, pendingJudge: 0, stopped: null, excess: 0, held: { judge: 0, review: 0 } })
   }
   get reserve() { return this.largest ? this.largest * 1.5 : this.seed }
@@ -246,6 +246,8 @@ class Budget {
   check(n) {
     if (this.stopped) return { ok: false, reason: this.stopped }
     if (this.maxTrials !== undefined && this.launched >= this.maxTrials) return { ok: false, reason: 'trial count' }
+    // A metered run needs a price table that can price a trial before its first launch (S5).
+    if (this.maxCostUsd !== undefined && !validPrices(this.prices)) return { ok: false, reason: 'price table' }
     if (this.maxCostUsd !== undefined && this.spent + this.reserve > this.maxCostUsd) return { ok: false, reason: 'cost ceiling' }
     const r = this.need(n)
     if (this.claudeCeiling !== undefined && this.claudeCommitted + r.judge + r.review > this.claudeCeiling + 1e-9) return { ok: false, reason: 'claude ceiling' }
@@ -286,8 +288,32 @@ function pidAlive(pid) {
   }
   try { process.kill(-pid, 0); return true } catch (e) { return e.code === 'EPERM' }
 }
-function killTree(pid) {
-  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true })
+// Every descendant of root in a process table of { pid, ppid } rows, however deep. A child keeps its parent's pid after the
+// parent has exited, so the tree of a departed parent can still be read.
+function descendantsOf(rows, root) {
+  const found = new Set()
+  for (let grew = true; grew;) {
+    grew = false
+    for (const r of rows) if ((r.ppid === root || found.has(r.ppid)) && r.pid !== root && !found.has(r.pid)) { found.add(r.pid); grew = true }
+  }
+  return [...found]
+}
+// Windows: the live process table, or null when it cannot be read (the tree is then unknown, never assumed gone).
+// shortcut: a recycled pid could be taken for a descendant; the trial window is seconds, so upgrade to a job object if it ever shows.
+function processTable() {
+  const r = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
+  if (r.status !== 0) return null
+  const rows = String(r.stdout).split(/\r?\n/).map(l => /^(\d+) (\d+)$/.exec(l.trim())).filter(Boolean).map(m => ({ pid: Number(m[1]), ppid: Number(m[2]) }))
+  return rows.length ? rows : null
+}
+// The pids to verify besides the child: its recorded descendants on Windows (null when unreadable), none on POSIX where the group is the tree.
+const recordTree = pid => {
+  if (process.platform !== 'win32') return []
+  const rows = processTable()
+  return rows ? descendantsOf(rows, pid) : null
+}
+function killTree(pid, tree = []) {
+  if (process.platform === 'win32') for (const p of [pid, ...tree]) spawnSync('taskkill', ['/pid', String(p), '/T', '/F'], { windowsHide: true })
   else { try { process.kill(-pid, 'SIGKILL') } catch { /* already gone */ } }
 }
 function execCodex(args, o, bin = 'codex') {
@@ -304,11 +330,17 @@ function execCodex(args, o, bin = 'codex') {
       if (done) return
       done = true
       clearTimeout(timer)
-      // Sweep what is left of the group after a normal exit too, then verify the tree is gone.
-      if (!killed && process.platform !== 'win32') killTree(child.pid)
-      let gone = !pidAlive(child.pid)
-      for (let i = 0; i < 30 && !gone; i++) { killTree(child.pid); await new Promise(r => setTimeout(r, 100)); gone = !pidAlive(child.pid) }
-      resolve({ ...res, stdout: out, timedOut, stopped, treeGone: gone, ...(gone ? {} : { error: 'a process of the Codex tree survived the kill' }) })
+      // Whatever way the run ended, record the tree, kill it and verify the parent and every recorded descendant is gone. A tree
+      // that cannot be recorded is not reported as gone.
+      const tree = recordTree(child.pid)
+      const all = tree ? [child.pid, ...tree] : null
+      let gone = false
+      for (let i = 0; i < 30 && !gone; i++) {
+        killTree(child.pid, tree || [])
+        gone = !!all && !all.some(pidAlive)
+        if (!gone) await new Promise(r => setTimeout(r, 100))
+      }
+      resolve({ ...res, stdout: out, timedOut, stopped, treeGone: gone, ...(gone ? {} : { error: all ? 'a process of the Codex tree survived the kill' : 'the process tree could not be recorded' }) })
     }
     const timer = setTimeout(() => { timedOut = true; kill() }, o.timeoutMs)
     child.stdout.on('data', d => {
@@ -518,6 +550,7 @@ async function main() {
   }
   const skills = fs.readdirSync(path.join(ROOT, 'skills')).filter(n => fs.existsSync(path.join(ROOT, 'skills', n, 'SKILL.md')))
   const prices = opts.prices ? JSON.parse(fs.readFileSync(opts.prices, 'utf8')) : null
+  if (opts.maxCostUsd !== undefined && !validPrices(prices)) throw new Error('--prices needs finite nonnegative input and output prices (cachedInput optional)')
   const env = codexEnv(opts.codexHome)
   // Per trial (D2): the boundary is checked for that trial's own roots with a scratch CODEX_HOME, and the same flags go to the run.
   const trialBoundary = (roots, insideFile) => { const p = realProbe(); try { return boundaryCheck(p, { roots, insideFile, insideExpect: /ref:/ }) } finally { p.dispose() } }
@@ -541,14 +574,16 @@ function skillRefs(command, repo) {
     // A quoted path may hold spaces: take it whole when it is closed by the same quote and starts like a path.
     const open = Math.max(before.lastIndexOf('"'), before.lastIndexOf("'"))
     const quoted = open >= 0 && command[end] === command[open] ? command.slice(open + 1, end) : ''
-    const p = /^(?:[a-z]:[\\/]|[\\/~.$%])/i.test(quoted) ? quoted : command.slice(before.search(/[^\s"'`;|=(]*$/), end)
+    const from = quoted ? open : before.search(/[^\s"'`;|=(]*$/)
+    const p = /^(?:[a-z]:[\\/]|[\\/~.$%])/i.test(quoted) ? quoted : command.slice(from, end)
+    const span = /^(?:[a-z]:[\\/]|[\\/~.$%])/i.test(quoted) ? [open, end + 1] : [from, end]
     const q = p.replace(/^(?:~|\$HOME|\$\{HOME\}|\$env:(?:HOME|USERPROFILE)|%(?:HOME|USERPROFILE)%)(?=[\\/])/i, os.homedir())
     const name = m[1].toLowerCase()
     // Any other variable cannot be resolved here, so it is never taken as the repository copy.
-    if (/[$%]/.test(q)) { out.push({ name, where: 'other' }); continue }
+    if (/[$%]/.test(q)) { out.push({ name, where: 'other', span }); continue }
     // A drive path is absolute on every OS, so a Windows event read elsewhere is still classified.
     const full = (/^[a-z]:[\\/]/i.test(q) ? path.win32.resolve(q) : path.resolve(repo, q)).replace(/[\\/]+/g, '/').toLowerCase()
-    out.push({ name, where: full.startsWith(root) ? 'repo' : 'other' })
+    out.push({ name, where: full.startsWith(root) ? 'repo' : 'other', span })
   }
   return out
 }
@@ -569,7 +604,7 @@ function skillRead(events, repo) {
   return found
 }
 
-module.exports = { parseArgs, promptOf, bodyOf, codexArgs, skillRead, skillRefs, refuseEveryday, caseByName, metaOf, plan, armsFor, codexEnv, gitIsolates,
+module.exports = { descendantsOf, parseArgs, promptOf, bodyOf, codexArgs, skillRead, skillRefs, refuseEveryday, caseByName, metaOf, plan, armsFor, codexEnv, gitIsolates,
   boundaryFlags, boundaryCheck, loginOk, parseEvents, callOf, costOf, Budget, execCodex, residual, runTrial, runAll, cleanRevision, PROFILE }
 
 if (require.main === module) {

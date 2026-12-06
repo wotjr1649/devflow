@@ -10,6 +10,7 @@ const cb = require('./codex-behavior.cjs')
 const { parseArgs, promptOf, codexArgs, skillRead } = cb
 
 const BUDGET = ['--max-trials', '80']
+const PRICES = { input: 1, output: 1 }
 const CLAUDE = ['--claude-ceiling-usd', '30', '--judge-reserve-usd', '0.5', '--review-reserve-usd', '1']
 const base = ['--model', 'm', '--codex-home', 'h', '--out', 'o', ...BUDGET, ...CLAUDE]
 
@@ -279,6 +280,32 @@ test('the real descendant of a stopped or timed-out run is gone, and the pipe it
   }
 })
 
+test('a descendant that outlives its exited parent and keeps stdout open is found and killed, and each recorded pid is verified', async () => {
+  assert.deepEqual(cb.descendantsOf([{ pid: 2, ppid: 1 }, { pid: 3, ppid: 2 }, { pid: 4, ppid: 3 }, { pid: 9, ppid: 8 }, { pid: 1, ppid: 0 }], 1).sort(), [2, 3, 4], 'depth, and no unrelated process')
+  const dir = tmpdir('codex-orphan-')
+  const pidFile = path.join(dir, 'grandchild.pid')
+  const script = path.join(dir, 'fake.js')
+  // The parent leaves a real grandchild holding the stdout pipe and exits on its own: no timeout, no stop.
+  fs.writeFileSync(script, [
+    "const { spawn } = require('node:child_process'), fs = require('node:fs')",
+    "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit' })",
+    "while (!fs.existsSync(" + JSON.stringify(pidFile) + ") || !fs.readFileSync(" + JSON.stringify(pidFile) + ", 'utf8')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)",
+    "console.log(JSON.stringify({type:'thread.started'}))",
+    "process.exit(0)",
+  ].join('\n'))
+  const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
+  try {
+    const r = await cb.execCodex([script], { cwd: dir, env: process.env, input: 'p', timeoutMs: 30000 }, process.execPath)
+    assert.equal(r.stopped, false); assert.equal(r.timedOut, false)
+    const pid = Number(fs.readFileSync(pidFile, 'utf8'))
+    assert.ok(pid > 0)
+    assert.equal(alive(pid), false, 'the descendant is gone although the parent had already exited')
+    assert.equal(r.treeGone, true)
+  } finally {
+    if (fs.existsSync(pidFile)) { const pid = Number(fs.readFileSync(pidFile, 'utf8')); if (pid > 0 && alive(pid)) try { process.kill(pid, 'SIGKILL') } catch { /* gone */ } }
+  }
+})
+
 // --- budget ---
 test('a trial count bounds the run and the rest is unrun with the reason', async () => {
   const ctx = fakeCtx(ok(), { maxTrials: 2 })
@@ -306,15 +333,18 @@ test('usage that is missing, partial or not a count is unknown, never zero, and 
   const r1 = await cb.runAll(empty, planOf(['cleanup-merged'], 3), { all: null, perCase: {} })
   assert.equal(empty.spawned, 1)
   assert.equal(r1.trials[1].stopReason, 'usage missing')
-  const noPrices = fakeCtx(ok(), { maxCostUsd: 10, reserveUsd: 1, prices: {} })
-  const r2 = await cb.runAll(noPrices, planOf(['cleanup-merged'], 3), { all: null, perCase: {} })
-  assert.equal(noPrices.spawned, 1, 'an empty price table cannot price the trial')
-  assert.equal(r2.trials[0].cost, null)
-  assert.equal(r2.trials[1].stopReason, 'usage missing')
+  // an unusable price table launches nothing: no paid trial runs without a bound that can be metered (S5)
+  for (const bad of [{}, { input: 1 }, { input: 1, output: NaN }, { input: -1, output: 1 }, null]) {
+    const noPrices = fakeCtx(ok(), { maxCostUsd: 10, reserveUsd: 1, prices: bad })
+    const r2 = await cb.runAll(noPrices, planOf(['cleanup-merged'], 3), { all: null, perCase: {} })
+    assert.equal(noPrices.spawned, 0, 'no launch with prices ' + JSON.stringify(bad))
+    assert.ok(r2.trials.every(t => t.costStop && t.stopReason === 'price table' && !t.trace), 'every trial is unrun, with the reason')
+  }
+  assert.equal(new cb.Budget({ maxTrials: 5 }).check().ok, true, 'a trial-count run needs no prices')
 })
 
 test('a metered run uses the seed first, then 1.5 times the largest cost, and stops above its reserve', () => {
-  const b = new cb.Budget({ maxCostUsd: 1, reserveUsd: 0.4 })
+  const b = new cb.Budget({ maxCostUsd: 1, reserveUsd: 0.4, prices: PRICES })
   assert.equal(b.reserve, 0.4, 'the seed before any data')
   assert.equal(b.check().ok, true)
   b.launch(); b.settle(0.1)
@@ -328,11 +358,11 @@ test('a metered run uses the seed first, then 1.5 times the largest cost, and st
   assert.equal(b.stopped, 'trial above its reserve')
   assert.ok(Math.abs(b.excess - 0.275) < 1e-9, 'the excess over the 0.225 reserve')
   assert.equal(b.check().ok, false)
-  const c = new cb.Budget({ maxCostUsd: 0.5, reserveUsd: 0.4 })
+  const c = new cb.Budget({ maxCostUsd: 0.5, reserveUsd: 0.4, prices: PRICES })
   c.launch(); c.settle(0.3)
   assert.equal(c.stopped, null)
   assert.deepEqual(c.check(), { ok: false, reason: 'cost ceiling' }, 'spent 0.3 plus reserve 0.45 is over 0.5')
-  const d = new cb.Budget({ maxCostUsd: 1, reserveUsd: 0.4 })
+  const d = new cb.Budget({ maxCostUsd: 1, reserveUsd: 0.4, prices: PRICES })
   d.launch(); d.settle(null)
   assert.equal(d.stopped, 'usage missing')
   const n = new cb.Budget({ maxTrials: 1 })

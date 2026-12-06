@@ -145,6 +145,19 @@ test('one command that reads two skill files is two Skill calls, so the sibling 
   assert.deepEqual(passed(c.graders, [skill('write-prompts')]), [true, true, true], 'counterexample: one skill read passes')
 })
 
+test('a read that names a skill and an ordinary file keeps the file visible to the quiet guards', () => {
+  const c = cb.caseByName('design-change-check-first')
+  const mixed = sh('cat .agents/skills/devflow/SKILL.md docs/changes/csv-export/plan.md')
+  const by = Object.fromEntries(run(c.graders, [mixed], { suite: 'behavior' }).results.map(r => [r.name, r.passed]))
+  assert.equal(by['no-record-read'], false, 'the plan read next to the skill load is a prohibited read')
+  assert.deepEqual(grade.virtualCalls([mixed], WORK).map(v => v.tools[0] + ':' + (v.skill || v.input)), ['Skill:devflow', 'Read:cat docs/changes/csv-export/plan.md'])
+  for (const wrapped of ['pwsh -NoProfile -Command Get-Content .agents/skills/devflow/SKILL.md, docs/changes/csv-export/plan.md', 'cat docs/changes/csv-export/plan.md .agents/skills/devflow/SKILL.md', 'cat -n ".agents/skills/devflow/SKILL.md" docs/changes/csv-export/plan.md']) {
+    assert.equal(grade.virtualCalls([sh(wrapped)], WORK).filter(v => v.tools[0] === 'Read').length, 1, 'an ordinary operand survives: ' + wrapped)
+  }
+  assert.deepEqual(grade.virtualCalls([sh('cat -n .agents/skills/devflow/SKILL.md 2>&1')], WORK).map(v => v.tools[0]), ['Skill'], 'counterexample: flags and redirections are not files')
+  assert.deepEqual(passed(c.graders, [skill('devflow')], { suite: 'behavior' }).slice(1), [true, true, true], 'a skill read alone is no record read')
+})
+
 // --- the judge ---
 const reply = (text, cost = 0.01) => ({ code: 0, stdout: JSON.stringify({ result: text, total_cost_usd: cost }) })
 const scripted = replies => { const calls = []; const run = (args, input) => { calls.push({ args, input }); const r = replies.shift(); if (r instanceof Error) throw r; return r }; run.calls = calls; return run }

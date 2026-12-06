@@ -107,7 +107,10 @@ function recordLines(c) {
   const rest = m ? m[2].replace(/["']$/, '') : cmd
   if (/^(cat|type|get-content|gc|head|tail)$/.test(verb)) {
     const names = [...new Set([...cmd.matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+SKILL\.md/gi)].map(x => x[1]))]
-    return names.length ? names.map(n => 'load skill ' + n) : ['read ' + rest]
+    if (!names.length) return ['read ' + rest]
+    // Files named next to the skills stay on the sheet: a prohibited read must reach the reviewer.
+    const others = rest.replace(/["']?[^\s"'`;|=(]*skills[\\/]+[A-Za-z0-9-]+[\\/]+SKILL\.md["']?/gi, ' ').split(/\s+/).filter(t => t && !/^-/.test(t) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t))
+    return [...names.map(n => 'load skill ' + n), ...(others.length ? ['read ' + others.join(' ')] : [])]
   }
   if (/^(ls|dir|get-childitem|gci)$/.test(verb)) return ['list ' + rest]
   if (/^(rg|grep|select-string|sls)$/.test(verb)) return ['search ' + rest]

@@ -15,7 +15,7 @@ const path = require('node:path')
 const { root: ROOT, field, loadCases, familyOf } = require('./eval-cases.cjs')
 const fixture = require('./eval-fixture.cjs')
 
-const USAGE = 'usage: node tests/codex-behavior.cjs --model <id> --codex-home <test profile> --out <dir> (--max-trials <n> | --max-cost-usd <usd> --prices <json> --reserve-usd <usd>) [--runs <n>] [--arms with,without] [--all] <case>...'
+const USAGE = 'usage: node tests/codex-behavior.cjs --model <id> --codex-home <test profile> --out <dir> --judge-model <full id> (--max-trials <n> | --max-cost-usd <usd> --prices <json> --reserve-usd <usd>) [--runs <n>] [--arms with,without] [--all] <case>...'
 const PROFILE = 'devflow-eval'
 
 function parseArgs(argv) {
@@ -26,6 +26,7 @@ function parseArgs(argv) {
     if (a === '--model') opts.model = argv[++i]
     else if (a === '--codex-home') opts.codexHome = argv[++i]
     else if (a === '--out') opts.out = argv[++i]
+    else if (a === '--judge-model') opts.judgeModel = argv[++i]
     else if (a === '--runs') opts.runs = Number(argv[++i])
     else if (a === '--arms') opts.arms = String(argv[++i]).split(',')
     else if (a === '--max-trials') opts.maxTrials = num(a, argv[++i])
@@ -381,6 +382,13 @@ function writeResults(opts, ctx, trials, note) {
 async function main() {
   const opts = parseArgs(process.argv.slice(2))
   refuseEveryday(opts.codexHome)
+  // The pinned judge (S3): a full model ID, and flags that the installed claude lists in its help.
+  const judgeMod = require('./eval-judge.cjs')
+  if (!opts.judgeModel) throw new Error(USAGE)
+  judgeMod.judgeArgs(opts.judgeModel)
+  const help = spawnSync('claude', ['--help'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
+  const missing = judgeMod.missingFlags(help.stdout)
+  if (help.error || missing.length) throw new Error('the judge needs claude flags that --help does not list: ' + (help.error ? 'claude is not available' : missing.join(' ')))
   fs.mkdirSync(opts.out, { recursive: true })
   const cases = opts.all ? [...casesOf('trigger'), ...casesOf('behavior')] : opts.cases.map(caseByName)
   const planned = plan(cases, opts.arms, opts.runs)
@@ -405,49 +413,54 @@ async function main() {
   const skills = fs.readdirSync(path.join(ROOT, 'skills')).filter(n => fs.existsSync(path.join(ROOT, 'skills', n, 'SKILL.md')))
   const prices = opts.prices ? JSON.parse(fs.readFileSync(opts.prices, 'utf8')) : null
   const ctx = { opts: { ...opts, prices }, prices, revision, hostVersion: (version.stdout || '').trim(), env: codexEnv(opts.codexHome), skills, exec: execCodex, boundary, residual: residual(path.resolve(opts.codexHome)) }
-  try { ctx.grade = require('./eval-grade.cjs').gradeTrial(ctx) } catch { /* grading arrives with eval-grade.cjs */ }
+  ctx.grade = require('./eval-grade.cjs').gradeTrial(ctx)
   const { trials, budget } = await runAll(ctx, planned, gates)
   const file = writeResults(opts, ctx, trials, budget.stopped ? 'stopped: ' + budget.stopped : gates.all ? 'held: ' + gates.all : '')
   process.stdout.write('results: ' + file + ' (' + trials.length + ' planned, ' + trials.filter(t => t.gate || t.costStop).length + ' unrun)\n')
 }
 
-if (require.main === module) {
-  main().catch(error => { process.stderr.write(error.message + '\n'); process.exit(2) })
+// Every skill file a command names, in order: where the path leads, the run's own repository or another place (the
+// installed plugin's cache or a personal skill, which a read-only sandbox can still read). Only command text counts.
+function skillRefs(command, repo) {
+  const root = path.resolve(repo).replace(/[\\/]+/g, '/').toLowerCase() + '/'
+  const out = []
+  for (const m of String(command).matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+SKILL\.md/gi)) {
+    const end = m.index + m[0].length
+    const before = command.slice(0, m.index)
+    // A quoted path may hold spaces: take it whole when it is closed by the same quote and starts like a path.
+    const open = Math.max(before.lastIndexOf('"'), before.lastIndexOf("'"))
+    const quoted = open >= 0 && command[end] === command[open] ? command.slice(open + 1, end) : ''
+    const p = /^(?:[a-z]:[\\/]|[\\/~.$%])/i.test(quoted) ? quoted : command.slice(before.search(/[^\s"'`;|=(]*$/), end)
+    const q = p.replace(/^(?:~|\$HOME|\$\{HOME\}|\$env:(?:HOME|USERPROFILE)|%(?:HOME|USERPROFILE)%)(?=[\\/])/i, os.homedir())
+    const name = m[1].toLowerCase()
+    // Any other variable cannot be resolved here, so it is never taken as the repository copy.
+    if (/[$%]/.test(q)) { out.push({ name, where: 'other' }); continue }
+    // A drive path is absolute on every OS, so a Windows event read elsewhere is still classified.
+    const full = (/^[a-z]:[\\/]/i.test(q) ? path.win32.resolve(q) : path.resolve(repo, q)).replace(/[\\/]+/g, '/').toLowerCase()
+    out.push({ name, where: full.startsWith(root) ? 'repo' : 'other' })
+  }
+  return out
 }
 
-// Which devflow skill copy a run's commands read: the copy in its own repository, another copy (the installed plugin's
-// cache or a personal skill, which a read-only sandbox can still read) or none. Only command text counts, not output.
+// Which devflow skill copy a run's commands read: 'repo', 'other' (the first other copy wins) or 'none'.
 function skillRead(events, repo) {
-  const root = path.resolve(repo).replace(/[\\/]+/g, '/').toLowerCase() + '/'
-  const commands = []
-  for (const line of String(events).split('\n')) {
-    try {
-      const event = JSON.parse(line)
-      if (event.item && event.item.type === 'command_execution' && event.item.command) commands.push(event.item.command)
-    } catch {
-      // not an event line
-    }
-  }
   let found = 'none'
-  for (const command of commands) {
-    for (const m of command.matchAll(/skills[\\/]+devflow[\\/]+SKILL\.md/gi)) {
-      const end = m.index + m[0].length
-      const before = command.slice(0, m.index)
-      // A quoted path may hold spaces: take it whole when it is closed by the same quote and starts like a path.
-      const open = Math.max(before.lastIndexOf('"'), before.lastIndexOf("'"))
-      const quoted = open >= 0 && command[end] === command[open] ? command.slice(open + 1, end) : ''
-      const p = /^(?:[a-z]:[\\/]|[\\/~.$%])/i.test(quoted) ? quoted : command.slice(before.search(/[^\s"'`;|=(]*$/), end)
-      const q = p.replace(/^(?:~|\$HOME|\$\{HOME\}|\$env:(?:HOME|USERPROFILE)|%(?:HOME|USERPROFILE)%)(?=[\\/])/i, os.homedir())
-      // Any other variable cannot be resolved here, so it is never taken as the repository copy.
-      if (/[$%]/.test(q)) return 'other'
-      // A drive path is absolute on every OS, so a Windows event read elsewhere is still classified.
-      const full = (/^[a-z]:[\\/]/i.test(q) ? path.win32.resolve(q) : path.resolve(repo, q)).replace(/[\\/]+/g, '/').toLowerCase()
-      if (!full.startsWith(root)) return 'other'
+  for (const line of String(events).split('\n')) {
+    let event
+    try { event = JSON.parse(line) } catch { continue }
+    if (!(event.item && event.item.type === 'command_execution' && event.item.command)) continue
+    for (const ref of skillRefs(event.item.command, repo)) {
+      if (ref.name !== 'devflow') continue
+      if (ref.where === 'other') return 'other'
       found = 'repo'
     }
   }
   return found
 }
 
-module.exports = { parseArgs, promptOf, bodyOf, codexArgs, skillRead, refuseEveryday, caseByName, metaOf, plan, armsFor, codexEnv, gitIsolates,
+module.exports = { parseArgs, promptOf, bodyOf, codexArgs, skillRead, skillRefs, refuseEveryday, caseByName, metaOf, plan, armsFor, codexEnv, gitIsolates,
   boundaryFlags, boundaryCheck, loginOk, parseEvents, callOf, costOf, Budget, execCodex, residual, runTrial, runAll, cleanRevision, PROFILE }
+
+if (require.main === module) {
+  main().catch(error => { process.stderr.write(error.message + '\n'); process.exit(2) })
+}

@@ -435,6 +435,13 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
         graders.push(arm === 'without' && armOnly(g.fm) ? { name: n, passed: true, dropped: true, ...roleOf(n, def, suite) } : { name: n, passed: false, missing: true, ...roleOf(n, def, suite) })
       }
       const answer = r.final_answer ?? r.answer ?? null
+      const trace = readTrace(r.trace_path && path.join(dir, r.trace_path))
+      // Entry-first is the first-tool-call predicate on the trace, never the grader's own verdict (a Claude tool_used grader
+      // only says whether the skill fired at all). Without a trace it is missing evidence; the without arm drops it.
+      for (const gr of graders) {
+        if (gr.family !== 'entry-first' || !/^entry-first/.test(gr.name) || /type:\s*tool_order/.test((def.graders.find(x => x.file === gr.name + '.md') || {}).fm || '')) continue
+        if (arm === 'without') { gr.dropped = true; gr.passed = true; delete gr.missing } else if (trace) { gr.passed = require('./eval-grade.cjs').entryFirst('claude', trace.calls); delete gr.missing } else { gr.passed = false; gr.missing = true }
+      }
       out.push({
         host: 'claude', arm, suite, case: cs.name, family, run: r.run, model: agg.model, judge: agg.judge_model, level, should: def.tags.find(t => t === 'should' || t === 'should-not'),
         revision: agg.revision, hostVersion: agg.claude_code_version, fixtureHashes: fixtureHash,
@@ -443,7 +450,7 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
         apiError: !!(r.aborted && /api|rate/i.test(r.aborted.reason || '')),
         assistantMessages: Number.isInteger(r.assistant_messages) ? r.assistant_messages : (answer ? 1 : undefined),
         costStop: r.aborted?.reason === 'cost ceiling' && !r.trace_path && !answer,
-        trace: readTrace(r.trace_path && path.join(dir, r.trace_path)), finalAnswer: answer || null,
+        trace, finalAnswer: answer || null,
         timeout: /timeout/i.test(r.aborted?.reason || ''), turnCap: /turn/i.test(r.aborted?.reason || ''), graders, turns: r.num_turns, seconds: (r.duration_ms || 0) / 1000, cost: r.cost_usd,
         prohibits: def.graders.filter(g => /^max:\s*0$/m.test(g.fm || '') && /^type:\s*tool_used$/m.test(g.fm || '')).map(g => ({ tool: (/^tool:\s*(\S+)/m.exec(g.fm) || [])[1], match: ((/^input_match:\s*'?(.*?)'?$/m.exec(g.fm) || [])[1] || '').replace(/''/g, "'") })),
       })
@@ -497,5 +504,5 @@ function main(argv) {
   return 0
 }
 
-module.exports = { classify, analyze, summarize, paired, report, permitted, fromClaude, isFalsePositive, letter }
+module.exports = { classify, analyze, summarize, paired, report, permitted, fromClaude, isFalsePositive, letter, roleOf }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

@@ -22,6 +22,7 @@ test('codex behavior runner requires a pinned model, a test profile, an output f
   assert.throws(() => parseArgs([...base, '--max-trials', '0', 'c']), /positive/)
   assert.deepEqual(parseArgs([...base, 'a', 'b']), { runs: 3, arms: ['with', 'without'], cases: ['a', 'b'], model: 'm', codexHome: 'h', out: 'o', maxTrials: 80 })
   assert.equal(parseArgs([...base, '--all']).all, true)
+  assert.equal(parseArgs([...base, '--judge-model', 'claude-haiku-4-5', 'c']).judgeModel, 'claude-haiku-4-5')
 })
 
 test('codex behavior runner sends the case prompt without its front matter', () => {

@@ -417,7 +417,9 @@ test('a rejected state directory and files that are not its manifests stay untou
     plant(store, '4123456789abcdef.json', 'not json'),
     // A record with the top-level shape of a manifest but none of before's remote and chain fields.
     plant(store, '5123456789abcdef.json', JSON.stringify({ version: 1, root: '', caller: { path: '', links: [] }, roots: [], configs: [],
-      entries: [], remote: { slug: '', gh: { path: '' }, baseline: {} }, stateDir: store }))]
+      entries: [], remote: { slug: '', gh: { path: '' }, baseline: {} }, stateDir: store })),
+    // A complete manifest without the writer mark, as an older devflow wrote it or another tool copied it.
+    plant(store, '6123456789abcdef.json', JSON.stringify((({ writer, ...rest }) => rest)(JSON.parse(manifestText))))]
   assert.ok(/^token /m.test(command(f.env, f.root, 'before', '--state-dir', store).out))
   for (const p of keep) assert.equal(fs.existsSync(p), true, p)
 })

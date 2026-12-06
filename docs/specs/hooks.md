@@ -35,7 +35,7 @@ the target host's nested scenario.
 
 | Event | Action |
 |---|---|
-| SessionStart (`startup`, `resume`, `clear`, `compact`) | For configured work, injects a resume card and shares the session id. The recorded stage is data. A card failure shows a reason and grants no Tool. For local assignments, `startup` routes documents, implementation, status and independent review to the skill. Other sources remind the session to recheck its stage and reference |
+| SessionStart (`startup`, `resume`, `clear`, `compact`) | For configured work, injects a resume card and shares the session id. The recorded stage is data. A card failure shows a reason and grants no Tool. For local assignments, `startup` routes documents, implementation, status and independent review to the skill. Other sources remind the session to recheck its stage and reference. Without `.devflow.json`, `startup` adds a one-line [hint](profile.md#sessionstart-hint) to `init` where `.work/devflow/` exists |
 | UserPromptSubmit | Records an explicit pause by the owning unattended session. During an operator-assigned single-document revision, a revision request gets that document, its stage check and the assignment root. Supplies no other guidance |
 | PreToolUse | For an operator-assigned single-document revision, limits writes to that document and blocks delegation. Without one it returns before any subprocess. The host controls permissions |
 | Stop | For the session's own unattended Issue, asks to continue at most twice per open task with nothing waiting. A recorded pause ends that continuation |
@@ -67,7 +67,14 @@ cuts short is unknown: the pause is reported as not recorded, so the owner retri
 Assignment lookup starts from the canonical local session directory. In Git, only the nearest worktree or repository
 boundary can supply the assignment. In Git-free directories, the nearest valid root-bound record applies. Child-folder
 markers cannot replace a Git worktree's assignment. The standalone check verifies Git at that root. Native relative
-tool paths resolve from the session directory and must match the assigned file at the root.
+tool paths resolve from the session directory and must match the assigned file at the root. Before it reads `change.json`,
+the lookup checks `.work` and then `.work/devflow` one component at a time with lstat, as the
+[hint](profile.md#sessionstart-hint) does: each must be a plain local directory, and the first unsafe or absent
+component ends the lookup with nothing below it accessed. An unsafe `.work` yields no assignment for that folder, and
+the walk continues to outer folders.
+
+Hooks write no repository content and never the profile. Their runtime writes (the `CLAUDE_ENV_FILE` append, ledger
+continuation and pause updates, session records) are unchanged.
 
 ## Input and safe file reads
 

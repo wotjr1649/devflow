@@ -95,8 +95,7 @@ Every command that takes an Issue number or a criterion number accepts only a ca
   `sub-issue list <parent>` looks up only the list of numbers and examines up to 100 per page and 10 pages. A repository
   mismatch, duplicate numbers, a partial response, a cursor that does not advance or exceeding the limit is a failure,
   and an incomplete list is never output as success. The list and completion are observations at lookup time.
-  API sources: [GraphQL Issues](https://docs.github.com/en/graphql/reference/issues),
-  [REST sub-issues](https://docs.github.com/en/rest/issues/sub-issues). The reasons for the choice are in
+  The reasons for the choice and its API sources are in
   [authority and boundaries](../design/current-decisions.md#authority-and-boundaries).
 - In an unattended stretch (when the ledger's `mode` is `autonomous`, [unattended runs](ledger.md#unattended-runs)) every Issue
   write is refused.
@@ -157,7 +156,8 @@ refuse old or unknown names. The card names the stage of an old stored value (`S
 
 The SessionStart (`startup`, `resume`, `clear`, `compact`) hook prints it through `devflow-state`.
 
-- It runs only in repositories that have `.devflow.json`, because plugin hooks run in every repository.
+- It runs only in repositories that have `.devflow.json`, because plugin hooks run in every repository. Without an Issue
+  branch or a GitHub origin the [local card](profile.md#run-time-tracking-and-the-local-card) applies.
 - It finds the Issue number in the branch name and shows the state only when the `브랜치/PR` line of the state block
   matches the current branch.
 - When the link is not confirmed, the body's author does not have write access, or the lookup fails, it prints only a

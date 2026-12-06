@@ -8,3 +8,4 @@ Audit each path from input to effect to assertion. HOLD agreed gaps, required de
 Trust/security: independent read-only audit of plan, spec, then intent/Issue for design/contracts/trust/preservation/regressions; build waits until the user binds the READY verdict to the current approved inputs. On a HOLD verdict: fix, reaudit, reapprove.
 Material design choices: compare viable alternatives with trade-offs and a recommendation.
 Before approval, reconcile intent/spec/plan with owning contracts; tell proposed contract changes from unresolved contradictions.
+Templates: ../assets/.

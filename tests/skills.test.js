@@ -71,7 +71,7 @@ const contentsOk = text => {
 }
 const isReferenceOrAgentsLink = t => /^(\.\/)?[\w-]+\.md(#|$)/.test(t) || /(^|\/)references\//.test(t) || /(^|\/)agents\//.test(t)
 
-test('devflow: SKILL.md links the eight references, each link names a file, and only references/ sits beside SKILL.md', () => {
+test('devflow: SKILL.md links the eight references, each link names a file, and only assets/ and references/ sit beside SKILL.md', () => {
   const names = refNames()
   assert.deepEqual(names.sort(), ['build.md', 'delegation.md', 'deploy.md', 'design.md', 'maintain.md', 'plan.md', 'resume.md', 'test.md'])
   const router = read(`${SKILL}/SKILL.md`)
@@ -79,7 +79,7 @@ test('devflow: SKILL.md links the eight references, each link names a file, and 
   const missing = ls => ls.filter(l => !names.includes(l.replace(/^.*references\//, '')))
   for (const n of names) assert.ok(linked.includes(`references/${n}`), `SKILL.md does not link references/${n}`)
   assert.deepEqual(missing(linked), [], 'SKILL.md links a reference that does not exist')
-  assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'references'])
+  assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'assets', 'references'])
   assert.deepEqual(missing(['references/gone.md']), ['references/gone.md'], 'counterexample')
   assert.match(descriptionOf(router), /PR, merge or deployment readiness/)
   assert.match(router, /\]\(references\/deploy\.md\)[^\n]*PR, merge or deployment readiness, read-only/,
@@ -548,4 +548,88 @@ test('paths and going back live in the Plan and Build references and lifecycle l
   assert.ok(lifecycle.includes('(../../skills/devflow/references/plan.md#paths)'))
   assert.ok(lifecycle.includes('(../../skills/devflow/references/build.md#going-back)'))
   assert.doesNotMatch(lifecycle, /SKILL\.md#stages-and-paths|Direction, Preparation/)
+})
+
+// #334: documents.md owns the layout; the rest link it.
+const flat = text => text.replace(/\s+/g, ' ')
+const section = (text, heading) => {
+  const m = new RegExp(`^## ${heading}\\r?\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(text)
+  return m ? m[1] : ''
+}
+const headings = text => [...text.matchAll(/^## (.+)$/gm)].map(m => m[1])
+
+test('documents.md alone defines the project layout and README follows it (#334)', () => {
+  const documents = read('docs/specs/documents.md')
+  const layout = section(documents, 'Project layout')
+  for (const p of ['AGENTS.md', 'CLAUDE.md', 'README.md', 'REVIEW.md', '.devflow.json', 'docs/design/', 'docs/specs/<topic>.md',
+    'docs/changes/<id>/', 'docs/research/', 'docs/incidents/<date>-<slug>.md', 'docs/development.md', 'artifacts/', '.work/'])
+    assert.ok(layout.includes(`| \`${p}\``) || layout.includes(`| \`${p}\` (untracked) |`), `layout lists ${p}`)
+  assert.ok(layout.includes('## Language'), 'AGENTS.md row names the Language section')
+  const naming = section(documents, 'Naming')
+  assert.ok(naming.includes('`<type>/<issue>-<slug>` with `docs/changes/i<issue>-<slug>/`'), 'Issue work forms')
+  assert.ok(naming.includes('`<type>/<slug>` with `docs/changes/<slug>/`'), 'other work forms')
+  const defaultBranch = flat(naming).split(/(?<=\.) /).find(s => s.includes('default branch'))
+  assert.match(defaultBranch, /Issue work/, 'the default-branch sentence names Issue work')
+  for (const rel of files('docs/specs').filter(f => !f.endsWith('documents.md')))
+    assert.ok(!read(rel).includes('| `docs/incidents/<date>-<slug>.md` |'), `${rel} repeats the layout table`)
+
+  const repository = read('docs/specs/repository.md')
+  assert.doesNotMatch(repository, /[├└│]──|^<project>\//m, 'repository.md has no folder tree')
+  assert.doesNotMatch(section(repository, 'Folders'), /docs\/specs\/\s+current/, 'no docs tree')
+  const ignore = section(repository, '.gitignore managed block')
+  assert.ok(ignore.includes('add `/.work/` and `/artifacts/`'), 'ignore advice')
+  assert.ok(repository.includes('documents.md#project-layout'), 'repository.md links the layout')
+  assert.doesNotMatch(repository, /Keep the project's layout and add only the paths it needs/)
+
+  const readme = read('README.md')
+  const adopt = flat(readme.split('### Adopt Devflow in an existing project')[1].split('\n## ')[0])
+  assert.ok(adopt.includes('docs/specs/documents.md#project-layout'), 'README links the layout')
+  assert.match(adopt, /\binit\b/)
+  assert.ok(adopt.includes('Existing repositories may move files to the layout when the owner chooses; doctor and change-check name the differences.'))
+  for (const [rel, text] of [['README.md', readme], ['repository.md', repository]]) {
+    assert.doesNotMatch(flat(text), /existing (repositories|projects) (must|need to|have to) move/i, rel)
+    assert.doesNotMatch(text, /Keep the project's layout|Keep permanent contracts in the project's existing documentation/, rel)
+  }
+})
+
+test('devflow ships intent, spec, plan and REVIEW templates in assets/ (#334)', () => {
+  const dir = path.join(root, SKILL, 'assets')
+  assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'assets', 'references'])
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['REVIEW.md', 'intent.md', 'plan.md', 'spec.md'])
+  const expected = {
+    'intent.md': ['Problem', 'Outcome', 'Affected users and systems', 'Constraints', 'Decisions', 'Open questions',
+      'Acceptance criteria', 'Scope, exclusions, dependencies and permissions'],
+    'spec.md': ['Goal', 'Rules', 'Acceptance criteria and assertions', 'Contracts changed', 'Preservation'],
+    'plan.md': ['Goal', 'Files and order', 'Git', 'Inputs and conditions', 'Commands and expected assertions', 'CI', 'Risks',
+      'Dependencies', 'Evidence links', 'Decided', 'Rejected alternatives'],
+    'REVIEW.md': ['Passes', 'What Important means here', 'Nits', 'Do not report'],
+  }
+  for (const [name, order] of Object.entries(expected)) {
+    const text = read(`${SKILL}/assets/${name}`)
+    assert.ok(text.length < 2000, `${name} is ${text.length} characters`)
+    assert.ok(text.startsWith('# '), `${name} opens with a title`)
+    assert.doesNotMatch(text, /\]\(|https?:\/\//, `${name} links nothing`)
+    assert.deepEqual(headings(text), order, `${name} sections`)
+  }
+  assert.ok(read(`${SKILL}/assets/REVIEW.md`).startsWith('# Review instructions\n'))
+  assert.match(read(`${SKILL}/assets/intent.md`), /^- \[ \] /m)
+  assert.ok(read(`${SKILL}/assets/plan.md`).trimEnd().endsWith('Results go to the checkpoint or the evidence record, never here.'))
+  assert.notDeepEqual(headings('## Rules\n## Goal\n'), expected['spec.md'], 'counterexample: order matters')
+
+  const design = read(`${REFS}/design.md`)
+  assert.ok(design.includes('intent/Issue=goal/impact/limits/decisions; spec=criteria/contracts/preservation; plan=files/Git/order/risks/deps/cmd/CI/inputs'))
+  assert.ok(design.includes('../assets/'))
+  assert.ok(read('docs/specs/repository.md').includes('assets/REVIEW.md'))
+})
+
+test('devflow records status in no committed file, and no permissive wording remains (#334)', () => {
+  const documents = read('docs/specs/documents.md')
+  assert.ok(documents.includes('devflow records progress and status in no committed file; a change folder holds no status file.'))
+  assert.doesNotMatch(documents, /existing project record/)
+  const handoff = documents.split('\n').find(l => l.startsWith('| handoff |'))
+  for (const s of ['.work/devflow/<id>.md', 'assignment record', 'PR']) assert.ok(handoff.includes(s), `handoff row names ${s}`)
+  const banned = /keep there only an overwritten status|status of at most 15 lines|15-line status|short status/
+  const scanned = [...files('docs/specs'), ...files('docs/design'), ...files('skills'), 'README.md', 'AGENTS.md', 'bin/devflow-state']
+  for (const rel of scanned) assert.doesNotMatch(read(rel), banned, rel)
+  assert.match('a short status', banned, 'counterexample: the pattern catches the old wording')
 })

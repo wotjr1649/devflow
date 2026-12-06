@@ -16,7 +16,7 @@ GitHub Issues track work.
 | changing the ledger, unattended work or concurrent sessions | `docs/specs/ledger.md` |
 | changing layout, installation or hooks | `docs/specs/repository.md`, `docs/specs/hooks.md` |
 | versioning, distributing or releasing | `docs/specs/release.md` |
-| preparing or testing a development plugin | `docs/local-development.md` |
+| preparing or testing a development plugin | `docs/development.md` |
 | clarifying intent or changing stage transitions | `skills/devflow/SKILL.md`, then `docs/specs/lifecycle.md` for why |
 | changing execution modes, delegation or models | `skills/devflow/references/build.md` or `delegation.md`, then `docs/specs/orchestration.md` for why |
 | changing the trigger eval | `docs/specs/eval.md` |

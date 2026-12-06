@@ -46,9 +46,9 @@ Small local changes use the applicable subset. Scope or contract changes may ret
 
 - **4 skills**
   - `devflow`: the one lifecycle skill. Its SKILL.md holds scope, Issue I/O, stop conditions, and routes actions to
-    a playbook stage (Plan, Design, Build, Test, Deploy, Maintain), Resume or Delegation in [`skills/devflow/references/`](../../skills/devflow/references/). A project with
-    `.devflow.json` uses Issue tracking; other projects can use local records for
-    consequential changes and handoffs. Choice and reason: [Entry
+    a playbook stage (Plan, Design, Build, Test, Deploy, Maintain), Resume or Delegation in [`skills/devflow/references/`](../../skills/devflow/references/). Every adopting project has
+    `.devflow.json` ([profile](../specs/profile.md)); the start card decides Issue tracking at run time, and work
+    without an Issue uses local records for consequential changes and handoffs. Choice and reason: [Entry
     points and stages](current-decisions.md#entry-points-and-stages).
   - Independent skills: `decision-interview`, `write-prompts` (writes and audits prompts), `agent-instruction-design`. Each can be used in any repository. The host selects them by description. Reason: [Independent skills](current-decisions.md#independent-skills).
 - **Delegation**: the Delegation reference defines scoped briefs for research, review, and implementation. Each brief
@@ -65,6 +65,7 @@ Small local changes use the applicable subset. Scope or contract changes may ret
   `devflow-stage` prepares an exact reviewed commit for a local plugin install.
 - **Operational follow-up**: the project's monitor and deployment tools supply signals and authorized actions.
   Devflow routes diagnosis and subsequent work. [Lifecycle contract](../specs/lifecycle.md#operational-follow-up)
-- **Templates and eval**: Issue intent, REVIEW.md, AGENTS.md, ignore and attributes blocks, trigger eval
+- **Templates and eval**: Issue intent, the skill's intent, spec, plan and REVIEW.md templates, AGENTS.md, ignore and attributes blocks, trigger eval
 
-Reason for the layout and the single source: [Single source](current-decisions.md#single-source).
+Reason for the layout and the single source: [Single source](current-decisions.md#single-source) and
+[Project layout and profile](current-decisions.md#project-layout-and-profile). The [project layout](../specs/documents.md#project-layout) lists the paths.

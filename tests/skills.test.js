@@ -240,14 +240,14 @@ test('skill descriptions: at most two sentences, no second person, what then whe
 const firstSentence = d => d.split('. ')[0]
 const whatFirst = d => /^[A-Z][a-z]+s\b/.test(d) && !/^(Skips?|Uses?)\b/.test(d) && !/\byou(r)?\b/i.test(d)
 const coversLocal = d => /\blocal\b/.test(firstSentence(d)) && /\bGit-free\b/.test(firstSentence(d))
-const EXCLUSIONS = ['routine unassigned fixes with set checks', 'instruction edits', 'the user says have no .devflow.json']
+const EXCLUSIONS = ['routine unassigned fixes with named checks', 'instruction edits', 'the user says have no .devflow.json']
 test('devflow description says what it does first, in the third person, with early exclusions and its triggers (#324)', () => {
   const d = descriptionOf(read(`${SKILL}/SKILL.md`)).replace(/^"|"$/g, '')
   assert.ok(whatFirst(d), 'the description must open with a third-person verb saying what the skill does')
   assert.ok(coversLocal(d), 'the first sentence must cover local and Git-free work, not only tracked work')
   for (const t of EXCLUSIONS) assert.ok(firstSentence(d).includes(t), `the first sentence lacks the exclusion "${t}"`)
   assert.ok(d.indexOf('except routine') < 100, 'exclusions start within the first 100 characters')
-  for (const t of ['Use when assigned', 'Issues', 'design', 'shared contracts', 'handoff/resume', 'approvals', 'status',
+  for (const t of ['Use when the user assigns a change', 'Issues', 'design', 'shared contracts', 'handoff/resume', 'approvals', 'status',
     'independent review', 'repeat failures', 'incidents', 'cleanup'])
     assert.ok(d.slice(firstSentence(d).length).includes(t), `the trigger sentence lost "${t}"`)
   for (const bad of ['Skip routine fixes. Use when x.', 'Use when x.', 'Helps you plan.']) assert.ok(!whatFirst(bad), `counterexample: ${bad}`)

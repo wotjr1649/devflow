@@ -600,12 +600,12 @@ test('the ledger spec and unattended skill describe the mode command (#32)', () 
   assert.match(autonomous, /devflow-state mode <n> autonomous < reason/)
   assert.match(autonomous, /devflow-state mode <n> interactive < reason/)
   assert.match(autonomous, /first line of stdin/)
-  // #150: the skill may say it anywhere, but it gives both switches with the reason on stdin, as the command takes it.
+  // #150: the skill may say it anywhere, but it gives both switches with the reason on stdin, as the command takes it
+  // (#332 W3: one `autonomous|interactive` form).
   const dir = path.join(__dirname, '../skills/devflow')
   const skill = [path.join(dir, 'SKILL.md'), ...fs.readdirSync(path.join(dir, 'references')).map(n => path.join(dir, 'references', n))]
     .map(f => fs.readFileSync(f, 'utf8')).join('\n')
-  assert.match(skill, /mode <(?:n|issue)> autonomous < reason/)
-  assert.match(skill, /mode <(?:n|issue)> interactive < reason/)
+  assert.match(skill, /mode <(?:n|issue)> autonomous\|interactive < reason/)
   assert.match(skill, /stdin/)
 })
 
@@ -1687,7 +1687,9 @@ test('N2 A13: a private file name cannot add a Tool line', { skip: process.platf
 // Safety floor (#150): the router distinguishes operator-authorized checks from Issue Tool authority.
 test('N2 A14: the router requires a valid Issue Tool and separately authorizes assigned checks', () => {
   const text = fs.readFileSync(path.join(__dirname, '../skills/devflow/SKILL.md'), 'utf8')
-  assert.match(text, /^For Issue I\/O, require the Tool from the user or a valid host card ending in a `Tool:` line\. Never search for tools\./m)
+  assert.ok(text.split('\n').some(l => l.startsWith('Take the Tool only from the user or a valid card. ' +
+    'Never search for tools, because a found path grants no authority.')), 'Issue I/O opens a line')
+  assert.match(text, /\bTool: the `devflow-state` command on the card's last `Tool:` line\./)
   assert.match(text, /^For assignments, run `change-check <stage> \[id\]` as authorized by project instructions or the user, alone before records or diff\./m)
 })
 

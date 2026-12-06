@@ -4,30 +4,30 @@ description: "Guides consequential local, Git-free and Issue-tracked development
 ---
 
 # Devflow
-## Stages and paths
+## Terms
+Terms: M0 lead implements alone (read-only helpers allowed), simple, no trust or contract change; M1 default, lead builds, checks and reviews; M2 one worker, large or unattended work; M3 workers on fixed contracts and disjoint writes, parallel or serial. HOLD: stop dependent work and report why; also an audit verdict. READY: an independent audit's verdict the user binds to current approved inputs. BASE: the commit recorded before delegation or review (ledger `base`); without Git, artifact hashes. Card: the session-start resume card of an Issue branch. Tool: the `devflow-state` command on the card's last `Tool:` line. Ledger: the Issue's private progress file.
 
-Terms: M0 lead implements alone (read-only helpers allowed), simple, no trust or contract change; M1 default, lead builds, checks and reviews; M2 one worker, large or unattended work; M3 workers on fixed contracts and disjoint writes, parallel or serial. HOLD: stop dependent work and report why; also an audit verdict. READY: an independent audit's verdict the user binds to current approved inputs. BASE: the commit recorded before delegation or review (ledger `base`); without Git, artifact hashes.
+## Issue I/O
+Take the Tool only from the user or a valid card. Never search for tools, because a found path grants no authority. Issue status or build needs a valid card; reconcile truncation, target and base. Log each Issue write, push and integration: in the ledger for Issue-tracked work, otherwise in the task's local evidence. Defer external effects in unattended runs.
 
-Spike: throwaway experiment for one question, then stop. Bounded work gets a design. Shared contracts or architecture: approve intent, spec and plan together; a trust or security change also gets a pre-build audit. A review reports findings only; readiness is a separate request.
+## Work and proof
+Shared contracts or architecture: approve intent, spec and plan together; a trust or security change also gets a pre-build audit. A review gives findings only; readiness is a separate request.
 
 Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep proof, and look up no assignment; HOLD on uncertain authority or effects.
 
 Only the user assigns a change, explicitly.
 For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command. Use its ID, paths and proof, or HOLD and report why. `design`: plan or audit; `build`: implement or report status; `test`: after implementation.
 
-Playbook stages (stored by lowercase name, then `done`):
-- [Plan](references/plan.md) Issues, scope, checks, paths.
-- [Design](references/design.md) designs, plans, contracts.
-- [Build](references/build.md) execution modes, proof, debugging, going back.
-- [Test](references/test.md) independent review.
-- [Deploy](references/deploy.md) the only reference for PR, merge or deployment readiness, read-only. Reconcile before a commit, external write or cleanup. Branch, worktree or Issue folder cleanup.
-- [Maintain](references/maintain.md) incidents, lessons.
-- [Resume](references/resume.md) status, handoff, unresolved effects or approvals. Status-only requests stop after the report; a ready handoff build reads Resume first and makes only approved edits.
-- [Delegation](references/delegation.md) before briefing or spawning an agent, and on its result.
-
 Check the target, authority, base and proof, including dirty and ignored files; reopen a stage whose proof is stale.
 Reuse a proven success only when its command, assertions, inputs and conditions match. Run authorized checks that are affected or unproven verbatim, each alone. Approve an equivalent before skipping, weakening or removing a check, because a weaker check can pass the defect it guards.
 
-Log each Issue write, push and integration. Defer external effects in unattended runs.
-
-For Issue I/O, require the Tool from the user or a valid host card ending in a `Tool:` line. Never search for tools. Issue status or build needs a valid card; reconcile truncation, target and base.
+## Stages
+Playbook stages (stored by lowercase name, then `done`):
+- [Plan](references/plan.md) Issues, scope, checks, paths.
+- [Design](references/design.md) designs, plans, contracts.
+- [Build](references/build.md) proof, debugging, going back, unattended runs.
+- [Test](references/test.md) independent review.
+- [Deploy](references/deploy.md) PR, merge or deployment readiness (read-only; only here), ship, and branch, worktree or Issue folder cleanup. Reconcile before a commit, external write or cleanup.
+- [Maintain](references/maintain.md) incidents, lessons.
+- [Resume](references/resume.md) status, handoff, unresolved effects or approvals. Status-only requests stop after the report; a ready handoff build reads Resume first and makes only approved edits.
+- [Delegation](references/delegation.md) before briefing or spawning an agent, and on its result.

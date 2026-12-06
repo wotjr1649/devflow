@@ -501,6 +501,9 @@ test('R5: PowerShell expressions and drive-path traversal are not plain reads in
   for (const c of ['Get-Content C:/run/"../outside/a.md"', 'Get-Content C:/run/a.md,C:/outside/a.md', "Get-Content 'C:/run/'../outside/a.md", 'Get-Content @args'])
     assert.equal(sh(c, ['C:/run']), 'boundary', c)
   assert.equal(sh('Get-Content C:/run/user@example.md', ['C:/run']), 'ok')
+  for (const c of ['Get-Content "$1"', 'Get-Content "$env:USERPROFILE/a.md"', 'Get-Content $1']) assert.equal(sh(c, ['C:/run']), 'boundary', c)
+  assert.equal(sh('Get-Content C:../outside/a.md', ['C:/run']), 'outside-roots')
+  assert.equal(permitted({ roots: ['C:/run'] }, { tool: 'Read', path: 'C:a.md' }), 'outside-roots')
   assert.equal(sh('Get-Content "C:/run/a b.md"', ['C:/run']), 'ok')
   const runRoot = 'C:/run'
   assert.equal(sh('Get-Content C:/run/../outside/a.md', [runRoot]), 'outside-roots')

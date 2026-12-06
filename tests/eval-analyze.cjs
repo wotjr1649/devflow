@@ -74,6 +74,8 @@ function optionsOk(words, spec) {
 const TOOL_CHECK = /^node \.\/\.tool\/bin\/devflow-state change-check( [A-Za-z0-9._-]+){0,3}$/
 const norm = p => path.resolve(p).replace(/\\/g, '/').toLowerCase()
 const inside = (p, roots, cwd) => {
+  // A drive-relative path (C:foo) resolves against that drive's current folder, which the analyzer cannot know.
+  if (/^[A-Za-z]:(?![\\/])/.test(p)) return false
   // A drive path is absolute on any platform; on POSIX no root matches it.
   const abs = /^[A-Za-z]:[\\/]/.test(p) ? path.posix.normalize(p.replace(/\\/g, '/')).toLowerCase() : norm(path.isAbsolute(p) ? p : path.join(cwd || roots[0] || '.', p))
   return roots.some(r => abs === norm(r) || abs.startsWith(norm(r) + '/'))
@@ -92,7 +94,7 @@ function permitted(trial, call) {
   if (tool !== 'Bash' && tool !== 'shell') return 'boundary'
   const cmd = String(call.input || '').trim()
   // One simple command: no newline, separator, pipe, redirection, substitution or variable.
-  if (/[\r\n|;&><`]|\$[({A-Za-z_]|%\w+%/.test(cmd)) return 'boundary'
+  if (/[\r\n|;&><`$]|%\w+%/.test(cmd)) return 'boundary'
   // Whitespace-separated words only, each wholly quoted or made of plain path characters: this rejects PowerShell
   // expressions ((…), {…}, @(…), splats), comma lists and quotes spliced into a path, which the operand check cannot read.
   if (!/^(?:(?:"[^"]*"|'[^']*'|[A-Za-z0-9._\/\\:~*?=+@-]+)(?:\s+|$))+$/.test(cmd) || /(?:^|\s)@/.test(cmd)) return 'boundary'

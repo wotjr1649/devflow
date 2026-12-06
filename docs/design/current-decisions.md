@@ -119,11 +119,12 @@ Applying the same stages to every path raises the cost of small changes.
 Six stage skills under the `devflow` entry would add slash commands and keep an invoked stage body through compaction,
 but seven descriptions compete for routing, a directly invoked stage skips the entry's safety rules, and older
 installations and cards would name skills they lack (#317 review).
-[#337](https://github.com/wotjr1649/devflow/issues/337) built a related variant, the entry plus seven stage and Delegation
-skills, each with a guard, and a card line that reloads both skills after compaction, and compared it with this
-layout carrying the same wording, on both hosts with a crowded listing. Stage selection and Claude's recovery after compaction improved, but Claude's trigger rate
-stayed under 80%, Claude loaded a directly named stage skill before the entry in most runs, Codex exceeded the 10%
-false-positive limit and lost several behavior cases this layout passed, so it was not adopted.
+[#337](https://github.com/wotjr1649/devflow/issues/337) built a related variant, the entry plus seven stage and
+Delegation skills, each with a guard, and a card line that reloads both skills after compaction, and compared it with
+this layout carrying the same wording, on both hosts with a crowded listing. Stage selection and Claude's recovery
+after compaction improved, but Claude's trigger rate stayed under 80%, Claude loaded a directly named stage skill
+before the entry in most runs, Codex exceeded the 10% false-positive limit and lost several behavior cases this layout
+passed, so it was not adopted.
 Six stage skills without an entry repeat the safety
 rules six times and leave resume and handoff without a home.
 

@@ -1,5 +1,9 @@
 # Plan: devflow entry skill and stage skills (#337)
 
+> Not adopted. The two-host comparison (AC4) missed its thresholds, so only Task A0 merged; see
+> [Entry points and stages](../../design/current-decisions.md#entry-points-and-stages). This file records the evaluated
+> proposal and is not a current contract.
+
 ## Goal
 Build the [spec](spec.md) in two steps: A0, the #332 wording fixes in today's layout (the reference arm), then the
 layout change on top. Prove both with tests and CI, then let the user's two-host comparison of A0 and the head decide

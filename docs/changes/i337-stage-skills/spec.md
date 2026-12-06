@@ -1,5 +1,9 @@
 # Spec: devflow entry skill and stage skills (#337)
 
+> Not adopted. The two-host comparison (AC4) missed its thresholds, so only Task A0 merged; see
+> [Entry points and stages](../../design/current-decisions.md#entry-points-and-stages). This file records the evaluated
+> proposal and is not a current contract.
+
 ## Goal
 Split the devflow skill into an entry skill and seven lifecycle skills so each stage's rules are a skill body the host
 keeps through compaction, without changing what any rule means. The [plan](plan.md) owns files, order and proof.

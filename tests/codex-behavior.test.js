@@ -571,3 +571,15 @@ test('codex behavior runner tells the repository skill copy from another copy', 
   const output = JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'see /x/skills/devflow/SKILL.md' } })
   assert.equal(skillRead(output, repo), 'none', 'text that is not a command does not count')
 })
+
+test('Windows tree monitor: a monitor that dies or errors marks the watch failed, so cleanup fails closed (re-review)', { skip: process.platform !== 'win32' }, async () => {
+  const { watchTree } = require('./codex-behavior.cjs')
+  const w = watchTree(process.pid)
+  await new Promise(r => setTimeout(r, 1500))
+  assert.equal(w.failed, false, 'a healthy monitor is not failed')
+  assert.ok(w.snapshots > 0, 'a healthy monitor takes snapshots')
+  require('node:child_process').spawnSync('taskkill', ['/pid', String(w.mon.pid), '/T', '/F'], { windowsHide: true })
+  await new Promise(r => setTimeout(r, 500))
+  assert.equal(w.failed, true, 'a monitor that ended before stop() is failed')
+  w.stop()
+})

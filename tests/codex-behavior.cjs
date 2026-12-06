@@ -321,8 +321,9 @@ function processTable(run = spawnSync) {
 // already seen) is kept in seen. stop() ends the monitor. snapshots counts the tables received.
 function watchTree(rootPid) {
   const seen = new Set()
-  const w = { seen, snapshots: 0, stop() { if (mon.pid) spawnSync('taskkill', ['/pid', String(mon.pid), '/T', '/F'], { windowsHide: true }) } }
-  const mon = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', 'while ($true) { ' + TABLE_SCRIPT + '; "---"; Start-Sleep -Milliseconds ' + POLL_MS + ' }'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] })
+  // failed: the monitor could not run, wrote an error, ended early or returned an empty table; cleanup then fails closed.
+  const w = { seen, snapshots: 0, failed: false, stopping: false, stop() { w.stopping = true; if (mon.pid) spawnSync('taskkill', ['/pid', String(mon.pid), '/T', '/F'], { windowsHide: true }) } }
+  const mon = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', 'while ($true) { ' + TABLE_SCRIPT + '; "---"; Start-Sleep -Milliseconds ' + POLL_MS + ' }'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
   let rows = []
   let buf = ''
   mon.stdout.on('data', d => {
@@ -330,10 +331,13 @@ function watchTree(rootPid) {
     let i
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1)
-      if (line === '---') { for (const p of descendantsOf(rows, [rootPid, ...seen])) seen.add(p); w.snapshots++; rows = [] } else rows.push(...rowsOf(line))
+      if (line === '---') { if (!rows.length) w.failed = true; for (const p of descendantsOf(rows, [rootPid, ...seen])) seen.add(p); w.snapshots++; rows = [] } else rows.push(...rowsOf(line))
     }
   })
-  mon.on('error', () => {})
+  mon.stderr.on('data', d => { if (String(d).trim()) w.failed = true })
+  mon.on('error', () => { w.failed = true })
+  mon.on('exit', () => { if (!w.stopping) w.failed = true })
+  w.mon = mon
   return w
 }
 function killTree(pid, tree = []) {
@@ -362,7 +366,8 @@ function execCodex(args, o, bin = 'codex') {
       if (watch) {
         watch.stop()
         const rows = processTable()
-        tree = rows ? [...new Set([...watch.seen, ...descendantsOf(rows, [child.pid, ...watch.seen])])] : null
+        // With no snapshot, only a tree we killed while its root was alive (taskkill /T covers it then) counts as recorded.
+        tree = rows && !watch.failed && (watch.snapshots > 0 || killed) ? [...new Set([...watch.seen, ...descendantsOf(rows, [child.pid, ...watch.seen])])] : null
       }
       const all = tree ? [child.pid, ...tree] : null
       let gone = false
@@ -635,7 +640,7 @@ function skillRead(events, repo) {
   return found
 }
 
-module.exports = { descendantsOf, winPidAlive, processTable, writeResults, LIMITATIONS, parseArgs, promptOf, bodyOf, codexArgs, skillRead, skillRefs, refuseEveryday, caseByName, metaOf, plan, armsFor, codexEnv, gitIsolates,
+module.exports = { watchTree, descendantsOf, winPidAlive, processTable, writeResults, LIMITATIONS, parseArgs, promptOf, bodyOf, codexArgs, skillRead, skillRefs, refuseEveryday, caseByName, metaOf, plan, armsFor, codexEnv, gitIsolates,
   boundaryFlags, boundaryCheck, loginOk, parseEvents, callOf, costOf, Budget, execCodex, residual, runTrial, runAll, cleanRevision, PROFILE }
 
 if (require.main === module) {

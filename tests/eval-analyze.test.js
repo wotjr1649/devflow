@@ -567,3 +567,18 @@ test('R5 closed grammar: only clearly safe commands pass; every escape of the fi
 test('the report header states what the command classification assumes', () => {
   assert.match(report([trig('c0', 'f0', 'should', true)], { hosts: ['claude'] }), /^Classification assumes the runner isolates Git global and system configuration \(T5\) and a fixture tree without links or alternate data streams\./)
 })
+
+test('hash lists every grader file with a stable sha256 and a total that moves with any edit', () => {
+  const { hashes } = require('./eval-analyze.cjs')
+  const mk = text => [{ kind: 'behavior', name: 'b', graders: [{ file: 'behavior.md', text }, { file: 'a.md', text: 'x' }] }, { kind: 'trigger', name: 't', graders: [{ file: 'g.md', text: 'y' }] }]
+  const h = hashes(mk('rubric\n'))
+  assert.deepEqual(h.lines.map(l => l.split(' ')[0]), ['behavior/b/a.md', 'behavior/b/behavior.md', 'trigger/t/g.md'], 'sorted, one line per file')
+  assert.ok(h.lines.every(l => /^\S+ [0-9a-f]{64}$/.test(l)))
+  assert.equal(hashes(mk('rubric\r\n')).total, hashes(mk('rubric\n')).total, 'line endings are normalized')
+  assert.notEqual(hashes(mk('rubric changed\n')).total, h.total, 'counterexample: an edited rubric changes the total')
+  assert.equal(hashes(mk('rubric\n')).total, h.total, 'deterministic')
+  const out = require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, 'eval-analyze.cjs'), 'hash'], { encoding: 'utf8' })
+  assert.equal(out.status, 0)
+  assert.match(out.stdout, /^behavior\/assigned-status-build\/behavior\.md [0-9a-f]{64}$/m)
+  assert.match(out.stdout, /\ntotal [0-9a-f]{64} \(\d+ grader files\)\n$/)
+})

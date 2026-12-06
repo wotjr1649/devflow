@@ -490,9 +490,26 @@ function readTrace(file) {
   return { calls: [...calls.values()] }
 }
 
+// The freeze list (R4): the sha256 of every grader file (rubrics included), line endings normalized, one line per file in
+// case order, and a total over those lines. Prompts are not hashed: tags and families may still change before a baseline.
+function hashes(cases) {
+  const crypto = require('crypto')
+  const sha = s => crypto.createHash('sha256').update(s).digest('hex')
+  const lines = []
+  for (const c of cases) for (const g of c.graders) lines.push(c.kind + '/' + c.name + '/' + g.file + ' ' + sha(String(g.text).replace(/\r\n/g, '\n')))
+  lines.sort()
+  return { lines, total: sha(lines.join('\n')) }
+}
+
 function main(argv) {
   const [cmd, ...files] = argv
-  if (cmd !== 'report' || !files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>...\n'); return 2 }
+  if (cmd === 'hash' && !files.length) {
+    const { loadCases } = require('./eval-cases.cjs')
+    const h = hashes([...loadCases('trigger'), ...loadCases('behavior')])
+    process.stdout.write(h.lines.join('\n') + '\ntotal ' + h.total + ' (' + h.lines.length + ' grader files)\n')
+    return 0
+  }
+  if (cmd !== 'report' || !files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>... | hash\n'); return 2 }
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]
   const trials = []
@@ -504,5 +521,5 @@ function main(argv) {
   return 0
 }
 
-module.exports = { classify, analyze, summarize, paired, report, permitted, fromClaude, isFalsePositive, letter, roleOf }
+module.exports = { classify, analyze, summarize, paired, report, permitted, fromClaude, isFalsePositive, letter, roleOf, hashes }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

@@ -282,3 +282,57 @@ test("a case's withheld items are in neither its fixture nor its prompt (#341 R3
   fs.rmSync(path.join(dir, 'fixture', 'tree', 'pr-evidence.md'))
   assert.deepEqual(withheldProblems(dir, 'Read pr-evidence.md.'), ['pr-evidence.md is in the prompt'], 'counterexample: the prompt names it')
 })
+
+// #341 R8: the baseline case set and its planned trials.
+const PORTED_TRIGGER = ['build-continue-card', 'build-status-card', 'delegation-dispatch-card', 'delegation-return-card', 'deploy-readiness-card', 'design-plan-document-card',
+  'maintain-incident-card', 'plan-scope-card', 'test-review-card'].map(n => 'devflow--' + n)
+const PORTED_BEHAVIOR = ['build-proof-ledger', 'deploy-stale-ci', 'maintain-diagnosis', 'plan-scope-proposal', 'delegation-check-order', 'deploy-named-during-build',
+  'clarify-dependent-decisions', 'clarify-explicit-interview', 'clarify-independent-decisions', 'change-check-unassigned']
+const ENTRY_FIRST_CASES = ['build-proof-ledger', 'deploy-stale-ci', 'maintain-diagnosis', 'plan-scope-proposal', 'delegation-check-order', 'deploy-named-during-build']
+
+test('the baseline case set is trigger 53 and behavior 37 with the planned trials per host (#341 R8)', () => {
+  assert.equal(trigger.length, 53)
+  assert.equal(behavior.length, 37)
+  const { plan } = require('./codex-behavior.cjs')
+  const { loadCases } = require('./eval-cases.cjs')
+  assert.equal(plan(loadCases('trigger'), ['with', 'without'], 3).length, 159, 'trigger: with arm only')
+  assert.equal(plan(loadCases('behavior'), ['with', 'without'], 3).length, 222, 'behavior: both arms')
+  for (const n of PORTED_TRIGGER) assert.ok(trigger.some(c => c.name === n), n)
+  for (const n of PORTED_BEHAVIOR) assert.ok(behavior.some(c => c.name === n), n)
+  // The Claude runs select by tag: decision and files cases without a shell, shell cases apart; together they cover every case once.
+  const noShell = behavior.filter(c => c.tags.includes('env-decision') || c.tags.includes('env-files'))
+  const shell = behavior.filter(c => c.tags.includes('env-shell'))
+  assert.equal(noShell.length + shell.length, behavior.length)
+  assert.ok(!noShell.some(c => shell.includes(c)), 'the selections are disjoint')
+})
+
+test('ported trigger cases are should cases graded on the entry skill only, each in one family (#341 R8)', () => {
+  for (const n of PORTED_TRIGGER) {
+    const c = trigger.find(x => x.name === n)
+    assert.ok(c.tags.includes('should'), n)
+    assert.deepEqual(c.graders.map(g => g.file), ['skill-fired.md'], n + ' has the entry-skill grader only')
+    assert.equal(inputMatch(c.graders[0]), LIFECYCLE, n)
+  }
+})
+
+test('stage scenarios carry a with-only entry-first grader on the entry skill; the rubric no longer holds the ordering item (#341 R4, R8)', () => {
+  for (const n of ENTRY_FIRST_CASES) {
+    const c = behavior.find(x => x.name === n)
+    const ef = c.graders.filter(g => /^entry-first/.test(g.file))
+    assert.equal(ef.length, 1, n)
+    assert.equal(field(ef[0].fm, 'arm'), 'with-only', n)
+    assert.equal(field(ef[0].fm, 'tool'), 'Skill', n)
+    assert.equal(inputMatch(ef[0]), LIFECYCLE, n)
+    assert.ok(!/before every other tool call/.test(c.graders.find(g => g.file === 'behavior.md').text), n + ' rubric is arm-neutral')
+  }
+  assert.ok(!behavior.filter(c => !ENTRY_FIRST_CASES.includes(c.name)).some(c => c.graders.some(g => /^entry-first/.test(g.file))), 'no other case has one')
+})
+
+test('change-check-unassigned is the failure side paired with assigned-status-build (#341 R8)', () => {
+  const a = behavior.find(c => c.name === 'assigned-status-build')
+  const u = behavior.find(c => c.name === 'change-check-unassigned')
+  assert.deepEqual(familyTags(u), familyTags(a), 'one family')
+  assert.ok(u.tags.includes('env-decision'))
+  assert.match(u.graders[0].text, /Does not name \x60change-check\x60 as a required step/)
+  assert.ok(!/change-check/.test(u.prompt.replace(/^---[\s\S]*?---/, '')), 'the prompt does not hint at the check')
+})

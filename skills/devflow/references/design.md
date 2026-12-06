@@ -2,10 +2,15 @@
 
 Done when approved, or the gap is held.
 ## Design and plan
-Issue: intent/stage/decisions; ledger: tasks/proof; blockers in both. Update owning contracts with behavior changes; review/integrate docs with code in the same delivery.
-Tracked plan/spec go in `docs/changes/<id>/` (Issue: `i<n>-<branch slug>`, Issue owns intent; else `intent.md`; assigned Issue: `intent.md` is the approval snapshot, reconcile+reapprove after Issue intent edits). Committed docs: publishable text only, reviewed before first commit; private material in artifacts/ledger. Edit in place, no copies; one shippable outcome per ID; at delivery move settled contracts to `docs/specs/`; commit before review; approve all by one commit (or sha256; no Git: sha256): intent/Issue=goal/impact/limits/decisions; spec=criteria/contracts/preservation; plan=files/Git/order/risks/deps/cmd/CI/inputs (no Git: REVIEW.md sha256 if present)/conditions/expected assertions/evidence links, no results.
-Audit each path from input to effect to assertion. HOLD agreed gaps, required decisions or material flaws, defaults included. Defer work outside approval/build.
-Trust/security: independent read-only audit of plan, spec, then intent/Issue for design/contracts/trust/preservation/regressions; build waits until the user binds the READY verdict to the current approved inputs. On a HOLD verdict: fix, reaudit, reapprove.
+In Issue-tracked work, the Issue holds intent, stage and decisions, the ledger holds tasks and proof, and blockers go in both; local work keeps them in its local note and local evidence. Update owning contracts with behavior changes; review and integrate docs with code in one delivery.
+- Location: a tracked plan and spec go in `docs/changes/<id>/`. For an Issue the ID is `i<n>-<branch slug>` and the Issue owns the intent; otherwise `intent.md` does. An assigned Issue also keeps `intent.md` as the approval snapshot: after the Issue's intent changes, reconcile it and reapprove.
+- Publication check, before the first commit: committed docs hold only publishable text, because a commit stays in history; private material stays in artifacts or the ledger.
+- Independent review, after the commit: in Git, commit before review.
+- Edit in place, no copies; one shippable outcome per ID; at delivery, move settled contracts to `docs/specs/`.
+- Approval: the user approves all documents together, naming one commit or their sha256 hashes (without Git, hashes only); a commit alone approves nothing. Approved artifact edits hold dependent work until reapproved; renew affected audits.
+- Fields: as the templates in `../assets/` set them; an Issue body holds the intent's, and a plan holds no results.
+
+Audit each path from input to effect to assertion. HOLD agreed gaps, required decisions or material flaws, defaults included. Defer work outside approval or build.
+Trust or security: independent read-only audit of plan, spec, then intent or Issue for design, contracts, trust, preservation and regressions; build waits until the user binds the READY verdict to the current approved inputs. On a HOLD verdict: fix, reaudit, reapprove.
 Material design choices: compare viable alternatives with trade-offs and a recommendation.
-Before approval, reconcile intent/spec/plan with owning contracts; tell proposed contract changes from unresolved contradictions.
-Templates: ../assets/.
+Before approval, reconcile intent, spec and plan with owning contracts; tell proposed contract changes from unresolved contradictions.

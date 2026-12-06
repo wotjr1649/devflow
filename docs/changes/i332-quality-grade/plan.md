@@ -29,9 +29,9 @@ README install (both reports). Unchanged on purpose: deploy.md stays at 497/500.
   approval".
 - B3 (C X): resume.md:7, :9, :13 compressed. Fix: W2 whole sentences, keeping "stale proof"; Unattended work moves to
   Build (W3), the criteria rule to Plan and learn's ledger-only rule to Maintain (W5, W6). Proof: T11 pins "hold state
-  and ledger key writes until a handoff is confirmed", "void stale proof" and "After the Issue closes, record Deploy's
-  cleanup in the ledger only."; the "A user pause switches to interactive"
-  and "Approved artifact edits" pins move to build.md and design.md.
+  and ledger key writes until a handoff is confirmed", "void stale proof", "Record task moves in the ledger only; they
+  never go to the Issue." and "After the Issue closes, record Deploy's cleanup in the ledger only."; the "A user pause
+  switches to interactive" and "Approved artifact edits" pins move to build.md and design.md.
 - B4 (C X): card, ledger and Tool are used but undefined (SKILL.md:9, :33). Fix: Card, Tool and Ledger join the Terms
   line (W1). Proof: T2: DEFINITIONS gains the three exact definitions.
 - B5 (C X): SKILL.md body under one heading (:7). Fix: H2s Terms, Issue I/O, Work and proof, Stages (W1). Proof: T3:
@@ -43,14 +43,15 @@ README install (both reports). Unchanged on purpose: deploy.md stays at 497/500.
   runMode, the M3 isolation rule, and the M3 worker line and integration rule from delegation.md (W3). Proof: T4: no
   reference has an "M0:"-style line; the execution-modes test reads M0-M3 from the Terms line.
 - B8 (C X): Common 1,371/1,400. Fix: move detail only one stage uses out of Common (W2-W6), none compressed; the three
-  safety rules stay in SKILL.md. Proof: budget script, Common 1,366 (34 slack).
+  safety rules stay in SKILL.md. Proof: budget script, Common 1,381 (19 slack).
 - B9 (C X): ledger and commit steps read as unconditional (build.md:11, SKILL.md:31, design.md:5). Fix: every
   effect is still logged; only the destination varies: the ledger for Issue-tracked work, otherwise the task's local
   evidence (documents.md:47); commits only in authorized Git work, hashes without Git (W1, W3, W5). Proof: T5 pins
   both paths in each of the three sentences.
-- B10 (C X): long public docs have no contents list. Fix: W8 defines the scope once (public documents over 100
-  lines in README.md, docs/specs, docs/design, docs/research and docs/development.md; docs/changes/ excluded) and the
-  format. Proof: T7 applies that scope: each file links every H2; tests/links.test.js resolves the anchors.
+- B10 (C X): long public docs have no contents list. Fix: W8 defines the scope once (public documents over 100 lines in
+  README.md, docs/specs, docs/design, docs/research and docs/development.md; docs/changes/ excluded) and the format.
+  Proof: T7 pins W8's scope sentence in documents.md and applies it: each file links every H2; tests/links.test.js
+  resolves the anchors.
 - B11 (C X): current-decisions.md:352 says hooks deny nothing; devflow-hook.js:375 denies. Fix: W11. Proof: T8: no
   "grant and deny no permissions"; has "their one denial".
 - B12 (C): AGENTS.md:47 reads as covering Issue-tracked reviews. Fix: W10. Proof: T9: the exact sentence; AGENTS.md
@@ -70,8 +71,9 @@ README install (both reports). Unchanged on purpose: deploy.md stays at 497/500.
 - B17 (C X): no eval ran on the current text. Fix: The owner runs them. Proof: AC3.
 - B18 (Issue): legacyOf probes below a linked .work. Fix: W9, fail closed by lstat (O4 = b). Proof: T14.
 - T1: the slash-chain test runs over every skill file (`../assets/` goes in backticks).
-- T15: each rule spec W14 moves is pinned by its landing sentence in its new file, and no moved sentence is left
-  unpinned; the old pins move with it.
+- T15: each rule spec W14 lists is pinned by its exact sentence where it lands, and the old pins move with it. The
+  task-move pin requires both "in the ledger only" and "never go to the Issue"; a counterexample that only says to
+  update the ledger must fail it.
 
 ## Files and order
 1. Commit this plan and spec after the publication check; independent read-only pre-build audit of plan and spec
@@ -79,7 +81,8 @@ README install (both reports). Unchanged on purpose: deploy.md stays at 497/500.
 2. Task A, legacyOf: `bin/devflow-state` (W9), `docs/specs/profile.md` and `repository.md`,
    `tests/devflow-main-tree.test.js` (T14).
 3. Task B, skill text: `skills/devflow/SKILL.md` and references plan, design, build, resume, delegation,
-   maintain (W1-W6), `tests/skills.test.js` (T1-T7, T11, T12, T15; moved pins).
+   maintain (W1-W6), the `docs/specs/ledger.md:99` link to Build's Unattended work (W14; with the move, so
+   tests/links.test.js keeps passing), `tests/skills.test.js` (T1-T7, T11, T12, T15; moved pins).
 4. Task C, specs and design: `AGENTS.md` (W10, T9), `docs/design/current-decisions.md` (W11, T8), lifecycle,
    ledger, issues (W7, T10), documents (W8), contents lists in the 15 files (T7 moves here).
 5. Task D, evals: three `evals/behavior/clarify-*` cases (W13), `tests/evals.test.js`.
@@ -98,11 +101,11 @@ symlinks on Linux and macOS, junctions on Windows, skipped where unavailable (as
 
 ## Commands and expected assertions
 - `node --test --test-timeout=120000 tests/*.test.js`: exit 0, no failures, only platform skips.
-- `npm ci --prefix tests --include=dev --ignore-scripts --no-audit --no-fund`, then
-  `node tests/devflow-token-budget.cjs`: exit 0. Drafts measured: SKILL.md 778, resume 211, delegation 377 (Common
-  1,366/1,400, 34 slack); build 395/400, design 423/450, plan 218/300, maintain 108/300; test 124 and deploy 497
-  unchanged; total 3,131/3,600.
-- Chars/4 caps (skills.test.js): AGENTS.md about 1,193/1,200 (Gotchas kept); documents.md about 4,970, issues.md
+- `npm ci --prefix tests --include=dev --ignore-scripts --no-audit --no-fund`, then `node
+  tests/devflow-token-budget.cjs`: exit 0. Drafts measured: SKILL.md 778, resume 226, delegation 377 (Common
+  1,381/1,400, 19 slack; 1,385 with O1 = b, 15 slack); build 395/400, design 423/450, plan 218/300, maintain 108/300;
+  test 124 and deploy 497 unchanged; total 3,146/3,600 (3,150 with O1 = b).
+- Chars/4 caps (skills.test.js): AGENTS.md about 1,193/1,200 (Gotchas kept); documents.md about 4,986, issues.md
   about 4,985, ledger.md about 4,394, each under 5,000; the others gain under 180.
 - T14, in tests/devflow-main-tree.test.js next to the legacy-ledger tests: a linked worktree on `feat/14-x`
   whose `.work`, then `.work/devflow`, is a link or junction, each with and without `devflow/i14/ledger.json`
@@ -130,8 +133,8 @@ symlinks on Linux and macOS, junctions on Windows, skipped where unavailable (as
 (Linux and macOS on 22 and 24 required); the budget script on Linux Node 24.
 
 ## Risks
-- Only the spike and bounded elaboration leaves SKILL.md (to Plan); the safety rules stay. Slack: Common 34, Build 5,
-  Design 27; later edits must reclaim first.
+- Only the spike and bounded elaboration leaves SKILL.md (to Plan); the safety rules stay. Slack: Common 19
+  (15 with O1 = b), Build 5, Design 27; later edits must reclaim first.
 - "Unattended work" in Build is read only during Build. Its start and switch happen there; ship-autonomous checks it.
 - O2 readings could narrow or widen a hold. The owner confirms them before build; until then W4 keeps them as holds.
 - W9 refuses more than today (a link with no ledger behind it). The warning says how to clear it; T14 (3) pins it.

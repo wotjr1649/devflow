@@ -53,8 +53,8 @@ Done when target, authority, proof and next step agree.
 Report holds and denials. HOLD on a conflict, stale proof or input gaps. Retry on a new capability.
 ## Tracked progress
 Mark unknown values as unknown. While another session's recent write is unreleased, hold state and ledger key writes
-until a handoff is confirmed. Append with `note`, then reread. After the Issue closes, record Deploy's cleanup in the
-ledger only.
+until a handoff is confirmed. Append with `note`, then reread. Record task moves in the ledger only; they never go to
+the Issue. After the Issue closes, record Deploy's cleanup in the ledger only.
 ## Recovery
 A timeout proves neither that the process exited nor that you may kill it. Before a retry, prove the process tree exited
 and reconcile writes, commits, checks and worktrees. Keep reservations and uncertain or rejected effects, and work
@@ -169,13 +169,11 @@ test.md is unchanged: the review-only rule stays in SKILL.md (W1). maintain.md g
 - :98 "before their first review" -> "before their first independent review".
 - :103 "Review the text for publication before its first commit" -> "Run the publication check on the text before its
   first commit".
-- After :86 "Other public documents may sit at `docs/<topic>.md`." add "A public document over 100 lines opens with a
-  linked contents list."
-- Scope, used by T7: every public document over 100 lines in README.md, docs/specs/, docs/design/,
-  docs/research/ and docs/development.md; docs/changes/ is excluded as approved history. Today that is README.md,
-  docs/development.md, docs/design/current-decisions.md, docs/research/host-facts.md, docs/research/sources.md and
-  docs/specs/ assigned-changes, change-evidence, documents, eval, issues, ledger, lifecycle, orchestration, profile,
-  repository.
+- After :86 "Other public documents may sit at `docs/<topic>.md`." add the scope sentence, which T7 pins and applies:
+  "Over 100 lines, README.md and each document in `docs/` outside `docs/changes/` (approved history) open with a linked
+  contents list." Today that is README.md, docs/development.md, docs/design/current-decisions.md,
+  docs/research/host-facts.md, docs/research/sources.md and docs/specs/ assigned-changes, change-evidence, documents,
+  eval, issues, ledger, lifecycle, orchestration, profile, repository.
 - Format, after the opening paragraph and before the first `## `: `Contents: [<H2>](#<anchor>) · …`, every H2 outside
   code fences, wrapped at 120 characters.
 - issues.md reclaim, to stay under 5,000: ":11 The hook does not block Issue writes." gains
@@ -248,7 +246,8 @@ Each keeps its meaning and is pinned where it lands (plan T11, T15). From -> to:
 - build.md "M0: … M3: …" -> SKILL.md Terms, which already defines them.
 - resume.md Unattended work, all but its last sentence -> build.md Unattended work; its last sentence, "Reapprove intent
   before editing criteria." -> plan.md Start.
-- resume.md "Task moves … ledger only" -> build.md's ledger `task` step and design.md's "the ledger holds tasks".
+- resume.md "Task moves … ledger only" stays in resume.md as "Record task moves in the ledger only; they never go to the
+  Issue."
 - resume.md "post-ship … learn: ledger only" -> maintain.md: "After the Issue closes, record this stage's progress in
   the ledger only."
 - resume.md "post-ship cleanup: ledger only" stays in resume.md: "After the Issue closes, record Deploy's cleanup in the
@@ -256,6 +255,9 @@ Each keeps its meaning and is pinned where it lands (plan T11, T15). From -> to:
 - delegation.md "M3 workers keep the ledger read-only, …" and "Integrate results one at a time: …" -> build.md
   Execution modes.
 - build.md "Approved artifact edits hold dependent work until reapproved; renew affected audits." -> design.md Approval.
+- ledger.md:99 "[Unattended work in Resume](../../skills/devflow/references/resume.md#unattended-work)" ->
+  "[Unattended work in Build](../../skills/devflow/references/build.md#unattended-work)", in Task B with the move, so
+  tests/links.test.js keeps resolving it.
 - design.md field list -> the templates in `assets/`: intent goal, impact, limits, decisions = Outcome, Affected users
   and systems, Constraints, Decisions; spec and plan fields = their template sections (plan Inputs holds the REVIEW.md
   sha256). "no results" stays; "Templates: ../assets/." joins the Fields item.
@@ -265,8 +267,8 @@ Owned by the [plan](plan.md#acceptance-criteria-and-their-assertions).
 
 ## Contracts changed
 documents.md (publication check name, contents rule; its approval text at :30-34 is unchanged and W5 follows it),
-profile.md and repository.md (W9), current-decisions.md (W11), lifecycle.md, ledger.md and issues.md (W7, W8 wording
-only), AGENTS.md (W10).
+profile.md and repository.md (W9), ledger.md:99 (W14), current-decisions.md (W11), lifecycle.md, ledger.md and issues.md
+(W7, W8 wording only), AGENTS.md (W10).
 
 ## Preservation
 Every safety-floor line keeps its wording; every condition of a rewritten sentence survives; caps hold; tests are

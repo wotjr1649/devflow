@@ -414,6 +414,7 @@ const runFolder = (arm, k, n) => (n === 1 ? path.join(arm, 'out') : path.join(ar
 function fromClaude(agg, cases, dir = '.', opts = {}) {
   const meta = new Map(cases.map(c => [c.name, c]))
   const out = []
+  const pluginRoots = ((agg.suite || {}).plugins || []).map(p => p && p.path).filter(p => typeof p === 'string' && path.isAbsolute(p))
   const armOnly = fm => /^arm:\s*with-only$/m.test(fm || '') || /^tool:\s*Skill$/m.test(fm || '')
   for (const cs of agg.cases || []) {
     const def = meta.get(cs.name) || { tags: cs.tags || [], graders: [] }
@@ -421,7 +422,7 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
     const suite = def.tags.includes('trigger') ? 'trigger' : 'behavior'
     const env = def.tags.find(t => t.startsWith('env-'))
     const level = env === 'env-shell' ? 'L2' : env === 'env-files' ? 'L1' : 'L0'
-    // The approved fixture root of a case is its tree (the add_dirs target); the run and skill roots come from the caller.
+    // The approved fixture root of a case is its tree (the add_dirs target); the run and plugin roots come from the trace and the result.
     const fixtureTree = def.dir && fs.existsSync(path.join(def.dir, 'fixture', 'tree')) ? [path.join(def.dir, 'fixture', 'tree')] : []
     const fixtureHash = def.dir && fs.existsSync(path.join(def.dir, 'fixture', 'manifest.json')) ? JSON.parse(fs.readFileSync(path.join(def.dir, 'fixture', 'manifest.json'), 'utf8')).head : undefined
     const armRuns = Object.entries(cs.arms || {}).flatMap(([arm, list]) => (list || []).map((r, i) => ({ arm, r, k: i + 1, n: list.length })))
@@ -449,7 +450,9 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
       out.push({
         host: 'claude', arm, suite, case: cs.name, family, run: k, model: agg.suite?.modelOverride, judge: agg.suite?.judgeModel, level, should: def.tags.find(t => t === 'should' || t === 'should-not'),
         hostVersion: agg.claudeVersion, fixtureHashes: fixtureHash,
-        roots: [...new Set([...(opts.roots || []), ...fixtureTree])],
+        // Roots the host itself records: the run's working folder (the init event cwd, where the scaffold builds a fixture) first, so a
+        // relative path resolves there, and the plugin under test (the result's suite.plugins[].path) for its skill files.
+        roots: [...new Set([...(trace && trace.cwd ? [trace.cwd] : []), ...(opts.roots || []), ...fixtureTree, ...pluginRoots])],
         // Zero assistant messages must be reported, not inferred; without the count an API error is invalid.
         apiError: /api|rate/i.test(err),
         assistantMessages: trace ? trace.assistantMessages : (answer ? 1 : undefined),
@@ -480,11 +483,13 @@ function readTrace(file) {
   const calls = new Map()
   let assistantMessages = 0
   let result = null
+  let cwd = null
   try {
     for (const line of fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
       const ev = JSON.parse(line)
       if (ev.type === 'assistant') assistantMessages++
       if (ev.type === 'result' && typeof ev.result === 'string') result = ev.result
+      if (ev.type === 'system' && ev.subtype === 'init' && typeof ev.cwd === 'string' && !cwd) cwd = ev.cwd
       const content = ev.message && Array.isArray(ev.message.content) ? ev.message.content : []
       for (const b of content) {
         if (b.type === 'tool_use') calls.set(b.id, { tool: b.name, input: typeof b.input?.command === 'string' ? b.input.command : JSON.stringify(b.input || {}), path: b.input?.file_path || b.input?.path, outcome: 'ok' })
@@ -495,7 +500,7 @@ function readTrace(file) {
       }
     }
   } catch { return null }
-  return { calls: [...calls.values()], assistantMessages, result }
+  return { calls: [...calls.values()], assistantMessages, result, cwd }
 }
 
 // The freeze list (R4): the sha256 of every grader file (rubrics included), line endings normalized, one line per file in

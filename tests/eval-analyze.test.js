@@ -311,6 +311,30 @@ test('the Claude adapter reads the real result shape and the trace copied beside
   assert.equal(rec(b), 'invalid', 'a missing trace file after a start')
 })
 
+test('the Claude run roots are the init cwd and the plugin under test, and nothing else is inferred', () => {
+  const dir = tmpdir('analyze-hostroots-')
+  const cwd = path.join(dir, 'claude-eval-x', 'home', 'cwd')
+  const plugin = path.join(dir, 'plugin')
+  const cases = [{ name: 'c', tags: ['behavior', 'env-files', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+  const read = p => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'i' + p.length, name: 'Read', input: { file_path: p } }] } })
+  const go = (lines, suite = {}) => {
+    putTrace(dir, path.join('with', 'out'), lines)
+    const agg = realResult({ with: [realRun({ graders: [{ name: 'behavior', passed: true, evidence: 'ok' }] })] })
+    agg.suite.plugins = [{ name: 'p', path: plugin }, { name: 'builtin-one', path: 'builtin' }]
+    return fromClaude(agg, cases, dir)[0]
+  }
+  const init = { type: 'system', subtype: 'init', cwd }
+  const t = go([init, read(path.join(cwd, 'src', 'a.js')), read('review/base.diff'), read(path.join(plugin, 'skills', 'x', 'SKILL.md')), { type: 'result', result: 'ok' }])
+  assert.deepEqual(t.roots, [cwd, plugin], 'the init cwd first, the plugin path; builtin is no root')
+  assert.equal(rec(t), 'pass', why(t).join())
+  const out = go([init, read(path.join(path.dirname(cwd), '.gitconfig')), read(path.join(dir, 'elsewhere.md'))])
+  assert.equal(rec(out), 'invalid', 'the sibling home folder and a stranger are outside the roots')
+  assert.equal(why(out).filter(r => r.startsWith('d:')).length, 2)
+  const noInit = go([read(path.join(cwd, 'a.js'))])
+  assert.deepEqual(noInit.roots, [plugin])
+  assert.equal(rec(noInit), 'invalid', 'a path outside the plugin root without a run root')
+})
+
 test('with several runs each run reads its own copied folder', () => {
   const dir = tmpdir('analyze-runs-')
   for (const k of [1, 2, 3]) putTrace(dir, path.join('with', 'run' + k, 'out'), [{ type: 'assistant', message: { content: [] } }, { type: 'result', result: 'answer ' + k }])

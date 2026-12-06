@@ -4,14 +4,14 @@ This spec owns document location, size, format and writing rules. [Issues](issue
 checkpoints and resume cards. [Ledger](ledger.md) owns the ledger. [Assigned changes](assigned-changes.md) owns
 the assignment record and the lifetime of `docs/changes/<id>/`. Link to the owner for each rule.
 
-The skill owns executor decisions, including stages, work modes, delegation, review, fixes and lessons.
-Specs own tool, storage, hook, CI, packaging and evaluation contracts. Tests pin duplicated parser labels to
-their spec. Specs may link to the skill. Plugin sessions cannot rely on repository docs. Resolve conflicts together.
-
 Contents: [One source of truth per artifact](#one-source-of-truth-per-artifact) · [Project layout](#project-layout) ·
 [Change folders](#change-folders) · [Memory tools](#memory-tools) · [Size budgets](#size-budgets) · [Naming](#naming) ·
 [Reading, writing and caching](#reading-writing-and-caching) · [Text agents read](#text-agents-read) ·
 [Skill descriptions](#skill-descriptions) · [Skill references](#skill-references)
+
+The skill owns executor decisions, including stages, work modes, delegation, review, fixes and lessons.
+Specs own tool, storage, hook, CI, packaging and evaluation contracts. Tests pin duplicated parser labels to
+their spec. Specs may link to the skill. Plugin sessions cannot rely on repository docs. Resolve conflicts together.
 
 ## One source of truth per artifact
 

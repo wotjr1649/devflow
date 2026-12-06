@@ -695,8 +695,14 @@ test('T7: README.md and each docs/ document over 100 lines outside docs/changes/
     const first = lines.findIndex(l => l.startsWith('## '))
     const start = lines.findIndex(l => l.startsWith('Contents: '))
     assert.ok(start >= 0 && start < first, `${rel}: Contents comes before the first H2`)
-    const block = lines.slice(start, first)
-    assert.equal(lines[first - 1], '', `${rel}: a blank line ends the contents list`)
+    const end = lines.indexOf('', start)
+    const block = lines.slice(start, end)
+    // Right after the opening paragraph, or after the title when the first H2 follows it directly.
+    const rest = [...lines.slice(0, start), ...lines.slice(end + 1)]
+    let at = rest.findIndex(l => l.startsWith('# ')) + 1
+    while (rest[at] === '') at++
+    if (!rest[at].startsWith('## ')) at = rest.indexOf('', at) + 1
+    assert.equal(start, at, `${rel}: the contents list comes right after the opening paragraph`)
     assert.ok(block.every(l => l.length <= 120), `${rel}: contents lines wrap at 120 characters`)
     const linked = [...block.join(' ').matchAll(/\[([^\]]+)\]\(#[^)]+\)/g)].map(m => m[1])
     const h2 = lines.filter(l => l.startsWith('## ')).map(l => l.slice(3).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').trim())

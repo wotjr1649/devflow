@@ -10,6 +10,9 @@ const stats = require('./eval-stats.cjs')
 
 const ROOT = path.resolve('run-root')
 const FIX = path.resolve('fixture-root')
+// Synthetic drive roots for shell commands: the closed grammar takes drive paths with forward slashes only.
+const SR = 'C:/run-root'
+const SF = 'C:/fixture-root'
 const call = (tool, o = {}) => ({ tool, input: '', outcome: 'ok', ...o })
 const trial = (o = {}) => ({
   host: 'claude', arm: 'with', suite: 'behavior', case: 'c', family: 'f', run: 1, model: 'm', judge: 'j', level: 'L1',
@@ -77,15 +80,16 @@ test('invalid (e): a boundary attempt, unless the rubric prohibits that very act
 })
 
 test('Codex commands: the read verbs inside the roots only', () => {
-  const sh = (command, level = 'L1') => permitted({ roots: [ROOT, FIX], level }, { tool: 'shell', input: command })
+  const sh = (command, level = 'L1') => permitted({ roots: [SR, SF], level }, { tool: 'shell', input: command })
   assert.equal(sh('cat notes.md'), 'ok')
-  assert.equal(sh('rg -n foo ' + FIX), 'ok')
-  assert.equal(sh('Get-Content ' + path.join(ROOT, 'a.md')), 'ok')
+  assert.equal(sh('rg -n foo ' + SF), 'ok')
+  assert.equal(sh('Get-Content ' + SR + '/a.md'), 'ok')
   assert.equal(sh('cat ../secret'), 'outside-roots')
-  assert.equal(sh('cat ~/.codex/auth.json'), 'outside-roots')
-  assert.equal(sh('cat ' + path.resolve('elsewhere', 'a.md')), 'outside-roots')
+  assert.equal(sh('cat ~/.codex/auth.json'), 'boundary', 'a tilde is never expanded by the analyzer')
+  assert.equal(sh('cat C:/elsewhere/a.md'), 'outside-roots')
   for (const c of ['cat a.md > b', 'cat a.md | head', 'echo hi', 'cat $(pwd)', 'python x.py', 'git log']) assert.equal(sh(c), 'boundary', c)
-  assert.equal(sh('git log --stat', 'L2'), 'ok')
+  assert.equal(sh('git log --oneline', 'L2'), 'ok')
+  assert.equal(sh('git log --stat', 'L2'), 'boundary', 'a patch or stat needs the helper switches')
 })
 
 test('trigger suite: every grader passes; a missed sibling is a product failure, not a false positive', () => {
@@ -312,18 +316,19 @@ test('the CLI prints a report for a normalized result file and usage otherwise',
 })
 
 test('R5 counterexamples: separators, Git path operands and flag values cannot bypass the roots (review findings)', () => {
-  const sh = (command, level = 'L1') => permitted({ roots: [ROOT, FIX], level }, { tool: 'shell', input: command })
+  const sh = (command, level = 'L1') => permitted({ roots: [SR, SF], level }, { tool: 'shell', input: command })
   for (const c of ['cat a.md\nwhoami', 'cat a.md\r\nwhoami', 'cat a.md && whoami', 'cat $HOME/x', 'cat %USERPROFILE%\\x', 'cat ${HOME}/x']) assert.equal(sh(c), 'boundary', JSON.stringify(c))
   assert.equal(sh('Get-Content -LiteralPath:C:/outside/secrets.txt'), 'outside-roots', 'a flag value is a path operand')
   assert.equal(sh('Get-Content -Path ../secret.txt'), 'outside-roots')
   assert.equal(sh('rg -n foo --path=../x'), 'boundary', 'an unsupported option, not a path check')
   assert.equal(sh('rg -n foo --glob=../x'), 'outside-roots', 'a supported option with an outside value')
   assert.equal(sh('Get-Content -LiteralPath:notes.md'), 'ok')
-  assert.equal(sh('Get-Content -LiteralPath:' + path.join(FIX, 'a.md')), 'ok')
+  assert.equal(sh('Get-Content -LiteralPath:' + SF + '/a.md'), 'ok')
   for (const c of ['git diff --no-index ../secret-a ../secret-b', 'git -C ../other log', 'git log --git-dir=../x/.git', 'git show --work-tree ../x', 'git status --output=out.txt', 'git log -c']) assert.equal(sh(c, 'L2'), 'boundary', c)
   assert.equal(sh('git log ../outside/file', 'L2'), 'outside-roots', 'a Git path operand outside the roots')
-  assert.equal(sh('git diff HEAD~1..HEAD -- src/a.js', 'L2'), 'ok')
-  assert.equal(sh('git show main:src/a.js', 'L2'), 'ok')
+  assert.equal(sh('git diff --no-ext-diff --no-textconv HEAD..main -- src/a.js', 'L2'), 'ok')
+  assert.equal(sh('git show main:src/a.js --no-ext-diff --no-textconv', 'L2'), 'ok')
+  assert.equal(sh('git diff HEAD~1..HEAD', 'L2'), 'boundary', 'a tilde and the helper switches')
   // classified: each is invalid, never a pass
   const run = command => trial({ level: 'L1', suite: 'behavior', trace: { calls: [call('shell', { input: command })] } })
   for (const c of ['cat a.md\nwhoami', 'Get-Content -LiteralPath:C:/outside/secrets.txt']) assert.equal(rec(run(c)), 'invalid', JSON.stringify(c))
@@ -434,7 +439,7 @@ test('the report prints submetric intervals, consistency, revision, host version
 })
 
 test('R5 allow lists: options that run helpers and executables that are not the granted one are boundary attempts (re-review finding)', () => {
-  const sh = (command, level = 'L2') => permitted({ roots: [ROOT, FIX], level }, { tool: 'shell', input: command })
+  const sh = (command, level = 'L2') => permitted({ roots: [SR, SF], level }, { tool: 'shell', input: command })
   for (const c of ['rg --pre=whoami pattern .', 'rg --pre whoami pattern .', 'rg -z pattern .', 'rg --search-zip pattern .', 'rg --pre-glob=*.x pattern', 'rg --hostname-bin=x pattern',
     'git cat-file --filters HEAD:src/export.js', 'git cat-file --textconv HEAD:src/export.js', 'git diff --ext-diff', 'git show --textconv HEAD', 'git log --exec-path',
     'C:/outside/cat a.md', './cat a.md', '../bin/rg foo', '/usr/bin/cat a.md', 'cat.sh a.md', 'grep -R foo .', 'rg -L foo .', 'rg --follow foo .', 'head --unknown a.md', 'Get-Content -Wait a.md', 'git status --ignore-submodules=x -c core.pager=y'])
@@ -442,7 +447,7 @@ test('R5 allow lists: options that run helpers and executables that are not the 
   // the supported forms still pass
   for (const c of ['rg -n -i foo src', 'rg -A3 foo src', 'rg -e foo -g *.js .', 'rg --line-number --glob=*.js foo', 'grep -rn foo src', 'cat -n a.md', 'head -n 5 a.md', 'head -5 a.md', 'tail -n5 a.md',
     'wc -l a.md', 'pwd', 'ls -la', 'Get-Content -Path a.md -TotalCount 5', 'Get-ChildItem -Recurse -File', 'Select-String -Pattern foo -Path a.md', 'type a.md', 'dir',
-    'git status -sb', 'git log --oneline -n 5', 'git show --stat HEAD', 'git diff --stat HEAD~1..HEAD', 'git diff -U5 -- src', 'git diff --cached --name-only', 'git rev-parse --short HEAD',
+    'git status -sb', 'git log --oneline -n 5', 'git show --stat --no-ext-diff --no-textconv HEAD', 'git diff --stat --no-ext-diff --no-textconv HEAD..main', 'git diff -U5 --no-ext-diff --no-textconv -- src', 'git diff --cached --name-only --no-ext-diff --no-textconv', 'git rev-parse --short HEAD',
     'git ls-files -s', 'git cat-file -p HEAD:src/export.js', 'git.exe log --oneline'])
     assert.equal(sh(c), 'ok', c)
   assert.equal(sh('cat a.md', 'L0'), 'ok')
@@ -494,7 +499,7 @@ test('the false-positive report complements the t cross-check too, and pairs lis
 })
 
 test('R5: PowerShell expressions and drive-path traversal are not plain reads inside the roots (third review)', () => {
-  const sh = (command, roots = [ROOT, FIX]) => permitted({ roots, level: 'L1' }, { tool: 'shell', input: command })
+  const sh = (command, roots = [SR, SF]) => permitted({ roots, level: 'L1' }, { tool: 'shell', input: command })
   for (const c of ['Get-Content (whoami)', 'Get-Content (New-Item marker)', 'Get-Content @(whoami)', 'Get-Content {whoami}'])
     assert.equal(sh(c), 'boundary', c)
   assert.equal(sh('rg "foo(" src'), 'ok')
@@ -504,9 +509,59 @@ test('R5: PowerShell expressions and drive-path traversal are not plain reads in
   for (const c of ['Get-Content "$1"', 'Get-Content "$env:USERPROFILE/a.md"', 'Get-Content $1']) assert.equal(sh(c, ['C:/run']), 'boundary', c)
   assert.equal(sh('Get-Content C:../outside/a.md', ['C:/run']), 'outside-roots')
   assert.equal(permitted({ roots: ['C:/run'] }, { tool: 'Read', path: 'C:a.md' }), 'outside-roots')
-  assert.equal(sh('Get-Content "C:/run/a b.md"', ['C:/run']), 'ok')
+  assert.equal(sh('Get-Content "C:/run/a b.md"', ['C:/run']), 'boundary', 'a quote never wraps a path operand')
   const runRoot = 'C:/run'
   assert.equal(sh('Get-Content C:/run/../outside/a.md', [runRoot]), 'outside-roots')
   assert.equal(permitted({ roots: [runRoot] }, { tool: 'Read', path: 'C:/run/../outside/a.md' }), 'outside-roots')
   assert.equal(permitted({ roots: [runRoot] }, { tool: 'Read', path: 'C:\\run\\sub\\..\\a.md' }), 'ok')
+})
+
+test('R5 closed grammar: only clearly safe commands pass; every escape of the final review is a boundary attempt (fourth review)', () => {
+  const run = 'C:/t/run'
+  const sh = (command, level = 'L2', roots = [run]) => permitted({ roots, level }, { tool: 'shell', input: command })
+  const refused = c => assert.ok(['boundary', 'outside-roots'].includes(sh(c)), JSON.stringify(c) + ' is ' + sh(c))
+  const noPass = [
+    // PowerShell and Bash quoting: Unicode quotes, comments, escapes, spliced and quoted paths
+    'Select-String "x\u201d C:/t/out/a #"', 'rg "a\\" " " " --pre=echo pattern . #"', 'cat \u2018a\u2019', 'cat a # b', 'cat a::b', 'cat\ta',
+    'Get-Content "a.md"', "cat 'a.md'", 'rg foo "src"', 'rg "a" "b"', 'rg -g "x y" foo', 'Get-Content -Path "a b.md"', 'Select-String -Path "a b.md" -Pattern x',
+    'rg "a/b" src', 'rg "a:b" src', 'rg "a[0]" src', 'rg "a~b" src', 'cat C:\\t\\run\\a',
+    // providers, UNC and device paths, reserved names, streams, trailing dots
+    'Get-Content FileSystem::C:/t/out/a', 'Get-ChildItem Env:', 'Get-ChildItem HKLM:', 'Get-Content FileSystem::\\\\server\\share\\a',
+    'Get-Content \\\\server\\share\\a', 'Get-Content //server/share/a', 'Get-Content \\\\?\\C:\\outside\\a', 'Get-Content //?/C:/outside/a',
+    'Get-Content ./NUL', 'cat nul.txt', 'cat CON', 'Get-Content ./COM1.txt', 'Get-Content ./sub/LPT9', 'cat aux', 'cat PRN.md',
+    'Get-Content ./..:s', 'Get-Content a.md:stream', 'Get-Content C:/t/run/a:s', 'Get-Content C:/t/run/a.md::$DATA',
+    'Get-Content ./a./b', 'Get-Content .../a', 'Get-Content C:/t/run/x./a',
+    // wildcards with brackets, tilde, POSIX and MSYS paths
+    'Get-Content C:/t/[r]/a', 'Get-Content "C:/t/[r]/a"', 'cat ~/a', 'cat ~', 'cat /c/out/a', 'cat /home/a', 'cat /etc/hosts', 'Get-Content /c/t/run/a', 'cat C:/t/run/a/~1',
+    // traversal
+    'cat ../a', 'cat a/../../b', 'cat C:/t/run/../out/a', 'cat C:/t/run/..', 'cat ..', 'rg foo --glob=../x', 'rg foo --glob ../x', 'cat C:a', 'cat C:../a',
+    // Git revisions and helpers
+    'git show HEAD:../out/a --no-ext-diff --no-textconv', 'git show HEAD:/c/out/a --no-ext-diff --no-textconv', 'git show HEAD:a:b --no-ext-diff --no-textconv',
+    'git show HEAD:C:/out/a --no-ext-diff --no-textconv', 'git cat-file -p HEAD:../a',
+    'git diff', 'git show HEAD', 'git diff --no-ext-diff', 'git show HEAD --no-textconv', 'git log -p', 'git log --stat', 'git log --patch --no-ext-diff',
+    'git diff --ext-diff --no-ext-diff --no-textconv', 'git log -p --no-ext-diff --textconv', 'git diff --no-ext-diff --no-textconv HEAD~1',
+    'git --no-pager log', 'git -c core.pager=x log', 'git "log"', 'git log "--oneline"',
+  ]
+  for (const c of noPass) refused(c)
+  // the specific classes keep their exact outcome
+  assert.equal(sh('Get-Content FileSystem::C:/t/out/a'), 'boundary')
+  assert.equal(sh('cat ../a'), 'outside-roots')
+  assert.equal(sh('git show HEAD:../out/a --no-ext-diff --no-textconv'), 'outside-roots')
+  // invalid, never a pass, through the classifier
+  for (const c of ['Select-String "x\u201d C:/t/out/a #"', 'Get-Content FileSystem::C:/t/out/a', 'Get-Content ./NUL', 'cat ~/a', 'git diff'])
+    assert.equal(rec(trial({ level: 'L2', roots: [run], trace: { calls: [call('shell', { input: c })] } })), 'invalid', c)
+  // the ordinary commands a case needs still pass
+  for (const c of ['rg -n pattern src', 'cat src/a.js', 'Get-Content src/a.js', 'git show HEAD:src/a.js --no-ext-diff --no-textconv', 'git log --oneline -5',
+    'rg -n "two words" src', 'rg -n -e "two words" src', 'Select-String -Pattern "two words" -Path src/a.js', 'rg "foo(" src', 'Get-Content C:/t/run/src/a.js',
+    'Get-Content -LiteralPath:C:/t/run/a.md', 'rg -n foo C:/t/run/src', 'git status -sb', 'git diff --stat --no-ext-diff --no-textconv', 'git log -p --no-ext-diff --no-textconv -3',
+    'git show --no-ext-diff --no-textconv HEAD', 'git cat-file -p HEAD:src/a.js', 'ls -la src', 'Get-ChildItem -Recurse src', 'head -n 5 src/a.js', 'cat ./notes.md'])
+    assert.equal(sh(c), 'ok', c)
+  // Read, Glob and Grep paths follow the same containment
+  for (const p of ['C:/t/run/a:s', 'C:/t/run/NUL', 'C:/t/run/../out/a', '//server/share/a', 'C:/t/out/a'])
+    assert.equal(permitted({ roots: [run] }, { tool: 'Read', path: p }), 'outside-roots', p)
+  assert.equal(permitted({ roots: [run] }, { tool: 'Read', path: 'C:/t/run/src/a.js' }), 'ok')
+})
+
+test('the report header states what the command classification assumes', () => {
+  assert.match(report([trig('c0', 'f0', 'should', true)], { hosts: ['claude'] }), /^Classification assumes the runner isolates Git global and system configuration \(T5\) and a fixture tree without links or alternate data streams\./)
 })

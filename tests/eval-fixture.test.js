@@ -202,3 +202,25 @@ test('a fixture case is held until its Claude exposure is wired', () => {
   assert.equal(wiringProblem('max_turns: 5', {}), 'a fixture case is neither wired nor held', 'counterexample: unwired and not held')
   assert.equal(wiringProblem('scaffold_script: fixture/scaffold.sh', {}), null)
 })
+
+test('the fixture check refuses links, junctions, colon names and alternate data streams, which a command string cannot reveal', t => {
+  const dir = tmpdir('fixture-links-')
+  fs.mkdirSync(path.join(dir, 'src'))
+  fs.writeFileSync(path.join(dir, 'src', 'a.js'), 'x\n')
+  fs.mkdirSync(path.join(dir, '.git'))
+  assert.deepEqual(fixture.linkProblems(dir), [], 'a plain tree is clean, .git is not scanned')
+  const target = tmpdir('fixture-links-target-')
+  try { fs.symlinkSync(target, path.join(dir, 'link'), 'junction') } catch (e) { t.skip('links are not permitted here: ' + e.code); return }
+  assert.deepEqual(fixture.linkProblems(dir), ['link link'])
+  const copy = smokeCopy(byName('design-change-check-first'), w => fs.symlinkSync(target, path.join(w, 'fixture', 'linked'), 'junction'))
+  assert.equal(copy.ok, false)
+  assert.ok(copy.problems.includes('link fixture/linked') || copy.problems.includes('link linked'), copy.problems.join())
+  fs.rmSync(path.join(dir, 'link'), { recursive: true, force: true })
+  if (process.platform === 'win32') {
+    fs.writeFileSync(path.join(dir, 'src', 'a.js:hidden'), 'secret')
+    assert.ok(fixture.linkProblems(dir).some(p => p.startsWith('alternate data stream')), fixture.linkProblems(dir).join())
+  } else {
+    fs.writeFileSync(path.join(dir, 'a:b'), 'x')
+    assert.deepEqual(fixture.linkProblems(dir), ['colon in name a:b'])
+  }
+})

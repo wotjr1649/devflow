@@ -101,10 +101,33 @@ function writeAssignment(dest, a) {
 }
 
 // Problems found in a built fixture; empty when it matches its manifest. prompt (optional) must not name a withheld item.
+// R5 reads a command string; links and streams in a fixture are invisible to it, so the fixture must hold none:
+// a symbolic link or junction, a name with a colon, or (Windows) a file with an alternate data stream.
+function linkProblems(dir) {
+  const out = []
+  const scan = (rel) => {
+    for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+      const r = rel ? rel + '/' + e.name : e.name
+      if (!rel && (e.name === '.git' || e.name === '.work')) continue
+      if (e.isSymbolicLink()) out.push('link ' + r)
+      else if (e.name.includes(':')) out.push('colon in name ' + r)
+      else if (e.isDirectory()) scan(r)
+    }
+  }
+  scan('')
+  if (process.platform === 'win32') {
+    // dir /r lists a stream as "name:stream:$DATA" next to the "::$DATA" main stream.
+    const r = spawnSync('cmd.exe', ['/d', '/c', 'dir', '/r', '/s', '/a-d'], { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 60000 })
+    for (const m of (r.stdout || '').matchAll(/\s(\S+:[^\s:]+:\$DATA)\s*$/gm)) out.push('alternate data stream ' + m[1])
+  }
+  return out
+}
+
 function verify(caseDir, dest, prompt = '') {
   const m = manifestOf(caseDir)
   const out = []
   if (!fs.existsSync(path.join(dest, '.git'))) { out.push('no .git'); return out }
+  out.push(...linkProblems(dest))
   const have = hashes(dest)
   for (const f of Object.keys(m.files)) if (!have[f]) out.push('missing ' + f); else if (have[f] !== m.files[f]) out.push('changed ' + f)
   for (const f of Object.keys(have)) if (!m.files[f]) out.push('extra ' + f)
@@ -166,6 +189,7 @@ function smoke(cases, tmp = os.tmpdir()) {
       create(dir, dest)
       const prompt = fs.readFileSync(path.join(dir, 'prompt.md'), 'utf8')
       problems = verify(dir, dest, prompt)
+      problems.push(...linkProblems(path.join(dir, 'fixture')))
       const spec = manifestOf(dir).smoke?.changeCheck
       if (spec && !problems.length) {
         const r = changeCheck(dest, spec)
@@ -226,5 +250,5 @@ function main(argv) {
   return 2
 }
 
-module.exports = { heldReason, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
+module.exports = { heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

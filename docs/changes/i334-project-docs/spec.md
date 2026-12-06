@@ -24,11 +24,12 @@ Other public documents may sit at `docs/<topic>.md`. Paths are created when firs
 folder tree and links this section. The prompt row moves from `docs/prompts/` to `.work/prompts/`; the managed
 gitignore block keeps `/docs/prompts/` and `/docs/plans/` for older records, and the card still lists old plans.
 
-**Change IDs.** Issue work: `i<issue>-<slug>`, the slug from its branch (unchanged). Other work: `<slug>`, matching
-`CHANGE_ID`, at most 80 characters, starting with a letter and not of the form `i<digits>` or `i<digits>-…`; a local
-branch `<type>/<slug>` pairs with `docs/changes/<slug>/`. No sequence numbers or dates: parallel branches collide on
-numbers, and the Issue number is already unique. Existing `i<n>-<slug>` folders comply; other names stay readable and
-get an advisory.
+**Change IDs and branches.** documents.md's Naming states both forms. Issue work: branch `<type>/<issue>-<slug>` with
+`docs/changes/i<issue>-<slug>/` (unchanged). Other work: branch `<type>/<slug>` with `docs/changes/<slug>/`; the slug
+matches `CHANGE_ID`, has at most 80 characters, starts with a letter (so the Issue parser never reads it as a number)
+and is not of the form `i<digits>` or `i<digits>-…`. The sentence on repositories that push straight to the default
+branch is scoped to Issue work. No sequence numbers or dates: parallel branches collide on numbers, and the Issue number
+is already unique. Existing `i<n>-<slug>` folders comply; other names stay readable and get an advisory.
 
 **Status locations.** documents.md states, in these words: "A change folder holds no status file." Progress and next
 action go to the Issue state block, or for local work to the untracked, overwritten `.work/devflow/<id>.md`. Approvals
@@ -56,9 +57,10 @@ the Design reference requires; the reference keeps its list unchanged and adds o
 
 ## Layout advisories (one read-only helper, `layoutAdvisories`)
 
-Reads directory entries of the root, `docs/`, `docs/specs/`, `docs/changes/` and the current change folder, at most 64
-entries each, by lstat without following links; a linked or non-local folder is skipped. Reads `AGENTS.md` with
-`boundedRead` (at most 1 MiB). No Git, network or write. Names compare case-insensitively.
+Reads directory entries of the root, `docs/`, `docs/specs/`, `docs/changes/` and the current change folder with opendir,
+at most 64 entries each plus one read to learn whether more exist, judged by lstat without following links; a linked or
+non-local folder is skipped. Reads `AGENTS.md` with `boundedRead` (at most 1 MiB). No Git, network or write. Names
+compare case-insensitively.
 
 **Shown names.** A path is shown only when every component passes `SHOWN_NAME`, as on the Issue card's Change and
 Private lines; other entries are counted as "N entries with names not shown". Names are filtered before any list is cut
@@ -97,11 +99,13 @@ profile.md takes repository.md's `.devflow.json` section whole (pr-ci and local-
   a non-local root: `refused`, exit 1.
 - **Existing file.** A regular `.devflow.json`: `unchanged: .devflow.json exists`, exit 0, flags ignored, nothing read
   or written. Any other entry there: `refused: .devflow.json exists and is not a regular file`, exit 1.
-- **Reads.** Content inputs go through `boundedRead` (a regular file of at most 1 MiB, never through a link, refused
-  when changed while read). Marker files are checked by lstat only and never opened. `.github`, `.github/workflows` and
-  `.githooks` must be plain local directories by lstat; an absent one is skipped. A candidate input that exists but
-  cannot be read safely (non-regular, linked, oversized, malformed JSON, changed while read, a parent folder that is not
-  a plain directory) makes its key undecided, naming the path and the reason.
+- **Reads.** Content inputs go through `boundedRead`: type, identity and size are checked before reading, and the bytes
+  are capped at 1 MiB; links are not followed. Marker files are checked by lstat only and never opened. `.github`,
+  `.github/workflows` and `.githooks` must be plain local directories by lstat; an absent one is skipped. A candidate
+  input that exists but cannot be read safely (non-regular, linked, oversized, malformed JSON, a parent folder that is
+  not a plain directory) makes its key undecided, naming the path and the reason. A same-user change racing init can
+  still yield a value from mixed content; same-user races are outside the threat model, as for delegation-check, so
+  init prints each value's source, asks for review before commit and runs nothing it detects.
 - **Decision table.**
 
 | Key | Input | Result |
@@ -110,8 +114,9 @@ profile.md takes repository.md's `.devflow.json` section whole (pr-ci and local-
 | integration | else `.githooks/pre-push` is a regular file (marker) | `local-merge` |
 | integration | else | `push-on-request` |
 | verify | `package.json` `scripts.test`, a string not empty, whitespace or npm's "no test specified" | `<pm> test` |
-| pm | `packageManager` `<name>@<version>` with npm, pnpm, yarn or bun | that name; any other name: undecided |
-| pm | else markers `package-lock.json`, `npm-shrinkwrap.json` (npm); `pnpm-lock.yaml` (pnpm) | one kind: it |
+| pm | key `packageManager` present: a string matching `^(npm|pnpm|yarn|bun)@[0-9][^\s]*$` | that name |
+| pm | key present with any other value | undecided |
+| pm | key absent: markers `package-lock.json`, `npm-shrinkwrap.json` (npm); `pnpm-lock.yaml` (pnpm) | one kind: it |
 | pm | `yarn.lock` (yarn); `bun.lock`, `bun.lockb` (bun) | none: npm; several kinds: undecided |
 | verify | the first present of `GNUmakefile`, `makefile`, `Makefile` has `^check\s*:` | `make check` |
 | verify | else that file with `^test\s*:` | `make test` |
@@ -120,12 +125,18 @@ profile.md takes repository.md's `.devflow.json` section whole (pr-ci and local-
 | verify | marker `pytest.ini`; `[tool.pytest` in `pyproject.toml` | `python -m pytest`, counted once |
 | verify | `[pytest]` in `tox.ini`; `[tool:pytest]` in `setup.cfg` | `python -m pytest`, counted once |
 
-Workflow files are the `*.yml` and `*.yaml` entries of `.github/workflows`, sorted by name; the first 64 are read, and
-the source line says "first 64 of N" when there are more. Candidates are deduplicated by command; exactly one distinct
-command decides. None or several: `undecided verify: <candidates or reasons>; rerun with --verify "<command>"`. A flag
-overrides its key and skips that key's detection reads (`--integration` also skips the origin query).
-`--integration` takes the three methods; `--verify` one line of at most 500 characters without control characters;
-anything else is the usage error, exit 2.
+Workflows are read only when the origin matches. init opens `.github/workflows` with opendir and reads at most 256
+entries; a 257th makes integration undecided (`more than 256 entries in .github/workflows; rerun with --integration`).
+Otherwise it sorts the names and reads every `*.yml` and `*.yaml` regular file among them.
+
+`packageManager` is present when the key exists; its value is not trimmed, and any other value (wrong type, empty,
+`pnpm@`, `pnpm@not-a-version`, ` pnpm@9`, another manager) gives `packageManager is not <name>@<version> for npm, pnpm,
+yarn or bun`.
+
+Candidates are deduplicated by command; exactly one distinct command decides. None or several: `undecided verify:
+<candidates or reasons>; rerun with --verify "<command>"`. A flag overrides its key and skips that key's detection reads
+(`--integration` also skips the origin query). `--integration` takes the three methods; `--verify` one line of at most
+500 characters without control characters; anything else is the usage error, exit 2.
 
 - **Write.** Any undecided key: `nothing written`, exit 1. Otherwise `{"integration","verify"}` (2-space JSON, LF)
   through `writeNewFile` (`wx`), so a racing file is never overwritten. Output: `wrote .devflow.json`, one line per
@@ -142,11 +153,12 @@ continuation and pause keep their current rules, including binding by branch wit
 The Issue card (issues.md) applies, unchanged, with `.devflow.json`, Git, a GitHub origin and a `<type>/<n>-<slug>`
 branch. Today's no-origin and no-Issue-number cards run `repoContext` (its git queries), add the legacy-ledger warning
 when a linked worktree holds an old ledger for the branch Issue, and stop with the reason; they call no gh and read no
-ledger content or session records. The local card keeps exactly that and, outside a task worktree, adds before the
-skill hint: `Change: docs/changes/<id>/: …` (from the assignment record, else from a branch slug that is a local change
-ID with a plain local folder, files shown as on the Issue card); `Assignment: <the hook's startup or recheck cue>` when
-an assignment exists; `Layout (advisory): <items joined, at most 300 characters>`. Over budget the Layout line becomes
-`Layout (advisory): <n> notes` before the Change line shortens. `Tool:` stays last. The task-worktree card is unchanged.
+ledger content or session records. The local card keeps exactly that and, outside a task worktree, adds before the skill
+hint: `Change: docs/changes/<id>/: …` (from the assignment record, else from a branch slug that is a local change ID
+with a plain local folder; at most 64 entries read with opendir plus one to learn whether more exist, "(first 64 entries
+examined)" when cut; names as on the Issue card); `Assignment: <the hook's startup or recheck cue>` when an assignment
+exists; `Layout (advisory): <items joined, at most 300 characters>`. Over budget the Layout line becomes `Layout
+(advisory): <n> notes` before the Change line shortens. `Tool:` stays last. The task-worktree card is unchanged.
 
 **Git-free.** Only on positive evidence, the rule change-check uses: `git rev-parse --show-toplevel` at the profile root
 fails with "not a git repository", or git is not installed and `noGitRepositoryOnDisk` finds no repository marker. The
@@ -157,11 +169,15 @@ hook to `hooks/local-state.js` so the `card` command finds it the same way.
 
 ## SessionStart hint
 
-Only on SessionStart `startup`, only when no `.devflow.json` is found (stopping at Git) and `.work/devflow` is a plain
-local directory by lstat at the nearest Git boundary, or without one at the nearest ancestor holding it, the hook prints
-one line, after the assignment cue when there is one: `[devflow] This folder has devflow records (.work/devflow/) but
-no .devflow.json; to adopt devflow, run node "<bin>" init, which writes only .devflow.json.` A path `toolCommand` cannot
-quote reads `run devflow-state init from the installed plugin`. The hint path writes nothing and starts no process.
+Only on SessionStart `startup` and only when no `.devflow.json` is found (stopping at Git). The base is the nearest Git
+boundary from the canonical session directory, or without one the nearest ancestor with a `.work` entry. The hook then
+checks `.work` and then `.work/devflow` one component at a time with lstat: each must be a plain local directory (not a
+symlink, junction or other reparse point, so its realpath equals its spelled path; not on a network path). The first
+unsafe or absent component ends the lookup with no hint, and nothing below it is accessed. Otherwise the hook prints one
+line, after the assignment cue when there is one: `[devflow] This folder has devflow records (.work/devflow/) but no
+.devflow.json; to adopt devflow, run node "<bin>" init, which writes only .devflow.json.` A path `toolCommand` cannot
+quote reads `run devflow-state init from the installed plugin`. The hint path writes nothing, starts no process and
+reads no file content.
 
 ## Hook writes
 

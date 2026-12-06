@@ -14,8 +14,10 @@ at run time, and hooks write no repository content. devflow's own repository use
 Each item: test file and name; input; expected.
 
 - **1a** skills.test.js `documents.md alone defines the project layout and README follows it (#334)`. documents.md,
-  repository.md, README. The layout table lists every path in the spec; repository.md has no `docs/` tree; README's
-  adoption section links `documents.md#project-layout` and names `init`.
+  repository.md, README. The layout table lists every path in the spec; documents.md's Naming states
+  `<type>/<issue>-<slug>` with `docs/changes/i<issue>-<slug>/` and `<type>/<slug>` with `docs/changes/<slug>/`, and its
+  default-branch sentence names Issue work; repository.md has no `docs/` tree; README's adoption section links
+  `documents.md#project-layout` and names `init`.
 - **1b** same file, `devflow ships intent, spec, plan and REVIEW templates in assets/ (#334)`. `skills/devflow`.
   Entries `SKILL.md`, `assets`, `references` (the existing two-entry assertion changes); assets are exactly the four,
   each under 2,000 characters, opening with `# `, linking nothing, with the spec's sections in order; plan.md ends with
@@ -25,9 +27,9 @@ Each item: test file and name; input; expected.
 - **2a** devflow-change-check.test.js `a ready result advises on layout deviations without changing holds (#334)`.
   A fixture without `## Language`, with `docs/adr/`, `docs/specs/api/`, `docs/changes/001-x/`, `docs/changes/i3/`
   and no profile; then 70 change entries, a 2 MiB AGENTS.md and a linked `docs/specs`. Ready, exit 0, items 1 to 4 and
-  6 with the spec's wording; the cut says 64 entries; the large file is not opened (read spy); the link is skipped; the
-  same fixture without approvals holds with the output it gave before; no advisory text contains `docs/` followed by a
-  `.md` name.
+  6 with the spec's wording; the cut says 64 entries and an opendir spy counts at most 65 entry reads per folder; the
+  large file is not opened (read spy); the link is skipped; the same fixture without approvals holds with the output it
+  gave before; no advisory text contains `docs/` followed by a `.md` name.
 - **2b** same file, the #311 test narrowed. `status.md` of 3 lines and `notes/`; `Spec.md` on case-insensitive
   systems. Item 5 names both whatever their length; `Spec.md` is the spec there; no "15 lines" text remains.
 - **2c** devflow-state.test.js `the layout helper reports nothing for devflow's own checkout (#334)`. The repository
@@ -51,16 +53,20 @@ Each item: test file and name; input; expected.
   only). Each exits 1, writes nothing and names the path and reason; a read spy on `openSync`, `readFileSync` and
   `createReadStream`, as in the doctor test, shows the oversized file, the FIFO and anything under the link never
   opened.
-- **4c** same file, `init follows the detection table (#334)`. Each detector alone; `packageManager` with an unknown
-  name; two lockfile kinds with and without `packageManager`; empty, whitespace and default test scripts; Makefile with
-  both targets; two pytest markers; package.json plus Cargo.toml; a pre-push hook alone; nothing; 70 workflows with
-  `pull_request` only in the 65th by name. Expected per the spec's table; the overflow gives `push-on-request` and
-  "first 64 of 70"; `--verify` opens no verify input and `--integration` makes no origin call (spies).
+- **4c** same file, `init follows the detection table (#334)`. Each detector alone; two lockfile kinds with and
+  without `packageManager`; empty, whitespace and default test scripts; Makefile with both targets; two pytest markers;
+  package.json plus Cargo.toml; a pre-push hook alone; nothing. Expected per the spec's table. `packageManager`:
+  `pnpm@9.1.0` gives `pnpm test`; `7`, `""`, `pnpm@`, `pnpm@not-a-version`, ` pnpm@9` and `deno@1` each leave verify
+  undecided with the spec's message; an absent key falls back to lockfiles. Workflows: 256 entries with
+  `pull_request` only in the last name give `pr-ci` and every `*.yml` is read; 257 entries exit 1 with the overflow
+  message, nothing written, and an opendir spy counts at most 257 entry reads. `--verify` opens no verify input and
+  `--integration` makes no origin call or workflow read (spies).
 - **4d** same file, `the card decides Issue tracking at run time and a local card makes no Issue lookup (#334)`.
   `feat/7-x` with origin; `feat/search-v2` with `docs/changes/search-v2/`; the same with an assignment; `feat/7-x`
-  without origin; 64 layout notes. The Issue card as before; local cards make the same git queries as today's stop
-  cards, no gh call and no ledger or session-record read, show Change, Assignment and Layout lines with `Tool:` last,
-  and stay under 1,000 tokens with the Layout line counted down.
+  without origin; 64 layout notes; a change folder of 70 entries. The Issue card as before; local cards make the same
+  git queries as today's stop cards, no gh call and no ledger or session-record read, show Change, Assignment and Layout
+  lines with `Tool:` last, and stay under 1,000 tokens with the Layout line counted down; the Change line says "(first
+  64 entries examined)" and an opendir spy counts at most 65 entry reads.
 - **4e** devflow-hook.test.js `a configured folder gets the Git-free card only on positive evidence (#334)`. git
   answering "not a git repository" (exit 128); git missing with no repository marker; git missing with a marker; EPERM;
   a timeout. The first two show `No Git repository` with `Tool:` last; the others keep the failure line with no Tool.
@@ -69,16 +75,19 @@ Each item: test file and name; input; expected.
   `feat/7-x`, no origin, an autonomous ledger this session switched, an open task. Stop gives the same continuation as
   before this change.
 - **4g** same file, `SessionStart hints init only where .work/devflow exists and writes no file (#334)`. No profile,
-  with `.work/devflow` as a directory, a file or a link; with an assignment; every source and event. The hint only on
-  `startup` with a plain directory, after the cue, with no `Tool:` line; the directory listing unchanged; no
-  subprocess.
+  with `.work/devflow` as a directory, a file or a link; `.work` itself as a link; with an assignment; every source
+  and event; `CLAUDE_ENV_FILE` unset. The hint only on `startup` with plain directories, after the cue, with no `Tool:`
+  line. A filesystem spy shows nothing below a linked `.work` or `.work/devflow` is touched. Write spies on
+  `writeFileSync`, `appendFileSync`, `openSync` with a write flag, `mkdirSync`, `renameSync`, `rmSync` and
+  `unlinkSync` see no call; no subprocess starts.
 - **5** CI `test` matrix and the PR review record. Exit 0 on every job; the review names the head SHA with no open
   finding.
 
 ## Contracts changed
 
 - documents.md: the Project layout section, change IDs, the fixed status sentence, the handoff and prompt rows, a
-  templates note in Skill references, Naming's change-folder line.
+  templates note in Skill references, and Naming's two branch and folder forms with the default-branch sentence
+  scoped to Issue work.
 - profile.md (new): the moved `.devflow.json` section, init, run-time tracking, the local card, the hint.
 - repository.md: the tree and the `.devflow.json` section become links; the REVIEW block moves to the template; the
   AGENTS.md format gains `## Language`.
@@ -97,6 +106,8 @@ Each item: test file and name; input; expected.
 - Hooks write no repository content and never the profile; their runtime writes (the `CLAUDE_ENV_FILE` append,
   ledger continuation and pause updates, session records) are unchanged; no hook event is added.
 - `init` never replaces an existing entry. Existing `.devflow.json` files work as before; `branch` stays accepted.
+- The Issue card's Change and Private listings are unchanged. They read whole directories with `readdirSync`; that is a
+  known limit, not fixed here.
 - tests/links.test.js and the #323 Design test are unchanged. Token caps hold; SKILL.md is unchanged; issues.md and
   AGENTS.md do not grow; every spec stays under 5,000 tokens.
 
@@ -111,9 +122,9 @@ Each item: test file and name; input; expected.
    so existing expectations hold.
 2. **Task 2, templates and skill.** `skills/devflow/assets/*`, the pointer in `references/design.md`; skills.test.js
    (1a, 1b, 3) and plugin-package.test.js (1c); then the token budget.
-3. **Task 3, documents and renames.** The files under Contracts changed; `git mv docs/local-development.md
-   docs/development.md` with its links in AGENTS.md, README, current-decisions, host-facts, ledger, release and
-   repository; `docs/policies.md` stays, since both manifests pin its URL.
+3. **Task 3, documents and renames.** The files under Contracts changed, documents.md's Naming included; `git mv
+   docs/local-development.md docs/development.md` with its links in AGENTS.md, README, current-decisions, host-facts,
+   ledger, release and repository; `docs/policies.md` stays, since both manifests pin its URL.
 
 ### Commands
 
@@ -135,7 +146,8 @@ The required `test` jobs pass on the PR's merge result, and the push run on main
 
 - **Codex re-trust.** Its trust hash covers every plugin file, so the release asks again; the release notes say so.
 - **Wrong detection.** init names each value's source, runs nothing, stops on any unsafe or conflicting input and asks
-  for review before commit.
+  for review before commit. A same-user change racing init can yield a value from mixed content; same-user races are
+  outside the threat model, as for delegation-check, and no reader change or race test is added.
 - **Profile in more repositories.** The `CLAUDE_ENV_FILE` append and the Stop and pause checks now run in every adopting
   repository; both exist today, and without an autonomous ledger they start no Git (#259).
 - **Tool line in local cards.** Assigned sessions in a profiled repository now see the installed path; host permissions

@@ -28,6 +28,13 @@ try {
     else if (!cap || count > cap) process.exitCode = 1
     if (!cap && !COMMON.includes(name)) console.log(`${file}: no budget cap`)
   }
+  // Independent skills have no cap: their description is always loaded and their body on use (#325).
+  for (const name of fs.readdirSync(path.dirname(skill)).filter(n => n !== 'devflow').sort()) {
+    const text = fs.readFileSync(path.join(skill, '..', name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n')
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(text)
+    const description = front[1].match(/^description: (.*)$/m)[1]
+    console.log(`${name}: description ${encoder.encode(description, [], []).length}, body ${encoder.encode(text.slice(front[0].length), [], []).length}`)
+  }
   console.log(`Common: ${common}/${COMMON_CAP}`)
   console.log(`Devflow: ${total}/${limit} o200k_base tokens`)
   if (common > COMMON_CAP || total > limit) process.exitCode = 1

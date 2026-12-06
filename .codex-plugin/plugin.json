@@ -14,7 +14,7 @@
   "interface": {
     "displayName": "devflow",
     "shortDescription": "Plan, verify and hand off changes",
-    "longDescription": "Plan consequential changes, resume from approved work records, reuse valid check evidence, and review delivery readiness. Use local Git or Git-free project records, or GitHub Issue tracking in configured repositories. Project monitoring and deployment tools provide incident signals and authorized rollout or rollback. Four independent skills support decisions, prompts and agent instructions.",
+    "longDescription": "Plan consequential changes, resume from approved work records, reuse valid check evidence, and review delivery readiness. Use local Git or Git-free project records, or GitHub Issue tracking in configured repositories. Project monitoring and deployment tools provide incident signals and authorized rollout or rollback. Three independent skills support decisions, prompts and agent instructions.",
     "developerName": "wotjr1649",
     "category": "Productivity",
     "capabilities": [

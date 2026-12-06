@@ -67,7 +67,7 @@ distinguish the causes.
 
 The main session keeps the finding, reproduction and results, failed attempts, and current hypothesis in ledger `notes`
 or in the existing task evidence in Git-free work. Carry that evidence into re-review and handoff. Count failed fixes
-against the same finding across reopened tasks and sessions. After two failures, return to plan or design for a new
+against the same finding across reopened tasks and sessions. After two failures, return to Design for a new
 approach or hold for a decision. Changing workers does not reset this count. One worker at a time works a finding.
 The separate limit of two total fixes per delegation still applies. The Stop hook's `counts` tracks unattended continuations.
 

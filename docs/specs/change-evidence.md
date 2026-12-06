@@ -36,7 +36,7 @@ recording actual results. Build, resume and review return the same check IDs und
 An unsafe receipt path is withheld. Required checks still appear under `run`; repair the path before recording results.
 These queries report evidence without running any checks.
 
-For an explicit verification-only handoff, run `node bin/devflow-state change-check review <id> --verification-only`
+For an explicit verification-only handoff, run `node bin/devflow-state change-check test <id> --verification-only`
 with the trusted tool. A current receipt covering every declared check returns `status: "reported"`, the `reused` IDs
 and an empty `executed` list. Use that result as the report. An open document revision, audit HOLD, or missing or stale
 required document audit holds the direct report.

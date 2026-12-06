@@ -96,7 +96,7 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
   assert.match(skill, /Reuse a proven success[^\n]*command, assertions, inputs and conditions match/)
   assert.match(skill, /authorized checks[^\n]*affected or unproven[^\n]*verbatim, each alone/)
   assert.match(plan, /match the Issue scope, pass the baseline, check the checkout, BASE and all active use/)
-  assert.match(build, /Leaving both build and verify moves `task` current past total/)
+  assert.match(build, /Leaving Build moves `task` current past total/)
   assert.match(delivery, /Before a retry, prove the earlier attempt exited and that it had no effect or the write is idempotent\./)
   assert.match(build, /Direct runs or targeted tests prove criteria; other criteria stay open/)
   assert.match(build, /Log the command, revision, scope, exit status, hashes and conditions/)
@@ -267,14 +267,14 @@ const DEFINITIONS = {
 }
 const capsTerms = text => [...text.replace(/`[^`\n]*`/g, '').matchAll(/\bM\d\b|\b[A-Z][A-Z_]+s?\b/g)].map(m => m[0])
 const definedIn = terms => t => ACRONYMS.has(t) || (DEFINITIONS[t] ? DEFINITIONS[t].test(terms) : false)
-test('SKILL.md defines the terms the references share and maps stored stage values to stages (#324)', () => {
+test('SKILL.md defines the terms the references share and names the stored stage values (#324, #331)', () => {
   const skill = read(`${SKILL}/SKILL.md`)
   const terms = lines(skill).find(l => l.startsWith('Terms: '))
   assert.ok(terms, 'SKILL.md has a Terms line')
   assert.ok(skill.indexOf(terms) < skill.indexOf('](references/'), 'the Terms line precedes the stage links')
   const defined = definedIn(terms)
   for (const t of Object.keys(DEFINITIONS)) assert.ok(defined(t), `the Terms line does not define ${t}`)
-  assert.match(skill, /stored `plan` is Design, `review` is Test/)
+  assert.match(skill, /Playbook stages \(stored by lowercase name, then `done`\)/)
   for (const n of refNames())
     for (const t of capsTerms(read(`${REFS}/${n}`))) assert.ok(defined(t), `${n} uses ${t}, which SKILL.md does not define`)
   assert.deepEqual(capsTerms('M2 and M1-M3 use `DONE` with XYZ'), ['M2', 'M1', 'M3', 'XYZ'])
@@ -520,4 +520,29 @@ test('an active post reservation holds an Issue folder at cleanup, in the ledger
   const cleanup = read('skills/devflow/references/deploy.md').split('## Cleanup')[1]
   assert.match(cleanup, /to `\.work\/devflow\/archive\/` .*unless sessions\.json, ledger\.lock, running or `posts\/i<n>-\*` hold it/)
   assert.match(read('docs/specs/ledger.md'), /running entry or post reservation \(`\.work\/devflow\/posts\/i<n>-\*\.reserve`\) holds it/)
+})
+
+// #331: the stored stage values are the playbook stages; the alias sentences name old values only as text.
+test('stored stage names are the playbook stages everywhere they are written (#331)', () => {
+  const OLD = '(discover|start|verify|review|ship|cleanup|learn)'
+  const specs = fs.readdirSync(path.join(root, 'docs/specs')).filter(f => f.endsWith('.md')).map(f => `docs/specs/${f}`)
+  const evals = files('evals').filter(f => f.endsWith('.md'))
+  const banned = [new RegExp(`단계:\\s*${OLD}\\b`), new RegExp(`"stage":\\s*"${OLD}"`), new RegExp(`Checkpoint ${OLD}\\b`),
+    /change-check (plan|review)\b/, /stored `plan` is Design/]
+  for (const rel of [...skillFiles(), ...specs, '.github/ISSUE_TEMPLATE/intent.md', 'AGENTS.md', 'README.md', ...evals]) {
+    for (const re of banned) assert.doesNotMatch(read(rel), re, rel)
+  }
+  assert.match(read('.github/ISSUE_TEMPLATE/intent.md'), /^- 단계: plan\r?$/m)
+})
+
+test('paths and going back live in the Plan and Build references and lifecycle links them (#331)', () => {
+  const section = (text, heading) => (new RegExp(`^## ${heading}\\r?\\n(.+)$`, 'm').exec(text) || [])[1] || ''
+  const paths = section(read(`${REFS}/plan.md`), 'Paths')
+  for (const p of ['Spike: Plan', 'Bounded: Plan', 'Architectural: all six']) assert.ok(paths.includes(p), p)
+  const back = section(read(`${REFS}/build.md`), 'Going back')
+  for (const to of ['returns to Build', 'fixed in Design', 'returns to Design', 'return to Plan']) assert.ok(back.includes(to), to)
+  const lifecycle = read('docs/specs/lifecycle.md')
+  assert.ok(lifecycle.includes('(../../skills/devflow/references/plan.md#paths)'))
+  assert.ok(lifecycle.includes('(../../skills/devflow/references/build.md#going-back)'))
+  assert.doesNotMatch(lifecycle, /SKILL\.md#stages-and-paths|Direction, Preparation/)
 })

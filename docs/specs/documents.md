@@ -182,7 +182,7 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
   definitions; every role runs on a host's built-in agent with the role text in the brief (#157, #159).
 - It starts with its done condition, so a partial read still knows when to stop. One over 100 lines starts with a
   contents list, so a partial read still sees every section.
-- In-response checklists appear only in start, ship, cleanup, and plan when it has five or more tasks; these long
-  stages lose steps without one. Quality-critical steps keep their check -> fix -> recheck loop either way.
+- In-response checklists appear only in Plan's start step, Design's plan when it has five or more tasks, and Deploy's
+  ship and cleanup steps; these long steps lose items without one. Quality-critical steps keep their check -> fix -> recheck loop either way.
 - Rules that must survive compaction go at the start of SKILL.md, because compaction reattaches only the start of an
   invoked skill body and no reference.

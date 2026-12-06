@@ -12,12 +12,12 @@ values the ledger and `devflow-state` check. How work runs inside a stage is exp
   and the checks the project can run.
 - Read the applicable section in `skills/devflow/references/` when the skill routes to it. A verification-evidence-only
   handoff can finish at the assignment gate when all declared checks are reusable and the request fits that proof.
-  With the trusted tool, `change-check review <id> --verification-only` returns `reported` when all declared checks
+  With the trusted tool, `change-check test <id> --verification-only` returns `reported` when all declared checks
   can be reused. Report that result and finish. Honor `verificationHold` on the ordinary review path. Use that path when
   reviewing code independently, checking drift outside the declared scope or rerunning explicitly requested checks.
   [Assigned evidence contract](change-evidence.md)
-- A new work request goes through start even when a card shows another Issue, because start decides the path; a spike,
-  or work whose problem and acceptance criteria are not confirmed, goes to discover
+- A new work request goes through Plan's start step even when a card shows another Issue, because start decides the
+  path; a spike, or work whose problem and acceptance criteria are not confirmed, is clarified first
   ([rationale](../design/current-decisions.md#entry-points-and-stages)).
 - Issue I/O requires a tool explicitly authorized by the user or a valid host card. A discovered repository path does not
   supply that authority. [Issue I/O](issues.md#issue-io)
@@ -28,22 +28,17 @@ values the ledger and `devflow-state` check. How work runs inside a stage is exp
 ## Work from intent to follow-up
 
 The [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) provides the six
-user-facing stages. The router selects the steps a change needs. SKILL.md links one reference per stage and names the stored
-stage values it covers: discover and start (Plan), design and plan (Design), build and verify (Build), review (Test),
-ship and cleanup (Deploy), learn (Maintain). Stored values stay as they are, so ledgers and Issues already in progress keep working:
+user-facing stages. The router selects the steps a change needs. SKILL.md links one reference per stage, and each stage
+is stored under its own lowercase name ([stages](#stages)):
 
 | Stage | Devflow action | Handoff evidence |
 | --- | --- | --- |
-| Plan | Clarify the outcome and obtain decisions (discover/start) | Approved intent or a short note for bounded work |
+| Plan | Clarify the outcome and obtain decisions, then start the tracked work | Approved intent or a short note for bounded work |
 | Design | Choose a design and approve the contract and implementation plan | Intent, spec and plan approved together. Trust or security boundary changes require audit before build |
 | Build | Apply approved edits after recording the plan, then execute required checks or reuse current check evidence; use an isolated checkout when needed | Changes at the approved scope and observed results |
 | Test | Review independently against the criteria | Separate review verdict |
 | Deploy | Confirm readiness, then carry out authorized integration or delivery (ship) | Reviewed revision or artifact, and required checks |
 | Maintain | Diagnose a project-supplied signal, then propose the next change | Signal tied to the deployed artifact and an intent for approval |
-
-For Issue-tracked work, report Direction, Preparation, Increment, Acceptance and Delivery from the Issue, ledger
-and evidence. Each milestone requires its exit evidence. These labels add no stored stage, approval or posting
-cycle. [Tracked progress](../../skills/devflow/references/resume.md#tracked-progress)
 
 ## Git-free walkthrough
 
@@ -66,20 +61,24 @@ Git projects with main-first planning record approved documents before
 
 ## Stages
 
-Tracked work records its position in the ledger's `stage` and the Issue state block's `단계`.
-The stage vocabulary is discover, start, design, plan, build, verify, review, ship, cleanup, learn, then `done` after
-ship. The ledger checks the name's shape. The [skill](../../skills/devflow/SKILL.md) routes the work that applies to each
+Tracked work records its position in the ledger's `stage` and the Issue state block's `단계`. The stored values are
+`plan`, `design`, `build`, `test`, `deploy` and `maintain`, then `done` after ship; the steps inside a stage keep their
+reference headings. `ledger-update`, `state`, `create` and checkpoint heads take only these names (#331). Until #333
+removes them, the old values are read as aliases: discover and start as `plan`, verify as `build`, review as `test`,
+ship and cleanup as `deploy`, learn as `maintain`. The card and doctor name the stage and the rewrite, and a write of an
+old name is refused naming the new one. Old checkpoints stay history, close keeps its exact `- 단계: done` rule, and an
+old `plan`, which meant Design, now reads as Plan without a warning ([stage values](issues.md#stage-values)). The [skill](../../skills/devflow/SKILL.md) routes the work that applies to each
 change. Git-free work records local proof and any authorized delivery without the PR, hosted Git CI and Git cleanup steps.
 
 ship writes the state block as done on the Issue branch and closes the Issue. `local-merge` and `push-on-request` do this
 before integration, `pr-ci` after confirming the merged result. A partial integration with scope left does not close the
 Issue and keeps the remaining scope in the state. After the branch is deleted, the Issue can no longer be written, so
-cleanup and any learn after it are recorded only in the ledger.
+Deploy's cleanup and any Maintain after it are recorded only in the ledger.
 
 ## Stages by path
 
 Three paths (spike, bounded, architectural) run different subsets of the stages; the subsets are in
-[SKILL.md](../../skills/devflow/SKILL.md#stages-and-paths). When unsure, the heavier path is taken, and a design that
+[Plan](../../skills/devflow/references/plan.md#paths). When unsure, the heavier path is taken, and a design that
 touches one or two files with no interface change moves down to bounded. Measurements show that on small changes the
 heavier process does not improve results and only adds cost ([sources](../research/sources.md)).
 
@@ -91,19 +90,19 @@ pre-build audit.
 
 ## Loops
 
-- **Task loop**: each planned task runs build → verify, plus task review in M2 and M3, and is committed with the ledger
-  updated. Use a recorded handoff when switching sessions, and an implementer per task in
+- **Task loop**: inside Build, each planned task is built and verified, plus task review in M2 and M3, and is committed
+  with the ledger updated. Use a recorded handoff when switching sessions, and an implementer per task in
   [unattended runs](ledger.md#unattended-runs).
-- **Wrap-up**: after the last task, verify (all acceptance criteria) → review (final) → ship.
-- **Slice loop**: a partial integration does not close the Issue; the work returns to build for the remaining criteria,
-  or to plan when that work was not planned.
+- **Wrap-up**: after the last task, Build's final verification (all acceptance criteria) → Test (final review) → Deploy.
+- **Slice loop**: a partial integration does not close the Issue; the work returns to Build for the remaining criteria,
+  or to Design when that work was not planned.
 
 ## Going back
 
 New information sends work back to the stage that can absorb it, and the user is asked only for decisions only they can
 make, changed intent or acceptance, and out-of-scope items proposed to them, because each question costs the user a turn
 while a return for a self-made defect needs no permission. The destinations are in
-[SKILL.md](../../skills/devflow/SKILL.md#stages-and-paths).
+[Build](../../skills/devflow/references/build.md#going-back).
 
 ## eval
 
@@ -111,7 +110,7 @@ Trigger and behavior evals are optional; [eval](eval.md) defines when and how to
 
 ## Learn and memory
 
-learn runs only when there is a lesson, and a lesson goes where its nature fits: a test when a test can check it, the
+Maintain's learn step runs only when there is a lesson, and a lesson goes where its nature fits: a test when a test can check it, the
 document of the area it applies to, AGENTS.md Gotchas for a repeated repository-wide lesson, a skill for a procedure
 shared across repositories, the user's global instructions (proposed only) for a personal preference, Issue checkpoints
 and git for history, private notes for one machine. Safety floors stay as prose

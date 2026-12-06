@@ -10,9 +10,11 @@ An existing ledger must be a bounded regular JSON object file. Arrays, scalar va
 paths are refused without replacing their contents; only a genuinely absent ledger is treated as missing.
 `ledger-update` checks the values of `stage`, `path`, `runMode`, `mode` and `task` against the definitions below and
 refuses wrong ones. The ledger is read only when it is a regular file of at most 1MiB, and a write that would make it
-larger is refused, leaving the ledger as it is. These keys cannot be cleared with `null` or an empty value. Stage and
-execution-mode names are the devflow skill's, so only their shape is checked: a stage is a lowercase word of letters and
-hyphens up to 30 characters, and `runMode` starts with `M` and a digit.
+larger is refused, leaving the ledger as it is. These keys cannot be cleared with `null` or an empty value. `stage` is
+one of `plan`, `design`, `build`, `test`, `deploy`, `maintain` and `done`; an old name is refused naming its stage
+([stage values](issues.md#stage-values)). A ledger that still holds an old or unknown stage stays readable, its other
+keys still update, and a new `stage` repairs it. Execution-mode names are the devflow skill's, so only their shape is
+checked: `runMode` starts with `M` and a digit.
 
 | Key | Holds |
 |---|---|
@@ -20,7 +22,7 @@ hyphens up to 30 characters, and `runMode` starts with `M` and a digit.
 | `mode` | `interactive` or `autonomous`. Start a new ledger with `ledger-update`, switch with `devflow-state mode <n> autonomous\|interactive < reason`, or record the owner's explicit pause with the prompt hook ([unattended runs](#unattended-runs)) |
 | `modeChanged` | `{to, at, session}` of the last mode switch. The switch records the ISO time and the id hash of the owning session. Reattribution changes only `session`. The resume card shows it as `Mode: <to> since <at>` |
 | `runMode` | Starts with `M` and the mode number of the skill's Execution modes (a description may follow) |
-| `task` | `{current, total}`, integers of 1 or more. Build opens it at the first task; verify moves current on when a task passes; a verify failure sent back to build keeps it open; leaving build and verify moves current past total; a return to build from review or ship reopens `{current: total, total: total}` and clears `counts`, so the fix gets its own continues. The Stop hook continues only while current is at most total |
+| `task` | `{current, total}`, integers of 1 or more. Build opens it at the first task; a task that passes its verification moves current on; a failed verification keeps it open; leaving Build moves current past total; a return to Build from Test or Deploy reopens `{current: total, total: total}` and clears `counts`, so the fix gets its own continues. The Stop hook continues only while current is at most total |
 | `base`, `lastCommit` | The BASE before delegation, the last commit the ledger recorded |
 | `counts` | The Stop hook's per-task continue count `{continue}` |
 | `notes` | Reasons for fixes, promotions and path changes, check evidence, and content not posted during unattended runs, one line each (appended with `note`) |
@@ -76,7 +78,7 @@ adds to the continue count under the ledger lock.
 
 - Condition: the run is this session's, there is an open task (`task` current at most total), and `blocked`, open
   `decisions` and `running` are empty ([ledger keys](#ledger-keys)). The hook does not read stage names, which are the
-  skill's; the skill opens the task in build and closes it on leaving build and verify. Its message names the task and repeats
+  skill's; the skill opens the task in Build and closes it on leaving Build. Its message names the task and repeats
   that nothing is pushed, integrated or written to the Issue, since only Issue writes are refused by the tool. Waiting to confirm a remote write is also recorded
   in `blocked`.
 - The run is this session's when `modeChanged.session` names the Stop event's session, the one that switched or

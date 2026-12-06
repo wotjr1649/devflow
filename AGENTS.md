@@ -45,7 +45,7 @@ Hook setup requires explicit instruction.
 ## Assigned changes
 
 For an operator-assigned change, load the devflow skill, then run `node bin/devflow-state change-check <stage> [id]`
-alone before opening its documents or diff: `plan` to plan or audit, `build` to implement or report status, `review`
+alone before opening its documents or diff: `design` to plan or audit, `build` to implement or report status, `test`
 after implementation. On a hold, report its reason without checking other stages or opening work documents. Record checks and review in the
 [assigned evidence record](docs/specs/assigned-changes.md#evidence-for-an-assigned-change).
 

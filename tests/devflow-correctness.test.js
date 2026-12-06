@@ -214,8 +214,8 @@ test('ledger commands validate supplied Issue arguments before consulting a repo
   assert.deepEqual(fs.readdirSync(path.dirname(original)), ['ledger.json'])
   assert.equal(run(['ledger-update'], '{"stage":"build"}').code, 0)
   assert.equal(JSON.parse(run(['ledger', '7']).out).stage, 'build')
-  seed(root, '{"stage":"verify"}', Number.MAX_SAFE_INTEGER)
-  assert.equal(JSON.parse(run(['ledger', String(Number.MAX_SAFE_INTEGER)]).out).stage, 'verify')
+  seed(root, '{"stage":"test"}', Number.MAX_SAFE_INTEGER)
+  assert.equal(JSON.parse(run(['ledger', String(Number.MAX_SAFE_INTEGER)]).out).stage, 'test')
 })
 
 test('every Issue command refuses a non-canonical number before reading stdin or calling out (#293)', () => {

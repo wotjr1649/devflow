@@ -13,15 +13,15 @@ Spike: throwaway experiment for one question, then stop. Bounded work gets a des
 Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep proof, and look up no assignment; HOLD on uncertain authority or effects.
 
 Only the user assigns a change, explicitly.
-For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command. Use its ID, paths and proof, or HOLD and report why. `plan`: plan or audit; `build`: implement or report status; `review`: after implementation.
+For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command. Use its ID, paths and proof, or HOLD and report why. `design`: plan or audit; `build`: implement or report status; `test`: after implementation.
 
-Playbook stages (stored values; stored `plan` is Design, `review` is Test):
-- [Plan](references/plan.md) (discover, start) Issues, scope, checks.
-- [Design](references/design.md) (design, plan) designs, plans, contracts.
-- [Build](references/build.md) (build, verify) execution modes, proof, debugging.
-- [Test](references/test.md) (review) independent review.
-- [Deploy](references/deploy.md) (ship, cleanup) the only reference for PR, merge or deployment readiness, read-only. Reconcile before a commit, external write or cleanup. Branch, worktree or Issue folder cleanup.
-- [Maintain](references/maintain.md) (learn) incidents, lessons.
+Playbook stages (stored by lowercase name, then `done`):
+- [Plan](references/plan.md) Issues, scope, checks, paths.
+- [Design](references/design.md) designs, plans, contracts.
+- [Build](references/build.md) execution modes, proof, debugging, going back.
+- [Test](references/test.md) independent review.
+- [Deploy](references/deploy.md) the only reference for PR, merge or deployment readiness, read-only. Reconcile before a commit, external write or cleanup. Branch, worktree or Issue folder cleanup.
+- [Maintain](references/maintain.md) incidents, lessons.
 - [Resume](references/resume.md) status, handoff, unresolved effects or approvals. Status-only requests stop after the report; a ready handoff build reads Resume first and makes only approved edits.
 - [Delegation](references/delegation.md) before briefing or spawning an agent, and on its result.
 

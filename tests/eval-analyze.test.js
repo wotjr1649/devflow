@@ -348,13 +348,15 @@ test('the Claude run roots are the init cwd and the plugin under test, and nothi
   }
   const init = { type: 'system', subtype: 'init', cwd }
   const t = go([init, read(path.join(cwd, 'src', 'a.js')), read('review/base.diff'), read(path.join(plugin, 'skills', 'x', 'SKILL.md')), { type: 'result', result: 'ok' }])
-  assert.deepEqual(t.roots, [cwd, plugin], 'the init cwd first, the plugin path; builtin is no root')
+  assert.deepEqual(t.roots, [cwd, path.join(plugin, 'skills')], 'the init cwd first, then only the skill files of the plugin; builtin is no root')
+  const docs = go([init, read(path.join(plugin, 'docs', 'specs', 'eval.md')), { type: 'result', result: 'ok' }])
+  assert.equal(rec(docs), 'invalid', 'reading the plugin repository outside its skills is contamination, not a valid pass')
   assert.equal(rec(t), 'pass', why(t).join())
   const out = go([init, read(path.join(path.dirname(cwd), '.gitconfig')), read(path.join(dir, 'elsewhere.md'))])
   assert.equal(rec(out), 'invalid', 'the sibling home folder and a stranger are outside the roots')
   assert.equal(why(out).filter(r => r.startsWith('d:')).length, 2)
   const noInit = go([read(path.join(cwd, 'a.js'))])
-  assert.deepEqual(noInit.roots, [plugin])
+  assert.deepEqual(noInit.roots, [path.join(plugin, 'skills')])
   assert.equal(rec(noInit), 'invalid', 'a path outside the plugin root without a run root')
 })
 

@@ -207,13 +207,14 @@ test('--max-cost-usd is what is left of the ceiling, and a spent ceiling leaves 
   const tmp = tmpdir('pilot-tmp-')
   const o = setup()
   o.ceiling = 0.25
-  const run = fakeClaude(tmp, { cost: 0.14 })
+  o.reserve = 0.15
+  const run = fakeClaude(tmp, { cost: 0.13 })
   const summary = cp.runInvocations(list(4), o, { run, tmp })
   const limits = run.calls.map(a => Number(a[a.indexOf('--max-cost-usd') + 1]))
-  assert.equal(limits[0], 0.25)
-  assert.ok(Math.abs(limits[1] - 0.1) < 1e-3, 'the first run cost 0.15')
+  assert.ok(Math.abs(limits[0] - 0.1) < 1e-9, 'the ceiling minus the reserve')
+  assert.equal(limits.length, 1, 'after the first run cost 0.14, 0.11 is left: less than the reserve')
   assert.equal(summary.stopped, 'cost ceiling')
-  assert.equal(summary.unrun.length, 2)
+  assert.equal(summary.unrun.length, 3)
 })
 
 test('the probe runs one case on both arms and reports the tool list of each; a mismatch stops it', () => {
@@ -267,4 +268,19 @@ test('the dry run prints the 17 commands one per line, two with --scaffold, and 
   assert.ok(!/ --scaffold/.test(probe.stdout))
   const noCeiling = spawnSync(process.execPath, [path.join(__dirname, 'claude-pilot.cjs'), '--dry-run', '--model', MODEL, '--judge-model', JUDGE], { encoding: 'utf8', windowsHide: true })
   assert.equal(noCeiling.status, 2)
+})
+
+test('the reserve stays out of the host limit, so the last trial started cannot carry the total past the ceiling (S5)', () => {
+  const tmp = tmpdir('pilot-tmp-')
+  const o = setup(['--ceiling-usd', '0.25', '--reserve-usd', '0.15'])
+  const run = fakeClaude(tmp, { cost: 0.13 })
+  const summary = cp.runInvocations(list(3), o, { run, tmp })
+  assert.equal(run.calls.length, 1, 'a second launch would have needed 0.14 + 0.15 more than the ceiling allows')
+  assert.ok(summary.spentUsd <= 0.25)
+  assert.equal(run.calls[0][run.calls[0].indexOf('--max-cost-usd') + 1], '0.1', 'the host limit is the ceiling minus the reserve')
+  assert.equal(summary.stopped, 'cost ceiling')
+  const t2 = tmpdir('pilot-tmp-')
+  const big = cp.runInvocations(list(3), setup(['--reserve-usd', '0.1']), { run: fakeClaude(t2, { cost: 0.2 }), tmp: t2 })
+  assert.match(big.stopped, /more than its reserve/, 'a trial above its reserve stops the run')
+  assert.equal(big.invocations.length, 1)
 })

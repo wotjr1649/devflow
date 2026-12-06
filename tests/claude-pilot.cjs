@@ -16,7 +16,7 @@ const fixture = require('./eval-fixture.cjs')
 const { runFolder } = require('./eval-analyze.cjs')
 const judgeMod = require('./eval-judge.cjs')
 
-const USAGE = 'usage: node tests/claude-pilot.cjs [--probe] [--dry-run] --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <sha> [--base <sha>] [--runs <n>] [--out <dir>] [--trust-plugin] [--timeout-minutes 30]'
+const USAGE = 'usage: node tests/claude-pilot.cjs [--probe] [--dry-run] --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <sha> [--base <sha>] [--runs <n>] [--reserve-usd 0.5] [--out <dir>] [--trust-plugin] [--timeout-minutes 30]'
 const DEFAULT_BASE = '0164860'
 // R5 lists Agent TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop. The trace names the subagent tool Task, and the 2.1.337
 // probe still showed Task, TaskStop and ToolSearch with allowed_tools [Read, Glob, Grep], so those are removed too.
@@ -25,7 +25,7 @@ const DISALLOW = ['Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskLi
 const nonneg = x => typeof x === 'number' && Number.isFinite(x) && x >= 0
 const finitePos = (name, v) => { const n = Number(v); if (!(Number.isFinite(n) && n > 0)) throw new Error(name + ' needs a positive finite number'); return n }
 function parseArgs(argv) {
-  const o = { base: DEFAULT_BASE, runs: 1, timeoutMinutes: 30, out: path.join(ROOT, 'artifacts', 'handoff', 'i341-pilot'), target: ROOT }
+  const o = { base: DEFAULT_BASE, runs: 1, reserve: 0.5, timeoutMinutes: 30, out: path.join(ROOT, 'artifacts', 'handoff', 'i341-pilot'), target: ROOT }
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--probe') o.probe = true
@@ -35,6 +35,7 @@ function parseArgs(argv) {
     else if (a === '--judge-model') o.judge = argv[++i]
     else if (a === '--ceiling-usd') o.ceiling = finitePos(a, argv[++i])
     else if (a === '--runs') o.runs = finitePos(a, argv[++i])
+    else if (a === '--reserve-usd') o.reserve = finitePos(a, argv[++i])
     else if (a === '--timeout-minutes') o.timeoutMinutes = finitePos(a, argv[++i])
     else if (a === '--expect-head') o.expectHead = argv[++i]
     else if (a === '--base') o.base = argv[++i]
@@ -220,7 +221,9 @@ function runInvocations(list, o, deps = {}) {
   const run = deps.run || spawnClaude
   const summary = { head: o.head, model: o.model, judge: o.judge, ceilingUsd: o.ceiling, invocations: [], trials: [], unrun: [], spentUsd: 0, stopped: null }
   for (const inv of list) {
-    const left = Math.floor((o.ceiling - summary.spentUsd) * 1e4) / 1e4
+    // S5: the host checks --max-cost-usd before each trial, so the last one started can pass it by its own cost; that trial is
+    // covered by the reserve kept out of the limit (default $0.50, the seed per Claude trial).
+    const left = Math.floor((o.ceiling - summary.spentUsd - (o.reserve ?? 0.5)) * 1e4) / 1e4
     if (summary.stopped || left <= 0) { summary.stopped = summary.stopped || 'cost ceiling'; summary.unrun.push(inv.id); continue }
     const outDir = path.join(o.out, inv.id)
     const jsonPath = path.join(outDir, 'result.json')
@@ -236,6 +239,8 @@ function runInvocations(list, o, deps = {}) {
     summary.spentUsd += read.cost
     if (read.problems.length) summary.stopped = 'invocation problem: ' + read.problems[0]
     else if (read.trials.some(t => !t.valid)) summary.stopped = 'a trial is invalid: ' + read.trials.find(t => !t.valid).problems[0]
+    const over = read.trials.find(t => (t.costUsd ?? t.cost ?? 0) > (o.reserve ?? 0.5) + 1e-9)
+    if (over && !summary.stopped) summary.stopped = 'a trial cost more than its reserve: $' + (over.costUsd ?? over.cost)
   }
   fs.mkdirSync(o.out, { recursive: true })
   fs.writeFileSync(path.join(o.out, o.probe ? 'probe-summary.json' : 'summary.json'), JSON.stringify(summary, null, 2) + '\n')

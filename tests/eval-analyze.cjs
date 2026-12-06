@@ -419,7 +419,7 @@ const runFolder = (arm, k, n) => (n === 1 ? path.join(arm, 'out') : path.join(ar
 function fromClaude(agg, cases, dir = '.', opts = {}) {
   const meta = new Map(cases.map(c => [c.name, c]))
   const out = []
-  const pluginRoots = ((agg.suite || {}).plugins || []).map(p => p && p.path).filter(p => typeof p === 'string' && path.isAbsolute(p))
+  const pluginRoots = ((agg.suite || {}).plugins || []).map(p => p && p.path).filter(p => typeof p === 'string' && path.isAbsolute(p)).map(p => path.join(p, 'skills')) // only the skill files; the rest of the repository is contamination
   const armOnly = fm => /^arm:\s*with-only$/m.test(fm || '') || /^tool:\s*Skill$/m.test(fm || '')
   for (const cs of agg.cases || []) {
     const def = meta.get(cs.name) || { tags: cs.tags || [], graders: [] }

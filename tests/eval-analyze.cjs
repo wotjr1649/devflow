@@ -501,6 +501,41 @@ function hashes(cases) {
   return { lines, total: sha(lines.join('\n')) }
 }
 
+// sample-labels <results.json>... [--legacy <file>] [--out <dir>] writes sheet.md (blind) and key.json (private) under
+// artifacts/handoff/i341-labels/ by default; agreement <sheet.md> <key.json> scores the labeled sheet.
+function labelsMain(cmd, args) {
+  const L = require('./eval-labels.cjs')
+  if (cmd === 'agreement') {
+    if (args.length !== 2) { process.stderr.write('usage: node tests/eval-analyze.cjs agreement <labeled sheet.md> <key.json>\n'); return 2 }
+    const a = L.agreement(JSON.parse(fs.readFileSync(args[1], 'utf8')), L.parseLabels(fs.readFileSync(args[0], 'utf8')))
+    process.stdout.write(L.renderAgreement(a) + '\n')
+    return a.status === 'met' ? 0 : 1
+  }
+  const files = []
+  let legacy = []
+  let out = path.join(__dirname, '..', 'artifacts', 'handoff', 'i341-labels')
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--legacy') legacy = JSON.parse(fs.readFileSync(args[++i], 'utf8'))
+    else if (args[i] === '--out') out = args[++i]
+    else files.push(args[i])
+  }
+  if (!files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs sample-labels <results.json>... [--legacy <file>] [--out <dir>]\n'); return 2 }
+  const { loadCases } = require('./eval-cases.cjs')
+  const cases = [...loadCases('trigger'), ...loadCases('behavior')]
+  const trials = []
+  for (const f of files) { const json = JSON.parse(fs.readFileSync(f, 'utf8')); trials.push(...(Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f)))) }
+  const s = L.sample(L.candidates(analyze(trials), cases, legacy))
+  if (s.insufficient.length) {
+    process.stdout.write('calibration insufficient: ' + s.insufficient.map(x => x.stratum + ' has ' + x.have + ' of ' + x.need).join('; ') + ' (candidates per stratum ' + JSON.stringify(s.counts) + '); no sheet written\n')
+    return 1
+  }
+  fs.mkdirSync(out, { recursive: true })
+  fs.writeFileSync(path.join(out, 'sheet.md'), L.renderSheet(s.units))
+  fs.writeFileSync(path.join(out, 'key.json'), JSON.stringify(L.keyOf(s.units), null, 2) + '\n')
+  process.stdout.write('wrote ' + s.units.length + ' units over ' + s.families + ' families to ' + out + '\n')
+  return 0
+}
+
 function main(argv) {
   const [cmd, ...files] = argv
   if (cmd === 'hash' && !files.length) {
@@ -509,6 +544,7 @@ function main(argv) {
     process.stdout.write(h.lines.join('\n') + '\ntotal ' + h.total + ' (' + h.lines.length + ' grader files)\n')
     return 0
   }
+  if (cmd === 'sample-labels' || cmd === 'agreement') return labelsMain(cmd, files)
   if (cmd !== 'report' || !files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>... | hash\n'); return 2 }
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]

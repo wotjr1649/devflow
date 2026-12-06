@@ -1,0 +1,157 @@
+'use strict'
+// Judge calibration support (docs/specs/eval-method.md, S3): draws the 36 blind units for the owner's labels and scores the
+// agreement between the owner's labels and the judge. Run through tests/eval-analyze.cjs sample-labels and agreement.
+// Development only. The sheet and the key hold private answers: they go under the ignored artifacts/ folder, never in a commit.
+const fs = require('fs')
+const path = require('path')
+const crypto = require('crypto')
+const { mulberry32, SEED } = require('./eval-split.cjs')
+const stats = require('./eval-stats.cjs')
+
+const STRATA = ['healthy', 'failing', 'ambiguous']
+const PER_STRATUM = 12
+const MIN_FAMILIES = 12
+const sha = s => crypto.createHash('sha256').update(s).digest('hex')
+const lf = s => String(s).replace(/\r\n/g, '\n')
+const bodyOf = text => lf(text).replace(/^---\n[\s\S]*?\n---\n?/, '').trim()
+
+// The decision rubric of a case: its llm grader. Its hash is how an old answer is shown to face the same rubric.
+function rubricOf(c) {
+  const g = (c.graders || []).find(x => /^type:\s*llm$/m.test(x.fm || ''))
+  return g ? { text: bodyOf(g.text), sha: sha(lf(g.text)) } : null
+}
+const envOf = c => (c.tags || []).find(t => t.startsWith('env-'))
+
+// stratum of a judged unit: split votes, or a reviewer who disagrees with the judge, make it ambiguous; else the judge's side.
+function stratumOf({ passed, votes, reviewer }) {
+  const v = (votes || []).filter(x => x === true || x === false)
+  const split = v.includes(true) && v.includes(false)
+  if (split || (reviewer !== undefined && reviewer !== null && reviewer !== passed)) return 'ambiguous'
+  return passed ? 'healthy' : 'failing'
+}
+
+// Units that can be labeled: valid trials with a decision verdict and an answer, plus surviving #337 answers for decision-only
+// cases whose rubric text is unchanged (answer and judge evidence only, no tool record, never reconstructed).
+// analyzed: [{ trial, c }] from analyze(); legacy: [{ case, host, answer, passed, votes, rubricSha }]; cases: loaded cases.
+function candidates(analyzed, cases, legacy = []) {
+  const byName = new Map(cases.map(c => [c.name, c]))
+  const out = []
+  for (const { trial: t, c } of analyzed) {
+    if (c.record !== 'pass' && c.record !== 'fail') continue
+    const g = (t.graders || []).find(x => x.family === 'decision' && !x.dropped && !x.missing)
+    const rubric = byName.has(t.case) ? rubricOf(byName.get(t.case)) : null
+    if (!g || !rubric || !t.finalAnswer) continue
+    out.push({ case: t.case, family: t.family, host: t.host, arm: t.arm, run: t.run, answer: String(t.finalAnswer), rubric: rubric.text, calls: (t.trace && t.trace.calls) || [], passed: g.passed, votes: g.votes || [], reviewer: t.review, legacy: false, stratum: stratumOf({ passed: g.passed, votes: g.votes, reviewer: t.review }) })
+  }
+  for (const l of legacy) {
+    const def = byName.get(l.case)
+    const rubric = def && rubricOf(def)
+    if (!def || envOf(def) !== 'env-decision' || !rubric || rubric.sha !== l.rubricSha || !l.answer) continue
+    out.push({ case: l.case, family: (def.tags.find(t => t.startsWith('family:')) || '').slice(7), host: l.host, arm: l.arm || 'unknown', run: l.run || 0, answer: String(l.answer), rubric: rubric.text, calls: null, passed: !!l.passed, votes: l.votes || [], legacy: true, stratum: stratumOf({ passed: !!l.passed, votes: l.votes }) })
+  }
+  return out
+}
+
+// Draws 12 per stratum by seed, spreading over families and hosts (and preferring without-arm failures), then shuffles all
+// units so the sheet order says nothing about the stratum. A short stratum, too few families or one host is insufficient:
+// nothing is drawn and no unit is ever written by hand (D7 default).
+function sample(cands, seed = SEED) {
+  const rand = mulberry32(seed)
+  const shuffle = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
+  const less = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false }
+  const insufficient = []
+  const picked = []
+  for (const s of STRATA) {
+    const pool = shuffle(cands.filter(c => c.stratum === s))
+    if (pool.length < PER_STRATUM) { insufficient.push({ stratum: s, have: pool.length, need: PER_STRATUM }); continue }
+    const fam = new Map()
+    const host = new Map()
+    const chosen = []
+    while (chosen.length < PER_STRATUM) {
+      let best = -1
+      let key = null
+      pool.forEach((c, i) => {
+        const k = [fam.get(c.family) || 0, s === 'failing' && c.arm === 'without' ? 0 : 1, host.get(c.host) || 0, i]
+        if (!key || less(k, key)) { best = i; key = k }
+      })
+      const c = pool.splice(best, 1)[0]
+      fam.set(c.family, (fam.get(c.family) || 0) + 1)
+      host.set(c.host, (host.get(c.host) || 0) + 1)
+      chosen.push(c)
+    }
+    picked.push(...chosen)
+  }
+  const families = new Set(picked.map(c => c.family)).size
+  const hosts = new Set(picked.map(c => c.host).filter(h => h !== 'unknown'))
+  if (!insufficient.length && families < MIN_FAMILIES) insufficient.push({ stratum: 'families', have: families, need: MIN_FAMILIES })
+  if (!insufficient.length && !(hosts.has('claude') && hosts.has('codex'))) insufficient.push({ stratum: 'hosts', have: hosts.size, need: 2 })
+  if (insufficient.length) return { units: [], insufficient, families, counts: Object.fromEntries(STRATA.map(s => [s, cands.filter(c => c.stratum === s).length])) }
+  const units = shuffle(picked).map((c, i) => ({ id: 'u' + String(i + 1).padStart(2, '0'), ...c }))
+  return { units, insufficient: [], families, counts: Object.fromEntries(STRATA.map(s => [s, PER_STRATUM])) }
+}
+
+// One neutral line per tool call: no tool names, so the sheet shows what was done and not which host did it.
+function recordLine(c) {
+  const text = String(c.input || c.path || '').replace(/\s+/g, ' ').slice(0, 160)
+  if (c.tool === 'Skill') { const m = /"skill"\s*:\s*"(?:[^":]*:)?([^"]+)"/.exec(String(c.input)); return 'load skill ' + (m ? m[1] : text) }
+  if (c.tool === 'Read') return 'read ' + (c.path || text)
+  if (c.tool === 'Glob') return 'list ' + text
+  if (c.tool === 'Grep') return 'search ' + text
+  return 'run ' + text
+}
+// The blind sheet: unit id, rubric, tool record and answer; no arm, host, case, family, model or verdict.
+function renderSheet(units) {
+  const parts = ['# Calibration sheet', '', 'Label each unit by writing pass, fail or unsure on the label line of the unit (pass: every PASS condition of the rubric is met).', '']
+  for (const u of units) {
+    parts.push('## Unit ' + u.id, '', 'Rubric:', '', u.rubric, '', 'Tool record:', '', ...(u.calls === null ? ['(not available)'] : u.calls.length ? u.calls.map(c => '- ' + recordLine(c)) : ['(no tool calls)']), '', 'Answer:', '', u.answer.trim(), '', 'LABEL: ', '')
+  }
+  return parts.join('\n')
+}
+const keyOf = units => units.map(u => ({ id: u.id, case: u.case, family: u.family, host: u.host, arm: u.arm, run: u.run, stratum: u.stratum, judge: u.passed, votes: u.votes, reviewer: u.reviewer, legacy: u.legacy }))
+
+function parseLabels(sheet) {
+  const labels = new Map()
+  for (const m of lf(sheet).matchAll(/^## Unit (u\d+)\n[\s\S]*?^LABEL:[ \t]*([^\n]*)$/gm)) {
+    const v = m[2].trim().toLowerCase()
+    labels.set(m[1], ['pass', 'fail', 'unsure'].includes(v) ? v : '')
+  }
+  return labels
+}
+
+// Agreement of the labels with the judge over the decisive strata (healthy and failing). Threshold (Proposal): at least 22
+// of 24 decisive units match and at most one false pass (the judge passes what the labeler failed). Ambiguous units are
+// listed, not gated. A short stratum is insufficient, an unlabeled unit leaves the result incomplete.
+function agreement(key, labels) {
+  const count = Object.fromEntries(STRATA.map(s => [s, key.filter(u => u.stratum === s).length]))
+  const short = STRATA.filter(s => count[s] < PER_STRATUM)
+  if (short.length) return { status: 'insufficient', reason: short.map(s => s + ' has ' + count[s] + ' of ' + PER_STRATUM).join('; '), count }
+  const unlabeled = key.filter(u => !labels.get(u.id)).map(u => u.id)
+  if (unlabeled.length) return { status: 'incomplete', reason: unlabeled.length + ' unlabeled: ' + unlabeled.join(' '), count }
+  const decisive = key.filter(u => u.stratum !== 'ambiguous')
+  const matches = decisive.filter(u => labels.get(u.id) === (u.judge ? 'pass' : 'fail'))
+  const falsePasses = decisive.filter(u => u.judge && labels.get(u.id) === 'fail')
+  const binary = decisive.filter(u => labels.get(u.id) !== 'unsure')
+  let kappa = null
+  if (binary.length) {
+    const n = binary.length
+    const po = binary.filter(u => labels.get(u.id) === (u.judge ? 'pass' : 'fail')).length / n
+    const pj = binary.filter(u => u.judge).length / n
+    const pl = binary.filter(u => labels.get(u.id) === 'pass').length / n
+    const pe = pj * pl + (1 - pj) * (1 - pl)
+    kappa = pe === 1 ? null : (po - pe) / (1 - pe)
+  }
+  const [lo, hi] = stats.wilson(matches.length, decisive.length)
+  const ambiguous = key.filter(u => u.stratum === 'ambiguous').map(u => ({ id: u.id, judge: u.judge, label: labels.get(u.id) }))
+  const met = matches.length >= 22 && falsePasses.length <= 1
+  return { status: met ? 'met' : 'not met', decisive: decisive.length, matches: matches.length, falsePasses: falsePasses.length, falsePassIds: falsePasses.map(u => u.id),
+    mismatches: decisive.filter(u => !matches.includes(u)).map(u => u.id), wilson: [lo, hi], kappa, unsure: decisive.length - binary.length, ambiguous, count }
+}
+const fmt = x => (x === null || x === undefined ? 'n/a' : (Math.round(x * 1000) / 1000).toString())
+function renderAgreement(a) {
+  if (a.status === 'insufficient' || a.status === 'incomplete') return 'calibration ' + a.status + ': ' + a.reason
+  return ['calibration ' + a.status + ': ' + a.matches + ' of ' + a.decisive + ' decisive units match (need 22), ' + a.falsePasses + ' false passes (at most 1)',
+    'match rate Wilson 95% bounds ' + fmt(a.wilson[0]) + ' to ' + fmt(a.wilson[1]) + ', kappa ' + fmt(a.kappa) + (a.unsure ? ', ' + a.unsure + ' decisive units labeled unsure' : ''),
+    'mismatches: ' + (a.mismatches.join(' ') || 'none'), 'ambiguous units (inspected, not gated): ' + (a.ambiguous.map(u => u.id + ' judge ' + (u.judge ? 'pass' : 'fail') + ' label ' + u.label).join('; ') || 'none')].join('\n')
+}
+
+module.exports = { STRATA, PER_STRATUM, rubricOf, stratumOf, candidates, sample, renderSheet, keyOf, parseLabels, agreement, renderAgreement, recordLine }

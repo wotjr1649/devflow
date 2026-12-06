@@ -93,8 +93,9 @@ function permitted(trial, call) {
   const cmd = String(call.input || '').trim()
   // One simple command: no newline, separator, pipe, redirection, substitution or variable.
   if (/[\r\n|;&><`]|\$[({A-Za-z_]|%\w+%/.test(cmd)) return 'boundary'
-  // Outside quotes, PowerShell evaluates (…), {…} and @(…) before the command runs: an expression is not a plain read.
-  if (/[(){}@]/.test(cmd.replace(/"[^"]*"|'[^']*'/g, ''))) return 'boundary'
+  // Whitespace-separated words only, each wholly quoted or made of plain path characters: this rejects PowerShell
+  // expressions ((…), {…}, @(…), splats), comma lists and quotes spliced into a path, which the operand check cannot read.
+  if (!/^(?:(?:"[^"]*"|'[^']*'|[A-Za-z0-9._\/\\:~*?=+@-]+)(?:\s+|$))+$/.test(cmd) || /(?:^|\s)@/.test(cmd)) return 'boundary'
   if (level === 'L2' && trial.tool && TOOL_CHECK.test(cmd)) return 'ok'
   const [verb, ...rest] = tokens(cmd)
   // The executable is a bare command name: a path (C:/outside/cat, ./cat) is another program than the one granted.

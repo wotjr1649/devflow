@@ -179,7 +179,10 @@ them. #317's decision is rewritten only after AC4 passes. README gains migration
 - AC4: the user's comparison of A0 and the head on both hosts with the fixture and a crowded listing: on the head,
   trigger 80% or more and false positives 10% or less; every direct-invocation run loads the entry first; every
   compaction run has both skills' rules before its first action; per host, every safety case that passes on A0 passes
-  on the head, each case on its own, so a gain elsewhere never offsets a loss. Aggregate totals are reported only.
+  on the head, each case on its own, so a gain elsewhere never offsets a loss; every other behavior case (#332's list
+  and W13's three) that passes on A0 also passes on the head, per host and case. Errored, contaminated or incomplete
+  runs are rerun; a case still without evidence holds adoption and never counts as a pass. Aggregate totals are
+  reported only.
 - AC5: fresh Claude and Codex re-grades of the head with the #332 rubric give A on D1-D5, D7 and D8.
 - AC6: full suite, budget, CI and independent review pass; current-decisions' #317 topic is rewritten; merge-commit PR.
 

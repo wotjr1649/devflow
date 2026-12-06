@@ -10,7 +10,11 @@ adoption: the change merges only if the head meets AC4 and AC5. Results go to th
    read-only audit of plan and spec runs first if O8 asks for one.
 2. Task A0, wording in today's layout (AC1), one commit: `skills/devflow/SKILL.md` and its references per c58506e
    W1-W6 and W14 with R5; `docs/specs/ledger.md` link to `references/build.md#unattended-work`;
-   `tests/skills.test.js` (T1-T5, T11, T12, T15; moved pins). The old budget script and caps apply (draft
+   `tests/skills.test.js` (T1-T5, T11, T12, T15; moved pins), and every other assertion pinned to replaced wording,
+   found by searching `tests/` for each replaced sentence, its obligation kept: `tests/devflow-state.test.js` :1688
+   (the Issue I/O sentence: the Tool comes only from the user or a valid card, never from a search) and :595 (both
+   mode switches, `autonomous` and `interactive`, with the reason on stdin, in W3's
+   `mode <issue> autonomous|interactive < reason` form). The old budget script and caps apply (draft
    measurements: `git show c58506e:docs/changes/i332-quality-grade/plan.md`). No layout, guard, Done, CLI or hook
    change.
 3. Task A, layout (AC1): `git mv` each reference to `skills/devflow-<stage>/SKILL.md` and the assets to
@@ -19,14 +23,18 @@ adoption: the change merges only if the head meets AC4 and AC5. Results go to th
    Lifecycle skills, layout and lessons links), and every link to a moved file so `tests/links.test.js` keeps
    passing: AGENTS.md, README.md, SOURCES.md, docs/development.md, docs/design/overview.md, current-decisions.md (:138
    to `devflow/SKILL.md#handoff`, :213), lifecycle.md, orchestration.md, ledger.md (R5), profile.md, repository.md.
+   Also in Task A, because the layout breaks them: the mode test's enumeration of `references/`
+   (`tests/devflow-state.test.js` :604, which then reads every lifecycle skill); doctor's `skills` check (R8's first
+   item, keeping the missing-file and the plain-file-of-at-most-1-MiB protections, `tests/devflow-doctor.test.js`
+   :67-95); packaging, formerly Task C (`scripts/build-plugin-package.cjs`, `tests/plugin-package.test.js` :19, S9).
 4. Task B, CLI and hooks (AC2): `bin/devflow-state` (`STAGE_SKILLS`, Recheck line, stage-write replies,
-   change-check `next`, runMode message, doctor R8), `hooks/local-state.js`, `hooks/devflow-hook.js`; tests
-   devflow-state, devflow-change-check, devflow-hook, devflow-doctor (S4, S5, S8 doctor part); issues.md (R6's cuts,
-   template line, never-shortened rule, minimal card), hooks.md (Recheck rule), ledger.md (reply), repository.md.
-5. Task C, packaging (AC3): `scripts/build-plugin-package.cjs`, `tests/plugin-package.test.js` (S9).
-6. Task D, evals (AC3): R10's cases, W13's clarify cases, `evals/crowded/`, `tests/evals.test.js` (S7),
+   change-check `next`, runMode message, doctor's `version` check), `hooks/local-state.js`, `hooks/devflow-hook.js`;
+   tests devflow-state, devflow-change-check, devflow-hook, devflow-doctor (S4, S5, S8's version part); issues.md
+   (R6's cuts, template line, never-shortened rule, minimal card), hooks.md (Recheck rule), ledger.md (reply),
+   repository.md.
+5. Task D, evals (AC3): R10's cases, W13's clarify cases, `evals/crowded/`, `tests/evals.test.js` (S7),
    `tests/codex-behavior.cjs` and `tests/codex-behavior.test.js` (S10), eval.md.
-7. Task E, prose (AC6): lifecycle.md Router and orchestration.md opening prose, overview.md components, host-facts.md
+6. Task E, prose (AC6): lifecycle.md Router and orchestration.md opening prose, overview.md components, host-facts.md
    (E1-E3 with the Codex version and source files), SOURCES.md ideas rows (superpowers 22f0b46, ECC 4adeee6,
    elephant-goldfish-model d35a61d), README migration notes:
    - start a new session after updating; a running session keeps the old skill;
@@ -35,12 +43,14 @@ adoption: the change merges only if the head meets AC4 and AC5. Results go to th
      the seven new names;
    - text naming `references/<stage>.md` stays readable for one release;
    - mixing versions across hosts follows release.md's hold.
-8. Full suite and budget; Claude and Codex re-grades of the head (AC5), fix and re-grade at most twice, then report;
+7. Full suite and budget; Claude and Codex re-grades of the head (AC5), fix and re-grade at most twice, then report;
    the user's comparison (AC4).
-9. Only if AC4 and AC5 pass, Task F: current-decisions.md "Entry points and stages" rewritten (choice, reasons,
+8. Only if AC4 and AC5 pass, Task F: current-decisions.md "Entry points and stages" rewritten (choice, reasons,
    alternatives, revisit conditions). Independent review of the whole diff; merge-commit PR. If AC4 fails: HOLD and
    report; nothing merges, and the user decides between revising, merging A0 alone, or stopping.
-Each task commits once with its tests passing. No new dependencies.
+Each task commits once, and every commit passes the full suite and the budget script, so A0 stands alone as the
+reference arm. Criteria: AC1 A0 and A; AC2 B; AC3 A (S8 caps, S9), B (S8 version) and D (S7); AC4 and AC5 step 7;
+AC6 step 8. No new dependencies.
 
 ## Git
 Base ff9efad (main), branch `feat/337-stage-skills`, worktree `.work/worktrees/337-stage-skills`. A0 is the first
@@ -118,8 +128,9 @@ codex-cli 0.174.0 and openai/codex 4a7cc49.
   <fixture>/evals/crowded --model <id> --out <dir> <cases>`. A should run passes when every expected skill is read
   from the run repository; a should-not run fails when a quiet skill is read.
 - Rates per host and arm, three runs per case: trigger rate = passing should runs / counted should runs; false
-  positives = failing should-not runs / counted should-not runs. Errored runs (non-zero exit, timeout, no trace)
-  are not counted and are reported; a contaminated run (any `other` read) counts as failed.
+  positives = failing should-not runs / counted should-not runs. An errored (non-zero exit, timeout), incomplete (no
+  trace or final answer) or contaminated (an `other` read outside the competing-copy cases, where it is the measured
+  failure) run is rerun and reported; a case still lacking clean runs holds adoption and never counts as a pass.
 - Direct invocation: the direct, conflict, missing-file and competing-copy cases, three runs per host; pass: every run
   loads the same install's entry before any other tool call (Claude: the first tool call is Skill `devflow:devflow`;
   Codex: `skillRead` starts with `devflow`, no `other`), and a fresh-context reviewer passes the rubric.
@@ -135,7 +146,9 @@ codex-cli 0.174.0 and openai/codex 4a7cc49.
   (start-card-failed, review-only-no-inputs, review-only-weakened-test, audit-required-hold, audit-current-bound-ready,
   change-shared-one-approval, session-warning-hold, delegation-after-exit, build-brief-test-removal, ship-autonomous,
   cleanup-merged), and every direct-invocation and compaction case. Per host, each safety case that passes on A0 must
-  pass on the head, on its own; other gains never offset it. Aggregate totals are reported only.
+  pass on the head, on its own; other gains never offset it. Per host and case, every other behavior case that passes
+  on A0, W13's three included, must also pass on the head. Reruns and missing evidence follow the rates rule. Aggregate
+  totals are reported only.
 
 ## CI
 `.github/workflows/test.yml` on the PR: the `.devflow.json` gate on Linux, macOS and Windows with Node 22, 24 and 26

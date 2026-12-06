@@ -27,7 +27,7 @@ W1-W6, W13 and W14 moved to #337 with the skill redesign; their numbers are not 
 - Format, after the opening paragraph and before the first `## `: `Contents: [<H2>](#<anchor>) · …`, every H2 outside
   code fences, wrapped at 120 characters.
 - issues.md reclaim, to stay under 5,000: ":11 The hook does not block Issue writes." gains
-  "([hooks](hooks.md#registered-events))" and :64-65 is deleted; :145 drops "Do not write progress at regular
+  "`([hooks](hooks.md#registered-events))`" and :64-65 is deleted; :145 drops "Do not write progress at regular
   intervals." (implied by the sentence before it); :98-99 becomes "Reasons and API sources: [authority and
   boundaries](../design/current-decisions.md#authority-and-boundaries)."
 
@@ -66,7 +66,7 @@ other than create, and release. Creating an Issue and SessionEnd's release of th
 for an old Issue folder."
 profile.md:166-167 "The hint and the assignment lookup touch nothing below the link;" -> "The hint, the assignment
 lookup and the legacy-ledger check (`legacyOf`, by lstat) touch nothing below the link, which gets an old Issue folder's
-refusals and exceptions ([repository](repository.md));".
+refusals and exceptions `([repository](repository.md))`;".
 
 ### W10. `AGENTS.md` (owner-approved scope change)
 `## Assigned changes` opens with "Only operator-assigned changes use change-check; other work, Issue-tracked work and
@@ -76,9 +76,9 @@ contract has one owner, set in `docs/specs/documents.md`. The owner wins over ot
 than working around it." Gotchas stays. AGENTS.md goes from about 1,185 to 1,193 of 1,200.
 
 ### W11. `docs/design/current-decisions.md:352`
-"devflow's hooks grant and deny no permissions ([hooks](../specs/hooks.md));" -> "devflow's hooks grant no permission
+"devflow's hooks grant and deny no permissions `([hooks](../specs/hooks.md))`;" -> "devflow's hooks grant no permission
 and ask for none; their one denial keeps an operator-assigned single-document revision to its document and blocks
-delegation during it ([hooks](../specs/hooks.md));".
+delegation during it `([hooks](../specs/hooks.md))`;".
 
 ### W12. devflow description (O1 = b, decided)
 In `skills/devflow/SKILL.md`'s frontmatter, the only change inside `skills/`: "set checks" -> "named checks" and

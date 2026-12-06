@@ -109,10 +109,10 @@ profile.md takes repository.md's `.devflow.json` section whole (pr-ci and local-
 relative to the current directory.
 
 - **Root.** The Git top level. Git-free by the positive evidence below: the current directory only. An ancestor
-  `.devflow.json` entry (found by `devflowRoot`) falls under the existing-entry rule. Else, when the current directory
-  has no `.work/devflow` but an ancestor has a plain one: `refused: <rel>/.work/devflow/ holds devflow records; run init
-  in <rel>, or write .devflow.json by hand`, nothing written, exit 1, with `<rel>` the up-path (`..`, `../..`). Any
-  other Git failure or a non-local root: `refused`, exit 1.
+  `.devflow.json` entry (found by `devflowRoot`) falls under the existing-entry rule. Otherwise init writes in the
+  current directory; when that directory has no `.work/devflow` but an ancestor has a plain one, it adds `note:
+  <rel>/.work/devflow/ holds devflow records; this profile applies to this folder`, with `<rel>` the up-path (`..`,
+  `../..`). Any other Git failure or a non-local root: `refused`, exit 1.
 - **Existing file.** A `.devflow.json` entry at the root or, Git-free, at an ancestor: a regular file gives `unchanged:
   <path> exists`, exit 0, flags ignored, nothing read or written; any other type (directory, link, FIFO) gives `refused:
   <path> exists and is not a regular file`, exit 1.
@@ -129,7 +129,8 @@ relative to the current directory.
 
 | Key | Input | Result |
 |---|---|---|
-| integration | origin matches `GITHUB_ORIGIN` and a workflow file matches the trigger pattern below | `pr-ci` |
+| integration | origin matches `GITHUB_ORIGIN` and a workflow file is PR evidence (below) | `pr-ci` |
+| integration | else a workflow file has an unsupported `on:` value | undecided |
 | integration | else `.githooks/pre-push` is a regular file (marker) | `local-merge` |
 | integration | else | `push-on-request` |
 | verify | `package.json` `scripts.test`, non-blank and not npm's "no test specified" | `<pm> run test` |
@@ -150,18 +151,27 @@ relative to the current directory.
 `<pm> run test` runs the script for all four managers (`bun test` would start Bun's built-in runner instead). The make
 patterns skip GNU make assignments (`:=`, `::=`, `:::=`).
 
-**Workflow triggers.** A workflow file is read as lines. Comment lines (first non-space character `#`) and trailing
-comments (a space, then `#` to the end of the line) are removed. The top-level key line is `on:`, `"on":` or `'on':` at
-column 0. An inline value on that line is a PR trigger when it matches
-`(^|[\s\[{,"'])pull_request["']?\s*(:|,|\]|\}|$)`. An empty inline value starts the block form: the following lines
-indented past column 0, up to the next non-blank line at column 0; one of them is a PR trigger when it matches
-`^\s+(-\s+)?["']?pull_request["']?\s*(:|$)`. Nothing outside the `on:` value counts, so `pull_request_target`,
-`pull_request_review`, `github.event.pull_request` and a commented trigger do not match.
+**Workflow events.** Only event names directly under the top-level `on:` key count; nested configuration never does. A
+workflow file is read as lines after removing comment lines (first non-space character `#`) and trailing comments (a
+space, then `#` to the end of the line). The key line is `on:`, `"on":` or `'on':` at column 0; a file without one is no
+evidence.
+
+- **Inline value.** A plain or quoted scalar is one event. A flow sequence closed on the same line with no nested
+  brackets (`[a, "b"]`) gives its items, trimmed and unquoted. Any other inline value (a flow mapping `{…}`, an unclosed
+  or nested `[`, an anchor, alias or tag) is unsupported.
+- **Block value.** With an empty inline value, the first non-blank line after `on:` sets the event indentation (more
+  than column 0). Lines at exactly that indentation are events: `- <event>` or `<event>:`, the event optionally quoted.
+  Deeper lines are ignored. The block ends at the next non-blank line at column 0; a line indented less than the event
+  indentation but more than 0 makes the value unsupported.
+- **Decision.** A file is PR evidence when one of its events equals `pull_request`. Over all files: any PR evidence
+  gives `pr-ci`; else any unsupported `on:` value makes integration undecided (`<a workflow file> has an on: value init
+  cannot read; rerun with --integration`); else the table falls through to `local-merge` and `push-on-request`.
 
 Workflows are read only when the origin matches. init opens `.github/workflows` with opendir and reads at most 256
 entries; a 257th makes integration undecided (`more than 256 entries in .github/workflows; rerun with --integration`).
-Otherwise it sorts the names and reads every `*.yml` and `*.yaml` regular file among them. An entry whose name fails
-`SHOWN_NAME` is not opened and makes integration undecided, reported as "an input with a name not shown".
+Otherwise it sorts the names and considers only entries ending in `.yml` or `.yaml`; other entries are ignored. Such an
+entry whose name fails `SHOWN_NAME` is not opened and makes integration undecided, reported as "an input with a name not
+shown"; every other one must be a regular file and is read.
 
 `packageManager` is present when the key exists; its value is not trimmed, and any other value (wrong type, empty,
 `pnpm@`, `pnpm@not-a-version`, ` pnpm@9`, another manager) gives `packageManager is not <name>@<version> for npm, pnpm,
@@ -210,8 +220,9 @@ boundary from the canonical session directory, or without one the nearest ancest
 `hooks/local-state.js` checks `.work` and then `.work/devflow` one component at a time with lstat: each must be a plain
 local directory (not a symlink, junction or other reparse point, so its realpath equals its spelled path; not on a
 network path). The first unsafe or absent component ends the lookup, and nothing below it is accessed.
-`assignmentLocation` uses the same helper before it reads `change.json`, so a linked `.work` gives no assignment (as its
-later checks conclude today) and nothing below the link is touched anywhere in the hook. Otherwise the hook prints one
+`assignmentLocation` uses the same helper before it reads `change.json`: an unsafe `.work` makes that folder yield no
+assignment (as its later checks conclude today), the walk continues to outer folders as today, and nothing below the
+link is touched anywhere in the hook. change-check's results are otherwise unchanged. Otherwise the hook prints one
 line, after the assignment cue when there is one: `[devflow] This folder has devflow records (.work/devflow/) but no
 .devflow.json. If the user wants devflow here, node "<bin>" init writes only .devflow.json; ask before running it.`
 Git-free, when the base is not the session directory, the line ends `; run it from <rel>` with the up-path form. A path

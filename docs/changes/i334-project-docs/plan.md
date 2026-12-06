@@ -17,9 +17,11 @@ Each item: test file and name; input; expected.
   repository.md, README. The layout table lists every path in the spec; documents.md's Naming states
   `<type>/<issue>-<slug>` with `docs/changes/i<issue>-<slug>/` and `<type>/<slug>` with `docs/changes/<slug>/`, and its
   default-branch sentence names Issue work; repository.md has no `docs/` tree and advises ignoring `/.work/` and
-  `/artifacts/`; README's adoption section links `documents.md#project-layout` and names `init`; README's "Keep the
-  project's layout" and "Keep permanent contracts in the project's existing documentation" and repository.md's "Keep the
-  project's layout and add only the paths it needs" are gone.
+  `/artifacts/`; README's adoption section links `documents.md#project-layout`, names `init` and holds "Existing
+  repositories may move files to the layout when the owner chooses; doctor and change-check name the differences."; no
+  sentence in README or repository.md says existing repositories must move files; README's "Keep the project's layout"
+  and "Keep permanent contracts in the project's existing documentation" and repository.md's "Keep the project's layout
+  and add only the paths it needs" are gone.
 - **1b** same file, `devflow ships intent, spec, plan and REVIEW templates in assets/ (#334)`. `skills/devflow`. Entries
   `SKILL.md`, `assets`, `references` (the existing two-entry assertion changes); assets are exactly the four, each under
   2,000 characters, opening with `# `, linking nothing, with the spec's sections in order; plan.md ends with the results
@@ -58,11 +60,11 @@ Each item: test file and name; input; expected.
   last; an existing profile, with flags, stays byte-identical, exit 0, and nothing else is opened; a profile directory
   exits 1 without a write; a Git-free folder is written in cwd. Git-free subfolder runs: under an ancestor profile,
   `unchanged: ../.devflow.json exists`; under an ancestor profile that is a directory, a link or (POSIX) a FIFO,
-  `refused`, exit 1; under a folder holding `.work/devflow`, the spec's refusal naming `..`, nothing written. Gitignore:
-  a `.gitignore` holding only `/.work/devflow/` warns for the other three paths and stays unchanged; a run from a
-  subfolder of a repository ignoring `/.work/` and `/artifacts/` gives no warn line; a check-ignore error gives `warn
-  gitignore: not checked`; Git-free runs print none. Bad flags exit 2. Recorded subprocesses are at most the three git
-  commands and never gh.
+  `refused`, exit 1; under a folder holding `.work/devflow`, a write in the subfolder plus the spec's `note:` naming
+  `..`. Gitignore: a `.gitignore` holding only `/.work/devflow/` warns for the other three paths and stays unchanged; a
+  run from a subfolder of a repository ignoring `/.work/` and `/artifacts/` gives no warn line; a check-ignore error
+  gives `warn gitignore: not checked`; Git-free runs print none. Bad flags exit 2. Recorded subprocesses are at most the
+  three git commands and never gh.
 - **4b** same file, `init leaves a key undecided when an input cannot be read safely (#334)`. An oversized package.json,
   a linked `.github`, a directory named Makefile, malformed package.json, a FIFO package.json (POSIX only) and a
   workflow named with a newline (POSIX only). Each exits 1, writes nothing and names the path and reason, the hostile
@@ -74,13 +76,15 @@ Each item: test file and name; input; expected.
   `[tool.pytest-watcher]` alone giving no candidate; `uv.lock`, `poetry.lock` and both; package.json plus Cargo.toml; a
   pre-push hook alone; nothing. Expected per the spec's table. `packageManager`: `pnpm@9.1.0` gives `pnpm run test`;
   `7`, `""`, `pnpm@`, `pnpm@not-a-version`, ` pnpm@9` and `deno@1` each leave verify undecided with the spec's message;
-  an absent key falls back to lockfiles. Workflow triggers giving `pr-ci`: `on: ["push", "pull_request"]`, a quoted
-  `"pull_request":` key under `on:`, `on: {pull_request: {}}`. Not `pr-ci`: `name: pull_request` with `on: [push]`, a
-  commented `# pull_request:` under `on:`, `github.event.pull_request.head.sha` in a push-only workflow,
-  `pull_request_review:`, `pull_request_target:`. Workflow count: 256 entries with a trigger only in the last name give
-  `pr-ci` and every `*.yml` is read; 257 exit 1 with the overflow message, nothing written, and an opendir spy counts at
-  most 257 entry reads. `--verify` opens no verify input and `--integration` makes no origin call or workflow read
-  (spies).
+  an absent key falls back to lockfiles. Workflow events giving `pr-ci`: `on: ["push", "pull_request"]`; a quoted
+  `"pull_request":` key at the event level; a block list item `- pull_request`. Undecided: `on: {push: {branches:
+  [pull_request]}}`, `on: {pull_request: {}}`, `on: [push,` continued by `pull_request]` on the next line. Not `pr-ci`
+  (`push-on-request` without a pre-push hook): `pull_request` as an item under `push:` then `branches:`; `pull_request:`
+  under `workflow_dispatch:` then `inputs:`; `name: pull_request` with `on: [push]`; a commented `# pull_request:` under
+  `on:`; `github.event.pull_request.head.sha` in a push-only workflow; `pull_request_review:`; `pull_request_target:`.
+  Workflow count: 256 entries with a trigger only in the last name give `pr-ci` and every `*.yml` is read; 257 exit 1
+  with the overflow message, nothing written, and an opendir spy counts at most 257 entry reads. `--verify` opens no
+  verify input and `--integration` makes no origin call or workflow read (spies).
 - **4d** same file, `the card decides Issue tracking at run time and a local card makes no Issue lookup (#334)`.
   `feat/7-x` with origin; `feat/search-v2` with `docs/changes/search-v2/`; the same with an assignment; `feat/7-x`
   without origin; a layout-deviating checkout; a change folder of 70 entries. The Issue card as before; local cards make
@@ -120,7 +124,8 @@ Each item: test file and name; input; expected.
   entry of current-decisions.md, so the file does not grow.
 - assigned-changes.md: the re-baseline steps and the advisory paragraph drop the status; outgrown means extra files.
 - hooks.md: the SessionStart row adds the hint and the hook-writes rule; assignment lookup checks `.work` and
-  `.work/devflow` component by component before reading the record.
+  `.work/devflow` component by component before reading the record; an unsafe `.work` yields no assignment there and the
+  walk continues outward as today.
 - current-decisions.md: a new topic "Project layout and profile"; Change documents' advisory paragraph; links.
 - host-facts.md: the Setup event's firing conditions, copied verbatim at Build time from the Claude Code hooks
   reference, as the source states.
@@ -152,10 +157,11 @@ Each item: test file and name; input; expected.
    assertions), not only the long-status case.
 2. **Task 2, templates and skill.** `skills/devflow/assets/*`, the pointer in `references/design.md`; skills.test.js
    (1a, 1b, 3) and plugin-package.test.js (1c); then the token budget.
-3. **Task 3, documents and renames.** The files under Contracts changed, documents.md's Naming and README's adoption
-   section included; `git mv docs/local-development.md docs/development.md` with its links in AGENTS.md, README,
-   current-decisions, host-facts, ledger, release and repository; `docs/policies.md` stays, since both manifests pin its
-   URL.
+3. **Task 3, documents and renames.** The files under Contracts changed, documents.md's Naming included; README's
+   adoption section uses the spec's sentence ("Existing repositories may move files to the layout when the owner
+   chooses; doctor and change-check name the differences."); `git mv docs/local-development.md docs/development.md` with
+   its links in AGENTS.md, README, current-decisions, host-facts, ledger, release and repository; `docs/policies.md`
+   stays, since both manifests pin its URL.
 
 ### Commands
 
@@ -186,6 +192,7 @@ The required `test` jobs pass on the PR's merge result, and the push run on main
   still govern.
 - **Hostile names.** Entry names pass `SHOWN_NAME` before any output (2d, 4b).
 - **Advisory noise.** Adopters see notes on their next ready check or doctor run; nothing holds.
+- **Workflow names.** Workflow files whose names hold spaces or non-ASCII characters leave integration undecided.
 - **Make variables.** A target-specific variable such as `check: CFLAGS = -g` still matches; init prints the source
   and asks for review.
 - **Localized git.** The Git-free rule matches git's English "not a git repository"; a localized git fails closed

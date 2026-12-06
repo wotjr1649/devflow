@@ -1071,9 +1071,10 @@ test('commit approvals follow in-place revisions and line-ending conversion only
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
-    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+    return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
-  const check = stage => withAlias(checkOnce, stage)
+  // The exit code takes part in the alias comparison and is left out of what the test reads.
+  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
   persist()
   record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
@@ -1168,9 +1169,10 @@ test('a READY bound to LF documents survives Git converting them to CRLF', () =>
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
-    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+    return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
-  const check = stage => withAlias(checkOnce, stage)
+  // The exit code takes part in the alias comparison and is left out of what the test reads.
+  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
   persist()
   record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
@@ -1259,9 +1261,10 @@ test('a recorded receipt and review survive Git converting approved documents to
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', stage, 'example'],
       { cwd: root, encoding: 'utf8', timeout: 15000, windowsHide: true })
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
-    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+    return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
-  const check = stage => withAlias(checkOnce, stage)
+  // The exit code takes part in the alias comparison and is left out of what the test reads.
+  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
   persist()
   const start = check('test').evidence
   const receiptFile = path.join(root, start.path)

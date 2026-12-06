@@ -182,7 +182,7 @@ function stageValueError(value, what) {
   const word = stageWord(value)
   const next = OLD_STAGES.get(word)
   return next ? `${what} ${word} is an old stage name; write ${next}` :
-    `${what} starts with one of ${STAGES.join(', ')}; got ${JSON.stringify(clip(value, 40))}`
+    `${what} starts with one of ${STAGES.join(', ')}; got ${quoted(clip(value, 40))}`
 }
 function stageRowError(block) {
   const found = blockStageRows(block)
@@ -197,8 +197,10 @@ function stageNote(label, value, fix, whole = false) {
   const next = key !== null && OLD_STAGES.get(key)
   const shown = clip(text, 40)
   return next ? `${label}: ${next} (stored as ${key}, an old name; rewrite it with ${fix})` :
-    `${label}: unknown (stored as ${/^\S+$/.test(shown) ? shown : JSON.stringify(shown)})`
+    `${label}: unknown (stored as ${/^[^\s\p{C}]+$/u.test(shown) ? shown : quoted(shown)})`
 }
+// JSON quoting that also escapes the control and format characters JSON leaves raw (DEL, C1), so none reaches a terminal.
+const quoted = s => JSON.stringify(s).replace(/\p{C}/gu, c => `\\u${c.codePointAt(0).toString(16).padStart(4, '0')}`)
 
 function replaceState(body, block) {
   const { span, unclosed, ambiguous } = stateSection(body)

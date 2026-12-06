@@ -2028,6 +2028,9 @@ test('the card reads old stage names as their new stage and says what is stored 
   assert.doesNotMatch(card('- 단계: build', { stage: 'build' }), /Stage: |Ledger stage: |old name/, 'new values add no line')
   assert.doesNotMatch(card('- 단계: build\n```\n- 단계: review\n```', { stage: 'build' }), /Stage: /, 'a fenced row is data')
   assert.match(card('- 단계: build', { stage: 'build extra' }), /Ledger stage: unknown \(stored as "build extra"\)/, 'a ledger stage is read whole')
+  const control = card('- 단계: build', { stage: '\u001b[31mx\u007f\u0085' })
+  assert.ok(control.includes('Ledger stage: unknown (stored as "\\u001b[31mx\\u007f\\u0085")'), 'control characters are escaped')
+  assert.doesNotMatch(control, /[\u001b\u007f\u0085]/)
 })
 
 test('an old plan record reads as the Plan stage without a warning (#331)', () => {

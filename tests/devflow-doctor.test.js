@@ -143,13 +143,26 @@ function stagesRepo(ledgers) {
   return { root, env, doctor: () => main(['doctor'], () => '', env, root) }
 }
 
-test('doctor warns on Issue ledgers holding old or unknown stages, within its read bounds (#331)', () => {
+test('doctor warns on Issue ledgers holding old or unknown stages, within its read bounds (#331)', t => {
   const { root, env, doctor } = stagesRepo({
     i1: { stage: 'review' }, i2: { stage: 'build' }, i3: { stage: 'qa' }, i10: { stage: 'ship' }, i4: { notes: [] }, i11: { stage: 'plan' },
     'archive/i9': { stage: 'review' }, i6: 'folder', i7: JSON.stringify({ stage: 'review', pad: 'x'.repeat(2 * 1024 * 1024) }), i8: '{broken',
   })
   const before = snapshot(root)
+  const ledgerOf = n => path.resolve(root, '.work', 'devflow', n, 'ledger.json')
+  const touched = new Set()
+  for (const name of ['openSync', 'readFileSync', 'createReadStream']) {
+    const real = fs[name]
+    t.mock.method(fs, name, (p, ...rest) => {
+      if (typeof p === 'string') touched.add(path.resolve(p))
+      return real.call(fs, p, ...rest)
+    })
+  }
   const r = doctor()
+  t.mock.restoreAll()
+  assert.ok(touched.has(ledgerOf('i1')), 'the spy sees ledgers within the limit read')
+  assert.ok(!touched.has(ledgerOf('i7')), 'the oversized ledger is refused by size before any open')
+  assert.ok(!touched.has(ledgerOf('archive/i9')), 'the archive is not read')
   assert.equal(r.code, 0, r.out)
   assert.deepEqual(r.out.split('\n').filter(l => l.startsWith('warn stages')), [
     'warn stages: i1 ledger stage: test (stored as review, an old name; rewrite it with ledger-update)',

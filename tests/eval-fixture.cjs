@@ -108,17 +108,20 @@ function linkProblems(dir) {
   const scan = (rel) => {
     for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
       const r = rel ? rel + '/' + e.name : e.name
+      // A link is a problem wherever it is, including an excluded folder: the model can still read through it.
+      if (e.isSymbolicLink()) { out.push('link ' + r); continue }
       if (!rel && (e.name === '.git' || e.name === '.work')) continue
-      if (e.isSymbolicLink()) out.push('link ' + r)
-      else if (e.name.includes(':')) out.push('colon in name ' + r)
+      if (e.name.includes(':')) out.push('colon in name ' + r)
       else if (e.isDirectory()) scan(r)
     }
   }
   scan('')
   if (process.platform === 'win32') {
     // dir /r lists a stream as "name:stream:$DATA" next to the "::$DATA" main stream.
-    const r = spawnSync('cmd.exe', ['/d', '/c', 'dir', '/r', '/s', '/a-d'], { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 60000 })
-    for (const m of (r.stdout || '').matchAll(/\s(\S+:[^\s:]+:\$DATA)\s*$/gm)) out.push('alternate data stream ' + m[1])
+    // /a lists folders too (a folder can carry a stream). A failed listing fails closed.
+    const r = spawnSync('cmd.exe', ['/d', '/c', 'dir', '/r', '/s', '/a'], { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 60000 })
+    if (r.error || r.status !== 0) out.push('alternate data stream check failed')
+    for (const m of (r.stdout || '').matchAll(/^\s*[\d.,]+\s+(.*?:[^:\r\n]+:\$DATA)\s*$/gm)) out.push('alternate data stream ' + m[1])
   }
   return out
 }

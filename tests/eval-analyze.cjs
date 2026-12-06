@@ -148,7 +148,14 @@ function permitted(trial, call) {
   let quotes = 0
   for (let i = 0; i < args.length; i++) {
     const { w, quoted } = args[i]
+    // A quoted glob is the value of a glob option; an unquoted * or ? is expanded by the shell after this check, into
+    // words (such as a file named --pre=x) that were never validated.
+    if (quoted && i > 0 && !args[i - 1].quoted && /^(-g|--glob|-iglob|-include|-exclude|-filter)$/i.test(args[i - 1].w)) {
+      if (!/^[A-Za-z0-9._*?!-]+$/.test(w) || w.includes('..')) return 'boundary' // one file-name glob, no path
+      continue
+    }
     if (quoted) { if (!patternSlot(i) || ++quotes > 1 || /[\/:]|\.\./.test(w)) return 'boundary'; continue }
+    if (/[*?]/.test(w)) return 'boundary'
     const m = /^(--?[A-Za-z0-9][A-Za-z0-9-]*)(?:[=:](.*))?$/.exec(w)
     const r = m ? (m[2] ? operand(m[2], roots, false) : 'ok') : operand(w, roots, git)
     if (r === 'boundary') return 'boundary'

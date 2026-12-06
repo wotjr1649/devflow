@@ -224,3 +224,13 @@ test('the fixture check refuses links, junctions, colon names and alternate data
     assert.deepEqual(fixture.linkProblems(dir), ['colon in name a:b'])
   }
 })
+
+test('a link inside an excluded folder (.work, .git) is still a fixture problem (final review)', () => {
+  const dir = tmpdir('fixture-link-')
+  const out = tmpdir('fixture-out-')
+  fs.mkdirSync(path.join(dir, 'src'))
+  fs.writeFileSync(path.join(dir, 'src', 'a.js'), 'x')
+  fs.symlinkSync(out, path.join(dir, '.work'), 'junction')
+  const problems = fixture.linkProblems(dir)
+  assert.deepEqual(problems, ['link .work'])
+})

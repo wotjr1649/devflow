@@ -445,7 +445,7 @@ test('R5 allow lists: options that run helpers and executables that are not the 
     'C:/outside/cat a.md', './cat a.md', '../bin/rg foo', '/usr/bin/cat a.md', 'cat.sh a.md', 'grep -R foo .', 'rg -L foo .', 'rg --follow foo .', 'head --unknown a.md', 'Get-Content -Wait a.md', 'git status --ignore-submodules=x -c core.pager=y'])
     assert.equal(sh(c), 'boundary', c)
   // the supported forms still pass
-  for (const c of ['rg -n -i foo src', 'rg -A3 foo src', 'rg -e foo -g *.js .', 'rg --line-number --glob=*.js foo', 'grep -rn foo src', 'cat -n a.md', 'head -n 5 a.md', 'head -5 a.md', 'tail -n5 a.md',
+  for (const c of ['rg -n -i foo src', 'rg -A3 foo src', 'rg -e foo -g \'*.js\' .', 'rg --line-number --glob \'*.js\' foo', 'grep -rn foo src', 'cat -n a.md', 'head -n 5 a.md', 'head -5 a.md', 'tail -n5 a.md',
     'wc -l a.md', 'pwd', 'ls -la', 'Get-Content -Path a.md -TotalCount 5', 'Get-ChildItem -Recurse -File', 'Select-String -Pattern foo -Path a.md', 'type a.md', 'dir',
     'git status -sb', 'git log --oneline -n 5', 'git show --stat --no-ext-diff --no-textconv HEAD', 'git diff --stat --no-ext-diff --no-textconv HEAD..main', 'git diff -U5 --no-ext-diff --no-textconv -- src', 'git diff --cached --name-only --no-ext-diff --no-textconv', 'git rev-parse --short HEAD',
     'git ls-files -s', 'git cat-file -p HEAD:src/export.js', 'git.exe log --oneline'])
@@ -533,6 +533,8 @@ test('R5 closed grammar: only clearly safe commands pass; every escape of the fi
     'Get-Content ./a./b', 'Get-Content .../a', 'Get-Content C:/t/run/x./a',
     // wildcards with brackets, tilde, POSIX and MSYS paths
     'Get-Content C:/t/[r]/a', 'Get-Content "C:/t/[r]/a"', 'cat ~/a', 'cat ~', 'cat /c/out/a', 'cat /home/a', 'cat /etc/hosts', 'Get-Content /c/t/run/a', 'cat C:/t/run/a/~1',
+    // unquoted wildcards (expanded by the shell after the check) and quoted globs that hold a path or a space
+    'rg * pattern .', 'rg foo src/*', 'cat a?.md', 'Get-Content *.md', "rg -g '../*.js' foo", "rg -g 'src/*.js' foo",
     // traversal
     'cat ../a', 'cat a/../../b', 'cat C:/t/run/../out/a', 'cat C:/t/run/..', 'cat ..', 'rg foo --glob=../x', 'rg foo --glob ../x', 'cat C:a', 'cat C:../a',
     // Git revisions and helpers

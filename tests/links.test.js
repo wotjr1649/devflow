@@ -33,10 +33,11 @@ function unfenced(text) {
 // Inline code spans are emptied so their brackets are not read as links.
 const prose = text => unfenced(text).map(line => line.replace(/`[^`]*`/g, '``'))
 
-function anchors(file) {
+const anchors = file => anchorsOf(fs.readFileSync(file, 'utf8'))
+function anchorsOf(text) {
   const seen = new Map()
   const result = new Set()
-  for (const line of unfenced(fs.readFileSync(file, 'utf8'))) {
+  for (const line of unfenced(text)) {
     const m = /^#{1,6}\s+(.*?)\s*#*\s*$/.exec(line)
     if (!m) continue
     // A heading keeps the text of its code spans and links; only the markup goes.
@@ -93,6 +94,38 @@ test('every relative link in tracked Markdown resolves to a file and heading', (
   assert.ok(checked > 100, `expected the repository's links, found ${checked}`)
   assert.deepEqual(broken, [], `broken links; fix the link or the heading it names:\n${broken.join('\n')}`)
 })
+
+// A plugin install has the CLI, the hooks and the Codex manifest but no docs/, so what they cite is an immutable GitHub
+// URL (#326): a bare docs/…md citation in a shipped message cannot be opened by a plugin user.
+const PINNED = /https:\/\/github\.com\/wotjr1649\/devflow\/blob\/([0-9a-f]{40})\/([\w./-]+\.md)(?:#([\w-]+))?/g
+const SHIPPED_CODE = ['bin/devflow-state', ...fs.readdirSync(path.join(root, 'hooks')).filter(f => f.endsWith('.js')).map(f => `hooks/${f}`)]
+// Comments may name the source tree; only code and strings ship as messages.
+const code = file => fs.readFileSync(path.join(root, file), 'utf8').split('\n').map(line => line.replace(/(^|\s)\/\/\s.*$/, '')).join('\n')
+const codexManifest = () => JSON.parse(fs.readFileSync(path.join(root, '.codex-plugin', 'plugin.json'), 'utf8'))
+
+test('shipped CLI and hook messages and the Codex policy links cite docs by immutable GitHub URL (#326)', () => {
+  const bare = SHIPPED_CODE.flatMap(file => [...code(file).replace(PINNED, '').matchAll(/docs\/[\w./-]+\.md/g)].map(m => `${file}: ${m[0]}`))
+  assert.deepEqual(bare, [], 'cite these by an immutable GitHub URL or inline the text')
+  const { privacyPolicyURL, termsOfServiceURL } = codexManifest().interface
+  assert.match(privacyPolicyURL, /\/blob\/[0-9a-f]{40}\/docs\/policies\.md#privacy-and-data-handling$/)
+  assert.match(termsOfServiceURL, /\/blob\/[0-9a-f]{40}\/docs\/policies\.md#terms-of-use$/)
+})
+
+const shallow = () => execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: root, encoding: 'utf8' }).trim() === 'true'
+test('pinned links name a revision holding their heading, and the policy links the current policy (#326)',
+  { skip: shallow() && 'a shallow clone lacks the pinned revisions; CI fetches full history' }, () => {
+    const { privacyPolicyURL, termsOfServiceURL } = codexManifest().interface
+    const urls = [...SHIPPED_CODE.flatMap(file => [...code(file).matchAll(PINNED)]),
+      ...[privacyPolicyURL, termsOfServiceURL].flatMap(url => [...url.matchAll(PINNED)])]
+    assert.ok(urls.length >= 3, 'the retired-history message and both policy links')
+    const lf = s => s.replace(/\r\n/g, '\n')
+    for (const [url, sha, file, fragment] of urls) {
+      const text = execFileSync('git', ['show', `${sha}:${file}`], { cwd: root, encoding: 'utf8' })
+      if (fragment) assert.ok(anchorsOf(text).has(fragment), `${url}: no such heading at that revision`)
+      // The policy a user agrees to is the one this source ships with.
+      if (file === 'docs/policies.md') assert.equal(lf(text), lf(fs.readFileSync(path.join(root, file), 'utf8')), `${url} is not the current policy`)
+    }
+  })
 
 test('the source archive preserves the shared project instruction import', () => {
   const archive = execFileSync('git', ['archive', '--format=tar', '--worktree-attributes', 'HEAD',

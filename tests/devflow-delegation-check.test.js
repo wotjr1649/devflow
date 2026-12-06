@@ -378,6 +378,52 @@ test('an explicit state directory keeps the original token bound to one separate
   assert.equal(fs.existsSync(file), false)
 })
 
+test('manifests devflow wrote for a state directory expire after 7 days when before writes there (#326)', () => {
+  const f = fixture()
+  const age = Date.now() / 1000 - 8 * 86400
+  const tokenOf = out => /^token (\S+)$/m.exec(out)?.[1]
+  for (const store of [undefined, canonicalStore()]) {
+    const args = store ? ['--state-dir', store] : []
+    const dir = store || manifestDir
+    const file = token => path.join(dir, token.split('.')[0] + '.json')
+    const stale = tokenOf(command(f.env, f.root, 'before', ...args).out)
+    const fresh = tokenOf(command(f.env, f.root, 'before', ...args).out)
+    assert.ok(stale && fresh, dir)
+    fs.utimesSync(file(stale), age, age)
+    assert.ok(tokenOf(command(f.env, f.root, 'before', ...args).out), dir)
+    assert.equal(fs.existsSync(file(stale)), false, 'the stale manifest is removed')
+    assert.equal(fs.existsSync(file(fresh)), true, 'a manifest younger than 7 days stays')
+  }
+})
+
+test('a rejected state directory and files that are not its manifests stay untouched, whatever their names (#326)', () => {
+  const f = fixture()
+  const age = Date.now() / 1000 - 8 * 86400
+  const store = canonicalStore()
+  const real = /^token (\S+)$/m.exec(command(f.env, f.root, 'before', '--state-dir', store).out)?.[1]
+  assert.ok(real)
+  const manifestText = fs.readFileSync(path.join(store, real.split('.')[0] + '.json'), 'utf8')
+  const plant = (dir, name, text) => { const p = path.join(dir, name); fs.writeFileSync(p, text); fs.utimesSync(p, age, age); return p }
+  // A directory before refuses (inside the work tree): nothing there is removed, even a manifest naming it.
+  const within = path.join(f.root, 'data')
+  fs.mkdirSync(within, { mode: 0o700 })
+  const ownFor = fixturePath(within)
+  const refusedKeep = plant(within, '0123456789abcdef.json', JSON.stringify({ ...JSON.parse(manifestText), stateDir: ownFor }))
+  assert.match(command(f.env, f.root, 'before', '--state-dir', ownFor).out, /state directory overlaps/)
+  assert.equal(fs.existsSync(refusedKeep), true, 'a rejected directory is not swept')
+  // In an accepted directory: unrelated JSON with a manifest name, and another directory's manifest, stay.
+  const keep = [plant(store, '1123456789abcdef.json', '{}'), plant(store, '2123456789abcdef.json', '{"version":1,"note":"mine"}'),
+    plant(store, '3123456789abcdef.json', JSON.stringify({ ...JSON.parse(manifestText), stateDir: ownFor })),
+    plant(store, '4123456789abcdef.json', 'not json'),
+    // A record with the top-level shape of a manifest but none of before's remote and chain fields.
+    plant(store, '5123456789abcdef.json', JSON.stringify({ version: 1, root: '', caller: { path: '', links: [] }, roots: [], configs: [],
+      entries: [], remote: { slug: '', gh: { path: '' }, baseline: {} }, stateDir: store })),
+    // A complete manifest without the writer mark, as an older devflow wrote it or another tool copied it.
+    plant(store, '6123456789abcdef.json', JSON.stringify((({ writer, ...rest }) => rest)(JSON.parse(manifestText))))]
+  assert.ok(/^token /m.test(command(f.env, f.root, 'before', '--state-dir', store).out))
+  for (const p of keep) assert.equal(fs.existsSync(p), true, p)
+})
+
 test('an explicit state directory must already exist and stay outside the work tree or Git state', () => {
   const f = fixture()
   const within = path.join(f.root, 'data')
@@ -1074,6 +1120,40 @@ test('gh search ignores empty and relative PATH entries', () => {
   }
 })
 
+test('a gh found through a link runs its pinned final file, before and after (#326)', t => {
+  const f = fixture()
+  const links = path.join(f.dir, 'linkbin')
+  fs.mkdirSync(links)
+  const link = path.join(links, path.basename(f.gh))
+  try { fs.symlinkSync(f.gh, link, 'file') } catch (e) {
+    if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
+    return t.skip('file symlinks are unavailable')
+  }
+  // Only the link is on PATH, as with a package manager's bin folder.
+  f.vars.PATH = links + path.delimiter + f.vars.PATH.split(path.delimiter).slice(1).join(path.delimiter)
+  const ran = []
+  const env = { vars: f.vars, run(cmd, args, opts) {
+    if (cmd !== 'git') ran.push(cmd)
+    return f.env.run(sameFixturePath(cmd, f.gh) ? f.gh : cmd, args, opts)
+  } }
+  const g = { ...f, env }
+  const token = before(g)
+  assert.ok(sameFixturePath(JSON.parse(fs.readFileSync(manifest(token), 'utf8')).remote.gh.path, f.gh))
+  // Retargeting the link does not change what after runs.
+  const other = path.join(f.dir, 'other-gh')
+  fs.writeFileSync(other, 'other gh')
+  fs.unlinkSync(link)
+  fs.symlinkSync(other, link, 'file')
+  assert.match(after(g, token), /^remote: unchanged$/m)
+  assert.ok(ran.length && ran.every(cmd => sameFixturePath(cmd, f.gh)), ran.join(', '))
+  // A changed final file stops gh before it starts.
+  fs.unlinkSync(link)
+  fs.symlinkSync(f.gh, link, 'file')
+  const again = before(g)
+  fs.writeFileSync(f.gh, 'replaced gh')
+  assert.match(after(g, again), /remote: unverified gh changed/)
+})
+
 test('hook executable mode changes are detected', { skip: process.platform === 'win32' }, () => {
   const f = fixture()
   const hook = path.join(f.root, '.git', 'hooks', 'pre-commit')
@@ -1120,6 +1200,18 @@ test('remote baseline uses server time and compares all 31 paginated comments an
   assert.match(out, /remote: changed heads .*refs\/heads\/main/)
   assert.match(out, /remote: changed issueComments .*31.*32/)
   assert.match(out, /REMOTE_CHANGE$/)
+})
+
+test('a baseline issue, comment or review comment deleted during the delegation is a remote change (#326)', () => {
+  for (const kind of ['issues', 'issueComments', 'pullComments']) {
+    const f = fixture()
+    f.remote[kind] = ['31\t2026-11-05T00:55:00Z\treviewer', '32\t2026-11-05T00:56:00Z\treviewer']
+    const token = before(f)
+    f.remote[kind] = f.remote[kind].slice(1)
+    const out = after(f, token)
+    assert.match(out, new RegExp(`^remote: changed ${kind} 31$`, 'm'), kind)
+    assert.match(out, /REMOTE_CHANGE$/, kind)
+  }
 })
 
 test('before names a missing .devflow.json, and a file error names its path', t => {

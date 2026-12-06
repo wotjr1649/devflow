@@ -60,7 +60,9 @@ tool or file access, or when it starts with a read-only pre-approval plan audit.
 When the owning unattended session is explicitly asked to pause, or to wait for the owner's answer to a question-only
 decision request, the prompt hook records the pause. Pause and Stop bind to the input checkout even when the host
 inherits Git location overrides from another repository. Another session's autonomous ledger starts no Git for them, and
-their ledger lock wait ends before the event's time budget.
+their ledger lock wait ends before the event's time budget. When local Git metadata names the checkout's branch, they
+read only that branch's Issue ledger; otherwise they scan the Issue folders while the budget lasts. A scan the budget
+cuts short is unknown: the pause is reported as not recorded, so the owner retries, and Stop lets the session stop.
 
 Assignment lookup starts from the canonical local session directory. In Git, only the nearest worktree or repository
 boundary can supply the assignment. In Git-free directories, the nearest valid root-bound record applies. Child-folder

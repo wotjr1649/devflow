@@ -59,6 +59,48 @@ test('doctor: hook commands naming no readable plugin-root file warn instead of 
   for (const code of [null, 'ENOENT']) assert.match(doctor(fakeEnv(code), ['--gh'], { root }).out, /^fail gh: gh could not be run; install GitHub CLI$/m)
 })
 
+test('doctor: an oversized manifest, hook config or skill file fails before its content is read (#326)', t => {
+  const big = p => fs.writeFileSync(p, JSON.stringify({ hooks: {}, pad: 'x'.repeat(1 << 20) }))
+  const root = pluginCopy()
+  const oversized = [path.join(root, '.codex-plugin', 'plugin.json'), path.join(root, 'hooks', 'hooks.json'),
+    path.join(root, 'skills', 'devflow', 'references', 'plan.md')]
+  big(oversized[0])
+  big(oversized[1])
+  fs.appendFileSync(oversized[2], 'x'.repeat(1 << 20))
+  // Every way to reach a file's bytes goes through an open or a whole-file read: none may touch an oversized file.
+  const touched = []
+  const seen = new Set()
+  for (const name of ['openSync', 'readFileSync', 'createReadStream']) {
+    const real = fs[name]
+    t.mock.method(fs, name, (p, ...rest) => {
+      if (typeof p === 'string') seen.add(path.resolve(p))
+      if (typeof p === 'string' && oversized.some(o => path.resolve(o) === path.resolve(p))) touched.push(`${name} ${p}`)
+      return real.call(fs, p, ...rest)
+    })
+  }
+  const r = doctor(fakeEnv(), [], { root })
+  t.mock.restoreAll()
+  assert.ok(seen.has(path.resolve(root, '.claude-plugin', 'plugin.json')), 'the spy sees the reads of files within the limit')
+  assert.deepEqual(touched, [], 'refused by size before any content read')
+  assert.equal(r.code, 1)
+  assert.match(r.out, /^fail tool: \.codex-plugin[\\/]plugin\.json is missing, not JSON or not a plain file of at most 1 MiB/m)
+  assert.match(r.out, /^fail hooks: hooks\/hooks\.json is missing, over 1 MiB or not a hooks object$/m)
+  assert.match(r.out, /^fail skills: not a plain file of at most 1 MiB: skills\/devflow\/references\/plan\.md$/m)
+})
+
+test('doctor: a FIFO in place of a manifest or skill file fails instead of hanging (#326)', { skip: process.platform === 'win32' && 'no FIFOs on Windows' }, () => {
+  const { spawnSync } = require('node:child_process')
+  const root = pluginCopy()
+  for (const p of ['.claude-plugin/plugin.json', 'skills/devflow/SKILL.md']) {
+    fs.rmSync(path.join(root, p))
+    assert.equal(spawnSync('mkfifo', [path.join(root, p)]).status, 0)
+  }
+  const r = doctor(fakeEnv(), [], { root })
+  assert.equal(r.code, 1)
+  assert.match(r.out, /^fail tool: \.claude-plugin\/plugin\.json is missing/m)
+  assert.match(r.out, /^fail skills: /m)
+})
+
 test('doctor: Node below the minimum and a missing manifest fail', () => {
   const root = pluginCopy()
   fs.rmSync(path.join(root, '.codex-plugin', 'plugin.json'))

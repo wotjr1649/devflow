@@ -323,9 +323,9 @@ test('Deploy Cleanup is a numbered list that keeps every condition and ends with
     'branch `-d`', 'reviewed remote SHA', 'cd out in an earlier command', 'no command started in it still running',
     'stopping it is not cleanup', 'Force, `-D`, reset, clean, prune or rm', 'listed losses', 'not the cleanup request',
     'never on protected, primary or active', '`.work/devflow/archive/`', 'deletes nothing', 'sessions.json', 'ledger.lock',
-    'running hold it', 'the target exists', 'reopening moves it back', 'refusal or lock', 'no later steps'])
+    'running or `posts/i<n>-*` hold it', 'the target exists', 'reopening moves it back', 'refusal or lock', 'no later steps'])
     assert.ok(section.includes(t), `Cleanup lost "${t}"`)
-  const archiveGuard = /\(this deletes nothing, so it needs no approval\) unless sessions\.json, ledger\.lock or running hold it or the target exists \(report it\);/
+  const archiveGuard = /\(this deletes nothing, so it needs no approval\) unless sessions\.json, ledger\.lock, running or `posts\/i<n>-\*` hold it or the target exists \(report it\);/
   assert.match(section, archiveGuard, 'the archive step keeps its guard as an exception')
   assert.doesNotMatch(section.replace(') unless sessions.json', ') even if sessions.json'), archiveGuard, 'counterexample: a reversed guard')
   assert.ok(!numbered(['1. a', '3. b']), 'counterexample: a skipped number')
@@ -514,4 +514,10 @@ test('committed change folders contain none of the public filter\'s recognized l
   const docs = fs.existsSync(path.join(root, 'docs/changes')) ? files('docs/changes') : []
   for (const rel of docs) assert.deepEqual(leaks(read(rel)), [], rel)
   assert.ok(leaks('evidence in ' + ['', 'home', 'me', 'run.log'].join('/')).length, 'a local absolute path is caught')
+})
+
+test('an active post reservation holds an Issue folder at cleanup, in the ledger spec and the Deploy reference (#326)', () => {
+  const cleanup = read('skills/devflow/references/deploy.md').split('## Cleanup')[1]
+  assert.match(cleanup, /to `\.work\/devflow\/archive\/` .*unless sessions\.json, ledger\.lock, running or `posts\/i<n>-\*` hold it/)
+  assert.match(read('docs/specs/ledger.md'), /running entry or post reservation \(`\.work\/devflow\/posts\/i<n>-\*\.reserve`\) holds it/)
 })

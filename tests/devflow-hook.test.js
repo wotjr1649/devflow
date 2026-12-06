@@ -185,6 +185,35 @@ test('Stop continues open unattended work at most twice per task', () => {
   assert.ok(!fs.existsSync(lock), 'the hook releases its own lock')
 })
 
+test('Stop and pause read only the current branch ledger, and a scan past the event budget blocks the pause (#326)', t => {
+  const root = gitRepo('feat/5-x')
+  for (let n = 1; n <= 40; n++) {
+    const file = path.join(root, '.work/devflow', `i${n}`, 'ledger.json')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify({ mode: 'interactive', task: { current: 1, total: 2 } }))
+  }
+  const env = { vars: {}, run: () => { throw new Error('git must not run') } }
+  const send = (name, more) => hook.handle(event(name, root, { session_id: SID, ...more }), env)
+  const open = fs.openSync
+  const reads = []
+  t.mock.method(fs, 'openSync', (p, ...rest) => {
+    if (/ledger\.json$/.test(String(p))) reads.push(path.basename(path.dirname(String(p))))
+    return open(p, ...rest)
+  })
+  assert.equal(send('Stop', { stop_hook_active: false }), '')
+  assert.equal(send('UserPromptSubmit', { prompt: 'Pause the current implementation.' }), '')
+  assert.deepEqual(reads, ['i5', 'i5'], 'only the branch Issue ledger is read')
+  // Without a branch in local metadata the scan reads every folder, and a budget that runs out mid-scan is unknown.
+  fs.rmSync(path.join(root, '.git', 'HEAD'))
+  fs.mkdirSync(path.join(root, '.git', 'HEAD'))
+  let now = performance.now()
+  t.mock.method(performance, 'now', () => (now += 400))
+  const paused = send('UserPromptSubmit', { prompt: 'Pause the current implementation.' })
+  assert.equal(JSON.parse(paused).decision, 'block')
+  assert.match(JSON.parse(paused).reason, /could not record the pause/)
+  assert.equal(send('Stop', { stop_hook_active: false }), '')
+})
+
 test('Stop and pause start no Git while no ledger in the store could be autonomous (#259)', () => {
   const root = gitRepo('feat/1-x')
   const wt = sibling()

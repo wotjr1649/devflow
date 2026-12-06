@@ -28,8 +28,10 @@ then disable the old plugin. Keep other plugins and settings.
 
 A user-instructed release follows this order.
 
-1. Bump both manifest versions per the [version policy](#version), pass checks, review and the
-   [integration gate](repository.md#integration-and-ci), and integrate into main.
+1. Bump both manifest versions per the [version policy](#version). Point the `.codex-plugin/plugin.json` privacy and
+   terms URLs at the last commit that changed `docs/policies.md`; `tests/links.test.js` checks that the pinned policy
+   is the current one. Pass checks, review and the [integration gate](repository.md#integration-and-ci), and integrate
+   into main.
 2. Confirm the remote main, its integration commit and its passing CI on that checkout. Build the
    [distribution package](../local-development.md#build-the-distribution-package) from that commit, verify it and
    publish its `package-v0.y.z` tag, the release's only tag. If a tag with the same name exists, do not rewrite it.

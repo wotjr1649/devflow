@@ -13,6 +13,13 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   fi
 done
 [ "$updates" = 1 ] || exit 0   # only deletions: no commit to check
+# Status omits tracked changes under either index flag, as bin/devflow-stage also checks: lowercase tags are
+# assume-unchanged, S and s skip-worktree.
+flags=$(git ls-files -v) || exit 1
+if printf '%s\n' "$flags" | grep -q '^[a-zS] '; then
+  echo "pre-push: tracked files carry assume-unchanged or skip-worktree flags, so status cannot prove the tree is clean; clear them before pushing" >&2
+  exit 1
+fi
 if [ -n "$(git status --porcelain)" ]; then
   echo "pre-push: commit your local changes first; the gate checks the working tree" >&2
   exit 1

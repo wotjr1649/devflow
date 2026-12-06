@@ -8,7 +8,7 @@ const os = require('os')
 const { isDeepStrictEqual } = require('util')
 const crypto = require('crypto')
 const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
-  sleep, token, TRANSIENT, LOCK_WAIT_MS, withDirectoryLock,
+  sleep, token, TRANSIENT, LOCK_WAIT_MS, withDirectoryLock, writeNewFile,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile, provenMain,
   samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256 } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
@@ -80,8 +80,12 @@ const LEAKS = [
   // Any separator may come before the path: an equals sign, a bracket or a colon. /Volumes and /srv name a private volume
   // or site one level down; other system folders count from two (/var/folders/…), so naming /private/var or /etc/hosts
   // passes. A share may use forward slashes, an IP host or a smb, file, afp or nfs URL; a named dotted host after // is a
-  // protocol-relative URL and passes.
-  ['local absolute path', /(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\\\\[\w.-]+\\|\/(?:Users|home)\/[^/\s]+|(?<![\w.~-])\/(?:tmp|mnt|root|[a-z])\/|(?<![\w.~-])\/(?:Volumes|srv)\/[^/\s]+|(?<![\w.~-])\/(?:var|private|opt|etc)\/[^/\s]+\/|(?<![:\w/])\/\/(?:[\w-]+|\d{1,3}(?:\.\d{1,3}){3})\/\w|\b(?:smb|file|afp|nfs):\/\/[^/\s]*\/\w/],
+  // protocol-relative URL and passes. POSIX roots are named, never inferred from depth, so prose such as /api/v1/users
+  // passes: a root that holds only mounts or checkouts (/Volumes, /srv, /workspace, /media) counts from one name, and a
+  // root whose name is also a common URL segment or that holds well-known system files (/var, /etc, /data, /run) from two.
+  // A request target, after an HTTP method on the same line or inside a URL (GET /data/items/42, https://host/home/x,
+  // https://[::1]/workspace/x), passes; repeated separators (/run//secrets/x) do not hide a path.
+  ['local absolute path', /(?<![A-Za-z0-9])[A-Za-z]:[\\/]|\\\\[\w.-]+\\|(?<!\b(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|CONNECT|TRACE)[ \t]+)(?<![\w.~-])(?<!\/\/\[[\w.:%~!$&'()*+,;=-]+\])\/(?:Users|home)\/+[^/\s]+|(?<!\b(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|CONNECT|TRACE)[ \t]+)(?<![\w.~-])(?<!\/\/\[[\w.:%~!$&'()*+,;=-]+\])\/(?:tmp|mnt|root|[a-z])\/|(?<!\b(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|CONNECT|TRACE)[ \t]+)(?<![\w.~-])(?<!\/\/\[[\w.:%~!$&'()*+,;=-]+\])\/(?:Volumes|srv|workspaces?|media)\/+[^/\s]+|(?<!\b(?:GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS|CONNECT|TRACE)[ \t]+)(?<![\w.~-])(?<!\/\/\[[\w.:%~!$&'()*+,;=-]+\])\/(?:var|private|opt|etc|data|run)\/+[^/\s]+\/|(?<![:\w/])\/\/(?:[\w-]+|\d{1,3}(?:\.\d{1,3}){3})\/\w|\b(?:smb|file|afp|nfs):\/\/[^/\s]*\/\w/],
   ['GitHub token', /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,})/],
   ['API key', /\b(?:sk-[\w-]{20,}|[sr]k_(?:live|test)_\w{16,}|glpat-[\w-]{20,}|npm_[A-Za-z0-9]{36}|AIza[\w-]{35}|xox[abprs]-[\w-]{10,})/],
   ['URL credentials', /\b[a-z][a-z0-9+.-]*:\/\/[^/\s:@]*:[^/\s@]+@/i],
@@ -95,6 +99,15 @@ const LEAKS = [
   // access, secret and signing keys. Case sensitive: the capital marks the word boundary (#153).
   ['camelCase credential', /(?:Password|Passwd|Secret|Token|(?:Api|API)[_-]?Key|(?:[Pp]rivate|[Aa]ccess|[Ss]ecret|[Ss]igning)Key)\\?['"]?\s*[:=]\s*\\?['"]?(?:[^\s'"\\]|\\(?!['"])){8,}/],
   ['bearer token', /\bbearer\s+[\w.~+/-]{16,}/i],
+  // Basic credentials are base64 of user-id:password (RFC 7617), so a value counts when it is padded base64 that decodes to
+  // UTF-8 text with a colon and no control character, at any length: u:p, an empty user id and non-ASCII passwords are
+  // caught, and the words "basic authentication" pass.
+  ['basic auth credentials', { test: s => [...s.matchAll(/\bbasic\s+([A-Za-z0-9+/]+={0,2})(?![\w+/=])/gi)].some(m => {
+    if (m[1].length % 4) return false
+    let text
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(m[1], 'base64')) } catch { return false }
+    return text.includes(':') && !/\p{Cc}/u.test(text)
+  }) }],
   ['HTML comment', /<!--/],
   ['invisible character', INVISIBLE],
 ]
@@ -347,7 +360,7 @@ function writeLedger(root, n, ledger) {
 function writeJson(p, value) {
   fs.mkdirSync(path.dirname(p), { recursive: true })
   const tmp = `${p}.${token()}.tmp`
-  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', { flag: 'wx' })
+  writeNewFile(tmp, JSON.stringify(value, null, 2) + '\n')
   for (let i = 0; ; i++) {
     try {
       return fs.renameSync(tmp, p)
@@ -578,10 +591,20 @@ function cardFailure(e) {
 const terminalFailure = e => `${cardFailure(e)}; no Issue state or Tool shown. ${NO_ISSUE_RULE}`
 
 // sessionId: the id the SessionStart hook received; its session's own writes are not warned about.
+// The Tool command pasted into bash or PowerShell runs this file and nothing else (#326): double quotes as documented,
+// single quotes for a path either shell would expand inside them, and null for one neither quoting keeps literal.
+function toolCommand(file) {
+  if (/[\x00-\x1f\x7f\u2028\u2029]/.test(file)) return null
+  if (!/[$`"\\!\u201c-\u201e]/.test(file)) return `node "${file}"`
+  return /['\u2018-\u201b]/.test(file) ? null : `node '${file}'`
+}
+
 function card(env, cwd, { sessionId: hookSession, expectedRoot } = {}) {
   // A card that fits ends with the devflow-state command, so a skill can reach it even when the state cannot be shown.
   // The hint line, then the Tool line last.
-  const toolLine = `${SKILL_HINT}\nTool: node "${String(env.tool || __filename).split(path.sep).join('/')}"`
+  const command = toolCommand(String(env.tool || __filename).split(path.sep).join('/'))
+  if (!command) return terminalFailure('the devflow-state path holds characters no shell quoting keeps literal')
+  const toolLine = `${SKILL_HINT}\nTool: ${command}`
   const seen = { top: null, legacy: [], broad: [], sessions: [], checked: new Set() }
   const warnings = () => [...seen.legacy, ...seen.broad, ...seen.sessions]
   // The minimal card: no state, the warnings found so far and the exact Tool line; without room for the Tool line, the
@@ -1351,6 +1374,81 @@ function ledgerGate(ctx, n, what, { append }) {
 const TASK_LEDGER = () => ({ code: 1, out: 'refused: a task worktree writes no ledger; the main session does', guard: 'state-other-issue' })
 const TASK_POST = () => ({ code: 1, out: 'refused: a task worktree posts no Issue text; the main session does', guard: 'state-other-issue' })
 const AUTONOMOUS = n => ({ code: 1, out: `refused: Issue #${n}'s ledger is autonomous; keep the content in ledger notes for the user` })
+// Issue posts and switches to autonomous (#326). Every guarded post decides under the store's post lock that it may
+// post (its Issue's mode, or for a new Issue from an independent worktree the store-wide unattended check) and, still
+// under the lock, publishes a reservation in .work/devflow/posts by one rename before gh runs; it removes the
+// reservation when gh returns. A switch to autonomous changes the ledger under the same lock and is refused while a
+// reservation for its Issue, or for an independent create, exists. Devflow never removes a reservation it did not
+// publish in this run: a process that died may have left gh running, and only the user can tell what was posted.
+const postsDir = store => path.join(store, '.work', 'devflow', 'posts')
+const RESERVATION = /^(i[1-9]\d*|create)-[0-9a-f]{16}\.reserve$/
+function withPostLock(store, fn) {
+  if ([path.join(store, '.work'), path.join(store, '.work', 'devflow'), postsDir(store)].some(isLinkOrOther)) return { ok: false, why: 'unsafe' }
+  return withDirectoryLock(postsDir(store), 'post.lock', fn)
+}
+const POST_LOCKED = why => ({ code: 1, guard: 'state-post-locked', out: why === 'unsafe'
+  ? 'refused: .work/devflow/posts is not a plain folder (a link, or a post lock that is not a file); fix it first'
+  : 'refused: another post or mode switch holds .work/devflow/posts/post.lock; try again. If it stays held, confirm the PID it names is not devflow, then remove it by hand' })
+// The reservations that hold a switch of Issue n, with the PID each names ('unknown' when it cannot be read); null when
+// the folder cannot be listed.
+function postHolds(store, n) {
+  let names
+  try { names = fs.readdirSync(postsDir(store)) } catch (e) { return e.code === 'ENOENT' ? [] : null }
+  return names.filter(name => { const m = RESERVATION.exec(name); return m && (m[1] === 'create' || m[1] === `i${n}`) }).sort().map(name => {
+    let pid = 'unknown'
+    try { const v = JSON.parse(smallFile(path.join(postsDir(store), name), 4096)); if (positiveInt(v?.pid)) pid = v.pid } catch {}
+    return { name, pid }
+  })
+}
+const POSTING = (n, holds) => ({ code: 1, guard: 'state-post-reserved', out: holds === null
+  ? `refused: Issue #${n} cannot switch to autonomous: .work/devflow/posts cannot be listed, so a post may be in flight; fix the folder first`
+  : `refused: Issue #${n} cannot switch to autonomous while a post reservation exists (${holds.map(h => `.work/devflow/posts/${h.name}, PID ${h.pid}`).join('; ')}). ` +
+    'A post may still be in flight, or its process died without clearing it; devflow never removes a reservation on its own. ' +
+    'Wait for the post to end. If the file stays, confirm no gh process that PID started is still running, reconcile ' +
+    `Issue #${n}'s comments and any new Issues with what was being posted, then remove the file by hand and switch again` })
+// Runs send while this run's reservation is published, or returns guard's refusal; scope names what the reservation
+// holds: i<n> for Issue n, create for any Issue.
+function reservedPost(ctx, scope, guard, send) {
+  let r
+  try {
+    r = withPostLock(ctx.store, () => {
+      const no = guard()
+      if (no) return { no }
+      const file = path.join(postsDir(ctx.store), `${scope}-${token()}.reserve`)
+      writeJson(file, { pid: process.pid, at: new Date().toISOString() })
+      return { file }
+    })
+  } catch {
+    return { code: 1, out: 'refused: the post reservation could not be written, so nothing was posted', guard: 'state-post-locked' }
+  }
+  if (!r.ok) return POST_LOCKED(r.why)
+  if (r.value.no) return r.value.no
+  let out
+  try { out = send() } finally { out = released(r.value.file, out) }
+  return out
+}
+// Removes this run's reservation, retrying transient errors; one left behind holds switches, so the result says so.
+function released(file, out) {
+  for (let i = 0; ; i++) {
+    try { fs.unlinkSync(file); return out } catch (e) {
+      if (e.code === 'ENOENT') return out
+      if (!TRANSIENT.includes(e.code) || i >= 20) {
+        const note = `warning: the post reservation .work/devflow/posts/${path.basename(file)} could not be removed (${e.code}); remove it by hand once this post is reconciled`
+        return out && typeof out.out === 'string' ? { ...out, out: `${out.out}\n${note}` } : out
+      }
+      sleep(25)
+    }
+  }
+}
+// The guard of a post on Issue owner: a mode that cannot be read (a linked or odd Issue folder, a ledger that does not
+// parse) may be autonomous, so nothing is posted.
+const UNREADABLE = n => ({ code: 1, out: `refused: Issue #${n}'s ledger cannot be read, so whether this run is unattended is unknown`, guard: 'state-ledger-unsafe' })
+const modeGuard = (ctx, owner, unsafe) => () => {
+  if (!issueDirOk(ctx.store, owner)) return unsafe
+  let ledger
+  try { ledger = readLedger(ctx.store, owner) || {} } catch { return UNREADABLE(owner) }
+  return ledger.mode === 'autonomous' ? AUTONOMOUS(owner) : null
+}
 const NO_LEDGER = n => ({ code: 1, out: `refused: no ledger for Issue #${n} here; check the number` })
 // Rechecked under the lock: a ledger removed after ledgerGate looked is not brought back holding one line. Its folder,
 // if removed in that window too, comes back empty: withLock creates it to hold the lock.
@@ -1380,18 +1478,10 @@ function remark(ctx, n, text) {
   if (ctx.issue && legacyOf(ctx, ctx.issue)) return LEGACY(ctx.issue)
   const why = refusal('remark', text)
   if (why) return { code: 1, ...why }
-  if (ctx.issue) {
-    let own
-    try {
-      own = issueDirOk(ctx.store, ctx.issue) ? readLedger(ctx.store, ctx.issue) || {} : null
-    } catch {
-      own = null
-    }
-    if (!own) return { code: 1, out: `refused: Issue #${ctx.issue}'s ledger cannot be read, so whether this run is unattended is unknown`, guard: 'state-ledger-unsafe' }
-    if (own.mode === 'autonomous') {
-      return AUTONOMOUS(ctx.issue)
-    }
-  }
+  if (!ctx.issue) return remarkPost(ctx, n, text)
+  return reservedPost(ctx, `i${ctx.issue}`, modeGuard(ctx, ctx.issue, UNREADABLE(ctx.issue)), () => remarkPost(ctx, n, text))
+}
+function remarkPost(ctx, n, text) {
   const got = fetchIssue(ctx, n)
   if (got.error) return { code: 1, out: got.error }
   // A transferred Issue answers under its new repository; the remark must stay in this one.
@@ -1528,18 +1618,11 @@ function attempt(ctx, op, n, text, title) {
   if (op !== 'create' && legacyOf(ctx, n)) return LEGACY(n)
   const why = refusal(op, text, title)
   if (why) return { code: 1, ...why }
+  // Reading the mode does not mutate old ledgers or create a queue or signing key.
+  const send = () => post(ctx, op, n, text, title)
+  if (op === 'create' && ctx.linked && !ctx.issue) return reservedPost(ctx, 'create', () => unattendedRun(ctx), send)
   const owner = ctx.issue || n
-  // Reading the mode does not mutate old ledgers or create a queue, signing key or lock. A mode that cannot be read
-  // (a linked or odd Issue folder, a ledger that does not parse) may be autonomous, so nothing is posted.
-  if (owner && !issueDirOk(ctx.store, owner)) return LOCKED(owner, 'unsafe')
-  let ledger
-  try {
-    ledger = owner ? readLedger(ctx.store, owner) || {} : {}
-  } catch {
-    return { code: 1, out: `refused: Issue #${owner}'s ledger cannot be read, so whether this run is unattended is unknown`, guard: 'state-ledger-unsafe' }
-  }
-  if (ledger.mode === 'autonomous') return AUTONOMOUS(owner)
-  return post(ctx, op, n, text, title)
+  return owner ? reservedPost(ctx, `i${owner}`, modeGuard(ctx, owner, LOCKED(owner, 'unsafe')), send) : send()
 }
 
 const RUNNING_USAGE = 'usage: devflow-state running <issue> add <label> | running <issue> done <label>'
@@ -1574,23 +1657,33 @@ function mode(env, cwd, n, value, reason, context = () => repoContext(env, cwd))
   const ctx = context()
   const no = ledgerGate(ctx, n, 'mode changes', { append: true })
   if (no) return no
-  const r = updateLedger(ctx.store, n, ledger => {
+  const change = () => updateLedger(ctx.store, n, ledger => {
     if (gone(ctx, n)) return { result: MISSING }
     const notes = [...(Array.isArray(ledger.notes) ? ledger.notes : [])]
     const was = ledger.modeChanged && typeof ledger.modeChanged === 'object' ? ledger.modeChanged : null
     if ((ledger.mode === 'autonomous' ? 'autonomous' : 'interactive') === value) {
       // Another session taking over an unattended run claims it (#73 G1): only the session changes, so the card's since stays.
       if (value !== 'autonomous' || !ctx.session || (was && was.session === ctx.session)) return { result: ZERO }
+      // A claim changes which session runs unattended, so it waits for posts in flight like a switch (#326).
+      const held = postHolds(ctx.store, n)
+      if (held === null || held.length) return { result: { holds: held } }
       notes.push(`mode autonomous (claimed by this session): ${line}`)
       return { ledger: { ...ledger, modeChanged: { at: new Date().toISOString(), ...was, to: value, session: ctx.session }, notes }, result: 'claimed' }
     }
+    const holds = value === 'autonomous' ? postHolds(ctx.store, n) : []
+    if (holds === null || holds.length) return { result: { holds } }
     notes.push(`mode ${value}: ${line}`)
     // The session lets a worktree's create tell this unattended run from another session's (ledger.md task worktree).
     return { ledger: { ...ledger, mode: value, modeChanged: { to: value, at: new Date().toISOString(), ...(ctx.session ? { session: ctx.session } : {}) }, notes } }
   })
+  // A switch to autonomous changes the ledger under the post lock (#326).
+  const locked = value === 'autonomous' ? withPostLock(ctx.store, change) : { ok: true, value: change() }
+  if (!locked.ok) return POST_LOCKED(locked.why)
+  const r = locked.value
   if (r.ok && r.result === MISSING) return NO_LEDGER(n)
   if (r.ok && r.result === ZERO) return { code: 1, out: `refused: mode is already ${value} for Issue #${n}` }
   if (r.ok && r.result === 'claimed') return { code: 0, out: 'mode autonomous, claimed by this session' }
+  if (r.ok && r.result?.holds !== undefined) return POSTING(n, r.result.holds)
   return r.ok ? { code: 0, out: `mode ${value}` } : guarded(LOCKED(n, r.why, ctx.store))
 }
 
@@ -1768,6 +1861,41 @@ function delegationManifestDir(create, supplied) {
   return supplied === undefined ? dir : fs.realpathSync.native(dir)
 }
 
+// Manifests of a before whose after never ran (an abandoned or failed delegation) expire after 7 days (#326). before
+// sweeps only the directory it has validated and is about to write to, and removes only plain files that parse as a
+// manifest it wrote for that same directory; any other file, whatever its name, stays.
+const MANIFEST_NAME = /^[0-9a-f]{16}\.json$/
+// Marks the manifests before writes, so the sweep never mistakes other JSON for one; older manifests lack it and stay.
+const MANIFEST_WRITER = 'devflow-state delegation-check before'
+const MANIFEST_DAYS = 7
+const MANIFEST_BYTES = 64 * 1024 * 1024
+function delegationManifest(value, stateDir) {
+  const strings = (...xs) => xs.every(x => typeof x === 'string')
+  const object = x => !!x && typeof x === 'object' && !Array.isArray(x)
+  const arrays = (...xs) => xs.every(Array.isArray)
+  // The whole shape before writes, so a record that only resembles a manifest stays.
+  const remote = value?.remote
+  return object(value) && value.version === 1 && value.writer === MANIFEST_WRITER && strings(value.root, value.caller?.path, remote?.slug, remote?.since, remote?.gh?.path) &&
+    arrays(value.caller.links, value.roots, value.rootChains, value.configs, value.entries) &&
+    value.rootChains.length === value.roots.length && remote.gh.hash !== undefined &&
+    object(remote.ghconfig) && arrays(remote.ghconfig.chains, remote.ghconfig.roots) && remote.ghconfig.entries !== undefined &&
+    object(remote.baseline) && Object.keys(remote.baseline).length > 0 && Object.values(remote.baseline).every(Array.isArray) &&
+    value.stateDir === stateDir
+}
+function delegationSweep(dir, stateDir) {
+  const oldest = Date.now() - MANIFEST_DAYS * 86400000
+  let names
+  try { names = fs.readdirSync(dir) } catch { return }
+  for (const name of names.filter(n => MANIFEST_NAME.test(n))) {
+    const file = path.join(dir, name)
+    try {
+      const st = fs.lstatSync(file)
+      if (!st.isFile() || st.mtimeMs >= oldest || st.size > MANIFEST_BYTES) continue
+      if (delegationManifest(JSON.parse(delegationRead(file).toString('utf8')), stateDir)) fs.unlinkSync(file)
+    } catch {}
+  }
+}
+
 function delegationSnapshot(roots, configs, after = false, blocked = []) {
   const entries = new Map()
   const objects = new Set(roots.filter(r => r.part === 'git').map(r => samePathKey(path.join(r.path, 'objects'))))
@@ -1849,9 +1977,13 @@ function delegationGh(vars, cwd) {
         continue
       }
       try {
-        if (fs.lstatSync(candidate).isFile()) {
-          const result = hashFileInfo(candidate)
-          if (result.hash) return { path: candidate, hash: result.hash }
+        // A link to a local executable (Homebrew's bin/gh, say) is resolved once here: its final file is what runs and
+        // what after hashes again, so retargeting the link later cannot change the program (#326).
+        const st = fs.lstatSync(candidate)
+        const target = st.isSymbolicLink() ? delegationResolve(candidate).path : candidate
+        if ((target === candidate ? st : fs.lstatSync(target)).isFile()) {
+          const result = hashFileInfo(target)
+          if (result.hash) return { path: target, hash: result.hash }
           if (delegationAccess(result.error)) accessError = result.error
         }
       } catch (e) {
@@ -1981,11 +2113,11 @@ function delegationRemoteAfter(run, manifest) {
     const current = delegationRemoteRecords(run, remote, process.env)
     const changed = []
     for (const kind of Object.keys(current)) {
-      const refs = kind === 'heads' || kind === 'tags'
       const old = new Map(remote.baseline[kind].map(row => [row[0], row[1]]))
       const now = new Map(current[kind].map(row => [row[0], row[1]]))
       const ids = [...now].filter(([id, value]) => !old.has(id) || old.get(id) !== value).map(([id]) => id)
-      if (refs) for (const id of old.keys()) if (!now.has(id)) ids.push(id)
+      // A baseline record is updated since the baseline time, so an id missing now was deleted or moved (#326).
+      for (const id of old.keys()) if (!now.has(id)) ids.push(id)
       if (ids.length) changed.push(`remote: changed ${kind} ${ids.sort().join(', ')}`)
     }
     return changed.length ? { lines: changed, status: 'REMOTE_CHANGE' } : { lines: ['remote: unchanged'], status: 'UNCHANGED' }
@@ -2113,13 +2245,15 @@ function delegationBefore(env, cwd, supplied) {
       return { code: 0, out: `UNVERIFIED remote ${delegationEscape(delegationReason(e))}${delegationHint(e)}` }
     }
     // Git may return a different spelling; retain the caller's path and its links as well.
-    const manifest = { version: 1, root, caller, dotgit, dot, commondir, commonPointer, stateDir,
+    const manifest = { version: 1, writer: MANIFEST_WRITER, root, caller, dotgit, dot, commondir, commonPointer, stateDir,
       pointerChain, rootChains, roots, configs, entries, remote }
     const bytes = Buffer.from(JSON.stringify(manifest))
     const id = crypto.randomBytes(8).toString('hex')
-    const file = path.join(stateDir || delegationManifestDir(true), id + '.json')
+    const dir = stateDir || delegationManifestDir(true)
+    delegationSweep(dir, stateDir)
+    const file = path.join(dir, id + '.json')
     delegationLocal(file)
-    fs.writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 })
+    writeNewFile(file, bytes, 0o600)
     return { code: 0, out: `token ${id}.${crypto.createHash('sha256').update(bytes).digest('hex')}\n` +
       'limits: host code, same-user races, mapped drives, inherited Windows ACL, and changes outside recorded paths' }
   } catch (e) {
@@ -2247,7 +2381,8 @@ function withCommitApprovals(record, artifacts, localAt, git) {
 
 const CHECK_ENVIRONMENT = new Set(['CI', 'LANG', 'LC_ALL', 'LC_CTYPE', 'NODE_ENV', 'NODE_OPTIONS', 'TZ'])
 const CHANGE_USAGE = 'usage: devflow-state change-check <plan|build|review> [change-id]'
-const RETIRED_SHARED_FINDING = 'shared finding history is retired; migrate it into finding.attempts (docs/specs/change-evidence.md#migrating-shared-finding-history)'
+// The plugin ships without docs/, so the migration steps are cited at an immutable public revision (#326).
+const RETIRED_SHARED_FINDING = 'shared finding history is retired; migrate it into finding.attempts (https://github.com/wotjr1649/devflow/blob/f1a7d989ba8d89fd48ac55878d1d66565f4f428e/docs/specs/change-evidence.md#migrating-shared-finding-history)'
 
 
 function documentAuditBinding(record, { intent, spec, plan }) {
@@ -2718,12 +2853,15 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
 // Read-only setup diagnosis: no file, Git or ledger writes, and no network unless --gh asks for it.
 const MIN_NODE = 22 // the oldest Node in the CI matrix (.github/workflows/test.yml)
 const SKILL_BUDGET = 3600 // o200k_base tokens, docs/specs/documents.md; CI counts them exactly, with per-file caps
+const DOCTOR_BYTES = 1 << 20
 function doctor(env, args, { root = path.join(__dirname, '..'), node = process.versions.node, minNode = MIN_NODE } = {}) {
   if (args.length > 1 || (args.length && args[0] !== '--gh')) return { code: 2, out: 'usage: devflow-state doctor [--gh]' }
   const out = []
   const say = (level, check, detail) => out.push(`${level} ${check}: ${detail}`)
   const isFile = p => { try { return fs.lstatSync(p).isFile() } catch { return false } }
-  const readJson = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8')) } catch { return undefined } }
+  // Bounded plain-file reads: a FIFO or an oversized file in a broken install cannot hang doctor or exhaust memory (#326).
+  const readText = p => { try { return strictLocalPath(p).ok ? boundedRead(p, DOCTOR_BYTES) : undefined } catch { return undefined } }
+  const readJson = p => { try { return JSON.parse(readText(p)) } catch { return undefined } }
 
   const major = Number(node.split('.')[0])
   say(major >= minNode ? 'ok' : 'fail', 'node', `${node}, minimum ${minNode} (CI matrix)`)
@@ -2734,11 +2872,11 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     .map(d => path.join(d, 'plugin.json'))
   const badManifest = manifests.find(m => !readJson(path.join(root, m)))
   if (!local.ok || !isFile(tool)) say('fail', 'tool', `${tool} is not a regular local file${local.ok ? '' : ` (${local.why})`}`)
-  else if (badManifest) say('fail', 'tool', `${badManifest} is missing or not JSON under ${root}`)
+  else if (badManifest) say('fail', 'tool', `${badManifest} is missing, not JSON or not a plain file of at most 1 MiB under ${root}`)
   else say('ok', 'tool', `${tool} with ${manifests.join(', ')}`)
 
   const hooks = readJson(path.join(root, 'hooks', 'hooks.json'))
-  if (!hooks || typeof hooks.hooks !== 'object') say('fail', 'hooks', 'hooks/hooks.json is missing or not a hooks object')
+  if (!hooks || typeof hooks.hooks !== 'object') say('fail', 'hooks', 'hooks/hooks.json is missing, over 1 MiB or not a hooks object')
   else {
     const commands = Object.values(hooks.hooks).flat().flatMap(m => m?.hooks || []).map(h => String(h?.command || ''))
     // A command names its script relative to the plugin root, as CLAUDE_PLUGIN_ROOT+'/x' or ${CLAUDE_PLUGIN_ROOT}/x.
@@ -2754,9 +2892,12 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
   const skill = path.join(root, 'skills', 'devflow')
   let files = []
   try { files = ['SKILL.md', ...fs.readdirSync(path.join(skill, 'references')).filter(f => f.endsWith('.md')).map(f => `references/${f}`)] } catch {}
+  const texts = files.map(f => readText(path.join(skill, f)))
+  const unread = files.filter((f, i) => texts[i] === undefined)
   if (!files.length || !isFile(path.join(skill, 'SKILL.md'))) say('fail', 'skills', 'skills/devflow/SKILL.md or references/ is missing')
+  else if (unread.length) say('fail', 'skills', `not a plain file of at most 1 MiB: ${unread.map(f => `skills/devflow/${f}`).join(', ')}`)
   else {
-    const est = files.reduce((n, f) => n + estTokens(fs.readFileSync(path.join(skill, f), 'utf8').replace(/\r\n/g, '\n')), 0)
+    const est = texts.reduce((n, text) => n + estTokens(text.replace(/\r\n/g, '\n')), 0)
     // shortcut: characters / 4 ran about 7% above o200k_base here (2032 vs 1902), so only an estimate 10% over the budget warns
     // and none fails; CI holds the exact gate.
     say(est > SKILL_BUDGET * 1.1 ? 'warn' : 'ok', 'skills', `${files.length} files, estimate ${est} tokens (characters / 4, above the exact count); CI checks the exact ${SKILL_BUDGET}-token limit`)
@@ -2870,13 +3011,17 @@ function command(argv, stdin, env, cwd, context) {
         return { code: 1, out: 'refused: modeChanged is written only by devflow-state mode' }
       }
       // Notes only grow, preserving other sessions' evidence.
-      const r = updateLedger(ctx.store, n, ledger => {
+      const update = () => updateLedger(ctx.store, n, ledger => {
         if ('mode' in patch && fs.existsSync(ledgerPath(ctx.store, n))) {
           return { result: { refused: 'refused: mode changes only through devflow-state mode <issue> autonomous|interactive < reason' } }
         }
         // A new ledger may set mode, to one of its two values (Issue #34).
         if ('mode' in patch && !['interactive', 'autonomous'].includes(patch.mode)) {
           return { result: { refused: `refused: mode is interactive or autonomous; got ${JSON.stringify(patch.mode)}` } }
+        }
+        if (patch.mode === 'autonomous') {
+          const holds = postHolds(ctx.store, n)
+          if (holds === null || holds.length) return { result: { refused: POSTING(n, holds).out } }
         }
         // Posts an older devflow queued wait for the user, who reads them and posts what they approve (docs/specs/ledger.md).
         if ('pendingPosts' in patch) {
@@ -2891,6 +3036,10 @@ function command(argv, stdin, env, cwd, context) {
         const started = patch.mode === 'autonomous' && ctx.session ? { modeChanged: { to: 'autonomous', at: new Date().toISOString(), session: ctx.session } } : {}
         return { ledger: { ...ledger, ...patch, ...started } }
       })
+      // A ledger that would start autonomous is written under the post lock, as a mode switch is (#326).
+      const locked = patch.mode === 'autonomous' ? withPostLock(ctx.store, update) : { ok: true, value: update() }
+      if (!locked.ok) return POST_LOCKED(locked.why)
+      const r = locked.value
       if (r.ok && r.result && r.result.refused) return { code: 1, out: r.result.refused }
       if (r.ok && r.result === ZERO) return { code: 1, out: 'refused: notes only grow; add a line with devflow-state note' }
       if (r.ok && r.result === MISSING) return { code: 1, out: 'refused: running has a delegation in it; take each one out with devflow-state running <issue> done <label> ' +

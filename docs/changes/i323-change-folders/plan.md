@@ -48,8 +48,8 @@ Decided at approval (the recommended option of each):
    `docs/specs/**.md`; a Git-free assignment in a project that has one declares it, so `change-check` holds on drift.
    In Git the reviewer reads it from the pinned base.
 7. **Public-text test for devflow's own folders** is a recognized-pattern check (`leaks()`), not a publication
-   guarantee. Known misses include local paths under uncommon roots (for example `/workspace/...`, `/run/secrets/...`)
-   and confidential prose; publication review before the first commit stays the rule.
+   guarantee. Known misses include local paths under roots it does not list (when this plan was written, container
+   workspace and secret mounts) and confidential prose; publication review before the first commit stays the rule.
 
 ### Acceptance criteria -> assertions
 

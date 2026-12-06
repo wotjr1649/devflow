@@ -16,6 +16,6 @@ Prefer conditional writes and log their readback. Before a retry, prove the earl
 4. Recheck each approved removal; use only a normal worktree removal, branch `-d` and a reviewed remote SHA.
 5. Start a removal outside the target worktree (cd out in an earlier command), with no command started in it still running (wait for it; stopping it is not cleanup).
 6. Force, `-D`, reset, clean, prune or rm only on user approval of the listed losses (not the cleanup request), because they destroy work that cannot be recovered; never on protected, primary or active items.
-7. Closed Issue (main tree): move `.work/devflow/i<n>/` to `.work/devflow/archive/` (this deletes nothing, so it needs no approval) unless sessions.json, ledger.lock or running hold it or the target exists (report it); reopening moves it back.
+7. Closed Issue (main tree): move `.work/devflow/i<n>/` to `.work/devflow/archive/` (this deletes nothing, so it needs no approval) unless sessions.json, ledger.lock, running or `posts/i<n>-*` hold it or the target exists (report it); reopening moves it back.
 8. On a refusal or lock: stop and report; take no later steps.
 9. Read back.

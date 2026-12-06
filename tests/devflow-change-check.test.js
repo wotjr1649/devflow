@@ -1317,7 +1317,7 @@ test('a symlinked change directory holds even when the draft is absent', () => {
   assert.match(f.check('plan').reason, /unsafe change artifact path/)
 })
 
-const RETIRED = 'shared finding history is retired; migrate it into finding.attempts (docs/specs/change-evidence.md#migrating-shared-finding-history)'
+const RETIRED = 'shared finding history is retired; migrate it into finding.attempts (https://github.com/wotjr1649/devflow/blob/f1a7d989ba8d89fd48ac55878d1d66565f4f428e/docs/specs/change-evidence.md#migrating-shared-finding-history)'
 const ordinaryEntry = (root, id, name) => ({ id, command: 'node --check ' + name, exitCode: 0, node: process.version,
   platform: process.platform, arch: process.arch, inputs: [checkInput(root, name)] })
 

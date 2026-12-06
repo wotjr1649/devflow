@@ -314,6 +314,45 @@ test('read marks Issue text as data and strips comments', () => {
   assert.doesNotMatch(r.out, /do X/)
 })
 
+test('leaks catch Basic credentials of any length and private container and secret roots; request targets pass (#326)', () => {
+  const p = (...parts) => ['', ...parts].join('/')
+  const b64 = s => Buffer.from(s, 'utf8').toString('base64')
+  const caught = [
+    // Basic: the shortest credential, an empty user id, a non-ASCII password, a header, JSON and lowercase.
+    ['Authorization: Basic ' + b64('u:p'), /basic auth/], ['Authorization: Basic ' + b64(':' + 'only-a-password'), /basic auth/],
+    ['Authorization: Basic ' + b64('user:' + 'pässwörd'), /basic auth/], ['"authorization":"basic ' + b64('ci-bot:' + 'hunter2') + '"', /basic auth/],
+    ['authorization: basic ' + b64('a:'), /basic auth/],
+    // Private local paths under the named roots.
+    ['see ' + p('workspace', 'customer', 'private.env'), /local absolute path/], ['see ' + p('workspaces', 'acme'), /local absolute path/],
+    ['mount ' + p('media', 'usb'), /local absolute path/], ['see ' + p('data', 'customer', 'credentials.json'), /local absolute path/],
+    ['see ' + p('run', 'secrets', 'x'), /local absolute path/], ['see ' + p('run', 'secrets', 'serviceaccount', 'token'), /local absolute path/],
+    // A method on one line does not exempt a private path on the next; outside a URL, home and Users paths stay caught.
+    ['GET\n' + p('home', 'person', 'private.txt'), /local absolute path/], ['POST\t\n' + p('Users', 'me', 'x'), /local absolute path/],
+    ['see ' + p('home', 'person', 'notes.txt'), /local absolute path/], ['file:' + p('Users', 'me', 'x'), /local absolute path/],
+    // Repeated separators do not hide a private path.
+    ['see ' + p('workspace', '', 'customer', 'private.env'), /local absolute path/], ['see ' + p('run', '', 'secrets', 'token'), /local absolute path/],
+    ['see ' + p('home', '', 'person'), /local absolute path/],
+    // A closing bracket that is not an IPv6 URL host does not exempt the path after it.
+    ['mount=[cache]' + p('workspace', 'customer', 'private.env'), /local absolute path/], [']' + p('run', 'secrets', 'token'), /local absolute path/],
+    ['[cafe]' + p('home', 'person'), /local absolute path/],
+  ]
+  for (const [text, rule] of caught) assert.ok(state.leaks(text).some(l => rule.test(l)), text)
+  const passes = [
+    // Request targets after an HTTP method or inside a URL.
+    'GET /data/items/42', 'GET /media/42', 'GET /workspace/items', 'POST /run/jobs/7', 'DELETE /home/feed/1',
+    'https://host.example/workspace/x', 'https://host.example/data/items/42',
+    'https://host.example/home/feed/1', 'https://host.example/Users/me/x', 'GET\t/home/feed/1',
+    'https://[::1]/workspace/items', 'https://[2001:db8::1]/home/feed/1', 'https://[::1]:8080/run/secrets/x',
+    'https://[fe80::1%25eth0]/workspace/items', '[api](https://[fe80::1%25eth0]/home/feed/1)', 'http://[v1.fe]/home/x',
+    // Prose without a private second name.
+    'GET /api/v1/users', 'use /data/items for the list', 'the /run command', 'the /workspace folder',
+    // Basic: words, and values outside RFC 7617's shape (unpadded, no colon, control characters, not UTF-8).
+    'basic authentication works', 'Basic usage: run it', 'Basic ' + b64('u:pw').replace(/=+$/, ''),
+    'Basic ' + b64('no colon here'), 'Basic ' + b64('u:\u0007bell'), 'Basic ' + Buffer.from([0x3a, 0xff, 0xfe, 0x41]).toString('base64'),
+  ]
+  for (const text of passes) assert.deepEqual(state.leaks(text), [], text)
+})
+
 test('leaks catch prefixed credentials, bearer headers and paths after any separator (2026-10-01 final review)', () => {
   const p = (...parts) => ['', ...parts].join('/')
   const caught = [
@@ -1474,6 +1513,34 @@ test('N2 A9: a Tool path over 400 tokens is kept exactly when the card still fit
   assert.equal(linesOf(out).at(-1), `Tool: node "${tool}"`)
 })
 
+test('the Tool line runs the same file when pasted into bash or PowerShell, whatever its path holds (#326)', t => {
+  const { spawnSync } = require('child_process')
+  const shells = [['sh', '-c'], ['pwsh', '-NoProfile', '-NonInteractive', '-Command']]
+    .filter(([shell]) => spawnSync(shell, [...(shell === 'sh' ? ['-c'] : ['-NoProfile', '-Command']), 'exit 0']).status === 0)
+  if (!shells.length) return t.skip('neither sh nor pwsh is here')
+  const names = ['plain', 'dollar $(echo injected) ${HOME} `echo tick` !x', "it's mine",
+    ...(process.platform === 'win32' ? [] : ['quote " and \\ back'])]
+  for (const name of names) {
+    const file = path.join(tmpdir('devflow-tool-'), name, 'bin', 'devflow-state')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, "process.stdout.write(require('fs').realpathSync(process.argv[1]))")
+    const e = env(repo())
+    e.tool = file
+    const tool = linesOf(state.card(e, '.')).at(-1)
+    assert.match(tool, /^Tool: node (["']).+\/bin\/devflow-state\1$/, name)
+    for (const shell of shells) {
+      const r = spawnSync(shell[0], [...shell.slice(1), tool.slice('Tool: '.length)], { encoding: 'utf8' })
+      assert.equal(r.stdout, fs.realpathSync(file), `${shell[0]}: ${name}: ${r.stderr}`)
+    }
+  }
+  // No quoting keeps both a single quote and an expansion literal in both shells: no Tool line then.
+  const e = env(repo())
+  e.tool = path.join(tmpdir('devflow-tool-'), "it's $(echo x)", 'bin', 'devflow-state')
+  const out = state.card(e, '.')
+  assert.doesNotMatch(out, /^Tool:/m)
+  assert.match(out, /^\[devflow\] resume card failed: .*no Issue state or Tool shown/)
+})
+
 test('#141: a long state, the token warning and four other sessions keep every warning and the action line in budget', () => {
   const { root, e } = fullCard()
   sessionsAt(root, others(4))
@@ -1707,6 +1774,115 @@ test('autonomous Issue writes are refused without posts or ledger changes, inclu
     assert.equal(fs.readFileSync(file, 'utf8'), before)
     assert.deepEqual(fs.readdirSync(path.dirname(file)), ['ledger.json'])
   }
+})
+
+test('a switch to autonomous cannot land while an Issue post is in flight (#326)', () => {
+  const root = repo({ ledger: { mode: 'interactive', notes: [] } })
+  const posts = path.join(root, '.work/devflow/posts')
+  const modeNow = () => JSON.parse(fs.readFileSync(path.join(root, '.work/devflow/i1/ledger.json'), 'utf8')).mode
+  const switchTo = value => state.main(['mode', '1', value], () => 'person is away', env(root), '.')
+  const reservations = () => (fs.existsSync(posts) ? fs.readdirSync(posts).filter(f => /\.reserve$/.test(f)) : [])
+  // Session A posts; session B switches while A's gh call runs, the interleaving that used to post under autonomous.
+  const during = []
+  const posting = e => {
+    const run = e.run
+    e.run = (cmd, args, opts) => {
+      if (cmd === 'gh' && args[0] === 'issue' && args[1] === 'comment') {
+        const held = reservations()
+        during.push({ switched: switchTo('autonomous'), mode: modeNow(), held, owner: held.map(f => JSON.parse(fs.readFileSync(path.join(posts, f), 'utf8')).pid) })
+      }
+      return run(cmd, args, opts)
+    }
+    return e
+  }
+  assert.equal(state.main(['comment', '1'], () => checkpoint('x'), posting(env(root)), '.').code, 0)
+  assert.equal(state.write(posting(env(root, { data: issue({ number: 7 }) })), '.', 'remark', 7, '의견').code, 0)
+  assert.equal(during.length, 2)
+  for (const { switched, mode, held, owner } of during) {
+    assert.equal(switched.code, 1)
+    assert.match(switched.out, /cannot switch to autonomous while a post reservation exists/)
+    assert.equal(mode, 'interactive', 'the mode a post was allowed under holds until it ends')
+    assert.match(held.join(), /^i1-[0-9a-f]{16}\.reserve$/)
+    assert.deepEqual(owner, [process.pid], 'a published reservation is whole')
+  }
+  assert.deepEqual(reservations(), [], 'a finished post leaves no reservation')
+  // The other order: the switch lands first, and the post is refused before gh runs.
+  assert.equal(switchTo('autonomous').code, 0)
+  const late = env(root)
+  assert.match(state.main(['comment', '1'], () => checkpoint('y'), late, '.').out, /autonomous; keep the content/)
+  assert.equal(late.calls.filter(c => c.cmd === 'gh').length, 0)
+  // A new ledger that would start autonomous waits for a post in flight too.
+  const fresh = repo()
+  const e = env(fresh)
+  const run = e.run
+  let created
+  e.run = (cmd, args, opts) => {
+    if (cmd === 'gh' && args[1] === 'comment') created = state.main(['ledger-update', '1'], () => '{"mode":"autonomous"}', env(fresh), '.')
+    return run(cmd, args, opts)
+  }
+  assert.equal(state.main(['comment', '1'], () => checkpoint('z'), e, '.').code, 0)
+  assert.match(created.out, /cannot switch to autonomous while a post reservation exists/)
+  assert.equal(fs.existsSync(path.join(fresh, '.work/devflow/i1/ledger.json')), false)
+})
+
+test('a reservation left by a dead or unreadable post holds the switch until the user removes it (#326)', () => {
+  const { spawnSync } = require('child_process')
+  const root = repo({ ledger: { mode: 'interactive', notes: [] } })
+  const posts = path.join(root, '.work/devflow/posts')
+  fs.mkdirSync(posts, { recursive: true })
+  const switchTo = () => state.main(['mode', '1', 'autonomous'], () => 'person is away', env(root), '.')
+  // The parent of a post died: devflow cannot tell whether its gh child still runs, so it never clears the reservation.
+  const dead = Number(spawnSync(process.execPath, ['-e', 'process.stdout.write(String(process.pid))'], { encoding: 'utf8' }).stdout)
+  fs.writeFileSync(path.join(posts, 'i1-0123456789abcdef.reserve'), JSON.stringify({ pid: dead, at: '2026-12-01T00:00:00.000Z' }))
+  fs.writeFileSync(path.join(posts, 'create-fedcba9876543210.reserve'), '')
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const r = switchTo()
+    assert.equal(r.code, 1)
+    assert.match(r.out, /\(\.work\/devflow\/posts\/create-fedcba9876543210\.reserve, PID unknown; /)
+    assert.match(r.out, new RegExp(`; \\.work/devflow/posts/i1-0123456789abcdef\\.reserve, PID ${dead}\\)`))
+    assert.match(r.out, /devflow never removes a reservation on its own/)
+    assert.match(r.out, /confirm no gh process that PID started is still running, reconcile Issue #1's comments and any new Issues with what was being posted, then remove the file by hand and switch again$/)
+  }
+  assert.equal(fs.readdirSync(posts).filter(f => /\.reserve$/.test(f)).length, 2)
+  // Another Issue's reservation does not hold this one; once the user removes these, the switch lands.
+  fs.rmSync(path.join(posts, 'i1-0123456789abcdef.reserve'))
+  fs.rmSync(path.join(posts, 'create-fedcba9876543210.reserve'))
+  fs.writeFileSync(path.join(posts, 'i2-0123456789abcdef.reserve'), JSON.stringify({ pid: dead }))
+  assert.equal(switchTo().code, 0)
+})
+
+test('a post killed while publishing its reservation leaves none behind, so the switch is not held (#326)', () => {
+  const { spawnSync } = require('child_process')
+  const root = repo({ ledger: { mode: 'interactive', notes: [] } })
+  // A child posts and is killed the moment its reservation would appear: before the rename that publishes it, or
+  // right after opening it for a write in place.
+  const child = `
+    const fs = require('fs'), path = require('path')
+    const state = require(${JSON.stringify(path.resolve(__dirname, '../bin/devflow-state'))})
+    const root = ${JSON.stringify(root)}
+    const die = () => { fs.writeSync(1, 'KILLED'); process.kill(process.pid, 'SIGKILL') }
+    const rename = fs.renameSync
+    fs.renameSync = (from, to) => { if (/\\.reserve$/.test(String(to))) die(); return rename(from, to) }
+    const open = fs.openSync
+    fs.openSync = (p, ...rest) => { const fd = open(p, ...rest); if (/\\.reserve$/.test(String(p))) die(); return fd }
+    const ok = stdout => ({ code: 0, stdout, stderr: '' })
+    const env = { vars: {}, run(cmd, args) {
+      const a = args.join(' ')
+      if (a === 'rev-parse --path-format=absolute --git-dir --git-common-dir --show-toplevel') return ok([path.join(root, '.git'), path.join(root, '.git'), root, ''].join('\\n'))
+      if (a === 'branch --show-current') return ok('feat/1-x\\n')
+      if (a === 'rev-parse --short HEAD') return ok('abc1234\\n')
+      if (a === 'remote get-url origin') return ok('https://github.com/o/r.git\\n')
+      if (cmd === 'gh') { process.stdout.write('POSTED'); return ok('https://github.com/o/r/issues/1#issuecomment-9\\n') }
+      return { code: 127, stdout: '', stderr: '' }
+    } }
+    state.main(['comment', '1'], () => ${JSON.stringify(checkpoint('x'))}, env, root)
+  `
+  const r = spawnSync(process.execPath, ['-e', child], { encoding: 'utf8', cwd: root })
+  assert.equal(r.stdout, 'KILLED', 'the child was killed during publication, before gh ran')
+  const left = fs.readdirSync(path.join(root, '.work/devflow'), { recursive: true }).map(String)
+  assert.deepEqual(left.filter(f => /\.reserve$/.test(f)), [], 'no partial reservation is published')
+  // The killed child's post lock names an exited owner and is recovered; the switch lands.
+  assert.equal(state.main(['mode', '1', 'autonomous'], () => 'away', env(root), '.').code, 0)
 })
 
 test('old ledger fields do not block interactive writes or affect the resume card', () => {

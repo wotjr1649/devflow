@@ -222,6 +222,21 @@ test('a failed rename leaves no temp file behind', () => {
   assert.deepEqual(fs.readdirSync(dir(root)).filter(f => /\.tmp$/.test(f)), [])
 })
 
+test('a write that fails part way leaves no temporary or lock candidate file behind (#326)', t => {
+  const root = repo()
+  fs.mkdirSync(dir(root), { recursive: true })
+  // A full disk: the file is created and partly written, then the write fails.
+  const real = fs.writeFileSync
+  t.mock.method(fs, 'writeFileSync', (target, data, ...rest) => {
+    real(target, String(data).slice(0, 3), ...rest)
+    throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' })
+  })
+  assert.throws(() => state.writeLedger(root, 1, { a: 1 }), { code: 'ENOSPC' })
+  assert.deepEqual(state.withLock(root, 1, () => 'held'), { ok: false, why: 'unsafe' })
+  t.mock.restoreAll()
+  assert.deepEqual(fs.readdirSync(dir(root)), [])
+})
+
 test('note appends one line to the branch Issue ledger under the lock', () => {
   const root = repo({ notes: ['a'], stage: 'build' })
   assert.deepEqual(state.note(env(root), '.', 1, 'second\nignored'), { code: 0, out: 'notes 2' })

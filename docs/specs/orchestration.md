@@ -111,7 +111,10 @@ the owner is present, so its read-only delegates run on the brief alone. In M1 a
 main session's check before and after every explorer and reviewer, `devflow-state delegation-check`, catches the effects it can see: `before` reads the
 git layout with git while no agent has run, and `after` runs no git and opens only recorded paths and new entries
 beneath recorded folders, through a guard that follows no changed link and refuses network paths, because git run after
-the agent could start a program the agent planted. It is a tripwire, not isolation
+the agent could start a program the agent planted. A `gh` found through a link is resolved to its final file, which
+`after` hashes again and runs. Before writing to a state directory it has validated,
+`before` removes manifests older than 7 days that carry its writer mark and the shape it writes for that directory, so a
+token expires then; any other file stays, whatever its name, including manifests from versions without the mark. It is a tripwire, not isolation
 ([rationale](../design/current-decisions.md#execution-and-delegation)).
 
 ### Promotion

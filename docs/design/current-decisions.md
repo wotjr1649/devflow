@@ -118,7 +118,13 @@ body anyway.
 Applying the same stages to every path raises the cost of small changes.
 Six stage skills under the `devflow` entry would add slash commands and keep an invoked stage body through compaction,
 but seven descriptions compete for routing, a directly invoked stage skips the entry's safety rules, and older
-installations and cards would name skills they lack (#317 review). Six stage skills without an entry repeat the safety
+installations and cards would name skills they lack (#317 review).
+[#337](https://github.com/wotjr1649/devflow/issues/337) built that layout with a guard in each stage skill and a card
+line that reloads both skills after compaction, and compared it with this layout carrying the same wording, on both
+hosts with a crowded listing. Stage selection and Claude's recovery after compaction improved, but Claude's trigger rate
+stayed under 80%, Claude loaded a directly named stage skill before the entry in most runs, Codex exceeded the 10%
+false-positive limit and lost several behavior cases this layout passed, so it was not adopted.
+Six stage skills without an entry repeat the safety
 rules six times and leave resume and handoff without a home.
 
 **Revisit when.** Review when requests are repeatedly routed to the wrong stage or reference, when the router outgrows
@@ -126,7 +132,8 @@ its size budget or the stop conditions no longer fit its start, when stage cost 
 loading or compaction behavior changes. Promote the stage references to stage skills when compaction repeatedly loses
 the current stage reference in practice, or when a comparative [eval](../specs/eval.md) with a crowded skill listing
 shows stage skills meeting the trigger thresholds on both hosts while a directly invoked stage keeps the entry's
-safety rules.
+safety rules. A new attempt must first make a directly named stage load the entry before any other call, and keep the
+independent skills' trigger rates.
 
 ## Independent skills
 

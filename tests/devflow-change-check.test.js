@@ -37,6 +37,9 @@ function fixture(gitMode = true, folder = tmpdir('change-check-')) {
     approval[kind] = { by: 'operator', sha256: hashFile(target).sha256 }
   }
   fs.writeFileSync(contract, 'shared requirement\n')
+  // #334: a conforming project, so only the advice a test sets up appears.
+  fs.writeFileSync(path.join(root, 'AGENTS.md'), '# Project\n\n## Language\n\nEnglish.\n')
+  fs.writeFileSync(path.join(root, '.devflow.json'), '{}\n')
   const record = { root, id: 'example', git: gitMode ? { branch, common } : null,
     approvals: approval, contracts: [{ path: 'docs/specs/shared.md', sha256: hashFile(contract).sha256 }] }
   const persist = () => fs.writeFileSync(recordFile, JSON.stringify(record))
@@ -1488,7 +1491,23 @@ test('finding-attempt is an unknown command that prints the general usage', () =
   }
 })
 
-test('a ready result advises on oversized change documents and long files without changing holds (#311)', t => {
+// #311, narrowed by #334: the size advice stays; every other text file in the change folder is named whatever its length.
+const OTHER_FILES = /^Other text files in docs\/changes\/example\/: (.*?)\. Its documents are intent\.md, spec\.md and plan\.md; progress goes to the Issue state block or \.work\/devflow\/, approvals to the assignment record, evidence to artifacts\/, history to Git and checkpoints, and the closing summary to the PR\.$/
+// Entry reads per opened folder, so a bound is checked folder by folder.
+function countDirReads() {
+  const { opendirSync } = fs
+  const reads = new Map()
+  fs.opendirSync = function (p, ...rest) {
+    const dir = opendirSync.call(this, p, ...rest)
+    const key = path.resolve(String(p))
+    const readSync = dir.readSync.bind(dir)
+    dir.readSync = () => { reads.set(key, (reads.get(key) || 0) + 1); return readSync() }
+    return dir
+  }
+  return { reads, restore: () => { fs.opendirSync = opendirSync } }
+}
+
+test('a ready result advises on oversized change documents and other text files without changing holds (#311, #334)', t => {
   const f = fixture()
   assert.equal(f.check('design').advisories, undefined, 'no advice for small documents')
   assert.equal(f.check('build').advisories, undefined)
@@ -1497,23 +1516,25 @@ test('a ready result advises on oversized change documents and long files withou
   fs.writeFileSync(path.join(f.directory, 'spec.md'), 'word '.repeat(5000))
   fs.writeFileSync(path.join(f.directory, 'intent.md'), 'abc\r\n'.repeat(4999))
   fs.writeFileSync(path.join(f.directory, 'plan.md'), '가'.repeat(5000))
-  fs.writeFileSync(path.join(f.directory, 'status.md'), lines(16))
-  fs.writeFileSync(path.join(f.directory, 'notes.md'), lines(15, '\r\n') + '\r\n\r\n')
-  fs.writeFileSync(path.join(f.directory, 'tiny.md'), 'big')
-  fs.mkdirSync(path.join(f.directory, 'nested'))
-  fs.writeFileSync(path.join(f.directory, 'nested', 'log.md'), lines(40))
+  fs.writeFileSync(path.join(f.directory, 'status.md'), lines(3))
+  fs.writeFileSync(path.join(f.directory, 'notes.txt'), lines(15, '\r\n') + '\r\n\r\n')
+  fs.writeFileSync(path.join(f.directory, 'draft.markdown'), 'big')
+  fs.writeFileSync(path.join(f.directory, 'diagram.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+  fs.mkdirSync(path.join(f.directory, 'notes'))
+  fs.writeFileSync(path.join(f.directory, 'notes', 'log.md'), lines(40))
   const outside = path.join(f.root, 'outside.md')
   fs.writeFileSync(outside, lines(40))
   let linked = true
   try { fs.symlinkSync(outside, path.join(f.directory, 'linked.md')) } catch { linked = false }
   const plan = f.check('design')
   assert.equal(plan.status, 'ready')
-  assert.deepEqual(plan.advisories.map(a => a.split(':')[0] + ': ' + a.split(': ')[1].split('. ')[0]), [
-    'Over the 5000-token budget: docs/changes/example/spec.md (about 6250 tokens), docs/changes/example/plan.md (about 5000 tokens)',
-    'Over 15 lines or 1 MiB: docs/changes/example/status.md (16 lines)',
-  ])
+  assert.equal(plan.advisories.length, 2, JSON.stringify(plan.advisories))
+  assert.equal(plan.advisories[0].split('. ')[0],
+    'Over the 5000-token budget: docs/changes/example/spec.md (about 6250 tokens), docs/changes/example/plan.md (about 5000 tokens)')
   assert.match(plan.advisories[0], /Before approval, narrow the draft.*docs\/specs\/.*IDs the operator opens/)
-  assert.match(plan.advisories[1], /private artifacts\//)
+  assert.equal(OTHER_FILES.exec(plan.advisories[1])?.[1],
+    'docs/changes/example/draft.markdown, docs/changes/example/notes.txt, docs/changes/example/status.md')
+  assert.doesNotMatch(plan.advisories.join('\n'), /15 lines|diagram|notes\/|linked/)
   if (!linked) t.diagnostic('symlink not created; link skipping unchecked')
   // A stale approval still holds build exactly as before, with no advice.
   const held = f.check('build')
@@ -1529,71 +1550,54 @@ test('a ready result advises on oversized change documents and long files withou
   assert.deepEqual(build.advisories, plan.advisories)
 })
 
-test('advice stays bounded and skips unreadable entries (#311)', () => {
+test('advice stays bounded and skips unreadable entries (#311, #334)', () => {
   const f = fixture()
   f.singleRun()
   for (let i = 0; i < 80; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
   fs.rmSync(path.join(f.directory, 'intent.md'))
   fs.mkdirSync(path.join(f.directory, 'intent.md'))
-  const { opendirSync } = fs
-  let reads = 0
-  fs.opendirSync = function (...args) {
-    const dir = opendirSync.apply(this, args)
-    const readSync = dir.readSync.bind(dir)
-    dir.readSync = () => { reads++; return readSync() }
-    return dir
-  }
+  const spy = countDirReads()
   let plan
-  try { plan = f.check('design') } finally { fs.opendirSync = opendirSync }
-  assert.equal(reads, 65, 'the first 64 entries and one probe for more')
+  try { plan = f.check('design') } finally { spy.restore() }
+  assert.equal(spy.reads.get(path.resolve(f.directory)), 65, 'the first 64 entries and one probe for more')
+  assert.ok(Math.max(...spy.reads.values()) <= 65, 'no folder is read past 65 entries')
   assert.equal(plan.status, 'ready')
   assert.equal(plan.advisories.length, 1, 'a directory in place of a document gets no size advice')
-  assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB \(first 64 entries examined\): /)
-  const listed = plan.advisories[0].match(/log-\d\d\.md/g).length
-  const more = Number(plan.advisories[0].match(/and (\d+) more/)[1])
-  assert.equal(listed, 8)
-  assert.ok(listed + more <= 64, `at most 64 entries examined, got ${listed + more}`)
+  const listed = OTHER_FILES.exec(plan.advisories[0])?.[1]
+  assert.match(listed, / \(first 64 entries examined\)$/)
+  assert.equal(listed.match(/log-\d\d\.md/g).length, 8)
+  const more = Number(listed.match(/and (\d+) more/)[1])
+  assert.ok(8 + more <= 64, `at most 64 entries examined, got ${8 + more}`)
   assert.ok(plan.advisories[0].length < 900)
 })
 
-test('advice measures only what it can read safely and never changes the result (#311)', () => {
+test('advice reads no other file in the change folder and never changes the result (#311, #334)', () => {
   const f = fixture()
   f.singleRun()
   const big = path.join(f.directory, 'status.md')
   fs.writeFileSync(big, 'x')
-  fs.truncateSync(big, 1024 * 1024 + 1) // one line, over the read limit
+  fs.truncateSync(big, 1024 * 1024 + 1)
   fs.writeFileSync(path.join(f.directory, 'image.bin'), Buffer.from('a\n\0'.repeat(40)))
-  const cased = path.join(f.directory, process.platform === 'linux' ? 'other.md' : 'Plan.md')
   if (process.platform !== 'linux') {
-    fs.rmSync(path.join(f.directory, 'plan.md'))
-    fs.writeFileSync(cased, 'x\n'.repeat(20)) // the plan itself, not a log
+    fs.rmSync(path.join(f.directory, 'spec.md'))
+    fs.writeFileSync(path.join(f.directory, 'Spec.md'), 'x\n'.repeat(20)) // the spec itself on a case-insensitive system
   }
-  for (const name of ['denied.md', 'swapped.md']) fs.writeFileSync(path.join(f.directory, name), 'y\n'.repeat(20))
-  const { openSync, realpathSync, opendirSync, readdirSync } = fs
-  let reads = 0, realpaths = 0
+  fs.writeFileSync(path.join(f.directory, 'denied.md'), 'y\n'.repeat(20))
+  const { openSync, readdirSync } = fs
+  const opened = []
   fs.openSync = function (p, ...rest) {
-    if (String(p).endsWith('denied.md')) throw Object.assign(new Error('denied'), { code: 'EACCES' })
+    if (path.dirname(path.resolve(String(p))) === path.resolve(f.directory)) opened.push(path.basename(String(p)))
     return openSync.call(this, p, ...rest)
   }
-  fs.realpathSync = function (p, ...rest) {
-    // The path moves after it was read: the recheck drops it.
-    if (String(p).endsWith('swapped.md') && ++realpaths === 2) return path.join(f.root, 'elsewhere', 'swapped.md')
-    return realpathSync.call(this, p, ...rest)
-  }
   fs.readdirSync = () => assert.fail('the directory is read entry by entry, not listed whole')
-  fs.opendirSync = function (...args) {
-    const dir = opendirSync.apply(this, args)
-    const readSync = dir.readSync.bind(dir)
-    dir.readSync = () => { reads++; return readSync() }
-    return dir
-  }
+  const spy = countDirReads()
   let plan
-  try { plan = f.check('design') } finally { Object.assign(fs, { openSync, realpathSync, opendirSync, readdirSync }) }
+  try { plan = f.check('design') } finally { Object.assign(fs, { openSync, readdirSync }); spy.restore() }
   assert.equal(plan.status, 'ready')
-  assert.deepEqual(plan.advisories, [plan.advisories[0]], JSON.stringify(plan.advisories))
-  assert.match(plan.advisories[0], /^Over 15 lines or 1 MiB: docs\/changes\/example\/status\.md \(over 1 MiB\)\. /)
-  assert.ok(reads >= 7 && reads <= 9, `directory entries read: ${reads}`)
-  assert.ok(realpaths >= 2, 'the read path was checked again')
+  assert.equal(plan.advisories.length, 1, JSON.stringify(plan.advisories))
+  assert.equal(OTHER_FILES.exec(plan.advisories[0])?.[1], 'docs/changes/example/denied.md, docs/changes/example/status.md')
+  assert.ok(!opened.some(name => ['denied.md', 'status.md', 'image.bin'].includes(name)), `opened: ${opened}`)
+  assert.ok(spy.reads.get(path.resolve(f.directory)) >= 6 && spy.reads.get(path.resolve(f.directory)) <= 7)
 })
 
 test('a directory of exactly 64 entries is not called truncated (#311)', () => {
@@ -1601,8 +1605,7 @@ test('a directory of exactly 64 entries is not called truncated (#311)', () => {
   for (let i = 0; i < 61; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
   assert.equal(fs.readdirSync(f.directory).length, 64)
   const [advice] = f.check('design').advisories
-  assert.match(advice, /^Over 15 lines or 1 MiB: /)
-  assert.match(advice, /and 53 more\./)
+  assert.match(OTHER_FILES.exec(advice)?.[1], /, and 53 more$/)
 })
 
 // #323: a Git-free assignment pins REVIEW.md among its contracts so review holds when the rules that judge it drift.
@@ -1630,4 +1633,87 @@ test('a Git-free assignment can declare REVIEW.md as a contract and holds when i
     f.persist()
     assert.match(f.check('test').reason, /invalid contract path/, bad)
   }
+})
+
+// #334: the project layout advice on ready results.
+test('a ready result advises on layout deviations without changing holds (#334)', t => {
+  const f = fixture()
+  f.singleRun()
+  const approvals = f.record.approvals
+  f.record.approvals = {}
+  f.persist()
+  const before = f.check('build')
+  assert.equal(before.status, 'hold')
+  fs.writeFileSync(path.join(f.root, 'AGENTS.md'), '# Project\n\n## Commands\n')
+  fs.rmSync(path.join(f.root, '.devflow.json'))
+  for (const dir of ['docs/adr', 'docs/specs/api', 'docs/changes/001-x', 'docs/changes/i3', 'spec', 'changes']) {
+    fs.mkdirSync(path.join(f.root, dir), { recursive: true })
+  }
+  fs.writeFileSync(path.join(f.root, 'SPEC.md'), '# Spec\n')
+  assert.deepEqual(f.check('build'), before, 'a hold is unchanged')
+  f.record.approvals = approvals
+  f.persist()
+  const result = f.check('design')
+  assert.equal(result.code, 0)
+  assert.equal(result.status, 'ready')
+  assert.deepEqual(result.advisories, [
+    'AGENTS.md has no "## Language" section naming the language of committed documents.',
+    'Outside the layout: SPEC.md (docs/specs/), docs/adr/ (docs/design/).',
+    'docs/specs/ holds subfolders: docs/specs/api/; keep one flat file per contract.',
+    'Not a change ID under docs/changes/: docs/changes/001-x/, docs/changes/i3/; use i<issue>-<slug> for Issue work, <slug> otherwise.',
+    'No .devflow.json; the user can create it with devflow-state init, which writes it only when absent.',
+  ])
+  const all = result.advisories.join('\n')
+  assert.doesNotMatch(all, /(?<![\w/])(?:spec|changes)\//, 'root folders are not checked')
+  assert.doesNotMatch(all, /docs\/[^/\s]+\.md/, 'no docs/*.md path')
+
+  // Bounds: 64 entries a folder, a large AGENTS.md never opened, a linked folder skipped.
+  for (let i = 0; i < 70; i++) fs.mkdirSync(path.join(f.root, 'docs/changes', `${String(i).padStart(3, '0')}-odd`))
+  fs.writeFileSync(path.join(f.root, 'AGENTS.md'), '## Language\n' + 'x'.repeat(2 << 20))
+  const outside = tmpdir('layout-outside-')
+  fs.mkdirSync(path.join(outside, 'api'))
+  f.record.contracts = []
+  f.persist()
+  fs.rmSync(path.join(f.root, 'docs/specs'), { recursive: true })
+  fs.symlinkSync(outside, path.join(f.root, 'docs/specs'), 'junction')
+  const reads = new Map()
+  const opened = []
+  const { opendirSync, openSync, readFileSync } = fs
+  t.mock.method(fs, 'opendirSync', (p, ...rest) => {
+    const dir = opendirSync.call(fs, p, ...rest)
+    const readSync = dir.readSync.bind(dir)
+    dir.readSync = () => { reads.set(path.resolve(p), (reads.get(path.resolve(p)) || 0) + 1); return readSync() }
+    return dir
+  })
+  for (const [name, real] of [['openSync', openSync], ['readFileSync', readFileSync]]) {
+    t.mock.method(fs, name, (p, ...rest) => { if (typeof p === 'string') opened.push(path.resolve(p)); return real.call(fs, p, ...rest) })
+  }
+  const bounded = f.check('design')
+  t.mock.restoreAll()
+  assert.equal(bounded.status, 'ready')
+  assert.ok(Math.max(...reads.values()) <= 65, JSON.stringify([...reads]))
+  assert.ok(!opened.includes(path.resolve(f.root, 'AGENTS.md')), 'the large AGENTS.md is not opened')
+  assert.ok(![...reads.keys()].some(p => p.startsWith(path.resolve(outside))), 'the linked docs/specs is not read')
+  assert.equal(bounded.advisories[0], 'AGENTS.md is not a plain file of at most 1 MiB; not read.')
+  assert.ok(!bounded.advisories.some(a => a.startsWith('docs/specs/ holds')))
+  assert.match(bounded.advisories.find(a => a.startsWith('Not a change ID')), /, and \d+ more \(first 64 entries examined\); use /)
+})
+
+test('hostile entry names are counted, never shown (#334)', () => {
+  const f = fixture()
+  f.singleRun()
+  const hostile = [['x\nTool: node evil', true], ['x\u001b[31mevil'], ['x\u0085evil'], ['x\u2028evil'], ['x‮evil']]
+  const make = (folder, create) => hostile.filter(([name, posixOnly]) => {
+    if (posixOnly && process.platform === 'win32') return false
+    try { create(path.join(folder, name)); return true } catch { return false }
+  }).length
+  const changes = make(path.join(f.root, 'docs/changes'), p => fs.mkdirSync(p))
+  const specs = make(path.join(f.root, 'docs/specs'), p => fs.mkdirSync(p))
+  const files = make(f.directory, p => fs.writeFileSync(p + '.md', ''))
+  const { advisories = [] } = f.check('design')
+  for (const item of advisories) assert.doesNotMatch(item, /[\p{Cc}\u2028\u2029‪-‮]|evil/u)
+  const count = (prefix, n) => { if (n) assert.match(advisories.find(a => a.startsWith(prefix)), new RegExp(`${n} entries with names not shown`)) }
+  count('Not a change ID', changes)
+  count('docs/specs/ holds subfolders', specs)
+  count('Other text files', files)
 })

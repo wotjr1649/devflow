@@ -246,6 +246,43 @@ function gitBoundary(dir) {
   return exists('.git') || (exists('HEAD') && exists('objects'))
 }
 
+// The nearest folder holding a .devflow.json entry of any type, optionally stopping at a .git entry.
+function devflowRoot(dir, stopAtGit = false) {
+  if (!strictLocalPath(dir).ok) return null
+  for (let d = path.resolve(dir); ; d = path.dirname(d)) {
+    try { fs.lstatSync(path.join(d, '.devflow.json')); return d } catch {}
+    if (stopAtGit) {
+      try { fs.lstatSync(path.join(d, '.git')); return null } catch (error) {
+        if (error.code !== 'ENOENT') return null
+      }
+    }
+    if (path.dirname(d) === d) return null
+  }
+}
+
+// Whether base holds .work/devflow as plain local directories, checked one component at a time with lstat: the first
+// absent, linked (symlink or junction) or other entry ends the lookup, so nothing below it is ever accessed.
+function workRecords(base) {
+  let dir = base
+  try {
+    for (const part of ['.work', 'devflow']) {
+      dir = path.join(dir, part)
+      const st = fs.lstatSync(dir)
+      if (!st.isDirectory() || isNetwork(dir) || differs(fs.realpathSync(dir), dir)) return false
+    }
+    return true
+  } catch { return false }
+}
+
+// A change ID for work without an Issue: it starts with a letter and is no i<digits> or i<digits>-… form, so neither the
+// Issue parser nor an Issue folder name can read it as a number (docs/specs/documents.md, Naming).
+const localChangeId = id => typeof id === 'string' && id.length <= 80 && CHANGE_ID.test(id) && /^[a-z]/.test(id) &&
+  !/^i\d+(?:-|$)/.test(id)
+
+// Positive evidence of no Git repository: git says so, or git is missing and no repository marker is on disk.
+const gitFreeAnswer = (top, dir, vars) => top.code === 'ENOENT' ? noGitRepositoryOnDisk(dir, vars) :
+  top.code === 128 && /not a git repository/i.test(top.stderr || '')
+
 function assignmentLocation(cwd) {
   const local = strictLocalPath(cwd)
   if (!local.ok || local.absent) return null
@@ -253,8 +290,8 @@ function assignmentLocation(cwd) {
     const here = fs.realpathSync(cwd)
     if (!fs.lstatSync(here).isDirectory()) return null
     const at = root => {
-      // The root came from the canonical cwd. A missing .work proves the assignment cannot be here.
-      try { fs.lstatSync(path.join(root, '.work')) } catch { return null }
+      // The root came from the canonical cwd. A missing or unsafe .work proves the assignment cannot be here.
+      if (!workRecords(root)) return null
       const record = changeRecord(root)
       return record ? { root, cwd: here, record } : null
     }
@@ -541,7 +578,21 @@ function noGitRepositoryOnDisk(root, vars = {}) {
   } catch { return false }
 }
 
-module.exports = { realEnv, validContractPath, evidencePath, validEvidencePaths,
+// The Tool command pasted into bash or PowerShell runs this file and nothing else (#326): double quotes as documented,
+// single quotes for a path either shell would expand inside them, and null for one neither quoting keeps literal.
+function toolCommand(file) {
+  if (/[\x00-\x1f\x7f\u2028\u2029]/.test(file)) return null
+  if (!/[$`"\\!\u201c-\u201e]/.test(file)) return `node "${file}"`
+  return /['\u2018-\u201b]/.test(file) ? null : `node '${file}'`
+}
+
+// The SessionStart cues for a local assignment: on startup, and on a later start of the same session.
+const ASSIGNMENT_CUES = {
+  startup: 'For assigned documents, implementation, status or independent review, load the devflow skill before selecting a stage. For drafting, revising or auditing documents, run its trusted stage check and read Design before opening records. For implementation, run the trusted build check before any edits.',
+  recheck: 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted build check and read Resume before answering. Report its result without opening change records. Earlier results are history.',
+}
+
+module.exports = { realEnv, devflowRoot, workRecords, localChangeId, gitFreeAnswer, gitBoundary, toolCommand, ASSIGNMENT_CUES, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_WAIT_MS, writeNewFile,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, changeRevision,

@@ -7,10 +7,11 @@ const path = require('path')
 const os = require('os')
 const { isDeepStrictEqual } = require('util')
 const crypto = require('crypto')
-const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificationInputs, noGitRepositoryOnDisk,
+const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificationInputs,
   sleep, token, TRANSIENT, LOCK_WAIT_MS, withDirectoryLock, writeNewFile,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile, provenMain,
-  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256 } = require('../hooks/local-state.js')
+  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256,
+  devflowRoot, workRecords, localChangeId, gitFreeAnswer, toolCommand, ASSIGNMENT_CUES } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
@@ -43,7 +44,10 @@ const MAX_CARD_COMMITS = 5
 const CRITERIA_HEADING = /^## 수용 기준[ \t]*$/m
 const USAGE = `usage: devflow-state <command>
   card                        the resume card (the SessionStart hook prints it)
-  doctor [--gh]               read-only setup checks (Node, tool, hooks, skill size); --gh also checks gh auth
+  doctor [--gh]               read-only setup checks (Node, tool, hooks, skill size, layout); --gh also checks gh auth
+  init [--integration <method>] [--verify <command>]
+                              write .devflow.json only when absent, from detected or given values; runs nothing it
+                              detects; method: pr-ci, local-merge or push-on-request
   change-check <stage> [id]    verify an operator's local change assignment and approved inputs
   change-check test <id> --verification-only      report fully reusable check evidence directly
   merge-impact <base-sha> <candidate-sha> <protected-sha> [...]  check for indirect PR merges
@@ -630,16 +634,9 @@ function cardFailure(e) {
 // The one line printed when no card could be built at all.
 const terminalFailure = e => `${cardFailure(e)}; no Issue state or Tool shown. ${NO_ISSUE_RULE}`
 
-// sessionId: the id the SessionStart hook received; its session's own writes are not warned about.
-// The Tool command pasted into bash or PowerShell runs this file and nothing else (#326): double quotes as documented,
-// single quotes for a path either shell would expand inside them, and null for one neither quoting keeps literal.
-function toolCommand(file) {
-  if (/[\x00-\x1f\x7f\u2028\u2029]/.test(file)) return null
-  if (!/[$`"\\!\u201c-\u201e]/.test(file)) return `node "${file}"`
-  return /['\u2018-\u201b]/.test(file) ? null : `node '${file}'`
-}
-
-function card(env, cwd, { sessionId: hookSession, expectedRoot } = {}) {
+// sessionId: the id the SessionStart hook received; its session's own writes are not warned about. source: the
+// SessionStart source, which picks the assignment cue on a local card.
+function card(env, cwd, { sessionId: hookSession, expectedRoot, source } = {}) {
   // A card that fits ends with the devflow-state command, so a skill can reach it even when the state cannot be shown.
   // The hint line, then the Tool line last.
   const command = toolCommand(String(env.tool || __filename).split(path.sep).join('/'))
@@ -649,33 +646,66 @@ function card(env, cwd, { sessionId: hookSession, expectedRoot } = {}) {
   const warnings = () => [...seen.legacy, ...seen.broad, ...seen.sessions]
   // The minimal card: no state, the warnings found so far and the exact Tool line; without room for the Tool line, the
   // terminal error, which allows no Issue work (docs/specs/issues.md#budget-and-preserving-meaning).
-  const minimal = (reason, failed) => {
+  const minimal = (reason, failed, extra = []) => {
     const unchecked = WARNING_CHECKS.filter(c => !seen.checked.has(c))
     const lead = [...(seen.top ? [seen.top] : []), ...warnings(),
       ...(failed && unchecked.length ? [`Warnings not checked: ${unchecked.join(', ')}; their absence is not "none".`] : [])]
-    const withTool = [...lead, reason, toolLine].join('\n')
+    const withTool = [...lead, reason, ...extra.map(oneLine), toolLine].join('\n')
     return fits(withTool) ? withTool : [...lead, UNAVAILABLE].join('\n')
   }
   try {
-    return cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, toolLine)
+    return cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, toolLine, source)
   } catch (e) {
     return minimal(`${cardFailure(e)}; no Issue state shown.`, true)
   }
 }
 
-function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, toolLine) {
+// The local card's Change and Assignment lines (docs/specs/profile.md): the assignment's change folder, else the one a
+// local change ID in the branch names; the short form counts the files when the names do not fit.
+function localLines(root, branch, cwd, source) {
+  const location = assignmentLocation(cwd)
+  const assigned = location && !differs(location.root, root) ? location.record : null
+  const slug = /^[^/]+\/(.+)$/.exec(branch || '')?.[1]
+  const id = assigned ? assigned.id : localChangeId(slug) ? slug : null
+  const listing = id ? layoutEntries(root, `docs/changes/${id}`) : null
+  const files = (listing?.entries || []).filter(e => e.isFile()).map(e => e.name).sort()
+  const named = files.filter(name => SHOWN_NAME.test(name))
+  const cut = listing?.cut ? ` (first ${LAYOUT_ENTRIES} entries examined)` : ''
+  const lead = `Change: docs/changes/${id}/: `
+  const cue = assigned ? [`Assignment: ${source === 'startup' ? ASSIGNMENT_CUES.startup : ASSIGNMENT_CUES.recheck}`] : []
+  const unnamed = files.length - named.length
+  return files.length ? [
+    [lead + [...named, ...(unnamed ? [`${unnamed} files with names not shown`] : [])].join(', ') + cut, ...cue],
+    [`${lead}${files.length} files omitted${cut}`, ...cue],
+  ] : [cue]
+}
+
+function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, toolLine, source) {
+  // A local card keeps the stop reason and adds its lines, shortened when they would push the Tool line out.
+  const localStop = (reason, root, branch) => {
+    const variants = localLines(root, branch, cwd, source)
+    let out
+    for (const extra of variants) if ((out = minimal(`${reason}; no Issue state shown.`, false, extra)).endsWith(toolLine)) break
+    return out
+  }
   // The hook passes its input's session (null when none), never its own environment's (#73 G1).
   const ctx = repoContext(env, cwd, hookSession === undefined ? {} : { session: hookSession ? hashId(hookSession) : null })
-  if (!ctx) return ''
+  if (!ctx) {
+    // Git-free only on positive evidence at the profile root; any other Git failure stays a failure.
+    const root = expectedRoot || devflowRoot(cwd, true)
+    if (!root || !gitFreeAnswer(env.run('git', ['rev-parse', '--show-toplevel'], { cwd: root }), root, env.vars)) return ''
+    seen.top = '[devflow] ? · (no Git) · HEAD ?'
+    return localStop('No Git repository', root, null)
+  }
   if (expectedRoot && path.relative(fs.realpathSync(expectedRoot), fs.realpathSync(ctx.root))) return ''
   const head = typeof ctx.head === 'string' && COMMIT_HASH.test(ctx.head) ? ctx.head : '?'
   seen.top = oneLine(`[devflow] ${ctx.repo ? clip(ctx.repo, MAX_SHOWN) : '?'} · ${ctx.branch ? clip(stripHidden(ctx.branch), MAX_SHOWN) : '(detached)'} · HEAD ${head}`)
   if (legacyOf(ctx, ctx.issue)) seen.legacy.push(`Warning: ${legacyText(ctx.issue)}`)
   seen.checked.add('legacy ledger')
   const stop = reason => minimal(`${reason}; no Issue state shown.`)
-  if (!ctx.repo) return stop('No GitHub origin')
+  if (!ctx.repo) return taskWorktree(ctx) ? stop('No GitHub origin') : localStop('No GitHub origin', ctx.root, ctx.branch)
   if (taskWorktree(ctx)) return stop('Task worktree: the main session owns the state, ledger and Issue writes')
-  if (!ctx.issue) return stop('Branch name has no Issue number (<type>/<issue>-<slug>)')
+  if (!ctx.issue) return localStop('Branch name has no Issue number (<type>/<issue>-<slug>)', ctx.root, ctx.branch)
   const own = ctx.session ? [ctx.session] : []
   if (own.length) {
     seen.sessions.push(...sessionWarnings(ctx.store, ctx.issue, own))
@@ -2659,13 +2689,10 @@ function assignedEvidence(root, record, identity, localAt, verifies, vars, revie
       review: { status: reviewStatus, ...(reviewStatus === 'current' ? { verdict: review.verdict } : {}) } } : {}) }
 }
 
-// Advice for a ready result, never a hold: change documents past the size budget, and other files in the change
-// directory past a short status, such as logs, evidence or review history (docs/specs/assigned-changes.md).
+// Advice for a ready result, never a hold: change documents past the size budget (docs/specs/assigned-changes.md).
 const CHANGE_DOCUMENT_TOKENS = 5000
-const CHANGE_STATUS_LINES = 15
 const ADVISORY_BYTES = 1024 * 1024
-const ADVISORY_ENTRIES = 64
-function changeAdvisories(directory, artifacts, localAt) {
+function changeAdvisories(artifacts, localAt) {
   // Text of a plain file still at its checked path, BIG past the read limit, or null: absent, refused or moved.
   const BIG = Symbol('big')
   const measure = relative => {
@@ -2684,35 +2711,95 @@ function changeAdvisories(directory, artifacts, localAt) {
       large.push(`${relative} (${text === BIG ? 'over 1 MiB' : `about ${tokens} tokens`})`)
     }
   }
-  const long = []
-  const folder = localAt(directory)
-  let dir, seen = 0, truncated = false
-  try {
-    dir = folder && fs.opendirSync(folder)
-    // Windows and macOS file systems usually ignore case, so Spec.md there is the spec, not a log.
-    const fold = ['win32', 'darwin'].includes(process.platform) ? s => s.toLowerCase() : s => s
-    const documents = new Set(Object.values(artifacts).map(fold))
-    for (let entry; dir && seen < ADVISORY_ENTRIES && (entry = dir.readSync()); seen++) {
-      const relative = `${directory}/${entry.name}`
-      if (!entry.isFile() || documents.has(fold(relative))) continue
-      const text = measure(relative)
-      if (typeof text === 'string' && text.includes('\0')) continue // binary, not a log
-      const count = typeof text === 'string' ? text.trim().split(/\r?\n/).length : null
-      if (text === BIG || count > CHANGE_STATUS_LINES) long.push(`${relative} (${text === BIG ? 'over 1 MiB' : `${count} lines`})`)
-    }
-    truncated = seen >= ADVISORY_ENTRIES && dir.readSync() !== null
-  } catch {} finally { try { dir?.closeSync() } catch {} }
-  long.sort()
-  return [
-    ...(large.length ? [`Over the ${CHANGE_DOCUMENT_TOKENS}-token budget: ${shown(large)}. Before approval, narrow ` +
-      'the draft or split its outcomes into separate IDs; an approved document stays whole through build, and in its ' +
-      'closing delivery settled contracts move to docs/specs/ and remaining outcomes go to IDs the operator opens.'] : []),
-    ...(long.length ? [`Over ${CHANGE_STATUS_LINES} lines or 1 MiB${truncated ? ` (first ${ADVISORY_ENTRIES} ` +
-      'entries examined)' : ''}: ${shown(long)}. Before the directory is delivered, keep there only an overwritten status of ` +
-      `at most ${CHANGE_STATUS_LINES} lines; history goes to Git, checkpoints or private artifacts/, and a public ` +
-      'repository links only a publishable summary.'] : []),
-  ]
+  return large.length ? [`Over the ${CHANGE_DOCUMENT_TOKENS}-token budget: ${shown(large)}. Before approval, narrow ` +
+    'the draft or split its outcomes into separate IDs; an approved document stays whole through build, and in its ' +
+    'closing delivery settled contracts move to docs/specs/ and remaining outcomes go to IDs the operator opens.'] : []
 }
+
+// Project layout advice (docs/specs/documents.md, Project layout), for change-check and doctor: read-only and bounded,
+// never a hold or a failure. Its text names adopter folders and change-document names only.
+const LAYOUT_ENTRIES = 64
+const LAYOUT_SHOWN = 8
+const DOCS_TARGETS = new Map([['spec', 'docs/specs/'], ['adr', 'docs/design/'], ['adrs', 'docs/design/'],
+  ['decisions', 'docs/design/'], ['change', 'docs/changes/'], ['incident', 'docs/incidents/'], ['postmortems', 'docs/incidents/']])
+const ROOT_TARGETS = new Map([['spec.md', 'docs/specs/'], ['specs.md', 'docs/specs/']])
+const ISSUE_CHANGE_ID = /^i[1-9]\d*-[a-z0-9]+(?:-[a-z0-9]+)*$/
+const changeIdOk = name => name.length <= 80 && (ISSUE_CHANGE_ID.test(name) || localChangeId(name))
+
+// The first LAYOUT_ENTRIES entries of a folder under root, and whether more exist (one more read). null for an absent,
+// linked or non-local folder: every component below root is judged by lstat, so no link is followed.
+function layoutEntries(root, relative) {
+  const local = strictLocalPath(root)
+  if (!local.ok || local.absent) return null
+  let dir = root
+  let handle
+  try {
+    for (const part of relative ? relative.split('/') : []) {
+      dir = path.join(dir, part)
+      if (!fs.lstatSync(dir).isDirectory()) return null
+    }
+    handle = fs.opendirSync(dir)
+    const entries = []
+    for (let entry; entries.length < LAYOUT_ENTRIES && (entry = handle.readSync());) entries.push(entry)
+    return { entries, cut: entries.length === LAYOUT_ENTRIES && handle.readSync() !== null }
+  } catch {
+    return null
+  } finally {
+    try { handle?.closeSync() } catch {}
+  }
+}
+
+// A path is shown only when every component passes SHOWN_NAME; the rest are counted before the list is cut.
+function layoutList(items, cut) {
+  const named = [...items].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).filter(([p]) => p.split('/').filter(Boolean).every(part => SHOWN_NAME.test(part))).map(([, text]) => text)
+  const unnamed = items.length - named.length
+  return [...named.slice(0, LAYOUT_SHOWN), ...(named.length > LAYOUT_SHOWN ? [`and ${named.length - LAYOUT_SHOWN} more`] : []),
+    ...(unnamed ? [`${unnamed} entries with names not shown`] : [])].join(', ') + (cut ? ` (first ${LAYOUT_ENTRIES} entries examined)` : '')
+}
+
+function layoutAdvisories(root, changeId) {
+  const items = []
+  let agents
+  try { agents = boundedRead(path.join(root, 'AGENTS.md'), ADVISORY_BYTES) } catch (e) {
+    agents = ['ENOENT', 'ENOTDIR'].includes(e?.code) ? null : undefined
+  }
+  if (agents === null) items.push('No AGENTS.md: project facts, commands, boundaries and a "## Language" section go there.')
+  else if (agents === undefined) items.push('AGENTS.md is not a plain file of at most 1 MiB; not read.')
+  else if (!/^##[ \t]+Language[ \t]*\r?$/m.test(agents)) {
+    items.push('AGENTS.md has no "## Language" section naming the language of committed documents.')
+  }
+  const top = layoutEntries(root, '')
+  const docs = layoutEntries(root, 'docs')
+  const outside = [
+    ...(top?.entries || []).filter(e => e.isFile() && ROOT_TARGETS.has(e.name.toLowerCase()))
+      .map(e => [e.name, `${e.name} (${ROOT_TARGETS.get(e.name.toLowerCase())})`]),
+    ...(docs?.entries || []).filter(e => e.isDirectory() && DOCS_TARGETS.has(e.name.toLowerCase()))
+      .map(e => [`docs/${e.name}/`, `docs/${e.name}/ (${DOCS_TARGETS.get(e.name.toLowerCase())})`]),
+  ]
+  if (outside.length) items.push(`Outside the layout: ${layoutList(outside, top?.cut || docs?.cut)}.`)
+  const specs = layoutEntries(root, 'docs/specs')
+  const folders = (specs?.entries || []).filter(e => e.isDirectory()).map(e => [`docs/specs/${e.name}/`, `docs/specs/${e.name}/`])
+  if (folders.length) items.push(`docs/specs/ holds subfolders: ${layoutList(folders, specs.cut)}; keep one flat file per contract.`)
+  const changes = layoutEntries(root, 'docs/changes')
+  const odd = (changes?.entries || []).filter(e => e.isDirectory() && !changeIdOk(e.name))
+    .map(e => [`docs/changes/${e.name}/`, `docs/changes/${e.name}/`])
+  if (odd.length) {
+    items.push(`Not a change ID under docs/changes/: ${layoutList(odd, changes.cut)}; use i<issue>-<slug> for Issue work, <slug> otherwise.`)
+  }
+  const folder = changeId && CHANGE_ID.test(changeId) ? layoutEntries(root, `docs/changes/${changeId}`) : null
+  // Windows and macOS file systems usually ignore case, so Spec.md there is the spec.
+  const fold = ['win32', 'darwin'].includes(process.platform) ? s => s.toLowerCase() : s => s
+  const documents = new Set(['intent.md', 'spec.md', 'plan.md'])
+  const others = (folder?.entries || []).filter(e => e.isFile() && /\.(?:md|markdown|txt)$/i.test(e.name) && !documents.has(fold(e.name)))
+    .map(e => `docs/changes/${changeId}/${e.name}`).sort().map(p => [p, p])
+  if (others.length) {
+    items.push(`Other text files in docs/changes/${changeId}/: ${layoutList(others, folder.cut)}. Its documents are intent.md, ` +
+      'spec.md and plan.md; progress goes to the Issue state block or .work/devflow/, approvals to the assignment record, ' +
+      'evidence to artifacts/, history to Git and checkpoints, and the closing summary to the PR.')
+  }
+  return items
+}
+const NO_PROFILE = 'No .devflow.json; the user can create it with devflow-state init, which writes it only when absent.'
 
 function changeCheck(env, cwd, [given, expectedId, ...extra]) {
   // An old spelling runs the same check and is named in the result until #333.
@@ -2744,9 +2831,7 @@ function changeCheck(env, cwd, [given, expectedId, ...extra]) {
   const git = args => env.run('git', args, { cwd: root })
   const top = git(['rev-parse', '--show-toplevel'])
   if (record.git === null) {
-    const gitFree = top.code === 'ENOENT' ? noGitRepositoryOnDisk(root, env.vars) :
-      top.code === 128 && /not a git repository/i.test(top.stderr || '')
-    if (!gitFree) return hold('Git-free assignment cannot be verified')
+    if (!gitFreeAnswer(top, root, env.vars)) return hold('Git-free assignment cannot be verified')
   } else {
     if (!record.git || typeof record.git.common !== 'string' || !path.isAbsolute(record.git.common) ||
         typeof record.git.branch !== 'string' || !record.git.branch || top.code !== 0 ||
@@ -2836,7 +2921,9 @@ function changeCheck(env, cwd, [given, expectedId, ...extra]) {
     return { code: 0, out: JSON.stringify({ status: 'reported', id: record.id, stage, ...alias,
       reused: evidence.verification.reuse, executed: [] }) }
   }
-  const advisories = changeAdvisories(directory, artifacts, localAt)
+  let profile = true
+  try { fs.lstatSync(path.join(root, '.devflow.json')) } catch (e) { profile = e.code !== 'ENOENT' }
+  const advisories = [...changeAdvisories(artifacts, localAt), ...layoutAdvisories(root, record.id), ...(profile ? [] : [NO_PROFILE])]
   return { code: 0, out: JSON.stringify({ status: 'ready', id: record.id, stage, ...alias,
     ...(root !== location.cwd ? { assignmentRoot: path.relative(location.cwd, root) } : {}),
     ...(advisories.length ? { advisories } : {}),
@@ -2918,7 +3005,7 @@ const MIN_NODE = 22 // the oldest Node in the CI matrix (.github/workflows/test.
 const SKILL_BUDGET = 3600 // o200k_base tokens, docs/specs/documents.md; CI counts them exactly, with per-file caps
 const DOCTOR_BYTES = 1 << 20
 const DOCTOR_LEDGERS = 200
-function doctor(env, args, { root = path.join(__dirname, '..'), node = process.versions.node, minNode = MIN_NODE, context } = {}) {
+function doctor(env, args, { root = path.join(__dirname, '..'), node = process.versions.node, minNode = MIN_NODE, context, cwd = process.cwd() } = {}) {
   if (args.length > 1 || (args.length && args[0] !== '--gh')) return { code: 2, out: 'usage: devflow-state doctor [--gh]' }
   const out = []
   const say = (level, check, detail) => out.push(`${level} ${check}: ${detail}`)
@@ -2992,6 +3079,30 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     if (!old) say('ok', 'stages', `no Issue ledger holds an old or unknown stage (${checked} read)`)
   }
 
+  // The layout of the project doctor runs in: the Git top level, else the nearest profile. Advice only, never a failure.
+  let project = ctx?.root
+  let branch = ctx?.branch
+  if (!project) {
+    const top = env.run('git', ['rev-parse', '--show-toplevel'], { cwd })
+    const named = top.code === 0 ? String(top.stdout).trim() : ''
+    if (named && !/[\r\n]/.test(named)) {
+      project = path.resolve(named)
+      const current = env.run('git', ['branch', '--show-current'], { cwd: project })
+      branch = current.code === 0 ? String(current.stdout).trim() : ''
+    } else project = devflowRoot(cwd)
+  }
+  if (!project) say('skip', 'layout', 'no project root')
+  else {
+    const location = assignmentLocation(cwd)
+    const issueBranch = /^[^/]+\/([1-9]\d*)-(.+)$/.exec(branch || '')
+    const slug = /^[^/]+\/(.+)$/.exec(branch || '')?.[1]
+    const id = location && !differs(location.root, project) ? location.record.id
+      : issueBranch ? `i${issueBranch[1]}-${issueBranch[2]}` : localChangeId(slug) ? slug : null
+    const items = layoutAdvisories(project, id)
+    for (const item of items) say('warn', 'layout', item)
+    if (!items.length) say('ok', 'layout', 'the project follows the standard layout')
+  }
+
   if (args[0] !== '--gh') say('skip', 'gh', 'run doctor --gh to check GitHub authentication')
   else {
     // Only the exit code is used: gh's own output can carry a token prefix.
@@ -2999,6 +3110,240 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     say(r.code === 0 ? 'ok' : 'fail', 'gh', r.code === 0 ? 'authenticated to github.com' : typeof r.code !== 'number' ? 'gh could not be run; install GitHub CLI' : `gh auth status exited ${r.code}; run gh auth login`)
   }
   return { code: out.some(l => l.startsWith('fail ')) ? 1 : 0, out: out.join('\n') }
+}
+
+// devflow-state init (docs/specs/profile.md): writes .devflow.json only when no entry exists, from values it detects or
+// is given. It runs no model, no network call and nothing it detects; at most three git commands, never gh.
+const INIT_USAGE = 'usage: devflow-state init [--integration pr-ci|local-merge|push-on-request] [--verify <command>]'
+const INTEGRATIONS = ['pr-ci', 'local-merge', 'push-on-request']
+const INIT_BYTES = 1 << 20
+const WORKFLOW_ENTRIES = 256
+const PACKAGE_MANAGER = /^(npm|pnpm|yarn|bun)@[0-9][^\s]*$/
+const LOCKFILES = [['package-lock.json', 'npm'], ['npm-shrinkwrap.json', 'npm'], ['pnpm-lock.yaml', 'pnpm'],
+  ['yarn.lock', 'yarn'], ['bun.lock', 'bun'], ['bun.lockb', 'bun']]
+const PYTEST_SECTIONS = [['pyproject.toml', ['[tool.pytest]', '[tool.pytest.ini_options]']], ['tox.ini', ['[pytest]']],
+  ['setup.cfg', ['[tool:pytest]']]]
+const IGNORE_PROBES = ['.work/devflow/change.json', '.work/prompts/p.md', '.work/worktrees/w', 'artifacts/a']
+const INIT_NEXT = 'next: ask the user to review these values before committing .devflow.json; for pr-ci, CI must run verify.'
+
+// Event names directly under a workflow's top-level on: key: [] without the key, null for a value init does not read.
+function workflowEvents(text) {
+  const rows = text.split(/\r?\n/).filter(row => !/^\s*#/.test(row)).map(row => row.replace(/ #.*$/, ''))
+  const key = rows.findIndex(row => /^(?:on|"on"|'on'):(?:\s|$)/.test(row))
+  if (key < 0) return []
+  const unquote = s => (/^"[^"]*"$|^'[^']*'$/.test(s) ? s.slice(1, -1) : s)
+  const inline = rows[key].replace(/^(?:on|"on"|'on'):/, '').trim()
+  if (inline.startsWith('[')) {
+    const items = /^\[([^[\]{}]*)\]$/.exec(inline)
+    return items ? items[1].split(',').map(item => unquote(item.trim())).filter(Boolean) : null
+  }
+  if (inline) return /^[{&*!|>%@`]/.test(inline) ? null : [unquote(inline)]
+  const indent = row => /^ */.exec(row)[0].length
+  const body = rows.slice(key + 1)
+  const first = body.find(row => row.trim())
+  if (!first || !indent(first)) return null
+  const level = indent(first)
+  const events = []
+  for (const row of body) {
+    if (!row.trim()) continue
+    const depth = indent(row)
+    if (!depth) break
+    if (depth < level) return null
+    if (depth > level) continue
+    const event = /^- +(\S.*?)\s*$/.exec(row.slice(depth)) || /^("[^"]*"|'[^']*'|[^\s:"'#-][^:]*?) *:(?:\s|$)/.exec(row.slice(depth))
+    if (!event) return null
+    events.push(unquote(event[1]))
+  }
+  return events
+}
+
+function init(env, cwd, args) {
+  const usage = { code: 2, out: INIT_USAGE }
+  const flags = {}
+  for (let i = 0; i < args.length; i += 2) {
+    if (!['--integration', '--verify'].includes(args[i]) || args[i + 1] === undefined || Object.hasOwn(flags, args[i])) return usage
+    flags[args[i]] = args[i + 1]
+  }
+  const given = { integration: flags['--integration'], verify: flags['--verify'] }
+  if (given.integration !== undefined && !INTEGRATIONS.includes(given.integration)) return usage
+  if (given.verify !== undefined && (!given.verify.trim() || given.verify.length > 500 ||
+      /[\p{Cc}\u2028\u2029]/u.test(given.verify))) return usage
+
+  const here = path.resolve(cwd)
+  const refused = why => ({ code: 1, out: `refused: ${why}; nothing written` })
+  const top = env.run('git', ['rev-parse', '--show-toplevel'], { cwd: here })
+  const named = top.code === 0 ? String(top.stdout).trim() : ''
+  const git = Boolean(named) && !/[\r\n]/.test(named)
+  if (!git && !gitFreeAnswer(top, here, env.vars)) return refused('Git could not name the repository root')
+  const root = git ? path.resolve(named) : here
+  const local = strictLocalPath(root)
+  if (!local.ok || local.absent) return refused('the project root is not a local folder')
+  const real = p => { try { return fs.realpathSync.native(p) } catch { return path.resolve(p) } }
+  const base = real(here)
+  const rel = abs => path.relative(base, path.join(real(path.dirname(abs)), path.basename(abs))).split(path.sep).join('/') || '.'
+  // A root-relative path as printed: relative to cwd, and only when every component is a shown name.
+  const shown = relative => (relative.split('/').every(part => SHOWN_NAME.test(part)) ? rel(path.join(root, relative)) : 'an input with a name not shown')
+
+  const entry = p => { try { fs.lstatSync(p); return true } catch { return false } }
+  const holder = git ? (entry(path.join(root, '.devflow.json')) ? root : null) : devflowRoot(here, true)
+  if (holder) {
+    const file = path.join(holder, '.devflow.json')
+    let st
+    try { st = fs.lstatSync(file) } catch (e) { return refused(`${rel(file)} could not be checked (${e.code || 'error'})`) }
+    return st.isFile() ? { code: 0, out: `unchanged: ${rel(file)} exists` } : { code: 1, out: `refused: ${rel(file)} exists and is not a regular file` }
+  }
+
+  const at = relative => path.join(root, ...relative.split('/'))
+  const marker = relative => { try { return fs.lstatSync(at(relative)).isFile() } catch { return false } }
+  // A folder that must be plain where present: true, false when absent, or the reason it cannot be used.
+  const folder = relative => {
+    try { return fs.lstatSync(at(relative)).isDirectory() || `${shown(relative)} is not a plain directory` } catch (e) {
+      return ['ENOENT', 'ENOTDIR'].includes(e.code) ? false : `${shown(relative)} could not be checked (${e.code || 'error'})`
+    }
+  }
+  // A content input: null when absent, else its text or the reason it was not read.
+  const content = relative => {
+    if (shown(relative) === 'an input with a name not shown') return { why: 'an input with a name not shown' }
+    try { return { text: boundedRead(at(relative), INIT_BYTES) } } catch (e) {
+      if (['ENOENT', 'ENOTDIR'].includes(e.code)) return null
+      const why = { type: 'is not a regular file', size: 'is over 1 MiB', changed: 'changed while it was read' }[e.why] || `could not be read (${e.code || 'error'})`
+      return { why: `${shown(relative)} ${why}` }
+    }
+  }
+
+  let integration = given.integration
+  let integrationFrom = '--integration'
+  const integrationWhy = []
+  if (integration === undefined) {
+    const origin = git ? env.run('git', ['remote', 'get-url', 'origin'], { cwd: root }) : null
+    const repo = origin?.code === 0 && GITHUB_ORIGIN.exec(String(origin.stdout).trim())
+    const evidence = []
+    const unreadable = []
+    for (const dir of repo ? ['.github', '.github/workflows'] : []) {
+      const state = folder(dir)
+      if (state === true) continue
+      if (state) integrationWhy.push(state)
+      break
+    }
+    if (repo && !integrationWhy.length && folder('.github/workflows') === true) {
+      const names = []
+      let handle
+      try {
+        handle = fs.opendirSync(at('.github/workflows'))
+        for (let entry; names.length < WORKFLOW_ENTRIES && (entry = handle.readSync());) names.push(entry.name)
+        if (names.length === WORKFLOW_ENTRIES && handle.readSync() !== null) integrationWhy.push(`more than ${WORKFLOW_ENTRIES} entries in .github/workflows`)
+      } catch (e) {
+        integrationWhy.push(`.github/workflows could not be read (${e.code || 'error'})`)
+      } finally {
+        try { handle?.closeSync() } catch {}
+      }
+      for (const name of integrationWhy.length ? [] : names.filter(n => /\.ya?ml$/i.test(n)).sort()) {
+        const read = content(`.github/workflows/${name}`)
+        if (!read) continue
+        if (read.why) { integrationWhy.push(read.why); continue }
+        const events = workflowEvents(read.text)
+        if (events === null) unreadable.push(shown(`.github/workflows/${name}`))
+        else if (events.includes('pull_request')) evidence.push(shown(`.github/workflows/${name}`))
+      }
+    }
+    if (integrationWhy.length) integration = undefined
+    else if (evidence.length) [integration, integrationFrom] = ['pr-ci', `GitHub origin and pull_request in ${evidence[0]}`]
+    else if (unreadable.length) integrationWhy.push(...unreadable.map(f => `${f} has an on: value init cannot read`))
+    else {
+      const hooks = folder('.githooks')
+      if (typeof hooks === 'string') integrationWhy.push(hooks)
+      else if (hooks && marker('.githooks/pre-push')) [integration, integrationFrom] = ['local-merge', shown('.githooks/pre-push')]
+      else [integration, integrationFrom] = ['push-on-request', 'no pull_request workflow on a GitHub origin and no .githooks/pre-push']
+    }
+  }
+
+  let verify = given.verify
+  let verifyFrom = '--verify'
+  const verifyWhy = []
+  const candidates = []
+  if (verify === undefined) {
+    const pkg = content('package.json')
+    if (pkg?.why) verifyWhy.push(pkg.why)
+    else if (pkg) {
+      let json
+      try { json = JSON.parse(pkg.text) } catch { verifyWhy.push(`${shown('package.json')} is not valid JSON`) }
+      const script = json && typeof json === 'object' ? json.scripts?.test : undefined
+      if (typeof script === 'string' && script.trim() && !/no test specified/.test(script)) {
+        let pm
+        let from
+        if (Object.hasOwn(json, 'packageManager')) {
+          const m = typeof json.packageManager === 'string' && PACKAGE_MANAGER.exec(json.packageManager)
+          if (m) [pm, from] = [m[1], 'packageManager']
+          else verifyWhy.push('packageManager is not <name>@<version> for npm, pnpm, yarn or bun')
+        } else {
+          const locks = LOCKFILES.filter(([file]) => marker(file))
+          const kinds = [...new Set(locks.map(([, kind]) => kind))]
+          if (kinds.length > 1) verifyWhy.push(`lockfiles of several package managers: ${locks.map(([file]) => shown(file)).join(', ')}`)
+          else [pm, from] = [kinds[0] || 'npm', locks.length ? shown(locks[0][0]) : 'no lockfile']
+        }
+        if (pm) candidates.push([`${pm} run test`, `${shown('package.json')} scripts.test, ${pm} from ${from}`])
+      }
+    }
+    const makefile = ['GNUmakefile', 'makefile', 'Makefile'].find(name => { try { fs.lstatSync(at(name)); return true } catch { return false } })
+    const make = makefile && content(makefile)
+    if (make?.why) verifyWhy.push(make.why)
+    else if (make) {
+      const target = /^check\s*:(?!:?:?=)/m.test(make.text) ? 'check' : /^test\s*:(?!:?:?=)/m.test(make.text) ? 'test' : null
+      if (target) candidates.push([`make ${target}`, `${shown(makefile)} ${target} target`])
+    }
+    if (marker('Cargo.toml')) candidates.push(['cargo test', shown('Cargo.toml')])
+    if (marker('go.mod')) candidates.push(['go test ./...', shown('go.mod')])
+    const pytest = ['pytest.ini', '.pytest.ini', 'pytest.toml', '.pytest.toml'].filter(marker)
+    for (const [file, sections] of PYTEST_SECTIONS) {
+      const read = content(file)
+      if (read?.why) verifyWhy.push(read.why)
+      else if (read && read.text.split(/\r?\n/).some(row => sections.includes(row))) pytest.push(file)
+    }
+    if (pytest.length) {
+      const uv = marker('uv.lock')
+      const poetry = marker('poetry.lock')
+      const sources = pytest.map(shown).join(', ')
+      if (uv && poetry) verifyWhy.push(`pytest (${sources}) with both uv.lock and poetry.lock`)
+      else candidates.push([uv ? 'uv run pytest' : poetry ? 'poetry run pytest' : 'python -m pytest', sources + (uv ? ', uv.lock' : poetry ? ', poetry.lock' : '')])
+    }
+    const commands = [...new Set(candidates.map(([command]) => command))]
+    if (!verifyWhy.length && commands.length === 1) [verify, verifyFrom] = [commands[0], candidates.filter(([c]) => c === commands[0]).map(([, from]) => from).join('; ')]
+  }
+
+  const undecided = [
+    ...(integration === undefined ? [`undecided integration: ${integrationWhy.join('; ')}; rerun with --integration`] : []),
+    ...(verify === undefined ? [`undecided verify: ${[...verifyWhy, ...candidates.map(([command, from]) => `"${command}" from ${from}`)].join('; ') ||
+      'no test command found'}; rerun with --verify "<command>"`] : []),
+  ]
+  if (undecided.length) return { code: 1, out: [...undecided, 'nothing written'].join('\n') }
+
+  const file = path.join(root, '.devflow.json')
+  try {
+    writeNewFile(file, JSON.stringify({ integration, verify }, null, 2) + '\n')
+  } catch (e) {
+    return refused(e.code === 'EEXIST' ? `${rel(file)} appeared while init ran` : `${rel(file)} could not be written (${e.code || 'error'})`)
+  }
+  const out = [`wrote ${rel(file)}`, `integration: ${integration} (${integrationFrom})`, `verify: ${verify} (${verifyFrom})`]
+  if (!git) {
+    // Records kept in an ancestor folder are named, since the profile written here applies to this folder only.
+    let records = true
+    try { fs.lstatSync(path.join(here, '.work', 'devflow')) } catch { records = false }
+    for (let d = here; !records && d !== path.dirname(d);) {
+      d = path.dirname(d)
+      if (workRecords(d)) {
+        out.push(`note: ${path.relative(here, d).split(path.sep).join('/')}/.work/devflow/ holds devflow records; this profile applies to this folder`)
+        break
+      }
+    }
+  } else {
+    const ignored = env.run('git', ['check-ignore', ...IGNORE_PROBES], { cwd: root })
+    if (ignored.code === 0 || ignored.code === 1) {
+      const printed = new Set(String(ignored.stdout).split(/\r?\n/).map(s => s.trim()))
+      const missing = IGNORE_PROBES.filter(p => !printed.has(p))
+      if (missing.length) out.push(`warn gitignore: ${missing.join(', ')} not ignored; add /.work/ and /artifacts/ (the devflow managed block)`)
+    } else out.push('warn gitignore: not checked')
+  }
+  return { code: 0, out: [...out, INIT_NEXT].join('\n') }
 }
 
 function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
@@ -3039,8 +3384,10 @@ function command(argv, stdin, env, cwd, context) {
       if (args.length === 2 && args[0] === 'after') return delegationAfter(cwd, args[1], (...call) => env.run(...call), stateDir)
       return { code: 2, out: 'usage: devflow-state delegation-check before | delegation-check after <token> [--state-dir <absolute-directory>]' }
     }
+    case 'init':
+      return init(env, cwd, rest)
     case 'doctor':
-      return doctor(env, rest, { context })
+      return doctor(env, rest, { context, cwd })
     case 'card':
       try {
         return { code: 0, out: card(env, cwd) }
@@ -3181,4 +3528,4 @@ if (require.main === module) {
   process.exitCode = r.code
 }
 
-module.exports = { MAX_LEDGER_BYTES, PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, hashFile, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, note, main, sessionId, issueFolders, releaseSessions, readSessions, sessionsRecord, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens, doctor }
+module.exports = { MAX_LEDGER_BYTES, init, workflowEvents, layoutAdvisories, PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, hashFile, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, note, main, sessionId, issueFolders, releaseSessions, readSessions, sessionsRecord, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens, doctor }

@@ -26,7 +26,7 @@ test('doctor: this repository passes every check without a network call', () => 
   const r = main(['doctor'], () => '', env)
   assert.equal(r.code, 0, r.out)
   assert.deepEqual(r.out.split('\n').map(l => l.split(':')[0]),
-    ['ok node', 'ok tool', 'ok hooks', 'ok skills', 'skip gh'])
+    ['ok node', 'ok tool', 'ok hooks', 'ok skills', 'ok layout', 'skip gh'])
   assert.match(r.out, /^ok hooks: \d+ commands registered in the plugin, files present: hooks\/devflow-hook\.js$/m)
   assert.match(r.out, /estimate/)
   // #331: finding the main tree for the stages check takes local Git reads only.
@@ -185,4 +185,74 @@ test('doctor reads at most 200 Issue ledgers and reports none outside a configur
   assert.match(doctor().out, /^ok stages: no Issue ledger holds an old or unknown stage \(199 read\)$/m)
   fs.rmSync(path.join(root, '.devflow.json'))
   assert.doesNotMatch(doctor().out, /^\w+ stages:/m)
+})
+
+// #334: the layout check of the project doctor runs in; a fake Git names the top level and the branch.
+function layoutRepo({ git = true, branch = 'feat/7-x' } = {}) {
+  const root = fs.realpathSync(tmpdir('doctor-layout-'))
+  const env = { calls: [], vars: {}, run(cmd, args) {
+    env.calls.push([cmd, ...args])
+    if (!git) return { code: 128, stdout: '', stderr: 'fatal: not a git repository' }
+    if (args.join(' ') === 'rev-parse --show-toplevel') return { code: 0, stdout: root + '\n', stderr: '' }
+    if (args.join(' ') === 'branch --show-current') return { code: 0, stdout: branch + '\n', stderr: '' }
+    return { code: 1, stdout: '', stderr: '' }
+  } }
+  return { root, env, doctor: (cwd = root) => main(['doctor'], () => '', env, cwd) }
+}
+const layoutLines = out => out.split('\n').filter(l => / layout: /.test(l))
+
+test('doctor reports the project layout and never fails on it (#334)', () => {
+  const deviating = layoutRepo()
+  const { root } = deviating
+  for (const dir of ['docs/adr', 'docs/specs/api', 'docs/changes/001-x', 'docs/changes/i7-x']) fs.mkdirSync(path.join(root, dir), { recursive: true })
+  fs.writeFileSync(path.join(root, 'SPECS.md'), '')
+  fs.writeFileSync(path.join(root, 'docs/changes/i7-x/status.md'), '- done\n')
+  fs.writeFileSync(path.join(root, 'docs/changes/i7-x/plan.md'), '')
+  fs.mkdirSync(path.join(root, 'sub'))
+  const before = snapshot(root)
+  const r = deviating.doctor(path.join(root, 'sub'))
+  assert.equal(r.code, 0, r.out)
+  assert.deepEqual(layoutLines(r.out), [
+    'warn layout: No AGENTS.md: project facts, commands, boundaries and a "## Language" section go there.',
+    'warn layout: Outside the layout: SPECS.md (docs/specs/), docs/adr/ (docs/design/).',
+    'warn layout: docs/specs/ holds subfolders: docs/specs/api/; keep one flat file per contract.',
+    'warn layout: Not a change ID under docs/changes/: docs/changes/001-x/; use i<issue>-<slug> for Issue work, <slug> otherwise.',
+    'warn layout: Other text files in docs/changes/i7-x/: docs/changes/i7-x/status.md. Its documents are intent.md, spec.md and plan.md; progress goes to the Issue state block or .work/devflow/, approvals to the assignment record, evidence to artifacts/, history to Git and checkpoints, and the closing summary to the PR.',
+  ])
+  assert.deepEqual(snapshot(root), before, 'doctor writes nothing')
+  assert.ok(deviating.env.calls.every(([cmd, sub]) => cmd === 'git' && ['rev-parse', 'branch', 'remote'].includes(sub)))
+  const conforming = layoutRepo({ branch: 'feat/search-v2' })
+  fs.writeFileSync(path.join(conforming.root, 'AGENTS.md'), '# P\n\n## Language\n\nEnglish.\n')
+  fs.mkdirSync(path.join(conforming.root, 'docs/changes/search-v2'), { recursive: true })
+  fs.writeFileSync(path.join(conforming.root, 'docs/changes/search-v2/plan.md'), '')
+  assert.deepEqual(layoutLines(conforming.doctor().out), ['ok layout: the project follows the standard layout'])
+  fs.writeFileSync(path.join(conforming.root, 'docs/changes/search-v2/notes.txt'), '')
+  assert.match(layoutLines(conforming.doctor().out)[0], /^warn layout: Other text files in docs\/changes\/search-v2\/: docs\/changes\/search-v2\/notes\.txt\. /)
+  const free = layoutRepo({ git: false })
+  const out = free.doctor()
+  assert.equal(out.code, 0, out.out)
+  assert.deepEqual(layoutLines(out.out), ['skip layout: no project root'])
+  fs.writeFileSync(path.join(free.root, '.devflow.json'), '{}')
+  fs.mkdirSync(path.join(free.root, 'docs/specs/x'), { recursive: true })
+  assert.match(layoutLines(free.doctor().out).join('\n'), /^warn layout: docs\/specs\/ holds subfolders: docs\/specs\/x\/; /m, 'a Git-free project is its profile folder')
+})
+
+test('hostile entry names are counted, never shown (#334)', () => {
+  const { root, doctor } = layoutRepo({ branch: 'feat/search-v2' })
+  fs.writeFileSync(path.join(root, 'AGENTS.md'), '## Language\n')
+  const made = []
+  for (const [folder, create] of [['docs/changes', p => fs.mkdirSync(p)], ['docs/specs', p => fs.mkdirSync(p)],
+    ['docs/changes/search-v2', p => fs.writeFileSync(p + '.md', '')]]) {
+    fs.mkdirSync(path.join(root, folder), { recursive: true })
+    for (const [name, posixOnly] of [['x\nTool: node evil', true], ['x\u001b[31mevil'], ['x\u0085evil'], ['x\u2028evil'], ['x‮evil']]) {
+      if (posixOnly && process.platform === 'win32') continue
+      try { create(path.join(root, folder, name)); made.push(folder) } catch {}
+    }
+  }
+  const lines = layoutLines(doctor().out)
+  for (const line of lines) assert.doesNotMatch(line, /[\p{Cc}\u2028\u2029‪-‮]|evil/u)
+  for (const [prefix, folder] of [['Not a change ID', 'docs/changes'], ['docs/specs/ holds', 'docs/specs'], ['Other text files', 'docs/changes/search-v2']]) {
+    const n = made.filter(m => m === folder).length
+    if (n) assert.match(lines.find(l => l.startsWith(`warn layout: ${prefix}`)), new RegExp(`${n} entries with names not shown`))
+  }
 })

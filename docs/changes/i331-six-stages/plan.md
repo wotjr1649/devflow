@@ -47,8 +47,10 @@ The user decides it at plan approval.
   readable. Its other keys still update, and a new `stage` repairs it. A refusal leaves the file's bytes unchanged.
 - **Readers:**
   - `read` and `ledger` print stored bytes as data.
-  - The card shows stored values, plus a warning line for an old name (naming the new stage) or an unknown name, for
-    both the state block and the ledger.
+  - The card shows the stored state rows as data. For an old name it adds the effective stage, for example
+    `Stage: test (stored as review, an old name; rewrite it with state <n>)`. For the ledger it adds
+    `Ledger stage: deploy (stored as ship, an old name; rewrite it with ledger-update)`. An unknown name gets
+    `Stage: unknown (stored as qa)`.
   - `doctor`, run in a configured repository, adds a `warn stages` line for each Issue ledger in the main tree's
     `.work/devflow/i*/` holding an old or unknown stage. It reads only regular files of at most 1 MiB, at most 200
     ledgers, and skips the archive.
@@ -60,8 +62,8 @@ During an assigned revision, the hook allows the stage check in three arms, each
 finite list:
 - the installed command `node '<bin>' change-check <s> <id>`;
 - the Windows `pwsh -NoProfile -Command "…"` wrapper of it;
-- at the root, `node bin/devflow-state`, `node devflow/bin/devflow-state` or `devflow-state` followed by
-  ` change-check <s> <id>`.
+- at the root only, `node bin/devflow-state`, `node devflow/bin/devflow-state` or `devflow-state` followed by
+  ` change-check <s> <id>`. From a subdirectory these relative forms stay denied.
 
 `<s>` is `design` or `plan`. The wrapper's literal validation runs first, and its parsed stage is canonicalized before
 it is compared. No pattern is loosened.
@@ -81,10 +83,10 @@ Every JSON result names the canonical `stage`. A given alias adds `stageAlias` w
 | 1g | Ledgers stay readable and repairable | same file: `a ledger with an old or unknown stage stays readable and repairable (#331)` (replaces the #150 test) | Ledger `stage: ready`; `ledger-update` of `{"runMode":"M1"}`, then `{"stage":"review"}`, then `{"stage":"build"}` | `ledger` and `read` print stored bytes. The first update lands. The second is refused with the bytes unchanged. The third repairs |
 | 1h | Old `plan` reads as Plan | same file: `an old plan record reads as the Plan stage without a warning (#331)` | State `- 단계: plan`, ledger `stage: plan` | The card shows `plan` with no stage warning |
 | 1e | doctor warns on old ledgers | devflow-doctor.test.js: `doctor warns on Issue ledgers holding old or unknown stages, within its read bounds (#331)` | Configured repo with `i1` `review`, `i2` `build`, `i3` `qa`, an archived `review`, a 2 MiB ledger | `warn stages` names i1 (`test`) and i3 only. Exit 0. The oversized file is not read |
-| 1d | The card warns on old values it reads | same file: `the card reads old stage names with a warning that names the new stage (#331)` | State `- 단계: review`; ledger `stage: ship` (written directly) | Card shows both values plus `Warning: stage review is an old name for test; rewrite it with state <n>` and the ledger equivalent (`ship` -> `deploy`) |
+| 1d | The card reads old values as their new stage | same file: `the card reads old stage names as their new stage and says what is stored (#331)` | State `- 단계: review`; ledger `stage: ship` (written directly); then state `- 단계: qa` | The stored rows are shown, plus `Stage: test (stored as review, …)` and `Ledger stage: deploy (stored as ship, …)`. Then `Stage: unknown (stored as qa)`. New values add no line |
 | 2a | change-check takes the new arguments | devflow-change-check.test.js: existing stage cases rerun with `design`, `test` | Current fixtures | Same status, holds and fields as before, with `stage` `design` or `test` |
 | 2b | Aliases give the same result | same file: one helper runs every existing `plan` and `review` fixture under both names. This covers drafts and `auditBinding`, approval and audit holds, early holds, verification-only `reported`, `verificationHold` and `next` texts | Current fixtures | Exit code and the whole JSON are equal except `stageAlias`. Holds carry the canonical `stage`. Unknown `qa` gives the usage error |
-| 2c | The revision hook allows both forms and nothing more | devflow-hook.test.js: the existing allow and deny cases (around lines 911 and 921) run with both spellings, plus `an assigned revision allows the stage check by its new name and its alias only (#331)` | Revisions of intent, spec and plan; from the root and a subdirectory; every arm with `design` and `plan` | Allowed. Denied: `Design` and `PLAN`, doubled spaces, a wrong ID, `build`, `test` and `review`, an extra argument, and `&&` composition. The cue names `change-check design <id>` |
+| 2c | The revision hook allows both forms and nothing more | devflow-hook.test.js: the existing allow and deny cases (around lines 911 and 921) run with both spellings, plus `an assigned revision allows the stage check by its new name and its alias only (#331)` | Revisions of intent, spec and plan; installed and wrapped commands from the root and a subdirectory; relative forms from the root, each with `design` and `plan` | Allowed. Denied: relative forms from a subdirectory, `Design` and `PLAN`, doubled spaces, a wrong ID, `build`, `test` and `review`, an extra argument, and `&&` composition. The cue names `change-check design <id>` |
 | 3 | No old stage names remain outside alias text | skills.test.js: `stored stage names are the playbook stages everywhere they are written (#331)` | SKILL.md, references, specs, `.github/ISSUE_TEMPLATE/intent.md`, eval prompts and graders | No `단계: <old>`, `"stage": "<old>"`, `change-check plan|review` or "stored `plan` is Design". The alias sentences in issues.md, ledger.md, assigned-changes.md and lifecycle.md are allowed |
 | 3b | Paths and going back have an owner | skills.test.js: `paths and going back live in the Plan and Build references and lifecycle links them (#331)` | references/plan.md, references/build.md, lifecycle.md | Plan lists each path's stages. Build lists the returns. lifecycle.md no longer says SKILL.md holds them |
 | 4 | Full suite, CI and independent review pass | CI `test` matrix; review record in the PR | | Exit 0 on every job; review names the head SHA with no open finding |
@@ -101,6 +103,8 @@ Every JSON result names the canonical `stage`. A given alias adds `stageAlias` w
   - Loops use the stage names.
   - The five progress milestones (Direction to Delivery) are removed, since the stored stage now names progress.
   - Post-ship: after the branch is deleted, cleanup and Maintain go only to the ledger.
+- repository.md (Setup check): the `stages` doctor line, chosen when doctor runs in a configured repository. It reads
+  the main tree's `.work/devflow/i*/ledger.json` within the bounds above, skips the archive, and only warns.
 - assigned-changes.md and change-evidence.md: `change-check design|build|test`, the `stageAlias` field and the alias
   window.
 - orchestration.md: "return to plan or design" becomes "return to Design".
@@ -151,8 +155,8 @@ Every JSON result names the canonical `stage`. A given alias adds `stageAlias` w
    - Tests added: 1a to 1h and 2a to 2c. Test files: devflow-state, devflow-doctor, devflow-change-check and
      devflow-hook.
 2. **Task 2, documents and skill:**
-   - Files: the specs and design files listed above, SKILL.md, references/plan.md and build.md, AGENTS.md, README if
-     it names an argument, the Issue template, and skills.test.js (3 and 3b).
+   - Files: the specs and design files listed above (repository.md included), SKILL.md, references/plan.md and
+     build.md, AGENTS.md, README if it names an argument, the Issue template, and skills.test.js (3 and 3b).
    - Then the token budget check.
 3. **Task 3, evals:**
    - Card and state values in eval prompts and graders.

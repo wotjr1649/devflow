@@ -280,49 +280,53 @@ const ownedSeed = main => {
 const FIXTURES = [['work-link', true], ['work-link', false], ['devflow-link', true], ['devflow-link', false],
   ['work-file'], ['devflow-file']]
 
-test('T14: a linked or non-folder .work is warned about, refused like an old Issue folder and never looked through (#332)', t => {
+test('T14: a linked or non-folder .work is warned about, refused like an old Issue folder and never looked through (#332)', async t => {
   const plainCreate = (() => {
     const { wt } = linkedFixture('plain')
     return run(env('feat/14-x'), wt, ['create', '--title', 'T'], ISSUE_BODY)
   })()
   for (const [kind, behind] of FIXTURES) {
     const label = kind + (behind === undefined ? '' : behind ? ' with a ledger behind it' : ' with no ledger behind it')
-    const f = linkedFixture(kind, behind)
-    if (!f) return t.skip('directory links are unavailable')
-    const roots = [f.at, ...(f.target ? [f.target] : [])]
-    const e = env('feat/14-x')
-    const ctx = state.repoContext(e, f.wt)
-    // (1) and (2): legacyOf and the card read nothing below the link, and the card carries the link warning.
-    const checked = recordBelow(roots, () => [state.legacyOf(ctx, 14), state.card(e, f.wt)])
-    assert.deepEqual(checked.seen, [], label)
-    assert.equal(checked.value[0], 'link', label)
-    assert.ok(checked.value[1].includes(`Warning: ${LINK_TEXT}`), label)
-    assert.doesNotMatch(checked.value[1], /ledger is in this worktree/, label)
-    // (3): the refused set, each with the link refusal; the main tree store is unchanged.
-    const before = snapshot(path.join(f.main, '.work'))
-    for (const [argv, input] of REFUSED) {
-      const r = recordBelow(roots, () => run(e, f.wt, argv, input))
-      assert.deepEqual(r.seen, [], `${label}: ${argv.join(' ')}`)
-      assert.deepEqual(r.value, { code: 1, out: `refused: ${LINK_TEXT}` }, `${label}: ${argv.join(' ')}`)
-      assert.doesNotMatch(r.value.out, /session writes/)
-    }
-    assert.equal(posts(e), 0, label)
-    assert.deepEqual(snapshot(path.join(f.main, '.work')), before, label)
-    // (4): create as with an old Issue folder.
-    const created = recordBelow(roots, () => run(env('feat/14-x'), f.wt, ['create', '--title', 'T'], ISSUE_BODY))
-    assert.deepEqual(created.seen, [], label)
-    assert.deepEqual(created.value, plainCreate, label)
-    // (5) and (6): an owned autonomous run in the main tree neither continues nor pauses from here.
-    ownedSeed(f.main)
-    const seeded = snapshot(path.join(f.main, '.work'))
-    const send = (name, more) => hook.handle(JSON.stringify({ hook_event_name: name, cwd: f.wt, session_id: SID, ...more }),
-      env('feat/14-x'))
-    assert.equal(send('Stop', { stop_hook_active: false }), '', label)
-    assert.equal(send('UserPromptSubmit', { prompt: 'Pause the current implementation.' }), '', label)
-    assert.deepEqual(snapshot(path.join(f.main, '.work')), seeded, label)
-    // (4): SessionEnd still releases this session's own record in the main tree, and only it.
-    assert.equal(send('SessionEnd', {}), '', label)
-    assert.deepEqual(Object.keys(readJson(path.join(f.main, '.work', 'devflow', 'i14', 'sessions.json'))), ['0123456789ab'], label)
+    await t.test(label, st => {
+      const f = linkedFixture(kind, behind)
+      // Only a link fixture can be unavailable; the file fixtures always run.
+      if (!f) return st.skip('directory links are unavailable')
+      const roots = [f.at, ...(f.target ? [f.target] : [])]
+      const e = env('feat/14-x')
+      const ctx = state.repoContext(e, f.wt)
+      // (1) and (2): legacyOf and the card read nothing below the link, and the card carries the link warning.
+      const checked = recordBelow(roots, () => [state.legacyOf(ctx, 14), state.card(e, f.wt)])
+      assert.deepEqual(checked.seen, [], label)
+      assert.equal(checked.value[0], 'link', label)
+      assert.ok(checked.value[1].includes(`Warning: ${LINK_TEXT}`), label)
+      assert.doesNotMatch(checked.value[1], /ledger is in this worktree/, label)
+      // (3): the refused set, each with the link refusal; the main tree store is unchanged.
+      const before = snapshot(path.join(f.main, '.work'))
+      for (const [argv, input] of REFUSED) {
+        const r = recordBelow(roots, () => run(e, f.wt, argv, input))
+        assert.deepEqual(r.seen, [], `${label}: ${argv.join(' ')}`)
+        assert.deepEqual(r.value, { code: 1, out: `refused: ${LINK_TEXT}` }, `${label}: ${argv.join(' ')}`)
+        assert.doesNotMatch(r.value.out, /session writes/)
+      }
+      assert.equal(posts(e), 0, label)
+      assert.deepEqual(snapshot(path.join(f.main, '.work')), before, label)
+      // (4): create as with an old Issue folder.
+      const created = recordBelow(roots, () => run(env('feat/14-x'), f.wt, ['create', '--title', 'T'], ISSUE_BODY))
+      assert.deepEqual(created.seen, [], label)
+      assert.deepEqual(created.value, plainCreate, label)
+      // (5) and (6): an owned autonomous run in the main tree neither continues nor pauses from here.
+      ownedSeed(f.main)
+      const seeded = snapshot(path.join(f.main, '.work'))
+      const send = (name, more) => hook.handle(JSON.stringify({ hook_event_name: name, cwd: f.wt, session_id: SID, ...more }),
+        env('feat/14-x'))
+      assert.equal(send('Stop', { stop_hook_active: false }), '', label)
+      assert.equal(send('UserPromptSubmit', { prompt: 'Pause the current implementation.' }), '', label)
+      assert.deepEqual(snapshot(path.join(f.main, '.work')), seeded, label)
+      // (4): SessionEnd still releases this session's own record in the main tree, and only it.
+      assert.equal(send('SessionEnd', {}), '', label)
+      const sessions = readJson(path.join(f.main, '.work', 'devflow', 'i14', 'sessions.json'))
+      assert.deepEqual(Object.keys(sessions), ['0123456789ab'], label)
+    })
   }
 })
 

@@ -184,7 +184,9 @@ function changeCheck(dest, spec) {
   try {
     const { key, value } = pathWithoutGh(process.env, shim)
     r = spawnSync(process.execPath, [path.join(root, 'bin', 'devflow-state'), 'change-check', ...spec.args],
-      { cwd: dest, encoding: 'utf8', env: { ...gitEnv(), [key]: value }, windowsHide: true, timeout: 30000 })
+      // change-check takes the root from the JS realpath of its cwd, which keeps a Windows 8.3 short name (RUNNER~1), while Git and
+      // the record carry the long form: run it from the long form so all three agree.
+      { cwd: fs.realpathSync.native(dest), encoding: 'utf8', env: { ...gitEnv(), [key]: value }, windowsHide: true, timeout: 30000 })
   } finally { fs.rmSync(shim, { recursive: true, force: true }) }
   let json = null
   try { json = JSON.parse(r.stdout || r.stderr) } catch {}

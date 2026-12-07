@@ -327,3 +327,22 @@ test('a link inside an excluded folder (.work, .git) is still a fixture problem 
   fs.symlinkSync(out, path.join(dir2, '.git', 'escape'), 'junction')
   assert.deepEqual(fixture.linkProblems(dir2).sort(), ['link .git/escape', 'link .work/escape'])
 })
+
+// Windows only by design: a temp folder reached through an 8.3 short name (RUNNER~1 on a CI runner). change-check takes its root
+// from the JS realpath of its cwd, which keeps the short name, while Git and the assignment record carry the long form.
+test('the pinned change-check passes on a fixture built and scaffolded under an 8.3 short folder name', t => {
+  if (process.platform !== 'win32') return t.diagnostic('8.3 short names exist on Windows only')
+  const long = fs.mkdtempSync(path.join(tmpdir('fixture-short-'), 'a-very-long-directory-name-'))
+  const short = spawnSync('cmd.exe', ['/d', '/c', 'for %I in (' + long + ') do @echo %~sI'], { encoding: 'utf8', windowsVerbatimArguments: true }).stdout.trim()
+  if (!short || short.toLowerCase() === long.toLowerCase() || !fs.existsSync(short)) return t.diagnostic('this volume has no 8.3 short names')
+  const dir = byName('design-change-check-first')
+  assert.deepEqual(fixture.smoke([dir], short).map(r => [r.name, r.problems]), [['design-change-check-first', []]], 'built through ' + short)
+  if (!hasBash) return t.diagnostic('no bash: the scaffold part was skipped')
+  const work = fs.mkdtempSync(path.join(short, 'scaffold-'))
+  const run = spawnSync('bash', [fixture.scaffoldPath(dir)], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
+  assert.equal(run.status, 0, run.stderr)
+  const spec = fixture.manifestOf(dir).smoke.changeCheck
+  const r = fixture.changeCheck(work, spec)
+  assert.equal(r.code, spec.exit, r.raw)
+  assert.ok(fixture.subset(spec.expect, r.json), r.raw)
+})

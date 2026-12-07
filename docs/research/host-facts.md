@@ -213,7 +213,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
     exposed. The trace names the subagent tool Task.
   - In the without arm a Skill call of the plugin's skill returned the tool error "Unknown skill"; a tool outside the
     exposed set (Bash, Write) was refused by the host with an error result.
-  - Cost per trial, run plus judge: mean about 0.03 dollars and a maximum of about 0.05 for sonnet-5-5 runs with a
+  - Cost per trial, run plus judge: mean about 0.03 dollars and a maximum of about 0.15 (0.146 in the #341 baseline) for sonnet-5-5 runs with a
     haiku judge.
 
 **Hooks**

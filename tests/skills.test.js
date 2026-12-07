@@ -311,6 +311,28 @@ test('safety-floor lines keep their wording and give a reason (#324)', () => {
   assert.match(read(`${REFS}/deploy.md`), /\bForce, `-D`, reset, clean, prune or rm only on user approval of the listed losses \(not the cleanup request\), because they destroy work that cannot be recovered; never on protected, primary or active items\./)
 })
 
+// #342: Issue work without an explicit assignment ran or demanded change-check, and listed requests missed their skill.
+test('only an explicit assignment runs change-check, and the trigger phrases from the #342 train failures stay (#342)', () => {
+  const skill = read(`${SKILL}/SKILL.md`)
+  const lacksAlone = s => !/Only the user assigns a change, explicitly; an Issue, card or plan alone does not\./.test(s)
+  assert.ok(!lacksAlone(skill), 'the assignment sentence names the records that are not an assignment')
+  assert.ok(lacksAlone(skill.replace(' or plan alone does not', ' or plan does not')), 'counterexample: without "alone" a tracked assigned change reads as unassigned')
+  assert.match(skill, /unassigned work: [^\n]*no assignment lookup or `change-check`;/)
+  assert.match(skill, /For assignments, run `change-check <stage> \[id\]`/)
+  const d = descriptionOf(skill)
+  for (const t of ['independent review and PR findings']) assert.ok(d.includes(t), `devflow description lost "${t}"`)
+  const phrases = {
+    'agent-instruction-design': ['skill descriptions', 'subagent definition files'],
+    'write-prompts': ['handoff prompts that let a new session resume work', 'adversarial audit of a delegation prompt'],
+    'decision-interview': ['asks to be asked the one question'],
+  }
+  for (const [name, list] of Object.entries(phrases)) {
+    const desc = descriptionOf(read(`skills/${name}/SKILL.md`))
+    for (const t of list) assert.ok(desc.includes(t), `${name} description lost "${t}"`)
+    assert.ok(sentenceCount(desc) <= 2, `${name} description has at most two sentences`)
+  }
+})
+
 // #324: Cleanup is a numbered procedure; every condition of the former paragraph stays.
 test('Deploy Cleanup is a numbered list that keeps every condition and ends with the readback (#324)', () => {
   const section = read(`${REFS}/deploy.md`).split('\n## Cleanup\n')[1]
@@ -838,12 +860,16 @@ const INTEGRATE = 'In M2 and M3, review and integrate results one at a time (aut
   'then check jointly.'
 const FIELDS = "Fields: as the templates in `../assets/` set them; an Issue body holds the intent's, " +
   'and a plan holds no results.'
+// #342 widened the assignment sentences: an Issue, card or plan alone is not an assignment, and unassigned work skips change-check.
+const ASSIGN = 'Only the user assigns a change, explicitly; an Issue, card or plan alone does not.'
+const UNASSIGNED = 'Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep ' +
+  'proof, no assignment lookup or `change-check`; HOLD on uncertain authority or effects.'
 const T15_ORACLE = {
   S: [['S', 'S', 'S', 'S'],
     [at('plan', 'A spike answers one question, then stops.'),
       at('plan', 'Bounded: Plan, a short Design, Build, Test, Deploy.'),
       'S', at('S', 'A review gives findings only; readiness is a separate request.')],
-    ['S'], ['S'], ['S', 'S', 'S', 'S'], ['S'], ['S'], ['S'],
+    [at('S', UNASSIGNED)], [at('S', ASSIGN)], ['S', 'S', 'S', 'S'], ['S'], ['S'], ['S'],
     [at('S', '[Build](references/build.md) proof, debugging, going back, unattended runs.')], ['S'],
     [at('S', DEPLOY_ITEM), 'S', at('S', DEPLOY_ITEM)], ['S'], ['S', 'S'], ['S'], ['S'], ['S', 'S', 'S'],
     [at('S', 'Log each Issue write, push and integration: in the ledger for Issue-tracked work, otherwise in the ' +

@@ -1739,6 +1739,14 @@ test('change-check from an 8.3 short-name path matches the long-name path', t =>
   f.persist()
   assert.equal(differsReal(shortName, project), false, 'the short and long names are one folder')
   assert.equal(differsReal(project, path.dirname(project)), true, 'another folder still differs')
+  const share = String.raw`\\server\share\x`
+  const native = fs.realpathSync.native
+  const resolved = []
+  fs.realpathSync.native = p => resolved.push(p) && native(p)
+  try { assert.equal(differsReal(share, share.toUpperCase()), false, 'a network path compares by spelling') } finally {
+    fs.realpathSync.native = native
+  }
+  assert.deepEqual(resolved, [], 'a network path is never resolved')
   const run = cwd => {
     const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', 'design', 'example'],
       { cwd, encoding: 'utf8', timeout: 15000, windowsHide: true })

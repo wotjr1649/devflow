@@ -216,9 +216,10 @@ function provenMain(root, own, common, strict = false) {
 
 const samePathKey = p => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p))
 const differs = (a, b) => samePathKey(a) !== samePathKey(b)
-// Compares final paths, so a Windows 8.3 short name matches its long name (#345); a path that cannot be resolved
-// keeps the spelling comparison.
+// Compares final paths, so a Windows 8.3 short name matches its long name (#345). A path that is not local (resolving
+// it could reach a network share past the hook timeout) or cannot be resolved keeps the spelling comparison.
 const differsReal = (a, b) => {
+  if (!localPath(a) || !localPath(b)) return differs(a, b)
   try { return differs(fs.realpathSync.native(a), fs.realpathSync.native(b)) } catch { return differs(a, b) }
 }
 

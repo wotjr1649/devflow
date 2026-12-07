@@ -671,7 +671,7 @@ function card(env, cwd, { sessionId: hookSession, expectedRoot, source } = {}) {
 // local change ID in the branch names; the short form counts the files when the names do not fit.
 function localLines(root, branch, cwd, source) {
   const location = assignmentLocation(cwd)
-  const assigned = location && !differs(location.root, root) ? location.record : null
+  const assigned = location && !differsReal(location.root, root) ? location.record : null
   const slug = /^[^/]+\/(.+)$/.exec(branch || '')?.[1]
   const id = assigned ? assigned.id : localChangeId(slug) ? slug : null
   const listing = id ? layoutEntries(root, `docs/changes/${id}`) : null
@@ -3107,7 +3107,7 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     const location = assignmentLocation(cwd)
     const issueBranch = /^[^/]+\/([1-9]\d*)-(.+)$/.exec(branch || '')
     const slug = /^[^/]+\/(.+)$/.exec(branch || '')?.[1]
-    const id = location && !differs(location.root, project) ? location.record.id
+    const id = location && !differsReal(location.root, project) ? location.record.id
       : issueBranch ? `i${issueBranch[1]}-${issueBranch[2]}` : localChangeId(slug) ? slug : null
     const items = layoutAdvisories(project, id)
     for (const item of items) say('warn', 'layout', item)

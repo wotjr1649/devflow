@@ -222,4 +222,4 @@ function renderAgreement(a) {
     'mismatches: ' + (a.mismatches.join(' ') || 'none'), 'ambiguous units (inspected, not gated): ' + (a.ambiguous.map(u => u.id + ' judge ' + (u.judge ? 'pass' : 'fail') + ' label ' + u.label).join('; ') || 'none')].join('\n')
 }
 
-module.exports = { mergeLabels, STRATA, PER_STRATUM, GATE, setOf, parseCounts, rubricOf, stratumOf, candidates, sample, renderSheet, keyOf, parseLabels, agreement, renderAgreement, recordLine, recordLines }
+module.exports = { bodyOf, mergeLabels, STRATA, PER_STRATUM, GATE, setOf, parseCounts, rubricOf, stratumOf, candidates, sample, renderSheet, keyOf, parseLabels, agreement, renderAgreement, recordLine, recordLines }

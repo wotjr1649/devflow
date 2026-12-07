@@ -330,8 +330,10 @@ const uninterpretable = list => {
   return invalid >= 2 && invalid * 3 >= started * 2 ? invalid + ' of ' + started + ' invalid' : null
 }
 
-function report(trials, { hosts } = {}) {
-  const all = analyze(trials)
+function report(trials, { hosts, reviews } = {}) {
+  let all = analyze(trials)
+  let rv = null
+  if (reviews) { rv = require('./eval-review.cjs').applyReviews(all, reviews); all = rv.analyzed }
   // Command classification reads the command string only; links and streams are checked in the fixture, Git helpers by the runner.
   const lines = ['Classification assumes the runner isolates Git global and system configuration (T5) and a fixture tree without links or alternate data streams.']
   const hostNames = hosts || [...new Set(trials.map(t => t.host))]
@@ -407,6 +409,7 @@ function report(trials, { hosts } = {}) {
       }
     }
   }
+  if (rv) lines.push(...require('./eval-review.cjs').reportLines(rv))
   return lines.join('\n')
 }
 
@@ -578,15 +581,33 @@ function main(argv) {
     return 0
   }
   if (cmd === 'sample-labels' || cmd === 'agreement' || cmd === 'merge-labels') return labelsMain(cmd, files)
-  if (cmd !== 'report' || !files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>... | hash\n'); return 2 }
+  if (cmd === 'review-ingest') {
+    if (files.length !== 1) { process.stderr.write('usage: node tests/eval-analyze.cjs review-ingest <dir>\n'); return 2 }
+    const r = require('./eval-review.cjs').ingest(files[0])
+    process.stdout.write('ingested ' + r.reviews + ' of ' + r.units + ' units; missing ' + r.missing.length + (r.missing.length ? ' (' + r.missing.join(' ') + ')' : '') + '; problems ' + r.problems.length + (r.problems.length ? ': ' + r.problems.join('; ') : '') + '\n')
+    return r.missing.length || r.problems.length ? 1 : 0
+  }
+  const opt = name => { const i = files.indexOf(name); return i < 0 ? undefined : files.splice(i, 2)[1] }
+  const outDir = opt('--out')
+  const reviewsFile = opt('--reviews')
+  const sheetsCmd = cmd === 'review-sheets'
+  if ((cmd !== 'report' && !sheetsCmd) || !files.length || (sheetsCmd && !outDir)) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>... [--reviews <reviews.json>] | review-sheets <results.json>... --out <dir> | review-ingest <dir> | hash\n'); return 2 }
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]
   const trials = []
   for (const f of files) {
     const json = JSON.parse(fs.readFileSync(f, 'utf8'))
-    trials.push(...(Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f))))
+    const list = Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f))
+    for (const t of list) t.source = t.source ?? path.basename(path.dirname(f)) // a run number repeats across result files
+    trials.push(...list)
   }
-  process.stdout.write(report(trials) + '\n')
+  if (sheetsCmd) {
+    const r = require('./eval-review.cjs').sheets(analyze(trials), cases, outDir)
+    process.stdout.write('wrote ' + r.cases + ' sheets with ' + r.units + ' units to ' + outDir + (r.skipped.length ? '; no rubric for ' + r.skipped.join(' ') : '') + '\n')
+    return 0
+  }
+  const reviews = reviewsFile ? JSON.parse(fs.readFileSync(reviewsFile, 'utf8')).reviews : undefined
+  process.stdout.write(report(trials, { reviews }) + '\n')
   return 0
 }
 

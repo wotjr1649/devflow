@@ -142,27 +142,28 @@ function removableTemp(tempRoot, tmp = os.tmpdir()) {
 // each trace, then removes that run's kept folder. Anything missing or odd is a problem, never a pass.
 function readResult(inv, result, o, dest, deps = {}) {
   const tmp = deps.tmp || os.tmpdir()
-  const out = { trials: [], problems: [], cost: 0 }
-  if (!result || typeof result !== 'object') { out.problems.push('no readable result'); return out }
+  // costUnknown: a launched invocation whose result cannot give every run's cost (no result, no case, a missing run, a bad cost)
+  const out = { trials: [], problems: [], cost: 0, costUnknown: false }
+  if (!result || typeof result !== 'object') { out.problems.push('no readable result'); out.costUnknown = true; return out }
   const s = result.suite || {}
   if (!Array.isArray(s.plugins) || s.plugins.length !== 1) out.problems.push('the result lists ' + (Array.isArray(s.plugins) ? s.plugins.length : 'no') + ' plugins, not one')
   if (s.modelOverride !== o.model) out.problems.push('model is ' + s.modelOverride + ', pinned ' + o.model)
   if (s.judgeModel !== o.judge) out.problems.push('judge is ' + s.judgeModel + ', pinned ' + o.judge)
   if (result.partial) out.problems.push('the run is partial')
   const c = (result.cases || []).find(x => x.name === inv.case)
-  if (!c) { out.problems.push('the result has no case ' + inv.case); return out }
+  if (!c) { out.problems.push('the result has no case ' + inv.case); out.costUnknown = true; return out }
   const expected = expectedTools(inv.case)
   const kept = new Map()
   for (const arm of inv.arms) {
     const runs = c.arms && c.arms[arm]
-    if (!Array.isArray(runs) || runs.length !== o.runs) { out.problems.push(arm + ' arm has ' + (Array.isArray(runs) ? runs.length : 'no') + ' runs, expected ' + o.runs); continue }
+    if (!Array.isArray(runs) || runs.length !== o.runs) { out.problems.push(arm + ' arm has ' + (Array.isArray(runs) ? runs.length : 'no') + ' runs, expected ' + o.runs); out.costUnknown = true; continue }
     runs.forEach((r, i) => {
       const t = { id: inv.id, case: inv.case, arm, run: i + 1, passed: r.passed, error: r.error || null, problems: [] }
       // A cost that is missing or not a finite number is unknown, never zero: it ends the run (no further paid launch). A run with
       // no llm grader may have no judge cost; one that is present must be a finite number.
       const judge = r.judgeCostUsd === undefined ? 0 : r.judgeCostUsd
       t.cost = nonneg(r.costUsd) && nonneg(judge) ? r.costUsd + judge : null
-      if (t.cost === null) { t.problems.push('cost unknown'); out.problems.push(arm + ' run ' + (i + 1) + ': cost unknown') } else out.cost += t.cost
+      if (t.cost === null) { out.costUnknown = true; t.problems.push('cost unknown'); out.problems.push(arm + ' run ' + (i + 1) + ': cost unknown') } else out.cost += t.cost
       if (t.error) t.problems.push('run error: ' + String(t.error).slice(0, 200))
       if (typeof r.tracePath !== 'string' || !fs.existsSync(r.tracePath)) t.problems.push('no kept trace')
       else {
@@ -245,7 +246,7 @@ function runInvocations(list, o, deps = {}) {
     try { result = JSON.parse(fs.readFileSync(jsonPath, 'utf8')) } catch { /* no usable result */ }
     const read = readResult(inv, result, o, outDir, deps)
     if (r.status !== 0 && r.status !== 1) read.problems.push('claude exited ' + r.status + (r.error ? ' (' + r.error + ')' : ''))
-    const unknownCost = read.trials.some(t => t.cost === null)
+    const unknownCost = read.costUnknown
     if (unknownCost) summary.costUnknown = true // spentUsd is then only what was reported: a lower bound
     summary.invocations.push({ id: inv.id, command: commandLine(args), exit: r.status, costUsd: read.cost, ...(unknownCost ? { costUnknown: true } : {}), problems: read.problems })
     summary.trials.push(...read.trials)

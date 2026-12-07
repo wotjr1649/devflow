@@ -305,6 +305,17 @@ test('merge-labels: agreed labels are the reference, a disagreement becomes unsu
   const g = cli(['agreement', path.join(dir, 'm.md'), path.join(dir, 'key.json')])
   assert.match(g.stdout, /calibration short: 22 of 22 decisive units match/)
   assert.equal(cli(['merge-labels', path.join(dir, 'a.md')]).status, 2)
+  // a unit id repeated in either sheet: the last label would win silently, so it is refused naming the id (exit 2)
+  const twice = A + '\n## Unit u01\n\nLABEL: fail\n'
+  assert.throws(() => L.mergeLabels(twice, B), /unit u01 appears twice in the first sheet/)
+  assert.throws(() => L.mergeLabels(A, twice), /unit u01 appears twice in the second sheet/)
+  fs.writeFileSync(path.join(dir, 'twice.md'), twice)
+  for (const args of [['twice.md', 'b.md'], ['a.md', 'twice.md']]) {
+    const d = cli(['merge-labels', ...args.map(f => path.join(dir, f)), '--out', path.join(dir, 'd.md')])
+    assert.equal(d.status, 2)
+    assert.match(d.stderr, /unit u01 appears twice/)
+  }
+  assert.ok(!fs.existsSync(path.join(dir, 'd.md')))
   assert.equal(cli(['merge-labels', path.join(dir, 'a.md'), path.join(dir, 'nope.md'), '--out', path.join(dir, 'x.md')]).status === 0, false)
 })
 

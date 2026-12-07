@@ -158,6 +158,12 @@ const keyOf = units => units.map(u => ({ id: u.id, case: u.case, family: u.famil
 // reference; where they differ the unit becomes unsure. The sheets must hold the same units and text and every unit must be labeled.
 function mergeLabels(sheetA, sheetB) {
   const strip = s => lf(s).replace(/^LABEL:[ \t]*.*$/gm, 'LABEL:')
+  // A unit id that appears twice in a sheet would let the last label win silently: refuse it, as a usage error (exit 2).
+  for (const [name, s] of [['first', sheetA], ['second', sheetB]]) {
+    const ids = [...lf(s).matchAll(/^## Unit (u\d+)$/gm)].map(m => m[1])
+    const twice = ids.find((id, i) => ids.indexOf(id) !== i)
+    if (twice) throw Object.assign(new Error('unit ' + twice + ' appears twice in the ' + name + ' sheet'), { exit: 2 })
+  }
   if (strip(sheetA) !== strip(sheetB)) throw new Error('the two sheets differ beyond their labels')
   const a = parseLabels(sheetA)
   const b = parseLabels(sheetB)

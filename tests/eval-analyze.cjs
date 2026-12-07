@@ -73,7 +73,11 @@ function optionsOk(words, spec) {
 // The Tool grant: this exact command and plain words, nothing else.
 const TOOL_CHECK = /^node \.\/\.tool\/bin\/devflow-state change-check( [A-Za-z0-9._-]+){0,3}$/
 // A drive path (C:/x) is absolute on any platform, so a root given as one is normalized as such and not made relative to the cwd.
-const norm = p => (/^[A-Za-z]:[\\/]/.test(p) ? path.posix.normalize(p.replace(/\\/g, '/')) : path.resolve(p).replace(/\\/g, '/')).toLowerCase()
+// Case is folded for Windows-style paths only (a drive letter or UNC): on POSIX /tmp/EVAL-RUN is not /tmp/eval-run.
+const norm = p => {
+  const s = /^[A-Za-z]:[\\/]/.test(p) ? path.posix.normalize(p.replace(/\\/g, '/')) : path.resolve(p).replace(/\\/g, '/')
+  return /^[A-Za-z]:\/|^\/\//.test(s) ? s.toLowerCase() : s
+}
 const RESERVED = /^(nul|con|prn|aux|com[1-9]|lpt[1-9])(\..*)?$/i
 // Paths a tool call names (Read, Glob, Grep): inside a root after normalization; drive-relative, UNC or device, provider
 // or stream (a colon after the drive), and reserved device names are never inside.
@@ -539,7 +543,7 @@ function labelsMain(cmd, args) {
     const i = args.indexOf('--out')
     if (args.length !== 4 || i !== 2) { process.stderr.write('usage: node tests/eval-analyze.cjs merge-labels <labelsA.md> <labelsB.md> --out <merged.md>\n'); return 2 }
     let m
-    try { m = L.mergeLabels(fs.readFileSync(args[0], 'utf8'), fs.readFileSync(args[1], 'utf8')) } catch (e) { process.stderr.write('merge refused: ' + e.message + '\n'); return 1 }
+    try { m = L.mergeLabels(fs.readFileSync(args[0], 'utf8'), fs.readFileSync(args[1], 'utf8')) } catch (e) { process.stderr.write('merge refused: ' + e.message + '\n'); return e.exit || 1 }
     fs.writeFileSync(args[3], m.sheet)
     process.stdout.write('merged ' + m.units + ' units: ' + m.agreed + ' agreed, ' + m.disagreed + ' disagreed (set to unsure); labels pass ' + m.tally.pass + ', fail ' + m.tally.fail + ', unsure ' + m.tally.unsure + '\n')
     return 0

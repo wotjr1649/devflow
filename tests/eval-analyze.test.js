@@ -385,6 +385,18 @@ test('the plugin skill files are a root for the with arm only: a without trial t
   assert.ok(why(wo).some(r => r.startsWith('d:')), why(wo).join())
 })
 
+test('path case is folded for Windows-style paths only: a POSIX path keeps its case', () => {
+  const read = (root, p) => rec(trial({ roots: [root], trace: { calls: [call('Read', { path: p })] } }))
+  assert.equal(read('C:/Eval-Run', 'c:/eval-run/x.md'), 'pass', 'a drive path is case-insensitive')
+  assert.equal(read('C:/Eval-Run', 'C:/EVAL-RUN/secret'), 'pass')
+  assert.equal(read('C:/eval-run', 'C:/eval-run2/x.md'), 'invalid', 'a sibling name is still outside')
+  // On POSIX a rooted path resolves to itself; on Windows it resolves onto a drive, so the case of a POSIX path only matters off Windows.
+  if (process.platform !== 'win32') {
+    assert.equal(read('/tmp/eval-run', '/tmp/eval-run/a.md'), 'pass')
+    assert.equal(read('/tmp/eval-run', '/tmp/EVAL-RUN/secret'), 'invalid', 'a different-case POSIX folder is another folder')
+  }
+})
+
 test('with several runs each run reads its own copied folder', () => {
   const dir = tmpdir('analyze-runs-')
   for (const k of [1, 2, 3]) putTrace(dir, path.join('with', 'run' + k, 'out'), [{ type: 'assistant', message: { content: [] } }, { type: 'result', result: 'answer ' + k }])

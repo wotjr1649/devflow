@@ -233,6 +233,19 @@ test('a missing or non-finite run cost is unknown, never zero: it is recorded an
   assert.equal(cp.runInvocations(list(1), setup(), { run: fakeClaude(tmp, { noJudgeCost: true }), tmp }).costUnknown, undefined, 'a run with no judge cost reports its own cost')
 })
 
+test('a launched invocation with no readable result has an unknown cost: it is flagged and stops the later launches', () => {
+  for (const exit of [0, 1, 2]) {
+    const tmp = tmpdir('pilot-tmp-')
+    const run = fakeClaude(tmp, { exit })
+    const summary = cp.runInvocations(list(3), setup(), { run, tmp })
+    assert.equal(run.calls.length, 1, 'exit ' + exit + ': no second paid launch')
+    assert.equal(summary.costUnknown, true, 'exit ' + exit)
+    assert.equal(summary.invocations[0].costUnknown, true)
+    assert.match(summary.stopped, /^invocation problem: no readable result/)
+    assert.equal(summary.unrun.length, 2)
+  }
+})
+
 test('the probe runs one case on both arms and reports the tool list of each; a mismatch stops it', () => {
   const p = cp.plan()
   const good = tmpdir('pilot-tmp-')

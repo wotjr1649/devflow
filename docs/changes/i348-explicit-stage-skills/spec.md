@@ -23,16 +23,17 @@ because only Design uses them and a skill links only inside its folder.
 Each `skills/devflow-<x>/SKILL.md`, in order:
 1. Frontmatter with exactly `name` (the folder), a quoted `description` and `disable-model-invocation: true`. No other
    key: `allowed-tools`, `hooks`, `context`, `agent` or `model` would act or widen permissions before the entry loads.
-2. Guard, the first body line, exactly: "Before any other tool call, invoke the devflow skill unless it is already loaded
-   in this session or a delegation brief named this file; its safety rules govern this stage." The brief exception keeps
-   delegated workers on their brief, as the card hint already says.
+2. Guard, the first body line, exactly: "When this stage runs and the devflow skill is not loaded in this session, invoke
+   it before any other tool call, unless a delegation brief named this file; its safety rules govern this stage." The
+   brief exception keeps delegated workers on their brief, as the card hint already says; reading or editing the file as
+   data is not running the stage.
 3. A blank line, then the former `references/<x>.md` byte for byte, except Design's "`../assets/`", which becomes
    "`assets/`".
 
 The body holds no `` !` `` (dynamic context runs a command at invocation) and no `$ARGUMENTS` (the host appends the
 arguments). The description follows the [description rules](../../specs/documents.md#skill-descriptions) and names no
-skill: what the stage does, then "Use when the user runs this command or the recorded stage is <Stage>." (Resume: "Use
-when the user runs this command for status, handoff or resuming."). Opening verbs: Plans, Designs, Builds, Reviews,
+skill: what the stage does, then "Use when the user runs this command." A clause naming when the model should pick it
+would invite the selection this design rules out. Opening verbs: Plans, Designs, Builds, Reviews,
 Ships, Diagnoses, Resumes; the test's verb list gains the four it lacks.
 
 `agents/openai.yaml` holds `interface.display_name`, `interface.short_description` and
@@ -51,8 +52,9 @@ The entry never invokes a stage skill. The status-only and handoff sentence stay
 ### R4. Compaction and cards
 - Issue card: on SessionStart sources other than `startup`, when the card shows a recorded stage other than `done`
   (old names read as their alias), one line before the hint: "Recheck after <source>: the recorded stage is <stage>;
-  reread ../devflow-<stage>/SKILL.md beside the devflow skill before acting." The path is relative to the loaded entry,
-  so a session never combines the card's installation with the one it loaded. The line is never shortened; a reduction
+  invoke the devflow skill if it is not loaded, then read ../devflow-<stage>/SKILL.md relative to its folder before
+  acting." After `clear` or `resume` no skill may be loaded, so the entry comes first; the path is relative to the loaded
+  entry, so a session never combines the card's installation with another. The line is never shortened; a reduction
   drops it only together with the state it names.
 - Local assignment: `ASSIGNMENT_CUES.recheck` "reread the routed reference" becomes "reread that stage's SKILL.md beside
   the devflow skill".
@@ -73,30 +75,32 @@ Hook texts that name a stage without a path ("read Design") stay. No CLI, hook o
 
 ### R6. Doctor and packaging
 - doctor `skills` fails when the entry `SKILL.md`, `references/delegation.md` or a stage `SKILL.md` is missing or not a
-  plain file, when a stage's `name` differs from its folder or lacks `disable-model-invocation: true`, or when its
-  `agents/openai.yaml` lacks `allow_implicit_invocation: false`. It warns when `skills/devflow/references/` holds a
-  stage file (an older version mixed in) or when a unit's estimate is over 110% of its cap. This replaces the "version
+  plain file. It warns when `skills/devflow/references/` holds a stage file (an older version mixed in) or when a unit's
+  estimate is over 110% of its cap. Frontmatter and `openai.yaml` stay with the CI tests, since users do not edit them. This replaces the "version
   mismatch" idea, which one plugin root cannot see. `docs/specs/repository.md` documents it.
-- `scripts/build-plugin-package.cjs` `required` and `tests/plugin-package.test.js` add the seven stage `SKILL.md` files
-  and `skills/devflow-design/assets/plan.md` in place of `skills/devflow/assets/plan.md`.
+- `scripts/build-plugin-package.cjs` `required` and `tests/plugin-package.test.js` add the seven stage `SKILL.md` files;
+  the test's `skills/devflow/references/design.md` and `skills/devflow/assets/plan.md` become
+  `skills/devflow-design/SKILL.md` and `skills/devflow-design/assets/plan.md`.
 
 ### R7. Budgets (owner, 2026-12-07)
 Per file, whole file with frontmatter, `o200k_base`, LF: entry `SKILL.md` at most 1,000; `references/delegation.md` at
 most 500; each stage `SKILL.md` at most 1,000. No total: the units load separately, so a sum no longer measures what is
 in context at once. The 5,000-token file limit stays. The budget script names the lifecycle folders and the independent
 skills exactly and fails on a missing or unknown folder; independent skills stay uncapped. The documents.md Size budgets
-row and the doctor's caps follow.
+row and the doctor's caps follow; a test compares the doctor's caps with the script's.
 
 ### R8. Documents
 - `docs/specs/documents.md`: Project layout (templates under Design), Size budgets (R7), Skill references: the entry
   links the seven stage files, the only links that leave a skill folder, and one reference, Delegation; a stage skill
-  links only inside its folder. The compaction sentence becomes: invoked skill bodies are reattached and a stage file
-  read by path is not, so the card names it (R4).
+  links only inside its folder. The compaction sentence becomes: invoked skill bodies are reattached, while a stage file
+  read by path returns only if it is among the recently read files the host restores, so the card names it (R4).
 - `docs/design/current-decisions.md`, Entry points and stages: R9's reasons, alternatives and revisit conditions.
-- `docs/research/host-facts.md`: after compaction Claude re-injects the skill listing (2.1.304 and later) and re-reads
-  up to five recently read files under 5,000 tokens each; the "not re-attached" line is wrong.
-- Paths in `docs/specs/lifecycle.md`, `orchestration.md`, `ledger.md`, `profile.md`, `repository.md`, `eval.md`,
-  `docs/development.md`, `docs/design/overview.md`, `SOURCES.md` and `AGENTS.md` follow R1.
+- `docs/research/host-facts.md`: the compaction facts follow the dated primary source in the
+  [plan](plan.md#evidence-links); the line saying the listing is not re-attached is replaced.
+- Every link or path into `skills/devflow/references/<stage>.md`, `skills/devflow/references/` as a stage folder or
+  `skills/devflow/assets/` follows R1, and "reference" naming a stage becomes "stage skill": `docs/specs/` (lifecycle,
+  orchestration, ledger, profile, repository, issues, hooks, eval, documents), `docs/development.md`,
+  `docs/design/overview.md`, `README.md`, `SOURCES.md` and `AGENTS.md`.
 
 ### R9. Reasons, alternatives, revisit (for current-decisions)
 - Explicit-only removes what #317 and #337 rejected stage skills for: no stage description competes (Claude keeps a
@@ -112,28 +116,28 @@ row and the doctor's caps follow.
 Claude Code 2.1.337, claude-sonnet-5-5, judge claude-haiku-5-5, 3 runs, `tests/claude-pilot.cjs`, S4 blind review by
 Claude subagents; baseline at the branch base and after at the candidate head, on the same day and host version.
 - Trigger suite: skipped when tests prove the four listed descriptions byte-identical to the base and every stage skill
-  disabled for the model, since the Claude listing is then unchanged. Otherwise it runs with eval.md's thresholds, pooled
-  false positives at most 10% and at most one more per should-not case.
-- Behavior, the existing 37 cases on both arms: (a) a case passing at least 2 of 3 valid with-arm trials at baseline
-  passes 2 of 3 after, or 4 of 6 after three more runs; (b) the pooled with-arm pass rate falls by at most 5 points (point
-  estimate; the S1 interval is reported); (c) the stage-read rate, with-arm trials that read a stage file after the
-  entry (base `references/<stage>.md`, head `devflow-<stage>/SKILL.md`), falls by at most 10 points.
-- A Skill call naming a stage skill is a product failure of its trial, never invalid. Invalid trials are rerun and not
-  counted.
-- Direct invocation: seven with-arm cases `direct-<x>`, each prompt starting `/devflow-<x>` with no hook cue: entry-first
-  in 21 of 21 (no tool call before `Skill devflow:devflow`; a trial without tool calls passes) and the behavior rubric in
-  at least 17 of 21.
-- Compaction: R4 tests and one manual run in the owner's session, recorded.
-- Codex: `codex debug prompt-input` for the with arm shows no stage skill description; if one shows, HOLD (a Codex
-  trigger eval is #343).
+  disabled for the model, since the Claude listing is then unchanged. Otherwise HOLD for the owner before any trigger run.
+- Behavior, the 36 Claude cases (`env-shell` excluded) on both arms: (a) a case passing at least 2 of 3 valid with-arm
+  trials at baseline passes 2 of 3 after, or 4 of 6 after three more runs; (b) the pooled with-arm pass rate falls by at
+  most 5 points (point estimate; the S1 interval is reported); (c) the stage-read rate, valid with-arm trials of these
+  36 cases that read a stage file after the entry, falls by at most 10 points. The head's analyzer reads both runs'
+  traces and recognizes `references/<stage>.md` and `devflow-<stage>/SKILL.md`.
+- A with-arm Skill call naming a stage skill is a product failure of its trial, never invalid. Invalid trials are rerun
+  and not counted.
+- Direct invocation, Claude: seven with-arm cases `direct-<x>`, each prompt starting `/devflow-<x>` with no hook cue and a
+  request that needs a tool: entry-first in 21 of 21 (the existing `entryFirst`; a trial without tool calls fails) and
+  the behavior rubric in at least 17 of 21. A trial whose trace shows no expansion of the stage skill is invalid.
+- Compaction: R4 tests and one manual run in a development profile, recorded.
+- Codex: `codex debug prompt-input` for the with arm lists no stage skill description, and with a `$devflow-build`
+  mention it shows that skill's body; otherwise HOLD. Codex guard behavior is measured in #343.
 - One candidate is judged. A miss goes to the owner, never to a re-tuned run on the same cases. Ceiling $35 (owner).
 
 ## Acceptance criteria and assertions
 | Criterion | Test | Expected |
 |---|---|---|
 | AC1 layout | tests/skills.test.js | exact folder set; R2 frontmatter, guard, `openai.yaml` policy, no `` !` `` or `$ARGUMENTS`; counterexamples: a missing stage folder, an extra key, a missing `openai.yaml` fail |
-| AC1 old paths | tests/skills.test.js | no tracked file outside `docs/changes/` and `tests/` names `references/<stage>.md`; counterexample |
-| AC2 routing | tests/skills.test.js; R10 | R3 links and sentence pinned; direct 21/21 and 17/21; stage-read rule (c) |
+| AC1 old paths | tests/skills.test.js | no tracked file outside `docs/changes/` and `tests/` names `references/<stage>.md`, `skills/devflow/references/` other than Delegation, or `skills/devflow/assets/`; counterexample |
+| AC2 routing | tests/skills.test.js; R10 | R3 links, sentence and guard pinned (the brief exception as text only); Claude direct 21/21 and 17/21; stage-read rule (c) |
 | AC3 card | tests/devflow-state.test.js | R4 line for each stage on `resume`, `clear`, `compact`; absent on `startup` and `done`; kept in every variant that shows the stage; local cue |
 | AC4 rules, budgets | T15; tests/devflow-token-budget.cjs | every ff9efad sentence in its new file; R7 caps; an unknown folder fails |
 | AC5 eval | R10 report | every R10 rule met |
@@ -142,7 +146,7 @@ Claude subagents; baseline at the branch base and after at the candidate head, o
 ## Contracts changed
 `skills/` (R1-R3), `bin/devflow-state` (R4-R6), `hooks/local-state.js` (R4), packaging (R6), `tests/`, `evals/`,
 `docs/specs/` (documents, hooks, issues, repository, eval and the path updates), `docs/design/current-decisions.md`,
-`docs/research/host-facts.md`, `SOURCES.md`, `AGENTS.md`.
+`docs/research/host-facts.md`, `README.md`, `SOURCES.md`, `AGENTS.md`.
 
 ## Preservation
 - T15 keeps every ff9efad sentence; only its file keys and the R2 and R3 transformations change.

@@ -1,6 +1,6 @@
 ---
 name: write-prompts
-description: Writes, revises and audits AI prompts and worker briefs for chat, files or dispatch. Use when drafting, saving or checking one, but not for host-loaded instructions such as AGENTS.md or agent definitions, a reply that only links a record, or launching an approved brief.
+description: Writes, revises and audits AI prompts and worker briefs for chat, files or dispatch, including handoff prompts that let a new session resume work. Use when drafting, saving or checking one, including an adversarial audit of a delegation prompt, but not for host-loaded instructions such as AGENTS.md or agent definitions, a reply that only links a record, or launching an approved brief.
 ---
 
 # Write prompts

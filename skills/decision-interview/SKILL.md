@@ -1,6 +1,6 @@
 ---
 name: decision-interview
-description: Asks the one question that settles an open decision the user owns, or interviews the user to challenge a proposal or hand off decision records. Use when asked for that question, an interview or a pressure test, but not for wording-only edits, settled choices, routine clarification, reviews of finished work or execution.
+description: Asks the one question that settles an open decision the user owns, or interviews the user to challenge a proposal or hand off decision records. Use when the user asks to be asked the one question they should answer before deciding, or asks for an interview or a pressure test, but not for wording-only edits, settled choices, routine clarification, reviews of finished work or execution.
 ---
 
 # Decision interview

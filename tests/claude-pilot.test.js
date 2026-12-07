@@ -40,6 +40,23 @@ test('the plan has 17 invocations and 28 trials; only cases with a case.yaml sca
   assert.equal(p.probe.scaffold, false)
 })
 
+test('--cases keeps the named baseline invocations in baseline order, once each, and refuses unknown, empty or non-baseline use (#342)', () => {
+  const all = cp.plan().baseline
+  const o = cp.parseArgs([...BASE, '--baseline', '--cases', [all[5].case, all[0].case, all[0].case].join(',')])
+  assert.deepEqual(cp.select(all, o.cases).map(i => i.id), [all[0].id, all[5].id])
+  assert.equal(cp.select(all, undefined), all, 'without --cases the list is unchanged')
+  assert.throws(() => cp.select(all, [all[0].case, 'no-such-case']), /unknown case for --cases: no-such-case/)
+  assert.throws(() => cp.parseArgs([...BASE, '--baseline', '--cases', ' , ']), /at least one case name/)
+  assert.throws(() => cp.parseArgs([...BASE, '--cases', all[0].case]), /pass --baseline/)
+  assert.throws(() => cp.parseArgs([...BASE, '--probe', '--cases', all[0].case]), /pass --baseline/)
+  // An unknown name stops before preflight and before any command is printed or launched.
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'claude-pilot.cjs'), ...BASE, '--baseline', '--dry-run', '--cases', 'no-such-case'],
+    { encoding: 'utf8', timeout: 60000, windowsHide: true })
+  assert.equal(r.status, 2, r.stderr)
+  assert.match(r.stderr, /unknown case for --cases: no-such-case/)
+  assert.equal(r.stdout, '')
+})
+
 test('the commands carry the R5 tool removal, pinned models, no publish, kept temp, and the target before the list options', () => {
   const o = cp.parseArgs(BASE)
   o.target = 'TARGET'

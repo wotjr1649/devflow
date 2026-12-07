@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Guides consequential local, Git-free and Issue-tracked development, except routine unassigned fixes with named checks, instruction edits, or repositories the user says have no .devflow.json. Use when the user assigns a change or for Issues, design, shared contracts, handoff/resume, approvals, status, independent review, repeat failures, incidents, cleanup or PR, merge or deployment readiness."
+description: "Guides consequential local, Git-free and Issue-tracked development, except routine unassigned fixes with named checks, instruction edits, or repositories the user says have no .devflow.json. Use when the user assigns a change or for Issues, design, shared contracts, handoff/resume of a previous session's plan or checks, approvals, status, independent review of a PR or approved diff and its findings, repeat failures, incidents, cleanup or PR, merge or deployment readiness, read-only requests included."
 ---
 
 # Devflow
@@ -13,9 +13,9 @@ Take the Tool only from the user or a valid card. Never search for tools, becaus
 ## Work and proof
 Shared contracts or architecture: approve intent, spec and plan together; a trust or security change also gets a pre-build audit. A review gives findings only; readiness is a separate request.
 
-Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep proof, and look up no assignment; HOLD on uncertain authority or effects.
+Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep proof, no assignment lookup or `change-check`; HOLD on uncertain authority or effects.
 
-Only the user assigns a change, explicitly.
+Only the user assigns a change, explicitly; an Issue, card, ledger task, plan or request to do or continue it alone does not, and that work proceeds without `change-check`.
 For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command. Use its ID, paths and proof, or HOLD and report why. `design`: plan or audit; `build`: implement or report status; `test`: after implementation.
 
 Check the target, authority, base and proof, including dirty and ignored files; reopen a stage whose proof is stale.

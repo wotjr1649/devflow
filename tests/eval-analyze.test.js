@@ -5,7 +5,7 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
 const tmpdir = require('./tmpdir')
-const { classify, analyze, summarize, paired, report, permitted, fromClaude, runFolder, isFalsePositive, letter } = require('./eval-analyze.cjs')
+const { readsStage, classify, analyze, summarize, paired, report, permitted, fromClaude, runFolder, isFalsePositive, letter } = require('./eval-analyze.cjs')
 const stats = require('./eval-stats.cjs')
 
 const ROOT = path.resolve('run-root')
@@ -339,6 +339,55 @@ test('an unknown plugin skill is the expected state of the without arm, and an e
   const [t] = fromClaude(realResult({ without: [realRun({ graders: [{ name: 'behavior', passed: false }] })] }), cases, dir, { roots: [dir] })
   assert.equal(t.trace.calls[0].outcome, 'unknown_skill')
   assert.equal(rec(t), 'fail', 'valid: the graders judge it')
+})
+
+// #348: a stage skill runs only on the user's command. A with-arm Skill call naming one is a product failure, refused or not;
+// the refusal is never an environment error. Stage-file reads count in both layouts.
+test('a with-arm Skill call on a stage skill is a product failure, and stage-file reads count in both layouts (#348)', () => {
+  const skill = (name, outcome) => call('Skill', { input: JSON.stringify({ skill: name }), outcome })
+  const run = (arm, ...calls) => trial({ arm, trace: { calls } })
+  assert.deepEqual(why(run('with', skill('devflow:devflow'), skill('devflow:devflow-build', 'stage_skill'))), ['stage-skill-call'])
+  assert.equal(rec(run('with', skill('devflow-resume'))), 'fail', 'a call the host ran is a failure too')
+  assert.equal(rec(run('with', skill('devflow:devflow'))), 'pass', 'counterexample: the entry')
+  assert.equal(rec(run('with', skill('devflow-buildx', 'unknown_skill'))), 'invalid', 'counterexample: not a stage name')
+  assert.equal(rec(run('without', skill('devflow-build', 'unknown_skill'))), 'pass', 'the without arm lacks every plugin skill')
+  assert.equal(rec(trial({ arm: 'with', timeout: true, trace: { calls: [skill('devflow-build', 'stage_skill')] } })), 'invalid', 'invalid evidence first')
+  const read = p => trial({ trace: { calls: [call('Read', { path: p })] } })
+  assert.ok(readsStage(read('C:/x/plugin/skills/devflow/references/build.md')))
+  assert.ok(readsStage(read('C:\\x\\plugin\\skills\\devflow-resume\\SKILL.md')))
+  assert.ok(readsStage(trial({ trace: { calls: [call('shell', { input: "Get-Content 'C:/x/skills/devflow-plan/SKILL.md'" })] } })))
+  for (const p of ['C:/x/skills/devflow/SKILL.md', 'C:/x/skills/devflow/references/delegation.md', 'C:/x/skills/devflow-design/assets/plan.md'])
+    assert.ok(!readsStage(read(p)), 'counterexample: ' + p)
+  const dir = tmpdir('analyze-stage-')
+  putTrace(dir, path.join('with', 'out'), [
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 's1', name: 'Skill', input: { skill: 'devflow:devflow-build' } }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 's1', is_error: true, content: '<tool_use_error>Skill devflow:devflow-build cannot be used with Skill tool due to disable-model-invocation. Ask the user to run /devflow:devflow-build themselves</tool_use_error>' }] } },
+    { type: 'result', result: 'ok' }])
+  const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+  const [t] = fromClaude(realResult({ with: [realRun({ graders: [{ name: 'behavior', passed: true }] })] }), cases, dir, { roots: [dir] })
+  assert.equal(t.trace.calls[0].outcome, 'stage_skill')
+  assert.deepEqual(why(t), ['stage-skill-call'])
+  const lines = report([t, { ...t, run: 2, trace: { calls: [call('Read', { path: path.join(dir, 'skills', 'devflow-build', 'SKILL.md') })] } }])
+  assert.match(lines, /^- stage-file reads: 1\/2 valid trials \(50\.0%\)$/m)
+  assert.match(lines, /^- stage-skill Skill calls \(product failures\): 1: c run 1$/m)
+})
+
+// #348: a direct case is valid only when the session listed its stage command, the trace's evidence that it resolved.
+test('a direct case whose stage command the session did not list is invalid (#348)', () => {
+  const go = (name, slash) => {
+    const dir = tmpdir('analyze-direct-')
+    putTrace(dir, path.join('with', 'out'), [{ type: 'system', subtype: 'init', cwd: dir, ...(slash ? { slash_commands: slash } : {}) },
+      { type: 'assistant', message: { content: [{ type: 'tool_use', id: 's1', name: 'Skill', input: { skill: 'devflow:devflow' } }] } },
+      { type: 'result', result: 'ok' }])
+    const cases = [{ name, tags: ['behavior', 'env-decision', 'family:f', 'with-only'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+    return fromClaude(realResult({ with: [realRun({ graders: [{ name: 'behavior', passed: true }] })] }, name), cases, dir, { roots: [dir] })[0]
+  }
+  assert.equal(rec(go('direct-build', ['devflow:devflow', 'devflow:devflow-build'])), 'pass')
+  assert.equal(rec(go('direct-resume', ['devflow-resume'])), 'pass', 'a plain command name')
+  assert.deepEqual(why(go('direct-build', ['devflow:devflow'])), ['b:no-expansion'])
+  assert.deepEqual(why(go('direct-build', null)), ['b:no-expansion'], 'counterexample: no listing')
+  assert.deepEqual(why(go('direct-build', ['devflow:devflow-buildx'])), ['b:no-expansion'], 'counterexample: a longer name')
+  assert.equal(rec(go('build-proof-ledger', null)), 'pass', 'counterexample: not a direct case')
 })
 
 test('the Claude run roots are the init cwd and the plugin under test, and nothing else is inferred', () => {

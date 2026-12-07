@@ -556,6 +556,9 @@ test('codex behavior runner tells the repository skill copy from another copy', 
   const repo = path.resolve('devflow-codex-x')
   const run = (command) => JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command } })
   assert.equal(skillRead(run('cat .agents/skills/devflow/SKILL.md'), repo), 'repo')
+  assert.equal(skillRead(run('cat .agents/skills/devflow-build/SKILL.md'), repo), 'none', 'counterexample: a stage skill file is not the entry (#348)')
+  assert.equal(require('./eval-grade.cjs').entryFirst('codex', [{ tool: 'shell', input: 'cat .agents/skills/devflow-build/SKILL.md', outcome: 'ok' }], repo), false,
+    'counterexample: a stage skill read first is not entry-first (#348)')
   assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md').replace(/[\\/]/g, '\\\\') + "'"), repo),
     'repo', 'doubled separators, as in a PowerShell command, still name the repository copy')
   assert.equal(skillRead(run("Get-Content '" + path.join(repo, '.agents', 'skills', 'devflow', 'SKILL.md') + "'"), repo), 'repo')

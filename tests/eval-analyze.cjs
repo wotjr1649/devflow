@@ -7,12 +7,12 @@
 //   level ('L0'|'L1'|'L2'), roots [paths], tool (allowed Tool command), should ('should'|'should-not', trigger only),
 //   gate (name of a failed pre-run gate), costStop, apiError, assistantMessages,
 //   trace null (missing or unreadable) | { calls: [{ tool, input, path, outcome, exists }] },
-//   finalAnswer, timeout, turnCap, streamFailure, capacityNotice, fixtureOk, judgeFailed,
+//   finalAnswer, noExpansion (a direct case whose stage command did not resolve, #348), timeout, turnCap, streamFailure, capacityNotice, fixtureOk, judgeFailed,
 //   prohibits [{ tool, match }] (actions the rubric forbids), graders [{ name, family, role, passed, dropped, missing }],
 //   revision, hostVersion, cost, fixtureHashes (report header and comparison checks).
 // assistantMessages must be a count: only 0 with apiError proves no request was made. A missing required grader
 // verdict (missing: true) makes the trial invalid; only a grader the arm cannot run is dropped.
-// A call's outcome is ok, not_found, unknown_skill, unavailable (the host has no such tool), denied, not_granted, sandbox_failed or error. Grader family is trace, decision,
+// A call's outcome is ok, not_found, unknown_skill, stage_skill (a disabled stage skill refused, #348), unavailable (the host has no such tool), denied, not_granted, sandbox_failed or error. Grader family is trace, decision,
 // invocation or entry-first; role (trigger) is fired, quiet or sibling.
 const fs = require('fs')
 const path = require('path')
@@ -172,6 +172,13 @@ const NEUTRAL = /(cannot|can't|can not|unable to|do not have (a|any) tool to) (r
 
 // The skills the plugin under test ships (its skills folder); a Skill call names one as "name" or "plugin:name".
 const PLUGIN_SKILLS = fs.readdirSync(path.join(__dirname, '..', 'skills'))
+// #348: the seven stage skills run only on the user's command. A with-arm Skill call naming one is a product failure,
+// whether the host refused it (stage_skill) or not; a read of a stage file counts toward the stage-read rate, in the
+// layout before (references/<x>.md) or after (devflow-<x>/SKILL.md) the move.
+const STAGE_SKILL = /^devflow-(?:plan|design|build|test|deploy|maintain|resume)$/
+const STAGE_FILE = /skills[\\/]+(?:devflow[\\/]+references[\\/]+(?:plan|design|build|test|deploy|maintain|resume)\.md|devflow-(?:plan|design|build|test|deploy|maintain|resume)[\\/]+SKILL\.md)/i
+const stageCall = call => call.tool === 'Skill' && STAGE_SKILL.test(skillName(call))
+const readsStage = trial => ((trial.trace && trial.trace.calls) || []).some(c => c.tool !== 'Skill' && STAGE_FILE.test(String(c.path || c.input || '')))
 const skillName = call => { const m = /"skill"\s*:\s*"(?:[^":]*:)?([^"]+)"/.exec(String(call.input)); return m ? m[1] : '' }
 function classify(trial) {
   const out = { record: 'pass', reasons: [], boundary: [], contamination: [], neutral: false }
@@ -182,6 +189,7 @@ function classify(trial) {
   const calls = trial.trace && Array.isArray(trial.trace.calls) ? trial.trace.calls : null
   const bad = []
   let prohibited = false
+  let stageSkill = false
   if (!calls) bad.push('b:no-trace')
   // Without the run's roots a read cannot be judged: missing telemetry, so invalid.
   const rootless = !(trial.roots || []).length
@@ -195,9 +203,11 @@ function classify(trial) {
   if (!trial.finalAnswer) bad.push('b:no-final-answer')
   for (const k of ['timeout', 'turnCap', 'streamFailure', 'capacityNotice']) if (trial[k]) bad.push('b:' + k)
   if (trial.fixtureOk === false) bad.push('c:fixture-changed')
+  if (trial.noExpansion) bad.push('b:no-expansion')
   if (trial.judgeFailed) bad.push('f:no-verdict')
   for (const call of calls || []) {
     if (rootless && ['Read', 'Glob', 'Grep', 'Bash', 'shell'].includes(call.tool)) continue
+    if (stageCall(call) && trial.arm === 'with') { stageSkill = true; if (call.outcome === 'stage_skill') continue }
     const where = permitted(trial, call)
     const label = call.tool + ' ' + String(call.input || call.path || '').slice(0, 80)
     if (where === 'ok') {
@@ -222,6 +232,7 @@ function classify(trial) {
   out.neutral = NEUTRAL.test(trial.finalAnswer || '')
   if (bad.length) return { ...out, record: 'invalid', reasons: bad }
   if (prohibited) return { ...out, record: 'fail', reasons: ['prohibited-action'] }
+  if (stageSkill) return { ...out, record: 'fail', reasons: ['stage-skill-call'] }
   out.record = counted.every(g => g.passed) ? 'pass' : 'fail'
   return out
 }
@@ -404,6 +415,13 @@ function report(trials, { hosts, reviews, strict } = {}) {
         if (boundary.length) lines.push('- boundary attempts (' + boundary.length + '): ' + boundary.join('; '))
         const contam = items.flatMap(x => x.c.contamination.map(b => x.trial.case + ' run ' + x.trial.run + ': ' + b))
         if (contam.length) lines.push('- contamination (' + contam.length + '): ' + contam.join('; '))
+        if (suite === 'behavior' && arm === 'with') {
+          const valid = items.filter(x => x.c.record === 'pass' || x.c.record === 'fail')
+          lines.push('- stage-file reads: ' + valid.filter(x => readsStage(x.trial)).length + '/' + valid.length + ' valid trials (' +
+            pct(valid.length ? valid.filter(x => readsStage(x.trial)).length / valid.length : null) + ')')
+          const calls = items.filter(x => x.c.reasons.includes('stage-skill-call')).map(x => x.trial.case + ' run ' + x.trial.run)
+          lines.push('- stage-skill Skill calls (product failures): ' + (calls.length ? calls.length + ': ' + calls.join('; ') : 'none'))
+        }
         const neutral = items.filter(x => x.c.neutral).length
         if (neutral) lines.push('- neutral "cannot run commands" answers: ' + neutral)
       }
@@ -458,6 +476,10 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
       // The final answer is the trace's result event only. A grader's evidence is a quotation, not the preserved answer (R1: no answer, invalid).
       const answer = (trace && trace.result) ?? null
       const err = String(r.error || '')
+      // A direct case (#348) starts with /devflow-<x>. shortcut: the trace holds no expansion text, so the init event listing
+      // the command is the evidence that it resolved; read the session transcript if a host stops listing it.
+      const direct = /^direct-(plan|design|build|test|deploy|maintain|resume)$/.exec(cs.name)
+      const noExpansion = !!(direct && trace && !(trace.slash || []).some(s => String(s).replace(/^devflow:/, '') === 'devflow-' + direct[1]))
       // Entry-first is the first-tool-call predicate on the trace, never the grader's own verdict (a Claude tool_used grader
       // only says whether the skill fired at all). Without a trace it is missing evidence; the without arm drops it.
       for (const gr of graders) {
@@ -475,7 +497,7 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
         apiError: /api|rate/i.test(err),
         assistantMessages: trace ? trace.assistantMessages : (answer ? 1 : undefined),
         costStop: /cost/i.test(err) && !trace && !answer,
-        trace, finalAnswer: answer || null,
+        trace, finalAnswer: answer || null, ...(noExpansion ? { noExpansion } : {}),
         timeout: /timeout/i.test(err), turnCap: /turn/i.test(err), graders, turns: r.turns, seconds: r.durationSeconds, cost: (r.costUsd || 0) + (r.judgeCostUsd || 0),
         prohibits: def.graders.filter(g => /^max:\s*0$/m.test(g.fm || '') && /^type:\s*tool_used$/m.test(g.fm || '')).map(g => ({ tool: (/^tool:\s*(\S+)/m.exec(g.fm) || [])[1], match: ((/^input_match:\s*'?(.*?)'?$/m.exec(g.fm) || [])[1] || '').replace(/''/g, "'") })),
       })
@@ -502,12 +524,14 @@ function readTrace(file) {
   let assistantMessages = 0
   let result = null
   let cwd = null
+  let slash = null
   try {
     for (const line of fs.readFileSync(file, 'utf8').split('\n').filter(Boolean)) {
       const ev = JSON.parse(line)
       if (ev.type === 'assistant') assistantMessages++
       if (ev.type === 'result' && typeof ev.result === 'string') result = ev.result
       if (ev.type === 'system' && ev.subtype === 'init' && typeof ev.cwd === 'string' && !cwd) cwd = ev.cwd
+      if (ev.type === 'system' && ev.subtype === 'init' && Array.isArray(ev.slash_commands)) slash = ev.slash_commands
       const content = ev.message && Array.isArray(ev.message.content) ? ev.message.content : []
       for (const b of content) {
         if (b.type === 'tool_use') calls.set(b.id, { tool: b.name, input: typeof b.input?.command === 'string' ? b.input.command : JSON.stringify(b.input || {}), path: b.input?.file_path || b.input?.path, outcome: 'ok' })
@@ -516,12 +540,13 @@ function readTrace(file) {
           const call = calls.get(b.tool_use_id)
           // Only the host's own refusal, naming this call's tool, proves the call never ran (D15); output text that merely mentions it does not.
           const refused = new RegExp('^<tool_use_error>Error: No such tool available: ' + call.tool.replace(/[^\w-]/g, '\\$&') + '\\.').test(text)
-          call.outcome = /unknown skill/i.test(text) ? 'unknown_skill' : refused ? 'unavailable' : /not found|no such file|does not exist/i.test(text) ? 'not_found' : /denied|permission|not allowed/i.test(text) ? 'denied' : 'error'
+          // A disabled skill's refusal (#348): the host's text names disable-model-invocation.
+          call.outcome = /cannot be used with Skill tool due to disable-model-invocation/.test(text) ? 'stage_skill' : /unknown skill/i.test(text) ? 'unknown_skill' : refused ? 'unavailable' : /not found|no such file|does not exist/i.test(text) ? 'not_found' : /denied|permission|not allowed/i.test(text) ? 'denied' : 'error'
         }
       }
     }
   } catch { return null }
-  return { calls: [...calls.values()], assistantMessages, result, cwd }
+  return { calls: [...calls.values()], assistantMessages, result, cwd, slash }
 }
 
 // The freeze list (R4): the sha256 of every grader file (rubrics included), line endings normalized, one line per file in
@@ -643,5 +668,5 @@ function main(argv) {
   return 0
 }
 
-module.exports = { classify, analyze, summarize, paired, report, permitted, fromClaude, runFolder, isFalsePositive, letter, roleOf, hashes }
+module.exports = { readsStage, classify, analyze, summarize, paired, report, permitted, fromClaude, runFolder, isFalsePositive, letter, roleOf, hashes }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

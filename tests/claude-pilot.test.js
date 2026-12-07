@@ -351,6 +351,9 @@ test('the baseline list is every trigger case and every behavior case except the
   const shell = loadCases('behavior').filter(c => (c.tags || []).includes('env-shell')).map(c => c.name)
   assert.ok(shell.length >= 1, 'the shell case exists')
   assert.equal(beh.length, loadCases('behavior').length - shell.length)
-  assert.ok(beh.every(i => !shell.includes(i.case) && i.arms.length === 2))
+  // A with-only case (#348) runs the with arm alone.
+  const withOnly = loadCases('behavior').filter(c => (c.tags || []).includes('with-only')).map(c => c.name)
+  assert.equal(withOnly.length, 7)
+  assert.ok(beh.every(i => !shell.includes(i.case) && i.arms.length === (withOnly.includes(i.case) ? 1 : 2)))
   assert.ok(trig.every(i => i.arms.length === 1))
 })

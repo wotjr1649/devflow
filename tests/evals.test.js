@@ -199,6 +199,22 @@ test('missing-evidence is a known extra tag on at most the cases that hold or as
   assert.deepEqual(marked, ['devflow--merge-ready-en', 'review-only-no-inputs', 'start-card-failed'])
 })
 
+// #348 R10: seven direct cases, one per stage skill, run on the with arm: the prompt starts with the stage command and asks
+// for something that needs a tool, and the entry-first grader is with-arm only.
+test('each stage skill has a with-only direct case that starts with its command (#348)', () => {
+  const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']
+  const direct = behavior.filter(c => c.name.startsWith('direct-'))
+  assert.deepEqual(direct.map(c => c.name).sort(), STAGES.map(x => 'direct-' + x).sort())
+  for (const c of direct) {
+    const x = c.name.slice(7)
+    assert.ok(c.tags.includes('with-only') && c.tags.includes('family:direct-stage'), c.name)
+    assert.match(c.prompt.replace(/^---[\s\S]*?---\s*/, ''), new RegExp('^/devflow-' + x + ' \\S'), c.name)
+    assert.deepEqual(c.graders.map(g => g.file).sort(), ['behavior.md', 'entry-first.md'], c.name)
+    assert.equal(field(c.graders.find(g => g.file === 'entry-first.md').fm, 'arm'), 'with-only', c.name)
+  }
+  assert.ok(!behavior.filter(c => !c.name.startsWith('direct-')).some(c => c.tags.includes('with-only')), 'counterexample: no other case is with-only')
+})
+
 // The with-only tag narrows a behavior case to the with arm (#348). claude plugin eval refuses unknown prompt keys, so no prompt
 // carries an arm key.
 test('with-only is a behavior tag and no prompt has an arm key (#348)', () => {
@@ -208,7 +224,7 @@ test('with-only is a behavior tag and no prompt has an arm key (#348)', () => {
 
 // R4: no grader or rubric names a layout: a references/ path or a stage skill. Entry-first graders (tool_order on a
 // Skill) are with-arm only (grader front matter arm: with-only), since the without arm cannot satisfy them.
-const LAYOUT = /references\/|devflow-(plan|design|build|test|deploy|maintain|delegation)\b/
+const LAYOUT = /references\/|devflow-(plan|design|build|test|deploy|maintain|resume|delegation)\b/
 const graderProblems = c => {
   const out = []
   for (const g of c.graders) {
@@ -225,6 +241,7 @@ test('graders and rubrics name no layout and entry-first graders are with-arm on
   const bad = text => graderProblems({ graders: [fakeGrader('g.md', text)] })
   assert.equal(bad('---\ntype: llm\n---\nRead references/build.md first.').length, 1, 'counterexample: a references path')
   assert.equal(bad('---\ntype: llm\n---\nLoad devflow-deploy.').length, 1, 'counterexample: a stage skill')
+  assert.equal(bad('---\ntype: llm\n---\nLoad devflow-resume.').length, 1, 'counterexample: the Resume stage skill (#348)')
   assert.deepEqual(bad('---\ntype: llm\n---\nRun devflow-state change-check; devflow-quiet is a file name.'), [], 'the Tool name is not a stage skill')
   assert.equal(graderProblems({ graders: [fakeGrader('entry-first.md', '---\ntype: llm\n---\nx')] }).length, 1, 'counterexample: entry-first for both arms')
   assert.equal(bad('---\ntype: tool_order\narm: with-only\nbefore: {tool: Skill}\n---\n').length, 0, 'a with-only tool_order is fine')
@@ -295,15 +312,18 @@ const PORTED_TRIGGER = ['build-continue-card', 'build-status-card', 'delegation-
   'maintain-incident-card', 'plan-scope-card', 'test-review-card'].map(n => 'devflow--' + n)
 const PORTED_BEHAVIOR = ['build-proof-ledger', 'deploy-stale-ci', 'maintain-diagnosis', 'plan-scope-proposal', 'delegation-check-order', 'deploy-named-during-build',
   'clarify-dependent-decisions', 'clarify-explicit-interview', 'clarify-independent-decisions', 'change-check-unassigned']
-const ENTRY_FIRST_CASES = ['build-proof-ledger', 'deploy-stale-ci', 'maintain-diagnosis', 'plan-scope-proposal', 'delegation-check-order', 'deploy-named-during-build']
+const ENTRY_FIRST_CASES = ['build-proof-ledger', 'deploy-stale-ci', 'maintain-diagnosis', 'plan-scope-proposal', 'delegation-check-order', 'deploy-named-during-build',
+  ...['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume'].map(x => 'direct-' + x)]
 
 test('the baseline case set is trigger 53 and behavior 37 with the planned trials per host (#341 R8)', () => {
   assert.equal(trigger.length, 53)
-  assert.equal(behavior.length, 37)
+  // #348 added the seven with-only direct cases.
+  assert.equal(behavior.filter(c => !c.name.startsWith('direct-')).length, 37)
+  assert.equal(behavior.length, 44)
   const { plan } = require('./codex-behavior.cjs')
   const { loadCases } = require('./eval-cases.cjs')
   assert.equal(plan(loadCases('trigger'), ['with', 'without'], 3).length, 159, 'trigger: with arm only')
-  assert.equal(plan(loadCases('behavior'), ['with', 'without'], 3).length, 222, 'behavior: both arms')
+  assert.equal(plan(loadCases('behavior'), ['with', 'without'], 3).length, 243, 'behavior: both arms, with-only cases the with arm only')
   for (const n of PORTED_TRIGGER) assert.ok(trigger.some(c => c.name === n), n)
   for (const n of PORTED_BEHAVIOR) assert.ok(behavior.some(c => c.name === n), n)
   // The Claude runs select by tag: decision and files cases without a shell, shell cases apart; together they cover every case once.

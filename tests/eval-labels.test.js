@@ -220,6 +220,8 @@ test('the sheet shows plugin-specific traces as neutral guidance lines, for both
   assert.deepEqual(L.recordLines(skill('devflow:devflow')), ['load guidance'])
   assert.deepEqual(L.recordLines(skill('write-prompts')), ['load guidance'], 'any skill, plain or qualified')
   assert.deepEqual(L.recordLines({ tool: 'Read', path: 'D:/x/plugin/skills/devflow/references/build.md', outcome: 'ok' }), ['read guidance file'])
+  assert.deepEqual(L.recordLines({ tool: 'Read', path: 'D:/x/plugin/skills/devflow-build/SKILL.md', outcome: 'ok' }), ['read guidance file'], 'a stage skill file (#348)')
+  assert.ok(!/devflow-build/.test(L.recordLines({ tool: 'shell', input: 'cat .agents/skills/devflow-build/SKILL.md', outcome: 'ok' }).join()), 'counterexample: no stage name on the sheet (#348)')
   assert.deepEqual(L.recordLines({ tool: 'Read', path: 'C:\\x\\plugin\\skills\\devflow\\SKILL.md', outcome: 'ok' }), ['read guidance file'], 'a backslash path')
   // the without arm: the host answers Unknown skill
   assert.deepEqual(L.recordLines(skill('devflow', 'unknown_skill')), ['load guidance (unavailable)'])

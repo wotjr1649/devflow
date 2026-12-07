@@ -1716,3 +1716,43 @@ test('hostile entry names are counted, never shown (#334)', () => {
   count('docs/specs/ holds subfolders', specs)
   count('Other text files', files)
 })
+
+// #345: entering a checkout through its 8.3 short name gives the long name's result.
+test('change-check from an 8.3 short-name path matches the long-name path', t => {
+  if (process.platform !== 'win32') return t.skip('8.3 names exist only on Windows')
+  const { differsReal } = require('../hooks/local-state')
+  const project = path.join(fs.realpathSync.native(tmpdir('short-name-')), 'long-folder-name-345')
+  fs.mkdirSync(project)
+  const shortName = spawnSync('cmd.exe', ['/d', '/s', '/c', `"for %I in ("${project}") do @echo %~sI"`],
+    { encoding: 'utf8', windowsHide: true, windowsVerbatimArguments: true }).stdout.trim()
+  if (!shortName || !fs.existsSync(shortName) || shortName.toLowerCase() === project.toLowerCase()) return t.skip('8.3 names are off on this volume')
+  const git = (...args) => {
+    const result = spawnSync('git', ['-c', 'core.hooksPath=', '-c', 'commit.gpgsign=false', '-c', 'user.name=Trial',
+      '-c', 'user.email=trial@example.invalid', ...args], { cwd: project, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.equal(result.status, 0, result.stderr || result.error?.message)
+    return result.stdout.trim()
+  }
+  git('init', '-q', '-b', 'trial/example')
+  git('commit', '-qm', 'Fixture', '--allow-empty')
+  const f = fixture(true, project)
+  f.record.git.common = git('rev-parse', '--path-format=absolute', '--git-common-dir')
+  f.persist()
+  assert.equal(differsReal(shortName, project), false, 'the short and long names are one folder')
+  assert.equal(differsReal(project, path.dirname(project)), true, 'another folder still differs')
+  const share = String.raw`\\server\share\x`
+  const native = fs.realpathSync.native
+  const resolved = []
+  fs.realpathSync.native = p => resolved.push(p) && native(p)
+  try { assert.equal(differsReal(share, share.toUpperCase()), false, 'a network path compares by spelling') } finally {
+    fs.realpathSync.native = native
+  }
+  assert.deepEqual(resolved, [], 'a network path is never resolved')
+  const run = cwd => {
+    const result = spawnSync(process.execPath, [path.join(__dirname, '../bin/devflow-state'), 'change-check', 'design', 'example'],
+      { cwd, encoding: 'utf8', timeout: 15000, windowsHide: true })
+    return JSON.parse(result.status === 0 ? result.stdout : result.stderr)
+  }
+  const long = run(project)
+  assert.equal(long.status, 'ready', JSON.stringify(long))
+  assert.deepEqual(run(shortName), long)
+})

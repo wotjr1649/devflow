@@ -10,7 +10,7 @@ const crypto = require('crypto')
 const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificationInputs,
   sleep, token, TRANSIENT, LOCK_WAIT_MS, withDirectoryLock, writeNewFile,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile, provenMain,
-  samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256,
+  samePathKey, differs, differsReal, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256,
   devflowRoot, workRecords, localChangeId, gitFreeAnswer, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
@@ -671,7 +671,7 @@ function card(env, cwd, { sessionId: hookSession, expectedRoot, source } = {}) {
 // local change ID in the branch names; the short form counts the files when the names do not fit.
 function localLines(root, branch, cwd, source) {
   const location = assignmentLocation(cwd)
-  const assigned = location && !differs(location.root, root) ? location.record : null
+  const assigned = location && !differsReal(location.root, root) ? location.record : null
   const slug = /^[^/]+\/(.+)$/.exec(branch || '')?.[1]
   const id = assigned ? assigned.id : localChangeId(slug) ? slug : null
   const listing = id ? layoutEntries(root, `docs/changes/${id}`) : null
@@ -704,7 +704,7 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
     seen.top = '[devflow] ? · (no Git) · HEAD ?'
     return localStop('No Git repository', root, null)
   }
-  if (expectedRoot && path.relative(fs.realpathSync(expectedRoot), fs.realpathSync(ctx.root))) return ''
+  if (expectedRoot && differsReal(expectedRoot, ctx.root)) return ''
   const head = typeof ctx.head === 'string' && COMMIT_HASH.test(ctx.head) ? ctx.head : '?'
   seen.top = oneLine(`[devflow] ${ctx.repo ? clip(ctx.repo, MAX_SHOWN) : '?'} · ${ctx.branch ? clip(stripHidden(ctx.branch), MAX_SHOWN) : '(detached)'} · HEAD ${head}`)
   const kind = legacyOf(ctx, ctx.issue)
@@ -2846,10 +2846,10 @@ function changeCheck(env, cwd, [given, expectedId, ...extra]) {
   } else {
     if (!record.git || typeof record.git.common !== 'string' || !path.isAbsolute(record.git.common) ||
         typeof record.git.branch !== 'string' || !record.git.branch || top.code !== 0 ||
-        differs(top.stdout.trim(), root)) return hold('worktree does not match assignment')
+        differsReal(top.stdout.trim(), root)) return hold('worktree does not match assignment')
     const common = git(['rev-parse', '--path-format=absolute', '--git-common-dir'])
     const branch = git(['symbolic-ref', '--quiet', '--short', 'HEAD'])
-    if (common.code !== 0 || differs(common.stdout.trim(), record.git.common) ||
+    if (common.code !== 0 || differsReal(common.stdout.trim(), record.git.common) ||
         branch.code !== 0 || branch.stdout.trim() !== record.git.branch) return hold('repository or branch changed')
   }
   const directory = `docs/changes/${record.id}`
@@ -3107,7 +3107,7 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     const location = assignmentLocation(cwd)
     const issueBranch = /^[^/]+\/([1-9]\d*)-(.+)$/.exec(branch || '')
     const slug = /^[^/]+\/(.+)$/.exec(branch || '')?.[1]
-    const id = location && !differs(location.root, project) ? location.record.id
+    const id = location && !differsReal(location.root, project) ? location.record.id
       : issueBranch ? `i${issueBranch[1]}-${issueBranch[2]}` : localChangeId(slug) ? slug : null
     const items = layoutAdvisories(project, id)
     for (const item of items) say('warn', 'layout', item)

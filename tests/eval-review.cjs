@@ -87,7 +87,9 @@ function applyReviews(analyzed, reviews) {
     if (!r) { out.missing.push(labelOf(x.trial)); return { trial: x.trial, c: { ...x.c, record: 'invalid', reasons: [...(x.c.reasons || []), 'g:no-review-verdict'], judgeRecord: x.c.record } } }
     out.reviewed++
     if (r.verdict !== x.c.record) out.disagreements.push(labelOf(x.trial) + ': judge ' + x.c.record + ', reviewer ' + r.verdict + (r.reason ? ' (' + r.reason.slice(0, 120) + ')' : ''))
-    return { trial: x.trial, c: { ...x.c, record: r.verdict, judgeRecord: x.c.record } }
+    // The reviewer replaces the judge only: a failed deterministic grader (trace, entry-first) still fails the trial.
+    const traceFail = (x.trial.graders || []).some(g => g.family !== 'decision' && !g.dropped && !g.missing && g.passed === false)
+    return { trial: x.trial, c: { ...x.c, record: r.verdict === 'pass' && traceFail ? 'fail' : r.verdict, judgeRecord: x.c.record } }
   })
   return { analyzed: next, ...out }
 }

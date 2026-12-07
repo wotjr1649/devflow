@@ -118,3 +118,13 @@ test('the commands: review-sheets needs --out, review-ingest exits 1 on a gap, r
   assert.equal(r.status, 0, r.stderr)
   assert.match(r.stdout, /### reviews \(S4\)/)
 })
+
+test('a reviewer pass does not override a failed deterministic grader', () => {
+  const t = mk('alpha', 'with', 1, true, { graders: [{ name: 'behavior', family: 'decision', passed: true }, { name: 'no-record-read', family: 'trace', passed: false }] })
+  const a = analyze([t])
+  const reviews = [{ source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict: 'pass' }]
+  const rv = R.applyReviews(a, reviews)
+  assert.equal(rv.analyzed[0].c.record, 'fail', 'the trace grader failed')
+  const ok = R.applyReviews(analyze([mk('alpha', 'with', 1, false)]), [{ source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict: 'pass' }])
+  assert.equal(ok.analyzed[0].c.record, 'pass', 'the reviewer replaces the judge')
+})

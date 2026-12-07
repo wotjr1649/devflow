@@ -5,7 +5,8 @@ Implement the [spec](spec.md): R1-R8 in one branch, proven by tests, then the R1
 
 ## Files and order
 1. With-arm runs: `tests/claude-pilot.cjs` runs a behavior case whose `prompt.md` front matter has `arm: with-only` (the
-   graders' existing key) on the with arm only, with `--ablation none`; `tests/claude-pilot.test.js`, `docs/specs/eval.md`.
+   graders' existing key) on the with arm only, with `--ablation none`; `tests/claude-pilot.test.js`, the prompt
+   front-matter validation in `tests/evals.test.js`, `docs/specs/eval.md`.
    Commit; the probe and the evaluation both need it.
 2. Probe gate, throwaway: worktree `.work/worktrees/348-probe`, branch `probe/348` from step 1's commit, one commit with
    only `skills/devflow-build/` (R2), the entry's Build link and R3 sentence, and with-only probe cases. In the owner's
@@ -67,7 +68,7 @@ baseline's 216 trials cost about $7 and the after run's 237 about $7.60.
 - `node --test --test-timeout=120000 tests/*.test.js`: all pass.
 - `node tests/devflow-token-budget.cjs`: every R7 cap holds; a renamed or extra folder fails.
 - `node bin/devflow-state doctor` in this checkout: `skills` ok.
-- `git grep -n -P "references/(plan|design|build|test|deploy|maintain|resume)\.md|skills/devflow/references/(?!delegation)|skills/devflow/assets" -- . ':!docs/changes' ':!tests'`:
+- `git grep -n -P "references/(plan|design|build|test|deploy|maintain|resume)\.md|skills/devflow/references/(?!delegation)|references/\*|skills/devflow/assets" -- . ':!docs/changes' ':!tests'`:
   no match.
 - `node tests/claude-pilot.cjs --baseline --cases <set> --runs 3 --dry-run ...`: the set above, direct cases with arm only.
 - Real runs: `node tests/claude-pilot.cjs --baseline --cases <set> --runs 3 --model claude-sonnet-5-5 --judge-model
@@ -82,6 +83,8 @@ The required PR checks (Linux and Windows test runs); push only to the branch.
 - Hook and CLI texts that name a stage without a path ("read Design", "read Resume") may draw a refused Skill call;
   R10 counts it, and a pattern of them is a finding for the owner.
 - The guard's delegation exception is pinned as text; no eval exercises a brief that names a stage file.
+- "When this stage runs" asks the model to judge; a direct run that skips the entry fails 21 of 21, and a stronger guard
+  wording is then a new candidate the owner approves before it runs.
 - Direct cases name the stage in the prompt, which eval.md R4 allows; their graders stay layout-neutral.
 - Three runs bound case-level verdicts loosely; R10 judges gross regressions per case and drift in the pool.
 - T15 stays written from ff9efad, never from the moved files.

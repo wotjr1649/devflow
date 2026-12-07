@@ -56,8 +56,8 @@ The entry never invokes a stage skill. The status-only and handoff sentence stay
   acting." After `clear` or `resume` no skill may be loaded, so the entry comes first; the path is relative to the loaded
   entry, so a session never combines the card's installation with another. The line is never shortened; a reduction
   drops it only together with the state it names.
-- Local assignment: `ASSIGNMENT_CUES.recheck` "reread the routed reference" becomes "reread that stage's SKILL.md beside
-  the devflow skill".
+- Local assignment: `ASSIGNMENT_CUES.recheck` "reread the routed reference" becomes "invoke the devflow skill if it is
+  not loaded, then reread that stage's SKILL.md relative to its folder", for the same reason.
 - `docs/specs/hooks.md` (SessionStart row) and `docs/specs/issues.md` (card contents and reduction) follow.
 
 ### R5. CLI texts
@@ -110,7 +110,8 @@ row and the doctor's caps follow; a test compares the doctor's caps with the scr
 - Thin wrappers that point into the entry's references give the same commands with less churn but keep every procedure
   in one skill; the owner chose per-stage folders (2026-12-07). Model-invocable stage skills (#337) crowded the listing.
 - Revisit: fall back to wrappers when a host asks permission to read a sibling skill folder or direct invocation stops
-  loading the entry first; let the entry invoke stage skills when a host offers unlisted, model-invocable skills.
+  loading the entry first; let the entry invoke stage skills when a host offers unlisted, model-invocable skills; add
+  doctor frontmatter checks if a hand-copied or mixed installation turns up.
 
 ### R10. Evaluation (pre-registered)
 Claude Code 2.1.337, claude-sonnet-5-5, judge claude-haiku-5-5, 3 runs, `tests/claude-pilot.cjs`, S4 blind review by
@@ -126,7 +127,8 @@ Claude subagents; baseline at the branch base and after at the candidate head, o
   and not counted.
 - Direct invocation, Claude: seven with-arm cases `direct-<x>`, each prompt starting `/devflow-<x>` with no hook cue and a
   request that needs a tool: entry-first in 21 of 21 (the existing `entryFirst`; a trial without tool calls fails) and
-  the behavior rubric in at least 17 of 21. A trial whose trace shows no expansion of the stage skill is invalid.
+  the behavior rubric in at least 17 of 21. A trial whose trace shows no expansion of the stage skill is invalid; a
+  direct case with no valid trial after three reruns HOLDs for the owner.
 - Compaction: R4 tests and one manual run in a development profile, recorded.
 - Codex: `codex debug prompt-input` for the with arm lists no stage skill description, and with a `$devflow-build`
   mention it shows that skill's body; otherwise HOLD. Codex guard behavior is measured in #343.
@@ -136,9 +138,9 @@ Claude subagents; baseline at the branch base and after at the candidate head, o
 | Criterion | Test | Expected |
 |---|---|---|
 | AC1 layout | tests/skills.test.js | exact folder set; R2 frontmatter, guard, `openai.yaml` policy, no `` !` `` or `$ARGUMENTS`; counterexamples: a missing stage folder, an extra key, a missing `openai.yaml` fail |
-| AC1 old paths | tests/skills.test.js | no tracked file outside `docs/changes/` and `tests/` names `references/<stage>.md`, `skills/devflow/references/` other than Delegation, or `skills/devflow/assets/`; counterexample |
+| AC1 old paths | tests/skills.test.js | no tracked file outside `docs/changes/` and `tests/` names `references/<stage>.md`, `skills/devflow/references/` other than Delegation, `references/*` or `skills/devflow/assets/`; counterexample |
 | AC2 routing | tests/skills.test.js; R10 | R3 links, sentence and guard pinned (the brief exception as text only); Claude direct 21/21 and 17/21; stage-read rule (c) |
-| AC3 card | tests/devflow-state.test.js | R4 line for each stage on `resume`, `clear`, `compact`; absent on `startup` and `done`; kept in every variant that shows the stage; local cue |
+| AC3 card | tests/devflow-state.test.js | R4 line for each stage on `resume`, `clear`, `compact`, entry before the read; absent on `startup` and `done`; kept in every variant that shows the stage, each under 1,000 tokens; local cue |
 | AC4 rules, budgets | T15; tests/devflow-token-budget.cjs | every ff9efad sentence in its new file; R7 caps; an unknown folder fails |
 | AC5 eval | R10 report | every R10 rule met |
 | AC6 delivery | full suite, CI, review | all pass; independent review M0 |

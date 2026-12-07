@@ -62,8 +62,18 @@ const pilotFile = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'evals', 'pil
 const caseDir = (kind, name) => path.join(ROOT, 'evals', kind, name)
 // Invocations in order: trigger (one arm), behavior without a scaffold, behavior with one (--scaffold only where case.yaml names a
 // scaffold_script). A behavior case runs both arms (R10). The probe is its own list of one case.
+// A behavior case whose prompt front matter says arm: with-only runs on the with arm alone (#348): a stage command means
+// nothing without the plugin. Any other arm value is refused, so a typo never runs a case on the wrong arms.
+function armsOf(kind, promptText) {
+  if (kind === 'trigger') return ['with']
+  const arm = field((/^---\r?\n([\s\S]*?)\r?\n---/.exec(promptText) || [])[1] || '', 'arm')
+  if (arm === undefined) return ['with', 'without']
+  if (arm === 'with-only') return ['with']
+  throw new Error('unknown arm in prompt front matter: ' + arm)
+}
 function plan(pilot = pilotFile()) {
-  const inv = (kind, name, scaffold) => ({ id: kind + '-' + name, kind, case: name, arms: kind === 'trigger' ? ['with'] : ['with', 'without'], scaffold })
+  const promptOf = (kind, name) => fs.readFileSync(path.join(caseDir(kind === 'trigger' ? 'trigger' : 'behavior', name), 'prompt.md'), 'utf8')
+  const inv = (kind, name, scaffold) => ({ id: kind + '-' + name, kind, case: name, arms: armsOf(kind, promptOf(kind, name)), scaffold })
   const hasScaffold = name => !!fixture.scaffoldPath(caseDir('behavior', name))
   const behavior = pilot.claude.behavior
   return {
@@ -91,7 +101,7 @@ function select(list, names) {
 
 // The target comes first: --disallow-tools and --json read a target that follows them as their own value.
 function evalArgs(inv, o, maxCost, jsonPath, outDir) {
-  return ['plugin', 'eval', o.target, '--case', inv.case, '--runs', String(o.runs), '--ablation', inv.kind === 'trigger' ? 'none' : 'with-without',
+  return ['plugin', 'eval', o.target, '--case', inv.case, '--runs', String(o.runs), '--ablation', inv.arms.length === 1 ? 'none' : 'with-without',
     '--model', o.model, '--judge-model', o.judge, '--disallow-tools', ...DISALLOW, '--max-cost-usd', String(maxCost),
     '--no-publish', '--keep-temp', ...(inv.scaffold ? ['--scaffold'] : []), ...(o.trust ? ['--trust-plugin'] : []), '--output-dir', outDir, '--json', jsonPath]
 }
@@ -295,5 +305,5 @@ function main(argv) {
   return summary.stopped ? 1 : 0
 }
 
-module.exports = { DISALLOW, DEFAULT_BASE, parseArgs, plan, trials, select, evalArgs, quote, commandLine, expectedTools, initOf, toolCheck, copyVerify, removableTemp, readResult, preflight, pluginCopiesBelow, runInvocations }
+module.exports = { DISALLOW, DEFAULT_BASE, parseArgs, armsOf, plan, trials, select, evalArgs, quote, commandLine, expectedTools, initOf, toolCheck, copyVerify, removableTemp, readResult, preflight, pluginCopiesBelow, runInvocations }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

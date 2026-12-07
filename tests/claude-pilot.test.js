@@ -40,6 +40,18 @@ test('the plan has 17 invocations and 28 trials; only cases with a case.yaml sca
   assert.equal(p.probe.scaffold, false)
 })
 
+test('a behavior case with arm: with-only runs the with arm alone with --ablation none; another arm value is refused (#348)', () => {
+  assert.deepEqual(cp.armsOf('behavior', '---\narm: with-only\nallowed_tools: [Skill]\n---\nx'), ['with'])
+  assert.deepEqual(cp.armsOf('behavior', '---\nallowed_tools: [Skill]\n---\nx'), ['with', 'without'])
+  assert.deepEqual(cp.armsOf('trigger', '---\nallowed_tools: [Skill]\n---\nx'), ['with'])
+  assert.throws(() => cp.armsOf('behavior', '---\narm: with\n---\nx'), /unknown arm in prompt front matter: with/, 'counterexample: a typo')
+  const o = cp.parseArgs(BASE)
+  const args = cp.evalArgs({ kind: 'behavior', case: 'c', arms: ['with'] }, o, 1, 'r.json', 'd')
+  assert.equal(args[args.indexOf('--ablation') + 1], 'none')
+  const both = cp.evalArgs({ kind: 'behavior', case: 'c', arms: ['with', 'without'] }, o, 1, 'r.json', 'd')
+  assert.equal(both[both.indexOf('--ablation') + 1], 'with-without')
+})
+
 test('--cases keeps the named baseline invocations in baseline order, once each, and refuses unknown, empty or non-baseline use (#342)', () => {
   const all = cp.plan().baseline
   const o = cp.parseArgs([...BASE, '--baseline', '--cases', [all[5].case, all[0].case, all[0].case].join(',')])

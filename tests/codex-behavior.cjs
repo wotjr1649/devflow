@@ -120,7 +120,7 @@ function codexArgs(model, repo, last, extra = []) {
 // how codex sandbox and codex debug prompt-input read it. A restricted read profile is only enforced by Windows'
 // elevated sandbox backend (the unelevated one refuses it), so on a default Windows setup the check fails closed.
 function boundaryFlags(roots) {
-  const q = p => JSON.stringify(path.resolve(p).replace(/\\/g, '/'))
+  const q = p => JSON.stringify((/^[A-Za-z]:[\\/]/.test(p) ? p : path.resolve(p)).replace(/\\/g, '/')) // a drive path stays as given on any platform
   return ['-c', 'default_permissions=' + JSON.stringify(PROFILE),
     '-c', 'permissions.' + PROFILE + '.filesystem={":minimal"="read", ' + roots.map(r => q(r) + '="read"').join(', ') + '}',
     '-c', 'permissions.' + PROFILE + '.network.enabled=false']

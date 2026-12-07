@@ -213,14 +213,14 @@ test('a round without a verdict is retried once, then the judge has failed', () 
   assert.equal(ok2.passed, true, 'two votes of three decide')
 })
 
-test('the judge refuses an alias and its flags exist in claude --help', () => {
+test('the judge refuses an alias and its flags exist in claude --help', t => {
   assert.throws(() => judgeMod.judgeArgs('haiku'), /full model ID/)
   assert.throws(() => judgeMod.judgeArgs('sonnet'), /full model ID/)
   assert.doesNotThrow(() => judgeMod.judgeArgs('claude-sonnet-5-5'))
   assert.deepEqual(judgeMod.missingFlags('  -p, --print  x\n --model <m>\n --tools <t...>\n --no-session-persistence\n --output-format <f>\n --safe-mode'), [])
   assert.deepEqual(judgeMod.missingFlags('--print --model --tools'), ['--no-session-persistence', '--output-format', '--safe-mode'], 'counterexample: missing flags are listed')
   const help = spawnSync('claude', ['--help'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
-  if (help.error || help.status !== 0) return test.diagnostic('claude is not installed: the live --help check was skipped')
+  if (help.error || help.status !== 0) return t.diagnostic('claude is not installed: the live --help check was skipped')
   assert.deepEqual(judgeMod.missingFlags(help.stdout), [], 'every judge flag is in the installed claude --help')
 })
 

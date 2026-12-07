@@ -72,15 +72,15 @@ function optionsOk(words, spec) {
 }
 // The Tool grant: this exact command and plain words, nothing else.
 const TOOL_CHECK = /^node \.\/\.tool\/bin\/devflow-state change-check( [A-Za-z0-9._-]+){0,3}$/
-const norm = p => path.resolve(p).replace(/\\/g, '/').toLowerCase()
+// A drive path (C:/x) is absolute on any platform, so a root given as one is normalized as such and not made relative to the cwd.
+const norm = p => (/^[A-Za-z]:[\\/]/.test(p) ? path.posix.normalize(p.replace(/\\/g, '/')) : path.resolve(p).replace(/\\/g, '/')).toLowerCase()
 const RESERVED = /^(nul|con|prn|aux|com[1-9]|lpt[1-9])(\..*)?$/i
 // Paths a tool call names (Read, Glob, Grep): inside a root after normalization; drive-relative, UNC or device, provider
 // or stream (a colon after the drive), and reserved device names are never inside.
 const inside = (p, roots, cwd) => {
   if (/^[A-Za-z]:(?![\\/])/.test(p) || /^[\\/]{2}/.test(p) || /^[A-Za-z]:[\\/]/.test(p) === false && /:/.test(p)) return false
   if (/:/.test(p.slice(2)) || p.split(/[\\/]/).some(s => RESERVED.test(s))) return false
-  // A drive path is absolute on any platform; on POSIX no root matches it.
-  const abs = /^[A-Za-z]:[\\/]/.test(p) ? path.posix.normalize(p.replace(/\\/g, '/')).toLowerCase() : norm(path.isAbsolute(p) ? p : path.join(cwd || roots[0] || '.', p))
+  const abs = norm(/^[A-Za-z]:[\\/]/.test(p) || path.isAbsolute(p) ? p : path.join(cwd || roots[0] || '.', p))
   return roots.some(r => abs === norm(r) || abs.startsWith(norm(r) + '/'))
 }
 const pathLike = tok => /[\\/]|^[A-Za-z]:|^\.\.?$/.test(tok)

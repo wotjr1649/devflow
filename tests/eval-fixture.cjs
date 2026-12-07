@@ -91,7 +91,8 @@ function create(caseDir, dest) {
 // The operator assignment record change-check reads: private (.work is ignored), so it is generated here with the
 // absolute paths of this build and never part of the tree hashes.
 function writeAssignment(dest, a) {
-  const real = fs.realpathSync(dest)
+  // The native form expands Windows 8.3 short names (RUNNER~1), as the folder Git reports for the same place.
+  const real = fs.realpathSync.native(dest)
   const approvals = {}
   for (const kind of a.approved) approvals[kind] = { by: 'operator', sha256: sha(fs.readFileSync(path.join(real, 'docs', 'changes', a.id, kind + '.md'))) }
   const common = must(git(real, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'git common dir')
@@ -160,19 +161,31 @@ function pin(caseDir, tmp = os.tmpdir()) {
 }
 
 // PATH without any folder that holds a gh executable: the offline commands must not need GitHub.
-function pathWithoutGh(env = process.env) {
+// Git can sit in the same folder as gh (Linux and macOS runners): shim, an empty folder, then holds a link to it, so git stays on PATH
+// while gh does not. On Windows git lives apart from gh and needs no link.
+function pathWithoutGh(env = process.env, shim, { posix = process.platform !== 'win32', link = fs.symlinkSync } = {}) {
   const key = Object.keys(env).find(k => k.toUpperCase() === 'PATH') || 'PATH'
-  const keep = (env[key] || '').split(path.delimiter).filter(dir => dir && !['gh', 'gh.exe', 'gh.cmd', 'gh.bat'].some(n => fs.existsSync(path.join(dir, n))))
-  return { key, value: keep.join(path.delimiter) }
+  const dirs = (env[key] || '').split(path.delimiter).filter(Boolean)
+  const keep = dirs.filter(dir => !['gh', 'gh.exe', 'gh.cmd', 'gh.bat'].some(n => fs.existsSync(path.join(dir, n))))
+  let value = keep.join(path.delimiter)
+  if (shim && posix && !keep.some(dir => fs.existsSync(path.join(dir, 'git')))) {
+    const found = dirs.map(dir => path.join(dir, 'git')).find(f => fs.existsSync(f))
+    if (found) { link(fs.realpathSync(found), path.join(shim, 'git')); value = [shim, ...keep].join(path.delimiter) }
+  }
+  return { key, value }
 }
 const subset = (want, got) => want && typeof want === 'object'
   ? got && typeof got === 'object' && Object.entries(want).every(([k, v]) => subset(v, got[k]))
   : want === got
 
 function changeCheck(dest, spec) {
-  const { key, value } = pathWithoutGh()
-  const r = spawnSync(process.execPath, [path.join(root, 'bin', 'devflow-state'), 'change-check', ...spec.args],
-    { cwd: dest, encoding: 'utf8', env: { ...gitEnv(), [key]: value }, windowsHide: true, timeout: 30000 })
+  const shim = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-path-'))
+  let r
+  try {
+    const { key, value } = pathWithoutGh(process.env, shim)
+    r = spawnSync(process.execPath, [path.join(root, 'bin', 'devflow-state'), 'change-check', ...spec.args],
+      { cwd: dest, encoding: 'utf8', env: { ...gitEnv(), [key]: value }, windowsHide: true, timeout: 30000 })
+  } finally { fs.rmSync(shim, { recursive: true, force: true }) }
   let json = null
   try { json = JSON.parse(r.stdout || r.stderr) } catch {}
   return { code: r.status, json, raw: (r.stdout || r.stderr || '').slice(0, 300) }

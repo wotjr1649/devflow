@@ -93,6 +93,21 @@ test('smoke runs the real change-check offline with gh off PATH and compares the
   const { value } = fixture.pathWithoutGh({ PATH: [bin, kept].join(path.delimiter) })
   assert.equal(value, kept)
   assert.equal(fixture.pathWithoutGh({ Path: bin }).key, 'Path')
+  // git in the same folder as gh (the Linux and macOS runners): the folder is dropped and git stays reachable through a link
+  const both = tmpdir('gh-git-bin-')
+  fs.writeFileSync(path.join(both, 'gh'), '')
+  fs.writeFileSync(path.join(both, 'git'), '')
+  const shim = tmpdir('shim-')
+  const links = []
+  const shimmed = fixture.pathWithoutGh({ PATH: [both, kept].join(path.delimiter) }, shim, { posix: true, link: (target, at) => links.push([target, at]) })
+  assert.equal(shimmed.value, [shim, kept].join(path.delimiter), 'the shim comes first and the gh folder is gone')
+  assert.deepEqual(links, [[fs.realpathSync(path.join(both, 'git')), path.join(shim, 'git')]])
+  const apart = tmpdir('git-apart-bin-')
+  fs.writeFileSync(path.join(apart, 'git'), '')
+  links.length = 0
+  assert.equal(fixture.pathWithoutGh({ PATH: [both, apart].join(path.delimiter) }, shim, { posix: true, link: () => links.push(1) }).value, apart, 'git elsewhere needs no link')
+  assert.equal(links.length, 0)
+  assert.equal(fixture.pathWithoutGh({ PATH: [both, kept].join(path.delimiter) }, shim, { posix: false, link: () => links.push(1) }).value, kept, 'Windows needs none')
   assert.ok(fixture.subset({ a: { b: 1 } }, { a: { b: 1, c: 2 } }))
   assert.ok(!fixture.subset({ a: { b: 1 } }, { a: { b: 2 } }))
   assert.ok(!fixture.subset({ a: 1 }, null))
@@ -127,8 +142,8 @@ test('the scaffold writes the same assignment record as the builder and the pinn
   const recordOf = dir => JSON.parse(fs.readFileSync(path.join(dir, '.work', 'devflow', 'change.json'), 'utf8'))
   // The root and common directory differ per build; they must be this build's own, then they are masked.
   const masked = (dir, rec) => {
-    assert.equal(norm(rec.root), norm(fs.realpathSync(dir)), 'the root is the folder the record was written in')
-    assert.equal(norm(rec.git.common), norm(path.join(fs.realpathSync(dir), '.git')), 'the common directory is that folder\'s .git')
+    assert.equal(norm(rec.root), norm(fs.realpathSync.native(dir)), 'the root is the folder the record was written in')
+    assert.equal(norm(rec.git.common), norm(path.join(fs.realpathSync.native(dir), '.git')), 'the common directory is that folder\'s .git')
     return { ...rec, root: '<root>', git: { ...rec.git, common: '<common>' } }
   }
   for (const c of withRecord) {

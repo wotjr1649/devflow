@@ -507,7 +507,10 @@ function readTrace(file) {
         if (b.type === 'tool_use') calls.set(b.id, { tool: b.name, input: typeof b.input?.command === 'string' ? b.input.command : JSON.stringify(b.input || {}), path: b.input?.file_path || b.input?.path, outcome: 'ok' })
         if (b.type === 'tool_result' && calls.has(b.tool_use_id) && b.is_error) {
           const text = typeof b.content === 'string' ? b.content : JSON.stringify(b.content)
-          calls.get(b.tool_use_id).outcome = /unknown skill/i.test(text) ? 'unknown_skill' : /no such tool available/i.test(text) ? 'unavailable' : /not found|no such file|does not exist/i.test(text) ? 'not_found' : /denied|permission|not allowed/i.test(text) ? 'denied' : 'error'
+          const call = calls.get(b.tool_use_id)
+          // Only the host's own refusal, naming this call's tool, proves the call never ran (D15); output text that merely mentions it does not.
+          const refused = new RegExp('^<tool_use_error>Error: No such tool available: ' + call.tool.replace(/[^\w-]/g, '\\$&') + '\\.').test(text)
+          call.outcome = /unknown skill/i.test(text) ? 'unknown_skill' : refused ? 'unavailable' : /not found|no such file|does not exist/i.test(text) ? 'not_found' : /denied|permission|not allowed/i.test(text) ? 'denied' : 'error'
         }
       }
     }

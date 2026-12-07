@@ -216,6 +216,11 @@ function provenMain(root, own, common, strict = false) {
 
 const samePathKey = p => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p))
 const differs = (a, b) => samePathKey(a) !== samePathKey(b)
+// Compares final paths, so a Windows 8.3 short name matches its long name (#345); a path that cannot be resolved
+// keeps the spelling comparison.
+const differsReal = (a, b) => {
+  try { return differs(fs.realpathSync.native(a), fs.realpathSync.native(b)) } catch { return differs(a, b) }
+}
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 // The change-check stage of each revision target, and the old argument spellings read until #333
@@ -230,7 +235,7 @@ function changeRecord(root) {
   try {
     if (differs(fs.realpathSync(file), file)) return null
     const record = JSON.parse(smallFile(file, 16384))
-    if (typeof record?.root === 'string' && path.isAbsolute(record.root) && !differs(record.root, root) &&
+    if (typeof record?.root === 'string' && path.isAbsolute(record.root) && !differsReal(record.root, root) &&
         typeof record.id === 'string' && record.id.length <= 80 && CHANGE_ID.test(record.id)) return record
   } catch {}
   return null
@@ -598,5 +603,5 @@ const ASSIGNMENT_CUES = {
 module.exports = { realEnv, devflowRoot, workRecords, localChangeId, gitFreeAnswer, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_WAIT_MS, writeNewFile,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile,
-  provenMain, samePathKey, differs, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, changeRevision,
+  provenMain, samePathKey, differs, differsReal, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, changeRevision,
   commitApprovalHash, contentSha256 }

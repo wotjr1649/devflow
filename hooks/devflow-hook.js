@@ -4,7 +4,7 @@ const fs = require('fs')
 const path = require('path')
 const state = () => require('../bin/devflow-state')
 const { installedCheck, windowsBashCheck } = require('./check-command')
-const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, changeRevision, realEnv, LOCK_WAIT_MS,
+const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, differsReal, changeRevision, realEnv, LOCK_WAIT_MS,
   CHANGE_STAGE_ALIASES, devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('./local-state.js')
 // A held ledger lock may use only the hook budget left after a margin for the write and the host (#279).
 const lockWait = env => ({ waitMs: Math.max(0, Math.min(LOCK_WAIT_MS, env.remaining() - 500)) })
@@ -20,7 +20,7 @@ function unattendedContext(env, cwd, session) {
   if (may === null) throw new Error('the ledger scan ran out of the event budget')
   if (!may) return null
   const ctx = state().repoContext(env, cwd, { session })
-  return ctx && !path.relative(fs.realpathSync(configured), fs.realpathSync(ctx.root)) ? ctx : null
+  return ctx && !differsReal(configured, ctx.root) ? ctx : null
 }
 
 // File-only and conservative: false only when no store this checkout can use holds a ledger that may say autonomous.

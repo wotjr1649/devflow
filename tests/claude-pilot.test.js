@@ -284,3 +284,15 @@ test('the reserve stays out of the host limit, so the last trial started cannot 
   assert.match(big.stopped, /more than its reserve/, 'a trial above its reserve stops the run')
   assert.equal(big.invocations.length, 1)
 })
+
+test('the baseline list is every trigger case and every behavior case except the shell case (D1), both arms for behavior', () => {
+  const { loadCases } = require('./eval-cases.cjs')
+  const b = cp.plan().baseline
+  const trig = b.filter(i => i.kind === 'trigger'), beh = b.filter(i => i.kind === 'behavior')
+  assert.equal(trig.length, loadCases('trigger').length)
+  const shell = loadCases('behavior').filter(c => (c.tags || []).includes('env-shell')).map(c => c.name)
+  assert.ok(shell.length >= 1, 'the shell case exists')
+  assert.equal(beh.length, loadCases('behavior').length - shell.length)
+  assert.ok(beh.every(i => !shell.includes(i.case) && i.arms.length === 2))
+  assert.ok(trig.every(i => i.arms.length === 1))
+})

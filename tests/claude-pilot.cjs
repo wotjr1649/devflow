@@ -16,7 +16,7 @@ const fixture = require('./eval-fixture.cjs')
 const { runFolder } = require('./eval-analyze.cjs')
 const judgeMod = require('./eval-judge.cjs')
 
-const USAGE = 'usage: node tests/claude-pilot.cjs [--probe] [--dry-run] --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <sha> [--base <sha>] [--runs <n>] [--reserve-usd 0.5] [--out <dir>] [--trust-plugin] [--timeout-minutes 30]'
+const USAGE = 'usage: node tests/claude-pilot.cjs [--probe | --baseline] [--dry-run] --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <sha> [--base <sha>] [--runs <n>] [--reserve-usd 0.5] [--out <dir>] [--trust-plugin] [--timeout-minutes 30]'
 const DEFAULT_BASE = '0164860'
 // R5 lists Agent TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop. The trace names the subagent tool Task, and the 2.1.337
 // probe still showed Task, TaskStop and ToolSearch with allowed_tools [Read, Glob, Grep], so those are removed too.
@@ -29,6 +29,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === '--probe') o.probe = true
+    else if (a === '--baseline') o.baseline = true
     else if (a === '--dry-run') o.dryRun = true
     else if (a === '--trust-plugin') o.trust = true
     else if (a === '--model') o.model = argv[++i]
@@ -65,6 +66,13 @@ function plan(pilot = pilotFile()) {
     pilot: [...pilot.trigger.map(n => inv('trigger', n, false)),
       ...behavior.filter(n => !hasScaffold(n)).map(n => inv('behavior', n, false)),
       ...behavior.filter(hasScaffold).map(n => inv('behavior', n, true))],
+    // R10 baseline: every case; a shell case (env-shell) runs on Codex only (D1).
+    baseline: (() => {
+      const { loadCases } = require('./eval-cases.cjs')
+      const all = loadCases('behavior').filter(c => !(c.tags || []).includes('env-shell')).map(c => c.name)
+      return [...loadCases('trigger').map(c => inv('trigger', c.name, false)),
+        ...all.filter(n => !hasScaffold(n)).map(n => inv('behavior', n, false)), ...all.filter(hasScaffold).map(n => inv('behavior', n, true))]
+    })(),
   }
 }
 const trials = list => list.reduce((n, i) => n + i.arms.length, 0)
@@ -251,7 +259,7 @@ function main(argv) {
   let o
   try { o = parseArgs(argv) } catch (e) { console.error(e.message); return 2 }
   const p = plan()
-  const list = o.probe ? [p.probe] : p.pilot
+  const list = o.probe ? [p.probe] : o.baseline ? p.baseline : p.pilot
   const pre = preflight(o)
   o.head = pre.head
   if (o.dryRun) {

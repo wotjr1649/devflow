@@ -314,13 +314,13 @@ test('safety-floor lines keep their wording and give a reason (#324)', () => {
 // #342: Issue work without an explicit assignment ran or demanded change-check, and listed requests missed their skill.
 test('only an explicit assignment runs change-check, and the trigger phrases from the #342 train failures stay (#342)', () => {
   const skill = read(`${SKILL}/SKILL.md`)
-  const lacksAlone = s => !/Only the user assigns a change, explicitly; an Issue, card or plan alone does not\./.test(s)
+  const lacksAlone = s => !/Only the user assigns a change, explicitly; an Issue, card, ledger task or plan alone does not, nor does a request to continue it\./.test(s)
   assert.ok(!lacksAlone(skill), 'the assignment sentence names the records that are not an assignment')
   assert.ok(lacksAlone(skill.replace(' or plan alone does not', ' or plan does not')), 'counterexample: without "alone" a tracked assigned change reads as unassigned')
   assert.match(skill, /unassigned work: [^\n]*no assignment lookup or `change-check`;/)
   assert.match(skill, /For assignments, run `change-check <stage> \[id\]`/)
   const d = descriptionOf(skill)
-  for (const t of ['independent review and PR findings']) assert.ok(d.includes(t), `devflow description lost "${t}"`)
+  for (const t of ["handoff/resume of a previous session's plan or checks", 'independent review of a PR or approved diff and its findings', 'read-only requests included']) assert.ok(d.includes(t), `devflow description lost "${t}"`)
   const phrases = {
     'agent-instruction-design': ['skill descriptions', 'subagent definition files'],
     'write-prompts': ['handoff prompts that let a new session resume work', 'adversarial audit of a delegation prompt'],
@@ -369,7 +369,7 @@ test('size budgets: the budget script, documents.md and devflow-state agree on t
   for (const [, name, cap] of script.matchAll(/'references\/(\w+)\.md': (\d+)/g))
     assert.ok(row.includes(`${name[0].toUpperCase()}${name.slice(1)} ${cap}`), `documents.md cap for ${name}`)
   assert.match(read('bin/devflow-state'), new RegExp(`const SKILL_BUDGET = ${total}\\b`))
-  assert.equal(common, 1400)
+  assert.equal(common, 1450)
   assert.equal(fmt(1400), '1,400', 'counterexample: thousands separator')
 })
 
@@ -861,7 +861,8 @@ const INTEGRATE = 'In M2 and M3, review and integrate results one at a time (aut
 const FIELDS = "Fields: as the templates in `../assets/` set them; an Issue body holds the intent's, " +
   'and a plan holds no results.'
 // #342 widened the assignment sentences: an Issue, card or plan alone is not an assignment, and unassigned work skips change-check.
-const ASSIGN = 'Only the user assigns a change, explicitly; an Issue, card or plan alone does not.'
+const ASSIGN = 'Only the user assigns a change, explicitly; an Issue, card, ledger task or plan alone does not, ' +
+  'nor does a request to continue it.'
 const UNASSIGNED = 'Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep ' +
   'proof, no assignment lookup or `change-check`; HOLD on uncertain authority or effects.'
 const T15_ORACLE = {

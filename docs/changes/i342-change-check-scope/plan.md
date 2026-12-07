@@ -45,7 +45,7 @@ re-run fits $6 with the runner's reserve.
 - `node --test --test-timeout=120000 tests/*.test.js`: all pass.
 - `node tests/devflow-token-budget.cjs`: within every cap.
 - `npm ci --prefix tests --include=dev --ignore-scripts --no-audit --no-fund` then `node tests/devflow-token-budget.cjs`:
-  Common <= 1,400.
+  Common <= 1,450.
 - `node tests/claude-pilot.cjs --baseline --cases <set> --runs 3 --dry-run ...`: exactly the 17 invocations above.
 - Train: `node tests/claude-pilot.cjs --baseline --cases <set> --runs 3 --model claude-sonnet-5-5 --judge-model
   claude-haiku-5-5 --ceiling-usd 6 --base <HEAD> --expect-head <HEAD> --out artifacts/handoff/i342-train`.
@@ -79,6 +79,7 @@ An authenticated pane from the owner for steps 6-7. Ceilings $6 and $16 approved
 - Review boundary: tracked changes only (owner).
 - Ceilings: train $6, after $16 (owner).
 - Reviewers: Claude subagents (owner).
+- Common token cap 1,450 after candidate 1 (owner).
 
 ## Rejected alternatives
 - Running `claude plugin eval` directly for subsets: bypasses the runner's reserve, ceiling and clean-head checks.

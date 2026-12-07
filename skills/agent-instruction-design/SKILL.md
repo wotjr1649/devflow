@@ -1,6 +1,6 @@
 ---
 name: agent-instruction-design
-description: Designs, audits and tests host-loaded agent instructions such as AGENTS.md, CLAUDE.md, SKILL.md and its skill descriptions, subagent definition files and hook messages. Use when writing, fixing or reviewing them, including a description that fires on the wrong requests or a new agent definition, or testing how hosts load and follow them, but not for task prompts, product edits or execution.
+description: Designs, audits and tests host-loaded agent instructions such as AGENTS.md, CLAUDE.md, SKILL.md and its skill descriptions, subagent definition files and hook messages. Use when writing, fixing or reviewing them, including a description that fires on the wrong requests or a new subagent file such as .claude/agents/<name>.md, or testing how hosts load and follow them, but not for task prompts, product edits or execution.
 ---
 
 # Agent instruction design

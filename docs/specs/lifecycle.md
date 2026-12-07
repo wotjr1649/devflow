@@ -91,7 +91,7 @@ heavier process does not improve results and only adds cost ([sources](../resear
 
 For unassigned, bounded local work, use the named files and existing checks directly. If resuming from a named
 checkpoint, reconcile the recorded effects before continuing. Use Resume when effects, handoff or approval are still
-unresolved. An Issue, card, plan or checkpoint alone does not confer an assignment, so such work neither runs nor asks for
+unresolved. An Issue, card, ledger task, plan or checkpoint alone does not confer an assignment, nor does a request to continue it, so such work neither runs nor asks for
 `change-check`. Uncertain authority or effects keep dependent work on
 hold. Shared contract changes still require one approval of intent, spec and plan; trust or security boundary changes add a
 pre-build audit.

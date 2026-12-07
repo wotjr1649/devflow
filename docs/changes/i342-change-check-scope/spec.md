@@ -30,8 +30,8 @@ answers that demanded the check called Issue #12 or #21 "the assigned work"; the
 mistook for an assignment. `docs/specs/lifecycle.md` (why) widens "A checkpoint alone does not confer an assignment" to
 the same list. Budget: Common is 1,385 of 1,400 `o200k_base` tokens at 88523ef and the description counts toward it, so
 R1 and R2 together may add at most 15 tokens. Build measures the final text with the budget script and offsets the excess
-by trimming SKILL.md, Resume or Delegation text that no test pins (each trim listed in the checkpoint). No cap is raised;
-if no such trim fits, HOLD for the owner before any paid run.
+by trimming SKILL.md, Resume or Delegation text that no test pins (each trim listed in the checkpoint). After candidate 1's train run
+the owner raised the common cap to 1,450 (2026-12-07) instead of trimming other rules.
 
 ### R2. Skill descriptions
 Descriptions change only from train failures (`evals/split.json`); validation results are read once per candidate
@@ -77,7 +77,7 @@ rider outside the Issue's scope, carried here because the #341 handoff asked for
 | AC1 | after run + review | R3 AC1 labels | `pairedInterval` status ok, upper bound below 0; assigned rule as R3 |
 | AC2 | after run, eval-analyze report | validation trigger cases | rate >= 80% and FP <= 10% met, not worse than baseline |
 | AC3 | tests/skills.test.js | SKILL.md, four descriptions | R1 paragraph and new trigger phrases pinned; counterexample: a text without "alone" or with "never runs" for assigned work fails |
-| AC3 | tests/devflow-token-budget.cjs | skill files | Common <= 1,400, total <= 3,600 |
+| AC3 | tests/devflow-token-budget.cjs | skill files | Common <= 1,450, total <= 3,600 |
 | AC3 | tests/claude-pilot.test.js | `--cases` known, duplicate, unknown, empty, without `--baseline` | subset in baseline order, once each; the rest exit 2, nothing launched |
 | AC4 | full suite, CI, review | PR head | all pass; independent review M0 |
 
@@ -85,6 +85,7 @@ rider outside the Issue's scope, carried here because the #341 handoff asked for
 - `skills/devflow/SKILL.md`: R1 sentence and description (R2).
 - Three independent skills' descriptions (R2).
 - `docs/specs/lifecycle.md`: R1 list.
+- `docs/specs/documents.md`, `tests/devflow-token-budget.cjs`: common cap 1,450.
 - `docs/development.md`: `--cases` documented with the runner.
 - `docs/research/host-facts.md`: R4.
 

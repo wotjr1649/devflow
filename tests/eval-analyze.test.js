@@ -622,3 +622,11 @@ test('hash lists every grader file with a stable sha256 and a total that moves w
   assert.match(out.stdout, /^behavior\/assigned-status-build\/behavior\.md [0-9a-f]{64}$/m)
   assert.match(out.stdout, /\ntotal [0-9a-f]{64} \(\d+ grader files\)\n$/)
 })
+
+test('D15 sensitivity view: a host-refused call outside the tool set does not invalidate, a read outside the roots still does', () => {
+  const refused = trial({ trace: { calls: [call('Bash', { input: 'git status', outcome: 'error' })] } })
+  assert.equal(rec(refused), 'invalid', 'the approved rule')
+  assert.equal(rec({ ...refused, deniedValid: true }), 'pass', 'the sensitivity view')
+  const outside = trial({ deniedValid: true, trace: { calls: [call('Read', { path: path.join(ROOT, '..', 'x.md') })] } })
+  assert.equal(rec(outside), 'invalid', 'contamination stays invalid')
+})

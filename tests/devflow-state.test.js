@@ -121,10 +121,16 @@ test('a shortened card keeps the Recheck line and the minimal card drops it (#34
   assert.ok(state.estTokens(out) < 1000, `card is ${state.estTokens(out)} tokens`)
   assert.match(out, /\(state truncated\)/, 'the card was shortened')
   assert.match(out, /^Recheck after compact: the recorded stage is build; .*\.\.\/devflow-build\/SKILL\.md relative to its folder before acting\.$/m)
-  e.tool = `plugin/${'가'.repeat(990)}`
-  const terminal = state.card(e, '.', { sessionId: 'mine', source: 'compact' })
-  assert.ok(state.estTokens(terminal) < 1000, `terminal card is ${state.estTokens(terminal)} tokens`)
-  assert.doesNotMatch(terminal, /State \(data|^Recheck after/m)
+  // A Tool path long enough that the shortened card no longer fits, while the minimal card with its Tool line does.
+  let minimal = null
+  for (let n = 100; n <= 990 && !minimal; n += 10) {
+    e.tool = `plugin/${'가'.repeat(n)}`
+    const c = state.card(e, '.', { sessionId: 'mine', source: 'compact' })
+    if (/^Tool: /m.test(c) && !/State \(data/.test(c)) minimal = c
+  }
+  assert.ok(minimal, 'some Tool path yields the minimal card with a Tool line')
+  assert.ok(state.estTokens(minimal) < 1000, `minimal card is ${state.estTokens(minimal)} tokens`)
+  assert.doesNotMatch(minimal, /^Recheck after/m)
 })
 
 test('card prints nothing outside a devflow repository', () => {

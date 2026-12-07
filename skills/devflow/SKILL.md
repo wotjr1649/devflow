@@ -15,7 +15,7 @@ Shared contracts or architecture: approve intent, spec and plan together; a trus
 
 Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep proof, no assignment lookup or `change-check`; HOLD on uncertain authority or effects.
 
-Only the user assigns a change, explicitly; an Issue, card, ledger task, plan or request to do or continue it does not, and that work proceeds without `change-check`.
+Only the user assigns a change, explicitly; an Issue, card, ledger task, plan or request to do or continue it alone does not, and that work proceeds without `change-check`.
 For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command. Use its ID, paths and proof, or HOLD and report why. `design`: plan or audit; `build`: implement or report status; `test`: after implementation.
 
 Check the target, authority, base and proof, including dirty and ignored files; reopen a stage whose proof is stale.

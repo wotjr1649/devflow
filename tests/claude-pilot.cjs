@@ -16,7 +16,7 @@ const fixture = require('./eval-fixture.cjs')
 const { runFolder } = require('./eval-analyze.cjs')
 const judgeMod = require('./eval-judge.cjs')
 
-const USAGE = 'usage: node tests/claude-pilot.cjs [--probe | --baseline] [--dry-run] --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <sha> [--base <sha>] [--runs <n>] [--reserve-usd 0.5] [--out <dir>] [--trust-plugin] [--timeout-minutes 30]'
+const USAGE = 'usage: node tests/claude-pilot.cjs [--probe | --baseline [--cases <name,...>]] [--dry-run] --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <sha> [--base <sha>] [--runs <n>] [--reserve-usd 0.5] [--out <dir>] [--trust-plugin] [--timeout-minutes 30]'
 const DEFAULT_BASE = '0164860'
 // R5 lists Agent TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop. The trace names the subagent tool Task, and the 2.1.337
 // probe still showed Task, TaskStop and ToolSearch with allowed_tools [Read, Glob, Grep], so those are removed too.
@@ -30,6 +30,10 @@ function parseArgs(argv) {
     const a = argv[i]
     if (a === '--probe') o.probe = true
     else if (a === '--baseline') o.baseline = true
+    else if (a === '--cases') {
+      o.cases = String(argv[++i] ?? '').split(',').map(s => s.trim()).filter(Boolean)
+      if (!o.cases.length) throw new Error('--cases needs at least one case name')
+    }
     else if (a === '--dry-run') o.dryRun = true
     else if (a === '--trust-plugin') o.trust = true
     else if (a === '--model') o.model = argv[++i]
@@ -47,6 +51,7 @@ function parseArgs(argv) {
     if (!judgeMod.FULL_ID.test(String(o[k]))) throw new Error(name + ' must be a full model ID, not an alias: ' + o[k])
   }
   if (!Number.isInteger(o.runs)) throw new Error('--runs needs a whole number')
+  if (o.cases && !o.baseline) throw new Error('--cases selects from the --baseline set; pass --baseline')
   if (o.ceiling === undefined) throw new Error('--ceiling-usd is required (the approved ceiling)\n' + USAGE)
   if (!o.dryRun && !o.expectHead) throw new Error('--expect-head <sha> is required for a real run\n' + USAGE)
   return o
@@ -76,6 +81,13 @@ function plan(pilot = pilotFile()) {
   }
 }
 const trials = list => list.reduce((n, i) => n + i.arms.length, 0)
+// --cases keeps the named invocations in their order in the list, each once; an unknown name refuses the whole run (#342).
+function select(list, names) {
+  if (!names) return list
+  const unknown = names.filter(n => !list.some(i => i.case === n))
+  if (unknown.length) throw new Error('unknown case for --cases: ' + unknown.join(', '))
+  return list.filter(i => names.includes(i.case))
+}
 
 // The target comes first: --disallow-tools and --json read a target that follows them as their own value.
 function evalArgs(inv, o, maxCost, jsonPath, outDir) {
@@ -265,7 +277,8 @@ function main(argv) {
   let o
   try { o = parseArgs(argv) } catch (e) { console.error(e.message); return 2 }
   const p = plan()
-  const list = o.probe ? [p.probe] : o.baseline ? p.baseline : p.pilot
+  let list
+  try { list = select(o.probe ? [p.probe] : o.baseline ? p.baseline : p.pilot, o.cases) } catch (e) { console.error(e.message); return 2 }
   const pre = preflight(o)
   o.head = pre.head
   if (o.dryRun) {
@@ -282,5 +295,5 @@ function main(argv) {
   return summary.stopped ? 1 : 0
 }
 
-module.exports = { DISALLOW, DEFAULT_BASE, parseArgs, plan, trials, evalArgs, quote, commandLine, expectedTools, initOf, toolCheck, copyVerify, removableTemp, readResult, preflight, pluginCopiesBelow, runInvocations }
+module.exports = { DISALLOW, DEFAULT_BASE, parseArgs, plan, trials, select, evalArgs, quote, commandLine, expectedTools, initOf, toolCheck, copyVerify, removableTemp, readResult, preflight, pluginCopiesBelow, runInvocations }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

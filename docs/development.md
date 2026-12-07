@@ -214,7 +214,8 @@ node tests/claude-pilot.cjs --probe --model <full id> --judge-model <full id> --
 node tests/claude-pilot.cjs         --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <head sha>
 ```
 
-`--probe` runs one case on both arms and prints the tool list of the init event in each kept trace; it must equal the case's
+`--baseline` runs every case except the shell case; `--cases <name,...>` with it keeps only the named cases, in baseline order, and
+refuses an unknown name before preflight. `--probe` runs one case on both arms and prints the tool list of the init event in each kept trace; it must equal the case's
 `allowed_tools` (R5). The pilot marks any trial whose list differs invalid and stops. After each run the kept `out/` folder is copied
 under `artifacts/handoff/i341-pilot/` (ignored by Git), every file is hash-verified, and only then is the kept temp folder deleted.
 `summary.json` there holds the commands, the cost total and the unrun invocations. `--max-cost-usd` is what is left of the ceiling.

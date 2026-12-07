@@ -228,7 +228,7 @@ test('the sheet shows plugin-specific traces as neutral guidance lines, for both
 
 test('--counts and --claude-only: the set is drawn, written into the sheet header and the key, and read back by the gate', () => {
   assert.deepEqual(L.parseCounts('healthy=12,failing=12,ambiguous=2'), { healthy: 12, failing: 12, ambiguous: 2 })
-  for (const bad of ['healthy=12,failing=12', 'healthy=13,failing=12,ambiguous=1', 'healthy=1,healthy=2,failing=1,ambiguous=1', 'healthy=a,failing=1,ambiguous=1', '12,12,12'])
+  for (const bad of ['healthy=12,failing=12', 'healthy=25,failing=12,ambiguous=1', 'healthy=1,healthy=2,failing=1,ambiguous=1', 'healthy=a,failing=1,ambiguous=1', '12,12,12'])
     assert.throws(() => L.parseCounts(bad), /--counts needs/, bad)
   const w = claudeWorld()
   const set = L.setOf({ counts: { ambiguous: 2 }, claudeOnly: true })

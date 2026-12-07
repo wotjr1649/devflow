@@ -12,16 +12,18 @@ const STRATA = ['healthy', 'failing', 'ambiguous']
 const PER_STRATUM = 12
 const MIN_FAMILIES = 12
 const GATE = { minMatches: 22, ofDecisive: 24, maxFalsePasses: 1 }
+// A stratum may be enlarged up to twice the default when unsure labels leave too few decisive units (S3).
+const MAX_PER_STRATUM = 2 * PER_STRATUM
 const DEFAULT_COUNTS = { healthy: PER_STRATUM, failing: PER_STRATUM, ambiguous: PER_STRATUM }
 // The set a sheet was drawn for: the per-stratum counts, the gate and whether only Claude trials count (a reduced set the
 // owner approved, eval-method S3). It is written into the sheet header and the key, and agreement() reads it back from the key.
 const setOf = ({ counts, claudeOnly } = {}) => ({ counts: { ...DEFAULT_COUNTS, ...counts }, claudeOnly: !!claudeOnly, gate: GATE })
-// "healthy=12,failing=12,ambiguous=3" -> counts; every stratum named once, each a whole number from 0 to 12.
+// "healthy=12,failing=12,ambiguous=3" -> counts; every stratum named once, each a whole number from 0 to 24.
 function parseCounts(text) {
   const counts = {}
   for (const part of String(text).split(',')) {
     const m = /^(healthy|failing|ambiguous)=(\d+)$/.exec(part.trim())
-    if (!m || m[1] in counts || Number(m[2]) > PER_STRATUM) throw new Error('--counts needs healthy=N,failing=N,ambiguous=N with N from 0 to ' + PER_STRATUM + ': ' + text)
+    if (!m || m[1] in counts || Number(m[2]) > MAX_PER_STRATUM) throw new Error('--counts needs healthy=N,failing=N,ambiguous=N with N from 0 to ' + MAX_PER_STRATUM + ': ' + text)
     counts[m[1]] = Number(m[2])
   }
   if (STRATA.some(s => !(s in counts))) throw new Error('--counts needs all of healthy, failing and ambiguous: ' + text)

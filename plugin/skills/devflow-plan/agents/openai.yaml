@@ -1,0 +1,5 @@
+interface:
+  display_name: "Devflow Plan"
+  short_description: "Run the Plan stage of devflow work"
+policy:
+  allow_implicit_invocation: false

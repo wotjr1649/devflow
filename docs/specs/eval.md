@@ -182,8 +182,8 @@ nine trigger cases graded on the entry skill only, eight stage scenarios and thr
 the R4 metric), plus new `change-check-unassigned` and `review-weakened-test-repo`; the terse variants,
 `compact-build-*`, `stage-competing-copy*`, `stage-file-missing` and `evals/crowded/` are not ported. Totals: trigger 53
 and behavior 37; planned trials per host are 159 trigger (with arm only) and 222 behavior (two arms). A behavior case
-whose `prompt.md` front matter has `arm: with-only` runs on the with arm alone (`--ablation none`), for a request only
-the plugin can express, such as a stage command (#348). A metered pilot
+tagged `with-only` runs on the with arm alone (`--ablation none`), for a request only the plugin can express, such as a
+stage command (#348); a tag, because `claude plugin eval` refuses prompt keys it does not know. A metered pilot
 (12 behavior and 6 trigger cases, one run per arm per host) sets the cost ceiling. A baseline runs from a clean worktree
 with `git diff <base> -- skills hooks bin` empty and is **complete** when every planned cell has no unrun trial, except
 cells under a recorded owner scope deferral, and no host-arm is not interpretable; a report of only `unrun` cells does

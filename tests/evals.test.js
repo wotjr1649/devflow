@@ -199,10 +199,11 @@ test('missing-evidence is a known extra tag on at most the cases that hold or as
   assert.deepEqual(marked, ['devflow--merge-ready-en', 'review-only-no-inputs', 'start-card-failed'])
 })
 
-// A prompt's arm field only narrows a behavior case to the with arm (#348); tests/claude-pilot.cjs refuses other values.
-test('a prompt arm field is with-only and only on behavior cases (#348)', () => {
-  for (const c of trigger) assert.equal(field(c.fm, 'arm'), undefined, c.name)
-  for (const c of behavior) assert.ok([undefined, 'with-only'].includes(field(c.fm, 'arm')), c.name)
+// The with-only tag narrows a behavior case to the with arm (#348). claude plugin eval refuses unknown prompt keys, so no prompt
+// carries an arm key.
+test('with-only is a behavior tag and no prompt has an arm key (#348)', () => {
+  for (const c of trigger) assert.ok(!c.tags.includes('with-only'), c.name)
+  for (const c of [...trigger, ...behavior]) assert.equal(field(c.fm, 'arm'), undefined, c.name)
 })
 
 // R4: no grader or rubric names a layout: a references/ path or a stage skill. Entry-first graders (tool_order on a

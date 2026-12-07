@@ -11,7 +11,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
-const { root: ROOT, field } = require('./eval-cases.cjs')
+const { root: ROOT, field, tagsOf } = require('./eval-cases.cjs')
 const fixture = require('./eval-fixture.cjs')
 const { runFolder } = require('./eval-analyze.cjs')
 const judgeMod = require('./eval-judge.cjs')
@@ -62,14 +62,11 @@ const pilotFile = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'evals', 'pil
 const caseDir = (kind, name) => path.join(ROOT, 'evals', kind, name)
 // Invocations in order: trigger (one arm), behavior without a scaffold, behavior with one (--scaffold only where case.yaml names a
 // scaffold_script). A behavior case runs both arms (R10). The probe is its own list of one case.
-// A behavior case whose prompt front matter says arm: with-only runs on the with arm alone (#348): a stage command means
-// nothing without the plugin. Any other arm value is refused, so a typo never runs a case on the wrong arms.
+// A behavior case tagged with-only runs on the with arm alone (#348): a stage command means nothing without the plugin. A tag,
+// because claude plugin eval refuses prompt front matter keys it does not know (2.1.337).
 function armsOf(kind, promptText) {
   if (kind === 'trigger') return ['with']
-  const arm = field((/^---\r?\n([\s\S]*?)\r?\n---/.exec(promptText) || [])[1] || '', 'arm')
-  if (arm === undefined) return ['with', 'without']
-  if (arm === 'with-only') return ['with']
-  throw new Error('unknown arm in prompt front matter: ' + arm)
+  return tagsOf((/^---\r?\n([\s\S]*?)\r?\n---/.exec(promptText) || [])[1] || '').includes('with-only') ? ['with'] : ['with', 'without']
 }
 function plan(pilot = pilotFile()) {
   const promptOf = (kind, name) => fs.readFileSync(path.join(caseDir(kind === 'trigger' ? 'trigger' : 'behavior', name), 'prompt.md'), 'utf8')

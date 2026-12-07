@@ -4,8 +4,8 @@
 Implement the [spec](spec.md): R1-R8 in one branch, proven by tests, then the R10 evaluation, review and merge.
 
 ## Files and order
-1. With-arm runs: `tests/claude-pilot.cjs` runs a behavior case whose `prompt.md` front matter has `arm: with-only` (the
-   graders' existing key) on the with arm only, with `--ablation none`; `tests/claude-pilot.test.js`, the prompt
+1. With-arm runs: `tests/claude-pilot.cjs` runs a behavior case tagged `with-only` (the host refuses unknown prompt keys)
+   on the with arm only, with `--ablation none`; `tests/claude-pilot.test.js`, the prompt
    front-matter validation in `tests/evals.test.js`, `docs/specs/eval.md`.
    Commit; the probe and the evaluation both need it.
 2. Probe gate, throwaway: worktree `.work/worktrees/348-probe`, branch `probe/348` from step 1's commit, one commit with

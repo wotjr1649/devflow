@@ -40,11 +40,11 @@ test('the plan has 17 invocations and 28 trials; only cases with a case.yaml sca
   assert.equal(p.probe.scaffold, false)
 })
 
-test('a behavior case with arm: with-only runs the with arm alone with --ablation none; another arm value is refused (#348)', () => {
-  assert.deepEqual(cp.armsOf('behavior', '---\narm: with-only\nallowed_tools: [Skill]\n---\nx'), ['with'])
+test('a behavior case tagged with-only runs the with arm alone with --ablation none (#348)', () => {
+  assert.deepEqual(cp.armsOf('behavior', '---\nallowed_tools: [Skill]\ntags: [behavior, with-only]\n---\nx'), ['with'])
   assert.deepEqual(cp.armsOf('behavior', '---\nallowed_tools: [Skill]\n---\nx'), ['with', 'without'])
   assert.deepEqual(cp.armsOf('trigger', '---\nallowed_tools: [Skill]\n---\nx'), ['with'])
-  assert.throws(() => cp.armsOf('behavior', '---\narm: with\n---\nx'), /unknown arm in prompt front matter: with/, 'counterexample: a typo')
+  assert.deepEqual(cp.armsOf('behavior', '---\ntags: [behavior, with-only-ish]\n---\nx'), ['with', 'without'], 'counterexample: only the exact tag narrows')
   const o = cp.parseArgs(BASE)
   const args = cp.evalArgs({ kind: 'behavior', case: 'c', arms: ['with'] }, o, 1, 'r.json', 'd')
   assert.equal(args[args.indexOf('--ablation') + 1], 'none')

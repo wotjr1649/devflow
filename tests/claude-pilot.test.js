@@ -118,7 +118,7 @@ function fakeClaude(tmp, o = {}) {
         fs.mkdirSync(path.join(kept, 'out'), { recursive: true })
         fs.writeFileSync(path.join(kept, 'out', 'trace.jsonl'), initLine(o.tools || R5) + '\n{"type":"result","result":"answer ' + n + '"}\n')
         const cost = typeof o.cost === 'function' ? o.cost(n) : o.cost ?? 0.1
-        cases[0].arms[arm].push({ score: 1, passed: true, turns: 3, costUsd: cost, ...(o.noJudgeCost ? {} : { judgeCostUsd: 0.01 }), durationSeconds: 5, error: null, tracePath: path.join(kept, 'out', 'trace.jsonl') })
+        cases[0].arms[arm].push({ score: 1, passed: true, turns: 3, ...(o.noCost ? {} : { costUsd: cost }), ...(o.noJudgeCost ? {} : { judgeCostUsd: 0.01 }), durationSeconds: 5, error: null, tracePath: path.join(kept, 'out', 'trace.jsonl') })
       }
     }
     fs.writeFileSync(jsonPath, JSON.stringify({ claudeVersion: '2.1.337', partial: false, costUsd: 1, suite: { modelOverride: o.model || MODEL, judgeModel: o.judge || JUDGE, plugins: Array.from({ length: o.plugins ?? 1 }, () => ({ name: 'devflow' })) }, cases }))
@@ -215,6 +215,22 @@ test('--max-cost-usd is what is left of the ceiling, and a spent ceiling leaves 
   assert.equal(limits.length, 1, 'after the first run cost 0.14, 0.11 is left: less than the reserve')
   assert.equal(summary.stopped, 'cost ceiling')
   assert.equal(summary.unrun.length, 3)
+})
+
+test('a missing or non-finite run cost is unknown, never zero: it is recorded and stops the later launches', () => {
+  for (const [label, o] of [['missing', { noCost: true }], ['not finite', { cost: null }]]) {
+    const tmp = tmpdir('pilot-tmp-')
+    const run = fakeClaude(tmp, o.cost === null ? { cost: () => 'NaN' } : o)
+    const summary = cp.runInvocations(list(3), setup(), { run, tmp })
+    assert.equal(run.calls.length, 1, label + ': no second paid launch')
+    assert.equal(summary.costUnknown, true, label)
+    assert.equal(summary.invocations[0].costUnknown, true, label)
+    assert.match(summary.stopped, /^invocation problem: .*cost unknown/, label)
+    assert.equal(summary.unrun.length, 2, label)
+    assert.ok(summary.trials.every(t => t.cost === null && !t.valid), label + ': the trial cost is null, not 0')
+  }
+  const tmp = tmpdir('pilot-tmp-')
+  assert.equal(cp.runInvocations(list(1), setup(), { run: fakeClaude(tmp, { noJudgeCost: true }), tmp }).costUnknown, undefined, 'a run with no judge cost reports its own cost')
 })
 
 test('the probe runs one case on both arms and reports the tool list of each; a mismatch stops it', () => {

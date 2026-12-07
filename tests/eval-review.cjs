@@ -22,6 +22,8 @@ function sheets(analyzed, cases, out) {
   const rand = mulberry32(SEED)
   const groups = new Map()
   for (const x of analyzed.filter(reviewable)) groups.set(x.trial.case, [...(groups.get(x.trial.case) || []), x])
+  // A folder that already holds sheets, a key or verdict files would have its old verdicts read back by unit id: refuse it.
+  if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error('the output folder is not empty: ' + out + '; use a new folder so no old verdict is reused')
   fs.mkdirSync(out, { recursive: true })
   const key = []
   const skipped = []

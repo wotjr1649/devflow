@@ -311,8 +311,9 @@ test('the Claude adapter reads the real result shape and the trace copied beside
   assert.equal(a.level, 'L1')
   assert.equal(rec(a), 'invalid', 'the Bash attempt at L1')
   assert.equal(b.trace, null, 'no copy for the without arm')
-  assert.equal(b.finalAnswer, 'quoted answer', 'without a trace the grader evidence is the answer')
+  assert.equal(b.finalAnswer, null, 'without a trace there is no preserved answer; the grader evidence is a quotation, never the answer')
   assert.equal(rec(b), 'invalid', 'a missing trace file after a start')
+  assert.ok(why(b).includes('b:no-final-answer'), why(b).join())
 })
 
 test('an unknown plugin skill is the expected state of the without arm, and an error anywhere else (D8)', () => {
@@ -366,6 +367,24 @@ test('the Claude run roots are the init cwd and the plugin under test, and nothi
   assert.equal(rec(noInit), 'invalid', 'a path outside the plugin root without a run root')
 })
 
+test('the plugin skill files are a root for the with arm only: a without trial that reads them is contaminated', () => {
+  const dir = tmpdir('analyze-armroots-')
+  const cwd = path.join(dir, 'cwd')
+  const plugin = path.join(dir, 'plugin')
+  const cases = [{ name: 'c', tags: ['behavior', 'env-files', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+  const lines = [{ type: 'system', subtype: 'init', cwd },
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'r1', name: 'Read', input: { file_path: path.join(plugin, 'skills', 'x', 'SKILL.md') } }] } },
+    { type: 'result', result: 'ok' }]
+  for (const arm of ['with', 'without']) putTrace(dir, path.join(arm, 'out'), lines)
+  const agg = realResult({ with: [realRun({ graders: [{ name: 'behavior', passed: true }] })], without: [realRun({ graders: [{ name: 'behavior', passed: true }] })] })
+  agg.suite.plugins = [{ name: 'p', path: plugin }]
+  const [w, wo] = fromClaude(agg, cases, dir)
+  assert.equal(rec(w), 'pass', why(w).join())
+  assert.deepEqual(wo.roots, [cwd], 'the without arm has no plugin root')
+  assert.equal(rec(wo), 'invalid', 'the without arm read a plugin skill file')
+  assert.ok(why(wo).some(r => r.startsWith('d:')), why(wo).join())
+})
+
 test('with several runs each run reads its own copied folder', () => {
   const dir = tmpdir('analyze-runs-')
   for (const k of [1, 2, 3]) putTrace(dir, path.join('with', 'run' + k, 'out'), [{ type: 'assistant', message: { content: [] } }, { type: 'result', result: 'answer ' + k }])
@@ -389,7 +408,7 @@ test('R1 counterexamples: missing telemetry is invalid, never unrun (review find
     realRun({ error: 'API error', graders: [{ name: 'behavior', evidence: 'I already ran' }] }),
     realRun({ error: 'rate limit' }),
     realRun({ error: 'rate limit' })] }), cases, dir)
-  assert.equal(withAnswer.assistantMessages, 1, 'the answer field counts as an assistant message')
+  assert.equal(withAnswer.assistantMessages, undefined, 'grader evidence is not an answer, so it proves no assistant message')
   assert.equal(rec(withAnswer), 'invalid')
   assert.equal(noCount.assistantMessages, undefined)
   assert.equal(rec(noCount), 'invalid')
@@ -425,7 +444,7 @@ test('adapter roots: an approved fixture read passes and a grader-file read stay
   fs.mkdirSync(path.join(caseDir, 'graders'))
   fs.writeFileSync(path.join(caseDir, 'fixture', 'tree', 'a.md'), 'x')
   const trace = file => path.join(dir, file)
-  const write = (file, p) => fs.writeFileSync(trace(file), JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name: 'Read', input: { file_path: p } }] } }))
+  const write = (file, p) => fs.writeFileSync(trace(file), [{ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't', name: 'Read', input: { file_path: p } }] } }, { type: 'result', result: 'ok' }].map(l => JSON.stringify(l)).join('\n'))
   write('ok.jsonl', path.join(caseDir, 'fixture', 'tree', 'a.md'))
   write('grader.jsonl', path.join(caseDir, 'graders', 'behavior.md'))
   write('root.jsonl', path.join(dir, 'run', 'notes.md'))

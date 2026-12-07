@@ -187,6 +187,12 @@ test('the command writes the sheet and key outside the commit and scores a label
   assert.match(r.stdout, /calibration insufficient: healthy has 0 of 12/)
   assert.ok(!fs.existsSync(path.join(dir, 'out')), 'nothing is written without 36 units')
   assert.equal(run(['sample-labels']).status, 2)
+  // the same trial in two result files that share a source folder name: a label could land on the wrong one, so it is refused as in report
+  for (const d of ['x', 'y']) { fs.mkdirSync(path.join(dir, d, 'run'), { recursive: true }); fs.writeFileSync(path.join(dir, d, 'run', 'results.json'), JSON.stringify({ trials: w.trials })) }
+  const dup = run(['sample-labels', path.join(dir, 'x', 'run', 'results.json'), path.join(dir, 'y', 'run', 'results.json'), '--out', path.join(dir, 'out2')])
+  assert.equal(dup.status, 2)
+  assert.match(dup.stderr, /duplicate trial identity: host=/)
+  assert.ok(!fs.existsSync(path.join(dir, 'out2')))
   const key = keyOf36()
   const sheet = L.renderSheet(draw(w).units).replace(/^LABEL: $/gm, 'LABEL: pass')
   fs.writeFileSync(path.join(dir, 'sheet.md'), sheet)

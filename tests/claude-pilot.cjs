@@ -158,8 +158,11 @@ function readResult(inv, result, o, dest, deps = {}) {
     if (!Array.isArray(runs) || runs.length !== o.runs) { out.problems.push(arm + ' arm has ' + (Array.isArray(runs) ? runs.length : 'no') + ' runs, expected ' + o.runs); continue }
     runs.forEach((r, i) => {
       const t = { id: inv.id, case: inv.case, arm, run: i + 1, passed: r.passed, error: r.error || null, problems: [] }
-      t.cost = (nonneg(r.costUsd) ? r.costUsd : 0) + (nonneg(r.judgeCostUsd) ? r.judgeCostUsd : 0)
-      out.cost += t.cost
+      // A cost that is missing or not a finite number is unknown, never zero: it ends the run (no further paid launch). A run with
+      // no llm grader may have no judge cost; one that is present must be a finite number.
+      const judge = r.judgeCostUsd === undefined ? 0 : r.judgeCostUsd
+      t.cost = nonneg(r.costUsd) && nonneg(judge) ? r.costUsd + judge : null
+      if (t.cost === null) { t.problems.push('cost unknown'); out.problems.push(arm + ' run ' + (i + 1) + ': cost unknown') } else out.cost += t.cost
       if (t.error) t.problems.push('run error: ' + String(t.error).slice(0, 200))
       if (typeof r.tracePath !== 'string' || !fs.existsSync(r.tracePath)) t.problems.push('no kept trace')
       else {
@@ -242,7 +245,9 @@ function runInvocations(list, o, deps = {}) {
     try { result = JSON.parse(fs.readFileSync(jsonPath, 'utf8')) } catch { /* no usable result */ }
     const read = readResult(inv, result, o, outDir, deps)
     if (r.status !== 0 && r.status !== 1) read.problems.push('claude exited ' + r.status + (r.error ? ' (' + r.error + ')' : ''))
-    summary.invocations.push({ id: inv.id, command: commandLine(args), exit: r.status, costUsd: read.cost, problems: read.problems })
+    const unknownCost = read.trials.some(t => t.cost === null)
+    if (unknownCost) summary.costUnknown = true // spentUsd is then only what was reported: a lower bound
+    summary.invocations.push({ id: inv.id, command: commandLine(args), exit: r.status, costUsd: read.cost, ...(unknownCost ? { costUnknown: true } : {}), problems: read.problems })
     summary.trials.push(...read.trials)
     summary.spentUsd += read.cost
     if (read.problems.length) summary.stopped = 'invocation problem: ' + read.problems[0]
@@ -272,7 +277,7 @@ function main(argv) {
   if (pre.problems.length) { console.error('refusing to start:\n- ' + pre.problems.join('\n- ')); return 1 }
   const summary = runInvocations(list, o)
   for (const t of summary.trials) console.log(t.id + ' ' + t.arm + ': ' + (t.valid ? 'valid' : 'INVALID ' + t.problems.join('; ')) + (t.toolCheck && t.toolCheck.tools ? ' tools=' + t.toolCheck.tools.join(',') : ''))
-  console.log('cost $' + summary.spentUsd.toFixed(4) + ' of $' + o.ceiling + '; ' + summary.trials.length + ' trials, ' + summary.trials.filter(t => !t.valid).length + ' invalid, ' + summary.unrun.length + ' invocations unrun' + (summary.stopped ? '; stopped: ' + summary.stopped : ''))
+  console.log('cost $' + summary.spentUsd.toFixed(4) + ' of $' + o.ceiling + '; ' + summary.trials.length + ' trials, ' + summary.trials.filter(t => !t.valid).length + ' invalid, ' + summary.unrun.length + ' invocations unrun' + (summary.costUnknown ? '; a cost was not reported, so the total is a lower bound' : '') + (summary.stopped ? '; stopped: ' + summary.stopped : ''))
   return summary.stopped ? 1 : 0
 }
 

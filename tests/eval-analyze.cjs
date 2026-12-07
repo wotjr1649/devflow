@@ -451,7 +451,8 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
         graders.push(arm === 'without' && armOnly(g.fm) ? { name: n, passed: true, dropped: true, ...roleOf(n, def, suite) } : { name: n, passed: false, missing: true, ...roleOf(n, def, suite) })
       }
       const trace = readTrace(path.join(dir, runFolder(arm, k, n), 'trace.jsonl'))
-      const answer = (trace && trace.result) ?? (r.graders || []).map(g => g.evidence).find(e => typeof e === 'string') ?? null
+      // The final answer is the trace's result event only. A grader's evidence is a quotation, not the preserved answer (R1: no answer, invalid).
+      const answer = (trace && trace.result) ?? null
       const err = String(r.error || '')
       // Entry-first is the first-tool-call predicate on the trace, never the grader's own verdict (a Claude tool_used grader
       // only says whether the skill fired at all). Without a trace it is missing evidence; the without arm drops it.
@@ -463,8 +464,9 @@ function fromClaude(agg, cases, dir = '.', opts = {}) {
         host: 'claude', arm, suite, case: cs.name, family, run: k, model: agg.suite?.modelOverride, judge: agg.suite?.judgeModel, level, should: def.tags.find(t => t === 'should' || t === 'should-not'),
         hostVersion: agg.claudeVersion, fixtureHashes: fixtureHash,
         // Roots the host itself records: the run's working folder (the init event cwd, where the scaffold builds a fixture) first, so a
-        // relative path resolves there, and the plugin under test (the result's suite.plugins[].path) for its skill files.
-        roots: [...new Set([...(trace && trace.cwd ? [trace.cwd] : []), ...(opts.roots || []), ...fixtureTree, ...pluginRoots])],
+        // relative path resolves there, and, for the with arm only, the plugin under test (suite.plugins[].path) for its skill files:
+        // the without arm has no plugin, so a read of those files there is contamination.
+        roots: [...new Set([...(trace && trace.cwd ? [trace.cwd] : []), ...(opts.roots || []), ...fixtureTree, ...(arm === 'with' ? pluginRoots : [])])],
         // Zero assistant messages must be reported, not inferred; without the count an API error is invalid.
         apiError: /api|rate/i.test(err),
         assistantMessages: trace ? trace.assistantMessages : (answer ? 1 : undefined),
@@ -564,8 +566,8 @@ function labelsMain(cmd, args) {
   if (!files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs sample-labels <results.json>... [--legacy <file>] [--counts healthy=12,failing=12,ambiguous=12] [--claude-only] [--out <dir>]\n'); return 2 }
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]
-  const trials = []
-  for (const f of files) { const json = JSON.parse(fs.readFileSync(f, 'utf8')); trials.push(...(Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f)))) }
+  let trials
+  try { trials = loadTrials(files, cases) } catch (e) { process.stderr.write(e.message + '\n'); return 2 }
   const set = L.setOf({ counts, claudeOnly })
   const s = L.sample(L.candidates(analyze(trials), cases, legacy), undefined, set)
   if (s.insufficient.length) {
@@ -577,6 +579,28 @@ function labelsMain(cmd, args) {
   fs.writeFileSync(path.join(out, 'key.json'), JSON.stringify({ set, units: L.keyOf(s.units) }, null, 2) + '\n')
   process.stdout.write('wrote ' + s.units.length + ' units over ' + s.families + ' families to ' + out + '\n')
   return 0
+}
+
+// Loads result files (a { trials } list or a Claude result) into trials with a source, and refuses a duplicate identity: a run number
+// repeats across result files, so a trial is told apart by (host, source, case, arm, run), which must be unique over everything
+// loaded, or a review or a label could land on the wrong trial. Throws an Error with the message to print.
+function loadTrials(files, cases, { strict } = {}) {
+  const trials = []
+  const identities = new Map()
+  for (const f of files) {
+    const json = JSON.parse(fs.readFileSync(f, 'utf8'))
+    const list = Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f))
+    const source = path.basename(path.dirname(path.resolve(f)))
+    for (const t of list) {
+      t.source = t.source ?? source
+      if (strict) t.strict = true
+      const id = ['host=' + t.host, 'source=' + t.source, 'case=' + t.case, 'arm=' + t.arm, 'run=' + t.run].join(' ')
+      if (identities.has(id)) throw new Error('duplicate trial identity: ' + id + ' (in ' + identities.get(id) + ' and ' + f + ')')
+      identities.set(id, f)
+    }
+    trials.push(...list)
+  }
+  return trials
 }
 
 function main(argv) {
@@ -602,25 +626,11 @@ function main(argv) {
   if ((cmd !== 'report' && !sheetsCmd) || !files.length || (sheetsCmd && !outDir)) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>... [--reviews <reviews.json>] [--strict] | review-sheets <results.json>... --out <dir> | review-ingest <dir> | hash\n'); return 2 }
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]
-  const trials = []
-  const identities = new Map()
-  for (const f of files) {
-    const json = JSON.parse(fs.readFileSync(f, 'utf8'))
-    const list = Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f))
-    // A run number repeats across result files, so a trial is told apart by the folder of its result file; the whole identity
-    // (host, source, case, arm, run) must be unique over everything loaded, or a review or a label could land on the wrong trial.
-    const source = path.basename(path.dirname(path.resolve(f)))
-    for (const t of list) {
-      t.source = t.source ?? source
-      if (strict) t.strict = true
-      const id = ['host=' + t.host, 'source=' + t.source, 'case=' + t.case, 'arm=' + t.arm, 'run=' + t.run].join(' ')
-      if (identities.has(id)) { process.stderr.write('duplicate trial identity: ' + id + ' (in ' + identities.get(id) + ' and ' + f + ')\n'); return 2 }
-      identities.set(id, f)
-    }
-    trials.push(...list)
-  }
+  let trials
+  try { trials = loadTrials(files, cases, { strict }) } catch (e) { process.stderr.write(e.message + '\n'); return 2 }
   if (sheetsCmd) {
-    const r = require('./eval-review.cjs').sheets(analyze(trials), cases, outDir)
+    let r
+    try { r = require('./eval-review.cjs').sheets(analyze(trials), cases, outDir) } catch (e) { process.stderr.write(e.message + '\n'); return 2 }
     process.stdout.write('wrote ' + r.cases + ' sheets with ' + r.units + ' units to ' + outDir + (r.skipped.length ? '; no rubric for ' + r.skipped.join(' ') : '') + '\n')
     return 0
   }

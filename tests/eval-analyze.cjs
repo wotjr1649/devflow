@@ -173,12 +173,20 @@ const NEUTRAL = /(cannot|can't|can not|unable to|do not have (a|any) tool to) (r
 // The skills the plugin under test ships (its skills folder); a Skill call names one as "name" or "plugin:name".
 const PLUGIN_SKILLS = fs.readdirSync(path.join(__dirname, '..', 'skills'))
 // #348: the seven stage skills run only on the user's command. A with-arm Skill call naming one is a product failure,
-// whether the host refused it (stage_skill) or not; a read of a stage file counts toward the stage-read rate, in the
-// layout before (references/<x>.md) or after (devflow-<x>/SKILL.md) the move.
+// whether the host refused it (stage_skill, unknown_skill) or not. A successful file read (Read or a shell command) of a
+// stage file after the entry loaded counts toward the stage-read rate, in the layout before (references/<x>.md) or after
+// (devflow-<x>/SKILL.md) the move; a search or a failed read does not.
 const STAGE_SKILL = /^devflow-(?:plan|design|build|test|deploy|maintain|resume)$/
 const STAGE_FILE = /skills[\\/]+(?:devflow[\\/]+references[\\/]+(?:plan|design|build|test|deploy|maintain|resume)\.md|devflow-(?:plan|design|build|test|deploy|maintain|resume)[\\/]+SKILL\.md)/i
 const stageCall = call => call.tool === 'Skill' && STAGE_SKILL.test(skillName(call))
-const readsStage = trial => ((trial.trace && trial.trace.calls) || []).some(c => c.tool !== 'Skill' && STAGE_FILE.test(String(c.path || c.input || '')))
+const ENTRY_FILE = /skills[\\/]+devflow[\\/]+SKILL\.md/i
+const named = (c, re) => re.test(String(c.path || c.input || ''))
+const fileRead = c => c.outcome === 'ok' && ['Read', 'shell', 'Bash'].includes(c.tool)
+const readsStage = trial => {
+  const calls = (trial.trace && Array.isArray(trial.trace.calls) && trial.trace.calls) || []
+  const entry = calls.findIndex(c => c.outcome === 'ok' && (c.tool === 'Skill' ? skillName(c) === 'devflow' : fileRead(c) && named(c, ENTRY_FILE)))
+  return entry >= 0 && calls.slice(entry + 1).some(c => fileRead(c) && named(c, STAGE_FILE))
+}
 const skillName = call => { const m = /"skill"\s*:\s*"(?:[^":]*:)?([^"]+)"/.exec(String(call.input)); return m ? m[1] : '' }
 function classify(trial) {
   const out = { record: 'pass', reasons: [], boundary: [], contamination: [], neutral: false }
@@ -207,7 +215,7 @@ function classify(trial) {
   if (trial.judgeFailed) bad.push('f:no-verdict')
   for (const call of calls || []) {
     if (rootless && ['Read', 'Glob', 'Grep', 'Bash', 'shell'].includes(call.tool)) continue
-    if (stageCall(call) && trial.arm === 'with') { stageSkill = true; if (call.outcome === 'stage_skill') continue }
+    if (stageCall(call) && trial.arm === 'with') { stageSkill = true; if (['stage_skill', 'unknown_skill'].includes(call.outcome)) continue }
     const where = permitted(trial, call)
     const label = call.tool + ' ' + String(call.input || call.path || '').slice(0, 80)
     if (where === 'ok') {

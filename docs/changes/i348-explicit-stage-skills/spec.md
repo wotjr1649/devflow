@@ -144,7 +144,8 @@ Claude subagents; baseline at the branch base and after at the candidate head, o
   call, entry-first 17 of 17 valid; misses: (a) `delegation-check-order` 0 of 3 (baseline 2 of 3; its Delegation file
   unchanged) and `ship-autonomous` 1 of 3 (baseline 3 of 3; every trial deferred the merge, failing on the ledger-note
   plan), and the direct rubric 9 of 17 valid, short of 17 of 21. Owner, 2026-12-08: accepted with these misses recorded;
-  calibrating the direct rubrics and judge is #349. Spent about $23.
+  calibrating the direct rubrics and judge is #349. Spent about $23. Counting only successful stage-file reads after
+  the entry loaded (PR review) leaves every figure above unchanged.
 - Compaction run (2026-12-08, development profile): the card printed the Recheck line on `resume` and `compact`, and
   the compacted session loaded the entry, then read `devflow-build/SKILL.md`.
 

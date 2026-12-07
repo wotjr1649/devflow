@@ -130,8 +130,8 @@ Claude subagents; baseline at the branch base and after at the candidate head, o
   the behavior rubric in at least 17 of 21. A trial whose trace shows no expansion of the stage skill is invalid; a
   direct case with no valid trial after three reruns HOLDs for the owner.
 - Compaction: R4 tests and one manual run in a development profile, recorded.
-- Codex: `codex debug prompt-input` for the with arm lists no stage skill description, and with a `$devflow-build`
-  mention it shows that skill's body; otherwise HOLD. Codex guard behavior is measured in #343.
+- Codex: `codex debug prompt-input` for the with arm lists the entry and no stage skill; otherwise HOLD. It does not
+  expand `$` mentions, so explicit `$devflow-<x>` loading and the guard are measured in #343 (owner, 2026-12-07).
 - One candidate is judged. A miss goes to the owner, never to a re-tuned run on the same cases. Ceiling $35 (owner).
 
 ## Acceptance criteria and assertions

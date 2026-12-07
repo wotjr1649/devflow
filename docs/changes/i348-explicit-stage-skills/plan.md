@@ -41,7 +41,7 @@ Implement the [spec](spec.md): R1-R8 in one branch, proven by tests, then the R1
    `tests/codex-behavior.cjs` and `tests/eval-labels.cjs` get a counterexample for a stage `SKILL.md` read; tests for each.
 8. Local proof, then commit the candidate.
 9. Codex static check (R10): `codex debug prompt-input` for the with-arm run folder as `tests/codex-behavior.cjs` builds
-   it, without and with a `$devflow-build` mention; no model call.
+   it: the entry is listed and no stage skill is; no model call.
 10. Evaluation in the owner's pane, one day, one host version: baseline from a clean worktree at the base with the base's
     runner, then the after run at the candidate; S4 sheets, blind Claude reviewers, ingest, report with the head's
     analyzer; reruns under R10.
@@ -107,6 +107,7 @@ The owner's authenticated pane for steps 2, 10 and 11. Release, version bump and
 - No compatibility period; release notes at the next owner-instructed release.
 - Evaluation rules and ceiling as spec R10, with the review's corrections.
 - Budgets per loaded unit (R7).
+- Codex static check covers the listing only; #343 measures explicit invocation on a lower-cost model.
 
 ## Rejected alternatives
 - An alias period for `references/<stage>.md`: two copies of each procedure could drift.

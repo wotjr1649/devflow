@@ -39,6 +39,15 @@ jobs:
       # Same hooks setting as a local-merge clone; the tests make commits in temporary repositories.
       - run: git config core.hooksPath .githooks
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
+      # GitHub closes an Issue at merge when a PR's commits, title or body use a closing keyword; this repository writes
+      # Refs #<n> (#351). On the merge commit a PR run checks out, HEAD^1 is the base and HEAD^2 the PR head. A title or
+      # body edited after the run is checked only by the next run. The text goes through env, never into the script.
+      - name: Check for Issue-closing keywords
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.node == 24
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node tests/closing-keywords.cjs 'HEAD^1..HEAD^2'
       # The project gate, read from .devflow.json as the pre-push hook reads it, so the two cannot drift apart.
       - run: eval "$(node -p "require('./.devflow.json').verify")"
         shell: bash

@@ -15,7 +15,7 @@ Shared contracts or architecture: approve intent, spec and plan together; a trus
 
 Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep proof, no assignment lookup or `change-check`; HOLD on uncertain authority or effects.
 
-Only the user assigns a change, explicitly; an Issue, card, ledger task, plan or request to do or continue it alone does not, and that work proceeds without `change-check`.
+Only the user assigns a change, explicitly; an Issue, card, ledger task, plan, stage command or request to do or continue it alone does not, and that work proceeds without `change-check`.
 For assignments, run `change-check <stage> [id]` as authorized by project instructions or the user, alone before records or diff. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command. Use its ID, paths and proof, or HOLD and report why. `design`: plan or audit; `build`: implement or report status; `test`: after implementation.
 
 Check the target, authority, base and proof, including dirty and ignored files; reopen a stage whose proof is stale.
@@ -31,4 +31,4 @@ Playbook stages (stored by lowercase name, then `done`):
 - [Maintain](../devflow-maintain/SKILL.md) incidents, lessons.
 - [Resume](../devflow-resume/SKILL.md) status, handoff, unresolved effects or approvals. Status-only requests stop after the report; a ready handoff build reads Resume first and makes only approved edits.
 - [Delegation](references/delegation.md) before briefing or spawning an agent, and on its result.
-Read the linked stage file; stage skills run only on the user's command. If it is missing, HOLD before any stage effect.
+Read the linked stage file whenever its stage applies; never invoke it as a skill. A user who runs it as a command assigns no change by that alone, and these rules still apply. If it is missing, HOLD before any stage effect.

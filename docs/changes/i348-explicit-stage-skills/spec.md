@@ -40,12 +40,18 @@ Ships, Diagnoses, Resumes; the test's verb list gains the four it lacks.
 `policy.allow_implicit_invocation: false`; without the file Codex treats the skill as implicit.
 
 ### R3. Entry skill
-Only the Stages list of `skills/devflow/SKILL.md` changes:
+The Stages list and the assignment sentence of `skills/devflow/SKILL.md` change:
 - Each stage item and the Resume item link `../devflow-<x>/SKILL.md` instead of `references/<x>.md`; the item text stays
   byte for byte. Delegation keeps `references/delegation.md`.
-- One sentence after the list: "Read the linked stage file; stage skills run only on the user's command. If it is
-  missing, HOLD before any stage effect." The first clause avoids a Skill call the host refuses; the second covers a
-  partial or mixed installation.
+- One sentence after the list: "Read the linked stage file whenever its stage applies; never invoke it as a skill. A
+  user who runs it as a command assigns no change by that alone, and these rules still apply. If it is missing, HOLD
+  before any stage effect." The first sentence avoids a Skill call the host refuses; the second keeps a stage command
+  from reading as an assignment; the third covers a partial or mixed installation.
+- The assignment sentence names a stage command among the things that alone assign no change.
+- Owner, 2026-12-08: the first R10 run missed (a) and the direct rubric; its answers read "stage skills run only on the
+  user's command" as a limit on the stage and a stage command as an assignment. These two edits make a second candidate,
+  judged by an after run under the same R10 against the same baseline (2026-12-07); the risk of fitting the wording to
+  the same cases is recorded.
 
 The entry never invokes a stage skill. The status-only and handoff sentence stays in the entry's Resume item.
 

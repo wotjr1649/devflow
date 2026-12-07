@@ -656,13 +656,14 @@ test('the host\'s "No such tool available" answer is the outcome unavailable, an
     use('a', 'Bash', { command: 'git status' }), fail('a', '<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session.</tool_use_error>'),
     use('b', 'Bash', { command: 'git diff --exit-code' }), fail('b', 'Exit code 1'),
     use('c', 'Bash', { command: 'cat a.txt' }), fail('c', 'Exit code 1\n<tool_use_error>Error: No such tool available: Bash. Permission denied'),
+    use('e', 'Bash', { command: 'ls' }), fail('e', [{ type: 'text', text: '<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session.</tool_use_error>' }]),
     use('d', 'Write', { file_path: 'x' }), fail('d', '<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session.</tool_use_error>'),
     { type: 'result', result: 'ok' }])
   const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
   const [t] = fromClaude(realResult({ with: [realRun({ graders: [{ name: 'behavior', passed: true }] })] }), cases, dir, { roots: [dir] })
-  assert.deepEqual(t.trace.calls.map(c => c.outcome), ['unavailable', 'error', 'denied', 'error'], 'only a leading refusal naming the call\'s own tool is unavailable')
+  assert.deepEqual(t.trace.calls.map(c => c.outcome), ['unavailable', 'error', 'denied', 'unavailable', 'error'], 'only a leading refusal naming the call\'s own tool is unavailable')
   assert.deepEqual(why(t).length, 3, 'the refused call is listed only; the others invalidate')
-  assert.equal(classify(t).boundary.length, 4)
+  assert.equal(classify(t).boundary.length, 5)
 })
 
 test('the CLI refuses a duplicate trial identity (host, source, case, arm, run) across the loaded files', () => {

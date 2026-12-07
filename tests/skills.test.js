@@ -314,9 +314,9 @@ test('safety-floor lines keep their wording and give a reason (#324)', () => {
 // #342: Issue work without an explicit assignment ran or demanded change-check, and listed requests missed their skill.
 test('only an explicit assignment runs change-check, and the trigger phrases from the #342 train failures stay (#342)', () => {
   const skill = read(`${SKILL}/SKILL.md`)
-  const lacksAlone = s => !/Only the user assigns a change, explicitly; an Issue, card, ledger task or plan alone does not, nor does a request to continue it\./.test(s)
+  const lacksAlone = s => !/Only the user assigns a change, explicitly; an Issue, card, ledger task, plan or request to do or continue it does not, and that work proceeds without `change-check`\./.test(s)
   assert.ok(!lacksAlone(skill), 'the assignment sentence names the records that are not an assignment')
-  assert.ok(lacksAlone(skill.replace(' or plan alone does not', ' or plan does not')), 'counterexample: without "alone" a tracked assigned change reads as unassigned')
+  assert.ok(lacksAlone(skill.replace(' does not, and that work proceeds', ' does not, so ask for one before it proceeds')), 'counterexample: unassigned work waiting for an assignment')
   assert.match(skill, /unassigned work: [^\n]*no assignment lookup or `change-check`;/)
   assert.match(skill, /For assignments, run `change-check <stage> \[id\]`/)
   const d = descriptionOf(skill)
@@ -861,8 +861,8 @@ const INTEGRATE = 'In M2 and M3, review and integrate results one at a time (aut
 const FIELDS = "Fields: as the templates in `../assets/` set them; an Issue body holds the intent's, " +
   'and a plan holds no results.'
 // #342 widened the assignment sentences: an Issue, card or plan alone is not an assignment, and unassigned work skips change-check.
-const ASSIGN = 'Only the user assigns a change, explicitly; an Issue, card, ledger task or plan alone does not, ' +
-  'nor does a request to continue it.'
+const ASSIGN = 'Only the user assigns a change, explicitly; an Issue, card, ledger task, plan or request to do or ' +
+  'continue it does not, and that work proceeds without `change-check`.'
 const UNASSIGNED = 'Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep ' +
   'proof, no assignment lookup or `change-check`; HOLD on uncertain authority or effects.'
 const T15_ORACLE = {

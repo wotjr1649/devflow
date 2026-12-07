@@ -15,7 +15,7 @@ Implement the [spec](spec.md): the R1 boundary sentence, R2 descriptions from tr
 4. R4: `docs/research/host-facts.md`.
 5. Local proof, commit (candidate 1).
 6. Train loop in the owner's authenticated pane: `--cases` with the R3 train set at the candidate head; read only train
-   results; at most one wording revision (candidate 2), re-run only its failed train cases, within $6.
+   results; revise wording only from train failures and re-run the failed train cases plus should-not guards, within $15.
 7. After run (`--baseline`, $16) at the final candidate; S4 review sheets, blind Claude reviewers, ingest, report;
    AC1 labels and S1 paired difference against `artifacts/handoff/i342-ac1-baseline/`.
 8. Checkpoint with results, PR (Korean body, `Refs #342`), CI, independent review (M0), merge commit.
@@ -48,8 +48,8 @@ re-run fits $6 with the runner's reserve.
   Common <= 1,450.
 - `node tests/claude-pilot.cjs --baseline --cases <set> --runs 3 --dry-run ...`: exactly the 17 invocations above.
 - Train: `node tests/claude-pilot.cjs --baseline --cases <set> --runs 3 --model claude-sonnet-5-5 --judge-model
-  claude-haiku-5-5 --ceiling-usd 6 --base <HEAD> --expect-head <HEAD> --out artifacts/handoff/i342-train`.
-- After: the same without `--cases`, `--ceiling-usd 16`, `--out artifacts/handoff/i342-after` (375 trials, about $12
+  claude-haiku-5-5 --ceiling-usd <train left> --base <HEAD> --expect-head <HEAD> --out artifacts/handoff/i342-train`.
+- After: the same without `--cases`, `--ceiling-usd 20`, `--out artifacts/handoff/i342-after` (375 trials, about $12
   at the #341 mean).
 - AC1: `pairedInterval` from `tests/eval-stats.cjs` over per-case differences; status ok and upper bound below 0.
 - `node tests/eval-analyze.cjs review-sheets`, `review-ingest`, `report ... --reviews`: the AC2 verdict lines "met".
@@ -77,7 +77,7 @@ An authenticated pane from the owner for steps 6-7. Ceilings $6 and $16 approved
 - AC2 judged on Claude only; Codex in #343 (owner).
 - AC1 metric and S1 paired-difference verdict; baseline 14 of 77 (owner, Claude reviewer).
 - Review boundary: tracked changes only (owner).
-- Ceilings: train $6, after $16 (owner).
+- Ceilings: train $6, after $16 (owner); raised to train $15, after $20 after candidate 2 (owner).
 - Reviewers: Claude subagents (owner).
 - Common token cap 1,450 after candidate 1 (owner).
 

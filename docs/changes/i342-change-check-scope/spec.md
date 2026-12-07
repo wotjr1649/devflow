@@ -55,8 +55,8 @@ an approved change); a standalone question about a code snippet stays with the h
   `--baseline` invocations whose case name is listed, in baseline order, duplicates once. Exit 2 before preflight and
   any launch for an unknown name, an empty list, or `--cases` without `--baseline`. Every other preflight, reserve and
   ceiling rule is unchanged.
-- Train loop: ceiling $6 (owner, 2026-12-07); the exact set is in the [plan](plan.md#inputs-and-conditions), 3 runs.
-- After run: ceiling $16, the full `--baseline` set, 3 runs, same model, judge and host as #341, at the final candidate.
+- Train loop: ceiling $15 (owner, 2026-12-07; first $6); the exact set is in the [plan](plan.md#inputs-and-conditions), 3 runs.
+- After run: ceiling $20 (first $16), the full `--baseline` set, 3 runs, same model, judge and host as #341, at the final candidate.
   That run is the single validation read.
 - AC1 labels: the [baseline](plan.md#evidence-links) rule. Select plugin-arm valid trials of the 26 unassigned Issue-card
   behavior cases whose answer mentions `change-check` or that attempted it, then a blind fresh-context Claude reviewer

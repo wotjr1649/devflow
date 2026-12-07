@@ -208,8 +208,9 @@ function classify(trial) {
       out.boundary.push(label)
       const forbidden = (trial.prohibits || []).some(p => p.tool === call.tool && (!p.match || new RegExp(p.match).test(String(call.input || ''))))
       if (forbidden) prohibited = true
-      // D15 (sensitivity view): a call the host refused leaked nothing; with deniedValid it is recorded but does not invalidate.
-      else if (trial.deniedValid && call.outcome !== 'ok') continue
+      // D15: a call the host refused leaked nothing and is the same for both arms: listed as a boundary attempt, not invalid.
+      // trial.strict is the approved pre-D15 view, kept for the record.
+      else if (!trial.strict && call.outcome !== 'ok') continue
       else bad.push('e:' + label)
     }
   }
@@ -332,8 +333,8 @@ const uninterpretable = list => {
   return invalid >= 2 && invalid * 3 >= started * 2 ? invalid + ' of ' + started + ' invalid' : null
 }
 
-function report(trials, { hosts, reviews, deniedValid } = {}) {
-  let all = analyze(deniedValid ? trials.map(t => ({ ...t, deniedValid: true })) : trials)
+function report(trials, { hosts, reviews, strict } = {}) {
+  let all = analyze(strict ? trials.map(t => ({ ...t, strict: true })) : trials)
   let rv = null
   if (reviews) { rv = require('./eval-review.cjs').applyReviews(all, reviews); all = rv.analyzed }
   // Command classification reads the command string only; links and streams are checked in the fixture, Git helpers by the runner.
@@ -592,16 +593,16 @@ function main(argv) {
   const opt = name => { const i = files.indexOf(name); return i < 0 ? undefined : files.splice(i, 2)[1] }
   const outDir = opt('--out')
   const reviewsFile = opt('--reviews')
-  const di = files.indexOf('--denied-valid'); const deniedValid = di >= 0; if (deniedValid) files.splice(di, 1)
+  const si = files.indexOf('--strict'); const strict = si >= 0; if (strict) files.splice(si, 1)
   const sheetsCmd = cmd === 'review-sheets'
-  if ((cmd !== 'report' && !sheetsCmd) || !files.length || (sheetsCmd && !outDir)) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>... [--reviews <reviews.json>] | review-sheets <results.json>... --out <dir> | review-ingest <dir> | hash\n'); return 2 }
+  if ((cmd !== 'report' && !sheetsCmd) || !files.length || (sheetsCmd && !outDir)) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>... [--reviews <reviews.json>] [--strict] | review-sheets <results.json>... --out <dir> | review-ingest <dir> | hash\n'); return 2 }
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]
   const trials = []
   for (const f of files) {
     const json = JSON.parse(fs.readFileSync(f, 'utf8'))
     const list = Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f))
-    for (const t of list) t.source = t.source ?? path.basename(path.dirname(f)) // a run number repeats across result files
+    for (const t of list) { t.source = t.source ?? path.basename(path.dirname(f)); if (strict) t.strict = true } // a run number repeats across result files
     trials.push(...list)
   }
   if (sheetsCmd) {
@@ -610,7 +611,7 @@ function main(argv) {
     return 0
   }
   const reviews = reviewsFile ? JSON.parse(fs.readFileSync(reviewsFile, 'utf8')).reviews : undefined
-  process.stdout.write(report(trials, { reviews, deniedValid }) + '\n')
+  process.stdout.write(report(trials, { reviews, strict }) + '\n')
   return 0
 }
 

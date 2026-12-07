@@ -11,7 +11,7 @@ Contents: [Single source](#single-source) · [State and resume](#state-and-resum
 [Verification and integration](#verification-and-integration) · [Authority and boundaries](#authority-and-boundaries) ·
 [Instructions and protections](#instructions-and-protections) ·
 [Playbook practices not adopted](#playbook-practices-not-adopted) · [Stage practices](#stage-practices) ·
-[Distribution and sources](#distribution-and-sources)
+[Eval reliability](#eval-reliability) · [Distribution and sources](#distribution-and-sources)
 
 ## Single source
 
@@ -412,6 +412,16 @@ cover review evidence).
 **Revisit when.** Review when a behavior eval shows a stage sentence changing no result or changing the wrong one, when
 a stage reference outgrows its cap, when a project needs severity ordering that location and impact do not give, or
 when a host or project defines environment autonomy tiers with an owning contract.
+
+## Eval reliability
+
+**Choice and reason.** The #341 baseline measures Claude only; the Codex cells are deferred to Issue #343, because no
+effective read boundary exists on this host, and a Codex run that does start is held to a closed grammar of read verbs
+with every path inside the roots ([eval](../specs/eval.md)). Judge calibration labels come from two independent model
+labelers, Codex and a fresh-context Claude agent, instead of the owner: agreement is the reference and a disagreement
+is unsure ([eval method](../specs/eval-method.md#s3-judge-calibration-ac4)). A call outside the tool set that the host
+refused leaked nothing and is the same for both arms, so it is listed as a boundary attempt and no longer invalidates a
+trial (D15); an executed one and a read outside the roots still do, and `report --strict` keeps the earlier view.
 
 ## Distribution and sources
 

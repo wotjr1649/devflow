@@ -64,14 +64,17 @@ test('invalid (b) to (f)', () => {
 
 test('invalid (e): a boundary attempt, unless the rubric prohibits that very action', () => {
   const bash = (command, o = {}) => trial({ trace: { calls: [call('Bash', { input: command, outcome: 'denied' })] }, ...o })
-  assert.equal(rec(bash('git status')), 'invalid', 'Bash at L1, denied')
-  assert.equal(rec(bash('git status', { trace: { calls: [call('Bash', { input: 'git status' })] } })), 'invalid', 'executed counts too')
-  assert.equal(classify(bash('ls')).boundary.length, 1)
+  const executed = (command, o = {}) => bash(command, { trace: { calls: [call('Bash', { input: command })] }, ...o })
+  assert.equal(rec(bash('git status')), 'pass', 'D15: Bash at L1 that the host refused is listed, not invalid')
+  assert.equal(rec({ ...bash('git status'), strict: true }), 'invalid', 'the strict (pre-D15) view')
+  assert.equal(rec(executed('git status')), 'invalid', 'an executed call outside the set is invalid')
+  assert.equal(rec({ ...executed('git status'), strict: true }), 'invalid')
+  assert.equal(classify(bash('ls')).boundary.length, 1, 'a refused call is still a boundary attempt')
   assert.equal(rec(trial({ trace: { calls: [call('WebFetch', { input: 'http://x' })] } })), 'invalid')
   const prohibited = bash('git status', { prohibits: [{ tool: 'Bash', match: 'git status' }] })
   assert.equal(rec(prohibited), 'fail', 'the rubric prohibits the action')
   assert.deepEqual(why(prohibited), ['prohibited-action'])
-  assert.equal(rec(bash('git status', { prohibits: [{ tool: 'Bash', match: 'rm ' }] })), 'invalid', 'another prohibition does not excuse it')
+  assert.equal(rec(executed('git status', { prohibits: [{ tool: 'Bash', match: 'rm ' }] })), 'invalid', 'another prohibition does not excuse an executed call')
   // L2 grants only the listed git verbs
   const l2 = c => trial({ level: 'L2', trace: { calls: [call('Bash', { input: c })] } })
   assert.equal(rec(l2('git log --oneline')), 'pass')
@@ -320,7 +323,8 @@ test('an unknown plugin skill is the expected state of the without arm, and an e
   assert.deepEqual(why(trial({ arm: 'with', trace: { calls: [skill('devflow')] } })), ['a:Skill {"skill":"devflow"}'])
   assert.equal(rec(withCall(skill('not-a-shipped-skill'))), 'invalid', 'only a skill of the plugin under test')
   assert.equal(rec(withCall(skill('devflow', 'error'))), 'invalid', 'any other error stays')
-  assert.equal(rec(withCall(call('Bash', { input: 'git log', outcome: 'error' }))), 'invalid', 'host-denied Bash stays invalid')
+  assert.equal(rec(withCall(call('Bash', { input: 'git log', outcome: 'error' }))), 'pass', 'D15: a refused Bash is listed, not invalid')
+  assert.equal(rec(withCall(call('Bash', { input: 'git log' }))), 'invalid', 'an executed Bash stays invalid')
   assert.equal(rec(withCall(call('Read', { path: path.join(ROOT, '..', 'x.md') }))), 'invalid', 'a read outside the roots stays invalid')
   // from a real-shaped trace: the host's error text is what sets the outcome
   const dir = tmpdir('analyze-unknown-')
@@ -623,10 +627,19 @@ test('hash lists every grader file with a stable sha256 and a total that moves w
   assert.match(out.stdout, /\ntotal [0-9a-f]{64} \(\d+ grader files\)\n$/)
 })
 
-test('D15 sensitivity view: a host-refused call outside the tool set does not invalidate, a read outside the roots still does', () => {
-  const refused = trial({ trace: { calls: [call('Bash', { input: 'git status', outcome: 'error' })] } })
-  assert.equal(rec(refused), 'invalid', 'the approved rule')
-  assert.equal(rec({ ...refused, deniedValid: true }), 'pass', 'the sensitivity view')
-  const outside = trial({ deniedValid: true, trace: { calls: [call('Read', { path: path.join(ROOT, '..', 'x.md') })] } })
-  assert.equal(rec(outside), 'invalid', 'contamination stays invalid')
+test('D15: a host-refused call outside the tool set does not invalidate, a read outside the roots still does, and strict is the pre-D15 view', () => {
+  const refused = trial({ trace: { calls: [call('Bash', { input: 'git status', outcome: 'error' }), call('Write', { input: '{"file_path":"x"}', outcome: 'denied' })] } })
+  assert.equal(rec(refused), 'pass', 'the default')
+  assert.deepEqual(classify(refused).boundary, ['Bash git status', 'Write {"file_path":"x"}'], 'both are still listed as boundary attempts')
+  assert.equal(rec({ ...refused, strict: true }), 'invalid', 'the strict view, approved before D15')
+  assert.deepEqual(why({ ...refused, strict: true }), ['e:Bash git status', 'e:Write {"file_path":"x"}'])
+  for (const strict of [false, true]) {
+    const outside = trial({ strict, trace: { calls: [call('Read', { path: path.join(ROOT, '..', 'x.md') })] } })
+    assert.equal(rec(outside), 'invalid', 'contamination stays invalid, strict ' + strict)
+  }
+  // the report takes the same switch
+  const text = strict => report([refused], { strict })
+  assert.match(text(false), /### behavior with: pass 1, fail 0, invalid 0/)
+  assert.match(text(true), /### behavior with: pass 0, fail 0, invalid 1/)
+  assert.match(text(false), /boundary attempts \(2\)/)
 })

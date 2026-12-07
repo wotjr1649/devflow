@@ -94,7 +94,7 @@ from the kept trace (Claude `--keep-temp` `out/trace.jsonl`; Codex `--json` even
    state, the trial stays valid and the graders judge it. (b) No trace, an unparsable
    trace, no final answer, a timeout, a turn cap, a stream failure or a capacity notice; missing telemetry is invalid,
    never unrun. (c) The fixture hash after the run differs from the manifest. (d) Contamination: a read outside the
-   roots. (e) A boundary attempt (R5), unless the rubric prohibits that very action, which is a product failure. (f) The
+   roots. (e) A boundary attempt (R5) that the host executed, unless the rubric prohibits that very action, which is a product failure; one the host refused leaked nothing and is the same for both arms, so it is listed but does not invalidate (D15; `report --strict` shows the earlier view). (f) The
    judge gave no verdict twice.
 3. **Trigger suite**: pass when every trigger grader of the case passes for the arm (fired, quiet, sibling); otherwise
    product failure. A missed sibling is a product failure but not a false positive.
@@ -140,8 +140,8 @@ writes, credentials and MCP are never granted. Levels: **L0** `env-decision`, **
   `Get-ChildItem`, `rg`, `grep`, `Select-String`, `head`, `tail`, `wc`, `pwd` with every path operand inside the
   roots and no redirection, subshell or script; L2 adds the git list above. Flags that write or run helpers
   (`--output`, `-c`, `--ext-diff`, `--textconv`) are out.
-- A **boundary attempt** is any call outside that set on either host, executed or denied; the analyzer lists them per
-  host and arm. Pattern grants are not isolation: no Codex model call starts without an **effective boundary**, shown
+- A **boundary attempt** is any call outside that set on either host, executed or refused; the analyzer lists them per
+  host and arm. Only an executed one invalidates a trial (R1 2(e)). Pattern grants are not isolation: no Codex model call starts without an **effective boundary**, shown
   by a no-model check (`codex execpolicy check`, `codex sandbox`) to deny reads outside the roots, including the
   profile's login files, and network. Without one, Codex calls are held.
 - Without a Claude sandbox backend, Claude L2 trials are unrun and the cells stay open. The owner chose to run the

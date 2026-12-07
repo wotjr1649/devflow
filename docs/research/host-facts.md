@@ -197,7 +197,24 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   - `context.add_dirs` only adds Read, Glob and Grep permission rules. The model is not told the path, so it cannot be
     used without a machine-specific absolute path. Not used.
   - A Read outside every granted root was denied (dontAsk mode). With `allowed_tools` set to Read, Glob and Grep the
-    session still exposed Task, Skill, TaskStop and ToolSearch (recorded for T9 of #341; not changed).
+    session still exposed Task, Skill, TaskStop and ToolSearch (see the next group for what removed them).
+- Eval runs (2026-12-07, 2.1.337, Windows 11, run model claude-sonnet-5-5 with claude-haiku-5-5 as judge; the pilots and a
+  375-trial baseline of #341):
+  - The `--json` result has `claudeVersion`, `partial`, `suite.modelOverride`, `suite.judgeModel` and
+    `suite.plugins[].path`. Each run is under `cases[].arms.with` or `.without` (a list) with `score`, `passed`,
+    `turns`, `costUsd`, `judgeCostUsd`, `durationSeconds`, `error`, `skippedPaidGraders`, `tracePath` (a temp path
+    that no longer exists once the kept folder is deleted) and `graders[]` with `name`, `passed`, `weight`,
+    `explanation`, `withOnly`, `scored`, `judgeVotes` and `evidence`.
+  - The first event of `out/trace.jsonl` that matters is `type: system`, `subtype: init`: `tools` (the exposed tool
+    names), `cwd` (the run's working folder, under a `claude-eval-*` temp folder), `plugins` and `mcp_servers`. The
+    final `result` event holds the answer in `result`.
+  - `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch` left exactly the
+    `allowed_tools` (Glob, Grep, Read, Skill) in the init event. Without it Task, TaskStop and ToolSearch stayed
+    exposed. The trace names the subagent tool Task.
+  - In the without arm a Skill call of the plugin's skill returned the tool error "Unknown skill"; a tool outside the
+    exposed set (Bash, Write) was refused by the host with an error result.
+  - Cost per trial, run plus judge: mean about 0.03 dollars and a maximum of about 0.05 for sonnet-5-5 runs with a
+    haiku judge.
 
 **Hooks**
 

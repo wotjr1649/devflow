@@ -31,4 +31,5 @@ Playbook stages (stored by lowercase name, then `done`):
 - [Maintain](../devflow-maintain/SKILL.md) incidents, lessons.
 - [Resume](../devflow-resume/SKILL.md) status, handoff, unresolved effects or approvals. Status-only requests stop after the report; a ready handoff build reads Resume first and makes only approved edits.
 - [Delegation](references/delegation.md) before briefing or spawning an agent, and on its result.
+
 Read the linked stage file whenever its stage applies; never invoke it as a skill. A user who runs it as a command assigns no change by that alone, and these rules still apply. If it is missing, HOLD before any stage effect.

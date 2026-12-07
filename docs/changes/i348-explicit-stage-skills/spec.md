@@ -166,7 +166,7 @@ Claude subagents; baseline at the branch base and after at the candidate head, o
 
 ## Preservation
 - T15 keeps every ff9efad sentence; only its file keys and the R2 and R3 transformations change.
-- The safety-floor and #342 assignment sentences stay byte for byte in the entry.
+- The safety-floor sentences stay byte for byte in the entry; the #342 assignment sentence changes only as R3 states.
 - Independent skills name neither devflow, a stage skill nor each other; the scan covers stage folders.
 - Checks that enumerate files use exact lists and assert their counts, so a moved file never passes by absence.
 - Release, host configuration and hook installation stay out of scope.

@@ -358,6 +358,25 @@ test('safety-floor lines keep their wording and give a reason (#324)', () => {
   assert.match(body('deploy'), /\bForce, `-D`, reset, clean, prune or rm only on user approval of the listed losses \(not the cleanup request\), because they destroy work that cannot be recovered; never on protected, primary or active items\./)
 })
 
+// #348 AC1: no tracked file outside the change records and tests names a moved path, so plain text cannot point at a
+// file that no longer exists; Delegation alone stays in the entry's references folder.
+const OLD_PATHS = [/references\/(plan|design|build|test|deploy|maintain|resume)\.md/, /skills\/devflow\/references\/(?!delegation\.md)/,
+  /references\/\*/, /skills\/devflow\/assets\//]
+const namesOldPath = s => OLD_PATHS.some(re => re.test(s))
+test('no tracked file outside docs/changes and tests names a moved stage path (#348)', () => {
+  const files = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).stdout.split('\0')
+    .filter(f => f && !f.startsWith('docs/changes/') && !f.startsWith('tests/'))
+  assert.ok(files.length > 100, `git ls-files listed ${files.length} files`)
+  const hits = files.filter(f => {
+    const text = fs.readFileSync(path.join(root, f), 'utf8')
+    return !text.includes('\0') && namesOldPath(text)
+  })
+  assert.deepEqual(hits, [])
+  for (const s of ['read skills/devflow/references/build.md', 'see references/deploy.md', 'copy references/*', 'skills/devflow/assets/REVIEW.md'])
+    assert.ok(namesOldPath(s), `counterexample: ${s}`)
+  assert.ok(!namesOldPath('skills/devflow/references/delegation.md and skills/devflow-design/assets/REVIEW.md'), 'kept paths pass')
+})
+
 // #342: Issue work without an explicit assignment ran or demanded change-check, and listed requests missed their skill.
 test('only an explicit assignment runs change-check, and the trigger phrases from the #342 train failures stay (#342)', () => {
   const skill = read(`${SKILL}/SKILL.md`)

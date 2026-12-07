@@ -114,6 +114,19 @@ test('after resume, clear or compact the card names the recorded stage skill to 
     assert.doesNotMatch(cardOf(stage, source), /^Recheck after/m, `counterexample: ${stage} ${source}`)
 })
 
+// #348 AC3: the shortened card keeps the Recheck line in budget; the minimal card drops it with the state it names.
+test('a shortened card keeps the Recheck line and the minimal card drops it (#348)', () => {
+  const { e } = fullCard()
+  const out = state.card(e, '.', { sessionId: 'mine', source: 'compact' })
+  assert.ok(state.estTokens(out) < 1000, `card is ${state.estTokens(out)} tokens`)
+  assert.match(out, /\(state truncated\)/, 'the card was shortened')
+  assert.match(out, /^Recheck after compact: the recorded stage is build; .*\.\.\/devflow-build\/SKILL\.md relative to its folder before acting\.$/m)
+  e.tool = `plugin/${'가'.repeat(990)}`
+  const terminal = state.card(e, '.', { sessionId: 'mine', source: 'compact' })
+  assert.ok(state.estTokens(terminal) < 1000, `terminal card is ${state.estTokens(terminal)} tokens`)
+  assert.doesNotMatch(terminal, /State \(data|^Recheck after/m)
+})
+
 test('card prints nothing outside a devflow repository', () => {
   assert.equal(state.card(env(repo({ devflow: false })), '.'), '')
 })

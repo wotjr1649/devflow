@@ -139,6 +139,14 @@ Claude subagents; baseline at the branch base and after at the candidate head, o
 - Codex: `codex debug prompt-input` for the with arm lists the entry and no stage skill; otherwise HOLD. It does not
   expand `$` mentions, so explicit `$devflow-<x>` loading and the guard are measured in #343 (owner, 2026-12-07).
 - One candidate is judged. A miss goes to the owner, never to a re-tuned run on the same cases. Ceiling $35 (owner).
+- Outcome. First candidate (e6538e7): (b) -2.2, (c) +2.5, but (a) missed four cases and the direct rubric 7 of 18.
+  Second candidate (af37f47, owner): pooled 63.9% to 69.8% (+5.9), stage reads 63.9% to 80.2% (+16.3), no stage-skill
+  call, entry-first 17 of 17 valid; misses: (a) `delegation-check-order` 0 of 3 (baseline 2 of 3; its Delegation file
+  unchanged) and `ship-autonomous` 1 of 3 (baseline 3 of 3; every trial deferred the merge, failing on the ledger-note
+  plan), and the direct rubric 9 of 17 valid, short of 17 of 21. Owner, 2026-12-08: accepted with these misses recorded;
+  calibrating the direct rubrics and judge is #349. Spent about $23.
+- Compaction run (2026-12-08, development profile): the card printed the Recheck line on `resume` and `compact`, and
+  the compacted session loaded the entry, then read `devflow-build/SKILL.md`.
 
 ## Acceptance criteria and assertions
 | Criterion | Test | Expected |
@@ -148,7 +156,7 @@ Claude subagents; baseline at the branch base and after at the candidate head, o
 | AC2 routing | tests/skills.test.js; R10 | R3 links, sentence and guard pinned (the brief exception as text only); Claude direct 21/21 and 17/21; stage-read rule (c) |
 | AC3 card | tests/devflow-state.test.js | R4 line for each stage on `resume`, `clear`, `compact`, entry before the read; absent on `startup` and `done`; kept in every variant that shows the stage, each under 1,000 tokens; local cue |
 | AC4 rules, budgets | T15; tests/devflow-token-budget.cjs | every ff9efad sentence in its new file; R7 caps; an unknown folder fails |
-| AC5 eval | R10 report | every R10 rule met |
+| AC5 eval | R10 report | every R10 rule met, or a miss the owner accepted in the R10 outcome |
 | AC6 delivery | full suite, CI, review | all pass; independent review M0 |
 
 ## Contracts changed

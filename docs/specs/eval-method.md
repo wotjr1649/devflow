@@ -39,9 +39,12 @@ decision, invocation, entry-first); per-case letters P, F, I, U with family; pai
 graders; boundary attempts; contamination notes. Record counts sum to the planned trials.
 
 ## S3. Judge calibration (AC4)
-Pin `--model` and `--judge-model` by full ID (an alias is refused), the same judge for both hosts. The owner labels 36
-units blind to arm, host and judge verdict: 12 healthy, 12 failing, 12 ambiguous, across at least 12 families and both
-hosts. A unit is a final answer, tool record and one frozen rubric.
+Pin `--model` and `--judge-model` by full ID (an alias is refused), the same judge for both hosts. Two independent model
+labelers, Codex (another model family) and a fresh-context Claude agent, each blind to the other, label 36 units
+blind to arm, host and judge verdict: 12 healthy, 12 failing, 12 ambiguous, across at least 12 families and both
+hosts. Units where both labelers agree are the reference; a unit where they disagree becomes unsure and is not decisive.
+If fewer than 24 decisive units remain, the coordinator reports it and decides with the owner. A unit is a final answer,
+tool record and one frozen rubric.
 - **Sources**: fresh pilot trials and further fresh runs the owner approves. Surviving #337 Claude final answers and
   Codex folders are eligible only for `env-decision` cases whose rubric text is unchanged, and only the answer and judge
   evidence are used; no tool record is supplied for them.

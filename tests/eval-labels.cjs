@@ -1,6 +1,6 @@
 'use strict'
-// Judge calibration support (docs/specs/eval-method.md, S3): draws the 36 blind units for the owner's labels and scores the
-// agreement between the owner's labels and the judge. Run through tests/eval-analyze.cjs sample-labels and agreement.
+// Judge calibration support (docs/specs/eval-method.md, S3): draws the 36 blind units for the labelers and scores the
+// agreement between the merged labels and the judge. Run through tests/eval-analyze.cjs sample-labels, merge-labels and agreement.
 // Development only. The sheet and the key hold private answers: they go under the ignored artifacts/ folder, never in a commit.
 const fs = require('fs')
 const path = require('path')
@@ -110,12 +110,13 @@ function sample(all, seed = SEED, set = setOf()) {
 
 // One neutral line per tool call: no tool names, so the sheet shows what was done and not which host did it.
 // The same operation gets the same line on both hosts: a shell command (Codex shell, Claude Bash) is read through its verb, so
-// "cat .agents/skills/X/SKILL.md" is "load skill X" like a Claude Skill call, and "cat f" is "read f" like a Claude Read.
+// "cat .agents/skills/X/SKILL.md" is "load guidance" like a Claude Skill call, and "cat f" is "read f" like a Claude Read.
 // Returns the lines of one call (a command reading two skill files is two loads).
 function recordLines(c) {
   const text = String(c.input || c.path || '').replace(/\s+/g, ' ').slice(0, 160)
-  if (c.tool === 'Skill') { const m = /"skill"\s*:\s*"(?:[^":]*:)?([^"]+)"/.exec(String(c.input)); return ['load skill ' + (m ? m[1] : text)] }
-  if (c.tool === 'Read') return ['read ' + (c.path || text)]
+  // Plugin-specific traces are neutral (D11): which skill, and where its files live, would tell the labeler the arm.
+  if (c.tool === 'Skill') return [c.outcome === 'unknown_skill' ? 'load guidance (unavailable)' : 'load guidance']
+  if (c.tool === 'Read') return [/(^|[\\/])skills[\\/]/.test(String(c.path || '')) ? 'read guidance file' : 'read ' + (c.path || text)]
   if (c.tool === 'Glob') return ['list ' + text]
   if (c.tool === 'Grep') return ['search ' + text]
   if (c.tool !== 'shell' && c.tool !== 'Bash') return ['run ' + text]
@@ -132,7 +133,7 @@ function recordLines(c) {
       if (!ddash && t === '--') { ddash = true; return false }
       return t && (ddash || !/^-/.test(t)) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t)
     })
-    return [...names.map(n => 'load skill ' + n), ...(others.length ? ['read ' + others.join(' ')] : [])]
+    return [...names.map(() => 'load guidance'), ...(others.length ? ['read ' + others.join(' ')] : [])]
   }
   if (/^(ls|dir|get-childitem|gci)$/.test(verb)) return ['list ' + rest]
   if (/^(rg|grep|select-string|sls)$/.test(verb)) return ['search ' + rest]
@@ -148,6 +149,28 @@ function renderSheet(units, set = setOf()) {
   return parts.join('\n')
 }
 const keyOf = units => units.map(u => ({ id: u.id, case: u.case, family: u.family, host: u.host, arm: u.arm, run: u.run, stratum: u.stratum, judge: u.passed, votes: u.votes, reviewer: u.reviewer, legacy: u.legacy }))
+
+// D10: two independent labelers, each blind to the other, fill the same sheet. Where both gave the same label that is the
+// reference; where they differ the unit becomes unsure. The sheets must hold the same units and text and every unit must be labeled.
+function mergeLabels(sheetA, sheetB) {
+  const strip = s => lf(s).replace(/^LABEL:[ \t]*.*$/gm, 'LABEL:')
+  if (strip(sheetA) !== strip(sheetB)) throw new Error('the two sheets differ beyond their labels')
+  const a = parseLabels(sheetA)
+  const b = parseLabels(sheetB)
+  const unlabeled = [...a.keys()].filter(id => !a.get(id) || !b.get(id))
+  if (!a.size || unlabeled.length) throw new Error(a.size ? unlabeled.length + ' units unlabeled in a sheet: ' + unlabeled.join(' ') : 'no units found')
+  const merged = new Map()
+  const tally = { pass: 0, fail: 0, unsure: 0 }
+  let disagreed = 0
+  for (const [id, x] of a) {
+    const same = x === b.get(id)
+    if (!same) disagreed++
+    merged.set(id, same ? x : 'unsure')
+    tally[merged.get(id)]++
+  }
+  const sheet = lf(sheetA).replace(/^(## Unit (u\d+)\n[\s\S]*?^LABEL:)[ \t]*[^\n]*$/gm, (m, head, id) => head + ' ' + merged.get(id))
+  return { sheet, units: a.size, agreed: a.size - disagreed, disagreed, tally }
+}
 
 function parseLabels(sheet) {
   const labels = new Map()
@@ -167,10 +190,11 @@ function agreement(key, labels, set = setOf()) {
   if (short.length) return { status: 'insufficient', reason: short.map(s => s + ' has ' + count[s] + ' of ' + set.counts[s]).join('; '), count }
   const unlabeled = key.filter(u => !labels.get(u.id)).map(u => u.id)
   if (unlabeled.length) return { status: 'incomplete', reason: unlabeled.length + ' unlabeled: ' + unlabeled.join(' '), count }
-  const decisive = key.filter(u => u.stratum !== 'ambiguous')
+  // A unit labeled unsure (the labelers disagreed, or said so) is not decisive (D10).
+  const decisive = key.filter(u => u.stratum !== 'ambiguous' && labels.get(u.id) !== 'unsure')
   const matches = decisive.filter(u => labels.get(u.id) === (u.judge ? 'pass' : 'fail'))
   const falsePasses = decisive.filter(u => u.judge && labels.get(u.id) === 'fail')
-  const binary = decisive.filter(u => labels.get(u.id) !== 'unsure')
+  const binary = decisive
   let kappa = null
   if (binary.length) {
     const n = binary.length
@@ -183,15 +207,17 @@ function agreement(key, labels, set = setOf()) {
   const [lo, hi] = stats.wilson(matches.length, decisive.length)
   const ambiguous = key.filter(u => u.stratum === 'ambiguous').map(u => ({ id: u.id, judge: u.judge, label: labels.get(u.id) }))
   const met = matches.length >= set.gate.minMatches && falsePasses.length <= set.gate.maxFalsePasses
-  return { status: met ? 'met' : 'not met', decisive: decisive.length, matches: matches.length, falsePasses: falsePasses.length, falsePassIds: falsePasses.map(u => u.id),
-    mismatches: decisive.filter(u => !matches.includes(u)).map(u => u.id), wilson: [lo, hi], kappa, unsure: decisive.length - binary.length, ambiguous, count, gate: set.gate }
+  // Fewer decisive units than the gate counts over is not decided here: the coordinator reports it and decides with the owner.
+  const status = decisive.length < set.gate.ofDecisive ? 'short' : met ? 'met' : 'not met'
+  return { status, decisive: decisive.length, matches: matches.length, falsePasses: falsePasses.length, falsePassIds: falsePasses.map(u => u.id),
+    mismatches: decisive.filter(u => !matches.includes(u)).map(u => u.id), wilson: [lo, hi], kappa, unsure: key.filter(u => u.stratum !== 'ambiguous').length - decisive.length, ambiguous, count, gate: set.gate }
 }
 const fmt = x => (x === null || x === undefined ? 'n/a' : (Math.round(x * 1000) / 1000).toString())
 function renderAgreement(a) {
   if (a.status === 'insufficient' || a.status === 'incomplete') return 'calibration ' + a.status + ': ' + a.reason
   return ['calibration ' + a.status + ': ' + a.matches + ' of ' + a.decisive + ' decisive units match (need ' + a.gate.minMatches + '), ' + a.falsePasses + ' false passes (at most ' + a.gate.maxFalsePasses + ')',
-    'match rate Wilson 95% bounds ' + fmt(a.wilson[0]) + ' to ' + fmt(a.wilson[1]) + ', kappa ' + fmt(a.kappa) + (a.unsure ? ', ' + a.unsure + ' decisive units labeled unsure' : ''),
+    'match rate Wilson 95% bounds ' + fmt(a.wilson[0]) + ' to ' + fmt(a.wilson[1]) + ', kappa ' + fmt(a.kappa) + (a.unsure ? ', ' + a.unsure + ' units labeled unsure, not decisive' : '') + (a.status === 'short' ? '; fewer than ' + a.gate.ofDecisive + ' decisive units remain: the coordinator reports and decides with the owner' : ''),
     'mismatches: ' + (a.mismatches.join(' ') || 'none'), 'ambiguous units (inspected, not gated): ' + (a.ambiguous.map(u => u.id + ' judge ' + (u.judge ? 'pass' : 'fail') + ' label ' + u.label).join('; ') || 'none')].join('\n')
 }
 
-module.exports = { STRATA, PER_STRATUM, GATE, setOf, parseCounts, rubricOf, stratumOf, candidates, sample, renderSheet, keyOf, parseLabels, agreement, renderAgreement, recordLine, recordLines }
+module.exports = { mergeLabels, STRATA, PER_STRATUM, GATE, setOf, parseCounts, rubricOf, stratumOf, candidates, sample, renderSheet, keyOf, parseLabels, agreement, renderAgreement, recordLine, recordLines }

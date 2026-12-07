@@ -520,9 +520,18 @@ function hashes(cases) {
 }
 
 // sample-labels <results.json>... [--legacy <file>] [--out <dir>] writes sheet.md (blind) and key.json (private) under
-// artifacts/handoff/i341-labels/ by default; agreement <sheet.md> <key.json> scores the labeled sheet.
+// artifacts/handoff/i341-labels/ by default; agreement <sheet.md> <key.json> scores the labeled sheet; merge-labels A B --out merges two labelers' sheets.
 function labelsMain(cmd, args) {
   const L = require('./eval-labels.cjs')
+  if (cmd === 'merge-labels') {
+    const i = args.indexOf('--out')
+    if (args.length !== 4 || i !== 2) { process.stderr.write('usage: node tests/eval-analyze.cjs merge-labels <labelsA.md> <labelsB.md> --out <merged.md>\n'); return 2 }
+    let m
+    try { m = L.mergeLabels(fs.readFileSync(args[0], 'utf8'), fs.readFileSync(args[1], 'utf8')) } catch (e) { process.stderr.write('merge refused: ' + e.message + '\n'); return 1 }
+    fs.writeFileSync(args[3], m.sheet)
+    process.stdout.write('merged ' + m.units + ' units: ' + m.agreed + ' agreed, ' + m.disagreed + ' disagreed (set to unsure); labels pass ' + m.tally.pass + ', fail ' + m.tally.fail + ', unsure ' + m.tally.unsure + '\n')
+    return 0
+  }
   if (cmd === 'agreement') {
     if (args.length !== 2) { process.stderr.write('usage: node tests/eval-analyze.cjs agreement <labeled sheet.md> <key.json>\n'); return 2 }
     const key = JSON.parse(fs.readFileSync(args[1], 'utf8')) // { set, units }, or a bare list of units for the default set
@@ -568,7 +577,7 @@ function main(argv) {
     process.stdout.write(h.lines.join('\n') + '\ntotal ' + h.total + ' (' + h.lines.length + ' grader files)\n')
     return 0
   }
-  if (cmd === 'sample-labels' || cmd === 'agreement') return labelsMain(cmd, files)
+  if (cmd === 'sample-labels' || cmd === 'agreement' || cmd === 'merge-labels') return labelsMain(cmd, files)
   if (cmd !== 'report' || !files.length) { process.stderr.write('usage: node tests/eval-analyze.cjs report <results.json>... | hash\n'); return 2 }
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]

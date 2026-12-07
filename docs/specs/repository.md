@@ -193,8 +193,8 @@ The evidence for the full `verify` and the scope of local checks follow the [pro
 The PR body holds a public summary, review evidence with the reviewed SHA, and `Refs #<n>`. PR bodies, commits and
 merge commit messages do not use keywords that close an Issue. In a PR run, the required `test (ubuntu-latest, 24)`
 job fails when the PR's own commits, or its title or body as of that run, hold one (`tests/closing-keywords.cjs`,
-#351); a title or body edited after the run is checked only by the next run. `devflow-state` closes the Issue after confirming the
-merge. Docs-only PRs and M0 follow the same integration conditions.
+#351); a title or body edited after the run is checked only by the next run. `devflow-state` closes the Issue after
+confirming the merge. Docs-only PRs and M0 follow the same integration conditions.
 Integration uses merge commits to preserve existing product commits and reviewed SHAs; squash and rebase are not used.
 Do not combine this with enforced linear history.
 Update a branch that has fallen behind by merging main into it.

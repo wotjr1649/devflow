@@ -99,8 +99,8 @@ adds to the continue count under the ledger lock.
   user in the ledger notes.
   It does not create pending posts or post automatically.
 
-For execution, see [Unattended work in Build](../../skills/devflow/references/build.md#unattended-work) and
-[Ship in Deploy](../../skills/devflow/references/deploy.md#ship). Stop continuation applies to unattended work.
+For execution, see [Unattended work in Build](../../skills/devflow-build/SKILL.md#unattended-work) and
+[Ship in Deploy](../../skills/devflow-deploy/SKILL.md#ship). Stop continuation applies to unattended work.
 
 ## task worktree
 

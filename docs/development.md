@@ -406,7 +406,7 @@ was exercised. [Native closeout evidence](specs/eval.md#native-closeout-evidence
 An assigned checkout owns its `.work/devflow/change.json` and checkout-bound evidence. The primary checkout owns the
 [shared Issue ledger](specs/repository.md#issue-folder). Keep approved change documents in the project's tracked
 document path. Confirm integration and preserve needed private evidence outside the checkout before removal. Follow
-[deploy cleanup](../skills/devflow/references/deploy.md#cleanup) and the host's retention rules.
+[deploy cleanup](../skills/devflow-deploy/SKILL.md#cleanup) and the host's retention rules.
 
 Delegation comparisons use a local state directory outside all checked trees and Git metadata. A nested worktree can
 be included in a snapshot of its parent checkout even when Git ignores it, so compare in a quiet interval when no other

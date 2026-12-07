@@ -29,7 +29,7 @@ their spec. Specs may link to the skill. Plugin sessions cannot rely on reposito
 | prompt | only new instructions and the changed part of decisions | chat or `.work/prompts/` | private | one-off |
 | handoff | state and checkpoints for Issue-tracked work; local progress, evidence and next action for local work | Issue; for local work `.work/devflow/<id>.md`, the assignment record and the PR; private evidence in `artifacts/handoff/` | follows the record's visibility | as needed; history stays in Git, checkpoints, ledger notes or private `artifacts/`, not in `artifacts/handoff/<id>.json` |
 | evidence | raw logs, measurements, conversation and transcript exports | `artifacts/`, `.work/` | private; never committed to a public repository, which links a publishable summary instead | kept |
-| lessons | where they go depends on their kind (the devflow skill's [learn reference](../../skills/devflow/references/maintain.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
+| lessons | where they go depends on their kind (the devflow [Maintain stage skill](../../skills/devflow-maintain/SKILL.md#learn)) | — | — | deleted from instructions once a test confirms them (the safety floor stays) |
 
 Keep each fact in one place. Other places only link to it, except the test-pinned copies named at the top. For
 cross-component work, the specification links to the intent and the plan to the specification; approve all three once.
@@ -39,7 +39,7 @@ form in Git-free work). An edit after approval needs approval of its diff; a ver
 Keep check results and private evidence outside approved documents, even when an older plan asks for them inside; reject
 a draft that asks the implementer to edit its own approved documents or to record results in them.
 
-The devflow skill's [Design reference](../../skills/devflow/references/design.md#design-and-plan) owns approval gates:
+The devflow [Design stage skill](../../skills/devflow-design/SKILL.md#design-and-plan) owns approval gates:
 each agreed criterion and distinct runtime path maps to a named assertion with its input, expected effect and check,
 and agreed gaps, unresolved required decisions, a required audit without a current bound `READY` operator assignment,
 or a material defect in anything submitted (proposed defaults included, labelled apart from open decisions) hold
@@ -88,7 +88,7 @@ on its machine, so another machine continues only from the Issue's state block.
 | `.work/` (untracked) | `devflow/` records, `worktrees/<id>/`, private prompts in `prompts/` |
 
 Other public documents may sit at `docs/<topic>.md`. Over 100 lines, README.md and each document in `docs/` outside
-`docs/changes/` (approved history) open with a linked contents list. Paths are created when first needed. The skill's
+`docs/changes/` (approved history) open with a linked contents list. Paths are created when first needed. The Design stage skill's
 `assets/` holds templates for intent, spec, plan and REVIEW.md, and
 [layout advisories](assigned-changes.md#layout-advisories) name differences without holding work.
 
@@ -127,7 +127,7 @@ approved local storage.
 |---|---|---|
 | SKILL.md, skill reference or spec file | under 5,000 tokens; SKILL.md keeps its rules at the top | split by topic; move branch-specific skill content to `references/` |
 | change intent, spec or plan in `docs/changes/<id>/` | under 5,000 tokens each, like a spec file | narrow or split a draft into separate IDs before approval; at the next delivery, move settled contracts to `docs/specs/` and give remaining outcomes their own IDs ([change lifetime](assigned-changes.md#change-lifetime), [re-baselining](assigned-changes.md#re-baselining-an-outgrown-change)); an approved document is not split mid-build, since edits void its approval |
-| Devflow SKILL.md and its references combined | at most 3,600 `o200k_base` tokens, counted per file with LF line endings: SKILL.md, Resume and Delegation together at most 1,450; Plan 300, Design 450, Build 400, Test 450, Deploy 500, Maintain 300 | remove duplication |
+| Devflow skill units | per file with frontmatter, `o200k_base`, LF: entry SKILL.md 1,000; Delegation 500; each stage skill 1,000; no total (units load separately) | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
 | project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |
 | state block | 15 lines | move old content to checkpoints |
@@ -136,8 +136,8 @@ approved local storage.
 | resume card | under 1,000 tokens | [reduction order in issues](issues.md#budget-and-preserving-meaning) |
 
 Why: the amount reattached after compaction is limited ([host-facts](../research/host-facts.md)), and text that is
-always loaded costs every turn. The common devflow cap leaves room for one terms line and the reasons on safety-floor
-lines, which a fresh model needs to read the references alone.
+always loaded costs every turn. The entry's cap leaves room for one terms line and safety-floor reasons, which a stage
+file read alone needs.
 
 ## Naming
 
@@ -204,13 +204,14 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
 ## Skill references
 
 - Each reference sits one level below its skill and is linked from SKILL.md with the situation that calls for it.
-  Devflow groups procedures by playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume and Delegation so a session reads the applicable
-  section at each boundary. Read the complete applicable section, including its exit and guards.
-- A reference links no other reference. When a request spans procedures, return to SKILL.md for the next applicable
+  Devflow groups procedures by playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume, each an
+  explicit-only stage skill, and one reference, Delegation, so a session reads the applicable section at each boundary.
+  Only the entry's stage links leave a skill folder. Read the complete applicable section, including its exit and guards.
+- A reference or stage file links no other. Across procedures, return to SKILL.md for the next applicable
   section so each read stays one level deep. Role text and delegation rules live together in Delegation.
-- Templates for intent, spec, plan and REVIEW.md sit in the skill's `assets/`; a session reads one only when it starts that
-  document, so they count toward no cap ([layout](#project-layout)).
-- Skill files link only inside the skill folder and cite no plugin spec, so a session needs no plugin document outside
+- Templates sit in the Design stage skill's `assets/`; a session reads one only when it starts that document, so they
+  count toward no cap ([layout](#project-layout)).
+- Skill files link only inside their skill folder and cite no plugin spec, so a session needs no plugin document outside
   the skill to finish a step; specs may link to the skill. A test enforces this. The plugin's runtime parts are the
   exceptions the skill relies on: the card's `Tool:` (`bin/devflow-state`) and the hooks. The plugin ships no agent
   definitions; every role runs on a host's built-in agent with the role text in the brief (#157, #159).
@@ -218,5 +219,5 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
   contents list, so a partial read still sees every section.
 - In-response checklists appear only in Plan's start step, Design's plan when it has five or more tasks, and Deploy's
   ship and cleanup steps; these long steps lose items without one. Quality-critical steps keep their check -> fix -> recheck loop either way.
-- Rules that must survive compaction go at the start of SKILL.md, because compaction reattaches only the start of an
-  invoked skill body and no reference.
+- Rules that must survive compaction go at the start of SKILL.md, because compaction reattaches the start of each
+  invoked skill body; a stage file read by path may not return, so the [card](issues.md#resume-card) names it.

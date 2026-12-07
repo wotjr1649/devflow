@@ -144,7 +144,7 @@ it; edits the change proposes to `REVIEW.md` are reviewed separately
 ([assigned changes](assigned-changes.md#assigned-change-directories)). Its passes and nits work within the
 [review](orchestration.md#review) scope.
 
-The template is [`assets/REVIEW.md`](../../skills/devflow/assets/REVIEW.md).
+The template is [`assets/REVIEW.md`](../../skills/devflow-design/assets/REVIEW.md).
 
 ## .devflow.json
 
@@ -160,8 +160,10 @@ The [profile spec](profile.md) owns the file, `devflow-state init` and the integ
   when `.codex-plugin/` exists) parses.
 - `hooks`: `hooks/hooks.json` parses and every plugin-root file its commands name exists. No command, or commands that
   name no plugin-root file it can read, warn. This says what the plugin registers, not what a host loaded.
-- `skills`: `skills/devflow/SKILL.md` and `references/*.md` exist; a characters / 4 estimate, which runs above the
-  exact count, warns only when it is more than 10% over the 3,600-token total and never fails, since CI counts `o200k_base` tokens exactly.
+- `skills`: fails when the entry `skills/devflow/SKILL.md`, its `references/delegation.md` or a stage
+  `skills/devflow-<stage>/SKILL.md` is missing or not a plain file. It warns when the entry's `references/` holds a stage
+  file, which means an older version is mixed in, or when a file's characters / 4 estimate, which runs above the exact
+  count, is more than 10% over its cap; it never fails on size, since CI counts `o200k_base` tokens exactly (#348).
 - `stages`: in a configured repository, a `warn` line for each Issue ledger in the main tree's `.work/devflow/i<n>/`
   whose `stage` is an old or unknown name, naming its stage and the rewrite, else one `ok` line (#331). It reads at most
   200 ledgers in Issue-number order, each as any ledger read (a regular file of at most 1 MiB), skips unreadable ones and
@@ -220,7 +222,7 @@ The local pre-push is the integration gate for `local-merge`. In `pr-ci` the hoo
 it is on does it run as a check before branch pushes. The integration gate for `pr-ci` is the server's ruleset and PR
 checks.
 
-After the checks and records of [ship](../../skills/devflow/references/deploy.md#ship), just before integration, read base, head, rules and checks
+After the checks and records of [ship](../../skills/devflow-deploy/SKILL.md#ship), just before integration, read base, head, rules and checks
 again, and merge with the reviewed head as the expected head (`gh pr merge --match-head-commit <sha>`), so a push
 after the checks cannot slip in. If the branch is behind, merge main ([review](orchestration.md#review)). After the merge, confirm the actual main
 SHA and main CI before completing and cleaning up.

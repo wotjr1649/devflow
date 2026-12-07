@@ -44,9 +44,10 @@ Small local changes use the applicable subset. Scope or contract changes may ret
 
 ## Components
 
-- **4 skills**
+- **4 skills**, plus the seven stage skills of `devflow`
   - `devflow`: the one lifecycle skill. Its SKILL.md holds scope, Issue I/O, stop conditions, and routes actions to
-    a playbook stage (Plan, Design, Build, Test, Deploy, Maintain), Resume or Delegation in [`skills/devflow/references/`](../../skills/devflow/references/). Every adopting project has
+    a playbook stage (Plan, Design, Build, Test, Deploy, Maintain) or Resume, each an explicit-only stage skill in
+    `skills/devflow-<stage>/` that the entry reads by path and the user can run as a command, or to its Delegation reference. Every adopting project has
     `.devflow.json` ([profile](../specs/profile.md)); the start card decides Issue tracking at run time, and work
     without an Issue uses local records for consequential changes and handoffs. Choice and reason: [Entry
     points and stages](current-decisions.md#entry-points-and-stages).

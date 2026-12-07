@@ -124,7 +124,7 @@ for (const withGit of [false, true]) {
     const fallback = () => {
       const result = scoped()
       if (result.evidence?.receiptDraft) {
-        assert.match(result.next, /invoke the Devflow skill.*Read its Resume reference.*before running any check/)
+        assert.match(result.next, /invoke the Devflow skill.*Read its Resume stage file \(\.\.\/devflow-resume\/SKILL\.md\).*before running any check/)
         delete result.evidence.receiptDraft
         delete result.next
       }
@@ -141,7 +141,7 @@ for (const withGit of [false, true]) {
     assert.equal(start.next, undefined, 'regular review does not receive verification-only guidance')
     const pending = scoped()
     assert.equal(pending.evidence.status, 'unknown')
-    assert.match(pending.next, /invoke the Devflow skill.*Read its Resume reference.*before running any check/)
+    assert.match(pending.next, /invoke the Devflow skill.*Read its Resume stage file \(\.\.\/devflow-resume\/SKILL\.md\).*before running any check/)
     const draft = pending.evidence.receiptDraft
     assert.deepEqual(draft, { id: 'example', binding: start.evidence.binding,
       verificationBasis: start.evidence.verification.basis,
@@ -337,9 +337,9 @@ test('a local assignment returns its own paths and the required next read withou
   const f = fixture()
   const result = f.check('build')
   assert.equal(result.status, 'ready')
-  assert.match(result.next, /read its Resume reference before opening any returned work record or editing/)
+  assert.match(result.next, /read \.\.\/devflow-resume\/SKILL\.md from its folder before opening any returned work record or editing/)
   assert.match(result.next, /For status, report this result without opening records, rerunning checks or running anything else\.$/)
-  assert.match(f.check('design').next, /read its references\/design\.md before opening any returned work record/)
+  assert.match(f.check('design').next, /read \.\.\/devflow-design\/SKILL\.md from its folder before opening any returned work record\. Read the file in a separate call\./)
   assert.equal(result.artifacts.plan, 'docs/changes/example/plan.md')
   assert.deepEqual(result.contracts, ['docs/specs/shared.md'])
   assert.equal(f.check('build','other-change').status, 'hold')
@@ -610,7 +610,7 @@ test('assigned review reuses only complete matching successful checks after a co
   save()
   assert.deepEqual(decide().reuse, ['http', 'syntax'])
   assert.match(f.check('test').next, /For a verification-only handoff, report the reused IDs and that no checks ran/)
-  assert.match(f.check('test').next, /For independent review, read the Devflow Test reference \(references\/test\.md\) before opening work records or diff/)
+  assert.match(f.check('test').next, /For independent review, read the Test stage file \(\.\.\/devflow-test\/SKILL\.md beside the devflow skill\) before opening work records or diff/)
   assert.match(f.check('test').next, /wider request, known check-input drift, or requested rerun/)
   fs.writeFileSync(path.join(f.root, 'tests/new.js'), 'another test')
   assert.deepEqual(decide().run, ['http'])

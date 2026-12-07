@@ -41,7 +41,7 @@ CI](repository.md#integration-and-ci).
 
 In a `pr-ci` repository the evidence for the full `verify` that is the integration gate is CI that actually checked the
 same revision. The project's `verify` step must succeed on HEAD for a branch push and on the latest merge result for a
-PR; how to confirm this follows the [integration](../../skills/devflow/references/deploy.md#ship) part of the devflow Deploy reference. Locally, run only checks that exercise the
+PR; how to confirm this follows the [integration](../../skills/devflow-deploy/SKILL.md#ship) part of the devflow Deploy stage skill. Locally, run only checks that exercise the
 change and the behavior it affects (tests of the touched paths and their callers). When there is no basis for narrowing
 the scope (changes to shared code, configuration or test tooling), run the full `verify` locally then and there. When CI
 does not run `verify` or its result cannot be confirmed, run the full `verify` locally and wait for required CI

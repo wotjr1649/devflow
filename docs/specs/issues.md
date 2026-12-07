@@ -182,6 +182,7 @@ Mode: <interactive|autonomous> since <ISO time>   (only when it was changed with
 Latest checkpoint: <link> (<date>)
 Change: <docs/changes/i<n>-…/ files>   (only when such a folder holds files)
 Private: <docs/plans/… and artifacts/handoff/… paths>
+Recheck after <source>: … read ../devflow-<stage>/SKILL.md …   (resume, clear, compact; not done)
 Lifecycle requests in this repository (…) go through the devflow skill: invoke it before acting or answering, …
 Tool: node "<plugin root>/bin/devflow-state"
 ```
@@ -189,20 +190,18 @@ Tool: node "<plugin root>/bin/devflow-state"
 `Change:` lists the regular files directly inside each local `docs/changes/i<n>-<slug>/`
 [change folder](documents.md#change-folders); the card does not check whether they are tracked, committed or
 public. `Private:` lists files named `-i<n>-` in `docs/plans/` (plans written before change folders) and
-`artifacts/handoff/`. They are separate lines because change folders are meant to be committed and those paths are
-meant to stay ignored. The card skips a `docs/changes` folder or change folder that is not local or is reached through
+`artifacts/handoff/`. They are separate lines because change folders are committed and those paths stay ignored. The card skips a `docs/changes` folder or change folder that is not local or is reached through
 a link. Both lines show only plain names and count the rest.
 
 The `Tool:` line is the path skills use to call `devflow-state`, since Codex does not substitute path variables in
 skill bodies. The path is in double quotes; one that bash or PowerShell would expand
 there (`$`, a backtick, `"`, `\`, `!` or a typographic double quote) is in single quotes instead, so the line runs the
 same file pasted into either shell. A path that also holds a single quote, or holds a control character, has no such
-form: the card is then the terminal failure line, with no `Tool:` line. The rendering targets bash and PowerShell; cmd
-does not support the single-quoted form. The card goes only into the local context and is not posted.
+form: the card is then the terminal failure line, with no `Tool:` line. It targets bash and PowerShell, not cmd. The card goes only into the local context and is not posted.
 
 The fixed line before the `Tool:` line, on every card that has one, tells the model to invoke the devflow skill
 for lifecycle requests before acting or answering: evals showed such requests answered without the skill's safety
-rules when the diff or a command was at hand (#135). It names tracked reviews only, and
+rules when the diff or a command was at hand (#135). It names tracked reviews only and
 exempts a delegated session, which follows its brief ([delegation brief](orchestration.md#delegation-brief)). It is
 not shortened.
 
@@ -223,7 +222,7 @@ is shortened. The card does not change the Issue, the ledger or the session file
   that the write path does not read either, and meanwhile Issue writes are refused.
 - Protected information: the first line, every Warning, the Issue line, the `단계`, `브랜치/PR`, `다음 행동` and `막힘`
   lines of the state block (searched across the whole block), the Ledger and Mode lines, the checkpoint recovery
-  information, and the `Tool:` line. Over budget, it shortens the other state lines from the end, then the commit list,
+  information, `Recheck after` (#348) and the `Tool:` line. Over budget, it shortens the other state lines from the end, then the commit list,
   the Private list and the Change list to counts, the checkpoint link to its short form, and finally the protected values and the title to
   200 → 120 → 60-character previews.
 - If it went through any of the shortening steps above or handled lines beyond 15, it adds the one line

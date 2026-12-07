@@ -50,8 +50,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   relative links.
 - The skill listing budget is 1% of the context, and one entry (description + when_to_use) is cut at 1,536 characters.
   When it overflows, descriptions of the least-used skills are dropped first.
-- The skill listing is not re-attached after compact. The bodies of skills that were invoked are re-attached, the first
-  5,000 tokens of each skill up to 25,000 tokens in total.
+- After compact, skill descriptions are rebuilt and re-injected (v2.1.304+). The bodies of skills that were invoked are
+  re-attached, the first 5,000 tokens of each skill up to 25,000 tokens in total, oldest dropped first
+  ([context window](https://code.claude.com/docs/en/context-window), checked 2026-12-07).
 - Plugin skills are not affected by `skillOverrides`. Find unused skills with `/skill-doctor`.
 
 **Plugins**
@@ -144,7 +145,8 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   finds AGENTS.md on disk each time the engine builds the context and inserts it as `project` instructions, and this
   recomputation also happens after compact and `/clear`. An AGENTS.md in a subfolder is attached when a file of that
   folder is read again.
-- Up to 5 recently handled files are read again. A file over 5,000 tokens leaves only its path.
+- Up to 5 recently handled files are read again, most recently modified first. A file over 5,000 tokens leaves only its
+  path (same source, checked 2026-12-07).
 - The output of a SessionStart hook with a `compact` matcher is added to the compacted context.
 
 **effort**

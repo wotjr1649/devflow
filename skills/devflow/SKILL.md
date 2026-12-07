@@ -23,11 +23,12 @@ Reuse a proven success only when its command, assertions, inputs and conditions 
 
 ## Stages
 Playbook stages (stored by lowercase name, then `done`):
-- [Plan](references/plan.md) Issues, scope, checks, paths.
-- [Design](references/design.md) designs, plans, contracts.
-- [Build](references/build.md) proof, debugging, going back, unattended runs.
-- [Test](references/test.md) independent review.
-- [Deploy](references/deploy.md) PR, merge or deployment readiness (read-only; only here), ship, and branch, worktree or Issue folder cleanup. Reconcile before a commit, external write or cleanup.
-- [Maintain](references/maintain.md) incidents, lessons.
-- [Resume](references/resume.md) status, handoff, unresolved effects or approvals. Status-only requests stop after the report; a ready handoff build reads Resume first and makes only approved edits.
+- [Plan](../devflow-plan/SKILL.md) Issues, scope, checks, paths.
+- [Design](../devflow-design/SKILL.md) designs, plans, contracts.
+- [Build](../devflow-build/SKILL.md) proof, debugging, going back, unattended runs.
+- [Test](../devflow-test/SKILL.md) independent review.
+- [Deploy](../devflow-deploy/SKILL.md) PR, merge or deployment readiness (read-only; only here), ship, and branch, worktree or Issue folder cleanup. Reconcile before a commit, external write or cleanup.
+- [Maintain](../devflow-maintain/SKILL.md) incidents, lessons.
+- [Resume](../devflow-resume/SKILL.md) status, handoff, unresolved effects or approvals. Status-only requests stop after the report; a ready handoff build reads Resume first and makes only approved edits.
 - [Delegation](references/delegation.md) before briefing or spawning an agent, and on its result.
+Read the linked stage file; stage skills run only on the user's command. If it is missing, HOLD before any stage effect.

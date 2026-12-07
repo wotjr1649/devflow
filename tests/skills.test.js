@@ -23,7 +23,7 @@ test('every skill names itself after its folder', () => {
 })
 
 test('independent skills ship as SKILL.md and agents/openai.yaml without mentioning devflow or each other', () => {
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills')).sort(), ['devflow', ...INDEPENDENT].sort())
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills')).sort(), [...['devflow', 'devflow-build', 'devflow-deploy', 'devflow-design', 'devflow-maintain', 'devflow-plan', 'devflow-resume', 'devflow-test'], ...INDEPENDENT].sort())
   for (const name of INDEPENDENT) {
     const entries = fs.readdirSync(path.join(root, 'skills', name), { recursive: true }).map(f => f.replace(/\\/g, '/'))
     assert.deepEqual(entries.sort(), ['SKILL.md', 'agents', 'agents/openai.yaml'], name)
@@ -37,7 +37,7 @@ test('independent skills ship as SKILL.md and agents/openai.yaml without mention
 })
 
 test('the lifecycle references and specs do not name the independent skills', () => {
-  const lifecycle = [...files('docs/specs'), ...files('skills/devflow')]
+  const lifecycle = [...files('docs/specs'), ...['devflow', 'devflow-build', 'devflow-deploy', 'devflow-design', 'devflow-maintain', 'devflow-plan', 'devflow-resume', 'devflow-test'].flatMap(d => files(`skills/${d}`))]
   for (const rel of lifecycle)
     for (const name of INDEPENDENT) assert.ok(!read(rel).includes(name), `${rel} names ${name}`)
 })
@@ -46,8 +46,24 @@ test('the lifecycle references and specs do not name the independent skills', ()
 // shared between the specs and the devflow skill. Each test ends with a counterexample the check must reject.
 const SKILL = 'skills/devflow'
 const REFS = `${SKILL}/references`
-const refNames = () => fs.readdirSync(path.join(root, REFS)).filter(f => f.endsWith('.md'))
-const skillFiles = () => [`${SKILL}/SKILL.md`, ...refNames().map(n => `${REFS}/${n}`)]
+const DESIGN = 'skills/devflow-design'
+// The seven stage skills (#348): explicit-only skills the entry links and reads by path. Delegation stays the entry's reference.
+const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']
+const proc = n => n === 'delegation' ? `${REFS}/delegation.md` : `skills/devflow-${n}/SKILL.md`
+// Fixed lists, so a moved or missing file fails instead of dropping out of every check that loops over them.
+const refNames = () => [...STAGES, 'delegation']
+const skillFiles = () => [`${SKILL}/SKILL.md`, ...refNames().map(proc)]
+// Spec R2: the stage header, exactly; body() is the procedure below it, byte for byte the former reference.
+const GUARD = 'When this stage runs and the devflow skill is not loaded in this session, invoke it before any other tool ' +
+  'call, unless a delegation brief named this file; its safety rules govern this stage.'
+const stageHead = text => /^---\nname: (devflow-[a-z]+)\ndescription: "[^"\n]+"\ndisable-model-invocation: true\n---\n\n([^\n]*)\n\n/.exec(text)
+const body = n => {
+  const text = read(proc(n))
+  if (n === 'delegation') return text
+  const m = stageHead(text)
+  assert.ok(m && m[1] === `devflow-${n}` && m[2] === GUARD, `${proc(n)}: frontmatter or guard`)
+  return text.slice(m[0].length)
+}
 const lines = text => text.split('\n')
 // Markdown link targets: the part inside (...) of [text](...), without title text.
 const linkTargets = text => [...text.matchAll(/\]\(([^)\s]+)[^)]*\)/g)].map(m => m[1])
@@ -71,28 +87,50 @@ const contentsOk = text => {
 }
 const isReferenceOrAgentsLink = t => /^(\.\/)?[\w-]+\.md(#|$)/.test(t) || /(^|\/)references\//.test(t) || /(^|\/)agents\//.test(t)
 
-test('devflow: SKILL.md links the eight references, each link names a file, and only assets/ and references/ sit beside SKILL.md', () => {
-  const names = refNames()
-  assert.deepEqual(names.sort(), ['build.md', 'delegation.md', 'deploy.md', 'design.md', 'maintain.md', 'plan.md', 'resume.md', 'test.md'])
+test('devflow: SKILL.md links the seven stage skills and Delegation, each to a file; only references/delegation.md sits beside it (#348)', () => {
   const router = read(`${SKILL}/SKILL.md`)
-  const linked = refLinks(router)
-  const missing = ls => ls.filter(l => !names.includes(l.replace(/^.*references\//, '')))
-  for (const n of names) assert.ok(linked.includes(`references/${n}`), `SKILL.md does not link references/${n}`)
-  assert.deepEqual(missing(linked), [], 'SKILL.md links a reference that does not exist')
-  assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'assets', 'references'])
-  assert.deepEqual(missing(['references/gone.md']), ['references/gone.md'], 'counterexample')
+  const expected = [...STAGES.map(x => `../devflow-${x}/SKILL.md`), 'references/delegation.md'].sort()
+  const linkSet = text => [...new Set(linkTargets(text).map(t => t.split('#')[0]))].sort()
+  assert.deepEqual(linkSet(router), expected)
+  for (const t of expected) assert.ok(fs.existsSync(path.join(root, SKILL, t)), `SKILL.md links ${t}, which does not exist`)
+  assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'references'])
+  assert.deepEqual(fs.readdirSync(path.join(root, REFS)), ['delegation.md'])
+  assert.ok(router.includes("Read the linked stage file; stage skills run only on the user's command. If it is missing, HOLD " +
+    'before any stage effect.'), 'spec R3 sentence')
+  assert.notDeepEqual(linkSet(router.replace('../devflow-test/SKILL.md', '../devflow-gone/SKILL.md')), expected, 'counterexample')
   assert.match(descriptionOf(router), /PR, merge or deployment readiness/)
-  assert.match(router, /\]\(references\/deploy\.md\) PR, merge or deployment readiness \(read-only; only here\)/,
+  assert.match(router, /\]\(\.\.\/devflow-deploy\/SKILL\.md\) PR, merge or deployment readiness \(read-only; only here\)/,
     'T12: all read-only readiness checks use Deploy')
+})
+
+// Spec R2: a stage skill is SKILL.md under the exact header plus agents/openai.yaml (Design also assets/); nothing in it runs at
+// invocation (dynamic context) or substitutes arguments, and Codex never picks it implicitly.
+test('stage skills: exact header and guard, explicit-only on both hosts, nothing that runs at invocation (#348)', () => {
+  for (const n of STAGES) {
+    const dir = `skills/devflow-${n}`
+    const entries = fs.readdirSync(path.join(root, dir)).sort()
+    assert.deepEqual(entries, n === 'design' ? ['SKILL.md', 'agents', 'assets'] : ['SKILL.md', 'agents'], dir)
+    assert.deepEqual(fs.readdirSync(path.join(root, dir, 'agents')), ['openai.yaml'], dir)
+    assert.ok(body(n).startsWith(`# ${n[0].toUpperCase()}${n.slice(1)}\n`), `${dir}: the procedure follows the header`)
+    const text = read(proc(n))
+    assert.doesNotMatch(text, /!`|\$ARGUMENTS/, dir)
+    assert.match(read(`${dir}/agents/openai.yaml`), /^interface:\n  display_name: "[^"\n]+"\n  short_description: "[^"\n]+"\npolicy:\n  allow_implicit_invocation: false\n$/, dir)
+  }
+  const good = read(proc('build'))
+  assert.ok(stageHead(good), 'the real header matches')
+  assert.ok(!stageHead(good.replace('disable-model-invocation: true\n', 'disable-model-invocation: true\nallowed-tools: Bash\n')), 'counterexample: an extra key')
+  assert.ok(!stageHead(good.replace('disable-model-invocation: true\n', '')), 'counterexample: model-invocable')
+  assert.notEqual(stageHead(good.replace(GUARD, 'Invoke the devflow skill.'))[2], GUARD, 'counterexample: another guard')
+  assert.match('Run !`git status` first.', /!`|\$ARGUMENTS/, 'counterexample: dynamic context')
 })
 
 test('devflow retains the tracked start, acceptance evidence and publication protections', () => {
   const skill = read('skills/devflow/SKILL.md')
-  const plan = read(`${REFS}/plan.md`)
-  const build = read(`${REFS}/build.md`)
-  const test = read(`${REFS}/test.md`)
-  const delivery = read(`${REFS}/deploy.md`)
-  assert.match(skill, /\]\(references\/resume\.md\)[^\n]*ready handoff[^\n]*Resume first[^\n]*only approved edits/)
+  const plan = body('plan')
+  const build = body('build')
+  const test = body('test')
+  const delivery = body('deploy')
+  assert.match(skill, /\]\(\.\.\/devflow-resume\/SKILL\.md\)[^\n]*ready handoff[^\n]*Resume first[^\n]*only approved edits/)
   assert.match(skill, /Reuse a proven success[^\n]*command, assertions, inputs and conditions match/)
   assert.match(skill, /authorized checks[^\n]*affected or unproven[^\n]*verbatim, each alone/)
   assert.match(plan, /match the Issue scope, pass the baseline, check the checkout, BASE and all active use/)
@@ -101,7 +139,7 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
   assert.match(build, /Direct runs or targeted tests prove criteria; other criteria stay open/)
   assert.match(build, /Log the command, revision, scope, exit status, hashes and conditions/)
   assert.match(build, /Edit an assigned revision only with approval/)
-  assert.match(read(`${REFS}/delegation.md`), /dependency and test changes need approval/)
+  assert.match(body('delegation'), /dependency and test changes need approval/)
   const brief = test.match(/\n## Review\n(Brief independent read-only reviewers[^\n]*?no verdict)\./)
   assert.ok(brief, 'the Review section opens with the reviewer brief, which gives no verdict')
   for (const t of ['M1-M3 verifiers', 'criteria', 'command', 'worktree', 'branch', 'BASE', 'head', 'diff', 'attempts', 'dirty and ignored inputs', 'contracts'])
@@ -110,7 +148,7 @@ test('devflow retains the tracked start, acceptance evidence and publication pro
 })
 
 test('devflow stage references carry the adopted stage practices (#319)', () => {
-  const ref = n => read(`${REFS}/${n}.md`)
+  const ref = n => body(n)
   const clarify = ref('plan').split('\n## Clarify\n')[1]
   assert.match(clarify, /^Ask the user's unresolved decisions: /)
   assert.match(clarify, /dependent ones one at a time/)
@@ -131,7 +169,7 @@ test('devflow stage references carry the adopted stage practices (#319)', () => 
 })
 
 test('Deploy refreshes and verifies protected PR ancestry before readiness or merge', () => {
-  const delivery = read(`${REFS}/deploy.md`)
+  const delivery = body('deploy')
   const refresh = delivery.match(/`pr-ci`: before marking ready or merging, refresh ([^\n]*?)\./)
   assert.ok(refresh, 'pr-ci refreshes hosted state before ready or merge')
   for (const t of ['hosted base', 'head', 'merge result', 'protected heads', 'rules', 'CI', 'approvals', 'threads'])
@@ -143,7 +181,7 @@ test('Deploy refreshes and verifies protected PR ancestry before readiness or me
 
 test('devflow: a reference links no other reference and no agents/ file', () => {
   for (const n of refNames())
-    assert.deepEqual(linkTargets(read(`${REFS}/${n}`)).filter(isReferenceOrAgentsLink), [], `${n} links a reference or agents/`)
+    assert.deepEqual(linkTargets(body(n)).filter(isReferenceOrAgentsLink), [], `${n} links a reference or agents/`)
   assert.ok(['other.md', 'references/x.md', '../agents/a.yaml', 'b.md#c'].every(isReferenceOrAgentsLink), 'counterexample')
   assert.ok(!['#anchor', 'https://example.com/a.md'].some(isReferenceOrAgentsLink), 'allowed targets')
 })
@@ -159,15 +197,17 @@ const localTargets = text => [
   ...[...text.matchAll(/^\s*\[[^\]]+\]:\s*<?([^\s>]+)/gm)].map(m => m[1]),
 // A URL scheme has two or more letters; a drive letter (C:) or file: is a local path and is checked.
 ].filter(t => !(/^[a-z][a-z+.-]+:/i.test(t) && !/^file:/i.test(t)) && !t.startsWith('#'))
+// A skill file links inside its own skill folder; the entry's SKILL.md also links the seven stage files (#348).
 const escapes = (rel, target) => {
   let t
   try { t = decodeURIComponent(target.split('#')[0]) } catch { return true }
   if (t.includes('\\')) return true
   const abs = path.resolve(path.dirname(path.join(root, rel)), t)
-  return !abs.startsWith(path.join(root, SKILL) + path.sep) || !fs.existsSync(abs)
+  if (rel === `${SKILL}/SKILL.md` && STAGES.some(x => t === `../devflow-${x}/SKILL.md`)) return !fs.existsSync(abs)
+  return !abs.startsWith(path.join(root, ...rel.split('/').slice(0, 2)) + path.sep) || !fs.existsSync(abs)
 }
 
-test('devflow: every local link stays inside skills/devflow and no text cites a plugin spec by name', () => {
+test('devflow: every local link stays inside its skill folder, except the entry\'s stage links, and no text cites a plugin spec by name', () => {
   for (const rel of skillFiles()) {
     const text = read(rel)
     for (const t of localTargets(text)) assert.ok(!escapes(rel, t), `${rel} links ${t} outside the skill or to nothing`)
@@ -179,14 +219,18 @@ test('devflow: every local link stays inside skills/devflow and no text cites a 
   assert.deepEqual(localTargets('[w](C:/x.md) [f](file:///x.md) [u](https://e.org)'), ['C:/x.md', 'file:///x.md'])
   for (const t of bad) assert.ok(escapes(from, t), `counterexample: ${t}`)
   assert.deepEqual(localTargets('[a](<../x.md>) [c](https://e.org/z.md) [d](#e)\n[b]: ../y.md'), ['../x.md', '../y.md'])
-  assert.ok(!escapes(from, 'references/plan.md#start'), 'a reference with an anchor is inside')
+  assert.ok(!escapes(from, 'references/delegation.md#start'), 'a reference with an anchor is inside')
+  assert.ok(!escapes(from, '../devflow-build/SKILL.md#going-back'), 'the entry links a stage file')
+  assert.ok(escapes(from, '../devflow-gone/SKILL.md'), 'counterexample: a missing stage')
+  assert.ok(escapes(proc('build'), '../devflow-plan/SKILL.md'), 'counterexample: a stage links a sibling')
+  assert.ok(escapes(proc('build'), '../devflow/references/delegation.md'), 'counterexample: a stage links into the entry')
   assert.match('see lifecycle.md', SPEC_NAME, 'counterexample: prose citation')
   assert.doesNotMatch("the project's docs/design/current-decisions.md", SPEC_NAME, 'a project path is allowed')
 })
 
 test('devflow: a reference opens with "Done when" and a long one has Contents in its first 12 lines', () => {
   for (const n of refNames()) {
-    const text = read(`${REFS}/${n}`)
+    const text = body(n)
     assert.ok(doneWhenOk(text), `${n}: the first line after the title must start with "Done when"`)
     assert.ok(contentsOk(text), `${n}: over 100 lines needs a "Contents" line within the first 12`)
   }
@@ -208,7 +252,7 @@ test('size budgets: SKILL.md under 500 lines; SKILL.md, references and specs und
 // What then when (docs/specs/documents.md, Skill descriptions). Structural only: exactly two sentences, the first opening
 // with a third-person action verb from this list and the second starting "Use when". Whether the scope is right is for
 // review and the trigger eval. Add a verb here when a new description needs it.
-const OPENING_VERBS = ['Asks', 'Audits', 'Designs', 'Guides', 'Plans', 'Reviews', 'Writes']
+const OPENING_VERBS = ['Asks', 'Audits', 'Builds', 'Designs', 'Diagnoses', 'Guides', 'Plans', 'Resumes', 'Reviews', 'Ships', 'Writes']
 const whatThenWhen = d => {
   const s = sentencesOf(d.replace(/^"|"$/g, ''))
   return s.length === 2 && OPENING_VERBS.includes(s[0].split(/[\s,]/)[0]) && !/Use when/.test(s[0]) && s[1].startsWith('Use when ')
@@ -275,12 +319,12 @@ test('SKILL.md defines the terms the references share and names the stored stage
   const skill = read(`${SKILL}/SKILL.md`)
   const terms = lines(skill).find(l => l.startsWith('Terms: '))
   assert.ok(terms, 'SKILL.md has a Terms line')
-  assert.ok(skill.indexOf(terms) < skill.indexOf('](references/'), 'the Terms line precedes the stage links')
+  assert.ok(skill.indexOf(terms) < skill.indexOf('](../devflow-'), 'the Terms line precedes the stage links')
   const defined = definedIn(terms)
   for (const t of Object.keys(DEFINITIONS)) assert.ok(defined(t), `the Terms line does not define ${t}`)
   assert.match(skill, /Playbook stages \(stored by lowercase name, then `done`\)/)
   for (const n of refNames())
-    for (const t of capsTerms(read(`${REFS}/${n}`))) assert.ok(defined(t), `${n} uses ${t}, which SKILL.md does not define`)
+    for (const t of capsTerms(body(n))) assert.ok(defined(t), `${n} uses ${t}, which SKILL.md does not define`)
   assert.deepEqual(capsTerms('M2 and M1-M3 use `DONE` with XYZ'), ['M2', 'M1', 'M3', 'XYZ'])
   assert.ok(!defined('XYZ'), 'counterexample: an undefined term')
   const mention = definedIn("Terms: M0-M3 are Build's execution modes. HOLD blocks build until READY. BASE is a commit.")
@@ -297,8 +341,8 @@ test('T1: no skill file has a slash chain of three or more words outside code an
 
 test('the devflow skill names the person the user and a session the owning session (#324)', () => {
   for (const rel of skillFiles()) assert.doesNotMatch(read(rel), /\b(?:operator|owner)s?\b/i, rel)
-  assert.match(read(`${REFS}/resume.md`), /The owning session runs `release <issue>` last/)
-  assert.match(read(`${REFS}/build.md`), /A user pause switches to interactive/)
+  assert.match(body('resume'), /The owning session runs `release <issue>` last/)
+  assert.match(body('build'), /A user pause switches to interactive/)
   assert.match('Owner `release` last', /\b(?:operator|owner)s?\b/i, 'counterexample')
 })
 
@@ -307,8 +351,8 @@ test('safety-floor lines keep their wording and give a reason (#324)', () => {
   const skill = read(`${SKILL}/SKILL.md`)
   assert.match(skill, /alone before records or diff\. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command\./)
   assert.match(skill, /Approve an equivalent before skipping, weakening or removing a check, because a weaker check can pass the defect it guards\./)
-  assert.match(read(`${REFS}/delegation.md`), /never delete or weaken tests, which would hide defects;/)
-  assert.match(read(`${REFS}/deploy.md`), /\bForce, `-D`, reset, clean, prune or rm only on user approval of the listed losses \(not the cleanup request\), because they destroy work that cannot be recovered; never on protected, primary or active items\./)
+  assert.match(body('delegation'), /never delete or weaken tests, which would hide defects;/)
+  assert.match(body('deploy'), /\bForce, `-D`, reset, clean, prune or rm only on user approval of the listed losses \(not the cleanup request\), because they destroy work that cannot be recovered; never on protected, primary or active items\./)
 })
 
 // #342: Issue work without an explicit assignment ran or demanded change-check, and listed requests missed their skill.
@@ -336,7 +380,7 @@ test('only an explicit assignment runs change-check, and the trigger phrases fro
 
 // #324: Cleanup is a numbered procedure; every condition of the former paragraph stays.
 test('Deploy Cleanup is a numbered list that keeps every condition and ends with the readback (#324)', () => {
-  const section = read(`${REFS}/deploy.md`).split('\n## Cleanup\n')[1]
+  const section = body('deploy').split('\n## Cleanup\n')[1]
   const steps = lines(section.trimEnd())
   const numbered = s => s.every((l, i) => l.startsWith(`${i + 1}. `))
   assert.ok(numbered(steps), 'Cleanup steps are numbered 1..n with no other lines')
@@ -358,19 +402,22 @@ test('Deploy Cleanup is a numbered list that keeps every condition and ends with
   assert.ok(!numbered(['1. a', '3. b']), 'counterexample: a skipped number')
 })
 
-// #324: the token budget script, the document contract and devflow-state's estimate use the same caps.
-test('size budgets: the budget script, documents.md and devflow-state agree on the devflow caps (#324)', () => {
-  const script = read('tests/devflow-token-budget.cjs')
-  const common = Number(script.match(/const COMMON_CAP = (\d+)/)[1])
-  const total = Number(script.match(/const limit = (\d+)/)[1])
-  const row = read('docs/specs/documents.md').split('\n').find(l => l.startsWith('| Devflow SKILL.md and its references combined |'))
+// #324, #348: the token budget script, the document contract and devflow-state's doctor use the same per-unit caps.
+test('size budgets: the budget script, documents.md and devflow-state agree on the per-unit caps (#348)', () => {
+  const capsOf = text => Object.fromEntries([.../(?:CAPS|SKILL_CAPS) = \{([^}]*)\}/.exec(text)[1].matchAll(/'([\w./-]+)': (\d+)/g)].map(m => [m[1], Number(m[2])]))
+  const script = capsOf(read('tests/devflow-token-budget.cjs'))
+  assert.deepEqual(Object.keys(script).sort(), ['devflow/SKILL.md', 'devflow/references/delegation.md',
+    ...STAGES.map(x => `devflow-${x}/SKILL.md`)].sort())
+  assert.deepEqual(capsOf(read('bin/devflow-state')), script, 'doctor caps')
+  const row = read('docs/specs/documents.md').split('\n').find(l => l.startsWith('| Devflow skill units |'))
   const fmt = n => n.toLocaleString('en-US')
-  assert.ok(row.includes(`at most ${fmt(total)} `), 'documents.md total cap')
-  assert.ok(row.includes(`together at most ${fmt(common)};`), 'documents.md common cap')
-  for (const [, name, cap] of script.matchAll(/'references\/(\w+)\.md': (\d+)/g))
-    assert.ok(row.includes(`${name[0].toUpperCase()}${name.slice(1)} ${cap}`), `documents.md cap for ${name}`)
-  assert.match(read('bin/devflow-state'), new RegExp(`const SKILL_BUDGET = ${total}\\b`))
-  assert.equal(common, 1450)
+  assert.ok(row, 'documents.md has the Devflow skill units row')
+  assert.ok(row.includes(`entry SKILL.md ${fmt(script['devflow/SKILL.md'])};`), 'documents.md entry cap')
+  assert.ok(row.includes(`Delegation ${fmt(script['devflow/references/delegation.md'])};`), 'documents.md Delegation cap')
+  const stageCaps = [...new Set(STAGES.map(x => script[`devflow-${x}/SKILL.md`]))]
+  assert.equal(stageCaps.length, 1, 'one cap for every stage skill')
+  assert.ok(row.includes(`each stage skill ${fmt(stageCaps[0])};`), 'documents.md stage cap')
+  assert.notDeepEqual(capsOf("const CAPS = { 'devflow/SKILL.md': 900 }"), script, 'counterexample: another cap')
   assert.equal(fmt(1400), '1,400', 'counterexample: thousands separator')
 })
 
@@ -475,10 +522,10 @@ test('devflow-state: every command a reference or SKILL.md names appears in the 
 // The Build reference owns the execution modes (#138); the Delegation reference owns the roles and their defaults (#157). A Claude cell names
 // a role defined there, and a mode is M and a number.
 test('delegation specifies scoped edits, independent review and reported outcomes', () => {
-  const change = read(`${REFS}/delegation.md`)
-  const review = read(`${REFS}/test.md`)
-  for (const n of ['plan.md', 'design.md', 'build.md', 'test.md', 'deploy.md', 'maintain.md'])
-    assert.doesNotMatch(read(`${REFS}/${n}`), /(?:\bmodel:\s*(?!inherit\b)[\w.-]+|\bgpt-\d|\b(?:haiku|sonnet|opus)\b)/i, n)
+  const change = body('delegation')
+  const review = body('test')
+  for (const n of ['plan', 'design', 'build', 'test', 'deploy', 'maintain'])
+    assert.doesNotMatch(body(n), /(?:\bmodel:\s*(?!inherit\b)[\w.-]+|\bgpt-\d|\b(?:haiku|sonnet|opus)\b)/i, n)
   assert.match(change, /host defaults for model and effort unless the user/)
   assert.doesNotMatch(change, /(?:\bmodel:\s*(?!inherit\b)[\w.-]+|\bgpt-\d|\b(?:haiku|sonnet|opus)\b)/i)
   assert.match(change, /edit only assigned files and run stated checks/i)
@@ -489,11 +536,11 @@ test('delegation specifies scoped edits, independent review and reported outcome
 })
 
 test('the reviewer brief names the worktree, branch, BASE and head to review (#274)', () => {
-  assert.match(read(`${REFS}/test.md`), /\n## Review\nBrief independent read-only reviewers[^\n]*worktree, branch, BASE, head, diff/)
+  assert.match(body('test'), /\n## Review\nBrief independent read-only reviewers[^\n]*worktree, branch, BASE, head, diff/)
 })
 
 test('delegated implementation reports a blocked check after at most two fixes (#161)', () => {
-  const change = read(`${REFS}/delegation.md`)
+  const change = body('delegation')
   assert.match(change, /Implementer brief: edit only assigned files and run stated checks; never delete or weaken tests\b/)
   assert.match(change, /Implementer brief:[^\n]*At most two fixes in total per delegation after the first failure\. `BLOCKED` if a check still fails; out of scope: `NEEDS_DECISION`/)
   assert.match(change, /attempts, executed proof and limits/)
@@ -502,7 +549,7 @@ test('delegated implementation reports a blocked check after at most two fixes (
 test('Codex subagents start without the parent conversation in both the spec and the delegation reference (#126)', () => {
   const row = read('docs/specs/orchestration.md').split('\n').find(line => line.startsWith('| Delegated agents |'))
   assert.match(row, /fork_turns: "none"/)
-  const delegation = read(`${SKILL}/references/delegation.md`)
+  const delegation = body('delegation')
   assert.match(delegation, /`fork_turns: "none"`/)
 })
 
@@ -512,22 +559,22 @@ test('all execution modes keep their ledger identifiers, defined only in the Ter
   const modeTerms = text => [...text.matchAll(/(?:^Terms: |; )(M\d+) /g)].map(m => m[1])
   assert.deepEqual(modeTerms(terms), ['M0', 'M1', 'M2', 'M3'])
   for (const rel of skillFiles()) assert.doesNotMatch(read(rel), /^M\d+:/m, `${rel} defines a mode outside Terms`)
-  assert.match(read(`${REFS}/build.md`), /^Set runMode \(M0-M3\);/m)
+  assert.match(body('build'), /^Set runMode \(M0-M3\);/m)
   assert.deepEqual(modeTerms('Terms: M0 x; M7 y. HOLD: z; M8: w.'), ['M0', 'M7'], 'modes are read from the Terms line')
   assert.match('x\nM7: y.\n', /^M\d+:/m, 'counterexample: a mode line')
 })
 
 test('Issue-tracked plans live in committed change folders, and the Design reference says where (#323)', () => {
-  const design = read(`${REFS}/design.md`)
+  const design = body('design')
   assert.ok(design.includes('- Location: a tracked plan and spec go in `docs/changes/<id>/`. For an Issue the ID is ' +
     '`i<n>-<branch slug>` and the Issue owns the intent; otherwise `intent.md` does. An assigned Issue also keeps ' +
     "`intent.md` as the approval snapshot: after the Issue's intent changes, reconcile it and reapprove."))
   assert.ok(design.includes('- Publication check, before the first commit: committed docs hold only publishable ' +
     'text, because a commit stays in history; private material stays in artifacts or the ledger.'))
   // The plan fields live in the plan template, which Design's Fields item names (#332 W14).
-  assert.ok(design.includes("- Fields: as the templates in `../assets/` set them; an Issue body holds the intent's, " +
+  assert.ok(design.includes("- Fields: as the templates in `assets/` set them; an Issue body holds the intent's, " +
     'and a plan holds no results.'))
-  assert.match(read(`${SKILL}/assets/plan.md`), /Git-free: the sha256 of REVIEW\.md when the project has one/)
+  assert.match(read(`${DESIGN}/assets/plan.md`), /Git-free: the sha256 of REVIEW\.md when the project has one/)
   assert.doesNotMatch(design, /private proof/)
   const documents = read('docs/specs/documents.md')
   assert.match(documents, /^\| plan \| [^|]+ \| `plan\.md` in the change folder \|/m)
@@ -551,7 +598,7 @@ test('committed change folders contain none of the public filter\'s recognized l
 })
 
 test('an active post reservation holds an Issue folder at cleanup, in the ledger spec and the Deploy reference (#326)', () => {
-  const cleanup = read('skills/devflow/references/deploy.md').split('## Cleanup')[1]
+  const cleanup = body('deploy').split('## Cleanup')[1]
   assert.match(cleanup, /to `\.work\/devflow\/archive\/` .*unless sessions\.json, ledger\.lock, running or `posts\/i<n>-\*` hold it/)
   assert.match(read('docs/specs/ledger.md'), /running entry or post reservation \(`\.work\/devflow\/posts\/i<n>-\*\.reserve`\) holds it/)
 })
@@ -571,16 +618,16 @@ test('stored stage names are the playbook stages everywhere they are written (#3
 
 test('paths and going back live in the Plan and Build references and lifecycle links them (#331)', () => {
   const section = (text, heading) => (new RegExp(`^## ${heading}\\r?\\n(.+)$`, 'm').exec(text) || [])[1] || ''
-  const paths = section(read(`${REFS}/plan.md`), 'Paths')
+  const paths = section(body('plan'), 'Paths')
   for (const p of ['Spike: Plan, a throwaway Build, then report.', 'Bounded: Plan, a short Design, Build, Test, Deploy.',
     'Architectural: all six; Maintain only for a lesson or signal.']) assert.ok(paths.includes(p), p)
-  const back = section(read(`${REFS}/build.md`), 'Going back')
+  const back = section(body('build'), 'Going back')
   for (const to of ['A self-made defect, failed check or review finding returns to Build.',
     'A wrong plan under a valid design is fixed in Design;', 'a broken design assumption returns to Design, and the user decides when only they can.',
     'Changed intent or criteria return to Plan, and the user is asked.']) assert.ok(back.includes(to), to)
   const lifecycle = read('docs/specs/lifecycle.md')
-  assert.ok(lifecycle.includes('(../../skills/devflow/references/plan.md#paths)'))
-  assert.ok(lifecycle.includes('(../../skills/devflow/references/build.md#going-back)'))
+  assert.ok(lifecycle.includes('(../../skills/devflow-plan/SKILL.md#paths)'))
+  assert.ok(lifecycle.includes('(../../skills/devflow-build/SKILL.md#going-back)'))
   assert.doesNotMatch(lifecycle, /SKILL\.md#stages-and-paths|Direction, Preparation/)
 })
 
@@ -626,9 +673,8 @@ test('documents.md alone defines the project layout and README follows it (#334)
   }
 })
 
-test('devflow ships intent, spec, plan and REVIEW templates in assets/ (#334)', () => {
-  const dir = path.join(root, SKILL, 'assets')
-  assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'assets', 'references'])
+test('devflow ships intent, spec, plan and REVIEW templates in the Design skill\'s assets/ (#334, #348)', () => {
+  const dir = path.join(root, DESIGN, 'assets')
   assert.deepEqual(fs.readdirSync(dir).sort(), ['REVIEW.md', 'intent.md', 'plan.md', 'spec.md'])
   const expected = {
     'intent.md': ['Problem', 'Outcome', 'Affected users and systems', 'Constraints', 'Decisions', 'Open questions',
@@ -639,21 +685,21 @@ test('devflow ships intent, spec, plan and REVIEW templates in assets/ (#334)', 
     'REVIEW.md': ['Passes', 'What Important means here', 'Nits', 'Do not report'],
   }
   for (const [name, order] of Object.entries(expected)) {
-    const text = read(`${SKILL}/assets/${name}`)
+    const text = read(`${DESIGN}/assets/${name}`)
     assert.ok(text.length < 2000, `${name} is ${text.length} characters`)
     assert.ok(text.startsWith('# '), `${name} opens with a title`)
     assert.doesNotMatch(text, /\]\(|https?:\/\//, `${name} links nothing`)
     assert.deepEqual(headings(text), order, `${name} sections`)
   }
-  assert.ok(read(`${SKILL}/assets/REVIEW.md`).startsWith('# Review instructions\n'))
-  assert.match(read(`${SKILL}/assets/intent.md`), /^- \[ \] /m)
-  assert.ok(read(`${SKILL}/assets/plan.md`).trimEnd().endsWith('Results go to the checkpoint or the evidence record, never here.'))
+  assert.ok(read(`${DESIGN}/assets/REVIEW.md`).startsWith('# Review instructions\n'))
+  assert.match(read(`${DESIGN}/assets/intent.md`), /^- \[ \] /m)
+  assert.ok(read(`${DESIGN}/assets/plan.md`).trimEnd().endsWith('Results go to the checkpoint or the evidence record, never here.'))
   assert.notDeepEqual(headings('## Rules\n## Goal\n'), expected['spec.md'], 'counterexample: order matters')
 
-  const design = read(`${REFS}/design.md`)
-  assert.ok(design.includes('- Fields: as the templates in `../assets/` set them;'),
+  const design = body('design')
+  assert.ok(design.includes('- Fields: as the templates in `assets/` set them;'),
     'Design takes its fields from the templates')
-  assert.ok(design.includes('../assets/'))
+  assert.ok(!design.includes('../assets/'), 'Design names its own assets/ folder')
   assert.ok(read('docs/specs/repository.md').includes('assets/REVIEW.md'))
 })
 
@@ -791,7 +837,7 @@ test('T3: SKILL.md opens with Terms, Issue I/O and Work and proof, before any st
   const skill = read(`${SKILL}/SKILL.md`)
   assert.deepEqual(headings(skill), ['Terms', 'Issue I/O', 'Work and proof', 'Stages'])
   assert.ok(section(skill, 'Issue I/O').includes('Never search for tools'), 'Issue I/O forbids searching for tools')
-  const firstLink = skill.indexOf('](references/')
+  const firstLink = skill.indexOf('](../devflow-')
   for (const s of ['## Issue I/O', 'Shared contracts or architecture: approve intent, spec and plan together;',
     'a trust or security change also gets a pre-build audit.',
     'A review gives findings only; readiness is a separate request.']) {
@@ -810,11 +856,11 @@ test('T5: the logging, Build commit and Design first-item sentences name both de
   const logging = sentencesOf(lineWith(`${SKILL}/SKILL.md`, 'Log each Issue write')).find(s => s.startsWith('Log each'))
   assert.equal(logging, 'Log each Issue write, push and integration: in the ledger for Issue-tracked work, ' +
     "otherwise in the task's local evidence.")
-  const commit = lineWith(`${REFS}/build.md`, 'After proof, commit in authorized Git work.')
+  const commit = lineWith(proc('build'), 'After proof, commit in authorized Git work.')
   assert.ok(commit.startsWith('After proof, commit in authorized Git work. Then, in Issue-tracked work, update ' +
     "ledger `task`, `base` and `lastCommit`; otherwise keep the proof in the task's local evidence " +
     '(hashes without Git).'), commit)
-  const design = read(`${REFS}/design.md`).split('\n## Design and plan\n')[1].split('\n')[0]
+  const design = body('design').split('\n## Design and plan\n')[1].split('\n')[0]
   for (const [name, s] of [['logging', logging], ['commit', commit], ['design', design]]) {
     assert.ok(bothDestinations(s), name)
   }
@@ -823,7 +869,7 @@ test('T5: the logging, Build commit and Design first-item sentences name both de
 })
 
 test('T11: the rewritten Resume, Delegation, Design and Build sentences keep their obligations (#332)', () => {
-  const ref = n => read(`${REFS}/${n}.md`)
+  const ref = n => body(n)
   for (const s of ['hold state and ledger key writes until a handoff is confirmed', 'void stale proof',
     'Record task moves in the ledger only; they never go to the Issue.',
     "After the Issue closes, record Deploy's cleanup in the ledger only."]) assert.ok(ref('resume').includes(s), s)
@@ -837,7 +883,7 @@ test('T11: the rewritten Resume, Delegation, Design and Build sentences keep the
   assert.ok(ref('build').includes('A user pause switches to interactive.'))
   assert.ok(ref('plan').includes('Reapprove intent before editing criteria, in unattended runs too.'))
   assert.ok(ref('maintain').includes("After the Issue closes, record this stage's progress in the ledger only."))
-  assert.ok(read(`${SKILL}/SKILL.md`).includes('- [Deploy](references/deploy.md) PR, merge or deployment readiness ' +
+  assert.ok(read(`${SKILL}/SKILL.md`).includes('- [Deploy](../devflow-deploy/SKILL.md) PR, merge or deployment readiness ' +
     '(read-only; only here), ship, and branch, worktree or Issue folder cleanup.'), 'T12')
   for (const old of ['Task moves and', 'hand off races', 'No publish/', 'Remote diff/', 'hold Git/card'])
     for (const rel of skillFiles()) assert.ok(!read(rel).includes(old), `${rel} keeps "${old}"`)
@@ -854,12 +900,12 @@ const at = (code, ...texts) => texts.map(t => [code, t])
 const TERMS = 'Terms: M0 lead implements alone (read-only helpers allowed), simple, no trust or contract change; ' +
   'M1 default, lead builds, checks and reviews; M2 one worker, large or unattended work; M3 workers on fixed ' +
   'contracts and disjoint writes, parallel or serial.'
-const DEPLOY_ITEM = '[Deploy](references/deploy.md) PR, merge or deployment readiness (read-only; only here), ship, ' +
+const DEPLOY_ITEM = '[Deploy](../devflow-deploy/SKILL.md) PR, merge or deployment readiness (read-only; only here), ship, ' +
   'and branch, worktree or Issue folder cleanup.'
 const RUN_MODE = 'Set runMode (M0-M3); M3 uses Claude `isolation: "worktree"` or runs serially.'
 const INTEGRATE = 'In M2 and M3, review and integrate results one at a time (authority, base, interface, proof), ' +
   'then check jointly.'
-const FIELDS = "Fields: as the templates in `../assets/` set them; an Issue body holds the intent's, " +
+const FIELDS = "Fields: as the templates in `assets/` set them; an Issue body holds the intent's, " +
   'and a plan holds no results.'
 // #342 widened the assignment sentences: an Issue, card or plan alone is not an assignment, and unassigned work skips change-check.
 const ASSIGN = 'Only the user assigns a change, explicitly; an Issue, card, ledger task, plan or request to do or ' +
@@ -872,7 +918,7 @@ const T15_ORACLE = {
       at('plan', 'Bounded: Plan, a short Design, Build, Test, Deploy.'),
       'S', at('S', 'A review gives findings only; readiness is a separate request.')],
     [at('S', UNASSIGNED)], [at('S', ASSIGN)], ['S', 'S', 'S', 'S'], ['S'], ['S'], ['S'],
-    [at('S', '[Build](references/build.md) proof, debugging, going back, unattended runs.')], ['S'],
+    [at('S', '[Build](../devflow-build/SKILL.md) proof, debugging, going back, unattended runs.')], ['S'],
     [at('S', DEPLOY_ITEM), 'S', at('S', DEPLOY_ITEM)], ['S'], ['S', 'S'], ['S'], ['S'], ['S', 'S', 'S'],
     [at('S', 'Log each Issue write, push and integration: in the ledger for Issue-tracked work, otherwise in the ' +
       "task's local evidence."), 'S'],
@@ -981,9 +1027,12 @@ test('T15: every ff9efad skill sentence sits in A0 where the #332 wording puts i
   for (const [code, rel] of Object.entries(T15_FILES)) {
     const shown = spawnSync('git', ['show', `${T15_BASE}:${SKILL}/${rel}`], { cwd: root, encoding: 'utf8' })
     assert.equal(shown.status, 0, shown.stderr)
-    base[code] = shown.stdout.replace(/\r\n/g, '\n')
+    // #348 moved the stage files and the templates: the ff9efad sentences with their links and paths remapped.
+    base[code] = shown.stdout.replace(/\r\n/g, '\n').replace(/\]\(references\/(plan|design|build|test|deploy|maintain|resume)\.md/g, '](../devflow-$1/SKILL.md')
+      .replace('`../assets/`', '`assets/`')
   }
-  const a0 = Object.fromEntries(Object.entries(T15_FILES).map(([code, rel]) => [code, read(`${SKILL}/${rel}`)]))
+  // #348: the same sentences, now in the entry and the stage skills; T15_FILES keeps the ff9efad paths.
+  const a0 = Object.fromEntries(Object.keys(T15_FILES).map(code => [code, read(code === 'S' ? `${SKILL}/SKILL.md` : proc(code))]))
   assert.deepEqual(t15Failures(base, a0), [])
   const mutate = (code, from, to) => {
     assert.ok(a0[code].includes(from), from)

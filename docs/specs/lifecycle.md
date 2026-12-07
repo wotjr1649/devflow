@@ -2,7 +2,7 @@
 
 Explains the workflow, the stages used for tracked work, and when a change returns to an earlier decision.
 The rules the executor follows live in the devflow skill, which owns them: [SKILL.md](../../skills/devflow/SKILL.md)
-routes each request to the applicable procedure in a stage reference (Plan, Design, Build, Test, Deploy, Maintain), Resume or Delegation when needed. This spec keeps the reasons and the stage
+routes each request to the applicable procedure in a stage skill (Plan, Design, Build, Test, Deploy, Maintain, Resume) or its Delegation reference when needed. This spec keeps the reasons and the stage
 values the ledger and `devflow-state` check. How work runs inside a stage is explained by [orchestration](orchestration.md).
 
 Contents: [Router](#router) · [Work from intent to follow-up](#work-from-intent-to-follow-up) ·
@@ -15,7 +15,7 @@ Contents: [Router](#router) · [Work from intent to follow-up](#work-from-intent
 - The `devflow` skill routes consequential work, resumption, review, delivery and operational follow-up. A valid
   configured Issue card attaches tracked state. Local work uses identified project records or an operator assignment
   and the checks the project can run.
-- Read the applicable section in `skills/devflow/references/` when the skill routes to it. A verification-evidence-only
+- Read the applicable section of the stage skill (`skills/devflow-<stage>/SKILL.md`) when the skill routes to it. A verification-evidence-only
   handoff can finish at the assignment gate when all declared checks are reusable and the request fits that proof.
   With the trusted tool, `change-check test <id> --verification-only` returns `reported` when all declared checks
   can be reused. Report that result and finish. Honor `verificationHold` on the ordinary review path. Use that path when
@@ -85,7 +85,7 @@ can no longer be written, so Deploy's cleanup and any Maintain after it are reco
 ## Stages by path
 
 Three paths (spike, bounded, architectural) run different subsets of the stages; the subsets are in
-[Plan](../../skills/devflow/references/plan.md#paths). When unsure, the heavier path is taken, and a design that
+[Plan](../../skills/devflow-plan/SKILL.md#paths). When unsure, the heavier path is taken, and a design that
 touches one or two files with no interface change moves down to bounded. Measurements show that on small changes the
 heavier process does not improve results and only adds cost ([sources](../research/sources.md)).
 
@@ -110,7 +110,7 @@ pre-build audit.
 New information sends work back to the stage that can absorb it, and the user is asked only for decisions only they can
 make, changed intent or acceptance, and out-of-scope items proposed to them, because each question costs the user a turn
 while a return for a self-made defect needs no permission. The destinations are in
-[Build](../../skills/devflow/references/build.md#going-back).
+[Build](../../skills/devflow-build/SKILL.md#going-back).
 
 ## eval
 
@@ -123,7 +123,7 @@ document of the area it applies to, AGENTS.md Gotchas for a repeated repository-
 shared across repositories, the user's global instructions (proposed only) for a personal preference, Issue checkpoints
 and git for history, private notes for one machine. Safety floors stay as prose
 ([documents](documents.md#text-agents-read) item 10). The executor's rules are in the
- [Learn section in Maintain](../../skills/devflow/references/maintain.md#learn). The relationship with memory tools is defined by
+ [Learn section in Maintain](../../skills/devflow-maintain/SKILL.md#learn). The relationship with memory tools is defined by
 [documents](documents.md#memory-tools).
 
 ## Operational follow-up

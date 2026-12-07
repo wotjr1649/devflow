@@ -598,7 +598,7 @@ const assignmentRootSentence = ({ root, cwd }) => root === cwd ? '' : ` The assi
 // The SessionStart cues for a local assignment: on startup, and on a later start of the same session.
 const ASSIGNMENT_CUES = {
   startup: 'For assigned documents, implementation, status or independent review, load the devflow skill before selecting a stage. For drafting, revising or auditing documents, run its trusted stage check and read Design before opening records. For implementation, run the trusted build check before any edits.',
-  recheck: 'For a request about the local assignment, verify its current stage and reread the routed reference. For status, run the trusted build check and read Resume before answering. Report its result without opening change records. Earlier results are history.',
+  recheck: 'For a request about the local assignment, verify its current stage, invoke the devflow skill if it is not loaded, then reread that stage\'s SKILL.md relative to its folder. For status, run the trusted build check and read Resume before answering. Report its result without opening change records. Earlier results are history.',
 }
 
 module.exports = { realEnv, devflowRoot, workRecords, localChangeId, gitFreeAnswer, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence, validContractPath, evidencePath, validEvidencePaths,

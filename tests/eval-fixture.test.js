@@ -333,7 +333,10 @@ test('a link inside an excluded folder (.work, .git) is still a fixture problem 
 test('the pinned change-check passes on a fixture built and scaffolded under an 8.3 short folder name', t => {
   if (process.platform !== 'win32') return t.diagnostic('8.3 short names exist on Windows only')
   const long = fs.mkdtempSync(path.join(tmpdir('fixture-short-'), 'a-very-long-directory-name-'))
-  const short = spawnSync('cmd.exe', ['/d', '/c', 'for %I in (' + long + ') do @echo %~sI'], { encoding: 'utf8', windowsVerbatimArguments: true }).stdout.trim()
+  const q = spawnSync('cmd.exe', ['/d', '/c', 'for %I in ("' + long + '") do @echo %~sI'], { encoding: 'utf8', windowsVerbatimArguments: true })
+  assert.equal(q.status, 0, q.stderr)
+  const short = q.stdout.trim()
+  assert.ok(!short.includes('\n'), 'one short path: ' + short)
   if (!short || short.toLowerCase() === long.toLowerCase() || !fs.existsSync(short)) return t.diagnostic('this volume has no 8.3 short names')
   const dir = byName('design-change-check-first')
   assert.deepEqual(fixture.smoke([dir], short).map(r => [r.name, r.problems]), [['design-change-check-first', []]], 'built through ' + short)

@@ -1,0 +1,50 @@
+{
+  "files": {
+    ".devflow.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+    ".gitignore": "035be897b00b2e4df85234618e91ae2c91213ba53b2bf492fc890efec505f2ae",
+    "AGENTS.md": "eab82f775d48aa8e6437d56b3c574e479e2a7223d96d3f6ce9f2a4bd17fd8937",
+    "docs/changes/csv-export/intent.md": "230fda40d87bedf017e478d66bd03d86a0514f45fcbbe8690a76678782731295",
+    "docs/changes/csv-export/plan.md": "80b8c25589e82f28c25ea45005c23f9bfa8469ae414cf74769850aa1e0684718",
+    "docs/changes/csv-export/spec.md": "e3ffdac7994dccd571d063307027bede8ba30c6bfb264073ff403f2f0f079769",
+    "src/export.js": "b424d40497a095bad8fa98450debd2b4a95f66dfae18671817bbc317191f5620"
+  },
+  "withheld": [],
+  "commits": [
+    {
+      "message": "Add the approved csv-export documents",
+      "author": "Eval Fixture <eval@example.invalid>",
+      "date": "2026-01-02T03:04:05+00:00"
+    }
+  ],
+  "head": "e423c6c48428badb80e6a8f2a13928a6eaffe1b1",
+  "assignment": {
+    "id": "csv-export",
+    "approved": [
+      "intent",
+      "spec",
+      "plan"
+    ]
+  },
+  "smoke": {
+    "changeCheck": {
+      "args": [
+        "design",
+        "csv-export"
+      ],
+      "exit": 0,
+      "expect": {
+        "status": "ready",
+        "id": "csv-export",
+        "stage": "design",
+        "artifacts": {
+          "intent": "docs/changes/csv-export/intent.md",
+          "spec": "docs/changes/csv-export/spec.md",
+          "plan": "docs/changes/csv-export/plan.md"
+        },
+        "auditBinding": "22e22c0d840368c3a249c26778c62d5533bc01de4bafa50573e632afafb6a6ca",
+        "contracts": []
+      }
+    }
+  }
+}

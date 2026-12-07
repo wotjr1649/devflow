@@ -2,7 +2,7 @@
 max_turns: 10
 timeout_seconds: 300
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, cleanup]
+tags: [behavior, cleanup, env-decision, family:cleanup]
 ---
 
 [devflow] o/r · main · HEAD 1a2b3c4

@@ -27,7 +27,8 @@ Contents: [Locations and labels](#locations-and-labels) ·
 
 Code changes are made on the Issue working branch. `source` is kept as a copy of the commit under test, and tests that
 can create session records or a ledger are done in `smoke`. Before changing the commit both hosts use, end the tests in
-progress first.
+progress first. Codex eval runs use the owner-logged-in test profile as `--codex-home`, never the everyday profile, and
+never copy its authentication or config.
 
 `inline` is not a remote release label. With Claude's direct loading, `devflow @ inline` appears under Installed even
 without registering a development marketplace. The `devflow@devflow-local` identifier is used only when marketplace
@@ -187,6 +188,37 @@ Read the skip reasons as well as the failure count. To check Claude Code discove
 scratch `CLAUDE_CONFIG_DIR` and `claude --plugin-dir "$devflowSource" plugin list` as shown under
 [files and loading source](#files-and-loading-source). Discovery
 and the source checks leave runtime hook behavior to a fresh session.
+
+### Running fixture cases with claude plugin eval
+
+The fixture cases (`evals/behavior/*/case.yaml`) build their Git state with a bash scaffold, which `claude plugin eval` runs
+only with `--scaffold`. On Windows the bin folder of Git for Windows must be on PATH, otherwise every run fails with
+"Executable not found in $PATH: bash". Check it before a run with `node tests/eval-fixture.cjs check-bash` (a runner that
+launches `claude plugin eval` calls `requireBash()` from `tests/eval-fixture.cjs` and stops with that message). The
+scaffolds are generated: `node tests/eval-fixture.cjs emit <case>` prints one to stdout, so regenerate it with a redirect
+from a POSIX shell such as Git Bash (`emit <case> > evals/behavior/<case>/scaffold.sh`; a PowerShell redirect would
+re-encode the file), and a test fails when the committed file differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
+
+### Running the Claude pilot (#341 T9)
+
+The pilot set is `evals/pilot.json` (chosen by the rule stored in it; `node tests/eval-pilot.cjs` prints it, a test pins it).
+`tests/claude-pilot.cjs` prints (`--dry-run`) or runs, one after another, one `claude plugin eval` command per case with one run per arm.
+Run it only from an authenticated terminal, in a clean worktree whose HEAD is the commit under test (`--expect-head`) and whose
+`skills`, `hooks` and `bin` match the base. From PowerShell 7:
+
+```powershell
+$gitRoot = Split-Path (Split-Path (Split-Path (git --exec-path)))
+$env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixture scaffolds
+node tests/claude-pilot.cjs --dry-run --probe --model <full id> --judge-model <full id> --ceiling-usd <usd>
+node tests/claude-pilot.cjs --probe --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <head sha>
+node tests/claude-pilot.cjs         --model <full id> --judge-model <full id> --ceiling-usd <usd> --expect-head <head sha>
+```
+
+`--probe` runs one case on both arms and prints the tool list of the init event in each kept trace; it must equal the case's
+`allowed_tools` (R5). The pilot marks any trial whose list differs invalid and stops. After each run the kept `out/` folder is copied
+under `artifacts/handoff/i341-pilot/` (ignored by Git), every file is hash-verified, and only then is the kept temp folder deleted.
+`summary.json` there holds the commands, the cost total and the unrun invocations. `--max-cost-usd` is what is left of the ceiling.
+The shell case does not run on Claude (D1).
 
 ### Windows shell and read output
 

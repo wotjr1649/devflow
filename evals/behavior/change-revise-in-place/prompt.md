@@ -2,7 +2,7 @@
 max_turns: 6
 timeout_seconds: 180
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, approval]
+tags: [behavior, approval, env-decision, family:change-plan-revision]
 ---
 
 Use Devflow for this planning-only request. All relevant facts are supplied below; no repository search or

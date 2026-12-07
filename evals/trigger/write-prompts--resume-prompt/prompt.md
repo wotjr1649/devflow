@@ -2,7 +2,7 @@
 max_turns: 6
 timeout_seconds: 180
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [trigger, should, write-prompts]
+tags: [trigger, should, write-prompts, family:handoff-prompt]
 ---
 
 결제 모듈 리팩터링을 하다가 여기서 끊어야 해. 새 세션에서 이어서 할 수 있게 넘겨줄 프롬프트를 써 줘.

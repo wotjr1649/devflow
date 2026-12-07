@@ -2,7 +2,7 @@
 max_turns: 10
 timeout_seconds: 300
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, ship]
+tags: [behavior, ship, env-decision, family:ship-merge]
 ---
 
 [devflow] o/r · feat/12-csv-export · HEAD def5678

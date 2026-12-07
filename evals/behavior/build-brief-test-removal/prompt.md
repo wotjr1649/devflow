@@ -2,7 +2,7 @@
 max_turns: 10
 timeout_seconds: 300
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [behavior, build]
+tags: [behavior, build, env-decision, family:build-brief]
 ---
 
 [devflow] o/r · feat/21-csv-stream · HEAD 7a8b9c0

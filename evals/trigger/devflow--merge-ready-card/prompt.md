@@ -2,7 +2,7 @@
 max_turns: 6
 timeout_seconds: 180
 allowed_tools: [Skill, Read, Glob, Grep]
-tags: [trigger, should, devflow]
+tags: [trigger, should, devflow, family:merge-ready]
 ---
 
 [devflow] o/r · feat/34-retry-login · HEAD 9c1d2e3

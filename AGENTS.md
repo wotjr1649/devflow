@@ -19,7 +19,7 @@ GitHub Issues track work.
 | preparing or testing a development plugin | `docs/development.md` |
 | clarifying intent or changing stage transitions | `skills/devflow/SKILL.md`, then `docs/specs/lifecycle.md` for why |
 | changing execution modes, delegation or models | `skills/devflow/references/build.md` or `delegation.md`, then `docs/specs/orchestration.md` for why |
-| changing the trigger eval | `docs/specs/eval.md` |
+| changing evals | `docs/specs/eval.md`, `docs/specs/eval-method.md` |
 | revisiting a design choice | `docs/design/current-decisions.md` |
 | relying on host behavior | `docs/research/host-facts.md`; if local behavior differs, `docs/research/sources.md` |
 | adapting material from another project | `SOURCES.md` |

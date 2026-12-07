@@ -2,8 +2,8 @@
 
 Defines why work runs the way it does: who writes code, when to delegate, and which model and effort run it. The
 procedure lives in the devflow skill: [SKILL.md](../../skills/devflow/SKILL.md) routes into the
-[Design](../../skills/devflow/references/design.md), [Build](../../skills/devflow/references/build.md) and
-[Test](../../skills/devflow/references/test.md) references for design, plan, build, verification and review, and into
+[Design](../../skills/devflow-design/SKILL.md), [Build](../../skills/devflow-build/SKILL.md) and
+[Test](../../skills/devflow-test/SKILL.md) stage skills for design, plan, build, verification and review, and into
 [Delegation](../../skills/devflow/references/delegation.md) for delegation. This
 spec keeps the rationale, policy boundaries and host facts delegation and tests rely on.
 
@@ -23,20 +23,20 @@ Trust boundary and contract changes are outside M0, regardless of patch size.
 Write the plan so an engineer who has not seen the conversation can build and verify it. Tie criteria to assertion
 examples using the [document contract](documents.md#one-source-of-truth-per-artifact). The plan and any spec live in
 the [change folder](documents.md#change-folders), committed before review; the stage-boundary checkpoint carries the
-plan summary. The procedure is the [Design reference](../../skills/devflow/references/design.md#design-and-plan).
+plan summary. The procedure is the [Design stage skill](../../skills/devflow-design/SKILL.md#design-and-plan).
 
 ## Build and verification
 
 A behavior change needs a check that exercises the changed behavior. For a new regression check, prove that its
 assertion detects the original defect and preserve the reproduction. Reuse trusted passing evidence that still
 matches the inputs and conditions ([evidence contract](change-evidence.md)). Review checks test changes for weakened
-assertions. [Build and verify](../../skills/devflow/references/build.md#build-and-verify)
+assertions. [Build and verify](../../skills/devflow-build/SKILL.md#build-and-verify)
 
 ## Execution modes
 
 The main session owns shared decisions, Issue and ledger writes, and integration. Implementation workers edit only
 the files their approved briefs assign. Reviewers inspect and report. The execution modes and their write scopes are
-in [Build](../../skills/devflow/references/build.md#execution-modes).
+in [Build](../../skills/devflow-build/SKILL.md#execution-modes).
 
 Claude Code Workflows run separately from Devflow's M0–M3 execution modes
 ([conditions to revisit](../design/current-decisions.md#execution-and-delegation)).
@@ -78,7 +78,7 @@ The separate limit of two total fixes per delegation still applies. The Stop hoo
 
 Run the same reproduction without weakening it, plus the affected and required checks. Ask an independent reviewer to
 recheck the open finding and the fix diff for regressions. Final independent review still applies. See [Build and
-verify](../../skills/devflow/references/build.md#build-and-verify) and [Delegation](../../skills/devflow/references/delegation.md).
+verify](../../skills/devflow-build/SKILL.md#build-and-verify) and [Delegation](../../skills/devflow/references/delegation.md).
 
 ## Review
 
@@ -90,8 +90,8 @@ reviewed before planning by a reviewer trying to break it, and a claimed bypass 
 command, not by argument. Reviewers only report; no simplification agent edits code during review. Rules another plugin
 injects into subagents reach devflow's agents too: they run as `general-purpose`, so no matcher can single them out
 ([rationale](../design/current-decisions.md#execution-and-delegation)). The procedure is the
-[review reference](../../skills/devflow/references/test.md#review) and, for designs, the
-[design reference](../../skills/devflow/references/design.md#design-and-plan).
+[Test stage skill](../../skills/devflow-test/SKILL.md#review) and, for designs, the
+[Design stage skill](../../skills/devflow-design/SKILL.md#design-and-plan).
 
 ## Models and effort
 

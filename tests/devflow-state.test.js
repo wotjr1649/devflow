@@ -97,6 +97,42 @@ test('the card reports the recorded stage as data and keeps the same generic rou
   }
 })
 
+// #348 R4: after resume, clear or compact the card names the recorded stage's file beside the entry, entry first; startup,
+// done and a missing source add nothing, and an old name reads as its stage.
+test('after resume, clear or compact the card names the recorded stage skill to reread (#348)', () => {
+  const root = repo()
+  const cardOf = (stage, source) => state.card(env(root, { data: issue({ body: block().replace('단계: build', `단계: ${stage}`) }) }), '.', { source })
+  for (const source of ['resume', 'clear', 'compact']) {
+    const out = cardOf('build', source)
+    const lines = out.split('\n')
+    assert.equal(lines.at(-3), `Recheck after ${source}: the recorded stage is build; invoke the devflow skill if it is not loaded, ` +
+      'then read ../devflow-build/SKILL.md relative to its folder before acting.')
+    assert.equal(lines.at(-2), state.SKILL_HINT)
+  }
+  assert.match(cardOf('ship', 'compact'), /^Recheck after compact: the recorded stage is deploy; .*\.\.\/devflow-deploy\/SKILL\.md/m)
+  for (const [stage, source] of [['build', 'startup'], ['build', undefined], ['done', 'compact'], ['build', 'evil source']])
+    assert.doesNotMatch(cardOf(stage, source), /^Recheck after/m, `counterexample: ${stage} ${source}`)
+})
+
+// #348 AC3: the shortened card keeps the Recheck line in budget; the minimal card drops it with the state it names.
+test('a shortened card keeps the Recheck line and the minimal card drops it (#348)', () => {
+  const { e } = fullCard()
+  const out = state.card(e, '.', { sessionId: 'mine', source: 'compact' })
+  assert.ok(state.estTokens(out) < 1000, `card is ${state.estTokens(out)} tokens`)
+  assert.match(out, /\(state truncated\)/, 'the card was shortened')
+  assert.match(out, /^Recheck after compact: the recorded stage is build; .*\.\.\/devflow-build\/SKILL\.md relative to its folder before acting\.$/m)
+  // A Tool path long enough that the shortened card no longer fits, while the minimal card with its Tool line does.
+  let minimal = null
+  for (let n = 100; n <= 990 && !minimal; n += 10) {
+    e.tool = `plugin/${'가'.repeat(n)}`
+    const c = state.card(e, '.', { sessionId: 'mine', source: 'compact' })
+    if (/^Tool: /m.test(c) && !/State \(data/.test(c)) minimal = c
+  }
+  assert.ok(minimal, 'some Tool path yields the minimal card with a Tool line')
+  assert.ok(state.estTokens(minimal) < 1000, `minimal card is ${state.estTokens(minimal)} tokens`)
+  assert.doesNotMatch(minimal, /^Recheck after/m)
+})
+
 test('card prints nothing outside a devflow repository', () => {
   assert.equal(state.card(env(repo({ devflow: false })), '.'), '')
 })
@@ -602,8 +638,9 @@ test('the ledger spec and unattended skill describe the mode command (#32)', () 
   assert.match(autonomous, /first line of stdin/)
   // #150: the skill may say it anywhere, but it gives both switches with the reason on stdin, as the command takes it
   // (#332 W3: one `autonomous|interactive` form).
-  const dir = path.join(__dirname, '../skills/devflow')
-  const skill = [path.join(dir, 'SKILL.md'), ...fs.readdirSync(path.join(dir, 'references')).map(n => path.join(dir, 'references', n))]
+  const dir = path.join(__dirname, '../skills')
+  const skill = [path.join(dir, 'devflow', 'SKILL.md'), path.join(dir, 'devflow', 'references', 'delegation.md'),
+    ...['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume'].map(x => path.join(dir, `devflow-${x}`, 'SKILL.md'))]
     .map(f => fs.readFileSync(f, 'utf8')).join('\n')
   assert.match(skill, /mode <(?:n|issue)> autonomous\|interactive < reason/)
   assert.match(skill, /stdin/)
@@ -2338,7 +2375,7 @@ test('the card decides Issue tracking at run time and a local card makes no Issu
   put(root, '.work/devflow/change.json', JSON.stringify({ root, id: 'search-v2', git: { branch: 'feat/search-v2', common: path.join(root, '.git') } }))
   const assigned = local({ branch: 'feat/other' }, 'startup')
   assert.match(assigned, /^Change: docs\/changes\/search-v2\/: plan\.md, spec\.md\nAssignment: For assigned documents, implementation, status or independent review, load the devflow skill/m)
-  assert.match(local({ branch: 'feat/other' }), /^Assignment: For a request about the local assignment, verify its current stage/m)
+  assert.match(local({ branch: 'feat/other' }), /^Assignment: For a request about the local assignment, verify its current stage, invoke the devflow skill if it is not loaded, then reread that stage's SKILL\.md relative to its folder\./m)
   fs.rmSync(path.join(root, '.work/devflow/change.json'))
   for (let i = 0; i < 70; i++) put(root, `docs/changes/search-v2/n${String(i).padStart(2, '0')}.md`)
   const reads = dirReads(t)

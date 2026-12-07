@@ -40,6 +40,18 @@ test('the plan has 17 invocations and 28 trials; only cases with a case.yaml sca
   assert.equal(p.probe.scaffold, false)
 })
 
+test('a behavior case tagged with-only runs the with arm alone with --ablation none (#348)', () => {
+  assert.deepEqual(cp.armsOf('behavior', '---\nallowed_tools: [Skill]\ntags: [behavior, with-only]\n---\nx'), ['with'])
+  assert.deepEqual(cp.armsOf('behavior', '---\nallowed_tools: [Skill]\n---\nx'), ['with', 'without'])
+  assert.deepEqual(cp.armsOf('trigger', '---\nallowed_tools: [Skill]\n---\nx'), ['with'])
+  assert.deepEqual(cp.armsOf('behavior', '---\ntags: [behavior, with-only-ish]\n---\nx'), ['with', 'without'], 'counterexample: only the exact tag narrows')
+  const o = cp.parseArgs(BASE)
+  const args = cp.evalArgs({ kind: 'behavior', case: 'c', arms: ['with'] }, o, 1, 'r.json', 'd')
+  assert.equal(args[args.indexOf('--ablation') + 1], 'none')
+  const both = cp.evalArgs({ kind: 'behavior', case: 'c', arms: ['with', 'without'] }, o, 1, 'r.json', 'd')
+  assert.equal(both[both.indexOf('--ablation') + 1], 'with-without')
+})
+
 test('--cases keeps the named baseline invocations in baseline order, once each, and refuses unknown, empty or non-baseline use (#342)', () => {
   const all = cp.plan().baseline
   const o = cp.parseArgs([...BASE, '--baseline', '--cases', [all[5].case, all[0].case, all[0].case].join(',')])
@@ -339,6 +351,9 @@ test('the baseline list is every trigger case and every behavior case except the
   const shell = loadCases('behavior').filter(c => (c.tags || []).includes('env-shell')).map(c => c.name)
   assert.ok(shell.length >= 1, 'the shell case exists')
   assert.equal(beh.length, loadCases('behavior').length - shell.length)
-  assert.ok(beh.every(i => !shell.includes(i.case) && i.arms.length === 2))
+  // A with-only case (#348) runs the with arm alone.
+  const withOnly = loadCases('behavior').filter(c => (c.tags || []).includes('with-only')).map(c => c.name)
+  assert.equal(withOnly.length, 7)
+  assert.ok(beh.every(i => !shell.includes(i.case) && i.arms.length === (withOnly.includes(i.case) ? 1 : 2)))
   assert.ok(trig.every(i => i.arms.length === 1))
 })

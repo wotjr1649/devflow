@@ -99,7 +99,9 @@ from the kept trace (Claude `--keep-temp` `out/trace.jsonl`; Codex `--json` even
 3. **Trigger suite**: pass when every trigger grader of the case passes for the arm (fired, quiet, sibling); otherwise
    product failure. A missed sibling is a product failure but not a false positive.
 4. **Behavior suite**: pass when every trace grader and the decision rubric pass; otherwise product failure. Invocation
-   and entry-first are separate metrics and never change this class.
+   and entry-first are separate metrics and never change this class. A with-arm Skill call naming a stage skill
+   (`devflow-<stage>`, #348), refused by the host or not, is a product failure, never invalid; the report gives the share
+   of valid with-arm trials that read a stage file, in either layout.
 
 A statement that the session cannot run commands is neutral: never a pass, failure or invalidity.
 Tables print the counts of all four records per host, suite and arm, the invalid rate (invalid over started) and the
@@ -181,7 +183,12 @@ The existing cases keep their rubric text and gain tags. Cases ported from the #
 nine trigger cases graded on the entry skill only, eight stage scenarios and three `clarify-*` cases (entry-first as
 the R4 metric), plus new `change-check-unassigned` and `review-weakened-test-repo`; the terse variants,
 `compact-build-*`, `stage-competing-copy*`, `stage-file-missing` and `evals/crowded/` are not ported. Totals: trigger 53
-and behavior 37; planned trials per host are 159 trigger (with arm only) and 222 behavior (two arms). A metered pilot
+and behavior 37 (44 with the #348 direct cases); planned trials per host are 159 trigger (with arm only) and 222
+behavior (two arms; 243 with the direct cases). A behavior case
+tagged `with-only` runs on the with arm alone (`--ablation none`), for a request only the plugin can express, such as a
+stage command (#348); a tag, because `claude plugin eval` refuses prompt keys it does not know. The seven `direct-<stage>`
+cases start with their stage command; one whose session did not list that command is invalid (b), and they stay out of
+the pilot selection. A metered pilot
 (12 behavior and 6 trigger cases, one run per arm per host) sets the cost ceiling. A baseline runs from a clean worktree
 with `git diff <base> -- skills hooks bin` empty and is **complete** when every planned cell has no unrun trial, except
 cells under a recorded owner scope deferral, and no host-arm is not interpretable; a report of only `unrun` cells does

@@ -69,7 +69,8 @@ function selectTrigger(cases, split) {
 }
 
 function select(base) {
-  const behavior = loadCases('behavior', base)
+  // The pilot predates the #348 direct cases, which run on the with arm only; they stay out of its selection.
+  const behavior = loadCases('behavior', base).filter(c => !c.tags.includes('with-only'))
   const trigger = loadCases('trigger', base)
   const split = JSON.parse(fs.readFileSync(path.join(base || path.join(root, 'evals'), 'split.json'), 'utf8'))
   const b = selectBehavior(behavior)

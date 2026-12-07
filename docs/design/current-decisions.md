@@ -92,8 +92,9 @@ set tool limits.
 
 **Choice and reason.** One lifecycle skill, `devflow`, routes configured Issue work and consequential local changes
 and handoffs, including projects without Git.
-SKILL.md links one reference per playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume and Delegation
-directly (#317). Since #331 each stage is stored under its own name, so records, cards and routing use one vocabulary;
+SKILL.md links one stage file per playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume, and the
+Delegation reference, directly (#317). Since #348 each stage file is an explicit-only stage skill,
+`skills/devflow-<stage>/SKILL.md`: the user can run it as a command, and the entry reads it by path. Since #331 each stage is stored under its own name, so records, cards and routing use one vocabulary;
 the old values are read as aliases until #333, because other repositories' records and authorized commands still name
 them. Ordinary standalone edits follow the project's normal workflow.
 The implementation plan stays in Design, although the playbook starts Build with plan mode: the user approves intent,
@@ -103,17 +104,22 @@ review is the check that judges a change against its criteria before delivery, w
 stage is for. The Test practices a session applies to its own work (a feedback loop, a failing regression assertion
 first, proof before done) sit in Build and Delegation, where that work runs, and Deploy keeps readiness and
 integration, which consume the review's result.
-One description decides invocation, so no two lifecycle descriptions compete for the same request. Each reference is
+One description decides invocation, so no two lifecycle descriptions compete for the same request. Each stage file is
 one level from SKILL.md and finishes its procedure without reading another, so no step depends on a second hop. After
-compaction a host reattaches only the start of an invoked skill body, so the router puts scope, Issue I/O and the stop
-conditions first, and those survive while reference files do not.
+compaction a host reattaches the start of each invoked skill body, so the router puts scope, Issue I/O and the stop
+conditions first; a stage file read by path returns only among the recently read files, so the card names it.
+Explicit-only stage skills (#348) remove what #317 and #337 rejected stage skills for: no stage description competes
+(Claude keeps a disabled skill's description out of context, Codex skips implicit selection) and the model never picks
+a stage by name. Each stage owns its procedure, budget, tests and evals in one folder, so a stage change stays there,
+and a directly invoked stage loads as a skill body, which compaction reattaches. Its first line makes it load the entry
+first, which the #348 probe confirmed.
 The devflow skill sets routing, stages per path and going back ([why](../specs/lifecycle.md)), and
 [documents](../specs/documents.md) sets document size and progressive reading.
 
 **Alternatives.** Keeping the start, review and cleanup skills as thin wrappers around the router keeps their
 descriptions overlapping. Nested references break the one-level rule. Separate integration and completion references
 linked from SKILL.md are not taken because ship needs both every time. Inlining the design and security perspective
-text in each stage reference duplicates it across references, while the agent that applies a perspective reads its own
+text in each stage file duplicates it across stages, while the agent that applies a perspective reads its own
 body anyway.
 Applying the same stages to every path raises the cost of small changes.
 Six stage skills under the `devflow` entry would add slash commands and keep an invoked stage body through compaction,
@@ -127,14 +133,14 @@ before the entry in most runs, Codex exceeded the 10% false-positive limit and l
 passed, so it was not adopted.
 Six stage skills without an entry repeat the safety
 rules six times and leave resume and handoff without a home.
+Thin command wrappers that point into the entry's references give the same commands with less churn but keep every
+procedure in one skill; the owner chose per-stage folders (#348, 2026-12-07).
 
-**Revisit when.** Review when requests are repeatedly routed to the wrong stage or reference, when the router outgrows
-its size budget or the stop conditions no longer fit its start, when stage cost exceeds results, or when a host's skill
-loading or compaction behavior changes. Promote the stage references to stage skills when compaction repeatedly loses
-the current stage reference in practice, or when a comparative [eval](../specs/eval.md) with a crowded skill listing
-shows stage skills meeting the trigger thresholds on both hosts while a directly invoked stage keeps the entry's
-safety rules. A new attempt must first make a directly named stage load the entry before any other call, and keep the
-independent skills' trigger rates.
+**Revisit when.** Review when requests are repeatedly routed to the wrong stage, when the router outgrows its size
+budget or the stop conditions no longer fit its start, when stage cost exceeds results, or when a host's skill loading
+or compaction behavior changes. Fall back to thin wrappers when a host asks permission to read a sibling skill folder
+or direct invocation stops loading the entry first. Let the entry invoke stage skills when a host offers unlisted,
+model-invocable skills, and add doctor frontmatter checks if a hand-copied or mixed installation turns up.
 
 ## Independent skills
 
@@ -143,7 +149,7 @@ independent skills shipped with the plugin
 (list in [overview](overview.md#components)). Lifecycle references and specs do not invoke or point to these skills and state
 the needed actions directly, and the skill bodies mention neither devflow nor each other. This keeps them usable as they are in
 repositories without `.devflow.json`, and changing one side does not change the other side's contract. Devflow-specific
-handoff rules are owned by [sessions](../../skills/devflow/references/resume.md#handoff).
+handoff rules are owned by [sessions](../../skills/devflow-resume/SKILL.md#handoff).
 The host selects them by description; the hooks do not cue them. Dispatching a brief still needs explicit authority,
 and the session's handoff rules apply when the brief transfers active work.
 
@@ -217,8 +223,8 @@ delivery.
 ## Project layout and profile
 
 **Choice and reason.** One layout and one change-ID rule, owned by [documents](../specs/documents.md#project-layout), give an
-adopting repository the same paths for intent, spec, plan and review rules, with templates in the skill's `assets/`. Templates
-sit outside `references/` because references count toward the token caps, and the Design reference keeps its list and
+adopting repository the same paths for intent, spec, plan and review rules, with templates in the Design stage skill's `assets/`. Templates
+sit in `assets/` because they count toward no token cap, and the Design stage skill keeps its list and
 only points to them, so the #323 contract holds. Local work names its change after its branch slug, with no sequence
 number or date, because parallel branches collide on numbers and the Issue number is already unique; a slug that starts
 with a letter cannot be read as an Issue number. Progress and status live in no committed file: a status file in a change
@@ -248,7 +254,7 @@ noise, or when detection needs a CI format `init` cannot read.
 evidence.
 Even small changes are judged by meaning rather than file extension or line count. Review reports are short prose, and
 re-review is narrowed to fixes that changed behavior or permissions.
-The devflow skill's review reference owns the scope of checks and review ([why](../specs/orchestration.md#review)).
+The devflow Test stage skill owns the scope of checks and review ([why](../specs/orchestration.md#review)).
 devflow itself links the reviewed SHA to CI and the integration record through PRs, server protection and merge commits.
 CI must be evidence that the revision the event requires was actually checked, and it does not replace per-criterion
 execution evidence or independent review.
@@ -318,7 +324,7 @@ continuation conditions. The Issue CLI applies its public filter and unattended 
 Direct posting is not read as a security boundary that hooks block. Review checks test changes, and the safety floor
 stays in the instructions.
 [documents](../specs/documents.md#text-agents-read) owns document rules, and
-the devflow skill's learn reference the placement of lessons ([why](../specs/lifecycle.md#learn-and-memory)). The trigger eval is an optional tool of
+the devflow Maintain stage skill the placement of lessons ([why](../specs/lifecycle.md#learn-and-memory)). The trigger eval is an optional tool of
 [eval](../specs/eval.md).
 
 **Alternatives.** Enforcing every action through shell command parsing, posting blocks and test file locks costs a lot in
@@ -389,7 +395,7 @@ mode that can load an approved plan document, or Issue-path builds are found sta
 
 ## Stage practices
 
-**Choice and reason.** The stage references carry practices that the
+**Choice and reason.** The stage skills carry practices that the
 [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) and popular workflow tools
 share, each worded so it adds no approval gate to routine work (#319). Plan asks dependent user decisions one at a time
 and independent ones together in one prompt, since a host question form can carry several, unless the user asked to be
@@ -410,7 +416,7 @@ their review rules); new text in the Deploy reference (its readiness rules alrea
 cover review evidence).
 
 **Revisit when.** Review when a behavior eval shows a stage sentence changing no result or changing the wrong one, when
-a stage reference outgrows its cap, when a project needs severity ordering that location and impact do not give, or
+a stage skill outgrows its cap, when a project needs severity ordering that location and impact do not give, or
 when a host or project defines environment autonomy tiers with an owning contract.
 
 ## Eval reliability

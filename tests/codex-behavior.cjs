@@ -81,8 +81,9 @@ function metaOf(c) {
     maxTurns: Number(field(c.fm || '', 'max_turns') || 10), timeoutMs: Number(field(c.fm || '', 'timeout_seconds') || 300) * 1000,
   }
 }
-// A without arm cannot invoke a skill it lacks, so trigger cases run the with arm only (R8).
-const armsFor = (meta, arms) => (meta.kind === 'trigger' ? arms.filter(a => a === 'with') : arms)
+// A without arm cannot invoke a skill it lacks, so trigger cases run the with arm only (R8), as do behavior cases tagged
+// with-only (#348).
+const armsFor = (meta, arms) => (meta.kind === 'trigger' || meta.tags.includes('with-only') ? arms.filter(a => a === 'with') : arms)
 function plan(cases, arms, runs) {
   const out = []
   for (const c of cases) { const m = metaOf(c); for (let run = 1; run <= runs; run++) for (const arm of armsFor(m, arms)) out.push({ c, meta: m, arm, run }) }

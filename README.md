@@ -36,7 +36,7 @@ updates, rollback, and session hooks. Git and Git-free handoffs are checked in s
 ## Use
 
 Ask in plain words to plan, implement approved work, resume, review, or check delivery readiness.
-The [devflow skill](skills/devflow/SKILL.md) routes eligible work to one reference per playbook stage (Plan, Design, Build, Test, Deploy, Maintain), or to Resume or Delegation.
+The [devflow skill](skills/devflow/SKILL.md) routes eligible work to one stage skill per playbook stage (Plan, Design, Build, Test, Deploy, Maintain) or Resume, and to its Delegation reference. You can also run a stage directly, as `/devflow-build` in Claude Code, where it loads the devflow skill first, or `$devflow-build` in Codex, whose loading #343 measures; the model never picks a stage skill on its own.
 
 | Start here | Example request | First outcome |
 | --- | --- | --- |

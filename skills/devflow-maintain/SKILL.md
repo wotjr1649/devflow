@@ -1,3 +1,11 @@
+---
+name: devflow-maintain
+description: "Diagnoses incidents and records lessons. Use when the user runs this command."
+disable-model-invocation: true
+---
+
+When this stage runs and the devflow skill is not loaded in this session, invoke it before any other tool call, unless a delegation brief named this file; its safety rules govern this stage.
+
 # Maintain
 
 Done when the signal is diagnosed and the next change proposed or its lesson recorded.

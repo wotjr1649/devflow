@@ -14,7 +14,7 @@ const fakeEnv = (code = 0, stdout = '') => {
 // A plugin root copy holding only what doctor reads.
 function pluginCopy() {
   const root = tmpdir('doctor-')
-  for (const p of ['bin/devflow-state', '.claude-plugin', '.codex-plugin', 'hooks', 'skills/devflow'])
+  for (const p of ['bin/devflow-state', '.claude-plugin', '.codex-plugin', 'hooks', 'skills'])
     fs.cpSync(path.join(repo, p), path.join(root, p), { recursive: true })
   return root
 }
@@ -64,7 +64,7 @@ test('doctor: an oversized manifest, hook config or skill file fails before its 
   const big = p => fs.writeFileSync(p, JSON.stringify({ hooks: {}, pad: 'x'.repeat(1 << 20) }))
   const root = pluginCopy()
   const oversized = [path.join(root, '.codex-plugin', 'plugin.json'), path.join(root, 'hooks', 'hooks.json'),
-    path.join(root, 'skills', 'devflow', 'references', 'plan.md')]
+    path.join(root, 'skills', 'devflow-plan', 'SKILL.md')]
   big(oversized[0])
   big(oversized[1])
   fs.appendFileSync(oversized[2], 'x'.repeat(1 << 20))
@@ -86,7 +86,23 @@ test('doctor: an oversized manifest, hook config or skill file fails before its 
   assert.equal(r.code, 1)
   assert.match(r.out, /^fail tool: \.codex-plugin[\\/]plugin\.json is missing, not JSON or not a plain file of at most 1 MiB/m)
   assert.match(r.out, /^fail hooks: hooks\/hooks\.json is missing, over 1 MiB or not a hooks object$/m)
-  assert.match(r.out, /^fail skills: not a plain file of at most 1 MiB: skills\/devflow\/references\/plan\.md$/m)
+  assert.match(r.out, /^fail skills: missing or not a plain file of at most 1 MiB: skills\/devflow-plan\/SKILL\.md$/m)
+})
+
+// #348 R6: the entry, Delegation and each stage skill are required; a stage file left in the entry's references/ (an older
+// version mixed in) or an estimate over 110% of a unit's cap warns.
+test('doctor: a missing stage skill fails; an old stage file in references/ or an oversized unit warns (#348)', () => {
+  const missing = pluginCopy()
+  fs.rmSync(path.join(missing, 'skills', 'devflow-test'), { recursive: true })
+  assert.match(doctor(fakeEnv(), [], { root: missing }).out, /^fail skills: missing or not a plain file of at most 1 MiB: skills\/devflow-test\/SKILL\.md$/m)
+  const mixed = pluginCopy()
+  fs.writeFileSync(path.join(mixed, 'skills', 'devflow', 'references', 'build.md'), '# Build\n')
+  const m = doctor(fakeEnv(), [], { root: mixed })
+  assert.match(m.out, /^warn skills: the devflow skill's references folder holds build\.md: an older version is mixed in/m)
+  const big = pluginCopy()
+  fs.appendFileSync(path.join(big, 'skills', 'devflow-maintain', 'SKILL.md'), 'x'.repeat(4 * 1100))
+  assert.match(doctor(fakeEnv(), [], { root: big }).out, /^warn skills: estimate over 110% of its cap \(characters \/ 4\): skills\/devflow-maintain\/SKILL\.md$/m)
+  assert.match(doctor(fakeEnv(), [], { root: pluginCopy() }).out, /^ok skills: 9 files, each estimate within its cap/m, 'counterexample: an intact copy')
 })
 
 test('doctor: a FIFO in place of a manifest or skill file fails instead of hanging (#326)', { skip: process.platform === 'win32' && 'no FIFOs on Windows' }, () => {

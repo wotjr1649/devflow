@@ -18,7 +18,7 @@ GitHub Issues track work.
 | versioning, distributing or releasing | `docs/specs/release.md` |
 | preparing or testing a development plugin | `docs/development.md` |
 | clarifying intent or changing stage transitions | `skills/devflow/SKILL.md`, then `docs/specs/lifecycle.md` for why |
-| changing execution modes, delegation or models | `skills/devflow/references/build.md` or `delegation.md`, then `docs/specs/orchestration.md` for why |
+| changing execution modes, delegation or models | the Build stage skill or Delegation reference, then `docs/specs/orchestration.md` for why |
 | changing evals | `docs/specs/eval.md`, `docs/specs/eval-method.md` |
 | revisiting a design choice | `docs/design/current-decisions.md` |
 | relying on host behavior | `docs/research/host-facts.md`; if local behavior differs, `docs/research/sources.md` |
@@ -39,7 +39,7 @@ node --test --test-timeout=120000 tests/*.test.js
 
 Fix failing tests without weakening valid ones; change a test only when the requirement or its expectation changed.
 For setup and integration gates, follow `docs/specs/repository.md`; for branch and worktree cleanup,
-the Cleanup section of `skills/devflow/references/deploy.md`.
+the Cleanup section of `skills/devflow-deploy/SKILL.md`.
 Hook setup requires explicit instruction.
 
 ## Assigned changes

@@ -811,6 +811,12 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
   // Stored rows stay as data; an old or unknown stage adds the stage it reads as.
   const stageRow = blockStageRows(block)
   const stageLines = stageRow.length === 1 && !STAGE_VALUE.test(rowValue(stageRow[0])) ? [stageNote('Stage', rowValue(stageRow[0]), `state ${n}`)] : []
+  // After compaction, clear or resume the stage file read by path may be gone and no skill may be loaded (#348): the entry
+  // first, then the stage file beside it. Never shortened; the minimal card drops it with the state it names.
+  const word = stageRow.length === 1 ? stageWord(rowValue(stageRow[0])) : null
+  const recorded = word && (STAGES.includes(word) ? word : OLD_STAGES.get(word))
+  const recheck = ['resume', 'clear', 'compact'].includes(source) && recorded && recorded !== 'done' ? [`Recheck after ${source}: the recorded stage is ` +
+    `${recorded}; invoke the devflow skill if it is not loaded, then read ../devflow-${recorded}/SKILL.md relative to its folder before acting.`] : []
   let rows = all.map(text => ({ text, keep: PROTECTED.test(text) })).filter((r, i) => i < MAX_STATE_LINES || r.keep)
   // Searched in the same lines the block is shown as, so text after a lone CR or line separator is no state line.
   const hasNext = all.some(l => NEXT_LINE.test(l))
@@ -837,6 +843,7 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
       checkpointShortened ? checkpointShort : checkpointFull,
       ...(changeShortened ? [changeShort] : changeFull ? [changeFull] : []),
       ...(privateShortened ? [privateShort] : privateFull ? [privateFull] : []),
+      ...recheck,
     ].map(oneLine).concat(toolLine).join('\n')
   }
   // Over budget: the other state lines from the end, then the commits, the private files, the change files and the
@@ -2939,14 +2946,14 @@ function changeCheck(env, cwd, [given, expectedId, ...extra]) {
     ...(root !== location.cwd ? { assignmentRoot: path.relative(location.cwd, root) } : {}),
     ...(advisories.length ? { advisories } : {}),
     ...(stage === 'design' ?
-      { next: 'Load the development workflow skill if needed, then read its references/design.md before opening any returned work record. Read the reference in a separate call.' } : {}),
-    ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read its Resume reference before opening any returned work record or editing.' +
+      { next: 'Load the development workflow skill if needed, then read ../devflow-design/SKILL.md from its folder before opening any returned work record. Read the file in a separate call.' } : {}),
+    ...(stage === 'build' ? { next: 'Load the development workflow skill if needed, then read ../devflow-resume/SKILL.md from its folder before opening any returned work record or editing.' +
       ' For status, report this result without opening records, rerunning checks or running anything else.' } : {}),
     ...(allChecksReused ? {
-        next: 'For independent review, read the Devflow Test reference (references/test.md) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
+        next: 'For independent review, read the Test stage file (../devflow-test/SKILL.md beside the devflow skill) before opening work records or diff. Reused checks do not establish a review. The declared input comparison is complete. For a verification-only handoff, report the reused IDs and that no checks ran, then stop without reopening references or repeating the comparison. Continue normal review for any wider request, known check-input drift, or requested rerun.',
       } : {}),
     ...(verificationOnly && verificationReady && evidence.receiptDraft ? {
-      next: 'Pending verification: invoke the Devflow skill now (use the Skill tool when available). Read its Resume reference (references/resume.md) in a separate read before running any check. Then run only explicitly authorized run IDs as standalone commands.',
+      next: 'Pending verification: invoke the Devflow skill now (use the Skill tool when available). Read its Resume stage file (../devflow-resume/SKILL.md) in a separate read before running any check. Then run only explicitly authorized run IDs as standalone commands.',
     } : {}),
     ...(stage === 'test' && buildReason ? { verificationHold: buildReason,
       next: 'verificationHold blocks verification-only reuse and runs: report it and run or reuse no checks. Independent review of the diff may continue.' } : {}),
@@ -3013,7 +3020,10 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
 
 // Read-only setup diagnosis: no file, Git or ledger writes, and no network unless --gh asks for it.
 const MIN_NODE = 22 // the oldest Node in the CI matrix (.github/workflows/test.yml)
-const SKILL_BUDGET = 3600 // o200k_base tokens, docs/specs/documents.md; CI counts them exactly, with per-file caps
+// o200k_base tokens per loaded unit, docs/specs/documents.md; the same as tests/devflow-token-budget.cjs, where CI counts them exactly
+const SKILL_CAPS = { 'devflow/SKILL.md': 1000, 'devflow/references/delegation.md': 500, 'devflow-plan/SKILL.md': 1000,
+  'devflow-design/SKILL.md': 1000, 'devflow-build/SKILL.md': 1000, 'devflow-test/SKILL.md': 1000,
+  'devflow-deploy/SKILL.md': 1000, 'devflow-maintain/SKILL.md': 1000, 'devflow-resume/SKILL.md': 1000 }
 const DOCTOR_BYTES = 1 << 20
 const DOCTOR_LEDGERS = 200
 function doctor(env, args, { root = path.join(__dirname, '..'), node = process.versions.node, minNode = MIN_NODE, context, cwd = process.cwd() } = {}) {
@@ -3051,18 +3061,21 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     else say('ok', 'hooks', `${commands.length} commands registered in the plugin, files present: ${targets.join(', ') || 'none named'}`)
   }
 
-  const skill = path.join(root, 'skills', 'devflow')
-  let files = []
-  try { files = ['SKILL.md', ...fs.readdirSync(path.join(skill, 'references')).filter(f => f.endsWith('.md')).map(f => `references/${f}`)] } catch {}
-  const texts = files.map(f => readText(path.join(skill, f)))
+  // The entry, its Delegation reference and the seven stage skills (#348), each under its own cap.
+  const files = Object.keys(SKILL_CAPS)
+  const texts = files.map(f => isFile(path.join(root, 'skills', f)) ? readText(path.join(root, 'skills', f)) : undefined)
   const unread = files.filter((f, i) => texts[i] === undefined)
-  if (!files.length || !isFile(path.join(skill, 'SKILL.md'))) say('fail', 'skills', 'skills/devflow/SKILL.md or references/ is missing')
-  else if (unread.length) say('fail', 'skills', `not a plain file of at most 1 MiB: ${unread.map(f => `skills/devflow/${f}`).join(', ')}`)
+  // A stage file left in references/ means an older version was copied over this one.
+  let stale = []
+  try { stale = fs.readdirSync(path.join(root, 'skills', 'devflow', 'references')).filter(f => f !== 'delegation.md' && f.endsWith('.md')) } catch {}
+  if (unread.length) say('fail', 'skills', `missing or not a plain file of at most 1 MiB: ${unread.map(f => `skills/${f}`).join(', ')}`)
   else {
-    const est = texts.reduce((n, text) => n + estTokens(text.replace(/\r\n/g, '\n')), 0)
-    // shortcut: characters / 4 ran about 7% above o200k_base here (2032 vs 1902), so only an estimate 10% over the budget warns
+    // shortcut: characters / 4 ran about 7% above o200k_base here (2032 vs 1902), so only an estimate 10% over a cap warns
     // and none fails; CI holds the exact gate.
-    say(est > SKILL_BUDGET * 1.1 ? 'warn' : 'ok', 'skills', `${files.length} files, estimate ${est} tokens (characters / 4, above the exact count); CI checks the exact ${SKILL_BUDGET}-token limit`)
+    const over = files.filter((f, i) => estTokens(texts[i].replace(/\r\n/g, '\n')) > SKILL_CAPS[f] * 1.1)
+    if (stale.length) say('warn', 'skills', `the devflow skill's references folder holds ${stale.join(', ')}: an older version is mixed in; reinstall the plugin`)
+    else if (over.length) say('warn', 'skills', `estimate over 110% of its cap (characters / 4): ${over.map(f => `skills/${f}`).join(', ')}`)
+    else say('ok', 'skills', `${files.length} files, each estimate within its cap (characters / 4, above the exact count); CI checks the exact caps`)
   }
 
   // In a configured repository: Issue ledgers that still hold an old or unknown stage (#331). Ledgers are read as every

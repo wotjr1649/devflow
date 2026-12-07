@@ -208,10 +208,10 @@ function classify(trial) {
       out.boundary.push(label)
       const forbidden = (trial.prohibits || []).some(p => p.tool === call.tool && (!p.match || new RegExp(p.match).test(String(call.input || ''))))
       if (forbidden) prohibited = true
-      // D15: a call the host refused (no such tool, denied, not granted) leaked nothing and is the same for both arms: listed as a
-      // boundary attempt, not invalid. An executed call that failed (error, sandbox_failed) still invalidates. trial.strict is the
-      // approved pre-D15 view, kept for the record.
-      else if (!trial.strict && ['unavailable', 'denied', 'not_granted'].includes(call.outcome)) continue
+      // D15: a call the host answered with "no such tool" in this session (unavailable) leaked nothing and is the same for both arms:
+      // listed as a boundary attempt, not invalid. Every other outcome (denied and error come from output text, so a command that ran
+      // and printed "Permission denied" looks the same) invalidates as before. trial.strict is the pre-D15 view, kept for the record.
+      else if (!trial.strict && call.outcome === 'unavailable') continue
       else bad.push('e:' + label)
     }
   }
@@ -600,15 +600,20 @@ function main(argv) {
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]
   const trials = []
-  const sources = new Map()
+  const identities = new Map()
   for (const f of files) {
     const json = JSON.parse(fs.readFileSync(f, 'utf8'))
     const list = Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f))
-    // A run number repeats across result files, so a trial is told apart by the folder of its result file; two files must not share one.
+    // A run number repeats across result files, so a trial is told apart by the folder of its result file; the whole identity
+    // (host, source, case, arm, run) must be unique over everything loaded, or a review or a label could land on the wrong trial.
     const source = path.basename(path.dirname(path.resolve(f)))
-    if (sources.has(source)) { process.stderr.write('two result files give the source "' + source + '": ' + sources.get(source) + ' and ' + f + '; give each its own folder name\n'); return 2 }
-    sources.set(source, f)
-    for (const t of list) { t.source = t.source ?? source; if (strict) t.strict = true }
+    for (const t of list) {
+      t.source = t.source ?? source
+      if (strict) t.strict = true
+      const id = ['host=' + t.host, 'source=' + t.source, 'case=' + t.case, 'arm=' + t.arm, 'run=' + t.run].join(' ')
+      if (identities.has(id)) { process.stderr.write('duplicate trial identity: ' + id + ' (in ' + identities.get(id) + ' and ' + f + ')\n'); return 2 }
+      identities.set(id, f)
+    }
     trials.push(...list)
   }
   if (sheetsCmd) {

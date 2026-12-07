@@ -11,7 +11,7 @@ const L = require('./eval-labels.cjs')
 
 // S4: every non-unrun behavior trial is reviewed; an invalid one gets a verdict that is recorded, not counted.
 const reviewable = x => x.trial.suite === 'behavior' && (x.c.record === 'pass' || x.c.record === 'fail' || x.c.record === 'invalid')
-const keyOf = t => [t.source || '', t.case, t.arm, t.run].join('|')
+const keyOf = t => [t.host || '', t.source || '', t.case, t.arm, t.run].join('|')
 const labelOf = t => t.case + ' ' + t.arm + ' run ' + t.run + (t.source ? ' (' + t.source + ')' : '')
 const isLlm = g => /^type:\s*llm$/m.test(g.fm || '')
 
@@ -37,7 +37,7 @@ function sheets(analyzed, cases, out) {
       const id = 'r' + String(i + 1).padStart(2, '0')
       const calls = t.trace && Array.isArray(t.trace.calls) ? t.trace.calls : null
       parts.push('## Unit ' + id, '', 'Tool record:', '', ...(calls === null ? ['(not available)'] : calls.length ? calls.flatMap(k => L.recordLines(k).map(l => '- ' + l)) : ['(no tool calls)']), '', 'Answer:', '', String(t.finalAnswer || '').trim(), '')
-      key.push({ id, case: name, source: t.source || '', arm: t.arm, run: t.run, judge: c.record })
+      key.push({ id, case: name, host: t.host || '', source: t.source || '', arm: t.arm, run: t.run, judge: c.record })
     })
     fs.writeFileSync(path.join(out, name + '.md'), parts.join('\n'))
   }
@@ -70,7 +70,7 @@ function ingest(dir) {
     for (const u of units) {
       const g = got.get(u.id)
       if (!g || problems.some(p => p === name + ': ' + u.id + ' has two verdicts')) { missing.push(name + ' ' + u.id); continue }
-      reviews.push({ source: u.source, case: u.case, arm: u.arm, run: u.run, verdict: g.verdict, reason: g.reason })
+      reviews.push({ host: u.host, source: u.source, case: u.case, arm: u.arm, run: u.run, verdict: g.verdict, reason: g.reason })
     }
   }
   fs.writeFileSync(path.join(dir, 'reviews.json'), JSON.stringify({ reviews }, null, 2) + '\n')

@@ -420,8 +420,8 @@ effective read boundary exists on this host, and a Codex run that does start is 
 with every path inside the roots ([eval](../specs/eval.md)). Judge calibration labels come from two independent model
 labelers, Codex and a fresh-context Claude agent, instead of the owner: agreement is the reference and a disagreement
 is unsure ([eval method](../specs/eval-method.md#s3-judge-calibration-ac4)). A call outside the tool set that the host
-refused leaked nothing and is the same for both arms, so it is listed as a boundary attempt and no longer invalidates a
-trial (D15); an executed one and a read outside the roots still do, and `report --strict` keeps the earlier view.
+answered with "no such tool" leaked nothing and is the same for both
+arms, so it is listed as a boundary attempt and no longer invalidates a trial (D15); an executed one and a read outside the roots still do, and `report --strict` keeps the earlier view.
 
 ## Distribution and sources
 

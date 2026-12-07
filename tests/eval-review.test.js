@@ -62,7 +62,7 @@ test('review-ingest reads the verdict lines and reports missing units and unread
   const ok = R.ingest(out)
   assert.deepEqual([ok.units, ok.reviews, ok.missing, ok.problems], [8, 8, [], []])
   const written = JSON.parse(fs.readFileSync(path.join(out, 'reviews.json'), 'utf8')).reviews
-  assert.deepEqual(Object.keys(written[0]).sort(), ['arm', 'case', 'reason', 'run', 'source', 'verdict'])
+  assert.deepEqual(Object.keys(written[0]).sort(), ['arm', 'case', 'host', 'reason', 'run', 'source', 'verdict'])
   assert.equal(written[0].reason, 'because')
   // a verdict file with a mixed-case line without a reason, junk, an unknown unit and a repeat
   const key = JSON.parse(fs.readFileSync(path.join(out, 'key.json'), 'utf8')).units.filter(k => k.case === 'beta')
@@ -123,10 +123,10 @@ test('the commands: review-sheets needs --out, review-ingest exits 1 on a gap, r
 test('a reviewer pass does not override a failed deterministic grader', () => {
   const t = mk('alpha', 'with', 1, true, { graders: [{ name: 'behavior', family: 'decision', passed: true }, { name: 'no-record-read', family: 'trace', passed: false }] })
   const a = analyze([t])
-  const reviews = [{ source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict: 'pass' }]
+  const reviews = [{ host: 'claude', source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict: 'pass' }]
   const rv = R.applyReviews(a, reviews)
   assert.equal(rv.analyzed[0].c.record, 'fail', 'the trace grader failed')
-  const ok = R.applyReviews(analyze([mk('alpha', 'with', 1, false)]), [{ source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict: 'pass' }])
+  const ok = R.applyReviews(analyze([mk('alpha', 'with', 1, false)]), [{ host: 'claude', source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict: 'pass' }])
   assert.equal(ok.analyzed[0].c.record, 'pass', 'the reviewer replaces the judge')
 })
 
@@ -153,11 +153,31 @@ test('invalid behavior trials are reviewed too: ingest expects their verdict, th
 
 test('only a failed trace grader overrides a reviewer pass; a failed entry-first or invocation grader does not', () => {
   const graded = extra => analyze([mk('alpha', 'with', 1, true, { graders: [{ name: 'behavior', family: 'decision', passed: false }, ...extra] })])
-  const review = verdict => [{ source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict, reason: '' }]
+  const review = verdict => [{ host: 'claude', source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict, reason: '' }]
   const record = (extra, verdict = 'pass') => R.applyReviews(graded(extra), review(verdict)).analyzed[0].c.record
   assert.equal(record([{ name: 'entry-first', family: 'entry-first', passed: false }]), 'pass', 'a failed entry-first is a separate metric')
   assert.equal(record([{ name: 'inv', family: 'invocation', passed: false }]), 'pass', 'so is a failed invocation grader')
   assert.equal(record([{ name: 'tr', family: 'trace', passed: false }]), 'fail', 'a failed trace grader still fails the trial')
   assert.equal(record([{ name: 'tr', family: 'trace', passed: true }]), 'pass')
   assert.equal(record([{ name: 'entry-first', family: 'entry-first', passed: false }], 'fail'), 'fail', 'a reviewer fail stays a fail')
+})
+
+test('Claude and Codex trials that share source, case, arm and run get separate units and separate reviews', () => {
+  const claude = mk('alpha', 'with', 1, true, { source: 'same' })
+  const codex = mk('alpha', 'with', 1, false, { source: 'same', host: 'codex' })
+  assert.notEqual(R.keyOf(claude), R.keyOf(codex))
+  const out = tmpdir('review-')
+  assert.equal(R.sheets(analyze([claude, codex]), cases, out).units, 2)
+  const key = JSON.parse(fs.readFileSync(path.join(out, 'key.json'), 'utf8')).units
+  assert.deepEqual(key.map(k => k.host).sort(), ['claude', 'codex'])
+  const idOf = h => key.find(k => k.host === h).id
+  // the reviewer disagrees with the judge on each: claude judged pass reviewed fail, codex judged fail reviewed pass
+  fs.writeFileSync(path.join(out, 'alpha.verdicts.txt'), idOf('claude') + ': fail | x\n' + idOf('codex') + ': pass | y\n')
+  const ing = R.ingest(out)
+  assert.deepEqual([ing.reviews, ing.missing, ing.problems], [2, [], []])
+  const reviews = JSON.parse(fs.readFileSync(path.join(out, 'reviews.json'), 'utf8')).reviews
+  assert.deepEqual(reviews.map(r => [r.host, r.verdict]).sort(), [['claude', 'fail'], ['codex', 'pass']])
+  const applied = R.applyReviews(analyze([claude, codex]), reviews)
+  assert.deepEqual(applied.analyzed.map(x => [x.trial.host, x.c.record]), [['claude', 'fail'], ['codex', 'pass']], 'each review lands on its own host')
+  assert.equal(applied.disagreements.length, 2)
 })

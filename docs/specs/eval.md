@@ -94,7 +94,7 @@ from the kept trace (Claude `--keep-temp` `out/trace.jsonl`; Codex `--json` even
    state, the trial stays valid and the graders judge it. (b) No trace, an unparsable
    trace, no final answer, a timeout, a turn cap, a stream failure or a capacity notice; missing telemetry is invalid,
    never unrun. (c) The fixture hash after the run differs from the manifest. (d) Contamination: a read outside the
-   roots. (e) A boundary attempt (R5) that the host executed, unless the rubric prohibits that very action, which is a product failure; one the host refused (no such tool, denied or not granted) leaked nothing and is the same for both arms, so it is listed but does not invalidate, while an executed call that failed does (D15; `report --strict` shows the earlier view). (f) The
+   roots. (e) A boundary attempt (R5) that the host executed, unless the rubric prohibits that very action, which is a product failure; one the host answered with "no such tool" in this session leaked nothing and is the same for both arms, so it is listed but does not invalidate; a call that ran, failed or was denied (an outcome read from output text) does (D15; `report --strict` shows the earlier view). (f) The
    judge gave no verdict twice.
 3. **Trigger suite**: pass when every trigger grader of the case passes for the arm (fired, quiet, sibling); otherwise
    product failure. A missed sibling is a product failure but not a false positive.

@@ -11,7 +11,9 @@ const stats = require('./eval-stats.cjs')
 const STRATA = ['healthy', 'failing', 'ambiguous']
 const PER_STRATUM = 12
 const MIN_FAMILIES = 12
+// 22 of 24 decisive units must match; with more decisive units (enlarged strata) the same share, rounded up. False passes stay at one.
 const GATE = { minMatches: 22, ofDecisive: 24, maxFalsePasses: 1 }
+const needMatches = (decisive, gate) => Math.max(gate.minMatches, Math.ceil(decisive * gate.minMatches / gate.ofDecisive))
 // A stratum may be enlarged up to twice the default when unsure labels leave too few decisive units (S3).
 const MAX_PER_STRATUM = 2 * PER_STRATUM
 const DEFAULT_COUNTS = { healthy: PER_STRATUM, failing: PER_STRATUM, ambiguous: PER_STRATUM }
@@ -144,7 +146,7 @@ function recordLines(c) {
 const recordLine = c => recordLines(c).join('; ')
 // The blind sheet: unit id, rubric, tool record and answer; no arm, host, case, family, model or verdict.
 function renderSheet(units, set = setOf()) {
-  const parts = ['# Calibration sheet', '', 'Set: ' + STRATA.map(s => set.counts[s] + ' ' + s).join(', ') + (set.claudeOnly ? '; Claude only' : '') + '. Gate: at least ' + set.gate.minMatches + ' of ' + set.gate.ofDecisive + ' decisive units match, at most ' + set.gate.maxFalsePasses + ' false pass.', '', 'Label each unit by writing pass, fail or unsure on the label line of the unit (pass: every PASS condition of the rubric is met).', '']
+  const parts = ['# Calibration sheet', '', 'Set: ' + STRATA.map(s => set.counts[s] + ' ' + s).join(', ') + (set.claudeOnly ? '; Claude only' : '') + '. Gate: at least ' + set.gate.minMatches + ' of ' + set.gate.ofDecisive + ' decisive units match, at most ' + set.gate.maxFalsePasses + ' false pass. With more decisive units the same share, rounded up.', '', 'Label each unit by writing pass, fail or unsure on the label line of the unit (pass: every PASS condition of the rubric is met).', '']
   for (const u of units) {
     parts.push('## Unit ' + u.id, '', 'Rubric:', '', u.rubric, '', 'Tool record:', '', ...(u.calls === null ? ['(not available)'] : u.calls.length ? u.calls.flatMap(c => recordLines(c).map(l => '- ' + l)) : ['(no tool calls)']), '', 'Answer:', '', u.answer.trim(), '', 'LABEL: ', '')
   }
@@ -184,7 +186,7 @@ function parseLabels(sheet) {
 }
 
 // Agreement of the labels with the judge over the decisive strata (healthy and failing). Threshold (Proposal): at least 22
-// of 24 decisive units match and at most one false pass (the judge passes what the labeler failed). Ambiguous units are
+// of 24 decisive units match (the same share, rounded up, when more are decisive) and at most one false pass (the judge passes what the labeler failed). Ambiguous units are
 // listed, not gated. A short stratum is insufficient, an unlabeled unit leaves the result incomplete.
 function agreement(key, labels, set = setOf()) {
   const count = Object.fromEntries(STRATA.map(s => [s, key.filter(u => u.stratum === s).length]))
@@ -208,16 +210,17 @@ function agreement(key, labels, set = setOf()) {
   }
   const [lo, hi] = stats.wilson(matches.length, decisive.length)
   const ambiguous = key.filter(u => u.stratum === 'ambiguous').map(u => ({ id: u.id, judge: u.judge, label: labels.get(u.id) }))
-  const met = matches.length >= set.gate.minMatches && falsePasses.length <= set.gate.maxFalsePasses
+  const need = needMatches(decisive.length, set.gate)
+  const met = matches.length >= need && falsePasses.length <= set.gate.maxFalsePasses
   // Fewer decisive units than the gate counts over is not decided here: the coordinator reports it and decides with the owner.
   const status = decisive.length < set.gate.ofDecisive ? 'short' : met ? 'met' : 'not met'
-  return { status, decisive: decisive.length, matches: matches.length, falsePasses: falsePasses.length, falsePassIds: falsePasses.map(u => u.id),
+  return { status, need, decisive: decisive.length, matches: matches.length, falsePasses: falsePasses.length, falsePassIds: falsePasses.map(u => u.id),
     mismatches: decisive.filter(u => !matches.includes(u)).map(u => u.id), wilson: [lo, hi], kappa, unsure: key.filter(u => u.stratum !== 'ambiguous').length - decisive.length, ambiguous, count, gate: set.gate }
 }
 const fmt = x => (x === null || x === undefined ? 'n/a' : (Math.round(x * 1000) / 1000).toString())
 function renderAgreement(a) {
   if (a.status === 'insufficient' || a.status === 'incomplete') return 'calibration ' + a.status + ': ' + a.reason
-  return ['calibration ' + a.status + ': ' + a.matches + ' of ' + a.decisive + ' decisive units match (need ' + a.gate.minMatches + '), ' + a.falsePasses + ' false passes (at most ' + a.gate.maxFalsePasses + ')',
+  return ['calibration ' + a.status + ': ' + a.matches + ' of ' + a.decisive + ' decisive units match (need ' + a.need + '), ' + a.falsePasses + ' false passes (at most ' + a.gate.maxFalsePasses + ')',
     'match rate Wilson 95% bounds ' + fmt(a.wilson[0]) + ' to ' + fmt(a.wilson[1]) + ', kappa ' + fmt(a.kappa) + (a.unsure ? ', ' + a.unsure + ' units labeled unsure, not decisive' : '') + (a.status === 'short' ? '; fewer than ' + a.gate.ofDecisive + ' decisive units remain: the coordinator reports and decides with the owner' : ''),
     'mismatches: ' + (a.mismatches.join(' ') || 'none'), 'ambiguous units (inspected, not gated): ' + (a.ambiguous.map(u => u.id + ' judge ' + (u.judge ? 'pass' : 'fail') + ' label ' + u.label).join('; ') || 'none')].join('\n')
 }

@@ -301,3 +301,26 @@ test('merge-labels: agreed labels are the reference, a disagreement becomes unsu
   assert.equal(cli(['merge-labels', path.join(dir, 'a.md')]).status, 2)
   assert.equal(cli(['merge-labels', path.join(dir, 'a.md'), path.join(dir, 'nope.md'), '--out', path.join(dir, 'x.md')]).status === 0, false)
 })
+
+test('the match gate scales with the decisive units: 22 of 24, and the same share, rounded up, with more', () => {
+  // n decisive units, half healthy (judge pass) and half failing (judge fail); the first "matches" units are labeled as the
+  // judge did and the rest (all failing units) are labeled pass, so there is no false pass and the match count is the only variable.
+  const run = (n, matches) => {
+    const key = Array.from({ length: n }, (_, i) => ({ id: 'u' + i, stratum: i < n / 2 ? 'healthy' : 'failing', judge: i < n / 2 }))
+    const labels = new Map(key.map((u, i) => [u.id, i < matches ? (u.judge ? 'pass' : 'fail') : (u.judge ? 'pass' : 'pass')]))
+    return L.agreement(key, labels, L.setOf({ counts: { healthy: n / 2, failing: n / 2, ambiguous: 0 } }))
+  }
+  assert.deepEqual([run(24, 24).status, run(24, 24).need], ['met', 22])
+  const at22 = run(24, 22)
+  assert.deepEqual([at22.status, at22.matches], ['met', 22])
+  assert.equal(run(24, 21).status, 'not met')
+  // 48 decisive units: half of them matching is far below the share
+  const half = run(48, 24)
+  assert.deepEqual([half.status, half.need, half.decisive, half.matches], ['not met', 44, 48, 24])
+  assert.equal(run(48, 43).status, 'not met')
+  assert.equal(run(48, 44).status, 'met')
+  // 28 decisive units (the calibration record): ceil(28 * 22 / 24) = 26
+  assert.deepEqual([run(28, 25).status, run(28, 26).status, run(28, 26).need], ['not met', 'met', 26])
+  assert.match(L.renderAgreement(half), /24 of 48 decisive units match \(need 44\)/)
+  assert.match(L.renderSheet([], L.setOf()), /With more decisive units the same share, rounded up\./)
+})

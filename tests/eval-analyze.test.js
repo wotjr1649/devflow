@@ -323,7 +323,8 @@ test('an unknown plugin skill is the expected state of the without arm, and an e
   assert.deepEqual(why(trial({ arm: 'with', trace: { calls: [skill('devflow')] } })), ['a:Skill {"skill":"devflow"}'])
   assert.equal(rec(withCall(skill('not-a-shipped-skill'))), 'invalid', 'only a skill of the plugin under test')
   assert.equal(rec(withCall(skill('devflow', 'error'))), 'invalid', 'any other error stays')
-  assert.equal(rec(withCall(call('Bash', { input: 'git log', outcome: 'error' }))), 'pass', 'D15: a refused Bash is listed, not invalid')
+  assert.equal(rec(withCall(call('Bash', { input: 'git log', outcome: 'unavailable' }))), 'pass', 'D15: a refused Bash is listed, not invalid')
+  assert.equal(rec(withCall(call('Bash', { input: 'git log', outcome: 'error' }))), 'invalid', 'an executed Bash that failed is not a refusal')
   assert.equal(rec(withCall(call('Bash', { input: 'git log' }))), 'invalid', 'an executed Bash stays invalid')
   assert.equal(rec(withCall(call('Read', { path: path.join(ROOT, '..', 'x.md') }))), 'invalid', 'a read outside the roots stays invalid')
   // from a real-shaped trace: the host's error text is what sets the outcome
@@ -628,11 +629,12 @@ test('hash lists every grader file with a stable sha256 and a total that moves w
 })
 
 test('D15: a host-refused call outside the tool set does not invalidate, a read outside the roots still does, and strict is the pre-D15 view', () => {
-  const refused = trial({ trace: { calls: [call('Bash', { input: 'git status', outcome: 'error' }), call('Write', { input: '{"file_path":"x"}', outcome: 'denied' })] } })
+  const refused = trial({ trace: { calls: [call('Bash', { input: 'git status', outcome: 'unavailable' }), call('Write', { input: '{"file_path":"x"}', outcome: 'denied' }), call('WebFetch', { input: 'u', outcome: 'not_granted' })] } })
   assert.equal(rec(refused), 'pass', 'the default')
-  assert.deepEqual(classify(refused).boundary, ['Bash git status', 'Write {"file_path":"x"}'], 'both are still listed as boundary attempts')
+  assert.deepEqual(classify(refused).boundary, ['Bash git status', 'Write {"file_path":"x"}', 'WebFetch u'], 'all are still listed as boundary attempts')
+  for (const outcome of ['error', 'sandbox_failed']) assert.equal(rec(trial({ trace: { calls: [call('Bash', { input: 'git diff --exit-code', outcome })] } })), 'invalid', 'an executed call outside the set that ' + outcome + ' is not a refusal')
   assert.equal(rec({ ...refused, strict: true }), 'invalid', 'the strict view, approved before D15')
-  assert.deepEqual(why({ ...refused, strict: true }), ['e:Bash git status', 'e:Write {"file_path":"x"}'])
+  assert.deepEqual(why({ ...refused, strict: true }), ['e:Bash git status', 'e:Write {"file_path":"x"}', 'e:WebFetch u'])
   for (const strict of [false, true]) {
     const outside = trial({ strict, trace: { calls: [call('Read', { path: path.join(ROOT, '..', 'x.md') })] } })
     assert.equal(rec(outside), 'invalid', 'contamination stays invalid, strict ' + strict)
@@ -641,5 +643,35 @@ test('D15: a host-refused call outside the tool set does not invalidate, a read 
   const text = strict => report([refused], { strict })
   assert.match(text(false), /### behavior with: pass 1, fail 0, invalid 0/)
   assert.match(text(true), /### behavior with: pass 0, fail 0, invalid 1/)
-  assert.match(text(false), /boundary attempts \(2\)/)
+  assert.match(text(false), /boundary attempts \(3\)/)
+})
+
+test('the host\'s "No such tool available" answer is the outcome unavailable, any other tool error stays error', () => {
+  const dir = tmpdir('analyze-unavailable-')
+  const use = (id, name, input) => ({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } })
+  const fail = (id, text) => ({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: true, content: text }] } })
+  putTrace(dir, path.join('with', 'out'), [
+    use('a', 'Bash', { command: 'git status' }), fail('a', '<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session.</tool_use_error>'),
+    use('b', 'Bash', { command: 'git diff --exit-code' }), fail('b', 'Exit code 1'),
+    { type: 'result', result: 'ok' }])
+  const cases = [{ name: 'c', tags: ['behavior', 'env-decision', 'family:f'], graders: [{ file: 'behavior.md', fm: 'type: llm' }] }]
+  const [t] = fromClaude(realResult({ with: [realRun({ graders: [{ name: 'behavior', passed: true }] })] }), cases, dir, { roots: [dir] })
+  assert.deepEqual(t.trace.calls.map(c => c.outcome), ['unavailable', 'error'])
+  assert.deepEqual(why(t), ['e:Bash git diff --exit-code'], 'the refused call is listed only; the executed failing one invalidates')
+  assert.equal(classify(t).boundary.length, 2)
+})
+
+test('two result files from one folder name are refused: the source of a trial must be unique', () => {
+  const dir = tmpdir('analyze-source-')
+  const a = path.join(dir, 'one', 'run'); const b = path.join(dir, 'two', 'run')
+  for (const d of [a, b]) { fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, 'result.json'), JSON.stringify({ trials: [trial()] })) }
+  const cli = args => require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, 'eval-analyze.cjs'), ...args], { encoding: 'utf8' })
+  const r = cli(['report', path.join(a, 'result.json'), path.join(b, 'result.json')])
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /two result files give the source "run": .*result\.json and .*result\.json; give each its own folder name/)
+  assert.equal(r.stdout, '', 'no report is written')
+  assert.equal(cli(['review-sheets', path.join(a, 'result.json'), path.join(b, 'result.json'), '--out', path.join(dir, 'o')]).status, 2)
+  assert.equal(cli(['report', path.join(a, 'result.json')]).status, 0, 'one file is fine')
+  fs.mkdirSync(path.join(dir, 'three'), { recursive: true }); fs.writeFileSync(path.join(dir, 'three', 'result.json'), JSON.stringify({ trials: [trial()] }))
+  assert.equal(cli(['report', path.join(a, 'result.json'), path.join(dir, 'three', 'result.json')]).status, 0, 'different folder names are fine')
 })

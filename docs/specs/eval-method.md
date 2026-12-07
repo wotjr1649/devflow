@@ -53,8 +53,8 @@ tool record and one frozen rubric.
   calibration is insufficient and the baseline is held unless the owner approves a reduced set; never write a unit by
   hand. An approval of a reduced set must state the exact count per stratum, the required matches, the false-pass limit and the
   retest rule, and keep at least 8 failing decisive units and at most one false pass.
-- **Threshold** (Proposal): at least 22 of 24 decisive units match, with at most one false pass (the judge passes what
-  the labeler failed). Ambiguous units are inspected, not gated. Print Wilson bounds and kappa.
+- **Threshold** (Proposal): at least 22 of 24 decisive units match (the same share, rounded up, when a stratum was
+  enlarged and more units are decisive), with at most one false pass (the judge passes what the labeler failed). Ambiguous units are inspected, not gated. Print Wilson bounds and kappa.
 - **On failure**: read every disagreement with the labeler, then rewrite the rubric (a new version) or move to a stronger
   pinned judge, and re-estimate on at least 24 fresh decisive units; units read during repair never count toward the
   retest. Until it passes, a rubric's judge score is a metric only.

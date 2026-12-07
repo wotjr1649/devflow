@@ -9,7 +9,8 @@ const path = require('path')
 const { mulberry32, SEED } = require('./eval-split.cjs')
 const L = require('./eval-labels.cjs')
 
-const reviewable = x => x.trial.suite === 'behavior' && (x.c.record === 'pass' || x.c.record === 'fail')
+// S4: every non-unrun behavior trial is reviewed; an invalid one gets a verdict that is recorded, not counted.
+const reviewable = x => x.trial.suite === 'behavior' && (x.c.record === 'pass' || x.c.record === 'fail' || x.c.record === 'invalid')
 const keyOf = t => [t.source || '', t.case, t.arm, t.run].join('|')
 const labelOf = t => t.case + ' ' + t.arm + ' run ' + t.run + (t.source ? ' (' + t.source + ')' : '')
 const isLlm = g => /^type:\s*llm$/m.test(g.fm || '')
@@ -80,15 +81,16 @@ function ingest(dir) {
 // judged silently: it becomes invalid with a reason and is listed.
 function applyReviews(analyzed, reviews) {
   const map = new Map(reviews.map(r => [keyOf(r), r]))
-  const out = { reviewed: 0, disagreements: [], missing: [] }
+  const out = { reviewed: 0, invalidReviewed: 0, disagreements: [], missing: [] }
   const next = analyzed.map(x => {
     if (!reviewable(x)) return x
     const r = map.get(keyOf(x.trial))
+    if (x.c.record === 'invalid') { if (r) out.invalidReviewed++; else out.missing.push(labelOf(x.trial)); return x } // stays invalid
     if (!r) { out.missing.push(labelOf(x.trial)); return { trial: x.trial, c: { ...x.c, record: 'invalid', reasons: [...(x.c.reasons || []), 'g:no-review-verdict'], judgeRecord: x.c.record } } }
     out.reviewed++
     if (r.verdict !== x.c.record) out.disagreements.push(labelOf(x.trial) + ': judge ' + x.c.record + ', reviewer ' + r.verdict + (r.reason ? ' (' + r.reason.slice(0, 120) + ')' : ''))
-    // The reviewer replaces the judge only: a failed deterministic grader (trace, entry-first) still fails the trial.
-    const traceFail = (x.trial.graders || []).some(g => g.family !== 'decision' && !g.dropped && !g.missing && g.passed === false)
+    // The reviewer replaces the judge only: a failed trace grader still fails the trial (invocation and entry-first are separate metrics).
+    const traceFail = (x.trial.graders || []).some(g => g.family === 'trace' && !g.dropped && !g.missing && g.passed === false)
     return { trial: x.trial, c: { ...x.c, record: r.verdict === 'pass' && traceFail ? 'fail' : r.verdict, judgeRecord: x.c.record } }
   })
   return { analyzed: next, ...out }
@@ -96,6 +98,7 @@ function applyReviews(analyzed, reviews) {
 
 const reportLines = rv => ['### reviews (S4): the behavior pass and fail above come from the reviewer verdict',
   '- reviewed ' + rv.reviewed + ', judge-reviewer disagreements ' + rv.disagreements.length + (rv.disagreements.length ? ': ' + rv.disagreements.join('; ') : ''),
-  '- no reviewer verdict (counted invalid, not judged) ' + rv.missing.length + (rv.missing.length ? ': ' + rv.missing.join('; ') : '')]
+  '- no reviewer verdict (counted invalid, not judged) ' + rv.missing.length + (rv.missing.length ? ': ' + rv.missing.join('; ') : ''),
+  '- invalid trials with a reviewer verdict (recorded, not counted) ' + rv.invalidReviewed]
 
 module.exports = { sheets, ingest, applyReviews, reportLines, keyOf }

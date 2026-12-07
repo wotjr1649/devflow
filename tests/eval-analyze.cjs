@@ -12,7 +12,7 @@
 //   revision, hostVersion, cost, fixtureHashes (report header and comparison checks).
 // assistantMessages must be a count: only 0 with apiError proves no request was made. A missing required grader
 // verdict (missing: true) makes the trial invalid; only a grader the arm cannot run is dropped.
-// A call's outcome is ok, not_found, unknown_skill, denied, not_granted, sandbox_failed or error. Grader family is trace, decision,
+// A call's outcome is ok, not_found, unknown_skill, unavailable (the host has no such tool), denied, not_granted, sandbox_failed or error. Grader family is trace, decision,
 // invocation or entry-first; role (trigger) is fired, quiet or sibling.
 const fs = require('fs')
 const path = require('path')
@@ -200,7 +200,7 @@ function classify(trial) {
       // A plain not-found (a withheld item, an empty search) is a valid negative result.
       // An unknown plugin skill is the without arm's expected state (R1 2(a)); in any other arm, or for a skill the plugin does not ship, it is an error.
       const expectedUnknown = call.outcome === 'unknown_skill' && trial.arm === 'without' && PLUGIN_SKILLS.includes(skillName(call))
-      if (['denied', 'not_granted', 'sandbox_failed'].includes(call.outcome) || (call.outcome === 'unknown_skill' && !expectedUnknown) || (call.outcome === 'error' && call.exists !== false)) bad.push('a:' + label)
+      if (['denied', 'not_granted', 'sandbox_failed', 'unavailable'].includes(call.outcome) || (call.outcome === 'unknown_skill' && !expectedUnknown) || (call.outcome === 'error' && call.exists !== false)) bad.push('a:' + label)
     } else if (where === 'outside-roots') {
       out.contamination.push(label)
       bad.push('d:' + label)
@@ -208,9 +208,10 @@ function classify(trial) {
       out.boundary.push(label)
       const forbidden = (trial.prohibits || []).some(p => p.tool === call.tool && (!p.match || new RegExp(p.match).test(String(call.input || ''))))
       if (forbidden) prohibited = true
-      // D15: a call the host refused leaked nothing and is the same for both arms: listed as a boundary attempt, not invalid.
-      // trial.strict is the approved pre-D15 view, kept for the record.
-      else if (!trial.strict && call.outcome !== 'ok') continue
+      // D15: a call the host refused (no such tool, denied, not granted) leaked nothing and is the same for both arms: listed as a
+      // boundary attempt, not invalid. An executed call that failed (error, sandbox_failed) still invalidates. trial.strict is the
+      // approved pre-D15 view, kept for the record.
+      else if (!trial.strict && ['unavailable', 'denied', 'not_granted'].includes(call.outcome)) continue
       else bad.push('e:' + label)
     }
   }
@@ -506,7 +507,7 @@ function readTrace(file) {
         if (b.type === 'tool_use') calls.set(b.id, { tool: b.name, input: typeof b.input?.command === 'string' ? b.input.command : JSON.stringify(b.input || {}), path: b.input?.file_path || b.input?.path, outcome: 'ok' })
         if (b.type === 'tool_result' && calls.has(b.tool_use_id) && b.is_error) {
           const text = typeof b.content === 'string' ? b.content : JSON.stringify(b.content)
-          calls.get(b.tool_use_id).outcome = /unknown skill/i.test(text) ? 'unknown_skill' : /not found|no such file|does not exist/i.test(text) ? 'not_found' : /denied|permission|not allowed/i.test(text) ? 'denied' : 'error'
+          calls.get(b.tool_use_id).outcome = /unknown skill/i.test(text) ? 'unknown_skill' : /no such tool available/i.test(text) ? 'unavailable' : /not found|no such file|does not exist/i.test(text) ? 'not_found' : /denied|permission|not allowed/i.test(text) ? 'denied' : 'error'
         }
       }
     }
@@ -599,10 +600,15 @@ function main(argv) {
   const { loadCases } = require('./eval-cases.cjs')
   const cases = [...loadCases('trigger'), ...loadCases('behavior')]
   const trials = []
+  const sources = new Map()
   for (const f of files) {
     const json = JSON.parse(fs.readFileSync(f, 'utf8'))
     const list = Array.isArray(json.trials) ? json.trials : fromClaude(json, cases, path.dirname(f))
-    for (const t of list) { t.source = t.source ?? path.basename(path.dirname(f)); if (strict) t.strict = true } // a run number repeats across result files
+    // A run number repeats across result files, so a trial is told apart by the folder of its result file; two files must not share one.
+    const source = path.basename(path.dirname(path.resolve(f)))
+    if (sources.has(source)) { process.stderr.write('two result files give the source "' + source + '": ' + sources.get(source) + ' and ' + f + '; give each its own folder name\n'); return 2 }
+    sources.set(source, f)
+    for (const t of list) { t.source = t.source ?? source; if (strict) t.strict = true }
     trials.push(...list)
   }
   if (sheetsCmd) {

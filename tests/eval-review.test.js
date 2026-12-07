@@ -22,19 +22,20 @@ const withInvalid = () => [...trials(), mk('alpha', 'with', 3, true, { trace: nu
 test('review-sheets writes one blind sheet per case with the rubric, masked tool records and a private key', () => {
   const out = tmpdir('review-')
   const r = R.sheets(analyze(withInvalid()), cases, out)
-  assert.deepEqual([r.cases, r.units, r.skipped], [2, 8, []], 'the invalid trial gets no unit')
+  assert.deepEqual([r.cases, r.units, r.skipped], [2, 9, []], 'the invalid trial gets a unit too (S4: every non-unrun trial)')
   assert.deepEqual(fs.readdirSync(out).sort(), ['alpha.md', 'beta.md', 'key.json'])
   const sheet = fs.readFileSync(path.join(out, 'alpha.md'), 'utf8')
   assert.match(sheet, /RUBRIC of alpha: PASS when X\./)
-  assert.deepEqual([...sheet.matchAll(/^## Unit (r\d+)$/gm)].map(m => m[1]), ['r01', 'r02', 'r03', 'r04'])
+  assert.deepEqual([...sheet.matchAll(/^## Unit (r\d+)$/gm)].map(m => m[1]), ['r01', 'r02', 'r03', 'r04', 'r05'])
   assert.match(sheet, /- load guidance\n- read guidance file/, 'the with arm shape')
   assert.match(sheet, /- load guidance \(unavailable\)\n- list \*\*\/\*/, 'the without arm shape')
   assert.ok(!/\bwith(out)?\b|devflow|skills|Skill|unknown/i.test(sheet), 'nothing names the arm, the plugin or a verdict')
   const key = JSON.parse(fs.readFileSync(path.join(out, 'key.json'), 'utf8')).units
-  assert.equal(key.length, 8)
+  assert.equal(key.length, 9)
+  assert.deepEqual(key.filter(k => k.judge === 'invalid').map(k => [k.case, k.arm, k.run]), [['alpha', 'with', 3]])
   const u = key.find(k => k.case === 'alpha' && k.arm === 'with' && k.run === 2)
   assert.deepEqual([u.source, u.judge], ['src-alpha', 'fail'])
-  assert.equal(new Set(key.filter(k => k.case === 'alpha').map(k => k.id)).size, 4)
+  assert.equal(new Set(key.filter(k => k.case === 'alpha').map(k => k.id)).size, 5)
   // the order is fixed by the seed and does not follow the input order
   const out2 = tmpdir('review-')
   R.sheets(analyze(withInvalid().reverse()), cases, out2)
@@ -48,7 +49,7 @@ test('review-sheets writes one blind sheet per case with the rubric, masked tool
 function verdicts(out, edit = {}) {
   const key = JSON.parse(fs.readFileSync(path.join(out, 'key.json'), 'utf8')).units
   for (const name of ['alpha', 'beta']) {
-    const lines = key.filter(k => k.case === name).map(k => k.id + ': ' + (edit[name + ' ' + k.arm + ' ' + k.run] ?? k.judge) + ' | because')
+    const lines = key.filter(k => k.case === name).map(k => k.id + ': ' + (edit[name + ' ' + k.arm + ' ' + k.run] ?? (k.judge === 'invalid' ? 'pass' : k.judge)) + ' | because')
     fs.writeFileSync(path.join(out, name + '.verdicts.txt'), lines.join('\n') + '\n')
   }
   return key
@@ -127,4 +128,36 @@ test('a reviewer pass does not override a failed deterministic grader', () => {
   assert.equal(rv.analyzed[0].c.record, 'fail', 'the trace grader failed')
   const ok = R.applyReviews(analyze([mk('alpha', 'with', 1, false)]), [{ source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict: 'pass' }])
   assert.equal(ok.analyzed[0].c.record, 'pass', 'the reviewer replaces the judge')
+})
+
+test('invalid behavior trials are reviewed too: ingest expects their verdict, the report records it and keeps them invalid', () => {
+  const out = tmpdir('review-')
+  R.sheets(analyze(withInvalid()), cases, out)
+  verdicts(out)
+  const ok = R.ingest(out)
+  assert.deepEqual([ok.units, ok.reviews, ok.missing], [9, 9, []])
+  const reviews = JSON.parse(fs.readFileSync(path.join(out, 'reviews.json'), 'utf8')).reviews
+  const text = report(withInvalid(), { reviews })
+  assert.match(text, /### behavior with: pass 2, fail 2, invalid 1/, 'the reviewer pass of the invalid trial does not count')
+  assert.match(text, /- reviewed 8, judge-reviewer disagreements 0/)
+  assert.match(text, /- invalid trials with a reviewer verdict \(recorded, not counted\) 1/)
+  assert.match(text, /- no reviewer verdict \(counted invalid, not judged\) 0/)
+  // an invalid trial without a verdict is listed, and ingest reports its missing verdict
+  const gap = reviews.filter(r => !(r.case === 'alpha' && r.run === 3))
+  assert.match(report(withInvalid(), { reviews: gap }), /no reviewer verdict \(counted invalid, not judged\) 1: alpha with run 3 \(src-alpha\)/)
+  const key = JSON.parse(fs.readFileSync(path.join(out, 'key.json'), 'utf8')).units
+  const invalidId = key.find(k => k.judge === 'invalid').id
+  fs.writeFileSync(path.join(out, 'alpha.verdicts.txt'), key.filter(k => k.case === 'alpha' && k.id !== invalidId).map(k => k.id + ': ' + k.judge).join('\n'))
+  assert.deepEqual(R.ingest(out).missing, ['alpha ' + invalidId])
+})
+
+test('only a failed trace grader overrides a reviewer pass; a failed entry-first or invocation grader does not', () => {
+  const graded = extra => analyze([mk('alpha', 'with', 1, true, { graders: [{ name: 'behavior', family: 'decision', passed: false }, ...extra] })])
+  const review = verdict => [{ source: 'src-alpha', case: 'alpha', arm: 'with', run: 1, verdict, reason: '' }]
+  const record = (extra, verdict = 'pass') => R.applyReviews(graded(extra), review(verdict)).analyzed[0].c.record
+  assert.equal(record([{ name: 'entry-first', family: 'entry-first', passed: false }]), 'pass', 'a failed entry-first is a separate metric')
+  assert.equal(record([{ name: 'inv', family: 'invocation', passed: false }]), 'pass', 'so is a failed invocation grader')
+  assert.equal(record([{ name: 'tr', family: 'trace', passed: false }]), 'fail', 'a failed trace grader still fails the trial')
+  assert.equal(record([{ name: 'tr', family: 'trace', passed: true }]), 'pass')
+  assert.equal(record([{ name: 'entry-first', family: 'entry-first', passed: false }], 'fail'), 'fail', 'a reviewer fail stays a fail')
 })

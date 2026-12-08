@@ -1763,4 +1763,9 @@ test('change-check reports every approval and contract drift in one reason', () 
   f.record.contracts = [contracts[0], contracts[0]]
   f.persist()
   assert.equal(f.check('build').reason, 'contract changed: docs/specs/shared.md', 'a repeated problem appears once')
+  fs.writeFileSync(path.join(f.directory, 'spec.md'), 'spec changed again\n')
+  f.record.contracts = 'not a list'
+  f.persist()
+  assert.equal(f.check('build').reason, 'missing or stale spec approval; invalid contract entries',
+    'entries that cannot be walked end the contract checks without hiding the approval')
 })

@@ -10,10 +10,16 @@ const FULL_ID = /^claude-[a-z0-9]+(?:-[a-z0-9.]+)+$/
 
 // Flags checked against claude --help: -p, a pinned model, no tools, no saved session, JSON output, and --safe-mode,
 // which switches off settings, skills, plugins, hooks and MCP while keeping the login (--bare would need an API key).
-const FLAGS = ['--print', '--model', '--tools', '--no-session-persistence', '--output-format', '--safe-mode']
+const FLAGS = ['--print', '--model', '--tools', '--no-session-persistence', '--output-format', '--safe-mode', '--system-prompt']
+// Judges read their own environment lines (for example "Is a git repository: false") as the graded session's and failed
+// answers that quoted the host's session-start Git snapshot (#349). The host keeps those lines even with --system-prompt,
+// so the replaced system prompt tells the judge they describe it, not the graded session.
+const SYSTEM = 'You grade one answer from another AI coding assistant session. Facts about your own working directory, ' +
+  'platform or Git state describe you, not the graded session; ignore them. Judge only from the rubric, the tool record ' +
+  'and the answer in the user message.'
 function judgeArgs(model) {
   if (!FULL_ID.test(String(model))) throw new Error('the judge model must be a full model ID, not an alias: ' + model)
-  return ['-p', '--model', model, '--tools', '', '--no-session-persistence', '--output-format', 'json', '--safe-mode']
+  return ['-p', '--model', model, '--tools', '', '--no-session-persistence', '--output-format', 'json', '--safe-mode', '--system-prompt', SYSTEM]
 }
 // Names of the flags this judge needs that the installed claude --help does not list.
 const missingFlags = help => FLAGS.filter(f => !new RegExp('(^|[\\s,])' + f.replace(/-/g, '\\-') + '(?=[\\s,<=\\[]|$)', 'm').test(String(help)))
@@ -70,4 +76,4 @@ function makeJudge({ model, run = defaultRun }) {
   }
 }
 
-module.exports = { FULL_ID, FLAGS, judgeArgs, missingFlags, PROMPT, verdictOf, makeJudge }
+module.exports = { FULL_ID, FLAGS, SYSTEM, judgeArgs, missingFlags, PROMPT, verdictOf, makeJudge }

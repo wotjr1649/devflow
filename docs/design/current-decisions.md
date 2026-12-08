@@ -416,6 +416,14 @@ a test covers the `true` case. Reason: an analysis of three public workflow proj
 failures they prevent are review rounds that reopen settled points, self-review counted as independent review, and a
 fix whose test was bent to pass.
 
+**#338, suggested items.** Plan reads the repository before asking, asks only what changes what is built and takes
+business rules from the user or a product record, not from code. Design looks for something to reuse before designing
+new code and checks the plan against the spec before approval. The spec template's criteria gain a `Must not` column
+and name the check behind words such as "correctly"; the plan template's risks say how to undo the change. Test
+compares the diff with the plan and gives each finding a line and a failure scenario, labeling one without them
+uncertain. Deploy names an observation window, and Maintain cites each diagnosis claim to its record. Reason: the same
+analysis found these practices cheap, local and missing from the stages they belong to.
+
 **Alternatives.** Not adopted: severity labels in the skill (review already reports location, impact and proof, and a
 project sets its own severity in its REVIEW.md); added/modified/removed labels on contract changes (the plan already names files
 and contracts); autonomy tiers per environment (no contract defines them, and a tier would read as authority); a
@@ -427,7 +435,10 @@ cover review evidence). From #338: reading `stop_hook_active` in Stop (the per-t
 continuation, and the hosts mean different things by the flag); a separate record of finding outcomes (the review
 evidence already holds them); and the conditional items (a context-free reader check, review deduplication with a
 verifier, file-based delegation briefs and reports with wait limits, a test-edit guard hook, a spec-to-code drift
-check), which need behavior evals the owner stopped on 2026-12-08.
+check), which need behavior evals the owner stopped on 2026-12-08. From the #338 suggested items: a fixed five-pass plan
+self-review (three checks cover the gap), a confidence threshold that drops findings (it can drop a real blocker), an
+external search step (dependency changes already need approval), a monitoring loop in devflow (monitoring is the
+project's) and a priority field per criterion (the Issue and plan already order work).
 
 **Revisit when.** Review when a behavior eval shows a stage sentence changing no result or changing the wrong one, when
 a stage skill outgrows its cap, when a project needs severity ordering that location and impact do not give, or

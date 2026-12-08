@@ -19,7 +19,7 @@
 <The required checks and when they run.>
 
 ## Risks
-<What could go wrong, and how the plan limits it.>
+<What could go wrong, how the plan limits it, and how to undo the change; name effects that cannot be undone.>
 
 ## Dependencies
 <Other work, services or decisions this plan waits on.>

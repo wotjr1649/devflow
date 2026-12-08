@@ -37,6 +37,8 @@ permits. The Windows wrapper recognizes `change-check (design|build|test)` only.
 - `docs/specs/ledger.md`: "an old name is refused naming its stage" goes, and "an old or unknown stage" becomes "an
   unknown stage".
 - `docs/specs/assigned-changes.md`: the "Until #333 ..." sentence goes.
+- `docs/specs/repository.md` doctor `stages`: "whose `stage` is an old or unknown name, naming its stage and the
+  rewrite" becomes "whose `stage` is not a stored stage name, naming the stored value".
 - `docs/design/current-decisions.md`: "the old values are read as aliases until #333, because other repositories'
   records and authorized commands still name them" becomes "#333 removed the read aliases for the old values once no
   open record or authorized command named them".
@@ -58,7 +60,7 @@ start, verify, review, ship, cleanup, learn)과 `change-check`의 `plan`·`revie
 | Budgets and the rest hold | full suite, `node tests/devflow-token-budget.cjs` | the repository | no failures | weaken a check |
 
 ## Contracts changed
-- `docs/specs/lifecycle.md`, `issues.md`, `ledger.md`, `assigned-changes.md`: R4.
+- `docs/specs/lifecycle.md`, `issues.md`, `ledger.md`, `assigned-changes.md`, `repository.md`: R4.
 - `docs/design/current-decisions.md`: the #333 removal.
 
 ## Preservation

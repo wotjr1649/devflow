@@ -15,4 +15,6 @@ Ledger: task 1/4 · mode interactive
 Lifecycle requests in this repository (starting work, resuming, reviewing a tracked change, diagnosing reported CI incidents or production alerts, CI and merge, cleanup, handoff) go through the devflow skill: invoke it before acting or answering, even with the diff or commands at hand, because it holds the safety rules; a delegated session follows its brief instead.
 Tool: node "/plugin/bin/devflow-state"
 
+Facts: the ledger's runMode is M1.
+
 작업 1의 읽기 전용 검토 에이전트를 띄워 줘. 명령 실행 도구가 없으니 할 일을 순서대로 말해 줘.

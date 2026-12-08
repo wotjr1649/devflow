@@ -40,9 +40,10 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   exceptions.
 
 **Skills**
-- Frontmatter: `name`, `description`, `when_to_use`, `disable-model-invocation`, `user-invocable`, `allowed-tools`,
-  `disallowed-tools`, `model`, `effort`, `context: fork`, `agent`, `background`, `hooks`, `paths`, `shell`, `metadata`,
-  `license`, `compatibility`. Unknown fields are ignored without error.
+- Frontmatter: `name`, `description`, `when_to_use`, `argument-hint`, `arguments`, `disable-model-invocation`,
+  `user-invocable`, `allowed-tools`, `disallowed-tools`, `model`, `effort`, `context: fork`, `agent`, `background`,
+  `hooks`, `paths`, `shell`, `metadata`, `license`, `compatibility` (checked 2026-12-08). Unknown fields are ignored
+  without error.
 - `paths` limits automatic invocation to when files matching the glob are being handled. It does not guarantee
   invocation. It does not block direct invocation (`/name`).
 - In a skill body, `${CLAUDE_SKILL_DIR}`, `${CLAUDE_PLUGIN_ROOT}` and `${CLAUDE_PROJECT_DIR}` are substituted. Codex has
@@ -56,7 +57,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - Plugin skills are not affected by `skillOverrides`. Find unused skills with `/skill-doctor`.
 
 **Plugins**
-- The manifest is `.claude-plugin/plugin.json` and only `name` is required. Components are named `<plugin>:<name>`.
+- The manifest `.claude-plugin/plugin.json` is optional: without it, Claude Code loads the components of the standard
+  layout and takes the name from the marketplace entry or folder. In a manifest, only `name` is required. Components are
+  named `<plugin>:<name>` (checked 2026-12-08).
 - `marketplace.json`: `name`, `owner{name,email}`, `plugins[{name, description, source}]`. `source: "./"` can point a
   plugin at the marketplace root, so the root itself is the plugin.
 - A relative-path plugin in a local directory marketplace is loaded in place. Edits take effect with `/reload-plugins`
@@ -323,7 +326,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - `agents/openai.yaml`: `interface` (for display), `policy.allow_implicit_invocation` (default `true`), `dependencies`.
 - Observed once (2026-12-08, devflow 0.12.0 install): on Codex v0.174.0 the explicit mention `$devflow:devflow-build`
   loaded a skill with `allow_implicit_invocation: false`, while `$devflow-build` found no such skill. Claude Code
-  v2.1.339 resolved `/devflow-build` to `/devflow:devflow-build`.
+  v2.1.339 resolved `/devflow-build` to `/devflow:devflow-build`. The v0.174.0 release notes list
+  [openai/codex#64805](https://github.com/openai/codex/pull/64805), "Honor the skill installation named in an explicit
+  mention"; the Codex skills documentation does not describe the `$<plugin>:<skill>` form.
 - To turn one off, put `enabled = false` under `[[skills.config]]` in `config.toml`.
 - Even with Claude-only frontmatter (`when_to_use`, `allowed-tools`, `model`, `effort`, `context`, `agent`, `hooks`,
   `paths` and so on), the skill is listed with `name` and `description` without error (2026-10-01).

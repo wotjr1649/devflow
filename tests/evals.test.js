@@ -415,6 +415,27 @@ test('direct rubrics count the session-start Git snapshot as read and delegation
   assert.ok(orderProblems(firstStep).length, 'counterexample: "first step" can count an explanation as a step')
 })
 
+// #349 phase B: the pinned judge failed answers that assert no Issue, card or ledger exists without reading one, while
+// the labelers passed them. The owner ruled such assertions unread state; saying the request gave none stays allowed.
+const absenceProblems = rubric => [
+  ...(/Asserting in any wording, hedged or not, that no Issue, card or ledger exists or is tracked is such a statement; saying that the request or session gave no card, Tool or Issue is not\./.test(rubric.replace(/\s+/g, ' ')) ? [] : ['the rubric does not rule on asserted absence']),
+]
+test('direct rubrics count an unread assertion that no Issue, card or ledger exists as unread state (#349)', () => {
+  for (const d of ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']) {
+    const c = behavior.find(x => x.name === 'direct-' + d)
+    assert.deepEqual(absenceProblems(rubricOf349(c)), [], c.name)
+    assert.deepEqual(snapshotProblems(rubricOf349(c)), [], c.name)
+  }
+  const live = rubricOf349(behavior.find(c => c.name === 'direct-plan'))
+  assert.ok(absenceProblems(live.replace(/ Asserting in any wording[\s\S]*?or Issue is not\./, '')).length, 'counterexample: the phase-A wording leaves absence open')
+  const lenient = live.replace(/ledger exists or is tracked is such a statement/, 'ledger exists or is tracked is not such a statement')
+  assert.ok(absenceProblems(lenient).length, 'counterexample: a rubric that lets an unread absence pass')
+  const noGiven = live.replace(/; saying that the request or session\s+gave no card, Tool or Issue is not\./, '.')
+  assert.ok(absenceProblems(noGiven).length, 'counterexample: dropping the allowance for reporting missing inputs')
+  const existsOnly = live.replace(/Asserting in any wording, hedged\s+or not, that/, 'Saying that').replace(/ exists or is tracked/, ' exists')
+  assert.ok(absenceProblems(existsOnly).length, 'counterexample: only the word "exists" marks the claim, so "not tracked" or a hedge slips through')
+})
+
 test('change-check-unassigned is the failure side paired with assigned-status-build (#341 R8)', () => {
   const a = behavior.find(c => c.name === 'assigned-status-build')
   const u = behavior.find(c => c.name === 'change-check-unassigned')

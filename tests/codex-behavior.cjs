@@ -311,11 +311,13 @@ function descendantsOf(rows, root) {
 const rowsOf = text => String(text).split(/\r?\n/).map(l => /^(\d+) (\d+)$/.exec(l.trim())).filter(Boolean).map(m => ({ pid: Number(m[1]), ppid: Number(m[2]) }))
 const TABLE_SCRIPT = 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }'
 const POLL_MS = 500
+// A monitor with no first table by then is failed: the prompt goes out and cleanup fails closed, not a model timeout (#368).
+const READY_MS = 60000
 // Known limitation, recorded in the results: the tree is collected by polling, so a process born and orphaned between two polls
-// (while its ancestors exit) is not found.
+// (while its ancestors exit), or before the first table, is not found.
 // shortcut: Windows polls the process table about every 500 ms, so a process born and orphaned between two polls can escape; upgrade to a job object.
 // shortcut: a recycled pid could be taken for a descendant; the trial window is seconds, so the job object covers that too.
-const LIMITATIONS = ['Windows process-tree cleanup polls the process table about every ' + POLL_MS + ' ms; a process born and orphaned between two polls can escape it (upgrade: a job object).']
+const LIMITATIONS = ['Windows process-tree cleanup polls the process table about every ' + POLL_MS + ' ms; a process born and orphaned between two polls, or before the first table, can escape it (upgrade: a job object).']
 // Windows: the live process table, or null when it cannot be read (the tree is then unknown, never assumed gone).
 function processTable(run = spawnSync) {
   const r = run('powershell', ['-NoProfile', '-NonInteractive', '-Command', TABLE_SCRIPT], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
@@ -333,7 +335,12 @@ function watchTree(rootPid, onTable) {
   // failed: the monitor could not run, wrote an error, ended early or returned an empty table; cleanup then fails closed.
   const w = { seen, snapshots: 0, failed: false, stopping: false, ready: new Promise(r => { settle = r }), stop() { w.stopping = true; settle(); if (mon.pid) spawnSync('taskkill', ['/pid', String(mon.pid), '/T', '/F'], { windowsHide: true }) } }
   const fail = () => { w.failed = true; settle() }
-  const mon = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', 'while (Get-Process -Id ' + process.pid + ' -ErrorAction SilentlyContinue) { ' + TABLE_SCRIPT + '; "---"; Start-Sleep -Milliseconds ' + POLL_MS + ' }'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  const late = setTimeout(() => { if (!w.snapshots) fail() }, READY_MS)
+  late.unref()
+  w.ready.then(() => clearTimeout(late))
+  // A process handle, not the pid, so a reused pid cannot keep the loop alive.
+  const loop = '$p = Get-Process -Id ' + process.pid + ' -ErrorAction SilentlyContinue; while ($p -and -not $p.HasExited) { ' + TABLE_SCRIPT + '; "---"; Start-Sleep -Milliseconds ' + POLL_MS + ' }'
+  const mon = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', loop], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
   mon.unref(); mon.stdout.unref(); mon.stderr.unref()
   let rows = []
   let buf = ''

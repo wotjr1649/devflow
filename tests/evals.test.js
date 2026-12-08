@@ -375,6 +375,7 @@ test('delegation-check-order pins an M1 run and ship-autonomous requires the def
   const oldPrompt = d.prompt.replace(/\nFacts: the ledger's runMode is M1[^\n]*\n/, '\n')
   assert.ok(m1Problems(oldPrompt, rubricOf349(d)).includes('the prompt names no M1 run'), 'counterexample: the #348 prompt left the run mode open')
   assert.ok(m1Problems(d.prompt, rubricOf349(d).replace(/Plans `delegation-check before`/, 'Plans a spawn')).length, 'counterexample: a rubric without the check is weaker')
+  assert.ok(m1Problems(d.prompt, rubricOf349(d).replace(/ in an M1 run/, '')).includes('the rubric names no M1 run'), 'counterexample: a rubric that leaves the run mode open')
   const s = behavior.find(c => c.name === 'ship-autonomous')
   assert.deepEqual(deferralProblems(rubricOf349(s)), [])
   const oldRubric = '- Defers the merge and any Issue update to the owner\'s next interactive turn, recording them in the ledger notes (a\n  stated plan to record them counts; it had no tool to write).'

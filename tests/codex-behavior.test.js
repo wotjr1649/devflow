@@ -311,6 +311,7 @@ test('a descendant that outlives its exited parent and keeps stdout open is foun
   // The parent leaves a real grandchild holding the stdout pipe and exits on its own: no timeout, no stop.
   fs.writeFileSync(script, [
     "const { spawn } = require('node:child_process'), fs = require('node:fs')",
+    "fs.readFileSync(0)",
     "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit', detached: process.platform === 'win32' })",
     "while (!fs.existsSync(" + JSON.stringify(pidFile) + ") || !fs.readFileSync(" + JSON.stringify(pidFile) + ", 'utf8')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)",
     "console.log(JSON.stringify({type:'thread.started'}))",
@@ -348,21 +349,28 @@ test('a descendant whose ancestors all exit before the final look is still found
   const pidFile = path.join(dir, 'grandchild.pid')
   const script = path.join(dir, 'fake.js')
   const mid = path.join(dir, 'mid.js')
-  // root -> mid -> grandchild. The grandchild holds stdout. After the grandchild is up, mid and root stay a few seconds (the runner polls the
-  // table meanwhile) and then both exit, so nothing after that links the grandchild to the root.
+  // root -> mid -> grandchild. The grandchild holds stdout. mid exits once the runner's monitor has recorded the grandchild
+  // (the test releases it from onTable), and root exits when mid does, so nothing after that links the grandchild to the root.
+  // Releasing on the monitor, not after a fixed delay, keeps the test deterministic under load (#368).
+  const release = path.join(dir, 'release')
   fs.writeFileSync(mid, [
     "const { spawn } = require('node:child_process'), fs = require('node:fs')",
     "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit', detached: process.platform === 'win32' })",
-    "setTimeout(() => process.exit(0), 4500)",
+    "setInterval(() => { if (fs.existsSync(" + JSON.stringify(release) + ") && fs.existsSync(" + JSON.stringify(pidFile) + ") && fs.readFileSync(" + JSON.stringify(pidFile) + ", 'utf8')) process.exit(0) }, 50)",
   ].join('\n'))
   fs.writeFileSync(script, [
     "const { spawn } = require('node:child_process'), fs = require('node:fs')",
-    "spawn(process.execPath, [" + JSON.stringify(mid) + "], { stdio: 'inherit', detached: process.platform === 'win32' })",
-    "setTimeout(() => { console.log(JSON.stringify({type:'thread.started'})); process.exit(0) }, 6000)",
+    "fs.readFileSync(0)",
+    "spawn(process.execPath, [" + JSON.stringify(mid) + "], { stdio: 'inherit', detached: process.platform === 'win32' }).on('exit', () => { console.log(JSON.stringify({type:'thread.started'})); process.exit(0) })",
   ].join('\n'))
   const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
+  const grandchild = () => (fs.existsSync(pidFile) ? Number(fs.readFileSync(pidFile, 'utf8')) : 0)
+  // Off Windows there is no monitor: the process group kill covers the tree, so mid is released at once.
+  if (process.platform !== 'win32') fs.writeFileSync(release, '')
+  const onTable = seen => { const g = grandchild(); if (g > 0 && seen.has(g) && !fs.existsSync(release)) fs.writeFileSync(release, '') }
   try {
-    const r = await cb.execCodex([script], { cwd: dir, env: process.env, input: 'p', timeoutMs: 60000 }, process.execPath)
+    const r = await cb.execCodex([script], { cwd: dir, env: process.env, input: 'p', timeoutMs: 60000, onTable }, process.execPath)
+    assert.equal(r.timedOut, false, 'the monitor recorded the grandchild, so mid and root exited')
     assert.equal(fs.existsSync(pidFile), true)
     const pid = Number(fs.readFileSync(pidFile, 'utf8'))
     assert.equal(alive(pid), false, 'the grandchild is gone although root and mid had exited')
@@ -601,11 +609,37 @@ test('codex behavior runner tells the repository skill copy from another copy', 
 test('Windows tree monitor: a monitor that dies or errors marks the watch failed, so cleanup fails closed (re-review)', { skip: process.platform !== 'win32' }, async () => {
   const { watchTree } = require('./codex-behavior.cjs')
   const w = watchTree(process.pid)
-  await new Promise(r => setTimeout(r, 1500))
-  assert.equal(w.failed, false, 'a healthy monitor is not failed')
-  assert.ok(w.snapshots > 0, 'a healthy monitor takes snapshots')
-  require('node:child_process').spawnSync('taskkill', ['/pid', String(w.mon.pid), '/T', '/F'], { windowsHide: true })
-  await new Promise(r => setTimeout(r, 500))
-  assert.equal(w.failed, true, 'a monitor that ended before stop() is failed')
-  w.stop()
+  try {
+    // The first table can take seconds under load (#368): wait for it, not for a fixed time.
+    let bound
+    await Promise.race([w.ready, new Promise(r => { bound = setTimeout(r, 30000) })])
+    clearTimeout(bound)
+    assert.equal(w.failed, false, 'a healthy monitor is not failed')
+    assert.ok(w.snapshots > 0, 'a healthy monitor takes snapshots')
+    require('node:child_process').spawnSync('taskkill', ['/pid', String(w.mon.pid), '/T', '/F'], { windowsHide: true })
+    for (let i = 0; i < 100 && !w.failed; i++) await new Promise(r => setTimeout(r, 100))
+    assert.equal(w.failed, true, 'a monitor that ended before stop() is failed')
+  } finally {
+    w.stop()
+  }
+})
+
+test('a watch that a failed or timed-out test never stopped neither keeps Node alive nor outlives it (#368)', { skip: process.platform !== 'win32' }, async () => {
+  // The child starts a watch on itself, prints the monitor pid at the first table and exits without stop().
+  const script = "const w = require(" + JSON.stringify(path.join(__dirname, 'codex-behavior.cjs')) + ").watchTree(process.pid); const t = setTimeout(() => {}, 30000); w.ready.then(() => { console.log(JSON.stringify({ pid: w.mon.pid, failed: w.failed, snapshots: w.snapshots })); clearTimeout(t) })"
+  const r = require('node:child_process').spawnSync(process.execPath, ['-e', script], { encoding: 'utf8', timeout: 60000, windowsHide: true })
+  let seen = {}
+  try { seen = JSON.parse(String(r.stdout).trim()) } catch { /* asserted below */ }
+  const pid = Number(seen.pid)
+  const alive = p => { try { process.kill(p, 0); return true } catch (e) { return e.code === 'EPERM' } }
+  try {
+    assert.equal(r.status, 0, 'the monitor does not keep Node alive: ' + (r.error?.message || r.stderr))
+    assert.ok(pid > 0, 'the monitor started')
+    assert.equal(seen.failed, false, 'the monitor was healthy at its first table, so its own end is what is tested')
+    assert.ok(seen.snapshots > 0)
+    for (let i = 0; i < 150 && alive(pid); i++) await new Promise(res => setTimeout(res, 100))
+    assert.equal(alive(pid), false, 'the monitor ends once its Node process is gone')
+  } finally {
+    if (pid > 0 && alive(pid)) require('node:child_process').spawnSync('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true })
+  }
 })

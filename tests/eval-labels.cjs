@@ -130,14 +130,15 @@ function recordLines(c) {
   const rest = m ? m[2].replace(/["']$/, '') : cmd
   if (/^(cat|type|get-content|gc|head|tail)$/.test(verb)) {
     // Any file under a skill folder is guidance: SKILL.md is a load, a linked reference is a guidance read, as on Claude.
-    // A path with a .. segment can leave the folder, so it stays on the sheet as a plain read.
-    const files = [...cmd.matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+(?![^\s"'`;|=()]*\.\.)([^\s"'`;|=()]+)/gi)].map(x => [x[1], x[2]])
+    // A .. segment anywhere can leave a skill folder, so such a command stays on the sheet as a plain read.
+    if (/(^|[\s"'\\/])\.\.([\\/]|["'\s]|$)/.test(cmd)) return ['read ' + rest]
+    const files = [...cmd.matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+([^\s"'`;|=()]+)/gi)].map(x => [x[1], x[2]])
     const names = [...new Set(files.filter(f => /^SKILL\.md$/i.test(f[1])).map(f => f[0]))]
     const refs = files.filter(f => !/^SKILL\.md$/i.test(f[1]))
     if (!files.length) return ['read ' + rest]
     // Files named next to the skills stay on the sheet: a prohibited read must reach the reviewer.
     let ddash = false // after a bare -- every word is a file operand
-    const others = rest.replace(/["']?[^\s"'`;|=(]*skills[\\/]+[A-Za-z0-9-]+[\\/]+(?![^\s"'`;|=()]*\.\.)[^\s"'`;|=()]+["']?/gi, ' ').split(/\s+/).filter(t => {
+    const others = rest.replace(/["']?[^\s"'`;|=(]*skills[\\/]+[A-Za-z0-9-]+[\\/]+[^\s"'`;|=()]+["']?/gi, ' ').split(/\s+/).filter(t => {
       if (!ddash && t === '--') { ddash = true; return false }
       return t && (ddash || !/^-/.test(t)) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t)
     })

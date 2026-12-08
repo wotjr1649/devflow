@@ -237,6 +237,8 @@ test('a stream error or abnormal exit with an answer, and missing usage, make th
     const t = await cb.runTrial(fakeCtx(ok(noUse), o), planOf(['cleanup-merged'], 1)[0])
     assert.equal(t.telemetryMissing, true)
   }
+  const timedOut = await cb.runTrial(fakeCtx(async () => ({ code: null, stdout: noUse, timedOut: true })), planOf(['cleanup-merged'], 1)[0])
+  assert.ok(timedOut.timeout && !timedOut.telemetryMissing, 'a forced stop is its own reason, not missing telemetry')
 })
 
 test('max_turns is enforced by counting completed message and command items', async () => {

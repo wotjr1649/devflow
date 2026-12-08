@@ -5,7 +5,7 @@ Add the four recommended practices of [the spec](spec.md) with tests that pin th
 
 ## Files and order
 1. `skills/devflow-test/SKILL.md` (R1, R2), `skills/devflow-build/SKILL.md` (R3), `skills/devflow-deploy/SKILL.md` (R2).
-2. `docs/specs/hooks.md` (R4) and the `stop_hook_active: true` sequence in `tests/devflow-hook.test.js`.
+2. `docs/specs/orchestration.md` Review (the R2 definition), `docs/specs/hooks.md` (R4) and the `stop_hook_active: true` sequence in `tests/devflow-hook.test.js`.
 3. `docs/design/current-decisions.md` "Stage practices" paragraph and `SOURCES.md` ideas row.
 4. `tests/skills.test.js`: one test pinning R1-R4, the decision paragraph and the source row, with counterexamples
    (each sentence removed fails it).

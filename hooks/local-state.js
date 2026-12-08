@@ -224,10 +224,8 @@ const differsReal = (a, b) => {
 }
 
 const CHANGE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-// The change-check stage of each revision target, and the old argument spellings read until #333
-// (docs/specs/assigned-changes.md).
+// The change-check stage of each revision target (docs/specs/assigned-changes.md).
 const DOCUMENT_STAGES = new Map([['intent', 'design'], ['spec', 'design'], ['plan', 'design']])
-const CHANGE_STAGE_ALIASES = new Map([['plan', 'design'], ['review', 'test']])
 
 function changeRecord(root) {
   const file = path.join(root, '.work/devflow/change.json')
@@ -604,5 +602,5 @@ const ASSIGNMENT_CUES = {
 module.exports = { realEnv, devflowRoot, workRecords, localChangeId, gitFreeAnswer, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, noGitRepositoryOnDisk, sleep, token, TRANSIENT, LOCK_WAIT_MS, writeNewFile,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile,
-  provenMain, samePathKey, differs, differsReal, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, changeRevision,
+  provenMain, samePathKey, differs, differsReal, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,
   commitApprovalHash, contentSha256 }

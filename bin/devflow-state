@@ -10,7 +10,7 @@ const crypto = require('crypto')
 const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificationInputs,
   sleep, token, TRANSIENT, LOCK_WAIT_MS, withDirectoryLock, writeNewFile,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile, provenMain,
-  samePathKey, differs, differsReal, CHANGE_ID, DOCUMENT_STAGES, CHANGE_STAGE_ALIASES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256,
+  samePathKey, differs, differsReal, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256,
   devflowRoot, workRecords, localChangeId, gitFreeAnswer, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
@@ -19,11 +19,8 @@ const WRITERS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
 const STATE_HEADING = /^## 현재 상태[ \t]*$/m
 const BRANCH_LINE = /^- 브랜치\/PR:[ \t]*([^\s(,]+)/m
 const CHECKPOINT_HEAD = /^### Checkpoint \S+ — \S/
-// Stored stages are the playbook stages, then done (docs/specs/issues.md). Old names are read as their stage, with a
-// note, until #333; writes take only the stored names.
+// Stored stages are the playbook stages, then done (docs/specs/issues.md); any other value is unknown.
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'done']
-const OLD_STAGES = new Map([['discover', 'plan'], ['start', 'plan'], ['verify', 'build'], ['review', 'test'],
-  ['ship', 'deploy'], ['cleanup', 'deploy'], ['learn', 'maintain']])
 const STAGE_VALUE = /^(?:plan|design|build|test|deploy|maintain|done)(?=$|[ \t])/
 const MAX_STATE_LINES = 15
 const MAX_CHECKPOINT_LINES = 10
@@ -183,25 +180,18 @@ const rowValue = row => row.replace(/^- [^:]*:[ \t]?/, '')
 const stageWord = value => /^\S*/.exec(value)[0]
 function stageValueError(value, what) {
   if (STAGE_VALUE.test(value)) return null
-  const word = stageWord(value)
-  const next = OLD_STAGES.get(word)
-  return next ? `${what} ${word} is an old stage name; write ${next}` :
-    `${what} starts with one of ${STAGES.join(', ')}; got ${quoted(clip(value, 40))}`
+  return `${what} starts with one of ${STAGES.join(', ')}; got ${quoted(clip(value, 40))}`
 }
 function stageRowError(block) {
   const found = blockStageRows(block)
   if (found.length !== 1) return `the state block holds ${found.length ? 'more than one' : 'no'} "- 단계:" row; write exactly one`
   return stageValueError(rowValue(found[0]), '단계')
 }
-// What the card adds for a stored value that is not a stored stage name. A state row is read by its first word, a ledger
-// stage (whole) as a whole; an unknown value is shown whole, quoted when it is not one plain word.
-function stageNote(label, value, fix, whole = false) {
-  const text = typeof value === 'string' ? stripHidden(value) : JSON.stringify(value) ?? 'none'
-  const key = typeof value === 'string' ? (whole ? text : stageWord(text)) : null
-  const next = key !== null && OLD_STAGES.get(key)
-  const shown = clip(text, 40)
-  return next ? `${label}: ${next} (stored as ${key}, an old name; rewrite it with ${fix})` :
-    `${label}: unknown (stored as ${/^[^\s\p{C}]+$/u.test(shown) ? shown : quoted(shown)})`
+// What the card adds for a stored value that is not a stored stage name: shown whole, quoted when it is not one plain
+// word.
+function stageNote(label, value) {
+  const shown = clip(typeof value === 'string' ? stripHidden(value) : JSON.stringify(value) ?? 'none', 40)
+  return `${label}: unknown (stored as ${/^[^\s\p{C}]+$/u.test(shown) ? shown : quoted(shown)})`
 }
 // JSON quoting that also escapes the control and format characters JSON leaves raw (DEL, C1), so none reaches a terminal.
 const quoted = s => JSON.stringify(s).replace(/\p{C}/gu, c => `\\u${c.codePointAt(0).toString(16).padStart(4, '0')}`)
@@ -761,7 +751,7 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
       // Only a missing key is the default: a present false, 0, null or "" is a malformed value, shown as invalid.
       const mode = !Object.hasOwn(ledger, 'mode') ? 'interactive' : MODES.includes(ledger.mode) ? ledger.mode : 'invalid (writes treat it as interactive)'
       ledgerLines.push(`Ledger: task ${count(task.current)}/${count(task.total)} · mode ${mode}`)
-      if (Object.hasOwn(ledger, 'stage') && !STAGES.includes(ledger.stage)) ledgerLines.push(stageNote('Ledger stage', ledger.stage, 'ledger-update', true))
+      if (Object.hasOwn(ledger, 'stage') && !STAGES.includes(ledger.stage)) ledgerLines.push(stageNote('Ledger stage', ledger.stage))
       const changed = ledger.modeChanged
       if (changed && typeof changed === 'object' && MODES.includes(changed.to) && typeof changed.at === 'string' && STAMP.test(changed.at)) {
         ledgerLines.push(`Mode: ${changed.to} since ${changed.at}`)
@@ -808,13 +798,13 @@ function cardBody(env, cwd, hookSession, expectedRoot, seen, warnings, minimal, 
   const issueState = ['OPEN', 'CLOSED'].includes(got.issue.state) ? got.issue.state : 'unknown'
   // Next and blockers are kept wherever they sit in the block; other lines past the fifteenth are left out.
   const all = lines(block).slice(1)
-  // Stored rows stay as data; an old or unknown stage adds the stage it reads as.
+  // Stored rows stay as data; an unknown stage adds a line naming the stored value.
   const stageRow = blockStageRows(block)
-  const stageLines = stageRow.length === 1 && !STAGE_VALUE.test(rowValue(stageRow[0])) ? [stageNote('Stage', rowValue(stageRow[0]), `state ${n}`)] : []
+  const stageLines = stageRow.length === 1 && !STAGE_VALUE.test(rowValue(stageRow[0])) ? [stageNote('Stage', rowValue(stageRow[0]))] : []
   // After compaction, clear or resume the stage file read by path may be gone and no skill may be loaded (#348): the entry
   // first, then the stage file beside it. Never shortened; the minimal card drops it with the state it names.
   const word = stageRow.length === 1 ? stageWord(rowValue(stageRow[0])) : null
-  const recorded = word && (STAGES.includes(word) ? word : OLD_STAGES.get(word))
+  const recorded = STAGES.includes(word) ? word : null
   const recheck = ['resume', 'clear', 'compact'].includes(source) && recorded && recorded !== 'done' ? [`Recheck after ${source}: the recorded stage is ` +
     `${recorded}; invoke the devflow skill if it is not loaded, then read ../devflow-${recorded}/SKILL.md relative to its folder before acting.`] : []
   let rows = all.map(text => ({ text, keep: PROTECTED.test(text) })).filter((r, i) => i < MAX_STATE_LINES || r.keep)
@@ -1796,14 +1786,10 @@ function mode(env, cwd, n, value, reason, context = () => repoContext(env, cwd))
 // The keys the router and the Stop hook decide by are checked against docs/specs/ledger.md (Issue #34: another
 // repository's agent wrote branch names into path). stage takes the stored stages (#331); execution-mode names belong
 // to the skill (#150), so only their shape is checked; path keeps its three values. Only the keys sent are checked, so
-// a stored old stage stays readable and repairable. Other keys are taken as sent.
+// a stored unknown stage stays readable and repairable. Other keys are taken as sent.
 const count = v => Number.isInteger(v) && v >= 1
 function ledgerValueError(patch) {
-  if ('stage' in patch && !STAGES.includes(patch.stage)) {
-    return typeof patch.stage === 'string' && OLD_STAGES.has(patch.stage)
-      ? `stage ${patch.stage} is an old stage name; write ${OLD_STAGES.get(patch.stage)}`
-      : `stage is one of ${STAGES.join(', ')}`
-  }
+  if ('stage' in patch && !STAGES.includes(patch.stage)) return `stage is one of ${STAGES.join(', ')}`
   if ('path' in patch && !['spike', 'bounded', 'architectural'].includes(patch.path)) {
     return `path is the lifecycle path (spike, bounded or architectural), not a branch; got ${JSON.stringify(patch.path)}`
   }
@@ -2819,16 +2805,13 @@ function layoutAdvisories(root, changeId) {
 }
 const NO_PROFILE = 'No .devflow.json; the user can create it with devflow-state init, which writes it only when absent.'
 
-function changeCheck(env, cwd, [given, expectedId, ...extra]) {
-  // An old spelling runs the same check and is named in the result until #333.
-  const stage = CHANGE_STAGE_ALIASES.get(given) || given
-  const alias = stage === given ? {} : { stageAlias: given }
+function changeCheck(env, cwd, [stage, expectedId, ...extra]) {
   const required = CHANGE_STAGES.get(stage)
   const verificationOnly = stage === 'test' && extra.length === 1 && extra[0] === '--verification-only'
   if (!required || (extra.length && !verificationOnly) || (expectedId !== undefined && !CHANGE_ID.test(expectedId))) {
     return { code: 2, out: CHANGE_USAGE }
   }
-  const hold = (reason, detail = {}) => ({ code: 1, out: JSON.stringify({ status: 'hold', stage, ...alias, reason, ...detail }) })
+  const hold = (reason, detail = {}) => ({ code: 1, out: JSON.stringify({ status: 'hold', stage, reason, ...detail }) })
   const location = assignmentLocation(cwd)
   if (!location) {
     const local = changeRecord(path.resolve(cwd))
@@ -2936,13 +2919,13 @@ function changeCheck(env, cwd, [given, expectedId, ...extra]) {
   const verificationReady = stage === 'test' && !buildReason && evidence.verification?.status === 'ready'
   const allChecksReused = verificationReady && evidence.status === 'recorded' && evidence.verification.run.length === 0
   if (verificationOnly && allChecksReused) {
-    return { code: 0, out: JSON.stringify({ status: 'reported', id: record.id, stage, ...alias,
+    return { code: 0, out: JSON.stringify({ status: 'reported', id: record.id, stage,
       reused: evidence.verification.reuse, executed: [] }) }
   }
   let profile = true
   try { fs.lstatSync(path.join(root, '.devflow.json')) } catch (e) { profile = e.code !== 'ENOENT' }
   const advisories = [...changeAdvisories(artifacts, localAt), ...layoutAdvisories(root, record.id), ...(profile ? [] : [NO_PROFILE])]
-  return { code: 0, out: JSON.stringify({ status: 'ready', id: record.id, stage, ...alias,
+  return { code: 0, out: JSON.stringify({ status: 'ready', id: record.id, stage,
     ...(root !== location.cwd ? { assignmentRoot: path.relative(location.cwd, root) } : {}),
     ...(advisories.length ? { advisories } : {}),
     ...(stage === 'design' ?
@@ -3078,7 +3061,7 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     else say('ok', 'skills', `${files.length} files, each estimate within its cap (characters / 4, above the exact count); CI checks the exact caps`)
   }
 
-  // In a configured repository: Issue ledgers that still hold an old or unknown stage (#331). Ledgers are read as every
+  // In a configured repository: Issue ledgers that hold an unknown stage (#331). Ledgers are read as every
   // ledger read is (a plain file of at most 1 MiB); the archive is skipped, and at most DOCTOR_LEDGERS are read.
   let ctx = null
   try { ctx = context ? context() : null } catch {}
@@ -3089,18 +3072,18 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
         .sort((a, b) => a.slice(1) - b.slice(1)).slice(0, DOCTOR_LEDGERS)
     } catch {}
     let checked = 0
-    let old = 0
+    let unknown = 0
     for (const d of names) {
       let ledger
       try { ledger = readLedger(ctx.store, Number(d.slice(1))) } catch { continue }
       if (!ledger) continue
       checked++
       if (Object.hasOwn(ledger, 'stage') && !STAGES.includes(ledger.stage)) {
-        old++
-        say('warn', 'stages', `${d} ${stageNote('ledger stage', ledger.stage, 'ledger-update', true)}`)
+        unknown++
+        say('warn', 'stages', `${d} ${stageNote('ledger stage', ledger.stage)}`)
       }
     }
-    if (!old) say('ok', 'stages', `no Issue ledger holds an old or unknown stage (${checked} read)`)
+    if (!unknown) say('ok', 'stages', `no Issue ledger holds an unknown stage (${checked} read)`)
   }
 
   // The layout of the project doctor runs in: the Git top level, else the nearest profile. Advice only, never a failure.

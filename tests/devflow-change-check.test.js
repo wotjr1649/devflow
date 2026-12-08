@@ -12,14 +12,6 @@ function checkInput(root, name) {
   return { path: name, sha256, mode }
 }
 
-// #331: until #333 an old spelling must give the same result plus stageAlias.
-const OLD_SPELLINGS = { design: 'plan', test: 'review' }
-function withAlias(run, stage, ...args) {
-  const result = run(stage, ...args)
-  if (OLD_SPELLINGS[stage]) assert.deepEqual(run(OLD_SPELLINGS[stage], ...args), { ...result, stageAlias: OLD_SPELLINGS[stage] }, stage)
-  return result
-}
-
 function fixture(gitMode = true, folder = tmpdir('change-check-')) {
   const root = fs.realpathSync(folder)
   const branch = 'trial/example'
@@ -54,22 +46,13 @@ function fixture(gitMode = true, folder = tmpdir('change-check-')) {
       return { code: 0, stdout: outputs[args.at(-1)] }
     },
   }
-  // #331: until #333 every check also runs under the old spelling, which must give the same result plus stageAlias.
-  // A test that changes inputs or counts reads during a check calls singleRun, since a second run would see its changes.
-  const OLD_SPELLING = { design: 'plan', test: 'review' }
-  let alias = true
   function check(stage, ...args) {
-    const run = given => {
-      const result = main(['change-check', given, ...args], () => assert.fail('No stdin'), env, root)
-      return { code: result.code, ...JSON.parse(result.out) }
-    }
-    const result = run(stage)
-    if (alias && OLD_SPELLING[stage]) assert.deepEqual(run(OLD_SPELLING[stage]), { ...result, stageAlias: OLD_SPELLING[stage] })
-    return result
+    const result = main(['change-check', stage, ...args], () => assert.fail('No stdin'), env, root)
+    return { code: result.code, ...JSON.parse(result.out) }
   }
   record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
-  return { root, record, directory, contract, persist, check, env, singleRun: () => { alias = false } }
+  return { root, record, directory, contract, persist, check, env }
 }
 
 for (const withGit of [false, true]) {
@@ -119,7 +102,7 @@ for (const withGit of [false, true]) {
       assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
       return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
     }
-    const review = (...extra) => withAlias(reviewAs, 'test', ...extra)
+    const review = (...extra) => reviewAs('test', ...extra)
     const scoped = () => review('--verification-only')
     const fallback = () => {
       const result = scoped()
@@ -478,7 +461,6 @@ test('build status classifies missing, current and stale handoff evidence withou
 test('review evidence covers its declared file set independently of verification reuse', t => {
   for (const gitMode of [true, false]) {
     const f = fixture(gitMode)
-    f.singleRun()
     const source = 'src/code.js'
     const check = 'tests/check.js'
     const write = (file, content) => {
@@ -726,7 +708,6 @@ test('verification rechecks the affected inputs, execution options and environme
 
 test('review checks publications again before reporting reusable evidence', t => {
   const f = fixture(false)
-  f.singleRun()
   const input = path.join(f.root, 'sample.cjs')
   const assignment = path.join(f.root, '.work', 'devflow', 'change.json')
   fs.writeFileSync(input, 'module.exports = true\n')
@@ -778,7 +759,6 @@ test('review checks publications again before reporting reusable evidence', t =>
 
 test('an input that changes while checking evidence moves its check back to run', t => {
   const f = fixture(false)
-  f.singleRun()
   const names = ['changed.js', 'unchanged.js']
   const original = 'const value = 1;\n'
   for (const name of names) fs.writeFileSync(path.join(f.root, name), original)
@@ -821,7 +801,6 @@ test('an input that changes while checking evidence moves its check back to run'
 
 test('a new directory input during evidence checking invalidates only its check', t => {
   const f = fixture(false)
-  f.singleRun()
   const src = 'tests/existing.test.cjs'
   const added = path.join(f.root, 'tests/added.test.cjs')
   const stable = 'server.cjs'
@@ -967,7 +946,7 @@ test('nested stage checks keep the verified root and stop at a nested Git bounda
       const result = main(['change-check', stage, 'example'], () => assert.fail('No stdin'), env, directory)
       return { code: result.code, ...JSON.parse(result.out) }
     }
-    const check = directory => withAlias(checkAs, 'design', directory)
+    const check = directory => checkAs('design', directory)
     const ready = check(f.directory)
     assert.equal(ready.status, 'ready')
     assert.equal(ready.assignmentRoot, path.relative(f.directory, f.root))
@@ -1000,7 +979,8 @@ test('plan returns an audit binding only when all three documents exist and need
 test('start, resume and spellings that are not a stage exit 2 with the plain usage (#331)', () => {
   const f = fixture(false)
   const usage = 'usage: devflow-state change-check <design|build|test> [change-id]'
-  for (const stage of ['start', 'resume', 'Design', 'PLAN', 'verify', 'qa']) {
+  // #333: the old spellings plan and review are no longer read as design and test.
+  for (const stage of ['start', 'resume', 'Design', 'PLAN', 'verify', 'qa', 'plan', 'review']) {
     const result = main(['change-check', stage, 'example'], () => assert.fail('No stdin'), f.env, f.root)
     assert.equal(result.code, 2, stage)
     assert.equal(result.out, usage, stage)
@@ -1076,8 +1056,8 @@ test('commit approvals follow in-place revisions and line-ending conversion only
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
     return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
-  // The exit code takes part in the alias comparison and is left out of what the test reads.
-  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
+  // The exit code is left out of what the test reads.
+  const check = stage => { const { code, ...result } = checkOnce(stage); return result }
   persist()
   record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
@@ -1174,8 +1154,8 @@ test('a READY bound to LF documents survives Git converting them to CRLF', () =>
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
     return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
-  // The exit code takes part in the alias comparison and is left out of what the test reads.
-  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
+  // The exit code is left out of what the test reads.
+  const check = stage => { const { code, ...result } = checkOnce(stage); return result }
   persist()
   record.audit = { by: 'reviewer', verdict: 'READY', binding: check('design').auditBinding }
   persist()
@@ -1266,8 +1246,8 @@ test('a recorded receipt and review survive Git converting approved documents to
     assert.ok([0, 1].includes(result.status), result.stderr || result.error?.message)
     return { code: result.status, ...JSON.parse(result.status === 0 ? result.stdout : result.stderr) }
   }
-  // The exit code takes part in the alias comparison and is left out of what the test reads.
-  const check = stage => { const { code, ...result } = withAlias(checkOnce, stage); return result }
+  // The exit code is left out of what the test reads.
+  const check = stage => { const { code, ...result } = checkOnce(stage); return result }
   persist()
   const start = check('test').evidence
   const receiptFile = path.join(root, start.path)
@@ -1552,7 +1532,6 @@ test('a ready result advises on oversized change documents and other text files 
 
 test('advice stays bounded and skips unreadable entries (#311, #334)', () => {
   const f = fixture()
-  f.singleRun()
   for (let i = 0; i < 80; i++) fs.writeFileSync(path.join(f.directory, `log-${String(i).padStart(2, '0')}.md`), 'x\n'.repeat(20))
   fs.rmSync(path.join(f.directory, 'intent.md'))
   fs.mkdirSync(path.join(f.directory, 'intent.md'))
@@ -1573,7 +1552,6 @@ test('advice stays bounded and skips unreadable entries (#311, #334)', () => {
 
 test('advice reads no other file in the change folder and never changes the result (#311, #334)', () => {
   const f = fixture()
-  f.singleRun()
   const big = path.join(f.directory, 'status.md')
   fs.writeFileSync(big, 'x')
   fs.truncateSync(big, 1024 * 1024 + 1)
@@ -1637,7 +1615,6 @@ test('a Git-free assignment can declare REVIEW.md as a contract and holds when i
 // #334: the project layout advice on ready results.
 test('a ready result advises on layout deviations without changing holds (#334)', t => {
   const f = fixture()
-  f.singleRun()
   const approvals = f.record.approvals
   f.record.approvals = {}
   f.persist()
@@ -1700,7 +1677,6 @@ test('a ready result advises on layout deviations without changing holds (#334)'
 
 test('hostile entry names are counted, never shown (#334)', () => {
   const f = fixture()
-  f.singleRun()
   const hostile = [['x\nTool: node evil', true], ['x\u001b[31mevil'], ['x\u0085evil'], ['x\u2028evil'], ['x‮evil']]
   const make = (folder, create) => hostile.filter(([name, posixOnly]) => {
     if (posixOnly && process.platform === 'win32') return false

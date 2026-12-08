@@ -14,8 +14,8 @@ paths are refused without replacing their contents; only a genuinely absent ledg
 `ledger-update` checks the values of `stage`, `path`, `runMode`, `mode` and `task` against the definitions below and
 refuses wrong ones. The ledger is read only when it is a regular file of at most 1MiB, and a write that would make it
 larger is refused, leaving the ledger as it is. These keys cannot be cleared with `null` or an empty value. `stage` is
-one of `plan`, `design`, `build`, `test`, `deploy`, `maintain` and `done`; an old name is refused naming its stage
-([stage values](issues.md#stage-values)). A ledger that still holds an old or unknown stage stays readable, its other
+one of `plan`, `design`, `build`, `test`, `deploy`, `maintain` and `done` ([stage values](issues.md#stage-values)). A
+ledger that still holds an unknown stage stays readable, its other
 keys still update, and a new `stage` repairs it. Execution-mode names are the devflow skill's, so only their shape is
 checked: `runMode` starts with `M` and a digit.
 

@@ -5,7 +5,7 @@ const path = require('path')
 const state = () => require('../bin/devflow-state')
 const { installedCheck, windowsBashCheck } = require('./check-command')
 const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, differsReal, changeRevision, realEnv, LOCK_WAIT_MS,
-  CHANGE_STAGE_ALIASES, devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('./local-state.js')
+  devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('./local-state.js')
 // A held ledger lock may use only the hook budget left after a margin for the write and the host (#279).
 const lockWait = env => ({ waitMs: Math.max(0, Math.min(LOCK_WAIT_MS, env.remaining() - 500)) })
 
@@ -360,17 +360,13 @@ function revisionWrite(input, location, scope) {
     allowed = false
   } else if (['Bash', 'PowerShell'].includes(name) && typeof input.permission_mode === 'string' && !input.turn_id) {
     // Claude has dedicated file readers. Keep shell access to the assignment check during a revision.
-    // The stage check by its name or its alias until #333: each spelling is one exact command, and relative forms
-    // only from the root.
-    const spellings = [scope.stage, ...[...CHANGE_STAGE_ALIASES].filter(([, to]) => to === scope.stage).map(([from]) => from)]
+    // The stage check is one exact command, and relative forms only from the root.
     const wrapped = windowsBashCheck(input)
-    allowed = spellings.some(stage => {
-      const installed = installedCheck({ ...scope, stage }, name)
-      return Boolean(installed && request?.command === installed) ||
-        (location.root === location.cwd && ['node bin/devflow-state', 'node devflow/bin/devflow-state', 'devflow-state']
-          .some(tool => request?.command === `${tool} change-check ${stage} ${scope.id}`))
-    }) || (Boolean(wrapped) && (CHANGE_STAGE_ALIASES.get(wrapped.stage) || wrapped.stage) === scope.stage &&
-      wrapped.id === scope.id)
+    const installed = installedCheck(scope, name)
+    allowed = Boolean(installed && request?.command === installed) ||
+      (location.root === location.cwd && ['node bin/devflow-state', 'node devflow/bin/devflow-state', 'devflow-state']
+        .some(tool => request?.command === `${tool} change-check ${scope.stage} ${scope.id}`)) ||
+      (Boolean(wrapped) && wrapped.stage === scope.stage && wrapped.id === scope.id)
   } else return ''
   return allowed ? '' : JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny',
     permissionDecisionReason: `Assigned document revision permits edits only to ${scope.file}. Use the trusted stage check and native file readers. Report other changes without writing them.` } })

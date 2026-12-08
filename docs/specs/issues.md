@@ -149,7 +149,7 @@ The ship step uses the same format and records the checks the change needs in `-
 
 The `단계` row and a checkpoint head start with a [stored stage](lifecycle.md#stages); free text may follow after a space
 or tab. `state`, and `create` with a state block, need exactly one row labelled `단계` (spaces ignored) outside code and
-refuse old or unknown names. The card names the stage of an old stored value (`Stage: <stage> (stored as <value>, …)`). An old
+refuse other names. The card shows another stored value as unknown (`Stage: unknown (stored as <value>)`). An old
 `plan` reads as Plan (#331).
 
 ## Resume card

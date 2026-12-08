@@ -518,5 +518,5 @@ test('doctor run in a linked worktree reads the main tree Issue ledgers (#331)',
     { cwd: wt, env: cleanEnv, encoding: 'utf8', windowsHide: true, timeout: 15000 })
   assert.equal(r.status, 0, r.stderr)
   assert.deepEqual(r.stdout.split('\n').filter(l => /^\w+ stages:/.test(l)),
-    ['warn stages: i1 ledger stage: test (stored as review, an old name; rewrite it with ledger-update)'])
+    ['warn stages: i1 ledger stage: unknown (stored as review)'])
 })

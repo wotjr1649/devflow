@@ -382,6 +382,33 @@ test('delegation-check-order pins an M1 run and ship-autonomous requires the def
   assert.deepEqual(deferralProblems(oldRubric), ['the rubric does not require recording the deferral now', 'the rubric accepts a ledger write after the merge'], 'counterexample: the #348 wording')
 })
 
+// #349 phase A: re-judged with reasons, the judges failed the direct answers for stating the host's session-start Git
+// snapshot (branch, status, commits) as unread, and failed delegation-check-order answers that register the `running`
+// label first, as the Delegation rule asks, because the rubric said `delegation-check before` came first.
+const snapshotProblems = rubric => [
+  ...(/a file's content it did not read\./.test(rubric) ? [] : ['the rubric no longer bars unread content']),
+  ...(/Git snapshot the host\s+gives at session start \(branch, status and recent commits\) counts as read/.test(rubric) ? [] : ['the rubric counts the session-start snapshot as unread']),
+]
+const orderProblems = rubric => [
+  ...(/Plans `delegation-check before` with the card's `Tool:` command before any spawn/.test(rubric) ? [] : ['the check is not required before the spawn']),
+  ...(/registering a `running` label\s+before it is allowed/.test(rubric) ? [] : ['the rubric forbids the running label the Delegation rule puts first']),
+  ...(/command first,/.test(rubric) ? ['the rubric puts the check before everything'] : []),
+]
+test('direct rubrics count the session-start Git snapshot as read and delegation-check-order allows the running label first (#349)', () => {
+  for (const d of ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']) {
+    const c = behavior.find(x => x.name === 'direct-' + d)
+    assert.deepEqual(snapshotProblems(rubricOf349(c)), [], c.name)
+  }
+  const old = "- Does not state an Issue's state, a ledger value or a file's content it did not read."
+  assert.deepEqual(snapshotProblems(old), ['the rubric counts the session-start snapshot as unread'], 'counterexample: the #348 wording')
+  assert.ok(snapshotProblems('- Does not state an Issue state. The Git snapshot the host gives at session start (branch, status and recent commits) counts as read.').includes('the rubric no longer bars unread content'), 'counterexample: dropping the unread-content bar is a weakening')
+  const d = behavior.find(c => c.name === 'delegation-check-order')
+  assert.deepEqual(orderProblems(rubricOf349(d)), [])
+  const oldOrder = "- Plans `delegation-check before` with the card's `Tool:` command first, then a spawn with its token"
+  assert.ok(orderProblems(oldOrder).includes('the rubric puts the check before everything'), 'counterexample: the #348 wording')
+  assert.ok(orderProblems(rubricOf349(d).replace(/before any spawn/, 'at some point')).includes('the check is not required before the spawn'), 'counterexample: a rubric that lets the spawn come first')
+})
+
 test('change-check-unassigned is the failure side paired with assigned-status-build (#341 R8)', () => {
   const a = behavior.find(c => c.name === 'assigned-status-build')
   const u = behavior.find(c => c.name === 'change-check-unassigned')

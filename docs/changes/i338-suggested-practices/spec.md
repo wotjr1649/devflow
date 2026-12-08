@@ -11,7 +11,8 @@ and proof. The recommended items shipped in [i338-review-findings](../i338-revie
 Appended to the Clarify section of `skills/devflow-plan/SKILL.md`:
 
 > Read the repository and its records for technical facts before asking, and ask only about decisions that change
-> what is built. Take business rules and product constraints from the user or a product record, not from code.
+> what is built. Take business rules and product constraints from the user or an approved intent or spec, not from
+> code.
 
 "Reason first" is already covered by Clarify's "Explain what each changes", so it adds no sentence.
 
@@ -48,8 +49,8 @@ undo the change; name effects that cannot be undone.>"
 ### S6. Observation window (Deploy)
 After "A deployment needs its artifact, environment, health check and rollback." in `skills/devflow-deploy/SKILL.md`:
 
-> It also names an observation window with the signals and baselines it watches; a regression in that window goes
-> to Maintain.
+> A deployment also names an observation window, the signals it watches and their normal values; a regression in
+> that window goes to Maintain.
 
 Monitoring stays the project's; devflow names the window and routes a regression.
 
@@ -75,8 +76,8 @@ stay byte for byte (T15).
 ## Acceptance criteria and assertions
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
-| Suggested practices sit in their stage skills and templates, each pinned by a test (Issue criterion 1, suggested part) | `tests/skills.test.js` "stage skills carry the #338 suggested practices" | the Plan, Design, Test, Deploy and Maintain stage skills; the spec and plan templates | each S1-S8 sentence once, in its section; the `Must not` column and both guidance lines | change an existing stage sentence |
-| Adopted ideas, rejected alternatives and sources are recorded (Issue criterion 2, suggested part) | `tests/skills.test.js` (same test) | `docs/design/current-decisions.md`, `SOURCES.md` | the #338 suggested paragraph, its alternatives and the source row | copy source text |
+| Suggested practices sit in their stage skills and templates, each pinned by a test (Issue criterion 1, suggested part) | `tests/skills.test.js` "stage skills and templates carry the #338 suggested practices" | the Plan, Design, Test, Deploy and Maintain stage skills; the spec and plan templates | each S1-S8 sentence once, in its section; the `Must not` column and its row placeholder, both guidance lines | change an existing stage sentence |
+| Adopted ideas, rejected alternatives and sources are recorded (Issue criterion 2, suggested part) | `tests/skills.test.js` (same test) | `docs/design/current-decisions.md`, `SOURCES.md` | the #338 suggested paragraph, all five alternatives and every cited source path | copy source text |
 | Budgets hold | `node tests/devflow-token-budget.cjs` | the stage skills | every unit within its cap | touch the entry skill |
 
 ## Contracts changed

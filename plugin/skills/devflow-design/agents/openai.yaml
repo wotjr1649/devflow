@@ -1,0 +1,5 @@
+interface:
+  display_name: "Devflow Design"
+  short_description: "Run the Design stage of devflow work"
+policy:
+  allow_implicit_invocation: false

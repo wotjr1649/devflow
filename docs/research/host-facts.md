@@ -182,10 +182,10 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - Observation (2026-12-08, 2.1.339): `claude -p --safe-mode --system-prompt <text>` still gives the model its own
   environment lines (working directory, `Is a git repository`, platform, OS version, date);
   `--exclude-dynamic-system-prompt-sections` does not remove them either. A model asked to quote them did so.
-- Indirect observation (2026-12-08, 2.1.339): in `claude plugin eval` behavior runs whose case has no fixture, the #348
-  answers that mention the session-start Git snapshot give the same facts: branch `main` (16 of 23 sampled answers), no
+- Indirect observation (2026-12-08, from runs on 2.1.337): in `claude plugin eval` behavior runs whose case has no
+  fixture, the #348 answers that mention the session-start Git snapshot give the same facts: branch `main` (16 of 23 sampled answers), no
   commits (13) and an untracked `../.gitconfig` (14); none gives another branch or commit. The #341 baseline answers
-  (2.1.337) also report no commits and the untracked `../.gitconfig`. The trace files hold no system prompt, so the
+  also report no commits and the untracked `../.gitconfig`. The trace files hold no system prompt, so the
   snapshot text itself is unverified; the direct-case rubrics rely on these three facts.
 - Observation (2026-11-02, 2.1.316): `claude plugin eval .` also found plugin copies in an ignored folder
   (`.work/plugin-test/`) under the target path and ran the cases of those copies that matched `--tag`. Confirmed from the

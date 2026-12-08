@@ -321,6 +321,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - The initial listing is up to 2% of the context or 8,000 characters. When it overflows, descriptions are shortened
   first, and if it still overflows, skills are dropped.
 - `agents/openai.yaml`: `interface` (for display), `policy.allow_implicit_invocation` (default `true`), `dependencies`.
+- A plugin skill is mentioned explicitly with the plugin prefix: in the devflow 0.12.0 install on Codex v0.174.0,
+  `$devflow:devflow-build` loaded a skill with `allow_implicit_invocation: false`, while `$devflow-build` found no such
+  skill (2026-12-08). Claude Code v2.1.339 resolved `/devflow-build` to `/devflow:devflow-build`.
 - To turn one off, put `enabled = false` under `[[skills.config]]` in `config.toml`.
 - Even with Claude-only frontmatter (`when_to_use`, `allowed-tools`, `model`, `effort`, `context`, `agent`, `hooks`,
   `paths` and so on), the skill is listed with `name` and `description` without error (2026-10-01).

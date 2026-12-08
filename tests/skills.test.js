@@ -226,8 +226,8 @@ test('stage skills and templates carry the #338 suggested practices, with their 
   const decisions = section(read('docs/design/current-decisions.md'), 'Stage practices')
   assert.ok(decisions.includes('**#338, suggested items.**'))
   assert.match(decisions, /From the #338 suggested items: a fixed five-pass plan/)
-  for (const s of ['a confidence threshold that drops findings', 'an\nexternal search step', 'a monitoring loop in devflow', 'a priority field per criterion'])
-    assert.ok(decisions.includes(s), s)
+  for (const s of ['a confidence threshold that drops findings', 'an external search step', 'a monitoring loop in devflow', 'a priority field per criterion'])
+    assert.ok(decisions.replace(/\s+/g, ' ').includes(s), s)
   const sources = read('SOURCES.md')
   for (const s of ['skills/intent-driven-development/SKILL.md', 'skills/search-first/SKILL.md', 'skills/change-impact/SKILL.md',
     'skills/canary-watch/SKILL.md', 'agents/code-reviewer.md', 'skills/writing-plans/SKILL.md', 'skills/diagnosing-superpowers/SKILL.md'])

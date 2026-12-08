@@ -131,7 +131,7 @@ function recordLines(c) {
   if (/^(cat|type|get-content|gc|head|tail)$/.test(verb)) {
     // Any file under a skill folder is guidance: SKILL.md is a load, a linked reference is a guidance read, as on Claude.
     // A .. segment anywhere can leave a skill folder, so such a command stays on the sheet as a plain read.
-    if (/(^|[\s"'\\/])\.\.([\\/]|["'\s]|$)/.test(cmd)) return ['read ' + rest]
+    if (/(^|[^\w.])\.\.(?![\w.])/.test(cmd)) return ['read ' + rest]
     const files = [...cmd.matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+([^\s"'`;|=()]+)/gi)].map(x => [x[1], x[2]])
     const names = [...new Set(files.filter(f => /^SKILL\.md$/i.test(f[1])).map(f => f[0]))]
     const refs = files.filter(f => !/^SKILL\.md$/i.test(f[1]))

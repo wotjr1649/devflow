@@ -226,6 +226,8 @@ test('the sheet shows plugin-specific traces as neutral guidance lines, for both
   assert.deepEqual(L.recordLines({ tool: 'shell', input: 'cat skills/a/../../x/skills/b/y' }), ['read skills/a/../../x/skills/b/y'], 'a repeated skills segment does not hide it')
   assert.deepEqual(L.recordLines({ tool: 'shell', input: 'cat skills\\devflow\\..\\..\\.env .agents/skills/devflow/SKILL.md' }), ['read skills\\devflow\\..\\..\\.env .agents/skills/devflow/SKILL.md'], 'a backslash .. in a mixed command')
   assert.deepEqual(L.recordLines({ tool: 'shell', input: 'cat skills/devflow/references/notes..md' }), ['read guidance file'], 'two dots inside a name are not a segment')
+  for (const input of ['cat skills/devflow/SKILL.md --file=../../.env', 'cat <../.env skills/devflow/SKILL.md', 'cat skills/d/..;', 'cat "skills/a/../x"'])
+    assert.ok(!L.recordLines({ tool: 'shell', input }).some(l => /guidance/.test(l)), input)
   assert.deepEqual(L.recordLines({ tool: 'Read', path: 'D:/x/plugin/skills/devflow-build/SKILL.md', outcome: 'ok' }), ['read guidance file'], 'a stage skill file (#348)')
   assert.ok(!/devflow-build/.test(L.recordLines({ tool: 'shell', input: 'cat .agents/skills/devflow-build/SKILL.md', outcome: 'ok' }).join()), 'counterexample: no stage name on the sheet (#348)')
   assert.deepEqual(L.recordLines({ tool: 'Read', path: 'C:\\x\\plugin\\skills\\devflow\\SKILL.md', outcome: 'ok' }), ['read guidance file'], 'a backslash path')

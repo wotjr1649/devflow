@@ -83,8 +83,10 @@ verify](../../skills/devflow-build/SKILL.md#build-and-verify) and [Delegation](.
 ## Review
 
 The final review runs in a fresh context without the expected verdict, because a reviewer told the answer confirms it,
-and reports only defects that affect correctness and requirements. A review in the author's context, the lead's own review in any mode or an agent forked with the author's conversation, is same-context: the [Test stage skill](../../skills/devflow-test/SKILL.md#review) labels it, and it never stands in for the final review. Weakening a test to make it pass, when neither the
-requirement nor the expectation changed, is a defect
+and reports only defects that affect correctness and requirements. A review in the author's context, the lead's own
+review in any mode or an agent forked with the author's conversation, is same-context: the
+[Test stage skill](../../skills/devflow-test/SKILL.md#review) labels it, and it never stands in for the final review.
+Weakening a test to make it pass, when neither the requirement nor the expectation changed, is a defect
 ([rationale](../design/current-decisions.md#instructions-and-protections)). A design that moves a trust boundary is
 reviewed before planning by a reviewer trying to break it, and a claimed bypass is confirmed with the real renderer or
 command, not by argument. Reviewers only report; no simplification agent edits code during review. Rules another plugin

@@ -182,7 +182,7 @@ test('stage skills carry the #338 recommended practices, with their reason and s
   const sameContext = "A review made in the author's context, the lead's own review in any mode or an agent forked with the author's " +
     'conversation, is same-context: label it so; it never counts as the independent review.'
   assert.ok(section(body('test'), 'Review').includes(sameContext))
-  assert.ok(section(read('docs/specs/orchestration.md'), 'Review').includes("A review in the author's context, the lead's own review in any " +
+  assert.ok(section(read('docs/specs/orchestration.md'), 'Review').replace(/\s+/g, ' ').includes("A review in the author's context, the lead's own review in any " +
     'mode or an agent forked with the author\'s conversation, is same-context'), 'the owning contract defines it too')
   assert.ok(section(body('deploy'), 'Readiness').includes('A same-context review holds readiness until an independent review exists.'))
   assert.ok(section(body('build'), 'Build and verify').includes('New regression assertions must detect the original defect. For a ' +

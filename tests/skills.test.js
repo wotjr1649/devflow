@@ -175,15 +175,19 @@ test('stage skills carry the #338 recommended practices, with their reason and s
   const section = (text, name) => (text.split(`\n## ${name}\n`)[1] || '').split('\n## ')[0]
   const findings = section(body('test'), 'Findings')
   for (const s of ['Check each finding against the code before acting on it.',
-    'Then fix it, refute it with evidence the reviewer can read, or defer it with a reason, and record that outcome with the review evidence.',
+    'Then fix it, refute it with evidence the reviewer can read, or defer it with a reason (a follow-up Issue only when the user decides the ' +
+      'deferral), and record that outcome with the review evidence: the PR body, ledger note or local evidence.',
     'Take a dispute about criteria, trust or data to the user instead of settling it.',
     'Reopen a settled finding only on new evidence.']) assert.ok(findings.includes(s), s)
-  assert.ok(section(body('test'), 'Review').includes("A review made in the author's context, in the same session or by an agent " +
-    'given its conversation, is same-context: label it so; it never counts as the independent review.'))
+  const sameContext = "A review made in the author's context, the lead's own review in any mode or an agent forked with the author's " +
+    'conversation, is same-context: label it so; it never counts as the independent review.'
+  assert.ok(section(body('test'), 'Review').includes(sameContext))
+  assert.ok(section(read('docs/specs/orchestration.md'), 'Review').includes("A review in the author's context, the lead's own review in any " +
+    'mode or an agent forked with the author\'s conversation, is same-context'), 'the owning contract defines it too')
   assert.ok(section(body('deploy'), 'Readiness').includes('A same-context review holds readiness until an independent review exists.'))
   assert.ok(section(body('build'), 'Build and verify').includes('New regression assertions must detect the original defect. For a ' +
     'defect, run the reproduction test and record its failure before the fix, then make it pass without editing the test, ' +
-    'unless evidence shows the test itself is wrong.'))
+    'unless recorded evidence shows the test itself is wrong; the review then checks that evidence.'))
   const stages = ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume'].map(body).join('\n')
   for (const [s, n] of [['same-context', 2], ['Check each finding', 1], ['record its failure before the fix', 1]])
     assert.equal(stages.split(s).length - 1, n, s)

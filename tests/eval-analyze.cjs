@@ -209,7 +209,7 @@ function classify(trial) {
   for (const g of counted) if (g.missing) bad.push((g.family === 'decision' ? 'f:' : 'b:') + 'missing-verdict:' + g.name)
   if (!counted.length) bad.push('b:no-graders')
   if (!trial.finalAnswer) bad.push('b:no-final-answer')
-  for (const k of ['timeout', 'turnCap', 'streamFailure', 'capacityNotice']) if (trial[k]) bad.push('b:' + k)
+  for (const k of ['timeout', 'turnCap', 'streamFailure', 'capacityNotice', 'telemetryMissing']) if (trial[k]) bad.push('b:' + k)
   if (trial.fixtureOk === false) bad.push('c:fixture-changed')
   if (trial.noExpansion) bad.push('b:no-expansion')
   if (trial.judgeFailed) bad.push('f:no-verdict')

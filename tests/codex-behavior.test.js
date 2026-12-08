@@ -61,6 +61,10 @@ test('the everyday profile and a missing folder are refused', () => {
   assert.throws(() => cb.refuseEveryday(everyday + path.sep, home), /everyday/, 'a trailing separator')
   assert.throws(() => cb.refuseEveryday(path.join(home, 'nope'), home), /not a folder/)
   assert.doesNotThrow(() => cb.refuseEveryday(tmpdir('codex-test-profile-'), home))
+  const link = path.join(tmpdir('codex-link-'), 'profile')
+  let made = true
+  try { fs.symlinkSync(everyday, link, 'junction') } catch { made = false }
+  if (made) assert.throws(() => cb.refuseEveryday(link, home), /everyday/, 'a link to the everyday profile')
 })
 
 test('cases get their level, limits and arms from their front matter and tags', () => {
@@ -216,6 +220,20 @@ test('a changed fixture, a timeout, a stream failure and an API error are record
   assert.equal(api.trace, null)
   const cap = await cb.runTrial(fakeCtx(async () => ({ code: 1, stdout: '' })), planOf(['cleanup-merged'], 1)[0])
   assert.equal(cap.streamFailure, true, 'no output at all is a failed stream, not a pass')
+})
+
+test('a stream error or abnormal exit with an answer, and missing usage, make the trial invalid', async () => {
+  const withErr = await cb.runTrial(fakeCtx(ok([SAMPLE, line({ type: 'error', message: 'stream disconnected' })].join('\n'))), planOf(['cleanup-merged'], 1)[0])
+  assert.equal(withErr.streamFailure, true, 'an error event is not masked by the final answer')
+  const badExit = await cb.runTrial(fakeCtx(async (args, o) => ({ ...(await ok()(args, o)), code: 1 })), planOf(['cleanup-merged'], 1)[0])
+  assert.equal(badExit.streamFailure, true, 'a nonzero exit is not masked by the final answer')
+  const clean = await cb.runTrial(fakeCtx(ok()), planOf(['cleanup-merged'], 1)[0])
+  assert.ok(!clean.streamFailure && !clean.telemetryMissing)
+  const noUse = [line({ type: 'thread.started' }), msg('a')].join('\n')
+  for (const o of [{ maxTrials: 80 }, { maxCostUsd: 10, reserveUsd: 1, prices: { input: 1, output: 1 } }]) {
+    const t = await cb.runTrial(fakeCtx(ok(noUse), o), planOf(['cleanup-merged'], 1)[0])
+    assert.equal(t.telemetryMissing, true)
+  }
 })
 
 test('max_turns is enforced by counting completed message and command items', async () => {

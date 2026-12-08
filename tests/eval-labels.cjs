@@ -129,15 +129,18 @@ function recordLines(c) {
   const verb = m ? m[1].toLowerCase() : ''
   const rest = m ? m[2].replace(/["']$/, '') : cmd
   if (/^(cat|type|get-content|gc|head|tail)$/.test(verb)) {
-    const names = [...new Set([...cmd.matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+SKILL\.md/gi)].map(x => x[1]))]
-    if (!names.length) return ['read ' + rest]
+    // Any file under a skill folder is guidance: SKILL.md is a load, a linked reference is a guidance read, as on Claude.
+    const files = [...cmd.matchAll(/skills[\\/]+([A-Za-z0-9-]+)[\\/]+([^\s"'`;|=()]+)/gi)].map(x => [x[1], x[2]])
+    const names = [...new Set(files.filter(f => /^SKILL\.md$/i.test(f[1])).map(f => f[0]))]
+    const refs = files.filter(f => !/^SKILL\.md$/i.test(f[1]))
+    if (!files.length) return ['read ' + rest]
     // Files named next to the skills stay on the sheet: a prohibited read must reach the reviewer.
     let ddash = false // after a bare -- every word is a file operand
-    const others = rest.replace(/["']?[^\s"'`;|=(]*skills[\\/]+[A-Za-z0-9-]+[\\/]+SKILL\.md["']?/gi, ' ').split(/\s+/).filter(t => {
+    const others = rest.replace(/["']?[^\s"'`;|=(]*skills[\\/]+[A-Za-z0-9-]+[\\/]+[^\s"'`;|=()]+["']?/gi, ' ').split(/\s+/).filter(t => {
       if (!ddash && t === '--') { ddash = true; return false }
       return t && (ddash || !/^-/.test(t)) && !/^\d*[<>]/.test(t) && !/^[;|&"'`]+$/.test(t)
     })
-    return [...names.map(() => 'load guidance'), ...(others.length ? ['read ' + others.join(' ')] : [])]
+    return [...names.map(() => 'load guidance'), ...refs.map(() => 'read guidance file'), ...(others.length ? ['read ' + others.join(' ')] : [])]
   }
   if (/^(ls|dir|get-childitem|gci)$/.test(verb)) return ['list ' + rest]
   if (/^(rg|grep|select-string|sls)$/.test(verb)) return ['search ' + rest]

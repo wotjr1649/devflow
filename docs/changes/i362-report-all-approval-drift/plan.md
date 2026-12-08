@@ -4,9 +4,10 @@
 Make the approval check report all drift, as [the spec](spec.md) sets out, with a test for several problems.
 
 ## Files and order
-1. Test first: a new case in `tests/devflow-change-check.test.js` that edits the spec, the plan and the contract and
-   expects the joined reason; it fails before the change.
-2. `bin/devflow-state`: `approvalProblem` collects problems and returns them joined by `; `, or `null`.
+1. Test first: new cases in `tests/devflow-change-check.test.js` for the spec's acceptance rows (joined reason in
+   `build` and `test`, `design` with two contracts, an invalid entry before a changed one, a repeated path); they fail
+   before the change.
+2. `bin/devflow-state`: `approvalProblem` collects problems, drops repeats and returns them joined by `; `, or `null`.
 3. `docs/specs/assigned-changes.md`: R2.
 
 ## Git
@@ -35,6 +36,10 @@ None.
 
 ## Decided
 - 2026-12-08, the owner: report all drift at once; the split procedure already exists and is out of scope.
+
+## Review
+- 2026-12-08 adversarial design review (independent subagent, read-only, c8c5dc0): no blocking defect; the audit
+  limit, `design` scope, repeats and invalid-entry order were made explicit and given tests.
 
 ## Rejected alternatives
 - A new `stale` list field: no consumer reads one yet, and the reason already names each item.

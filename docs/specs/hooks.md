@@ -44,6 +44,8 @@ the target host's nested scenario.
 The hooks do not choose skills, stages or references from prompt text, in configured or unconfigured projects; the
 devflow skill owns that choice and the order of review and readiness. No hook keeps review state or handles PostToolUse.
 
+Stop does not read `stop_hook_active`: the ledger's per-task continue count bounds the continuation whatever the host sends, so a host that sets or omits the flag cannot extend it; reopening a task clears the count ([ledger](ledger.md#ledger-keys)).
+
 PreToolUse matches `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`, `Bash`, `PowerShell`, `Agent`,
 `Task` and `mcp__` tools. Read-only tools such as Read, Glob and Grep do not start the hook. The tool hook supplies no
 permission grants. During a revision, Claude's shell may run only the exact standalone stage command with the packaged

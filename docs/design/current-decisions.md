@@ -406,6 +406,16 @@ original defect. Test reports applicable evals and why any did not run, and appl
 pinned base (without Git, the copy the approved plan records). Maintain binds a signal to the affected revision, keeps observation apart from diagnosis, and records a
 lesson in its cheapest durable form. Each sentence stays inside its stage's budget cap.
 
+**#338, recommended items.** Test checks each review finding against the code, then fixes it, refutes it with evidence
+the reviewer can read or defers it with a reason, records that outcome with the review evidence, takes a dispute about
+criteria, trust or data to the user and reopens a settled finding only on new evidence. A review made in the author's
+context is labeled same-context and never counts as the independent review, so Deploy holds readiness until one exists.
+Build records a defect's reproduction test failing before the fix and makes it pass without editing the test. The Stop
+hook keeps ignoring `stop_hook_active`, because the ledger's per-task count already bounds continuation on both hosts;
+a test covers the `true` case. Reason: an analysis of three public workflow projects found these rules missing, and the
+failures they prevent are review rounds that reopen settled points, self-review counted as independent review, and a
+fix whose test was bent to pass.
+
 **Alternatives.** Not adopted: severity labels in the skill (review already reports location, impact and proof, and a
 project sets its own severity in its REVIEW.md); added/modified/removed labels on contract changes (the plan already names files
 and contracts); autonomy tiers per environment (no contract defines them, and a tier would read as authority); a
@@ -413,11 +423,16 @@ separate plan-checker agent (the trust/security pre-build audit and the final re
 breaker (the two-failure rule exists); a fixed count of two or three designs (bounded work needs none); installing a
 REVIEW.md into projects (the [REVIEW.md format](../specs/repository.md#reviewmd-format) is the template, and projects own
 their review rules); new text in the Deploy reference (its readiness rules already
-cover review evidence).
+cover review evidence). From #338: reading `stop_hook_active` in Stop (the per-task count already bounds
+continuation, and the hosts mean different things by the flag); a separate record of finding outcomes (the review
+evidence already holds them); and the conditional items (a context-free reader check, review deduplication with a
+verifier, file-based delegation briefs and reports with wait limits, a test-edit guard hook, a spec-to-code drift
+check), which need behavior evals the owner stopped on 2026-12-08.
 
 **Revisit when.** Review when a behavior eval shows a stage sentence changing no result or changing the wrong one, when
 a stage skill outgrows its cap, when a project needs severity ordering that location and impact do not give, or
-when a host or project defines environment autonomy tiers with an owning contract.
+when a host or project defines environment autonomy tiers with an owning contract, or when behavior evals resume (for
+#338's conditional items).
 
 ## Eval reliability
 

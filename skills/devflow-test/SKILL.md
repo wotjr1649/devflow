@@ -10,6 +10,8 @@ When this stage runs and the devflow skill is not loaded in this session, invoke
 
 Done when findings are reported.
 ## Review
-Brief independent read-only reviewers, and M1-M3 verifiers, with the criteria, command, worktree, branch, BASE, head, diff, attempts, dirty and ignored inputs, and contracts, but no verdict. Check task acceptance and preservation of existing behavior and checks separately. Flag weakened or removed checks and caller or authority defects, each with location, impact, proof and limits.
+Brief independent read-only reviewers, and M1-M3 verifiers, with the criteria, command, worktree, branch, BASE, head, diff, attempts, dirty and ignored inputs, and contracts, but no verdict. Check task acceptance and preservation of existing behavior and checks separately. Flag weakened or removed checks and caller or authority defects, each with location, impact, proof and limits. A review made in the author's context, in the same session or by an agent given its conversation, is same-context: label it so; it never counts as the independent review.
 Report applicable evals, outcomes and unrun reasons.
 Use the project's REVIEW.md when present: pinned base in Git, approved snapshot otherwise; review its proposed edits separately.
+## Findings
+Check each finding against the code before acting on it. Then fix it, refute it with evidence the reviewer can read, or defer it with a reason, and record that outcome with the review evidence. Take a dispute about criteria, trust or data to the user instead of settling it. Reopen a settled finding only on new evidence.

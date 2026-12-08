@@ -157,6 +157,13 @@ test('Stop continues open unattended work at most twice per task', () => {
   assert.match(reason, /Do not push, integrate or write the Issue/, '#150: the unattended limits ride along')
   assert.equal(stop(), '', 'the third stop in the same task is allowed')
   assert.equal(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')).counts['1'].continue, 2)
+  // #338: Stop reads no stop_hook_active (hooks.md); with true, the per-task count still bounds the continuation.
+  setLedger(open)
+  const stopActive = () => hook.handle(event('Stop', root, { stop_hook_active: true, session_id: SID }), env)
+  assert.equal(JSON.parse(stopActive()).decision, 'block')
+  assert.equal(JSON.parse(stopActive()).decision, 'block')
+  assert.equal(stopActive(), '', 'the third stop passes with stop_hook_active true')
+  assert.equal(JSON.parse(fs.readFileSync(ledgerFile, 'utf8')).counts['1'].continue, 2)
   for (const l of [{ ...open, mode: 'interactive' }, { ...open, decisions: ['which API?'] }, { ...open, blocked: 'CI down' },
     { ...open, running: ['reviewer'] }, { ...open, task: { current: 3, total: 2 } }, { ...open, task: undefined },
     { ...open, task: { current: '1', total: 2 } }]) {

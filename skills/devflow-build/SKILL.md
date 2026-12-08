@@ -15,7 +15,7 @@ Set runMode (M0-M3); M3 uses Claude `isolation: "worktree"` or runs serially. M3
 After proof, commit in authorized Git work. Then, in Issue-tracked work, update ledger `task`, `base` and `lastCommit`; otherwise keep the proof in the task's local evidence (hashes without Git). Leaving Build moves `task` current past total. A failed verification keeps the task open; a return from Test or Deploy reopens the last task and clears `counts`.
 Direct runs or targeted tests prove criteria; other criteria stay open. Log the command, revision, scope, exit status, hashes and conditions. Edit an assigned revision only with approval.
 Reproduce, trace read-only or test the cause first. After two failed fixes for one finding, counted across sessions, stop editing: return to Design to redesign or replan, or HOLD. Rerun checks intact and review again.
-Read the whole approved plan before build; report material conflicts together. New regression assertions must detect the original defect.
+Read the whole approved plan before build; report material conflicts together. New regression assertions must detect the original defect. For a defect, run the reproduction test and record its failure before the fix, then make it pass without editing the test, unless evidence shows the test itself is wrong.
 ## Going back
 A self-made defect, failed check or review finding returns to Build. A wrong plan under a valid design is fixed in Design; a broken design assumption returns to Design, and the user decides when only they can. Changed intent or criteria return to Plan, and the user is asked.
 ## Unattended work

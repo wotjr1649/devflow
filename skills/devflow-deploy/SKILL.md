@@ -10,7 +10,7 @@ When this stage runs and the devflow skill is not loaded in this session, invoke
 
 Done when proof or gap is logged and each removal is read back or its refusal reported.
 ## Readiness
-Require review, intact assertions and declared passes. Bind CI proof to its repository, workflow, run, attempt, event and checkout. HOLD on gaps or on foreign, cancelled, skipped, stale or weakened proof.
+Require review, intact assertions and declared passes. Bind CI proof to its repository, workflow, run, attempt, event and checkout. HOLD on gaps or on foreign, cancelled, skipped, stale or weakened proof. A same-context review holds readiness until an independent review exists.
 ## Ship
 Verify versions and hashes; require independent review, M0 included. Claim proven criteria only. Publish only reviewed, secret-free summaries; omit raw prompts, logs and private paths.
 

@@ -171,6 +171,37 @@ test('devflow stage references carry the adopted stage practices (#319)', () => 
   assert.match(ref('maintain'), /Prefer test\/lint lessons, else the owning rule or note; remove only redundant non-safety instructions\./)
 })
 
+test('stage skills carry the #338 recommended practices, with their reason and sources (#338)', () => {
+  const section = (text, name) => (text.split(`\n## ${name}\n`)[1] || '').split('\n## ')[0]
+  const findings = section(body('test'), 'Findings')
+  for (const s of ['Check each finding against the code before acting on it.',
+    'Then fix it, refute it with evidence the reviewer can read, or defer it with a reason (a follow-up Issue only when the user decides the ' +
+      'deferral), and record that outcome with the review evidence: the PR body, ledger note or local evidence.',
+    'Take a dispute about criteria, trust or data to the user instead of settling it.',
+    'Reopen a settled finding only on new evidence.']) assert.ok(findings.includes(s), s)
+  const sameContext = "A review made in the author's context, the lead's own review in any mode or an agent forked with the author's " +
+    'conversation, is same-context: label it so; it never counts as the independent review.'
+  assert.ok(section(body('test'), 'Review').includes(sameContext))
+  assert.ok(section(read('docs/specs/orchestration.md'), 'Review').replace(/\s+/g, ' ').includes("A review in the author's context, the lead's own review in any " +
+    'mode or an agent forked with the author\'s conversation, is same-context'), 'the owning contract defines it too')
+  assert.ok(section(body('deploy'), 'Readiness').includes('A same-context review holds readiness until an independent review exists.'))
+  assert.ok(section(body('build'), 'Build and verify').includes('New regression assertions must detect the original defect. For a ' +
+    'defect, run the reproduction test and record its failure before the fix, then make it pass without editing the test, ' +
+    'unless recorded evidence shows the test itself is wrong; the review then checks that evidence.'))
+  const stages = ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume'].map(body).join('\n')
+  for (const [s, n] of [['same-context', 2], ['Check each finding', 1], ['record its failure before the fix', 1]])
+    assert.equal(stages.split(s).length - 1, n, s)
+  assert.ok(read('docs/specs/hooks.md').includes('Stop does not read `stop_hook_active`: the ledger\'s per-task continue count ' +
+    'bounds the continuation'))
+  const decisions = section(read('docs/design/current-decisions.md'), 'Stage practices')
+  assert.ok(decisions.includes('**#338, recommended items.**'))
+  assert.match(decisions, /From #338: reading `stop_hook_active` in Stop/)
+  assert.match(decisions, /behavior evals resume \(for\n#338's conditional items\)/)
+  const sources = read('SOURCES.md')
+  for (const s of ['skills/receiving-code-review/SKILL.md', 'skills/egm-resolve/SKILL.md', 'openai/skills/egm-in-chat/SKILL.md'])
+    assert.ok(sources.includes(s), s)
+})
+
 test('Deploy refreshes and verifies protected PR ancestry before readiness or merge', () => {
   const delivery = body('deploy')
   const refresh = delivery.match(/`pr-ci`: before marking ready or merging, refresh ([^\n]*?)\./)

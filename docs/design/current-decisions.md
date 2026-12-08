@@ -95,8 +95,7 @@ and handoffs, including projects without Git.
 SKILL.md links one stage file per playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume, and the
 Delegation reference, directly (#317). Since #348 each stage file is an explicit-only stage skill,
 `skills/devflow-<stage>/SKILL.md`: the user can run it as a command, and the entry reads it by path. Since #331 each stage is stored under its own name, so records, cards and routing use one vocabulary;
-the old values are read as aliases until #333, because other repositories' records and authorized commands still name
-them. Ordinary standalone edits follow the project's normal workflow.
+#333 removed the read aliases for the old values once no open record or authorized command named them. Ordinary standalone edits follow the project's normal workflow.
 The implementation plan stays in Design, although the playbook starts Build with plan mode: the user approves intent,
 spec and plan together before any build, so the plan is part of the approved design rather than the first build step.
 Review maps to Test, although the playbook places AI review of pull requests under Deploy: devflow's independent

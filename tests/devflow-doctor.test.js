@@ -140,7 +140,7 @@ test('doctor --gh: calls gh once and never prints its output', () => {
   assert.equal(main(['doctor', '--bad'], () => '', fakeEnv()).code, 2)
 })
 
-// #331: Issue ledgers that still hold an old or unknown stage, read as every ledger read is.
+// #331: Issue ledgers that hold an unknown stage, the pre-#331 names included (#333), read as every ledger read is.
 function stagesRepo(ledgers) {
   const root = fs.realpathSync(tmpdir('doctor-stages-'))
   fs.writeFileSync(path.join(root, '.devflow.json'), '{}')
@@ -159,7 +159,7 @@ function stagesRepo(ledgers) {
   return { root, env, doctor: () => main(['doctor'], () => '', env, root) }
 }
 
-test('doctor warns on Issue ledgers holding old or unknown stages, within its read bounds (#331)', t => {
+test('doctor warns on Issue ledgers holding unknown stages, within its read bounds (#331, #333)', t => {
   const { root, env, doctor } = stagesRepo({
     i1: { stage: 'review' }, i2: { stage: 'build' }, i3: { stage: 'qa' }, i10: { stage: 'ship' }, i4: { notes: [] }, i11: { stage: 'plan' },
     'archive/i9': { stage: 'review' }, i6: 'folder', i7: JSON.stringify({ stage: 'review', pad: 'x'.repeat(2 * 1024 * 1024) }), i8: '{broken',
@@ -181,9 +181,9 @@ test('doctor warns on Issue ledgers holding old or unknown stages, within its re
   assert.ok(!touched.has(ledgerOf('archive/i9')), 'the archive is not read')
   assert.equal(r.code, 0, r.out)
   assert.deepEqual(r.out.split('\n').filter(l => l.startsWith('warn stages')), [
-    'warn stages: i1 ledger stage: test (stored as review, an old name; rewrite it with ledger-update)',
+    'warn stages: i1 ledger stage: unknown (stored as review)',
     'warn stages: i3 ledger stage: unknown (stored as qa)',
-    'warn stages: i10 ledger stage: deploy (stored as ship, an old name; rewrite it with ledger-update)',
+    'warn stages: i10 ledger stage: unknown (stored as ship)',
   ])
   assert.doesNotMatch(r.out, /^ok stages/m)
   assert.deepEqual(snapshot(root), before, 'no file added, removed or touched')
@@ -194,11 +194,11 @@ test('doctor reads at most 200 Issue ledgers and reports none outside a configur
   const many = Object.fromEntries(Array.from({ length: 201 }, (_, i) => [`i${i + 1}`, { stage: 'build' }]))
   const { root, doctor } = stagesRepo({ ...many, i200: { stage: 'learn' }, i201: { stage: 'review' } })
   assert.deepEqual(doctor().out.split('\n').filter(l => /^\w+ stages:/.test(l)),
-    ['warn stages: i200 ledger stage: maintain (stored as learn, an old name; rewrite it with ledger-update)'])
+    ['warn stages: i200 ledger stage: unknown (stored as learn)'])
   fs.rmSync(path.join(root, '.work', 'devflow', 'i200'), { recursive: true })
-  assert.match(doctor().out, /^warn stages: i201 ledger stage: test /m, 'the 200th ledger by number is read')
+  assert.match(doctor().out, /^warn stages: i201 ledger stage: unknown \(stored as review\)$/m, 'the 200th ledger by number is read')
   fs.rmSync(path.join(root, '.work', 'devflow', 'i201'), { recursive: true })
-  assert.match(doctor().out, /^ok stages: no Issue ledger holds an old or unknown stage \(199 read\)$/m)
+  assert.match(doctor().out, /^ok stages: no Issue ledger holds an unknown stage \(199 read\)$/m)
   fs.rmSync(path.join(root, '.devflow.json'))
   assert.doesNotMatch(doctor().out, /^\w+ stages:/m)
 })

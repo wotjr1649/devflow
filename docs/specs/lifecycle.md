@@ -69,11 +69,9 @@ Git projects with main-first planning record approved documents before
 Tracked work records its position in the ledger's `stage` and the Issue state block's `단계`. The stored values are
 `plan`, `design`, `build`, `test`, `deploy` and `maintain`, then `done` after Deploy's ship step; the steps inside a
 stage keep their reference headings. `ledger-update`, `state`, `create` and checkpoint heads take only these names
-(#331). Until #333 removes them, the old values are read as aliases: discover and start as `plan`, verify as `build`,
-review as `test`, ship and cleanup as `deploy`, learn as `maintain`. The card and doctor name the stage and the rewrite,
-and a write of an old name is refused naming the new one. Old checkpoints stay history, close keeps its exact
-`- 단계: done` rule, and an old `plan`, which meant Design, now reads as Plan without a warning ([stage
-values](issues.md#stage-values)). The [skill](../../skills/devflow/SKILL.md) routes the work that applies to each
+(#331). Any other value is refused on write and shown as unknown by the card and doctor. Old checkpoints stay
+history, close keeps its exact `- 단계: done` rule, and an old `plan`, which meant Design, now reads as Plan without a
+warning ([stage values](issues.md#stage-values)). The [skill](../../skills/devflow/SKILL.md) routes the work that applies to each
 change. Git-free work records local proof and any authorized delivery without the PR, hosted Git CI and Git cleanup
 steps.
 

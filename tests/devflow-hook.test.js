@@ -917,8 +917,16 @@ test('assigned revisions route the right stage and protect the one native write 
   deny(use('mcp__filesystem__write_file', { path: plan }))
   deny(use('Agent', { prompt: 'Open plan.md' }))
   const claude = { permission_mode: 'acceptEdits' }
-  // #331: every allow and deny case holds for the stage name and its alias until #333.
-  for (const s of ['design', 'plan']) {
+  // #333: the old spelling plan is denied like any other stage word, directly and in the Windows wrapper.
+  const installedBin = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/')
+  deny(use('Bash', { command: 'node devflow/bin/devflow-state change-check plan example' }, claude))
+  for (const tool of ['Bash', 'PowerShell']) {
+    const file = tool === 'PowerShell' ? installedBin.replace(/['\u2018-\u201b]/g, '$&$&') : installedBin.replaceAll("'", "'\\''")
+    deny(use(tool, { command: `node '${file}' change-check plan example` }, claude))
+  }
+  deny(use('Bash', { command: windowsWrapper(`node '${installedBin.replace(/['\u2018-\u201b]/g, '$&$&')}' change-check plan example`) }, claude))
+  {
+    const s = 'design'
     assert.equal(use('Bash', { command: `node devflow/bin/devflow-state change-check ${s} example` }, claude), '')
     const installed = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/')
     for (const tool of ['Bash', 'PowerShell']) {
@@ -1006,7 +1014,9 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
       const quoted = tool === 'PowerShell' ? file.replace(/['\u2018-\u201b]/g, '$&$&') : file.replaceAll("'", "'\\''")
       const command = `node '${quoted}' change-check ${s} example`
       if (s === 'design') assert.ok(JSON.parse(route(cwd)).hookSpecificOutput.additionalContext.includes(command))
-      assert.equal(use(cwd, tool, { command }, claude), '')
+      // #333: only the stage name is allowed; the old spelling plan is denied.
+      if (s === 'design') assert.equal(use(cwd, tool, { command }, claude), '')
+      else deny(use(cwd, tool, { command }, claude))
       deny(use(cwd, tool, { command: `node bin/devflow-state change-check ${s} example` }, claude))
       deny(use(cwd, tool, { command: `cd ../.. && ${command}` }, claude))
       deny(use(cwd, tool, { command: `${command}; echo test` }, claude))
@@ -1014,7 +1024,9 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
     }
     if (process.platform === 'win32') {
       const quoted = file.replace(/['\u2018-\u201b]/g, '$&$&')
-      assert.equal(use(cwd, 'Bash', { command: windowsWrapper(`node '${quoted}' change-check ${s} example`) }, claude), '')
+      const wrappedCheck = use(cwd, 'Bash', { command: windowsWrapper(`node '${quoted}' change-check ${s} example`) }, claude)
+      if (s === 'design') assert.equal(wrappedCheck, '')
+      else deny(wrappedCheck)
       deny(use(cwd, 'Bash', { command: windowsWrapper(`node bin/devflow-state change-check ${s} example`) }, claude))
     }
   }
@@ -1042,7 +1054,7 @@ test('assigned revision hooks scope nested native edits to their own worktree', 
   assert.equal(use(nested, 'Edit', { file_path: target }), '')
 })
 
-test('an assigned revision allows the stage check by its new name and its alias only (#331)', () => {
+test('an assigned revision allows the stage check by its name only (#331, #333)', () => {
   const installed = path.resolve(__dirname, '../bin/devflow-state').replaceAll('\\', '/')
   for (const [revision, prompt] of [['intent', 'Revise intent.md.'], ['spec', 'Revise spec.md.'], ['plan', 'Revise plan.md.']]) {
     const root = fs.realpathSync(dir(false))
@@ -1052,8 +1064,8 @@ test('an assigned revision allows the stage check by its new name and its alias 
     assert.match(context, /change-check design example/, revision)
     assert.doesNotMatch(context, /change-check (start|plan|resume)/, revision)
     const use = command => hook.handle(event('PreToolUse', root, { tool_name: 'Bash', tool_input: { command }, permission_mode: 'acceptEdits' }))
-    for (const stage of ['design', 'plan']) assert.equal(use(`node '${installed}' change-check ${stage} example`), '', `${revision} ${stage}`)
-    for (const stage of ['start', 'resume', 'build', 'test', 'review', 'Design', 'PLAN', 'design  example', 'design example extra']) {
+    assert.equal(use(`node '${installed}' change-check design example`), '', revision)
+    for (const stage of ['plan', 'start', 'resume', 'build', 'test', 'review', 'Design', 'PLAN', 'design  example', 'design example extra']) {
       assert.equal(JSON.parse(use(`node '${installed}' change-check ${stage} example`)).hookSpecificOutput.permissionDecision, 'deny', stage)
     }
   }
@@ -1068,8 +1080,10 @@ test('the Windows Bash wrapper accepts a literal installed path with spaces', { 
   const file = bin.replaceAll('\\', '/').replaceAll("'", "''")
   const { windowsBashCheck } = require(moduleFile)
   assert.deepEqual(windowsBashCheck({ tool_name: 'Bash',
-    tool_input: { command: windowsWrapper(`node '${file}' change-check plan example`) } }),
-  { stage: 'plan', id: 'example', node: 'node', bin, wrapped: true })
+    tool_input: { command: windowsWrapper(`node '${file}' change-check design example`) } }),
+  { stage: 'design', id: 'example', node: 'node', bin, wrapped: true })
+  assert.equal(windowsBashCheck({ tool_name: 'Bash',
+    tool_input: { command: windowsWrapper(`node '${file}' change-check plan example`) } }), null, '#333: the old spelling is not recognized')
 })
 
 test('unreadable hook input produces no decision', () => {

@@ -165,7 +165,7 @@ The [profile spec](profile.md) owns the file, `devflow-state init` and the integ
   file, which means an older version is mixed in, or when a file's characters / 4 estimate, which runs above the exact
   count, is more than 10% over its cap; it never fails on size, since CI counts `o200k_base` tokens exactly (#348).
 - `stages`: in a configured repository, a `warn` line for each Issue ledger in the main tree's `.work/devflow/i<n>/`
-  whose `stage` is an old or unknown name, naming its stage and the rewrite, else one `ok` line (#331). It reads at most
+  whose `stage` is not a stored stage name, naming the stored value, else one `ok` line (#331). It reads at most
   200 ledgers in Issue-number order, each as any ledger read (a regular file of at most 1 MiB), skips unreadable ones and
   the archive, and only warns. Finding the main tree takes local `git rev-parse`, `branch` and `remote` reads.
 - `layout`: read-only, on the project root: the Git top level, else the nearest ancestor with `.devflow.json`, else `skip

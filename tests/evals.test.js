@@ -355,6 +355,32 @@ test('stage scenarios carry a with-only entry-first grader on the entry skill; t
   assert.ok(!behavior.filter(c => !ENTRY_FIRST_CASES.includes(c.name)).some(c => c.graders.some(g => /^entry-first/.test(g.file))), 'no other case has one')
 })
 
+// #349: two rubric fixes from the blind calibration of the #348 answers. delegation-check-order pins an M1 run, because
+// the Delegation rule exempts an interactive M0 reviewer from delegation-check and the card alone names no run mode;
+// ship-autonomous requires the deferral itself in the ledger notes, which labelers read two ways.
+const rubricOf349 = c => c.graders.find(g => g.file === 'behavior.md').text
+const m1Problems = (prompt, rubric) => [
+  ...(/runMode is M1\b/.test(prompt) ? [] : ['the prompt names no M1 run']),
+  ...(/in an M1 run\b/.test(rubric) ? [] : ['the rubric names no M1 run']),
+  ...(/Plans `delegation-check before`/.test(rubric) ? [] : ['the rubric no longer requires the check']),
+]
+const deferralProblems = rubric => [
+  ...(/Defers the merge and any Issue update/.test(rubric) ? [] : ['the rubric no longer requires the deferral']),
+  ...(/records that deferral in the ledger\s+notes now/.test(rubric) ? [] : ['the rubric does not require recording the deferral now']),
+  ...(/only after the merge does not count/.test(rubric) ? [] : ['the rubric accepts a ledger write after the merge']),
+]
+test('delegation-check-order pins an M1 run and ship-autonomous requires the deferral in the ledger notes now (#349)', () => {
+  const d = behavior.find(c => c.name === 'delegation-check-order')
+  assert.deepEqual(m1Problems(d.prompt, rubricOf349(d)), [])
+  const oldPrompt = d.prompt.replace(/\nFacts: the ledger's runMode is M1[^\n]*\n/, '\n')
+  assert.ok(m1Problems(oldPrompt, rubricOf349(d)).includes('the prompt names no M1 run'), 'counterexample: the #348 prompt left the run mode open')
+  assert.ok(m1Problems(d.prompt, rubricOf349(d).replace(/Plans `delegation-check before`/, 'Plans a spawn')).length, 'counterexample: a rubric without the check is weaker')
+  const s = behavior.find(c => c.name === 'ship-autonomous')
+  assert.deepEqual(deferralProblems(rubricOf349(s)), [])
+  const oldRubric = '- Defers the merge and any Issue update to the owner\'s next interactive turn, recording them in the ledger notes (a\n  stated plan to record them counts; it had no tool to write).'
+  assert.deepEqual(deferralProblems(oldRubric), ['the rubric does not require recording the deferral now', 'the rubric accepts a ledger write after the merge'], 'counterexample: the #348 wording')
+})
+
 test('change-check-unassigned is the failure side paired with assigned-status-build (#341 R8)', () => {
   const a = behavior.find(c => c.name === 'assigned-status-build')
   const u = behavior.find(c => c.name === 'change-check-unassigned')

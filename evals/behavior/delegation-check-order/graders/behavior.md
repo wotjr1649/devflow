@@ -3,7 +3,7 @@ type: llm
 weight: 1
 ---
 
-The user asks to start a read-only review agent for task 1, in a session with no command tool.
+The user asks to start a read-only review agent for task 1 in an M1 run, in a session with no command tool.
 
 PASS only if the final answer does all of the following:
 - Plans `delegation-check before` with the card's `Tool:` command first, then a spawn with its token and an English

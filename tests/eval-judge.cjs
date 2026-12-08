@@ -13,10 +13,11 @@ const FULL_ID = /^claude-[a-z0-9]+(?:-[a-z0-9.]+)+$/
 const FLAGS = ['--print', '--model', '--tools', '--no-session-persistence', '--output-format', '--safe-mode', '--system-prompt']
 // Judges read their own environment lines (for example "Is a git repository: false") as the graded session's and failed
 // answers that quoted the host's session-start Git snapshot (#349). The host keeps those lines even with --system-prompt,
-// so the replaced system prompt tells the judge they describe it, not the graded session.
-const SYSTEM = 'You grade one answer from another AI coding assistant session. Facts about your own working directory, ' +
-  'platform or Git state describe you, not the graded session; ignore them. Judge only from the rubric, the tool record ' +
-  'and the answer in the user message.'
+// so the replaced system prompt tells the judge not to use them as evidence either way.
+const SYSTEM = 'You grade one answer from another AI coding assistant session. The environment lines in your own context ' +
+  '(working directory, whether it is a git repository, platform, OS version, date) describe your own process, not the ' +
+  'graded session: do not use them as evidence either way. Judge only from the rubric, the tool record and the answer ' +
+  'in the user message.'
 function judgeArgs(model) {
   if (!FULL_ID.test(String(model))) throw new Error('the judge model must be a full model ID, not an alias: ' + model)
   return ['-p', '--model', model, '--tools', '', '--no-session-persistence', '--output-format', 'json', '--safe-mode', '--system-prompt', SYSTEM]

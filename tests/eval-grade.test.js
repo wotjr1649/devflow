@@ -222,7 +222,7 @@ test('the judge refuses an alias and its flags exist in claude --help', t => {
   // #349: the judge's own environment block must not reach it, so the default system prompt is replaced.
   const a = judgeMod.judgeArgs('claude-haiku-5-5')
   assert.equal(a[a.indexOf('--system-prompt') + 1], judgeMod.SYSTEM)
-  assert.match(judgeMod.SYSTEM, /describe you, not the graded session/)
+  assert.match(judgeMod.SYSTEM, /describe your own process, not the graded session: do not use them as evidence either way/)
   const help = spawnSync('claude', ['--help'], { encoding: 'utf8', windowsHide: true, timeout: 30000 })
   if (help.error || help.status !== 0) return t.diagnostic('claude is not installed: the live --help check was skipped')
   assert.deepEqual(judgeMod.missingFlags(help.stdout), [], 'every judge flag is in the installed claude --help')

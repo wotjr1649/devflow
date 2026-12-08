@@ -16,7 +16,7 @@ Verify versions and hashes; require independent review, M0 included. Claim prove
 
 `local-merge` and `push-on-request` use local proof. `pr-ci`: before marking ready or merging, refresh the hosted base, head, merge result, protected heads, rules, CI, approvals and threads. Run `merge-impact` for protected PRs. HOLD unless ready. Pin the head. Use the approved method only. A partial integration keeps the Issue open. Reopen failures.
 
-Prefer conditional writes and log their readback. Before a retry, prove the earlier attempt exited and that it had no effect or the write is idempotent. A deployment needs its artifact, environment, health check and rollback. It also names an observation window with the signals and baselines it watches; a regression in that window goes to Maintain.
+Prefer conditional writes and log their readback. Before a retry, prove the earlier attempt exited and that it had no effect or the write is idempotent. A deployment needs its artifact, environment, health check and rollback. A deployment also names an observation window, the signals it watches and their normal values; a regression in that window goes to Maintain.
 ## Cleanup
 1. For a readiness request, list candidates only.
 2. Prove integration, ID, tip, owning session, use, locks, submodules, index, worktree, untracked and ignored files, and recovery.

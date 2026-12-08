@@ -205,12 +205,12 @@ test('stage skills carry the #338 recommended practices, with their reason and s
 test('stage skills and templates carry the #338 suggested practices, with their reason and sources (#338)', () => {
   const section = (text, name) => (text.split(`\n## ${name}\n`)[1] || '').split('\n## ')[0]
   const pins = [
-    ['plan', 'Clarify', "Read the repository and its records for technical facts before asking, and ask only about decisions that change what is built. Take business rules and product constraints from the user or a product record, not from code."],
+    ['plan', 'Clarify', "Read the repository and its records for technical facts before asking, and ask only about decisions that change what is built. Take business rules and product constraints from the user or an approved intent or spec, not from code."],
     ['design', 'Design and plan', "Then check the plan against the spec: each rule and criterion has a task and an assertion, names agree across tasks, and the plan gives interfaces and assertions, not code bodies."],
     ['design', 'Design and plan', "Before designing new code, search the repository and its installed dependencies for an existing helper, pattern or tool, and record what is reused or why not."],
     ['test', 'Review', "Compare the diff with the plan's files and contracts; a change outside them is a finding."],
     ['test', 'Review', "Give each finding its file and line and a failure scenario (input, state, outcome), checked against callers and tests; merge repeats, and label a finding that lacks them uncertain instead of dropping it."],
-    ['deploy', 'Ship', "It also names an observation window with the signals and baselines it watches; a regression in that window goes to Maintain."],
+    ['deploy', 'Ship', "A deployment also names an observation window, the signals it watches and their normal values; a regression in that window goes to Maintain."],
     ['maintain', 'Learn', "Cite each claim to its record (path:line, or a command and its output); a claim without one is a hypothesis. Redact secrets and private data in quoted records."],
   ]
   const stages = ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume'].map(body).join('\n')
@@ -220,13 +220,17 @@ test('stage skills and templates carry the #338 suggested practices, with their 
   }
   const spec = read(`${DESIGN}/assets/spec.md`)
   assert.ok(spec.includes('| Criterion | Test | Input | Expected | Must not |'))
+  assert.ok(spec.includes('| <the side effect it must not cause, or none> |'))
   assert.ok(spec.includes('<Each criterion names an observable result; a word such as "correctly" or "securely" names the check that shows it.>'))
   assert.ok(read(`${DESIGN}/assets/plan.md`).includes('<What could go wrong, how the plan limits it, and how to undo the change; name effects that cannot be undone.>'))
   const decisions = section(read('docs/design/current-decisions.md'), 'Stage practices')
   assert.ok(decisions.includes('**#338, suggested items.**'))
   assert.match(decisions, /From the #338 suggested items: a fixed five-pass plan/)
+  for (const s of ['a confidence threshold that drops findings', 'an\nexternal search step', 'a monitoring loop in devflow', 'a priority field per criterion'])
+    assert.ok(decisions.includes(s), s)
   const sources = read('SOURCES.md')
-  for (const s of ['skills/intent-driven-development/SKILL.md', 'skills/change-impact/SKILL.md', 'skills/diagnosing-superpowers/SKILL.md'])
+  for (const s of ['skills/intent-driven-development/SKILL.md', 'skills/search-first/SKILL.md', 'skills/change-impact/SKILL.md',
+    'skills/canary-watch/SKILL.md', 'agents/code-reviewer.md', 'skills/writing-plans/SKILL.md', 'skills/diagnosing-superpowers/SKILL.md'])
     assert.ok(sources.includes(s), s)
 })
 

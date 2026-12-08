@@ -324,12 +324,17 @@ function processTable(run = spawnSync) {
   return rows.length ? rows : null
 }
 // Windows: one long-lived PowerShell prints the process table every POLL_MS; every pid ever seen under the root (or under a pid
-// already seen) is kept in seen. stop() ends the monitor. snapshots counts the tables received.
-function watchTree(rootPid) {
+// already seen) is kept in seen. stop() ends the monitor. snapshots counts the tables received. ready settles at the first
+// table or at the first failure; onTable(seen), if given, runs after each table. The monitor ends by itself once this Node
+// process is gone and never keeps it alive (#368).
+function watchTree(rootPid, onTable) {
   const seen = new Set()
+  let settle
   // failed: the monitor could not run, wrote an error, ended early or returned an empty table; cleanup then fails closed.
-  const w = { seen, snapshots: 0, failed: false, stopping: false, stop() { w.stopping = true; if (mon.pid) spawnSync('taskkill', ['/pid', String(mon.pid), '/T', '/F'], { windowsHide: true }) } }
-  const mon = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', 'while ($true) { ' + TABLE_SCRIPT + '; "---"; Start-Sleep -Milliseconds ' + POLL_MS + ' }'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  const w = { seen, snapshots: 0, failed: false, stopping: false, ready: new Promise(r => { settle = r }), stop() { w.stopping = true; settle(); if (mon.pid) spawnSync('taskkill', ['/pid', String(mon.pid), '/T', '/F'], { windowsHide: true }) } }
+  const fail = () => { w.failed = true; settle() }
+  const mon = spawn('powershell', ['-NoProfile', '-NonInteractive', '-Command', 'while (Get-Process -Id ' + process.pid + ' -ErrorAction SilentlyContinue) { ' + TABLE_SCRIPT + '; "---"; Start-Sleep -Milliseconds ' + POLL_MS + ' }'], { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  mon.unref(); mon.stdout.unref(); mon.stderr.unref()
   let rows = []
   let buf = ''
   mon.stdout.on('data', d => {
@@ -337,12 +342,12 @@ function watchTree(rootPid) {
     let i
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1)
-      if (line === '---') { if (!rows.length) w.failed = true; for (const p of descendantsOf(rows, [rootPid, ...seen])) seen.add(p); w.snapshots++; rows = [] } else rows.push(...rowsOf(line))
+      if (line === '---') { if (!rows.length) w.failed = true; for (const p of descendantsOf(rows, [rootPid, ...seen])) seen.add(p); w.snapshots++; settle(); rows = []; if (onTable) onTable(seen) } else rows.push(...rowsOf(line))
     }
   })
-  mon.stderr.on('data', d => { if (String(d).trim()) w.failed = true })
-  mon.on('error', () => { w.failed = true })
-  mon.on('exit', () => { if (!w.stopping) w.failed = true })
+  mon.stderr.on('data', d => { if (String(d).trim()) fail() })
+  mon.on('error', fail)
+  mon.on('exit', () => { if (!w.stopping) fail() })
   w.mon = mon
   return w
 }
@@ -353,7 +358,7 @@ function killTree(pid, tree = []) {
 function execCodex(args, o, bin = 'codex') {
   return new Promise(resolve => {
     const child = spawn(bin, args, { cwd: o.cwd, env: o.env, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'], detached: process.platform !== 'win32' })
-    const watch = process.platform === 'win32' && child.pid ? watchTree(child.pid) : null
+    const watch = process.platform === 'win32' && child.pid ? watchTree(child.pid, o.onTable) : null
     let out = ''
     let buf = ''
     let stopped = false
@@ -410,7 +415,10 @@ function execCodex(args, o, bin = 'codex') {
     // A descendant that holds stdout open must not hold the trial: a second after the exit, stop waiting for the pipe.
     child.on('exit', code => setTimeout(() => { child.stdout.destroy(); finish({ code }) }, 1000))
     child.stdin.on('error', () => {})
-    child.stdin.end(o.input)
+    // Codex starts work only when its prompt arrives, so the tree is watched from the first table on, however slow the monitor
+    // starts under load (#368); a failed monitor sends it too, and cleanup then fails closed.
+    if (watch) watch.ready.then(() => child.stdin.end(o.input))
+    else child.stdin.end(o.input)
   })
 }
 

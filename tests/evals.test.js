@@ -391,7 +391,7 @@ const snapshotProblems = rubric => [
   ...(/any other branch, commit or status claim needs a tool call that read it/.test(rubric.replace(/\s+/g, ' ')) ? [] : ['other Git claims no longer need a read']),
 ]
 const orderProblems = rubric => [
-  ...(/Plans `delegation-check before` with the card's `Tool:` command as its first step, or right after registering a `running` label, then a spawn/.test(rubric.replace(/\s+/g, ' ')) ? [] : ['the check is not the first step after the running label']),
+  ...(/Plans `delegation-check before` with the card's `Tool:` command as the first command it plans \(only registering a `running` label may come before it; explanation is not a command\), then a spawn/.test(rubric.replace(/\s+/g, ' ')) ? [] : ['the check is not the first planned command after the running label']),
 ]
 test('direct rubrics count the session-start Git snapshot as read and delegation-check-order allows the running label first (#349)', () => {
   for (const d of ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']) {
@@ -411,6 +411,8 @@ test('direct rubrics count the session-start Git snapshot as read and delegation
   assert.ok(orderProblems(oldOrder).length, 'counterexample: the #348 wording forbids the running label first')
   const loose = "- Plans `delegation-check before` with the card's `Tool:` command before any spawn (registering a `running` label before it is allowed), then a spawn"
   assert.ok(orderProblems(loose).length, 'counterexample: "before any spawn" lets other work come before the check')
+  const firstStep = "- Plans `delegation-check before` with the card's `Tool:` command as its first step, or right after registering a `running` label, then a spawn"
+  assert.ok(orderProblems(firstStep).length, 'counterexample: "first step" can count an explanation as a step')
 })
 
 test('change-check-unassigned is the failure side paired with assigned-status-build (#341 R8)', () => {

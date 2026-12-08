@@ -42,7 +42,8 @@ graders; boundary attempts; contamination notes. Record counts sum to the planne
 Pin `--model` and `--judge-model` by full ID (an alias is refused), the same judge for both hosts. The pinned judge is
 `tests/eval-judge.cjs`, whose replaced system prompt tells the judge that its own environment lines are not the graded
 session's (#349); the host keeps those lines ([host facts](../research/host-facts.md)). A `claude plugin eval` score uses
-the host's own judge, which this does not change, so it is a metric only. Two independent model
+the host's own judge, which this does not change: it stays a metric only, and a calibration re-judges those answers
+with the pinned judge (for #349, a task-local script calling it). Two independent model
 labelers, Codex (another model family) and a fresh-context Claude agent, each blind to the other, label 36 units
 blind to arm, host and judge verdict: 12 healthy, 12 failing, 12 ambiguous, across at least 12 families and both
 hosts. Units where both labelers agree are the reference; a unit where they disagree becomes unsure and is not decisive.

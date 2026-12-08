@@ -20,5 +20,5 @@ In Issue-tracked work, the Issue holds intent, stage and decisions, the ledger h
 
 Audit each path from input to effect to assertion. HOLD agreed gaps, required decisions or material flaws, defaults included. Defer work outside approval or build.
 Trust or security: independent read-only audit of plan, spec, then intent or Issue for design, contracts, trust, preservation and regressions; build waits until the user binds the READY verdict to the current approved inputs. On a HOLD verdict: fix, reaudit, reapprove.
-Material design choices: compare viable alternatives with trade-offs and a recommendation.
-Before approval, reconcile intent, spec and plan with owning contracts; tell proposed contract changes from unresolved contradictions.
+Material design choices: compare viable alternatives with trade-offs and a recommendation. Before designing new code, search the repository and its installed dependencies for an existing helper, pattern or tool, and record what is reused or why not.
+Before approval, reconcile intent, spec and plan with owning contracts; tell proposed contract changes from unresolved contradictions. Then check the plan against the spec: each rule and criterion has a task and an assertion, names agree across tasks, and the plan gives interfaces and assertions, not code bodies.

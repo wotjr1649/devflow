@@ -11,18 +11,26 @@ criteria; the [plan](plan.md) owns files, order and proof. The suggested items f
 A new `## Findings` section at the end of `skills/devflow-test/SKILL.md`:
 
 > Check each finding against the code before acting on it. Then fix it, refute it with evidence the reviewer can read,
-> or defer it with a reason, and record that outcome with the review evidence. Take a dispute about criteria, trust or
-> data to the user instead of settling it. Reopen a settled finding only on new evidence.
+> or defer it with a reason (a follow-up Issue only when the user decides the deferral), and record that outcome with the
+> review evidence: the PR body, ledger note or local evidence. Take a dispute about criteria, trust or data to the user
+> instead of settling it. Reopen a settled finding only on new evidence.
 
-"The review evidence" is where the review is already recorded (the PR body, ledger note or local evidence), so no new
-record is added. The dispute rule keeps decisions the user owns with the user; the last sentence stops review rounds
+The review evidence is where the review is already recorded, so no new record is added; the follow-up clause repeats
+the existing rule that follow-up Issues are only for deferrals the user decides. The dispute rule keeps decisions the user owns with the user; the last sentence stops review rounds
 from cycling over settled points.
 
 ### R2. Same-context reviews (Test and Deploy)
 Appended to the Review section of `skills/devflow-test/SKILL.md`:
 
-> A review made in the author's context, in the same session or by an agent given its conversation, is same-context:
-> label it so; it never counts as the independent review.
+> A review made in the author's context, the lead's own review in any mode or an agent forked with the author's
+> conversation, is same-context: label it so; it never counts as the independent review.
+
+The owning contract, `docs/specs/orchestration.md` Review, gains the same definition after its fresh-context sentence:
+
+> A review in the author's context, the lead's own review in any mode or an agent forked with the author's conversation,
+> is same-context: the Test stage skill labels it, and it never stands in for the final review.
+
+The lead's own review in M0 or M1 is same-context, which is why Deploy already requires independent review, M0 included.
 
 Appended to the Readiness section of `skills/devflow-deploy/SKILL.md`:
 
@@ -32,7 +40,7 @@ Appended to the Readiness section of `skills/devflow-deploy/SKILL.md`:
 After "New regression assertions must detect the original defect." in `skills/devflow-build/SKILL.md`:
 
 > For a defect, run the reproduction test and record its failure before the fix, then make it pass without editing the
-> test, unless evidence shows the test itself is wrong.
+> test, unless recorded evidence shows the test itself is wrong; the review then checks that evidence.
 
 ### R4. Stop and `stop_hook_active`
 The Stop hook keeps ignoring `stop_hook_active`. A sentence under the hook table in `docs/specs/hooks.md`:
@@ -58,6 +66,7 @@ No existing sentence changes: every rule above is added text, so the #332 senten
 ## Contracts changed
 - `skills/devflow-test/SKILL.md`, `skills/devflow-build/SKILL.md`, `skills/devflow-deploy/SKILL.md`: R1-R3.
 - `docs/specs/hooks.md`: R4.
+- `docs/specs/orchestration.md` Review: the same-context definition (R2).
 - `docs/design/current-decisions.md` "Stage practices": the #338 choice, alternatives and revisit conditions.
 - `SOURCES.md`: an ideas row for #338.
 

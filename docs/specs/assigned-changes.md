@@ -47,7 +47,8 @@ Projects that want the skill to load for these requests can add this scoped rule
 
 The trusted `devflow-state change-check <stage> [id]` returns root-relative ready paths or a hold, and includes
 `assignmentRoot` relative to a subdirectory launch. `design` lists paths without requiring approval, `build` and
-`test` verify all three approvals, and all stages check declared contracts. Ready build points to Resume before work
+`test` verify all three approvals, and all stages check declared contracts. A hold on them
+names every missing or stale approval and changed contract, joined by `; `. Ready build points to Resume before work
 records or edits; a status request reports that result and stops. A ready result adds `advisories`, never a hold,
 when an intent, spec or plan exceeds about 5,000 estimated tokens, and with the [layout advisories](#layout-advisories);
 each lists the files and where their content belongs ([size limits](documents.md#size-budgets),

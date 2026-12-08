@@ -1732,3 +1732,40 @@ test('change-check from an 8.3 short-name path matches the long-name path', t =>
   assert.equal(long.status, 'ready', JSON.stringify(long))
   assert.deepEqual(run(shortName), long)
 })
+
+// #362: one hold names every missing or stale approval and changed contract, so the operator reapproves in one pass.
+test('change-check reports every approval and contract drift in one reason', () => {
+  const f = fixture()
+  fs.writeFileSync(path.join(f.directory, 'spec.md'), 'spec changed\n')
+  fs.writeFileSync(path.join(f.directory, 'plan.md'), 'plan changed\n')
+  fs.writeFileSync(f.contract, 'changed requirement\n')
+  const joined = 'missing or stale spec approval; missing or stale plan approval; contract changed: docs/specs/shared.md'
+  for (const stage of ['build', 'test']) {
+    const result = f.check(stage)
+    assert.equal(result.status, 'hold')
+    assert.equal(result.code, 1)
+    assert.equal(result.reason, joined, stage)
+  }
+  const second = path.join(f.root, 'docs', 'specs', 'second.md')
+  fs.writeFileSync(second, 'second requirement\n')
+  const contracts = f.record.contracts
+  f.record.contracts = [...contracts, { path: 'docs/specs/second.md', sha256: hashFile(second).sha256 }]
+  f.persist()
+  fs.writeFileSync(second, 'second changed\n')
+  assert.equal(f.check('design').reason, 'contract changed: docs/specs/shared.md; contract changed: docs/specs/second.md',
+    'design requires no approval, so it lists contracts only')
+  f.record.approvals = Object.fromEntries(['intent', 'spec', 'plan'].map(kind =>
+    [kind, { by: 'operator', sha256: hashFile(path.join(f.directory, kind + '.md')).sha256 }]))
+  f.record.contracts = [{ path: 'src/outside.md', sha256: contracts[0].sha256 }, contracts[0]]
+  f.persist()
+  assert.equal(f.check('build').reason, 'invalid contract path; contract changed: docs/specs/shared.md',
+    'an invalid entry does not stop the entries after it')
+  f.record.contracts = [contracts[0], contracts[0]]
+  f.persist()
+  assert.equal(f.check('build').reason, 'contract changed: docs/specs/shared.md', 'a repeated problem appears once')
+  fs.writeFileSync(path.join(f.directory, 'spec.md'), 'spec changed again\n')
+  f.record.contracts = 'not a list'
+  f.persist()
+  assert.equal(f.check('build').reason, 'missing or stale spec approval; invalid contract entries',
+    'entries that cannot be walked end the contract checks without hiding the approval')
+})

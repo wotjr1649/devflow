@@ -275,7 +275,6 @@ test('the real descendant of a stopped or timed-out run is gone, and the pipe it
   // The parent starts a real grandchild that shares the stdout pipe and records its pid, then streams events.
   fs.writeFileSync(script, [
     "const { spawn } = require('node:child_process'), fs = require('node:fs')",
-    "fs.readFileSync(0)",
     "spawn(process.execPath, ['-e', 'require(\"fs\").writeFileSync(process.argv[1], String(process.pid)); setInterval(()=>{},1000)', " + JSON.stringify(pidFile) + "], { stdio: 'inherit', detached: process.platform === 'win32' })",
     "while (!fs.existsSync(" + JSON.stringify(pidFile) + ") || !fs.readFileSync(" + JSON.stringify(pidFile) + ", 'utf8')) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)",
     "console.log(JSON.stringify({type:'thread.started'}))",

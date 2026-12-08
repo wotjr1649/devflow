@@ -235,8 +235,8 @@ test('stage skills and templates carry the #338 suggested practices, with their 
 })
 
 test('no old stage alias code, warning or description remains (#333)', () => {
-  const files = ['bin/devflow-state', ...['hooks', 'docs/specs', 'docs/design'].flatMap(dir =>
-    fs.readdirSync(path.join(root, dir)).filter(f => /\.(js|md)$/.test(f)).map(f => `${dir}/${f}`))]
+  const files = ['bin/devflow-state', 'README.md', ...['hooks', 'skills', 'docs/specs', 'docs/design', 'docs/research'].flatMap(dir =>
+    fs.readdirSync(path.join(root, dir), { recursive: true }).map(f => `${dir}/${f.replaceAll('\\', '/')}`).filter(f => /\.(c?js|md)$/.test(f)))]
   for (const file of files) {
     const text = read(file)
     for (const pattern of [/OLD_STAGES|CHANGE_STAGE_ALIASES|stageAlias/, /until #333/i, /old stage name/, /old or unknown/])

@@ -55,6 +55,10 @@ function refuseEveryday(codexHome, home = os.homedir()) {
   const norm = p => path.resolve(p).replace(/[\\/]+$/, '').toLowerCase()
   if (norm(codexHome) === norm(path.join(home, '.codex'))) throw new Error('refusing the everyday Codex profile; use the test profile')
   if (!fs.existsSync(codexHome) || !fs.statSync(codexHome).isDirectory()) throw new Error('--codex-home is not a folder: ' + codexHome)
+  // A symlink or junction to the everyday profile is the same profile.
+  const real = p => { try { return fs.realpathSync.native(p).replace(/[\\/]+$/, '').toLowerCase() } catch { return null } }
+  const a = real(codexHome), b = real(path.join(home, '.codex'))
+  if (a && b && a === b) throw new Error('refusing the everyday Codex profile; use the test profile')
 }
 
 // --- cases ---------------------------------------------------------------------------------------------------------
@@ -186,8 +190,9 @@ function parseEvents(text) {
     out.events.push(ev)
     if (ev.type === 'thread.started') out.started = true
     if (ev.type === 'turn.failed') { out.failed = true; out.errors.push(String(ev.error && ev.error.message || 'turn failed')) }
-    if (ev.type === 'error') out.errors.push(String(ev.message || 'error'))
+    if (ev.type === 'error') { out.errors.push(String(ev.message || 'error')); out.errorOpen = true }
     if (ev.type === 'turn.completed') {
+      out.errorOpen = false // a later completed turn shows the stream recovered from an earlier error notice
       // Complete, finite, nonnegative counts only: anything else leaves the usage unknown, never zero (S5).
       const k = ev.usage || {}
       if (finiteNN(k.input_tokens) && finiteNN(k.cached_input_tokens) && finiteNN(k.output_tokens) && k.cached_input_tokens <= k.input_tokens) {
@@ -510,11 +515,12 @@ async function runTrial(ctx, p) {
     t.timeout = !!r.timedOut
     t.turnCap = capped
     if (r.treeGone === false) { t.treeSurvived = true; t.error = r.error }
-    t.streamFailure = !t.apiError && (t.treeSurvived || ev.failed || (ev.errors.length > 0 && !t.finalAnswer) || (r.code !== 0 && !r.stopped && !r.timedOut && !t.finalAnswer))
+    t.streamFailure = !t.apiError && (t.treeSurvived || ev.failed || ev.errorOpen || (ev.errors.length > 0 && !t.finalAnswer) || (r.code !== 0 && !r.stopped && !r.timedOut))
     t.capacityNotice = /capacity|overloaded|at capacity/i.test(apiText)
     t.turns = ev.turns
     t.seconds = Math.round((Date.now() - started) / 100) / 10
     t.usage = ev.usage
+    if (!ev.usage && !t.apiError && !t.timeout && !t.turnCap && !r.stopped) t.telemetryMissing = true // R1.2: unknown usage is invalid in every budget mode, not only a later stop
     t.cost = costOf(ev.usage, ctx.prices)
     t.codexCost = t.cost
     if (arm === 'with') fs.rmSync(path.join(work, '.agents'), { recursive: true, force: true })

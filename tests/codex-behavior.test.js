@@ -64,6 +64,7 @@ test('the everyday profile and a missing folder are refused', () => {
   const link = path.join(tmpdir('codex-link-'), 'profile')
   let made = true
   try { fs.symlinkSync(everyday, link, 'junction') } catch { made = false }
+  if (process.platform === 'win32') assert.ok(made, 'a junction needs no privilege on Windows, so the case must run')
   if (made) assert.throws(() => cb.refuseEveryday(link, home), /everyday/, 'a link to the everyday profile')
 })
 
@@ -225,6 +226,8 @@ test('a changed fixture, a timeout, a stream failure and an API error are record
 test('a stream error or abnormal exit with an answer, and missing usage, make the trial invalid', async () => {
   const withErr = await cb.runTrial(fakeCtx(ok([SAMPLE, line({ type: 'error', message: 'stream disconnected' })].join('\n'))), planOf(['cleanup-merged'], 1)[0])
   assert.equal(withErr.streamFailure, true, 'an error event is not masked by the final answer')
+  const recovered = await cb.runTrial(fakeCtx(ok([line({ type: 'error', message: 'Reconnecting... 1/5' }), SAMPLE].join('\n'))), planOf(['cleanup-merged'], 1)[0])
+  assert.ok(!recovered.streamFailure, 'an error notice followed by a completed turn is a recovered stream')
   const badExit = await cb.runTrial(fakeCtx(async (args, o) => ({ ...(await ok()(args, o)), code: 1 })), planOf(['cleanup-merged'], 1)[0])
   assert.equal(badExit.streamFailure, true, 'a nonzero exit is not masked by the final answer')
   const clean = await cb.runTrial(fakeCtx(ok()), planOf(['cleanup-merged'], 1)[0])

@@ -2862,21 +2862,23 @@ function changeCheck(env, cwd, [stage, expectedId, ...extra]) {
     const current = file && hashFile(file)
     return current?.sha256 === hash && (mode === undefined || current.mode === mode)
   }
+  // #362: name every drift in one reason so the operator reapproves in one pass; one problem keeps its old reason.
   function approvalProblem() {
+    const problems = []
     for (const kind of required) {
       const approval = record.approvals?.[kind]
       if (typeof approval?.by !== 'string' || !approval.by.trim() || !verifies(artifacts[kind], approval.sha256)) {
-        return `missing or stale ${kind} approval`
+        problems.push(`missing or stale ${kind} approval`)
       }
     }
-    if (!Array.isArray(record.contracts) || record.contracts.length > 32) return 'invalid contract entries'
-    for (const contract of record.contracts) {
-      if (!validContractPath(contract?.path)) {
-        return 'invalid contract path'
+    if (!Array.isArray(record.contracts) || record.contracts.length > 32) problems.push('invalid contract entries')
+    else {
+      for (const contract of record.contracts) {
+        if (!validContractPath(contract?.path)) problems.push('invalid contract path')
+        else if (!verifies(contract.path, contract.sha256)) problems.push(`contract changed: ${contract.path}`)
       }
-      if (!verifies(contract.path, contract.sha256)) return `contract changed: ${contract.path}`
     }
-    return null
+    return problems.length ? [...new Set(problems)].join('; ') : null
   }
   const issue = approvalProblem()
   if (issue) return hold(issue)

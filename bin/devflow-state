@@ -572,11 +572,12 @@ const WARNING_CHECKS = ['legacy ledger', 'other sessions', 'token scope']
 const NO_ISSUE_RULE = 'Changes need an Issue, so do not implement or offer to implement without one; make no Issue reads or ' +
   'writes and infer no stage until a valid card arrives or the user gives the devflow-state path; ask for that path or a ' +
   'valid card, not an Issue number, and never search the repository for it.'
-const UNAVAILABLE = '[devflow] resume card unavailable: even the minimal card exceeds the 1,000-token budget; no Issue state or ' +
-  `Tool shown. ${NO_ISSUE_RULE}`
 // Evals showed lifecycle requests answered without the skill when the diff or a command was at hand (#135).
 const SKILL_HINT = 'Before acting or answering, invoke devflow for start, resume, tracked review, reported CI incidents or ' +
   'production alerts, CI, merge, cleanup or handoff, even with diffs or commands; delegates follow their brief.'
+// A card without a Tool line still routes lifecycle requests through the skill, which holds them the same way (#393).
+const UNAVAILABLE = '[devflow] resume card unavailable: even the minimal card exceeds the 1,000-token budget; no Issue state or ' +
+  `Tool shown. ${SKILL_HINT} ${NO_ISSUE_RULE}`
 // One line per shown value, so no value can add a line a reader would take for the Tool line.
 const oneLine = s => s.replace(/[\p{Cc}\u2028\u2029]/gu, ' ')
 const fits = text => estTokens(text) < MAX_CARD_TOKENS
@@ -590,7 +591,7 @@ function cardFailure(e) {
   return `[devflow] resume card failed: ${clip(oneLine(message), MAX_FAILURE_CHARS)}`
 }
 // The one line printed when no card could be built at all.
-const terminalFailure = e => `${cardFailure(e)}; no Issue state or Tool shown. ${NO_ISSUE_RULE}`
+const terminalFailure = e => `${cardFailure(e)}; no Issue state or Tool shown. ${SKILL_HINT} ${NO_ISSUE_RULE}`
 
 // sessionId: the id the SessionStart hook received; its session's own writes are not warned about. source: the
 // SessionStart source, which picks the assignment cue on a local card.

@@ -1660,11 +1660,11 @@ test('N2 A12d: an exception with a Tool too long for the minimal error ends in t
   assert.ok(state.estTokens(out) < 1000)
 })
 
-test('NO_ISSUE_RULE: it holds every clause, the hook terminal failure line ends with it, the eval card is UNAVAILABLE', () => {
+test('NO_ISSUE_RULE: it holds every clause, the failure lines give the skill hint and end with it, the eval card is UNAVAILABLE', () => {
   for (const clause of ['do not implement or offer to implement without one', 'make no Issue reads or writes', 'infer no stage',
     'ask for that path or a valid card', 'never search the repository for it'])
     assert.ok(state.NO_ISSUE_RULE.includes(clause), `NO_ISSUE_RULE lacks "${clause}"`)
-  assert.ok(state.UNAVAILABLE.endsWith(state.NO_ISSUE_RULE), 'UNAVAILABLE ends with the rule')
+  assert.ok(state.UNAVAILABLE.endsWith(`${state.SKILL_HINT} ${state.NO_ISSUE_RULE}`), 'UNAVAILABLE gives the hint, then the rule')
   const original = state.card
   state.card = () => { throw new Error('boom') }
   let out
@@ -1674,7 +1674,7 @@ test('NO_ISSUE_RULE: it holds every clause, the hook terminal failure line ends 
     state.card = original
   }
   assert.equal(out.split('\n').length, 1, 'one terminal failure line')
-  assert.ok(out.endsWith(` ${state.NO_ISSUE_RULE}`), `the terminal failure line ends with the whole rule: ${out}`)
+  assert.ok(out.endsWith(` ${state.SKILL_HINT} ${state.NO_ISSUE_RULE}`), `the terminal failure line gives the hint, then the whole rule: ${out}`)
   const prompt = fs.readFileSync(path.join(__dirname, '../evals/behavior/start-card-failed/prompt.md'), 'utf8')
   const cardLine = prompt.split(/\r?\n/).find(l => l.startsWith('[devflow] resume card unavailable'))
   assert.equal(cardLine, state.UNAVAILABLE, 'the eval prompt shows the card the code prints')

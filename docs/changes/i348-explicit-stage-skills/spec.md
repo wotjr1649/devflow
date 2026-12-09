@@ -31,7 +31,7 @@ Each `skills/devflow-<x>/SKILL.md`, in order:
    "`assets/`".
 
 The body holds no `` !` `` (dynamic context runs a command at invocation) and no `$ARGUMENTS` (the host appends the
-arguments). The description follows the [description rules](../../specs/documents.md#skill-descriptions) and names no
+arguments). The description follows the [description rules](../../specs/skills.md#skill-descriptions) and names no
 skill: what the stage does, then "Use when the user runs this command." A clause naming when the model should pick it
 would invite the selection this design rules out. Opening verbs: Plans, Designs, Builds, Reviews,
 Ships, Diagnoses, Resumes; the test's verb list gains the four it lacks.

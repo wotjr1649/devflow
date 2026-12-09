@@ -1,13 +1,12 @@
 # Document contract
 
-This spec owns document location, size, format and writing rules. [Issues](issues.md) owns Issue bodies,
-checkpoints and resume cards. [Ledger](ledger.md) owns the ledger. [Assigned changes](assigned-changes.md) owns
+This spec owns document location, size and format. [Agent text](skills.md) owns how text agents read is written.
+[Issues](issues.md) owns Issue bodies and checkpoints, [cards](cards.md) the resume card. [Ledger](ledger.md) owns the ledger. [Assigned changes](assigned-changes.md) owns
 the assignment record and the lifetime of `docs/changes/<id>/`. Link to the owner for each rule.
 
 Contents: [One source of truth per artifact](#one-source-of-truth-per-artifact) · [Project layout](#project-layout) ·
 [Change folders](#change-folders) · [Memory tools](#memory-tools) · [Size budgets](#size-budgets) · [Naming](#naming) ·
-[Reading, writing and caching](#reading-writing-and-caching) · [Text agents read](#text-agents-read) ·
-[Skill descriptions](#skill-descriptions) · [Skill references](#skill-references)
+[Reading, writing and caching](#reading-writing-and-caching)
 
 The skill owns executor decisions, including stages, work modes, delegation, review, fixes and lessons.
 Specs own tool, storage, hook, CI, packaging and evaluation contracts. Tests pin duplicated parser labels to
@@ -129,11 +128,11 @@ approved local storage.
 | change intent, spec or plan in `docs/changes/<id>/` | under 5,000 tokens each, like a spec file | narrow or split a draft into separate IDs before approval; at the next delivery, move settled contracts to `docs/specs/` and give remaining outcomes their own IDs ([change lifetime](assigned-changes.md#change-lifetime), [re-baselining](assigned-changes.md#re-baselining-an-outgrown-change)); an approved document is not split mid-build, since edits void its approval |
 | Devflow skill units | `o200k_base` per file with frontmatter: entry SKILL.md 749; Delegation 377; Assigned changes 160; Plan 340; Design 567; Build 521; Test 392; Deploy 617; Maintain 218; Resume 308. Routes (50 per read after the entry): Issue Build 1,490; Resume 1,277; assigned Design 1,536. All skill descriptions together 499 | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
-| project AGENTS.md | 900 `o200k_base` tokens; no dated or versioned text | move to situational pointers |
+| project AGENTS.md | 813 `o200k_base` tokens; no dated or versioned text | move to situational pointers |
 | state block | 15 lines | move old content to checkpoints |
 | checkpoint | 10 lines | point to evidence by path |
 | prompt | 500 tokens | keep only the changed part |
-| resume card | under 1,000 tokens | [reduction order in issues](issues.md#budget-and-preserving-meaning) |
+| resume card | under 1,000 tokens | [reduction order in cards](cards.md#budget-and-preserving-meaning) |
 
 Why: the amount reattached after compaction is limited ([host-facts](../research/host-facts.md)), and text that is
 always loaded costs every turn.
@@ -162,60 +161,3 @@ always loaded costs every turn.
 - At handoff, record evidence and the next action. For tracked work, finish the [ledger handoff](ledger.md#concurrent-sessions)
   before switching sessions. The next session uses the valid Issue card or the approved local records for its path.
   After compaction, confirm the stage and reread the needed section and records.
-
-## Text agents read
-
-Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation briefs.
-
-1. Give a reason with each instruction. Models generalize from reasons. Write output formats as "do this".
-2. Do not use emphasis such as MUST, CRITICAL or EXTREMELY. In recent models it causes overtriggering and early
-   stopping. The exception is the safety floor. The floor keeps its prohibition wording as is.
-   Boundary wording (conditions to ask or stop) states the effect it prevents and how far work may continue outside it.
-   Even without emphasis words, a boundary meant to restrain an older model can stop a newer one more than needed, so
-   review it when changing model family or version. This review does not remove the floor or widen authority.
-3. Do not instruct what models do by default: urging tests, "think carefully", "write your reasoning in the response"
-   (this causes refusals).
-4. When pointing to a document, attach the situation: "When changing X, read Y." Do not make always-read-first lists.
-5. Write the completion conditions first: acceptance criteria, verification command, an example of healthy output.
-6. Do not restate facts one can see directly, such as directory structure, configuration files or script usage.
-7. Two model families read it. Mark host-specific features and keep them apart.
-8. Measurements and change history go in Issue checkpoints and git. Instruction documents hold only rules in effect now.
-9. Committed text is written in English: instructions, skills, references, specs, design, research, plans, commit
-   messages, test messages, hook output. The same content takes fewer input tokens and reads the same on both hosts.
-   Issues, checkpoints, PR bodies and reports to the owner are written in Korean. Korean literals the Issue protocol
-   parses and user prompts the eval simulates stay as they are.
-10. Use tests and CI for verifiable effects and instructions or review for judgment. The assignment gate and CLI write
-    rules enforce their documented boundaries; host permissions govern other surfaces.
-    Remove duplicated instructions when a test proves the rule; retain the safety floor.
-    [Why](../design/current-decisions.md#instructions-and-protections) · [Hook contract](hooks.md)
-
-## Skill descriptions
-
-- Say what the skill does and when to use it, in the third person, in at most two sentences, naming the trigger
-  situations concretely. The host picks a skill from its description alone, and with many skills it truncates or drops
-  long ones.
-- Name no other skill, so changing one skill does not change another's contract
-  ([independent skills](../design/current-decisions.md#independent-skills)).
-- Keep its scope from overlapping other skills. Overlap calls the wrong skill.
-- After a change, you can run the trigger eval with prompts that should and should not invoke it
-  ([eval](eval.md#eval)).
-
-## Skill references
-
-- Each reference sits one level below its skill and is linked from SKILL.md with the situation that calls for it.
-  Devflow has seven explicit-only stage skills and two conditional references: Delegation and Assigned changes.
-  Only the entry's stage links leave a skill folder. Read the complete applicable section, including its exit and guards.
-- A reference or stage file links no other. Across procedures, return to SKILL.md for the next applicable
-  section so each read stays one level deep. Role text and delegation rules live together in Delegation.
-- Templates sit in the Design stage skill's `assets/`; a session reads one only when it starts that document, so they
-  count toward no cap ([layout](#project-layout)).
-- Skill files link only inside their skill folder and cite no plugin spec, so a session needs no plugin document outside
-  the skill to finish a step; specs may link to the skill. A test enforces this. The plugin's runtime parts are the
-  exceptions the skill relies on: the card's `Tool:` (`bin/devflow-state`) and the hooks. The plugin ships no agent
-  definitions; every role runs on a host's built-in agent with the role text in the brief (#157, #159).
-- It starts with its done condition, so a partial read still knows when to stop. One over 100 lines starts with a
-  contents list, so a partial read still sees every section.
-- In-response checklists appear only in Plan's start step, Design's plan when it has five or more tasks, and Deploy's
-  ship and cleanup steps; these long steps lose items without one. Quality-critical steps keep their check -> fix -> recheck loop either way.
-- Rules that must survive compaction go at the start of SKILL.md, because compaction reattaches the start of each
-  invoked skill body; a stage file read by path may not return, so the [card](issues.md#resume-card) names it.

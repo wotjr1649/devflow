@@ -15,7 +15,7 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
   - Recipe-style instructions constrain newer models.
   - AGENTS.md holds situational pointers.
   - Permit safe work explicitly and recalibrate strong boundary wording. Boundaries meant to stop an older model can
-    stop a newer one more than needed, so review the [boundary wording](../specs/documents.md#text-agents-read) when
+    stop a newer one more than needed, so review the [boundary wording](../specs/skills.md#text-agents-read) when
     the model that reads the instructions changes.
   - Define the completion condition first.
 - [Prompting Claude Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5)

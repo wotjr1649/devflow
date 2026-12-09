@@ -55,7 +55,7 @@ checkpoints, and confirming permissions and targets with the user. Subagents rep
 A brief gives a subagent one task with its files, check, exclusions and an end status, so the subagent needs no
 conversation history and the main session can judge the report without rereading the work. Its shape is in the
 [delegation procedure](../../skills/devflow/references/delegation.md). A brief is text agents read, so it is
-written in English ([documents](documents.md#text-agents-read) item 9).
+written in English ([agent text](skills.md#text-agents-read) item 9).
 
 ## Subagent questions
 

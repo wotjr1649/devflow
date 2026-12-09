@@ -322,7 +322,7 @@ not a hook, chooses stages and references from the request.
 continuation conditions. The Issue CLI applies its public filter and unattended write refusal to its own commands.
 Direct posting is not read as a security boundary that hooks block. Review checks test changes, and the safety floor
 stays in the instructions.
-[documents](../specs/documents.md#text-agents-read) owns document rules, and
+[agent text](../specs/skills.md#text-agents-read) owns instruction writing rules, and
 the devflow Maintain stage skill the placement of lessons ([why](../specs/lifecycle.md#learn-and-memory)). The trigger eval is an optional tool of
 [eval](../specs/eval.md).
 

@@ -120,7 +120,7 @@ Maintain's learn step runs only when there is a lesson, and a lesson goes where 
 document of the area it applies to, AGENTS.md Gotchas for a repeated repository-wide lesson, a skill for a procedure
 shared across repositories, the user's global instructions (proposed only) for a personal preference, Issue checkpoints
 and git for history, private notes for one machine. Safety floors stay as prose
-([documents](documents.md#text-agents-read) item 10). The executor's rules are in the
+([agent text](skills.md#text-agents-read) item 10). The executor's rules are in the
  [Learn section in Maintain](../../skills/devflow-maintain/SKILL.md#learn). The relationship with memory tools is defined by
 [documents](documents.md#memory-tools).
 

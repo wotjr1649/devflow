@@ -35,7 +35,7 @@ the owner raised the common cap to 1,450 (2026-12-07) instead of trimming other 
 
 ### R2. Skill descriptions
 Descriptions change only from train failures (`evals/split.json`); validation results are read once per candidate
-(eval-method "Split"). Each stays within the [description rules](../../specs/documents.md#skill-descriptions): what it
+(eval-method "Split"). Each stays within the [description rules](../../specs/skills.md#skill-descriptions): what it
 does first, third person, at most two sentences, no other skill named, no overlap. Starting candidates (build may
 refine wording inside the train loop, never against validation):
 - devflow: keeps the first sentence and its exclusions (the #324 test); the trigger sentence adds the missed situations

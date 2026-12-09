@@ -125,7 +125,7 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 ## Gotchas
 ```
 
-- Agents read it, so write it in English ([documents](documents.md#text-agents-read)). `## Commands` and
+- Agents read it, so write it in English ([agent text](skills.md#text-agents-read)). `## Commands` and
   `## Boundaries` are required sections; `## Language` names the language of committed documents and its absence is only
   an advisory ([layout](assigned-changes.md#layout-advisories)). `(optional)` does not replace required gates or failure-reproduction tests.
 

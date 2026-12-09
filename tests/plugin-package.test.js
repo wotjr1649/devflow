@@ -17,7 +17,7 @@ test('the plugin package is a reproducible root commit using only approved publi
   const packageFiles = ['.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md',
     '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md', 'LICENSES/upstream.txt', 'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js',
     'hooks/devflow-hook.js', 'hooks/check-command.js', 'skills/devflow/SKILL.md', 'skills/devflow/references/delegation.md',
-    'skills/devflow/references/assigned-change.md',
+    'skills/devflow/references/assigned-change.md', 'skills/devflow/scripts/devflow-check.cjs',
     'skills/devflow-design/assets/plan.md', 'skills/devflow-plan/SKILL.md', 'skills/devflow-design/SKILL.md', 'skills/devflow-build/SKILL.md',
     'skills/devflow-test/SKILL.md', 'skills/devflow-deploy/SKILL.md', 'skills/devflow-maintain/SKILL.md', 'skills/devflow-resume/SKILL.md']
   const excluded = ['README.md', 'bin/devflow-stage', 'tests/devflow.test.js', '.githooks/pre-push',
@@ -81,7 +81,7 @@ test('the plugin package is a reproducible root commit using only approved publi
 // The smallest source the build accepts: every required file, with bin/devflow-state executable.
 const REQUIRED = ['.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
   'NOTICE', 'SOURCES.md', 'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js', 'hooks/devflow-hook.js',
-  'hooks/check-command.js', 'skills/devflow/SKILL.md', ...['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']
+  'hooks/check-command.js', 'skills/devflow/SKILL.md', 'skills/devflow/scripts/devflow-check.cjs', ...['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']
     .map(x => `skills/devflow-${x}/SKILL.md`)]
 function sourceRepo(names = REQUIRED) {
   const repo = tmpdir('package-')

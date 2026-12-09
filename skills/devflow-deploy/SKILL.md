@@ -4,7 +4,7 @@ description: "Ships tracked work: PR, merge or deployment readiness, integration
 disable-model-invocation: true
 ---
 
-When this stage runs and the devflow skill is not loaded in this session, invoke it before any other tool call, unless a delegation brief named this file; its safety rules govern this stage.
+Load the devflow skill first unless it is loaded or a delegation brief named this file; its safety rules govern this stage.
 
 # Deploy
 

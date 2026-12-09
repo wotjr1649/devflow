@@ -49,17 +49,17 @@ const REFS = `${SKILL}/references`
 const DESIGN = 'skills/devflow-design'
 // The seven stage skills (#348): explicit-only skills the entry links and reads by path. Delegation stays the entry's reference.
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']
-const proc = n => n === 'delegation' ? `${REFS}/delegation.md` : `skills/devflow-${n}/SKILL.md`
+const proc = n => n === 'delegation' ? `${REFS}/delegation.md` : n === 'assigned' ? `${REFS}/assigned-change.md` : `skills/devflow-${n}/SKILL.md`
 // Fixed lists, so a moved or missing file fails instead of dropping out of every check that loops over them.
-const refNames = () => [...STAGES, 'delegation']
+const refNames = () => [...STAGES, 'delegation', 'assigned']
 const skillFiles = () => [`${SKILL}/SKILL.md`, ...refNames().map(proc)]
 // Spec R2: the stage header, exactly; body() is the procedure below it, byte for byte the former reference.
-const GUARD = 'When this stage runs and the devflow skill is not loaded in this session, invoke it before any other tool ' +
-  'call, unless a delegation brief named this file; its safety rules govern this stage.'
+const GUARD = 'Load the devflow skill first unless it is loaded or a delegation brief named this file; its safety rules ' +
+  'govern this stage.'
 const stageHead = text => /^---\nname: (devflow-[a-z]+)\ndescription: "[^"\n]+"\ndisable-model-invocation: true\n---\n\n([^\n]*)\n\n/.exec(text)
 const body = n => {
   const text = read(proc(n))
-  if (n === 'delegation') return text
+  if (n === 'delegation' || n === 'assigned') return text
   const m = stageHead(text)
   assert.ok(m && m[1] === `devflow-${n}` && m[2] === GUARD, `${proc(n)}: frontmatter or guard`)
   return text.slice(m[0].length)
@@ -87,18 +87,18 @@ const contentsOk = text => {
 }
 const isReferenceOrAgentsLink = t => /^(\.\/)?[\w-]+\.md(#|$)/.test(t) || /(^|\/)references\//.test(t) || /(^|\/)agents\//.test(t)
 
-test('devflow: SKILL.md links the seven stage skills and Delegation, each to a file; only references/delegation.md sits beside it (#348)', () => {
+test('devflow: SKILL.md links the seven stage skills and both references, each to a file; only they sit beside it (#348, #378)', () => {
   const router = read(`${SKILL}/SKILL.md`)
-  const expected = [...STAGES.map(x => `../devflow-${x}/SKILL.md`), 'references/delegation.md'].sort()
+  const expected = [...STAGES.map(x => `../devflow-${x}/SKILL.md`), 'references/assigned-change.md', 'references/delegation.md'].sort()
   const linkSet = text => [...new Set(linkTargets(text).map(t => t.split('#')[0]))].sort()
   assert.deepEqual(linkSet(router), expected)
   for (const t of expected) assert.ok(fs.existsSync(path.join(root, SKILL, t)), `SKILL.md links ${t}, which does not exist`)
   assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'references'])
-  assert.deepEqual(fs.readdirSync(path.join(root, REFS)), ['delegation.md'])
+  assert.deepEqual(fs.readdirSync(path.join(root, REFS)).sort(), ['assigned-change.md', 'delegation.md'])
   // #348 owner, 2026-12-08: the first R10 run read "run only on the user's command" as a limit on the stage itself, and a
   // stage command as an assignment.
-  assert.ok(router.includes('Read the linked stage file whenever its stage applies; never invoke it as a skill. A user who runs it ' +
-    'as a command assigns no change by that alone, and these rules still apply. If it is missing, HOLD before any stage effect.'), 'spec R3 sentence')
+  assert.ok(router.includes('Read the linked stage file whenever its stage applies; never invoke it as a skill. A stage command ' +
+    'assigns no change and keeps these rules. If it is missing, HOLD before any stage effect.'), 'spec R3 sentence')
   assert.doesNotMatch(router, /run only on the user's command/, 'counterexample: the wording the first run misread')
   assert.notDeepEqual(linkSet(router.replace('../devflow-test/SKILL.md', '../devflow-gone/SKILL.md')), expected, 'counterexample')
   assert.match(descriptionOf(router), /PR, merge or deployment readiness/)
@@ -314,8 +314,14 @@ test('devflow: a reference opens with "Done when" and a long one has Contents in
   assert.ok(!contentsOk('# T\n' + 'x\n'.repeat(120)), 'counterexample: no Contents')
 })
 
-test('size budgets: the project AGENTS.md stays about one page (under 1,200 tokens, characters / 4)', () => {
-  assert.ok(tokens(read('AGENTS.md')) < 1200, 'AGENTS.md is over 1,200 tokens (characters / 4)')
+// #378: AGENTS.md loads in every session here, so it stays small and holds nothing that dates itself.
+const datedOrVersioned = text => /\b20\d\d-\d\d-\d\d\b|\bv?\d+\.\d+\.\d+\b/.test(text)
+test('size budgets: the project AGENTS.md stays at most 900 o200k_base tokens and undated (#378)', () => {
+  const { get_encoding } = require('tiktoken')
+  const enc = get_encoding('o200k_base')
+  try { assert.ok(enc.encode(read('AGENTS.md').replace(/\r\n/g, '\n')).length <= 900, 'AGENTS.md is over 900 tokens') } finally { enc.free() }
+  assert.ok(!datedOrVersioned(read('AGENTS.md')), 'AGENTS.md holds a date or version')
+  for (const s of ['as of 2026-12-09', 'since v0.14.0']) assert.ok(datedOrVersioned(s), `counterexample: ${s}`)
 })
 
 test('size budgets: SKILL.md under 500 lines; SKILL.md, references and specs under 5,000 tokens (characters / 4)', () => {
@@ -378,14 +384,13 @@ test('devflow description says what it does first, in the third person, with ear
 // #324: the Terms line defines each term the references share rather than naming it, so a reference read alone resolves it.
 const ACRONYMS = new Set(['CI', 'PR', 'PRs', 'ID', 'SHA', 'REVIEW'])
 const DEFINITIONS = {
-  M0: /\bM0 lead implements alone \(read-only helpers allowed\), simple, no trust or contract change;/,
+  M0: /\bM0 lead alone \(read-only helpers allowed\), simple, no trust or contract change;/,
   M1: /\bM1 default, lead builds, checks and reviews;/,
   M2: /\bM2 one worker, large or unattended work;/,
-  M3: /\bM3 workers on fixed contracts and disjoint writes, parallel or serial\./,
-  HOLD: /\bHOLD: stop dependent work and report why; also an audit verdict\./,
-  READY: /\bREADY: an independent audit's verdict the user binds to current approved inputs\./,
+  M3: /\bM3 workers on fixed contracts and disjoint writes\./,
+  HOLD: /\bHOLD: stop dependent work and report why, or an audit verdict\./,
   BASE: /\bBASE: the commit recorded before delegation or review \(ledger `base`\); without Git, artifact hashes\./,
-  Card: /\bCard: the session-start resume card of an Issue branch\./,
+  Card: /\bCard: an Issue branch's session-start resume card\./,
   Tool: /\bTool: the `devflow-state` command on the card's last `Tool:` line\./,
   Ledger: /\bLedger: the Issue's private progress file\./,
 }
@@ -393,14 +398,15 @@ const capsTerms = text => [...text.replace(/`[^`\n]*`/g, '').matchAll(/\bM\d\b|\
 const definedIn = terms => t => ACRONYMS.has(t) || (DEFINITIONS[t] ? DEFINITIONS[t].test(terms) : false)
 test('SKILL.md defines the terms the references share and names the stored stage values (#324, #331)', () => {
   const skill = read(`${SKILL}/SKILL.md`)
-  const terms = lines(skill).find(l => l.startsWith('Terms: '))
+  const terms = lines(skill)[lines(skill).indexOf('## Terms') + 1]
   assert.ok(terms, 'SKILL.md has a Terms line')
   assert.ok(skill.indexOf(terms) < skill.indexOf('](../devflow-'), 'the Terms line precedes the stage links')
   const defined = definedIn(terms)
   for (const t of Object.keys(DEFINITIONS)) assert.ok(defined(t), `the Terms line does not define ${t}`)
-  assert.match(skill, /Playbook stages \(stored by lowercase name, then `done`\)/)
+  assert.match(skill, /Stages, stored by lowercase name, then `done`:/)
   for (const n of refNames())
-    for (const t of capsTerms(body(n))) assert.ok(defined(t), `${n} uses ${t}, which SKILL.md does not define`)
+    // #378: READY is Design's audit verdict, defined where Design uses it.
+    for (const t of capsTerms(body(n))) assert.ok(defined(t) || (t === 'READY' && n === 'design'), `${n} uses ${t}, which SKILL.md does not define`)
   assert.deepEqual(capsTerms('M2 and M1-M3 use `DONE` with XYZ'), ['M2', 'M1', 'M3', 'XYZ'])
   assert.ok(!defined('XYZ'), 'counterexample: an undefined term')
   const mention = definedIn("Terms: M0-M3 are Build's execution modes. HOLD blocks build until READY. BASE is a commit.")
@@ -420,15 +426,6 @@ test('the devflow skill names the person the user and a session the owning sessi
   assert.match(body('resume'), /The owning session runs `release <issue>` last/)
   assert.match(body('build'), /A user pause switches to interactive/)
   assert.match('Owner `release` last', /\b(?:operator|owner)s?\b/i, 'counterexample')
-})
-
-// #324: the safety-floor lines carry their reasons.
-test('safety-floor lines keep their wording and give a reason (#324)', () => {
-  const skill = read(`${SKILL}/SKILL.md`)
-  assert.match(skill, /alone before records or diff\. Run it first so the assignment, not earlier reads, picks the documents, and alone to match the host's authorized command\./)
-  assert.match(skill, /Approve an equivalent before skipping, weakening or removing a check, because a weaker check can pass the defect it guards\./)
-  assert.match(body('delegation'), /never delete or weaken tests, which would hide defects;/)
-  assert.match(body('deploy'), /\bForce, `-D`, reset, clean, prune or rm only on user approval of the listed losses \(not the cleanup request\), because they destroy work that cannot be recovered; never on protected, primary or active items\./)
 })
 
 // #348 AC1: no tracked file outside the change records and tests names a moved path, so plain text cannot point at a
@@ -453,13 +450,14 @@ test('no tracked file outside docs/changes and tests names a moved stage path (#
 // #342: Issue work without an explicit assignment ran or demanded change-check, and listed requests missed their skill.
 test('only an explicit assignment runs change-check, and the trigger phrases from the #342 train failures stay (#342)', () => {
   const skill = read(`${SKILL}/SKILL.md`)
-  const lacksAlone = s => !/Only the user assigns a change, explicitly; an Issue, card, ledger task, plan, stage command or request to do or continue it alone does not, and that work proceeds without `change-check`\./.test(s)
-  assert.ok(!lacksAlone(skill), 'the assignment sentence names the records that are not an assignment')
-  assert.ok(lacksAlone(skill.replace(' does not, and that work proceeds', ' does not, so ask for one before it proceeds')), 'counterexample: unassigned work waiting for an assignment')
-  assert.ok(lacksAlone(skill.replace(' it alone does not', ' it does not')), 'counterexample: without "alone" an assigned Issue-tracked change reads as unassigned')
-  assert.ok(lacksAlone(skill.replace('plan, stage command or request', 'plan or request')), 'counterexample: a stage command not named (#348)')
-  assert.match(skill, /unassigned work: [^\n]*no assignment lookup or `change-check`;/)
-  assert.match(skill, /For assignments, run `change-check <stage> \[id\]`/)
+  const assigned = read(proc('assigned'))
+  const lacksAlone = s => !/Only the user assigns a change, explicitly; an Issue, card, ledger task, plan, stage command or request to do or continue it alone does not, and that work runs no assignment lookup or `change-check`\./.test(s)
+  assert.ok(!lacksAlone(assigned), 'the assignment sentence names the records that are not an assignment')
+  assert.ok(lacksAlone(assigned.replace(' does not, and that work runs', ' does not, so ask for one before it runs')), 'counterexample: unassigned work waiting for an assignment')
+  assert.ok(lacksAlone(assigned.replace(' it alone does not', ' it does not')), 'counterexample: without "alone" an assigned Issue-tracked change reads as unassigned')
+  assert.ok(lacksAlone(assigned.replace('plan, stage command or request', 'plan or request')), 'counterexample: a stage command not named (#348)')
+  assert.match(skill, /Only an explicit user assignment runs `change-check` or its lookup/)
+  assert.match(assigned, /For assignments, run `change-check <stage> \[id\]`/)
   const d = descriptionOf(skill)
   for (const t of ["handoff/resume of a previous session's plan or checks", 'independent review of a PR or approved diff and its findings', 'read-only requests included']) assert.ok(d.includes(t), `devflow description lost "${t}"`)
   const phrases = {
@@ -499,20 +497,23 @@ test('Deploy Cleanup is a numbered list that keeps every condition and ends with
 })
 
 // #324, #348: the token budget script, the document contract and devflow-state's doctor use the same per-unit caps.
-test('size budgets: the budget script, documents.md and devflow-state agree on the per-unit caps (#348)', () => {
+test('size budgets: the budget script, documents.md and devflow-state agree on the per-unit caps (#348, #378)', () => {
   const capsOf = text => Object.fromEntries([.../(?:CAPS|SKILL_CAPS) = \{([^}]*)\}/.exec(text)[1].matchAll(/'([\w./-]+)': (\d+)/g)].map(m => [m[1], Number(m[2])]))
   const script = capsOf(read('tests/devflow-token-budget.cjs'))
-  assert.deepEqual(Object.keys(script).sort(), ['devflow/SKILL.md', 'devflow/references/delegation.md',
-    ...STAGES.map(x => `devflow-${x}/SKILL.md`)].sort())
+  assert.deepEqual(Object.keys(script).sort(), ['devflow/SKILL.md', 'devflow/references/assigned-change.md',
+    'devflow/references/delegation.md', ...STAGES.map(x => `devflow-${x}/SKILL.md`)].sort())
   assert.deepEqual(capsOf(read('bin/devflow-state')), script, 'doctor caps')
   const row = read('docs/specs/documents.md').split('\n').find(l => l.startsWith('| Devflow skill units |'))
   const fmt = n => n.toLocaleString('en-US')
   assert.ok(row, 'documents.md has the Devflow skill units row')
-  assert.ok(row.includes(`entry SKILL.md ${fmt(script['devflow/SKILL.md'])};`), 'documents.md entry cap')
-  assert.ok(row.includes(`Delegation ${fmt(script['devflow/references/delegation.md'])};`), 'documents.md Delegation cap')
-  const stageCaps = [...new Set(STAGES.map(x => script[`devflow-${x}/SKILL.md`]))]
-  assert.equal(stageCaps.length, 1, 'one cap for every stage skill')
-  assert.ok(row.includes(`each stage skill ${fmt(stageCaps[0])};`), 'documents.md stage cap')
+  const names = { 'devflow/SKILL.md': 'entry SKILL.md', 'devflow/references/delegation.md': 'Delegation',
+    'devflow/references/assigned-change.md': 'Assigned changes',
+    ...Object.fromEntries(STAGES.map(x => [`devflow-${x}/SKILL.md`, x[0].toUpperCase() + x.slice(1)])) }
+  for (const [file, cap] of Object.entries(script)) assert.ok(row.includes(`${names[file]} ${fmt(cap)};`) || row.includes(`${names[file]} ${fmt(cap)}.`), `documents.md ${file} cap`)
+  const budget = read('tests/devflow-token-budget.cjs')
+  for (const [route, cap] of [...budget.matchAll(/^\s*'?(\w[\w -]*?)'?: \{ files: \[[^\]]*\], cap: (\d+) \}/gm)].map(m => [m[1], Number(m[2])]))
+    assert.ok(row.includes(`${route} ${fmt(cap)}`), `documents.md route ${route}`)
+  assert.ok(row.includes(`All skill descriptions together ${/DESCRIPTION_CAP = (\d+)/.exec(budget)[1]}`), 'documents.md description cap')
   assert.notDeepEqual(capsOf("const CAPS = { 'devflow/SKILL.md': 900 }"), script, 'counterexample: another cap')
   assert.equal(fmt(1400), '1,400', 'counterexample: thousands separator')
 })
@@ -651,12 +652,13 @@ test('Codex subagents start without the parent conversation in both the spec and
 
 // T4 (#332): the Terms line is the one home of M0-M3; no reference defines a mode in an "M0:" line.
 test('all execution modes keep their ledger identifiers, defined only in the Terms line', () => {
-  const terms = lines(read(`${SKILL}/SKILL.md`)).find(l => l.startsWith('Terms: '))
-  const modeTerms = text => [...text.matchAll(/(?:^Terms: |; )(M\d+) /g)].map(m => m[1])
+  const skillLines = lines(read(`${SKILL}/SKILL.md`))
+  const terms = skillLines[skillLines.indexOf('## Terms') + 1]
+  const modeTerms = text => [...text.matchAll(/(?:^|; )(M\d+) /g)].map(m => m[1])
   assert.deepEqual(modeTerms(terms), ['M0', 'M1', 'M2', 'M3'])
   for (const rel of skillFiles()) assert.doesNotMatch(read(rel), /^M\d+:/m, `${rel} defines a mode outside Terms`)
   assert.match(body('build'), /^Set runMode \(M0-M3\);/m)
-  assert.deepEqual(modeTerms('Terms: M0 x; M7 y. HOLD: z; M8: w.'), ['M0', 'M7'], 'modes are read from the Terms line')
+  assert.deepEqual(modeTerms('M0 x; M7 y. HOLD: z; M8: w.'), ['M0', 'M7'], 'modes are read from the Terms line')
   assert.match('x\nM7: y.\n', /^M\d+:/m, 'counterexample: a mode line')
 })
 
@@ -665,8 +667,8 @@ test('Issue-tracked plans live in committed change folders, and the Design refer
   assert.ok(design.includes('- Location: a tracked plan and spec go in `docs/changes/<id>/`. For an Issue the ID is ' +
     '`i<n>-<branch slug>` and the Issue owns the intent; otherwise `intent.md` does. An assigned Issue also keeps ' +
     "`intent.md` as the approval snapshot: after the Issue's intent changes, reconcile it and reapprove."))
-  assert.ok(design.includes('- Publication check, before the first commit: committed docs hold only publishable ' +
-    'text, because a commit stays in history; private material stays in artifacts or the ledger.'))
+  assert.ok(design.includes('- Publication check before the first commit, independent review after it: committed docs hold only ' +
+    'publishable text, because a commit stays in history; private material stays in artifacts or the ledger.'))
   // The plan fields live in the plan template, which Design's Fields item names (#332 W14).
   assert.ok(design.includes("- Fields: as the templates in `assets/` set them; an Issue body holds the intent's, " +
     'and a plan holds no results.'))
@@ -715,7 +717,7 @@ test('stored stage names are the playbook stages everywhere they are written (#3
 test('paths and going back live in the Plan and Build references and lifecycle links them (#331)', () => {
   const section = (text, heading) => (new RegExp(`^## ${heading}\\r?\\n(.+)$`, 'm').exec(text) || [])[1] || ''
   const paths = section(body('plan'), 'Paths')
-  for (const p of ['Spike: Plan, a throwaway Build, then report.', 'Bounded: Plan, a short Design, Build, Test, Deploy.',
+  for (const p of ['Spike: Plan, a throwaway Build that answers one question, then report and stop.', 'Bounded: Plan, a short Design, Build, Test, Deploy.',
     'Architectural: all six; Maintain only for a lesson or signal.']) assert.ok(paths.includes(p), p)
   const back = section(body('build'), 'Going back')
   for (const to of ['A self-made defect, failed check or review finding returns to Build.',
@@ -832,8 +834,7 @@ test('T9: AGENTS.md limits change-check to operator-assigned changes (#332)', ()
   const agents = read('AGENTS.md')
   const assigned = flat(section(agents, 'Assigned changes')).trim()
   assert.ok(assigned.startsWith('Only operator-assigned changes use change-check; other work, Issue-tracked work and ' +
-    'reviews included, skips it. For an operator-assigned change, load the devflow skill, then run '), assigned.slice(0, 200))
-  assert.ok(tokens(agents) < 1200, `AGENTS.md is ${tokens(agents)} tokens (characters / 4)`)
+    'reviews included, skips it. For one, load the devflow skill and run '), assigned.slice(0, 200))
 })
 
 test('T6: documents.md runs the publication check before the first commit and commits before the first independent review (#332)', () => {
@@ -939,9 +940,8 @@ test('T3: SKILL.md opens with Terms, Issue I/O and Work and proof, before any st
   assert.deepEqual(headings(skill), ['Terms', 'Issue I/O', 'Work and proof', 'Stages'])
   assert.ok(section(skill, 'Issue I/O').includes('Never search for tools'), 'Issue I/O forbids searching for tools')
   const firstLink = skill.indexOf('](../devflow-')
-  for (const s of ['## Issue I/O', 'Shared contracts or architecture: approve intent, spec and plan together;',
-    'a trust or security change also gets a pre-build audit.',
-    'A review gives findings only; readiness is a separate request.']) {
+  for (const s of ['## Issue I/O', 'A review gives findings only; readiness is a separate request.',
+    '](references/assigned-change.md) before any other read.']) {
     const at = skill.indexOf(s)
     assert.ok(at >= 0 && at < firstLink, `${s} must precede the first stage link`)
   }
@@ -951,7 +951,7 @@ test('T3: SKILL.md opens with Terms, Issue I/O and Work and proof, before any st
 
 // T5 (#332): every effect is logged and proved; only the destination varies, so each sentence names both.
 const bothDestinations = s => /Issue-tracked work/.test(s) && /\bledger\b/.test(s) &&
-  /\blocal (?:note and local )?evidence\b/.test(s)
+  /\blocal (?:note and (?:local )?)?evidence\b/.test(s)
 test('T5: the logging, Build commit and Design first-item sentences name both destinations (#332)', () => {
   const lineWith = (rel, start) => lines(read(rel)).find(l => l.includes(start)) || ''
   const logging = sentencesOf(lineWith(`${SKILL}/SKILL.md`, 'Log each Issue write')).find(s => s.startsWith('Log each'))
@@ -969,187 +969,106 @@ test('T5: the logging, Build commit and Design first-item sentences name both de
   assert.ok(!bothDestinations('After proof and a commit, update ledger `task`.'), 'counterexample: ledger only')
 })
 
-test('T11: the rewritten Resume, Delegation, Design and Build sentences keep their obligations (#332)', () => {
-  const ref = n => body(n)
-  for (const s of ['hold state and ledger key writes until a handoff is confirmed', 'void stale proof',
-    'Record task moves in the ledger only; they never go to the Issue.',
-    "After the Issue closes, record Deploy's cleanup in the ledger only."]) assert.ok(ref('resume').includes(s), s)
-  for (const s of ['holds the proof and any unattended run', 'Delegates never publish, write to Issues or redelegate',
-    'dependency and test changes need approval', 'holds Git and card writes']) {
-    assert.ok(ref('delegation').includes(s), s)
-  }
-  assert.ok(ref('design').includes('- Approval: the user approves all documents together, naming one commit or ' +
-    'their sha256 hashes (without Git, hashes only); a commit alone approves nothing. Approved artifact edits hold ' +
-    'dependent work until reapproved; renew affected audits.'))
-  assert.ok(ref('build').includes('A user pause switches to interactive.'))
-  assert.ok(ref('plan').includes('Reapprove intent before editing criteria, in unattended runs too.'))
-  assert.ok(ref('maintain').includes("After the Issue closes, record this stage's progress in the ledger only."))
-  assert.ok(read(`${SKILL}/SKILL.md`).includes('- [Deploy](../devflow-deploy/SKILL.md) PR, merge or deployment readiness ' +
-    '(read-only; only here), ship, and branch, worktree or Issue folder cleanup.'), 'T12')
-  for (const old of ['Task moves and', 'hand off races', 'No publish/', 'Remote diff/', 'hold Git/card'])
-    for (const rel of skillFiles()) assert.ok(!read(rel).includes(old), `${rel} keeps "${old}"`)
+// #378: each safety rule is pinned to its owning file and section by ordered key phrases; each limiting word sits inside
+// the phrase it limits. A pin fails when its sentence is deleted, a limiter is removed, or the sentence moves to another
+// section or file. Wording around the phrases may change freely.
+const PINS = [
+  ['S', 'Issue I/O', [/Take the Tool only from the user or a valid card/]],
+  ['S', 'Issue I/O', [/Never search for tools/, /a found path grants no authority/]],
+  ['S', 'Issue I/O', [/Issue status or build needs a valid card/]],
+  ['S', 'Issue I/O', [/Defer external effects in unattended runs/]],
+  ['S', 'Work and proof', [/A review gives findings only/, /readiness is a separate request/]],
+  ['S', 'Work and proof', [/Only an explicit user assignment runs `change-check` or its lookup/,
+    /\[Assigned changes\]\(references\/assigned-change\.md\) before any other read/]],
+  ['S', 'Work and proof', [/HOLD on uncertain authority or effects/]],
+  ['S', 'Work and proof', [/Reuse a proven success only when its command, assertions, inputs and conditions match/]],
+  ['S', 'Work and proof', [/Run authorized checks that are affected or unproven verbatim, each alone/]],
+  ['S', 'Work and proof', [/Approve an equivalent before skipping, weakening or removing a check/, /a weaker check can pass the defect it guards/]],
+  ['S', 'Stages', [/Status-only requests stop after the report/, /a ready handoff build reads Resume first and makes only approved edits/]],
+  ['S', 'Stages', [/never invoke it as a skill/]],
+  ['S', 'Stages', [/assigns no change/]],
+  ['S', 'Stages', [/If it is missing, HOLD before any stage effect/]],
+  ['assigned', null, [/Only the user assigns a change, explicitly/, /alone does not/, /runs no assignment lookup or `change-check`/]],
+  ['assigned', null, [/run `change-check <stage> \[id\]` as authorized by project instructions or the user, alone before records or diff/]],
+  ['assigned', null, [/Use its ID, paths and proof, or HOLD and report why/]],
+  ['plan', 'Start', [/Reapprove intent before editing criteria, in unattended runs too/]],
+  ['plan', 'Start', [/bounded work with named scope, files and checks keeps only Issue records, no change folder/]],
+  ['plan', 'Clarify', [/never assume away required decisions/]],
+  ['plan', 'Paths', [/When unsure, take the heavier path/]],
+  ['design', 'Design and plan', [/Publication check before the first commit/, /committed docs hold only publishable text/]],
+  ['design', 'Design and plan', [/a commit alone approves nothing/]],
+  ['design', 'Design and plan', [/Approved artifact edits hold dependent work until reapproved/]],
+  ['design', 'Design and plan', [/build waits until the user binds the READY verdict to the current approved inputs/]],
+  ['build', 'Build and verify', [/After two failed fixes for one finding, counted across sessions, stop editing/]],
+  ['build', 'Build and verify', [/make it pass without editing the test, unless recorded evidence shows the test itself is wrong/]],
+  ['build', 'Build and verify', [/Edit an assigned revision only with approval/]],
+  ['build', 'Unattended work', [/A user pause switches to interactive/]],
+  ['test', 'Review', [/it never counts as the independent review/]],
+  ['test', 'Findings', [/a follow-up Issue only when the user decides the deferral/]],
+  ['test', 'Findings', [/Reopen a settled finding only on new evidence/]],
+  ['deploy', 'Readiness', [/A same-context review holds readiness until an independent review exists/]],
+  ['deploy', 'Ship', [/Before a retry, prove the earlier attempt exited and that it had no effect or the write is idempotent/]],
+  ['deploy', 'Cleanup', [/Force, `-D`, reset, clean, prune or rm only on user approval of the listed losses/,
+    /never on protected, primary or active items/]],
+  ['maintain', 'Learn', [/remove only redundant non-safety instructions/]],
+  ['maintain', 'Learn', [/After the Issue closes, record this stage's progress in the ledger only/]],
+  ['resume', 'Tracked progress', [/hold state and ledger key writes until a handoff is confirmed/]],
+  ['resume', 'Tracked progress', [/Record task moves in the ledger only/, /they never go to the Issue/]],
+  ['resume', 'Recovery', [/A timeout proves neither that the process exited nor that you may kill it/]],
+  ['resume', 'Handoff', [/each attempt with the evidence that ruled it out/]],
+  ['resume', 'Handoff', [/The owning session runs `release <issue>` last/]],
+  ['delegation', null, [/Delegates never publish, write to Issues or redelegate/, /dependency and test changes need approval/]],
+  ['delegation', null, [/freeze Git and the ledger until then/]],
+  ['delegation', null, [/Drift or `UNVERIFIED` from `after` voids the proof and holds Git and card writes/]],
+  ['delegation', null, [/never delete or weaken tests/]],
+  ['delegation', null, [/At most two fixes in total per delegation after the first failure/]],
+]
+const LIMITER = /\b(?:[Nn]ever|[Oo]nly|not|no|until|before|alone|neither|nor)\b/g
+const pinFile = code => code === 'S' ? `${SKILL}/SKILL.md` : proc(code)
+const pinScope = (text, name) => name === null ? text : section(text, name)
+// The sentence of a scope that holds every phrase in order, or undefined.
+const pinSentence = (scope, phrases) => sentencesOf(scope.replace(/\s+/g, ' ')).find(s => {
+  let from = 0
+  return phrases.every(re => { const m = new RegExp(re.source).exec(s.slice(from)); if (!m) return false; from += m.index + m[0].length; return true })
+})
+const pinHolds = (texts, [code, name, phrases]) => pinSentence(pinScope(texts[code], name), phrases) !== undefined
+const pinTexts = () => Object.fromEntries([...new Set(PINS.map(p => p[0]))].map(c => [c, read(pinFile(c)).replace(/\r\n/g, '\n')]))
+
+test('safety rules keep their key phrases in their owning section (#378)', () => {
+  const texts = pinTexts()
+  for (const pin of PINS) assert.ok(pinHolds(texts, pin), `${pin[0]} ${pin[1]}: ${pin[2].map(r => r.source).join(' … ')}`)
 })
 
-// T15 (#337): every sentence of the ff9efad skill files, by file, line and index, with where A0 keeps it. A code alone
-// keeps the sentence unchanged in that file; [code, text] pairs give its #332 wording (W1-W6, W14 and R5) and files.
-// Each destination holds its text exactly once. Written from ff9efad and the #332 spec, never read from current text.
-const T15_BASE = 'ff9efad'
-const T15_FILES = { S: 'SKILL.md', plan: 'references/plan.md', design: 'references/design.md',
-  build: 'references/build.md', test: 'references/test.md', deploy: 'references/deploy.md',
-  maintain: 'references/maintain.md', resume: 'references/resume.md', delegation: 'references/delegation.md' }
-const at = (code, ...texts) => texts.map(t => [code, t])
-const TERMS = 'Terms: M0 lead implements alone (read-only helpers allowed), simple, no trust or contract change; ' +
-  'M1 default, lead builds, checks and reviews; M2 one worker, large or unattended work; M3 workers on fixed ' +
-  'contracts and disjoint writes, parallel or serial.'
-const DEPLOY_ITEM = '[Deploy](../devflow-deploy/SKILL.md) PR, merge or deployment readiness (read-only; only here), ship, ' +
-  'and branch, worktree or Issue folder cleanup.'
-const RUN_MODE = 'Set runMode (M0-M3); M3 uses Claude `isolation: "worktree"` or runs serially.'
-const INTEGRATE = 'In M2 and M3, review and integrate results one at a time (authority, base, interface, proof), ' +
-  'then check jointly.'
-const FIELDS = "Fields: as the templates in `assets/` set them; an Issue body holds the intent's, " +
-  'and a plan holds no results.'
-// #342 widened the assignment sentences: an Issue, card or plan alone is not an assignment, and unassigned work skips change-check.
-const ASSIGN = 'Only the user assigns a change, explicitly; an Issue, card, ledger task, plan, stage command or request to do or ' +
-  'continue it alone does not, and that work proceeds without `change-check`.'
-const UNASSIGNED = 'Bounded, known, unassigned work: reconcile a named checkpoint, use the named files and checks, keep ' +
-  'proof, no assignment lookup or `change-check`; HOLD on uncertain authority or effects.'
-const T15_ORACLE = {
-  S: [['S', 'S', 'S', 'S'],
-    [at('plan', 'A spike answers one question, then stops.'),
-      at('plan', 'Bounded: Plan, a short Design, Build, Test, Deploy.'),
-      'S', at('S', 'A review gives findings only; readiness is a separate request.')],
-    [at('S', UNASSIGNED)], [at('S', ASSIGN)], ['S', 'S', 'S', 'S'], ['S'], ['S'], ['S'],
-    [at('S', '[Build](../devflow-build/SKILL.md) proof, debugging, going back, unattended runs.')], ['S'],
-    [at('S', DEPLOY_ITEM), 'S', at('S', DEPLOY_ITEM)], ['S'], ['S', 'S'], ['S'], ['S'], ['S', 'S', 'S'],
-    [at('S', 'Log each Issue write, push and integration: in the ledger for Issue-tracked work, otherwise in the ' +
-      "task's local evidence."), 'S'],
-    [at('S', 'Take the Tool only from the user or a valid card.',
-      'Card: the session-start resume card of an Issue branch.',
-      "Tool: the `devflow-state` command on the card's last `Tool:` line."),
-    at('S', 'Never search for tools, because a found path grants no authority.'), 'S']],
-  plan: [['plan'], ['plan', 'plan'], ['plan', 'plan'], ['plan', 'plan', 'plan', 'plan'], ['plan', 'plan', 'plan']],
-  design: [['design'],
-    [at('design', 'In Issue-tracked work, the Issue holds intent, stage and decisions, the ledger holds tasks and ' +
-      'proof, and blockers go in both; local work keeps them in its local note and local evidence.'),
-    at('design', 'Update owning contracts with behavior changes; review and integrate docs with code in one ' +
-      'delivery.')],
-    [at('design', 'Location: a tracked plan and spec go in `docs/changes/<id>/`.',
-      'For an Issue the ID is `i<n>-<branch slug>` and the Issue owns the intent; otherwise `intent.md` does.',
-      "An assigned Issue also keeps `intent.md` as the approval snapshot: after the Issue's intent changes, " +
-      'reconcile it and reapprove.'),
-    at('design', 'Publication check, before the first commit: committed docs hold only publishable text, because a ' +
-      'commit stays in history; private material stays in artifacts or the ledger.'),
-    at('design', 'Edit in place, no copies; one shippable outcome per ID; at delivery, move settled contracts to ' +
-      '`docs/specs/`.', 'Independent review, after the commit: in Git, commit before review.',
-    'Approval: the user approves all documents together, naming one commit or their sha256 hashes (without Git, ' +
-      'hashes only); a commit alone approves nothing.', FIELDS)],
-    ['design', 'design', at('design', 'Defer work outside approval or build.')],
-    [at('design', 'Trust or security: independent read-only audit of plan, spec, then intent or Issue for design, ' +
-      'contracts, trust, preservation and regressions; build waits until the user binds the READY verdict to the ' +
-      'current approved inputs.'), 'design'],
-    ['design'],
-    [at('design', 'Before approval, reconcile intent, spec and plan with owning contracts; tell proposed contract ' +
-      'changes from unresolved contradictions.')],
-    [at('design', FIELDS)]],
-  build: [['build'], [at('S', TERMS)], [at('S', TERMS)], [at('S', TERMS)],
-    [[...at('S', TERMS), ...at('build', RUN_MODE)]],
-    [at('build', RUN_MODE), at('build', INTEGRATE)],
-    [at('build', 'After proof, commit in authorized Git work.', 'Then, in Issue-tracked work, update ledger `task`, ' +
-      "`base` and `lastCommit`; otherwise keep the proof in the task's local evidence (hashes without Git)."),
-    'build', 'build'],
-    ['build', 'build', 'build'], ['build', 'build', 'build'],
-    ['build', at('design', 'Approved artifact edits hold dependent work until reapproved; renew affected audits.'),
-      'build'],
-    ['build', 'build', 'build']],
-  test: [['test'], ['test', 'test', 'test'], ['test'], ['test']],
-  deploy: [['deploy'], ['deploy', 'deploy', 'deploy'], ['deploy', 'deploy', 'deploy'],
-    ['deploy', 'deploy', 'deploy', 'deploy', 'deploy', 'deploy', 'deploy', 'deploy'], ['deploy', 'deploy', 'deploy'],
-    ['deploy'], ['deploy'], ['deploy'], ['deploy'], ['deploy'], ['deploy'], ['deploy'], ['deploy'], ['deploy']],
-  maintain: [['maintain'], ['maintain', 'maintain'], ['maintain'], ['maintain']],
-  resume: [['resume'], ['resume', 'resume', 'resume'],
-    [at('resume', 'Mark unknown values as unknown.', "While another session's recent write is unreleased, hold state " +
-      'and ledger key writes until a handoff is confirmed.'), 'resume',
-    [...at('resume', 'Record task moves in the ledger only; they never go to the Issue.',
-      "After the Issue closes, record Deploy's cleanup in the ledger only."),
-    ...at('maintain', "After the Issue closes, record this stage's progress in the ledger only.")]],
-    ['resume', 'resume', at('resume', 'Keep reservations and uncertain or rejected effects, and work elsewhere.'),
-      at('resume', 'Apply owned results once, at the current base and plan, and void stale proof.'),
-      at('resume', 'Then run `running <issue> done <label>`.')],
-    ['resume', 'resume'],
-    ['build', at('build', 'Switch with `mode <issue> autonomous|interactive < reason` (reason on stdin).'),
-      'build', 'build',
-      at('plan', 'Reapprove intent before editing criteria, in unattended runs too.')]],
-  delegation: [['delegation'],
-    [at('delegation', "Spawn Claude's `general-purpose` agent or Codex with `fork_turns: \"none\"`, with host " +
-      'defaults for model and effort unless the user overrides.'), 'delegation', 'delegation',
-    at('delegation', 'Delegates never publish, write to Issues or redelegate; dependency and test changes need ' +
-      'approval.')],
-    [at('delegation', 'In M1-M3 or any unattended run, tracked read-only work uses `delegation-check` with the Tool: ' +
-      'run an approved `before` (no ID; the default or an approved directory), then spawn with its token, or HOLD.'),
-    'delegation', at('delegation', 'Drift or `UNVERIFIED` from `after` voids the proof and holds Git and card writes.'),
-    at('delegation', 'A remote difference, skip or unknown result holds the proof and any unattended run.')],
-    [at('delegation', 'For approved tracked work or reads in M1-M3 or any unattended run, run ' +
-      '`running <issue> add <label>` before the baseline or dispatch.')],
-    ['delegation'], ['build', at('build', INTEGRATE)],
-    ['delegation', 'delegation', at('delegation', "`BLOCKED` if a check still fails; out of scope: `NEEDS_DECISION`; " +
-      'else `DONE` or `DONE_WITH_CONCERNS`.'), 'delegation']],
-}
-// Sentences per line, outside frontmatter and headings, without list markers.
-const skillSentences = text => text.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n')
-  .filter(l => l.trim() && !l.startsWith('#')).map(l => sentencesOf(l.replace(/^(?:- |\d+\. )/, '')))
-const t15Failures = (base, a0) => {
-  const fails = []
-  const expected = new Map()
-  for (const [code, paragraphs] of Object.entries(T15_ORACLE)) {
-    const got = skillSentences(base[code])
-    if (got.length !== paragraphs.length) fails.push(`${code}: ${got.length} lines, oracle ${paragraphs.length}`)
-    got.forEach((ss, p) => {
-      const listed = (paragraphs[p] || []).length
-      if (listed !== ss.length) fails.push(`${code} line ${p}: ${ss.length} sentences, oracle ${listed}`)
-      ss.forEach((s, i) => {
-        const e = (paragraphs[p] || [])[i]
-        for (const [to, text] of e === undefined ? [] : typeof e === 'string' ? [[e, s]] : e) {
-          if (!expected.has(text)) expected.set(text, new Map())
-          expected.get(text).set(to, 1)
-        }
-      })
-    })
-  }
-  const counts = Object.fromEntries(Object.entries(a0).map(([code, text]) => [code, skillSentences(text).flat()]))
-  for (const [text, where] of expected)
-    for (const code of Object.keys(T15_FILES)) {
-      const n = counts[code].filter(s => s === text).length
-      if (n !== (where.get(code) || 0)) fails.push(`${code} holds ${n}, expected ${where.get(code) || 0}: ${text}`)
+test('each safety pin fails on deletion, limiter removal, relocation and a reassigned negation (#378)', () => {
+  const texts = pinTexts()
+  for (const pin of PINS) {
+    const [code, name, phrases] = pin
+    const sentence = pinSentence(pinScope(texts[code], name), phrases)
+    // The sentence as written in the file (line breaks may fall inside it).
+    const words = sentence.split(' ').map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    const raw = new RegExp(words.join('\\s+')).exec(texts[code])[0]
+    const label = `${code} ${name}: ${phrases[0].source}`
+    assert.ok(!pinHolds({ ...texts, [code]: texts[code].replace(raw, '') }, pin), `deletion passes: ${label}`)
+    const limiters = phrases.flatMap(re => (sentence.match(re)?.[0].match(LIMITER) || []))
+    for (const word of new Set(limiters)) {
+      const weakened = raw.replace(new RegExp(`\\b${word}\\b\\s*`), '')
+      assert.ok(!pinHolds({ ...texts, [code]: texts[code].replace(raw, weakened) }, pin), `removing "${word}" passes: ${label}`)
     }
-  return fails
-}
-test('T15: every ff9efad skill sentence sits in A0 where the #332 wording puts it, once (#337)', () => {
-  const base = {}
-  for (const [code, rel] of Object.entries(T15_FILES)) {
-    const shown = spawnSync('git', ['show', `${T15_BASE}:${SKILL}/${rel}`], { cwd: root, encoding: 'utf8' })
-    assert.equal(shown.status, 0, shown.stderr)
-    // #348 moved the stage files and the templates: the ff9efad sentences with their links and paths remapped.
-    base[code] = shown.stdout.replace(/\r\n/g, '\n').replace(/\]\(references\/(plan|design|build|test|deploy|maintain|resume)\.md/g, '](../devflow-$1/SKILL.md')
-      .replace('`../assets/`', '`assets/`')
+    const other = code === 'S' ? 'resume' : 'S'
+    const moved = { ...texts, [code]: texts[code].replace(raw, ''), [other]: `${texts[other]}\n${raw}\n` }
+    assert.ok(!pinHolds(moved, pin), `moving to another file passes: ${label}`)
+    const heads = headings(texts[code]).filter(h => h !== name)
+    if (name !== null && heads.length) {
+      const target = `\n## ${heads[0]}\n`
+      const inSection = texts[code].replace(raw, '').replace(target, `${target}${raw}\n`)
+      assert.ok(!pinHolds({ ...texts, [code]: inSection }, pin), `moving to section ${heads[0]} passes: ${label}`)
+    }
   }
-  // #348: the same sentences, now in the entry and the stage skills; T15_FILES keeps the ff9efad paths.
-  const a0 = Object.fromEntries(Object.keys(T15_FILES).map(code => [code, read(code === 'S' ? `${SKILL}/SKILL.md` : proc(code))]))
-  assert.deepEqual(t15Failures(base, a0), [])
-  const mutate = (code, from, to) => {
-    assert.ok(a0[code].includes(from), from)
-    return t15Failures(base, { ...a0, [code]: a0[code].replace(from, to) })
-  }
-  const pause = 'A user pause switches to interactive. '
-  const edits = 'Approved artifact edits hold dependent work until reapproved; renew affected audits.'
-  const mutations = {
-    'one of two duplicates removed': mutate('build', 'Reproduce, trace read-only or test the cause first. ', ''),
-    'a moved rule in the wrong file': t15Failures(base, { ...a0, build: a0.build.replace(pause, ''),
-      resume: `${a0.resume}${pause.trim()}\n` }),
-    'a moved rule duplicated': mutate('build', 'New regression assertions', `${edits} New regression assertions`),
-    'a task move that only updates the ledger': mutate('resume',
-      'Record task moves in the ledger only; they never go to the Issue.', 'Record task moves in the ledger.'),
-  }
-  for (const [name, fails] of Object.entries(mutations)) assert.ok(fails.length > 0, `counterexample: ${name}`)
+  const pin = PINS.find(p => p[0] === 'delegation' && p[2][0].source.startsWith('Delegates never'))
+  const original = 'Delegates never publish, write to Issues or redelegate; dependency and test changes need approval.'
+  assert.ok(texts.delegation.includes(original))
+  const reassigned = texts.delegation.replace(original, 'Delegates publish, write to Issues or redelegate; dependency and test changes never need approval.')
+  assert.ok(!pinHolds({ ...texts, delegation: reassigned }, pin), 'counterexample: a reassigned negation')
 })
 
 // #341: the eval contract names the four outcome records and three environment levels and links the method spec.

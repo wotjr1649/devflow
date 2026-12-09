@@ -160,10 +160,11 @@ The [profile spec](profile.md) owns the file, `devflow-state init` and the integ
   when `.codex-plugin/` exists) parses.
 - `hooks`: `hooks/hooks.json` parses and every plugin-root file its commands name exists. No command, or commands that
   name no plugin-root file it can read, warn. This says what the plugin registers, not what a host loaded.
-- `skills`: fails when the entry `skills/devflow/SKILL.md`, its `references/delegation.md` or a stage
-  `skills/devflow-<stage>/SKILL.md` is missing or not a plain file. It warns when the entry's `references/` holds a stage
-  file, which means an older version is mixed in, or when a file's characters / 4 estimate, which runs above the exact
-  count, is more than 10% over its cap; it never fails on size, since CI counts `o200k_base` tokens exactly (#348).
+- `skills`: fails when the entry `skills/devflow/SKILL.md`, its `references/delegation.md` or
+  `references/assigned-change.md`, or a stage `skills/devflow-<stage>/SKILL.md` is missing or not a plain file. It warns
+  when the entry's `references/` holds any other Markdown file, which means an older version is mixed in, or when a
+  file's characters / 4 estimate, which runs above the exact count, is more than 35% over its cap; it never fails on
+  size, since CI counts `o200k_base` tokens exactly (#348, #378).
 - `stages`: in a configured repository, a `warn` line for each Issue ledger in the main tree's `.work/devflow/i<n>/`
   whose `stage` is not a stored stage name, naming the stored value, else one `ok` line (#331). It reads at most
   200 ledgers in Issue-number order, each as any ledger read (a regular file of at most 1 MiB), skips unreadable ones and

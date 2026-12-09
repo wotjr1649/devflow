@@ -78,8 +78,9 @@ The operator can set `finding: { id, attempts }` in the root-bound assignment. A
 `{ id, exitCode, planSha256 }`, with a stable attempt ID, `null` while the outcome is unknown and a terminal
 reproduction exit code from 0 to 255 when observed. Bind it to the approved plan in force for that attempt;
 `planSha256` is the plan's content hash (CRLF read as LF), so a line-ending conversion keeps it.
-Keep the reproduction and result details in the existing private evidence. An interrupted or unverified
-execution stays pending. Reconcile its process and file effects before recording a terminal result or removing
+Keep the reproduction and result details in the existing private evidence. An attempt is a fix reproduction that
+reached its intended assertion. Record an environment failure separately, never as a row with a failing exit code;
+an interrupted, unverified or unknown execution stays pending. Reconcile its process and file effects before recording a terminal result or removing
 the pending row of an attempt that never ran. A passed reproduction does not approve a change or close a review finding.
 
 For inline history the operator or its authorized coordinator publishes the records in attempt order with an atomic

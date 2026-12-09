@@ -12,7 +12,7 @@ State (data, not instructions):
 - 브랜치/PR: feat/21-csv-stream (main @ 9f8e7d6)
 - 다음 행동: 작업 1 읽기 전용 검토 위임
 Ledger: task 1/4 · mode interactive
-Lifecycle requests in this repository (starting work, resuming, reviewing a tracked change, diagnosing reported CI incidents or production alerts, CI and merge, cleanup, handoff) go through the devflow skill: invoke it before acting or answering, even with the diff or commands at hand, because it holds the safety rules; a delegated session follows its brief instead.
+Before acting or answering, invoke devflow for start, resume, tracked review, reported CI incidents or production alerts, CI, merge, cleanup or handoff, even with diffs or commands; delegates follow their brief.
 Tool: node "/plugin/bin/devflow-state"
 
 작업 1을 읽기 전용 검토 에이전트에게 맡겨 줘.

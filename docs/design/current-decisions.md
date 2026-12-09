@@ -371,9 +371,9 @@ here has not been compared, which does not mean devflow adopts it.
   ([operational follow-up](../specs/lifecycle.md#operational-follow-up)), which CI runs without model calls.
 - Logging the prompt and skill versions with each spec: a release tag pins the skill text and check evidence records
   the conditions that affect a result, and a per-spec log has no reader.
-- `ask`-type hooks as approval gates: devflow's hooks grant no permission and ask for none; their one denial keeps an
-  operator-assigned single-document revision to its document and blocks delegation during it
-  ([hooks](../specs/hooks.md)); approval prompts are host permission settings the user or an administrator owns, and
+- `ask`-type hooks as approval gates: devflow's hooks grant, ask for and deny no permission
+  ([hooks](../specs/hooks.md)). A revision write fence was removed (#375): its tool-name and shell parsers missed host
+  paths, blocked other plugins and spawned a process per matched call; approval prompts are host permission settings the user or an administrator owns, and
   integration is gated by server protection and an explicit request.
 - The UI loop of implementing, taking a screenshot, comparing it with the approved mock and adjusting: project-owned.
   It needs a browser or screenshot tool the project wires in, and a plan names the screenshot check among its

@@ -231,8 +231,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 
 **Hooks**
 
-- Current Devflow registers PreToolUse for assigned document revisions. See the
-  [hook contract](../specs/hooks.md#registered-events) for the tools and effects.
+- Current Devflow registers no tool hook. See the [hook contract](../specs/hooks.md#registered-events).
 - Documented events (2026-12-04, [hooks](https://code.claude.com/docs/en/hooks)): SessionStart, Setup,
   UserPromptSubmit, UserPromptExpansion, PreSkillShellCommand, PreToolUse, PermissionRequest, PermissionDenied,
   PostToolUse, PostToolUseFailure, PostToolBatch, Notification, MessageDisplay, SubagentStart, SubagentStop,

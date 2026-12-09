@@ -3,7 +3,7 @@
 const fs = require('fs')
 const path = require('path')
 const state = () => require('../bin/devflow-state')
-const { installedCheck, windowsBashCheck } = require('./check-command')
+const { installedCheck } = require('./check-command')
 const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, differsReal, changeRevision, realEnv, LOCK_WAIT_MS,
   devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('./local-state.js')
 // A held ledger lock may use only the hook budget left after a margin for the write and the host (#279).
@@ -333,47 +333,8 @@ function revisionRoute(task, location, scope) {
     additionalContext: `For this assigned document revision, load the devflow skill first. Run the trusted change-check ${scope.stage} ${scope.id} alone, then read Design. Only edit ${scope.file}. Report any needed changes to other files without editing them.` + assignmentRootHint(location, scope) } })
 }
 
-function revisionWrite(input, location, scope) {
-  if (!scope) return ''
-  const name = input.tool_name
-  const request = input.tool_input
-  const target = path.resolve(location.root, scope.file)
-  const sameFile = file => {
-    if (typeof file !== 'string' || isNetwork(file) || /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(file)) return false
-    if (path.relative(target, path.resolve(location.cwd, file))) return false
-    try {
-      const local = strictLocalPath(target)
-      const stat = fs.lstatSync(target)
-      return local.ok && !local.absent && stat.isFile() && stat.nlink === 1 &&
-        !path.relative(target, fs.realpathSync(target))
-    } catch { return false }
-  }
-  let allowed
-  if (name === 'apply_patch') {
-    const lines = typeof request?.command === 'string' ? request.command.split(/\r?\n/).map(line => line.trim()) : []
-    const headers = lines.filter(line => /^\*\*\* (?:(?:Add|Update|Delete) File|Move to):/.test(line))
-    allowed = headers.length === 1 && headers[0].startsWith('*** Update File: ') &&
-      sameFile(headers[0].slice('*** Update File: '.length))
-  } else if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(name)) {
-    allowed = sameFile(request?.file_path)
-  } else if (['Agent', 'Task'].includes(name) || /^mcp__/.test(name || '')) {
-    allowed = false
-  } else if (['Bash', 'PowerShell'].includes(name) && typeof input.permission_mode === 'string' && !input.turn_id) {
-    // Claude has dedicated file readers. Keep shell access to the assignment check during a revision.
-    // The stage check is one exact command, and relative forms only from the root.
-    const wrapped = windowsBashCheck(input)
-    const installed = installedCheck(scope, name)
-    allowed = Boolean(installed && request?.command === installed) ||
-      (location.root === location.cwd && ['node bin/devflow-state', 'node devflow/bin/devflow-state', 'devflow-state']
-        .some(tool => request?.command === `${tool} change-check ${scope.stage} ${scope.id}`)) ||
-      (Boolean(wrapped) && wrapped.stage === scope.stage && wrapped.id === scope.id)
-  } else return ''
-  return allowed ? '' : JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny',
-    permissionDecisionReason: `Assigned document revision permits edits only to ${scope.file}. Use the trusted stage check and native file readers. Report other changes without writing them.` } })
-}
-
 // Leave time for host transport, including Claude's shorter native SessionEnd limit.
-const eventBudget = { SessionStart: 19000, Stop: 14000, SessionEnd: 1350, UserPromptSubmit: 4500, PreToolUse: 4500 }
+const eventBudget = { SessionStart: 19000, Stop: 14000, SessionEnd: 1350, UserPromptSubmit: 4500 }
 function handle(raw, providedEnv, started = performance.now()) {
   let input
   try {
@@ -385,12 +346,6 @@ function handle(raw, providedEnv, started = performance.now()) {
   const remaining = () => Math.floor(started + eventBudget[input.hook_event_name] - performance.now())
   if (remaining() <= 0) return ''
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd()
-  if (input.hook_event_name === 'PreToolUse') {
-    // Only an assigned single-document revision has a write fence; everything else returns before any subprocess.
-    const location = assignmentLocation(cwd)
-    const scope = location && changeRevision(location.root, location.record)
-    return scope ? revisionWrite(input, location, scope) : ''
-  }
   const vars = Object.fromEntries(Object.entries(providedEnv?.vars || process.env)
     .filter(([name]) => !/^GIT_(?:DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|IMPLICIT_WORK_TREE)$/i.test(name)))
   if (process.platform === 'win32') vars.NoDefaultCurrentDirectoryInExePath = '1'

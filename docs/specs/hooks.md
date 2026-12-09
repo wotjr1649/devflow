@@ -37,23 +37,15 @@ the target host's nested scenario.
 |---|---|
 | SessionStart (`startup`, `resume`, `clear`, `compact`) | For configured work, injects a resume card and shares the session id. The recorded stage is data. A card failure shows a reason and grants no Tool. For local assignments, `startup` routes documents, implementation, status and independent review to the skill. Other sources remind the session to recheck its stage, load the devflow skill if needed and reread the stage skill's SKILL.md, on the local card and on the Issue card for a stage other than `done`. Without `.devflow.json`, `startup` adds a one-line [hint](profile.md#sessionstart-hint) to `init` where `.work/devflow/` exists |
 | UserPromptSubmit | Records an explicit pause by the owning unattended session. During an operator-assigned single-document revision, a revision request gets that document, its stage check and the assignment root. Supplies no other guidance |
-| PreToolUse | For an operator-assigned single-document revision, limits writes to that document and blocks delegation. Without one it returns before any subprocess. The host controls permissions |
 | Stop | For the session's own unattended Issue, asks to continue at most twice per open task with nothing waiting. A recorded pause ends that continuation |
 | SessionEnd | Releases only the input session from the session records of every Issue. It does not wait for the lock and preserves other sessions' records |
 
 The hooks do not choose skills, stages or references from prompt text, in configured or unconfigured projects; the
-devflow skill owns that choice and the order of review and readiness. No hook keeps review state or handles PostToolUse.
+devflow skill owns that choice and the order of review and readiness. No hook keeps review state or handles tool calls.
+Hooks use undated guidance templates and change no host setting; changing resume state belongs in the card.
 
 Stop does not read `stop_hook_active`: the ledger's per-task continue count bounds the continuation whatever the host sends, so a host that sets or omits the flag cannot extend it; reopening a task clears the count ([ledger](ledger.md#ledger-keys)).
 
-PreToolUse matches `Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`, `Bash`, `PowerShell`, `Agent`,
-`Task` and `mcp__` tools. Read-only tools such as Read, Glob and Grep do not start the hook. The tool hook supplies no
-permission grants. During a revision, Claude's shell may run only the exact standalone stage command with the packaged
-CLI from the root or a subdirectory. At the root, the hook also recognizes the existing project-relative invocations.
-The operator supplies the trusted command and host permissions govern execution.
-On Windows, Bash may wrap the exact installed PowerShell command in
-`pwsh -NoProfile -Command "..."`. Only that literal wrapper is recognized: expansion characters, control
-characters, extra flags, redirection and other shell commands are rejected.
 The Issue public filter and the refusal of writes in autonomous mode through `devflow-state` are that CLI's behavior, not
 enforcement by the hooks.
 
@@ -68,8 +60,7 @@ cuts short is unknown: the pause is reported as not recorded, so the owner retri
 
 Assignment lookup starts from the canonical local session directory. In Git, only the nearest worktree or repository
 boundary can supply the assignment. In Git-free directories, the nearest valid root-bound record applies. Child-folder
-markers cannot replace a Git worktree's assignment. The standalone check verifies Git at that root. Native relative
-tool paths resolve from the session directory and must match the assigned file at the root. Before it reads `change.json`,
+markers cannot replace a Git worktree's assignment. The standalone check verifies Git at that root. Before it reads `change.json`,
 the lookup checks `.work` and then `.work/devflow` one component at a time with lstat, as the
 [hint](profile.md#sessionstart-hint) does: each must be a plain local directory, and the first unsafe or absent
 component ends the lookup with nothing below it accessed. An unsafe `.work` yields no assignment for that folder, and

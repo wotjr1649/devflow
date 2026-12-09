@@ -155,8 +155,8 @@ test('devflow stage references carry the adopted stage practices (#319)', () => 
   const clarify = ref('plan').split('\n## Clarify\n')[1]
   assert.match(clarify, /^Ask the user's unresolved decisions: /)
   assert.match(clarify, /dependent ones one at a time/)
-  assert.match(clarify, /independent ones together in one prompt, since a host question form can carry several/)
-  assert.match(clarify, /unless the user asked to be interviewed or for one question at a time/)
+  assert.match(clarify, /independent ones together in one prompt \(a host question form carries several\)/)
+  assert.match(clarify, /unless the user asked for an interview or one question at a time/)
   assert.match(clarify, /Explain what each changes\./)
   assert.match(ref('plan'), /State nonblocking assumptions; never assume away required decisions/)
   assert.match(ref('design'), /compare viable alternatives with trade-offs and a recommendation/)
@@ -205,7 +205,7 @@ test('stage skills carry the #338 recommended practices, with their reason and s
 test('stage skills and templates carry the #338 suggested practices, with their reason and sources (#338)', () => {
   const section = (text, name) => (text.split(`\n## ${name}\n`)[1] || '').split('\n## ')[0]
   const pins = [
-    ['plan', 'Clarify', "Read the repository and its records for technical facts before asking, and ask only about decisions that change what is built. Take business rules and product constraints from the user or an approved intent or spec, not from code."],
+    ['plan', 'Clarify', "Take technical facts from the repository and its records before asking; ask only about decisions that change what is built. Take business rules and product constraints from the user or approved intent or spec, not code."],
     ['design', 'Design and plan', "Then check the plan against the spec: each rule and criterion has a task and an assertion, names agree across tasks, and the plan gives interfaces and assertions, not code bodies."],
     ['design', 'Design and plan', "Before designing new code, search the repository and its installed dependencies for an existing helper, pattern or tool, and record what is reused or why not."],
     ['test', 'Review', "Compare the diff with the plan's files and contracts; a change outside them is a finding."],
@@ -667,8 +667,7 @@ test('Issue-tracked plans live in committed change folders, and the Design refer
   assert.ok(design.includes('- Publication check before the first commit, independent review after it: committed docs hold only ' +
     'publishable text, because a commit stays in history; private material stays in artifacts or the ledger.'))
   // The plan fields live in the plan template, which Design's Fields item names (#332 W14).
-  assert.ok(design.includes("- Fields: as the templates in `assets/` set them; an Issue body holds the intent's, " +
-    'and a plan holds no results.'))
+  assert.ok(design.includes("- Fields: per the `assets/` templates; an Issue body holds the intent's, a plan no results."))
   assert.match(read(`${DESIGN}/assets/plan.md`), /Git-free: the sha256 of REVIEW\.md when the project has one/)
   assert.doesNotMatch(design, /private proof/)
   const documents = read('docs/specs/documents.md')
@@ -792,7 +791,7 @@ test('devflow ships intent, spec, plan and REVIEW templates in the Design skill\
   assert.notDeepEqual(headings('## Rules\n## Goal\n'), expected['spec.md'], 'counterexample: order matters')
 
   const design = body('design')
-  assert.ok(design.includes('- Fields: as the templates in `assets/` set them;'),
+  assert.ok(design.includes('- Fields: per the `assets/` templates;'),
     'Design takes its fields from the templates')
   assert.ok(!design.includes('../assets/'), 'Design names its own assets/ folder')
   assert.ok(read('docs/specs/repository.md').includes('assets/REVIEW.md'))
@@ -939,7 +938,7 @@ test('T3: SKILL.md opens with Terms, Issue I/O and Work and proof, before any st
   assert.ok(section(skill, 'Issue I/O').includes('Never search for tools'), 'Issue I/O forbids searching for tools')
   const firstLink = skill.indexOf('](../devflow-')
   for (const s of ['## Issue I/O', 'Shared contracts or architecture: approve intent, spec and plan together;',
-    'trust or security also needs a pre-build audit.', 'A review gives findings only; readiness is a separate request.',
+    'audit trust or security before build.', 'A review gives findings only; readiness is a separate request.',
     '](references/assigned-change.md) before any other read.']) {
     const at = skill.indexOf(s)
     assert.ok(at >= 0 && at < firstLink, `${s} must precede the first stage link`)
@@ -954,8 +953,7 @@ const bothDestinations = s => /Issue-tracked work/.test(s) && /\bledger\b/.test(
 test('T5: the logging, Build commit and Design first-item sentences name both destinations (#332)', () => {
   const lineWith = (rel, start) => lines(read(rel)).find(l => l.includes(start)) || ''
   const logging = sentencesOf(lineWith(`${SKILL}/SKILL.md`, 'Log each Issue write')).find(s => s.startsWith('Log each'))
-  assert.equal(logging, 'Log each Issue write, push and integration: in the ledger for Issue-tracked work, ' +
-    "otherwise in the task's local evidence.")
+  assert.equal(logging, 'Log each Issue write, push and integration in the ledger for Issue-tracked work, otherwise in local evidence.')
   const commit = lineWith(proc('build'), 'After proof, commit in authorized Git work.')
   assert.ok(commit.startsWith('After proof, commit in authorized Git work. Then, in Issue-tracked work, update ' +
     "ledger `task`, `base` and `lastCommit`; otherwise keep the proof in the task's local evidence " +
@@ -976,7 +974,7 @@ const PINS = [
   ['S', 'Issue I/O', [/Never search for tools/, /a found path grants no authority/]],
   ['S', 'Issue I/O', [/Issue status or build needs a valid card/]],
   ['S', 'Issue I/O', [/Defer external effects in unattended runs/]],
-  ['S', 'Work and proof', [/Shared contracts or architecture: approve intent, spec and plan together/, /trust or security also needs a pre-build audit/]],
+  ['S', 'Work and proof', [/Shared contracts or architecture: approve intent, spec and plan together/, /audit trust or security before build/]],
   ['S', 'Work and proof', [/A review gives findings only/, /readiness is a separate request/]],
   ['S', 'Work and proof', [/Only an explicit user assignment runs `change-check` or its lookup/,
     /\[Assigned changes\]\(references\/assigned-change\.md\) before any other read/]],

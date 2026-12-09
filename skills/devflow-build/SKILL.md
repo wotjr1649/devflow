@@ -1,6 +1,6 @@
 ---
 name: devflow-build
-description: "Builds approved changes: execution modes, proof, debugging, going back and unattended runs. Use when the user runs this command."
+description: "Builds approved changes: modes, proof, debugging, unattended runs. Use when the user runs this command."
 disable-model-invocation: true
 ---
 

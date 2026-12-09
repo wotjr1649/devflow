@@ -1,6 +1,6 @@
 ---
 name: devflow-plan
-description: "Plans tracked work: Issues, scope, checks and the path. Use when the user runs this command."
+description: "Plans tracked work: Issues, scope, checks, path. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
@@ -16,4 +16,4 @@ Reapprove intent before editing criteria, in unattended runs too.
 ## Paths
 Spike: Plan, a throwaway Build that answers one question, then report and stop. Bounded: Plan, a short Design, Build, Test, Deploy. Architectural: all six; Maintain only for a lesson or signal. When unsure, take the heavier path.
 ## Clarify
-Ask the user's unresolved decisions: dependent ones one at a time, and independent ones together in one prompt, since a host question form can carry several, unless the user asked to be interviewed or for one question at a time. Explain what each changes. State nonblocking assumptions; never assume away required decisions. Read the repository and its records for technical facts before asking, and ask only about decisions that change what is built. Take business rules and product constraints from the user or an approved intent or spec, not from code.
+Ask the user's unresolved decisions: dependent ones one at a time, independent ones together in one prompt (a host question form carries several), unless the user asked for an interview or one question at a time. Explain what each changes. State nonblocking assumptions; never assume away required decisions. Take technical facts from the repository and its records before asking; ask only about decisions that change what is built. Take business rules and product constraints from the user or approved intent or spec, not code.

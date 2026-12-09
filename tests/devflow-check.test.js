@@ -153,6 +153,12 @@ test('approval reports draft, approved, stale and invalid documents by content',
     assert.match(r.result, /^invalid \(.+\)$/, file)
   }
   assert.match(one(duplicate).result, /duplicate/)
+  // A body line that starts with "Status:" is text, not a second record; a distant record is still a duplicate.
+  const prose = approve(DRAFT.replace('Ship it.', 'Status: the service stays up.'))
+  const distant = approve(DRAFT) + '\nStatus: draft\n'
+  const [proseFile, distantFile] = docs({ 'prose.md': prose, 'distant.md': distant })
+  assert.deepEqual(one(proseFile), { code: 0, result: 'approved' })
+  assert.match(one(distantFile).result, /^invalid \(duplicate Status line\)$/)
   assert.match(one(path.dirname(ok)).result, /^invalid \(not a plain file\)$/)
   assert.match(one(path.join(path.dirname(ok), 'absent.md')).result, /^invalid \(not found\)$/)
   assert.deepEqual(approval(), { code: 2, out: 'usage: devflow-check approval <file>...' })
@@ -186,4 +192,39 @@ test('the helper runs alone from a copy whose path holds a space', () => {
   r = run()
   assert.equal(r.status, 2)
   assert.match(r.stderr, /^usage: devflow-check /)
+})
+
+
+test('approval rejects text that is not UTF-8, so different bytes cannot share an approval', () => {
+  const good = Buffer.from(approve(DRAFT.replace('Ship it.', 'Ship it \uFFFD.')))
+  const bad = Buffer.from(good.toString('utf8').replace('\uFFFD', 'X'))
+  bad[bad.indexOf('X'.charCodeAt(0), bad.indexOf('Ship it'))] = 0xff
+  const dir = tmp()
+  const [g, b] = ['good.md', 'bad.md'].map(n => path.join(dir, n))
+  fs.writeFileSync(g, good)
+  fs.writeFileSync(b, bad)
+  assert.equal(approval(g).out, `${g}: approved`)
+  assert.deepEqual(approval(b), { code: 1, out: `${b}: invalid (not UTF-8)` })
+})
+
+test('a Status line that ends the file keeps the newline before it in the hash', () => {
+  const content = '# Title\n\n'
+  const hash = crypto.createHash('sha256').update(content).digest('hex')
+  const line = `Status: approved 2026-12-10 by owner (chat); sha256 ${hash}`
+  const [withNl, withoutNl] = docs({ 'a.md': `# Title\n\n${line}\n`, 'b.md': `# Title\n\n${line}` })
+  assert.equal(approval(withNl).out, `${withNl}: approved`)
+  assert.equal(approval(withoutNl).out, `${withoutNl}: approved`)
+})
+
+test('a state directory inside a linked worktree primary checkout is refused by both tools', () => {
+  const { main, wt } = project()
+  fs.writeFileSync(path.join(wt, '.devflow.json'), '{}')
+  const stateDir = path.join(main, 'state')
+  fs.mkdirSync(stateDir)
+  const env = { ...check.realEnv, vars: cleanEnv }
+  for (const tool of [check, require('../bin/devflow-state')]) {
+    const r = tool.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, wt)
+    assert.match(r.out, /^UNVERIFIED local state directory overlaps the work tree or Git state/, r.out)
+  }
+  assert.deepEqual(fs.readdirSync(stateDir), [])
 })

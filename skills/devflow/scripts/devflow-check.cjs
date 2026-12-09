@@ -292,8 +292,9 @@ const realEnv = {
 const GH_TIMEOUT_MS = 60000
 const GITHUB_ORIGIN = /^(?:https?:\/\/github\.com\/|(?:ssh|git):\/\/(?:git@)?github\.com\/|git@github\.com:)([\w.-]+\/[\w.-]+?)(?:\.git)?$/i
 
-// Approval (spec rule 2): the hash covers the LF-normalized text without its one Status line. A BOM is content, so it
-// stays in the hash; only the title check looks past it.
+// Approval (spec rule 2): the hash covers the LF-normalized text without its one Status line and that line's newline.
+// A BOM is content, so it stays in the hash; only the title check looks past it. Text must be valid UTF-8, so no two
+// files decode to the same text.
 const APPROVAL_BYTES = 1 << 20
 const APPROVED = /^Status: approved (\d{4}-\d{2}-\d{2}) by (.+) \((chat|PR #[1-9]\d*)\); sha256 ([0-9a-f]{64})$/
 function approvalOf(file) {
@@ -301,9 +302,14 @@ function approvalOf(file) {
   try {
     const local = strictLocalPath(file)
     if (!local.ok || local.absent) return `invalid (${local.absent ? 'not found' : 'not a local path'})`
-    text = boundedRead(file, APPROVAL_BYTES)
+    text = boundedRead(file, APPROVAL_BYTES, true)
   } catch (e) {
     return `invalid (${e.why === 'size' ? 'larger than 1 MiB' : e.why ? 'not a plain file' : e.code || 'unreadable'})`
+  }
+  try {
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(text)
+  } catch {
+    return 'invalid (not UTF-8)'
   }
   const lines = text.replace(/\r\n/g, '\n').split('\n')
   if (!/^\uFEFF?# /.test(lines[0])) return 'invalid (line 1 is not a "# " title)'
@@ -312,10 +318,12 @@ function approvalOf(file) {
   const line = lines[at]
   const approved = APPROVED.exec(line || '')
   if (line !== 'Status: draft' && !approved) return 'invalid (no valid Status line after the title)'
-  if ((lines[next(at + 1)] || '').startsWith('Status:')) return 'invalid (duplicate Status line)'
+  const record = s => s === 'Status: draft' || APPROVED.test(s)
+  if (lines.some((s, i) => i !== at && record(s))) return 'invalid (duplicate Status line)'
   if (!approved) return 'draft'
-  lines.splice(at, 1)
-  return crypto.createHash('sha256').update(lines.join('\n'), 'utf8').digest('hex') === approved[4] ? 'approved' : 'stale'
+  // Without a newline after it, the Status line ends the file and the newline before it is content.
+  const rest = at === lines.length - 1 ? lines.slice(0, at).join('\n') + '\n' : lines.filter((_, i) => i !== at).join('\n')
+  return crypto.createHash('sha256').update(rest, 'utf8').digest('hex') === approved[4] ? 'approved' : 'stale'
 }
 function approval(files) {
   if (!files.length) return { code: 2, out: 'usage: devflow-check approval <file>...' }
@@ -772,7 +780,9 @@ function delegationBefore(env, cwd, supplied) {
       { part: 'hooks', path: hooks }, { part: 'tree', path: root }]
     if (stateDir) {
       const overlaps = p => delegationContains(p, stateDir) || delegationContains(stateDir, p)
-      const protectedPaths = [...new Set(roots.map(entry => entry.path))]
+      // A linked worktree's primary checkout stays protected although its ledger is no longer watched.
+      const primary = path.basename(common).toLowerCase() === '.git' ? [path.dirname(common)] : []
+      const protectedPaths = [...new Set([...roots.map(entry => entry.path), ...primary])]
       if (protectedPaths.some(p => overlaps(p) || !delegationLocal(p).absent && overlaps(fs.realpathSync.native(p)))) {
         delegationFail('state directory overlaps the work tree or Git state')
       }

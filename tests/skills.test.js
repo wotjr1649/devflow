@@ -93,7 +93,8 @@ test('devflow: SKILL.md links the seven stage skills and both references, each t
   const linkSet = text => [...new Set(linkTargets(text).map(t => t.split('#')[0]))].sort()
   assert.deepEqual(linkSet(router), expected)
   for (const t of expected) assert.ok(fs.existsSync(path.join(root, SKILL, t)), `SKILL.md links ${t}, which does not exist`)
-  assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'references'])
+  assert.deepEqual(fs.readdirSync(path.join(root, SKILL)).sort(), ['SKILL.md', 'references', 'scripts'])
+  assert.deepEqual(fs.readdirSync(path.join(root, SKILL, 'scripts')), ['devflow-check.cjs'])
   assert.deepEqual(fs.readdirSync(path.join(root, REFS)).sort(), ['assigned-change.md', 'delegation.md'])
   // #348 owner, 2026-12-08: the first R10 run read "run only on the user's command" as a limit on the stage itself, and a
   // stage command as an assignment.

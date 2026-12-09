@@ -12,7 +12,7 @@ const claude = '.claude-plugin/plugin.json'
 const readme = 'distribution/README.md'
 const required = [codex, claude, readme, '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
   'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js', 'hooks/devflow-hook.js', 'hooks/check-command.js',
-  'skills/devflow/SKILL.md', 'skills/devflow-plan/SKILL.md', 'skills/devflow-design/SKILL.md', 'skills/devflow-build/SKILL.md',
+  'skills/devflow/SKILL.md', 'skills/devflow/scripts/devflow-check.cjs', 'skills/devflow-plan/SKILL.md', 'skills/devflow-design/SKILL.md', 'skills/devflow-build/SKILL.md',
   'skills/devflow-test/SKILL.md', 'skills/devflow-deploy/SKILL.md', 'skills/devflow-maintain/SKILL.md', 'skills/devflow-resume/SKILL.md']
 
 function build(source) {

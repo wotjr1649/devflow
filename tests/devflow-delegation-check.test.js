@@ -1,4 +1,14 @@
 'use strict'
+// Runs against bin/devflow-state by default and against skills/devflow/scripts/devflow-check.cjs when
+// DEVFLOW_CHECK_IMPL=helper (tests/devflow-check.test.js), so each scenario shows the two give the same result.
+// Scenario classes (docs/changes/i407-workflow-redesign/spec.md, rule 8):
+// - kept: every test not listed below; identical assertions for both implementations.
+// - changed by decoupling, asserting the old behavior for devflow-state and the new one for the helper:
+//   "usage and unchanged snapshots ..." (the usage names its own tool),
+//   "a linked worktree includes changes to the main tree ledger" and "linked worktree ledger discovery accepts .GIT
+//   spelling on Windows" (the helper watches no ledger), "before names a missing .devflow.json, ..." (the helper reads
+//   no profile; its file error case uses the .git entry instead).
+// - retired: none here; the ledger, session and card scenarios of other test files are not delegation checks.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
@@ -13,7 +23,8 @@ const tempRoot = tmpdir('temp-')
 for (const k of ['TEMP', 'TMP', 'TMPDIR']) process.env[k] = tempRoot
 if (process.platform === 'win32') process.env.LOCALAPPDATA = tempRoot
 const manifestDir = path.join(tempRoot, 'devflow-delegation-check')
-const state = require('../bin/devflow-state')
+const helper = process.env.DEVFLOW_CHECK_IMPL === 'helper'
+const state = require(helper ? '../skills/devflow/scripts/devflow-check.cjs' : '../bin/devflow-state')
 const sandboxHint = 'hint: a sandbox that denies reads outside the work tree or network access makes this check unverifiable; run before and after outside the sandbox'
 const localAfterHint = 'hint: a sandbox that denies reads outside the work tree or network access makes this check unverifiable; run after again with this token outside the sandbox, never a new before for this delegation'
 const remoteAfterHint = "hint: a sandbox that denies network access makes the remote check unverifiable; this delegation stays unverified, and a new before would take the agent's changes as its baseline"
@@ -118,6 +129,7 @@ test('usage and unchanged snapshots check remote without invoking git in after',
   const usage = state.main([], () => '', { vars: {} }, '.').out
   assert.match(usage, /delegation-check before \| delegation-check after <token>/)
   assert.match(usage, /after.*no git/i)
+  assert.match(usage, helper ? /^usage: devflow-check / : /^usage: devflow-state /)
   const f = fixture()
   const token = before(f)
   assert.match(after(f, token), /^local: unchanged\nremote: unchanged\nUNCHANGED$/)
@@ -483,7 +495,9 @@ test('a linked worktree includes changes to the main tree ledger', () => {
   const g = { ...f, root: linked }
   const token = before(g)
   fs.writeFileSync(ledger, 'after')
-  assert.match(after(g, token), /changed: ledger .*ledger\.json/)
+  const out = after(g, token)
+  if (helper) assert.equal(out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
+  else assert.match(out, /changed: ledger .*ledger\.json/)
 })
 
 test('linked worktree ledger discovery accepts .GIT spelling on Windows', { skip: process.platform !== 'win32' }, () => {
@@ -501,7 +515,9 @@ test('linked worktree ledger discovery accepts .GIT spelling on Windows', { skip
   const g = { ...f, root: linked, env }
   const token = before(g)
   fs.writeFileSync(ledger, 'after')
-  assert.match(after(g, token), /changed: ledger .*ledger\.json/)
+  const out = after(g, token)
+  if (helper) assert.equal(out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
+  else assert.match(out, /changed: ledger .*ledger\.json/)
 })
 
 test('a reftable repository is supported when git can create one', t => {
@@ -1217,21 +1233,24 @@ test('a baseline issue, comment or review comment deleted during the delegation 
 test('before names a missing .devflow.json, and a file error names its path', t => {
   const f = fixture()
   fs.unlinkSync(path.join(f.root, '.devflow.json'))
-  assert.equal(command(f.env, f.root, 'before').out, 'UNVERIFIED local missing .devflow.json')
+  if (helper) before(f)
+  else assert.equal(command(f.env, f.root, 'before').out, 'UNVERIFIED local missing .devflow.json')
   const g = fixture()
-  const project = path.join(g.root, '.devflow.json')
+  // The helper reads no profile, so its raw lstat of the .git entry stands in; it has no path guard lstat before it.
+  const project = path.join(g.root, helper ? '.git' : '.devflow.json')
+  const nth = helper ? 1 : 2
   const lstat = fs.lstatSync
   let calls = 0
   // The path guard's own lstat comes first; the second is the raw check, whose error used to print only its code.
   t.mock.method(fs, 'lstatSync', (...args) => {
-    if (sameFixturePath(args[0], project) && ++calls === 2) {
+    if (sameFixturePath(args[0], project) && ++calls === nth) {
       throw Object.assign(new Error('io'), { code: 'EIO', path: args[0] })
     }
     return lstat(...args)
   })
   const out = command(g.env, g.root, 'before').out
-  assert.equal(calls, 2)
-  assert.match(out, /^UNVERIFIED local EIO .*\.devflow\.json$/)
+  assert.equal(calls, nth)
+  assert.match(out, helper ? /^UNVERIFIED local EIO .*[\\/]\.git$/ : /^UNVERIFIED local EIO .*\.devflow\.json$/)
 })
 
 test('remote refuses missing origin and malformed records', () => {

@@ -786,8 +786,13 @@ function delegationBefore(env, cwd, supplied) {
       const base = path.basename(common)
       if ((process.platform === 'win32' ? base.toLowerCase() : base) === '.git' &&
           !differs(path.dirname(own), path.join(common, 'worktrees'))) {
-        const back = delegationPointer(path.join(own, 'gitdir'))
-        const target = back.type === 'file' && back.text.trim()
+        // As provenMain reads it: at most 4 KiB of a regular file; anything else proves nothing.
+        let target = ''
+        try {
+          target = boundedRead(path.join(own, 'gitdir'), 4096).trim()
+        } catch (e) {
+          if (!e.why && e.code !== 'ENOENT' && e.code !== 'ENOTDIR') throw e
+        }
         if (target && !isNetwork(target) && !differs(path.resolve(own, target), path.join(root, '.git'))) {
           primary.push(path.dirname(common))
         }

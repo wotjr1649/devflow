@@ -18,7 +18,7 @@ rely on, design decisions why, and GitHub Issues track work.
 | preparing or testing a development plugin | `docs/development.md` |
 | changing stage transitions | `docs/specs/lifecycle.md` |
 | changing execution modes, delegation or models | `docs/specs/orchestration.md` |
-| changing evals | `docs/specs/eval.md`, `docs/specs/eval-method.md` |
+| changing evals | `docs/specs/eval.md` |
 | revisiting a design choice | `docs/design/current-decisions.md` |
 | relying on host behavior | `docs/research/host-facts.md`; if local behavior differs, `docs/research/sources.md` |
 | adapting material from another project | `SOURCES.md` |

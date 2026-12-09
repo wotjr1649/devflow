@@ -198,7 +198,7 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
   ([independent skills](../design/current-decisions.md#independent-skills)).
 - Keep its scope from overlapping other skills. Overlap calls the wrong skill.
 - After a change, you can run the trigger eval with prompts that should and should not invoke it
-  ([eval](eval.md#eval), [method](eval-method.md)).
+  ([eval](eval.md#eval)).
 
 ## Skill references
 

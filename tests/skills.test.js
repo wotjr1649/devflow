@@ -354,7 +354,7 @@ test('the entry keeps the safety rules for secrets, shared text, timeouts and re
   const safety = section(read(ENTRY), '## Safety')
   for (const rule of [
     /Keep secrets and private data out of model-visible output, logs and public text; report security defects privately\./,
-    /compare a fresh read with your starting text \(conditional write where offered\), then read\s+back\. If it changed or cannot be read, never report success or retry from the old input\./,
+    /if a fresh read differs from your starting text, stop \(conditional write where offered\);\s+after writing, the read-back must equal what you sent\. Else never report success or retry from the old input\./,
     /confirm the original process tree ended and find partial effects; retry only on\s+no effect or an idempotent write\. A timeout grants no kill; never stop another session's process\./,
     /skipping or weakening a valid check needs an equivalent or the user's approval; never push to\s+the default branch\./,
   ]) assert.match(safety, rule)

@@ -216,11 +216,13 @@ test('a Status line that ends the file keeps the newline before it in the hash',
   assert.equal(approval(withoutNl).out, `${withoutNl}: approved`)
 })
 
+// State directories are 0700, as before demands on POSIX, and no origin keeps gh and the network out of these tests.
 test('a state directory inside a linked worktree primary checkout is refused by both tools', () => {
   const { main, wt } = project()
+  git(main, 'remote', 'remove', 'origin')
   fs.writeFileSync(path.join(wt, '.devflow.json'), '{}')
   const stateDir = path.join(main, 'state')
-  fs.mkdirSync(stateDir)
+  fs.mkdirSync(stateDir, { mode: 0o700 })
   const env = { ...check.realEnv, vars: cleanEnv }
   for (const tool of [check, require('../bin/devflow-state')]) {
     const r = tool.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, wt)
@@ -231,15 +233,16 @@ test('a state directory inside a linked worktree primary checkout is refused by 
 
 test('an oversized worktree back link proves no primary checkout in either tool', () => {
   const { main, wt } = project()
+  git(main, 'remote', 'remove', 'origin')
   fs.writeFileSync(path.join(wt, '.devflow.json'), '{}')
   const back = path.join(main, '.git', 'worktrees', 'wt', 'gitdir')
   fs.writeFileSync(back, fs.readFileSync(back, 'utf8').trim() + ' '.repeat(5000) + '\n')
   const stateDir = path.join(main, 'state')
-  fs.mkdirSync(stateDir)
+  fs.mkdirSync(stateDir, { mode: 0o700 })
   const env = { ...check.realEnv, vars: cleanEnv }
   for (const tool of [check, require('../bin/devflow-state')]) {
     const r = tool.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, wt)
-    assert.doesNotMatch(r.out, /overlaps/, r.out)
+    assert.match(r.out, /^UNVERIFIED remote no GitHub origin/, r.out)
   }
 })
 
@@ -247,12 +250,13 @@ test('a state directory beside a separate Git directory named .git is not taken 
   const base = tmp()
   const checkout = path.join(base, 'checkout')
   const stateDir = path.join(base, 'metadata', 'check-state')
-  fs.mkdirSync(stateDir, { recursive: true })
+  fs.mkdirSync(path.dirname(stateDir))
+  fs.mkdirSync(stateDir, { mode: 0o700 })
   git(base, 'init', '-q', '--separate-git-dir', path.join(base, 'metadata', '.git'), checkout)
   fs.writeFileSync(path.join(checkout, '.devflow.json'), '{}')
   const env = { ...check.realEnv, vars: cleanEnv }
   for (const tool of [check, require('../bin/devflow-state')]) {
     const r = tool.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, checkout)
-    assert.doesNotMatch(r.out, /overlaps/, r.out)
+    assert.match(r.out, /^UNVERIFIED remote no GitHub origin/, r.out)
   }
 })

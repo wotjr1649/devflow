@@ -325,12 +325,17 @@ function initHint(cwd, tool) {
   }
 }
 
-// Only words outside quotes and outside a direct "do not edit" ask for a revision; the file name may be quoted.
-const NO_EDIT = /\b(?:do not|don['’]t|never)\s+(?:edit|revise|fix|update|correct|rewrite|change|modify|touch)\b[^.\n]*|(?:수정|개정|편집|변경|정리)(?:은|는|도|을|를)?\s*하지\s*(?:마|말|않)[^.\n]*|(?:고치|다듬)지\s*(?:마|말|않)[^.\n]*/gi
+// Only words outside quotes ask for a revision, and a direct "do not edit" asks for none; the file name may be quoted.
+const EDIT_VERB = '(?:edit|revise|fix|update|correct|rewrite|change|modify|touch)'
+const NO_EDIT = new RegExp(`\\b(?:do not|don['’]t|never)\\s+${EDIT_VERB}(?:\\s*(?:,|or|nor|and)\\s*${EDIT_VERB})*\\b|` +
+  '(?:수정|개정|편집|변경|정리)(?:은|는|도|을|를)?\\s*하지\\s*(?:마|말|않)|(?:고치|다듬)지\\s*(?:마|말|않)', 'gi')
+// Forbidding every file edit leaves nothing to revise; protecting other files does not.
+const NO_FILE_EDIT = /\b(?:do not|don['’]t|never)\s+(?:edit|change|modify|touch|write to)\s+(?:any\s+)?(?:files?|anything)\b(?!\s+(?:else|other|except|but|besides|outside))|(?<!(?:다른|외(?:에는?|의))\s*)(?:파일|아무것)(?:은|는|도|을|를)?\s*(?:수정|편집|변경)(?:은|는|도)?\s*하지\s*(?:마|말|않)/i
 
 function revisionRoute(task, location, scope) {
-  const asked = unquoted(task).replace(NO_EDIT, ' ')
-  if (!scope || !/\b(?:edit|revise|fix|update|correct|rewrite)\b|수정|개정|고쳐|다듬|정리/i.test(asked) ||
+  const current = unquoted(task)
+  if (!scope || NO_FILE_EDIT.test(current) ||
+      !/\b(?:edit|revise|fix|update|correct|rewrite)\b|수정|개정|고쳐|다듬|정리/i.test(current.replace(NO_EDIT, ' ')) ||
       !/\b(?:intent|spec|plan)\.md\b|의도서|사양서|계획서|초안|문서/i.test(task) ||
       startsWithPlanAudit(unquoted(task))) return ''
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',

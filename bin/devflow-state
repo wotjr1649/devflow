@@ -1320,7 +1320,7 @@ function postRelation(ctx, text) {
   const r = ctx.env.run('gh', ['api', '--hostname', 'github.com', '--method', 'POST',
     `repos/${ctx.repo}/issues/${p}/sub_issues`, '-H', 'Accept: application/vnd.github+json',
     '-H', 'X-GitHub-Api-Version: 2026-03-10', '--input', '-'], {
-    cwd: ctx.root, input: JSON.stringify({ sub_issue_id: before.childId, replace_parent: false }),
+    cwd: ctx.root, input: JSON.stringify({ sub_issue_id: before.childId, replace_parent: false }), timeout: GH_TIMEOUT_MS,
   })
   if (r.code === 4) return { code: 1, out: `${label}: add failed (authentication)` }
   const after = relationLookup(ctx, p, c)

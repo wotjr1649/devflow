@@ -75,6 +75,18 @@ test('sub-issue add links explicit targets outside the working Issue through a f
   assert.equal(f.writes().length, 1, 'the second call reads the relationship without posting')
 })
 
+test('the relationship POST gives gh a 60 second limit (#384)', () => {
+  const f = fixture()
+  const run = f.e.run
+  const limits = []
+  f.e.run = (cmd, args, opts = {}) => {
+    if (cmd === 'gh' && args.includes('POST')) limits.push(opts.timeout)
+    return run.call(f.e, cmd, args, opts)
+  }
+  assert.equal(f.invoke('add', '294', '320').code, 0)
+  assert.deepEqual(limits, [60000])
+})
+
 test('sub-issue CLI rejects malformed numbers and extra options before invoking anything', () => {
   for (const args of [
     ['add', '0', '320'], ['add', '-1', '320'], ['add', '2.5', '320'], ['add', '2e2', '320'],

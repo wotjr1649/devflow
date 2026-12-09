@@ -215,6 +215,27 @@ claude plugin eval . --tag behavior --scaffold @common
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
+Pick the cases from what changed. Trigger case folders are named `<skill>--<case>`: a changed description or entry body
+runs that skill's cases, and a changed stage file runs the `direct-<stage>` behavior case, plus `start-card-failed` when
+the card text changed. A description change of a stage skill (`disable-model-invocation: true`) needs no trigger case.
+At Sonnet 5.5 the 0.15.0 candidate spent about $0.13 per case (three trials), so the 53 trigger cases do not fit the
+[$3 target](specs/eval.md#paid-runs): split it into runs of at most 20 cases, each with its own approval.
+
+Run the eval from a PowerShell terminal where the test profile is logged in (`CLAUDE_CONFIG_DIR` set to the profile).
+A `claude` started from an agent's shell tool does not inherit that login and stops with "Not logged in", so the
+owner starts the script; an authentication failure is never a reason to copy credentials or switch profiles. Add
+`--json <file>` to keep the result and skip the interactive trust prompt; with it, an untrusted plugin folder needs
+`--trust-plugin`, given only after checking that the worktree HEAD is the tested commit.
+
+### Independent review briefs
+
+A brief to a reviewer in another host names the branch, commit and base, the change in a few lines, the checks to run
+and a private report path, and asks for a verdict with findings and the commands run. It tells the reviewer to keep
+TEMP and TMP at the OS default: tests create fixtures under the system temporary folder, and one inside the repository
+made 11 repository-scanning tests fail in two reviews. Size the checks to the change with the table under
+[checks that fit the change](#checks-that-fit-the-change): a docs-only change runs the link and skill tests, not the
+full suite or an eval. A fix after a finding gets a delta review of that fix, not a new full review.
+
 ### Windows shell and read output
 
 A terminal that opened the TUI being PowerShell 7 is not evidence that the model's tools chose the same shell.

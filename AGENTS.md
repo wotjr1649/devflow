@@ -5,23 +5,15 @@ rely on, design decisions why, and GitHub Issues track work.
 
 ## Read what your task touches
 
-| When you are… | Read |
-|---|---|
-| resuming an Issue | the card, then the records it lists |
-| changing the product's purpose, layers or components | `docs/design/overview.md` |
-| writing or reviewing plans, prompts, instructions or agent outputs | `docs/specs/documents.md` |
-| writing Issues or checkpoints, or changing I/O or resume cards | `docs/specs/issues.md` |
-| relying on gh credentials or a credential boundary | `docs/specs/credentials.md` |
-| changing the ledger, unattended work or concurrent sessions | `docs/specs/ledger.md` |
-| changing layout, installation or hooks | `docs/specs/repository.md`, `docs/specs/hooks.md` |
-| versioning, distributing or releasing | `docs/specs/release.md` |
-| preparing or testing a development plugin | `docs/development.md` |
-| changing stage transitions | `docs/specs/lifecycle.md` |
-| changing execution modes, delegation or models | `docs/specs/orchestration.md` |
-| changing evals | `docs/specs/eval.md` |
-| revisiting a design choice | `docs/design/current-decisions.md` |
-| relying on host behavior | `docs/research/host-facts.md`; if local behavior differs, `docs/research/sources.md` |
-| adapting material from another project | `SOURCES.md` |
+On resuming an Issue, read the card, then the records it lists. For any task, also read the owner of what it touches,
+in `docs/specs/`: `documents.md` (plans, prompts, instructions, agent outputs), `issues.md` (Issues, checkpoints, I/O,
+resume cards), `credentials.md` (gh credentials, credential boundaries), `ledger.md` (the ledger, unattended work, concurrent
+sessions),
+`repository.md` and `hooks.md` (layout, installation, hooks), `release.md` (versions, distribution, releases), `lifecycle.md` (stage transitions),
+`orchestration.md` (modes, delegation, models) and `eval.md`. Elsewhere: `docs/design/overview.md` (purpose, layers,
+components), `docs/design/current-decisions.md` (design choices), `docs/development.md` (development plugins),
+`docs/research/host-facts.md` (host behavior; if local behavior differs, `docs/research/sources.md`) and `SOURCES.md`
+(material from other projects).
 
 Each contract has one owner, set in `docs/specs/documents.md`. The owner wins over other files; fix a wrong owner
 rather than working around it.

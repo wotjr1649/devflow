@@ -7,7 +7,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const tmpdir = require('./tmpdir')
-const { realEnv } = require('../hooks/local-state')
+const { realEnv } = require('../skills/devflow/scripts/devflow-check.cjs')
 
 const windows = { skip: process.platform !== 'win32' }
 const refused = { error: { code: 'EPERM' }, pid: 0, status: null }

@@ -1066,4 +1066,5 @@ if (require.main === module) {
   process.exitCode = r.code
 }
 
-module.exports = { main, realEnv }
+// The path guards are exported for their unit tests and scripts/devflow-stage.
+module.exports = { main, realEnv, isNetwork, walkLocalPath, strictLocalPath, hashFileInfo, differs }

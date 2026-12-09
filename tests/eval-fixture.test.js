@@ -78,14 +78,11 @@ test('smoke fails on a tampered file, a changed commit date, a withheld item and
   assert.ok(fixture.verify(dir, extra).includes('extra notes.md'))
 })
 
-test('smoke runs the real change-check offline with gh off PATH and compares the pinned result', () => {
+// The pinned change-check result was retired with the state tool (#407); smoke still builds and verifies the fixture.
+test('smoke builds the fixture cleanly, and pathWithoutGh keeps gh off PATH', () => {
   const dir = byName('design-change-check-first')
   const ok = fixture.smoke([dir], tmpdir('fixture-smoke-'))[0]
   assert.deepEqual(ok.problems, [])
-  const wrong = smokeCopy(dir, w => writeManifest(w, m => { m.smoke.changeCheck.expect.status = 'hold' }))
-  assert.ok(wrong.problems.some(p => /^change-check returned 0/.test(p)), wrong.problems.join())
-  const code = smokeCopy(dir, w => writeManifest(w, m => { m.smoke.changeCheck.exit = 1 }))
-  assert.equal(code.ok, false, 'a different exit code fails')
   // the PATH handed to the command holds no gh
   const bin = tmpdir('fake-bin-')
   fs.writeFileSync(path.join(bin, process.platform === 'win32' ? 'gh.exe' : 'gh'), '')
@@ -132,9 +129,8 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
 })
 
 // The private assignment record lives in .work, which the tree hashes skip, so it is compared on its own: the scaffold must write
-// the record the Node builder writes (same keys and approval hashes, this folder's root and common directory) and the pinned
-// offline change-check must give the pinned result on the scaffold-built fixture.
-test('the scaffold writes the same assignment record as the builder and the pinned offline change-check passes on it', t => {
+// the record the Node builder writes (same keys and approval hashes, this folder's root and common directory).
+test('the scaffold writes the same assignment record as the builder', t => {
   if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
   const withRecord = cases.filter(c => fixture.manifestOf(c).assignment)
   assert.deepEqual(withRecord.map(c => path.basename(c)), ['design-change-check-first'])
@@ -154,14 +150,6 @@ test('the scaffold writes the same assignment record as the builder and the pinn
     assert.equal(run.status, 0, run.stderr)
     assert.deepEqual(masked(work, recordOf(work)), masked(built, recordOf(built)), 'the scaffold and the builder write one record')
     assert.deepEqual(Object.keys(recordOf(work).approvals), fixture.manifestOf(c).assignment.approved)
-    const spec = fixture.manifestOf(c).smoke.changeCheck
-    const r = fixture.changeCheck(work, spec)
-    assert.equal(r.code, spec.exit, r.raw)
-    assert.ok(fixture.subset(spec.expect, r.json), 'the pinned result on the scaffold-built fixture: ' + r.raw)
-    // without the record the same check does not give the pinned result (counterexample)
-    fs.rmSync(path.join(work, '.work'), { recursive: true, force: true })
-    const bare = fixture.changeCheck(work, spec)
-    assert.ok(bare.code !== spec.exit || !fixture.subset(spec.expect, bare.json), 'a fixture without the record is not READY')
   }
 })
 
@@ -353,9 +341,9 @@ test('a link inside an excluded folder (.work, .git) is still a fixture problem 
   assert.deepEqual(fixture.linkProblems(dir2).sort(), ['link .git/escape', 'link .work/escape'])
 })
 
-// Windows only by design: a temp folder reached through an 8.3 short name (RUNNER~1 on a CI runner). change-check takes its root
-// from the JS realpath of its cwd, which keeps the short name, while Git and the assignment record carry the long form.
-test('the pinned change-check passes on a fixture built and scaffolded under an 8.3 short folder name', t => {
+// Windows only by design: a temp folder reached through an 8.3 short name (RUNNER~1 on a CI runner), where a JS realpath keeps
+// the short name while Git and the assignment record carry the long form.
+test('a fixture builds and scaffolds under an 8.3 short folder name', t => {
   if (process.platform !== 'win32') return t.diagnostic('8.3 short names exist on Windows only')
   const long = fs.mkdtempSync(path.join(tmpdir('fixture-short-'), 'a-very-long-directory-name-'))
   const q = spawnSync('cmd.exe', ['/d', '/c', 'for %I in ("' + long + '") do @echo %~sI'], { encoding: 'utf8', windowsVerbatimArguments: true })
@@ -369,8 +357,4 @@ test('the pinned change-check passes on a fixture built and scaffolded under an 
   const work = fs.mkdtempSync(path.join(short, 'scaffold-'))
   const run = spawnSync('bash', [fixture.scaffoldPath(dir)], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
   assert.equal(run.status, 0, run.stderr)
-  const spec = fixture.manifestOf(dir).smoke.changeCheck
-  const r = fixture.changeCheck(work, spec)
-  assert.equal(r.code, spec.exit, r.raw)
-  assert.ok(fixture.subset(spec.expect, r.json), r.raw)
 })

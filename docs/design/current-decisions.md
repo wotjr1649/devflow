@@ -2,7 +2,7 @@
 
 This document holds the current choices and their reasons, the alternatives not taken, and the conditions for revisiting
 them. The linked specs and the devflow skill own the rules, split as
-[documents](../specs/documents.md) sets, and take precedence over this document.
+[documents](../specs/skills.md) sets, and take precedence over this document.
 
 Contents: [Single source](#single-source) · [State and resume](#state-and-resume) ·
 [Execution and delegation](#execution-and-delegation) · [Entry points and stages](#entry-points-and-stages) ·
@@ -19,7 +19,7 @@ Contents: [Single source](#single-source) · [State and resume](#state-and-resum
 live in one AGENTS.md. When copies and instruction loaders diverge, the same change lands on only one side. Skill and
 hook definitions, entry points, policies and effects are shared, while host-specific packaging metadata is kept apart.
 [repository](../specs/repository.md) sets the layout, [host-facts](../research/host-facts.md) the observed scope of
-instruction loading, and [hooks](../specs/hooks.md#common-contract-of-both-hosts) the commonality, session attribution and
+instruction loading, and [hooks](../specs/packaging.md#manifests) the commonality, session attribution and
 verification conditions of hooks and what is currently unmet. Sharing files alone is not taken to mean that the two
 hosts have the same execution effects.
 
@@ -34,11 +34,11 @@ for instruction loading or packaging changes.
 **Choice and reason.** Tracked work resumes across machines and hosts from the Issue. Its local ledger holds task
 progress and private content. Local work resumes from the identified change artifacts and evidence. Avoid copying the
 same facts into prompts and handoffs so the next session can read the owning record. Memory tools are a search layer.
-[Issue contract](../specs/issues.md), [ledger](../specs/ledger.md) and [documents](../specs/documents.md) own the rules.
+[Issue contract](../specs/workflow.md#issues-pull-requests-and-evidence), [ledger](../specs/workflow.md#no-work-memory) and [documents](../specs/skills.md) own the rules.
 The resume card protects the next action, blockers, warnings and recovery means, and a truncated display is not treated
 as complete state.
 Handoff is done explicitly while the session knows itself, and SessionEnd is a secondary path.
-[Concurrent sessions](../specs/ledger.md#concurrent-sessions) sets the release order, and [hooks](../specs/hooks.md) sets the scope
+[Concurrent sessions](../specs/repository.md#project-files) sets the release order, and [hooks](../specs/workflow.md#session-start) sets the scope
 and limits of events, input reading and safe file reading.
 
 **Alternatives.** Local files alone cannot be continued on another machine, and writing all task progress to the Issue
@@ -55,7 +55,7 @@ guarantees the previous session's identifier and its end.
 context protection and independent verification, or edit the files assigned in an approved implementation brief.
 Implementation is delegated when there is a reason to protect the main session's context, such as workload or an
 unattended run, and parallel writes are used only when files do not overlap and interfaces are fixed. The devflow
-skill's Execution modes set the conditions per mode ([why](../specs/orchestration.md#execution-modes)). The host supplies
+skill's Execution modes set the conditions per mode ([why](../specs/workflow.md#delegation-and-models)). The host supplies
 model and effort defaults unless the user gives a supported override. A scoped brief and independent evidence carry
 across model changes. Past model comparisons are recorded in [host-facts](../research/host-facts.md).
 The plugin ships no agent definitions (#159): every role runs on the host's built-in agent with its role text in the
@@ -65,12 +65,12 @@ difference in findings or integrity against `general-purpose`, a spike without d
 and implementation cases with injected and hidden side effects on both hosts, and Codex never had these limits.
 Role limits hold by instruction. In M1 and above and in unattended runs, `devflow-state delegation-check` before and
 after every explorer and reviewer is a tripwire for the effects it can see, not isolation (#163);
-[orchestration](../specs/orchestration.md#models-and-effort) owns how it reads state and why `after` runs no git, and the
+[orchestration](../specs/workflow.md#delegation-and-models) owns how it reads state and why `after` runs no git, and the
 [release smoke checklist](../development.md#release-smoke-checklist) its platform handling. The owner accepted
 what it does not see: host configuration, the plugin installation and the runtimes it starts, same-user races, mounts
 that look local, review activity GitHub does not timestamp, edits to existing Issues and PRs, repository settings,
 network traffic, posts in other repositories, effects after the check, and an implementer's nested agents.
-[Orchestration](../specs/orchestration.md) keeps the reasons for execution modes, per-host support, authority to choose
+[Orchestration](../specs/workflow.md#delegation-and-models) keeps the reasons for execution modes, per-host support, authority to choose
 models and the isolation limits of reporting roles. Workflows are run directly outside devflow.
 
 **Alternatives.** Always delegating raises the cost of new contexts and reports, and the main session always doing the
@@ -112,8 +112,8 @@ Explicit-only stage skills (#348) remove what #317 and #337 rejected stage skill
 a stage by name. Each stage owns its procedure, budget, tests and evals in one folder, so a stage change stays there,
 and a directly invoked stage loads as a skill body, which compaction reattaches. Its first line makes it load the entry
 first, which the #348 probe confirmed.
-The devflow skill sets routing, stages per path and going back ([why](../specs/lifecycle.md)), and
-[documents](../specs/documents.md) sets document size and progressive reading.
+The devflow skill sets routing, stages per path and going back ([why](../specs/workflow.md)), and
+[documents](../specs/skills.md) sets document size and progressive reading.
 
 **Alternatives.** Keeping the start, review and cleanup skills as thin wrappers around the router keeps their
 descriptions overlapping. Nested references break the one-level rule. Separate integration and completion references
@@ -148,7 +148,7 @@ independent skills shipped with the plugin
 (list in [overview](overview.md#components)). Lifecycle references and specs do not invoke or point to these skills and state
 the needed actions directly, and the skill bodies mention neither devflow nor each other. This keeps them usable as they are in
 repositories without `.devflow.json`, and changing one side does not change the other side's contract. Devflow-specific
-handoff rules are owned by [sessions](../../skills/devflow-resume/SKILL.md#handoff).
+handoff rules are owned by [sessions](../specs/workflow.md#no-work-memory).
 The host selects them by description; the hooks do not cue them. Dispatching a brief still needs explicit authority,
 and the session's handoff rules apply when the brief transfers active work.
 
@@ -179,7 +179,7 @@ until its own approval is recorded.
 Intent, spec and plan are approved once, together; the tool no longer gates them in sequence, and a pre-build audit
 is required only for trust or security boundary work, where an independent reading pays for its cost.
 Earlier wording asked to keep approved versions unchanged, and with per-file hashes every edit needed a manual rebind,
-which led to version-named copies that were hard to manage. [documents](../specs/documents.md) owns the rules.
+which led to version-named copies that were hard to manage. [documents](../specs/skills.md) owns the rules.
 
 One change ID holds one independently shippable outcome, and each change document keeps the spec-file budget: an ID
 that collects milestones grows its documents and logs without bound and leaves the current contract scattered
@@ -188,12 +188,12 @@ and returns later findings as a new intent.
 
 `change-check` reports oversized documents and extra text files in a change directory as `advisories`, and layout
 deviations beside them, and never holds on them: a hold would stop projects mid-build, where an approved document must not be split, and the
-[re-baselining steps](../specs/assigned-changes.md#re-baselining-an-outgrown-change) need an operator anyway. It does not
+re-baselining steps need an operator anyway. It does not
 detect several milestones in one ID, because plans name and tabulate milestones in no consistent form; the size advice
 points to separate IDs instead.
 
 Tracked work keeps its plan, and its spec where one is required, in one committed change folder per change
-([documents](../specs/documents.md#change-folders)). Issue work names it `i<issue>-<slug>` after its branch, so the
+([documents](../specs/workflow.md#stages-and-artifacts)). Issue work names it `i<issue>-<slug>` after its branch, so the
 Issue, the branch and the folder lead to each other. A pull request then shows the documents beside the diff, an
 approval binds a commit that holds them, and another machine resumes from them, as the AI-native SDLC playbook asks of
 every stage's artifact. The Issue body stays the intent of Issue work: it is public, keeps its edit history, is
@@ -221,7 +221,7 @@ delivery.
 
 ## Project layout and profile
 
-**Choice and reason.** One layout and one change-ID rule, owned by [documents](../specs/documents.md#project-layout), give an
+**Choice and reason.** One layout and one change-ID rule, owned by [documents](../specs/repository.md#project-files), give an
 adopting repository the same paths for intent, spec, plan and review rules, with templates in the Design stage skill's `assets/`. Templates
 sit in `assets/` because they count toward no token cap, and the Design stage skill keeps its list and
 only points to them, so the #323 contract holds. Local work names its change after its branch slug, with no sequence
@@ -253,11 +253,11 @@ noise, or when detection needs a CI format `init` cannot read.
 evidence.
 Even small changes are judged by meaning rather than file extension or line count. Review reports are short prose, and
 re-review is narrowed to fixes that changed behavior or permissions.
-The devflow Test stage skill owns the scope of checks and review ([why](../specs/orchestration.md#review)).
+The devflow Test stage skill owns the scope of checks and review ([why](../specs/safety.md#reviews-audits-and-checks)).
 devflow itself links the reviewed SHA to CI and the integration record through PRs, server protection and merge commits.
 CI must be evidence that the revision the event requires was actually checked, and it does not replace per-criterion
 execution evidence or independent review.
-[repository](../specs/repository.md#integration-and-ci) and [check evidence](../specs/profile.md#devflowjson) set the conditions
+[repository](../specs/repository.md#integration-and-ci) and [check evidence](../specs/workflow.md#issues-pull-requests-and-evidence) set the conditions
 for widening or substituting local checks, independent review including M0, CI on the latest PR merge
 result, the recheck right before integration, and the post-integration check.
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review
@@ -267,7 +267,7 @@ differently. Delivery rules stay in the skill, `devflow-state` and GitHub server
 Devflow's own main ruleset requires zero approvals
 ([server protection](../specs/repository.md#server-protection-of-main)): the repository has one operator, so a required approval would mean the author approving their own pull request or
 a bypass actor. The writer and the judge still differ, because an independent review agent's evidence is recorded in
-the PR, and a merge needs its own user request ([lifecycle](../specs/lifecycle.md#router)), so a human authorizes
+the PR, and a merge needs its own user request ([lifecycle](../specs/workflow.md#stage-determination)), so a human authorizes
 each integration.
 Cleanup defaults to non-destructive Git forms. Force, `-D`, reset, clean and prune can be needed to discard
 confirmed-disposable work, so they are not banned outright; they run only after the user approves a list of what they
@@ -294,11 +294,11 @@ The product's supported scope is separated from user authority, and comments, ch
 kept distinct to prevent state contamination.
 Being a linked worktree alone does not pass on another Issue's state or writes.
 In unattended stretches, Issue posting, push and integration are deferred ([unattended
-runs](../specs/ledger.md#unattended-runs)), and `devflow-state` refuses Issue writes. This is the behavior of the CLI path, not
+runs](../specs/safety.md#authority)), and `devflow-state` refuses Issue writes. This is the behavior of the CLI path, not
 a boundary that blocks direct posting.
-[issues](../specs/issues.md#issue-io) owns targets and filters, [credentials](../specs/credentials.md) the
-authentication and OS isolation premises, [ledger](../specs/ledger.md) unattended runs, worktrees, delegation shutdown
-and checking partial effects, and the devflow skill blocker handling ([why](../specs/lifecycle.md#going-back)). There is no credential
+[issues](../specs/safety.md#shared-external-text) owns targets and filters, [credentials](../specs/safety.md#credentials) the
+authentication and OS isolation premises, [ledger](../specs/workflow.md#no-work-memory) unattended runs, worktrees, delegation shutdown
+and checking partial effects, and the devflow skill blocker handling ([why](../specs/workflow.md#going-back-and-follow-up)). There is no credential
 boundary between the same OS user's shell and child CLIs, and it is not called a boundary until the isolation premises
 are met. The `sub-issue` command's API sources are [GraphQL Issues](https://docs.github.com/en/graphql/reference/issues)
 and [REST sub-issues](https://docs.github.com/en/rest/issues/sub-issues).
@@ -318,12 +318,12 @@ targets changes. Revisiting this decision is not authority to skip protections o
 are checked by tests and CI.
 Hooks handle resume, scoped document revision, owner pauses, unattended continuation and session release. The skill,
 not a hook, chooses stages and references from the request.
-[Hooks](../specs/hooks.md) defines those limits and real host evidence. [Ledger](../specs/ledger.md#unattended-runs) sets
+[Hooks](../specs/workflow.md#session-start) defines those limits and real host evidence. [Ledger](../specs/safety.md#authority) sets
 continuation conditions. The Issue CLI applies its public filter and unattended write refusal to its own commands.
 Direct posting is not read as a security boundary that hooks block. Review checks test changes, and the safety floor
 stays in the instructions.
 [agent text](../specs/skills.md#text-agents-read) owns instruction writing rules, and
-the devflow Maintain stage skill the placement of lessons ([why](../specs/lifecycle.md#learn-and-memory)). The trigger eval is an optional tool of
+the devflow Maintain stage skill the placement of lessons ([why](../specs/workflow.md#no-work-memory)). The trigger eval is an optional tool of
 [eval](../specs/eval.md).
 
 **Alternatives.** Enforcing every action through shell command parsing, posting blocks and test file locks costs a lot in
@@ -359,20 +359,20 @@ here has not been compared, which does not mean devflow adopts it.
   hosts. On the Issue path that gate is an instruction; only an assignment's `change-check` holds build in code.
 - Keeping `plan.md` in step with the diff: the plan is what review judges the diff against, so the implementer does
   not edit its own approved documents; a departure returns to Design for an approved revision
-  ([documents](../specs/documents.md#one-source-of-truth-per-artifact)).
+  ([documents](../specs/workflow.md#contract-owners)).
 - Metrics: plan drift (spec commits after the plan), time to a committed intent, intent survival rate, first-pass CI
   rate, review time, the eval pass-rate trend and DORA measures have no consumer yet; usage analytics and
   OpenTelemetry export are administrator settings.
 - Accepting an artifact starts the next stage automatically: devflow moves between stages inside a session, and an
   automatic transition must keep the applicable approval gates (intent, spec and plan approval, a merge on its own
-  request) and the [unattended authority](../specs/ledger.md#unattended-runs) of the run. A non-interactive job that
+  request) and the [unattended authority](../specs/safety.md#authority) of the run. A non-interactive job that
   fires on a merge would hold neither, and CI jobs that run an agent belong to the project.
 - An eval for each production incident: the follow-up keeps a deterministic regression check for the failed behavior
-  ([operational follow-up](../specs/lifecycle.md#operational-follow-up)), which CI runs without model calls.
+  ([operational follow-up](../specs/workflow.md#going-back-and-follow-up)), which CI runs without model calls.
 - Logging the prompt and skill versions with each spec: a release tag pins the skill text and check evidence records
   the conditions that affect a result, and a per-spec log has no reader.
 - `ask`-type hooks as approval gates: devflow's hooks grant, ask for and deny no permission
-  ([hooks](../specs/hooks.md)). A revision write fence was removed (#375): its tool-name and shell parsers missed host
+  ([hooks](../specs/workflow.md#session-start)). A revision write fence was removed (#375): its tool-name and shell parsers missed host
   paths, blocked other plugins and spawned a process per matched call; approval prompts are host permission settings the user or an administrator owns, and
   integration is gated by server protection and an explicit request.
 - The UI loop of implementing, taking a screenshot, comparing it with the approved mock and adjusting: project-owned.
@@ -467,7 +467,7 @@ commit on main. Nothing depends on a separate source tag: main keeps the source 
 the source comparison.
 Development testing is kept apart from distribution, and host installation, updates and releases are done on user
 instruction that includes those effects.
-[release](../specs/release.md) owns distribution, versions and rollback.
+[release](../specs/packaging.md) owns distribution, versions and rollback.
 The repository is distributed under Apache-2.0, and third-party parts keep their original licenses and notices. Copied
 content and idea references are recorded separately in [SOURCES](../../SOURCES.md), and [LICENSE](../../LICENSE),
 [LICENSES](../../LICENSES/) and [NOTICE](../../NOTICE) are maintained.

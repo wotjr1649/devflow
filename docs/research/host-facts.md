@@ -236,7 +236,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 
 **Hooks**
 
-- Current Devflow registers no tool hook. See the [hook contract](../specs/hooks.md#registered-events).
+- Current Devflow registers no tool hook. See the [hook contract](../specs/workflow.md#session-start).
 - Documented events (2026-12-04, [hooks](https://code.claude.com/docs/en/hooks)): SessionStart, Setup,
   UserPromptSubmit, UserPromptExpansion, PreSkillShellCommand, PreToolUse, PermissionRequest, PermissionDenied,
   PostToolUse, PostToolUseFailure, PostToolBatch, Notification, MessageDisplay, SubagentStart, SubagentStop,
@@ -429,7 +429,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 
 **Hooks**
 - The hooks covered in this document are SessionStart, Stop and SessionEnd. The product's registered events and scope are
-  set by the [common hook contract](../specs/hooks.md#registered-events).
+  set by the [common hook contract](../specs/workflow.md#session-start).
 - Documented events (2026-12-04, [hooks](https://learn.chatgpt.com/docs/hooks)): SessionStart, SessionEnd,
   SubagentStart, SubagentStop, PreToolUse, PermissionRequest, PostToolUse, PreModelRequest and PostModelRequest
   (diagnostic), PreCompact, PostCompact, UserPromptSubmit, Stop and Interrupt (main thread only, 1 to 3 second

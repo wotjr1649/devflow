@@ -13,8 +13,8 @@ function* files(dir) {
   }
 }
 
-test('hooks, bin and skills hold no MCP tool prefix or loopback port', () => {
-  for (const dir of ['hooks', 'bin', 'skills']) {
+test('skills and scripts hold no MCP tool prefix or loopback port', () => {
+  for (const dir of ['skills', 'scripts']) {
     for (const file of files(path.join(root, dir))) {
       const text = fs.readFileSync(file, 'utf8')
       const rel = path.relative(root, file)

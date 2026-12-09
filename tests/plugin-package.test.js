@@ -10,18 +10,21 @@ const tmpdir = require('./tmpdir')
 const buildScript = path.resolve(__dirname, '../scripts/build-plugin-package.cjs')
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
 const build = (cwd, source) => execFileSync(process.execPath, [buildScript, source], { cwd, encoding: 'utf8' }).trim()
+const HELPER = 'skills/devflow/scripts/devflow-check.cjs'
+// The smallest source the build accepts: every required file.
+const REQUIRED = ['.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
+  'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/references/delegation.md', HELPER,
+  ...['plan', 'design', 'build', 'test', 'deploy', 'maintain'].flatMap(x => [`skills/devflow-${x}/SKILL.md`, `skills/devflow-${x}/agents/openai.yaml`]),
+  ...['intent.md', 'spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
 
 test('the plugin package is a reproducible root commit using only approved published paths', () => {
   const repo = tmpdir('package-')
   git(repo, 'init', '-q')
-  const packageFiles = ['.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md',
-    '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md', 'LICENSES/upstream.txt', 'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js',
-    'hooks/devflow-hook.js', 'hooks/check-command.js', 'skills/devflow/SKILL.md', 'skills/devflow/references/delegation.md',
-    'skills/devflow/references/assigned-change.md', 'skills/devflow/scripts/devflow-check.cjs',
-    'skills/devflow-design/assets/plan.md', 'skills/devflow-plan/SKILL.md', 'skills/devflow-design/SKILL.md', 'skills/devflow-build/SKILL.md',
-    'skills/devflow-test/SKILL.md', 'skills/devflow-deploy/SKILL.md', 'skills/devflow-maintain/SKILL.md', 'skills/devflow-resume/SKILL.md']
-  const excluded = ['README.md', 'bin/devflow-stage', 'tests/devflow.test.js', '.githooks/pre-push',
-    '.github/workflows/test.yml', 'private.txt']
+  const packageFiles = [...REQUIRED, 'LICENSES/upstream.txt', 'skills/write-prompts/SKILL.md',
+    'skills/write-prompts/agents/openai.yaml']
+  // Retired runtime paths stay out even when a source still holds them.
+  const excluded = ['README.md', 'scripts/devflow-stage', 'scripts/verify.sh', 'tests/devflow.test.js', '.githooks/pre-push',
+    '.github/workflows/test.yml', 'private.txt', 'bin/devflow-state', 'hooks/hooks.json']
   for (const name of [...packageFiles, ...excluded]) {
     const dest = path.join(repo, name)
     fs.mkdirSync(path.dirname(dest), { recursive: true })
@@ -34,11 +37,10 @@ test('the plugin package is a reproducible root commit using only approved publi
     '[License](LICENSES/upstream.txt) [Upstream](https://example.com/project)\n'
   fs.writeFileSync(path.join(repo, 'SOURCES.md'), credits)
   git(repo, '-c', 'core.autocrlf=false', 'add', '.')
-  git(repo, 'update-index', '--chmod=+x', 'bin/devflow-state')
   git(repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
     '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.git/hooks', 'commit', '-qm', 'Test source')
   const source = git(repo, 'rev-parse', 'HEAD')
-  fs.writeFileSync(path.join(repo, 'bin/devflow-state'), 'Uncommitted replacement\n')
+  fs.writeFileSync(path.join(repo, HELPER), 'Uncommitted replacement\n')
   const indexBefore = git(repo, 'ls-files', '--stage')
   const packageSha = build(repo, source)
   assert.equal(build(repo, source), packageSha)
@@ -46,8 +48,7 @@ test('the plugin package is a reproducible root commit using only approved publi
   assert.match(git(repo, 'log', '-1', '--format=%B', packageSha), new RegExp('Source: ' + source + '$'))
   assert.deepEqual(git(repo, 'ls-tree', '-r', '--name-only', packageSha).split('\n').sort(),
     packageFiles.map(name => 'plugin/' + (name === 'distribution/README.md' ? 'README.md' : name)).sort())
-  assert.match(git(repo, 'ls-tree', '-r', packageSha, 'plugin/bin/devflow-state'), /^100755 blob /)
-  assert.equal(git(repo, 'rev-parse', packageSha + ':plugin/bin/devflow-state'), git(repo, 'rev-parse', source + ':bin/devflow-state'))
+  assert.equal(git(repo, 'rev-parse', packageSha + ':plugin/' + HELPER), git(repo, 'rev-parse', source + ':' + HELPER))
   assert.equal(git(repo, 'show', packageSha + ':plugin/README.md'), 'distribution/README.md')
   const base = 'https://github.com/wotjr1649/devflow/blob/' + source + '/'
   assert.equal(git(repo, 'show', packageSha + ':plugin/SOURCES.md'),
@@ -78,11 +79,6 @@ test('the plugin package is a reproducible root commit using only approved publi
   assert.deepEqual(fs.readdirSync(scratch), [])
 })
 
-// The smallest source the build accepts: every required file, with bin/devflow-state executable.
-const REQUIRED = ['.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
-  'NOTICE', 'SOURCES.md', 'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js', 'hooks/devflow-hook.js',
-  'hooks/check-command.js', 'skills/devflow/SKILL.md', 'skills/devflow/scripts/devflow-check.cjs', ...['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']
-    .map(x => `skills/devflow-${x}/SKILL.md`)]
 function sourceRepo(names = REQUIRED) {
   const repo = tmpdir('package-')
   git(repo, 'init', '-q')
@@ -92,20 +88,19 @@ function sourceRepo(names = REQUIRED) {
     fs.writeFileSync(dest, name.endsWith('/plugin.json') ? '{"version":"0.6.2"}\n' : name + '\n')
   }
   git(repo, '-c', 'core.autocrlf=false', 'add', '.')
-  git(repo, 'update-index', '--chmod=+x', 'bin/devflow-state')
   git(repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
     '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=.git/hooks', 'commit', '-qm', 'Test source')
   return { repo, source: git(repo, 'rev-parse', 'HEAD') }
 }
 
-test('the package refuses a source without a file the registered hook entry point loads (#304)', () => {
+test('the package refuses a source without the helper, a stage skill or a template (#304)', () => {
   const complete = sourceRepo()
   assert.match(build(complete.repo, complete.source), /^[0-9a-f]{40}$/)
-  for (const missing of ['hooks/devflow-hook.js', 'hooks/check-command.js']) {
+  for (const missing of [HELPER, 'skills/devflow-test/agents/openai.yaml', 'skills/devflow-design/assets/intent.md']) {
     const { repo, source } = sourceRepo(REQUIRED.filter(name => name !== missing))
     const r = spawnSync(process.execPath, [buildScript, source], { cwd: repo, encoding: 'utf8', windowsHide: true })
     assert.equal(r.status, 1, missing)
-    assert.match(r.stderr, /A required package file or executable mode is missing/, missing)
+    assert.match(r.stderr, /A required package file is missing/, missing)
   }
 })
 
@@ -130,4 +125,24 @@ test('an inherited Git environment neither redirects the build nor changes the p
   assert.equal(r.stdout.trim(), clean)
   assert.deepEqual(objects(path.join(decoy, '.git/objects')), decoyObjects, 'nothing was written into the decoy')
   assert.equal(fs.existsSync(decoyIndex), false)
+})
+
+// The package of this repository's HEAD, built in a shared clone so the build writes no object into this checkout.
+test('the package of HEAD ships the skills, helper, templates and openai.yaml files, and no hooks (#407)', () => {
+  const root = path.resolve(__dirname, '..')
+  const clone = path.join(tmpdir('package-head-'), 'clone')
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, clone], { encoding: 'utf8' })
+  const head = git(clone, 'rev-parse', 'HEAD')
+  const packageSha = build(clone, head)
+  assert.equal(build(clone, head), packageSha, 'reproducible')
+  const files = git(clone, 'ls-tree', '-r', '--name-only', packageSha).split('\n')
+  for (const name of [...REQUIRED, 'skills/write-prompts/agents/openai.yaml']) {
+    assert.ok(files.includes('plugin/' + (name === 'distribution/README.md' ? 'README.md' : name)), name)
+  }
+  const outside = files.filter(f => !/^plugin\/(skills\/|LICENSES\/|\.claude-plugin\/plugin\.json$|\.codex-plugin\/plugin\.json$|README\.md$|\.gitattributes$|LICENSE$|NOTICE$|SOURCES\.md$)/.test(f))
+  assert.deepEqual(outside, [], 'only the allowlist ships: no hooks, bin, tests, scripts or private files')
+  for (const host of ['.claude-plugin', '.codex-plugin']) {
+    const manifest = JSON.parse(git(clone, 'show', `${packageSha}:plugin/${host}/plugin.json`))
+    assert.equal(Object.hasOwn(manifest, 'hooks'), false, host)
+  }
 })

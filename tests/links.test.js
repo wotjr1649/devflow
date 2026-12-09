@@ -62,8 +62,9 @@ function links(file) {
   return found
 }
 
+// Archived change folders are history: they keep the links they had when they were approved.
 const tracked = execFileSync('git', ['ls-files', '-z', '--', '*.md'], { cwd: root, encoding: 'utf8' })
-  .split('\0').filter(Boolean)
+  .split('\0').filter(Boolean).filter(f => !f.startsWith('docs/changes/archive/'))
 
 test('GitHub heading anchors follow the observed slugs', () => {
   // Observed on github.com for headings in this repository (2026-11-01).
@@ -74,7 +75,7 @@ test('GitHub heading anchors follow the observed slugs', () => {
   assert.equal(slug('Issue 폴더'), 'issue-폴더')
 })
 
-test('every relative link in tracked Markdown resolves to a file and heading', () => {
+test('every relative link in tracked Markdown outside the archive resolves to a file and heading', () => {
   const broken = []
   let checked = 0
   for (const rel of tracked) {
@@ -95,15 +96,17 @@ test('every relative link in tracked Markdown resolves to a file and heading', (
   assert.deepEqual(broken, [], `broken links; fix the link or the heading it names:\n${broken.join('\n')}`)
 })
 
-// A plugin install has the CLI, the hooks and the Codex manifest but no docs/, so what they cite is an immutable GitHub
-// URL (#326): a bare docs/…md citation in a shipped message cannot be opened by a plugin user.
+// A plugin install has the helper and the Codex manifest but no docs/, so what they cite is an immutable GitHub URL
+// (#326): a bare docs/…md citation in a shipped message cannot be opened by a plugin user.
 const PINNED = /https:\/\/github\.com\/wotjr1649\/devflow\/blob\/([0-9a-f]{40})\/([\w./-]+\.md)(?:#([\w-]+))?/g
-const SHIPPED_CODE = ['bin/devflow-state', ...fs.readdirSync(path.join(root, 'hooks')).filter(f => f.endsWith('.js')).map(f => `hooks/${f}`)]
+const SHIPPED_CODE = execFileSync('git', ['ls-files', '-z', '--', 'skills/*.cjs', 'skills/*.js'], { cwd: root, encoding: 'utf8' })
+  .split('\0').filter(Boolean)
 // Comments may name the source tree; only code and strings ship as messages.
 const code = file => fs.readFileSync(path.join(root, file), 'utf8').split('\n').map(line => line.replace(/(^|\s)\/\/\s.*$/, '')).join('\n')
 const codexManifest = () => JSON.parse(fs.readFileSync(path.join(root, '.codex-plugin', 'plugin.json'), 'utf8'))
 
-test('shipped CLI and hook messages and the Codex policy links cite docs by immutable GitHub URL (#326)', () => {
+test('shipped helper messages and the Codex policy links cite docs by immutable GitHub URL (#326)', () => {
+  assert.ok(SHIPPED_CODE.includes('skills/devflow/scripts/devflow-check.cjs'), SHIPPED_CODE.join())
   const bare = SHIPPED_CODE.flatMap(file => [...code(file).replace(PINNED, '').matchAll(/docs\/[\w./-]+\.md/g)].map(m => `${file}: ${m[0]}`))
   assert.deepEqual(bare, [], 'cite these by an immutable GitHub URL or inline the text')
   const { privacyPolicyURL, termsOfServiceURL } = codexManifest().interface
@@ -117,7 +120,7 @@ test('pinned links name a revision holding their heading, and the policy links t
     const { privacyPolicyURL, termsOfServiceURL } = codexManifest().interface
     const urls = [...SHIPPED_CODE.flatMap(file => [...code(file).matchAll(PINNED)]),
       ...[privacyPolicyURL, termsOfServiceURL].flatMap(url => [...url.matchAll(PINNED)])]
-    assert.ok(urls.length >= 3, 'the retired-history message and both policy links')
+    assert.ok(urls.length >= 2, 'both policy links')
     const lf = s => s.replace(/\r\n/g, '\n')
     for (const [url, sha, file, fragment] of urls) {
       const text = execFileSync('git', ['show', `${sha}:${file}`], { cwd: root, encoding: 'utf8' })

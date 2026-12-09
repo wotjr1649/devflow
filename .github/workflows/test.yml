@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      # Same hooks setting as a local-merge clone; the tests make commits in temporary repositories.
+      # Same core.hooksPath as a local clone; the tests make commits in temporary repositories.
       - run: git config core.hooksPath .githooks
       - run: git config --global user.name ci && git config --global user.email ci@example.invalid
       # GitHub closes an Issue at merge when a PR's commits, title or body use a closing keyword; this repository writes
@@ -48,8 +48,8 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: node tests/closing-keywords.cjs 'HEAD^1..HEAD^2'
-      # The project gate, read from .devflow.json as the pre-push hook reads it, so the two cannot drift apart.
-      - run: eval "$(node -p "require('./.devflow.json').verify")"
+      # The one gate command the pre-push hook also runs, so the two cannot drift apart.
+      - run: sh scripts/verify.sh
         shell: bash
       # The count does not depend on the OS or Node version, so one required job runs it.
       - name: Check the Devflow token budget

@@ -58,4 +58,4 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
 - In-response checklists appear only in Plan's start step, Design's plan when it has five or more tasks, and Deploy's
   ship and cleanup steps; these long steps lose items without one. Quality-critical steps keep their check -> fix -> recheck loop either way.
 - Rules that must survive compaction go at the start of SKILL.md, because compaction reattaches the start of each
-  invoked skill body; a stage file read by path may not return, so the [card](issues.md#resume-card) names it.
+  invoked skill body; a stage file read by path may not return, so the [card](cards.md#resume-card) names it.

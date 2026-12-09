@@ -15,9 +15,9 @@ and run with `claude plugin eval` alone. Paid runs are optional, small and owner
 - Behavior smoke: paired proceed and stop cases from the 16 with tool-record graders; `llm` graders removed.
 - Command: `claude plugin eval` only; repository runners, analyzer and Codex runner removed; case structure tests and
   the fixture builder kept.
-- Paid runs: only on a suspected skill or hook regression, with the owner's approval, at most $3 per run.
-- After review (2026-12-09): the behavior smoke grades the entry skill by call count, not order; $3 is a target the
-  host can pass by one trial, reported as over the target.
+- Paid runs: only on a suspected skill or hook regression, with the owner's approval, with a $3 target per run.
+- After review (2026-12-09): the behavior smoke grades the entry skill by call count, not order; a run that passes $3
+  by its last trial is reported as over the target.
 
 ## Rules
 1. Removed, recoverable from Git history: `tests/eval-analyze.cjs`, `eval-grade.cjs`, `eval-judge.cjs`,

@@ -35,8 +35,9 @@ and stores or injects no work memory. Intent: [intent.md](intent.md).
 - Identical content keeps its approval across rebase, cherry-pick or a Git-free copy, since the hash, not the commit,
   binds it.
 - A later session accepts a `chat` approval when the commit that wrote it changed Status lines only, and a
-  `PR #<n>` approval when that merged PR holds the approved content; otherwise the approval is unknown and counts as
-  draft. The helper checks content, not authority.
+  `PR #<n>` approval when that merged PR holds the approved content. Without Git, a matching hash alone proves no
+  approval: a later session asks the user once to confirm an approval it did not witness. Otherwise the approval is
+  unknown and counts as draft. The helper checks content, not authority.
 - Design approval, review of an implementation and permission to integrate are separate.
 
 ### 3. Stage determination

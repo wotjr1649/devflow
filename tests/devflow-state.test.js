@@ -2750,12 +2750,10 @@ test('init leaves a key undecided when a marker file cannot be checked (#334 rev
   }
 })
 
-// #378: the lifecycle line stays short and keeps every trigger, invoking before acting even with diffs or commands (#135),
+// #378: the lifecycle line keeps every trigger, invoking before acting even with diffs or commands (#135),
 // and the delegate exception.
-test('#378: the lifecycle line is under 45 tokens and keeps its triggers and exception', () => {
-  const { get_encoding } = require('tiktoken')
-  const enc = get_encoding('o200k_base')
-  try { assert.ok(enc.encode(state.SKILL_HINT).length < 45, 'the lifecycle line is 45 tokens or more') } finally { enc.free() }
+// Its token cap is in tests/devflow-token-budget.cjs, which has the tokenizer.
+test('#378: the lifecycle line keeps its triggers and exception', () => {
   for (const re of [/^Before acting or answering, invoke devflow /, /\bstart\b/, /\bresume\b/, /\btracked review\b/,
     /\breported CI incidents or production alerts\b/, /\bCI\b/, /\bmerge\b/, /\bcleanup\b/, /\bhandoff\b/,
     /, even with diffs or commands;/, /; delegates follow their brief\.$/]) assert.match(state.SKILL_HINT, re)

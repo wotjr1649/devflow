@@ -316,10 +316,8 @@ test('devflow: a reference opens with "Done when" and a long one has Contents in
 
 // #378: AGENTS.md loads in every session here, so it stays small and holds nothing that dates itself.
 const datedOrVersioned = text => /\b20\d\d-\d\d-\d\d\b|\bv?\d+\.\d+\.\d+\b/.test(text)
-test('size budgets: the project AGENTS.md stays at most 900 o200k_base tokens and undated (#378)', () => {
-  const { get_encoding } = require('tiktoken')
-  const enc = get_encoding('o200k_base')
-  try { assert.ok(enc.encode(read('AGENTS.md').replace(/\r\n/g, '\n')).length <= 900, 'AGENTS.md is over 900 tokens') } finally { enc.free() }
+// Its 900-token cap is in tests/devflow-token-budget.cjs, which has the tokenizer.
+test('size budgets: the project AGENTS.md holds no date or version (#378)', () => {
   assert.ok(!datedOrVersioned(read('AGENTS.md')), 'AGENTS.md holds a date or version')
   for (const s of ['as of 2026-12-09', 'since v0.14.0']) assert.ok(datedOrVersioned(s), `counterexample: ${s}`)
 })

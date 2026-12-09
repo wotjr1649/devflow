@@ -21,6 +21,9 @@ const ROUTES = {
 }
 // All skill descriptions: at most the #378 baseline; hosts load them at startup.
 const DESCRIPTION_CAP = 499
+// Text every session here loads (#378): the project AGENTS.md and the card's lifecycle line.
+const AGENTS_CAP = 900
+const HINT_CAP = 44
 const LIFECYCLE = [...new Set(Object.keys(CAPS).map(f => f.split('/')[0]))]
 // Independent skills have no body cap: their description is always loaded and their body on use (#325).
 const INDEPENDENT = ['agent-instruction-design', 'decision-interview', 'write-prompts']
@@ -69,6 +72,12 @@ try {
   }
   console.log(`descriptions: ${descriptions}/${DESCRIPTION_CAP}`)
   if (over(descriptions, DESCRIPTION_CAP)) process.exitCode = 1
+  const agents = count(fs.readFileSync(path.join(__dirname, '..', 'AGENTS.md'), 'utf8'))
+  console.log(`AGENTS.md: ${agents}/${AGENTS_CAP}`)
+  if (over(agents, AGENTS_CAP)) process.exitCode = 1
+  const hint = count(require('../bin/devflow-state').SKILL_HINT)
+  console.log(`card lifecycle line: ${hint}/${HINT_CAP}`)
+  if (over(hint, HINT_CAP)) process.exitCode = 1
   for (const name of INDEPENDENT.filter(n => folders.includes(n))) {
     const text = fs.readFileSync(path.join(skills, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n')
     const front = /^---\n([\s\S]*?)\n---\n/.exec(text)

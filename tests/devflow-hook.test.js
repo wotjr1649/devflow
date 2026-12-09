@@ -752,8 +752,8 @@ test("another session's autonomous ledger starts no Git for this session's pause
   assert.equal(calls, 0)
 })
 
-test('without Git metadata, an Issue folder past safe integers counts as maybe autonomous, as issueFolders does (#385)', () => {
-  for (const [name, looks] of [['i3', false], ['i99999999999999999999', true]]) {
+test('without Git metadata, an Issue folder past safe integers or spelled other than i<n> counts as maybe autonomous (#385)', () => {
+  for (const [name, looks] of [['i3', false], ['i99999999999999999999', true], ['I3', true]]) {
     const root = dir(true)
     const file = path.join(root, '.work/devflow', name, 'ledger.json')
     fs.mkdirSync(path.dirname(file), { recursive: true })

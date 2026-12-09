@@ -72,7 +72,8 @@ function mayBeAutonomous(configured, session, remaining = () => Infinity) {
       // A Windows short name such as I14~1 could open as i14 for the ledger reader, so it counts as unknown.
       const folder = ISSUE_DIR.exec(entry.name)
       if (!folder) return process.platform === 'win32' && entry.name.includes('~')
-      return ledgerMay(Number(folder[1]))
+      // The reader opens i<n> by that spelling; a folder spelled otherwise may hold a ledger it cannot see, so unknown.
+      return entry.name !== `i${folder[1]}` || ledgerMay(Number(folder[1]))
     })
   })
   return unknown ? null : may

@@ -21,8 +21,9 @@ const ROUTES = {
 }
 // All skill descriptions: at most the #378 baseline; hosts load them at startup.
 const DESCRIPTION_CAP = 499
-// Text every session here loads (#378): the project AGENTS.md and the card's lifecycle line.
-const AGENTS_CAP = 900
+// Text every session here loads (#378): the project AGENTS.md (its reading list a paragraph since #386) and the card's
+// lifecycle line.
+const AGENTS_CAP = 797
 const HINT_CAP = 44
 const LIFECYCLE = [...new Set(Object.keys(CAPS).map(f => f.split('/')[0]))]
 // Independent skills have no body cap: their description is always loaded and their body on use (#325).

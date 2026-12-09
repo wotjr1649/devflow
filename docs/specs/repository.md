@@ -108,7 +108,7 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 # <project> — one or two sentences on what it is and is not
 
 ## Read what your task touches
-| When you are… | Read |
+<each task and the document that owns it, as a table or one paragraph>
 
 ## Commands
 - Build and test commands with an example of healthy output

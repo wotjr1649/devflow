@@ -1,7 +1,7 @@
 # devflow
 
 devflow is a Claude Code and Codex plugin that guides software changes through staged, approved documents and
-recorded evidence.
+recorded evidence. Edit project instructions here; `CLAUDE.md` only imports this file.
 
 ## Contracts
 

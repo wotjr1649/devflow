@@ -78,6 +78,10 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   checked without a model call.
 - Observation (2026-10-01, user-scope installation): the SessionStart hook's context enters the session record as a
   `hook_additional_context` attachment and does not appear on screen. Check it in the session record.
+- Observation (2026-12-09, 2.1.340, `claude -p` then `claude -p --resume`, `--plugin-dir`): on resume the SessionStart
+  hook runs again and the session record gains a second card attachment, but the first resumed request carries the card
+  once. In two rounds, the request input (input, cache creation and cache reads) with the plugin was 1,115 tokens above
+  the same request without it, both at startup and on the first resumed request. Interactive `/resume` was not measured.
 - `bin/` at the plugin root is added to the Bash tool's PATH.
 - Path variables: `${CLAUDE_PLUGIN_ROOT}` (installed location, changes with each version), `${CLAUDE_PLUGIN_DATA}`
   (persists across updates).
@@ -415,6 +419,11 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - Observation (2026-10-01, installed copy): the `additionalContext` of a trusted SessionStart hook enters the session
   record as a `developer` message and does not appear on screen. The `CLAUDE_PLUGIN_ROOT` the hook receives is the cache
   copy, not the original. `--dangerously-bypass-hook-trust` runs hooks without trust for that run only.
+- Observation (2026-12-09, codex-cli 0.174.0, `codex exec` then `codex exec resume`): on resume the trusted SessionStart
+  hook adds the card again and the history keeps the first one, so the resumed turn carries it twice. Per-turn input
+  (`last_token_usage` in the session record) with devflow enabled was 810 tokens above the disabled plugin at startup and
+  1,151 on the resumed turn; the 341-token gap matches the card (about 330 tokens). The `turn.completed` usage that
+  `exec --json` prints is the thread total. Resume in the TUI was not measured.
 
 **Hooks**
 - The hooks covered in this document are SessionStart, Stop and SessionEnd. The product's registered events and scope are

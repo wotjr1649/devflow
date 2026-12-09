@@ -21,9 +21,11 @@ Repository checks need only the checkout; host checks follow
   before step 2 and pass after.
 - `node --test --test-timeout=120000 tests/*.test.js`: no failures.
 - `node tests/devflow-token-budget.cjs`: exit 0.
-- Host check before the PR, bound to the candidate SHA and the staged package in the isolated profiles: synthetic
-  PreToolUse input to the loaded entry point gives no output; a new Claude Code and a new Codex session load the four
-  events, show the card and the revision cue, and release the session. Unrun paths are recorded, not assumed.
+- Before the PR, on the staged candidate package: synthetic PreToolUse input to the hook entry point gives no output,
+  and its `hooks/hooks.json` holds the four events.
+- New Claude Code and Codex sessions in the isolated profiles load the four events, show the card and the revision
+  cue, and release the session. Owner decision (2026-12-09): run once on the release candidate batched with #378, which
+  needs one Codex re-trust; until then this path is recorded as unrun.
 
 ## CI
 The required checks of `test.yml` on the PR; the main push run after merge.

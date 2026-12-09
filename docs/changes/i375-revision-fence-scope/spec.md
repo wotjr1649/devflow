@@ -31,7 +31,7 @@ document and declared-contract drift, and the operator reviews other changed fil
 | Status review | `tests/skills.test.js` | assigned-changes.md | the review names `git status` | none |
 | Decision and docs | `tests/skills.test.js` T8 and two new assertions | current-decisions.md, hooks.md, documents.md | new decision sentence; injection line; generic memory examples; no "scoped revision hook" | the old pinned sentence |
 | Independence lint | `tests/devflow-independence.test.js` | hooks/, bin/, skills/ | no match | none |
-| Loaded hooks | host check in [plan](plan.md) | staged candidate | four events; synthetic PreToolUse gives no output | tool refusal |
+| Loaded hooks | host check in [plan](plan.md) | staged candidate; real sessions at the release candidate | four events; synthetic PreToolUse gives no output | tool refusal |
 
 ## Contracts changed
 hooks.md, assigned-changes.md, documents.md, current-decisions.md.

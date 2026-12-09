@@ -34,7 +34,10 @@ and stores or injects no work memory. Intent: [intent.md](intent.md).
   tree included). Stale counts as draft: dependent work and affected audits hold until the user approves again.
 - Identical content keeps its approval across rebase, cherry-pick or a Git-free copy, since the hash, not the commit,
   binds it.
-- Design approval, review of an implementation head and permission to integrate are separate.
+- A later session accepts a `chat` approval when the commit that wrote it changed Status lines only, and a
+  `PR #<n>` approval when that merged PR holds the approved content; otherwise the approval is unknown and counts as
+  draft. The helper checks content, not authority.
+- Design approval, review of an implementation and permission to integrate are separate.
 
 ### 3. Stage determination
 
@@ -48,21 +51,23 @@ Worked out for each request, never stored.
 |---|---|
 | No intent, or intent not approved | Plan |
 | Intent approved; spec (when needed) or plan not approved | Design |
-| All needed documents approved; acceptance criteria not all met | Build, then Test on the diff |
+| All needed documents approved (and, for trust or security, a current READY audit); criteria not all met | Build, then Test on the diff |
 | A PR open for the change | Test (independent review) or Deploy readiness |
 | Incident or regression signal | Maintain, ending in a new intent |
 
-3. The request chooses the work and the gate only allows it. A merged PR completes the change only when every
-   acceptance criterion is met; the last implementing PR moves the folder to `docs/changes/archive/<id>/` and settled
-   contracts to `docs/specs/` before it merges.
+3. The gate binds only implementation and integration of a consequential change. A small change proceeds on the agreed
+   request, scope and checks. Drafting documents and read-only audits and reviews work on drafts.
+4. A merged PR completes the change only when every acceptance criterion is met; the last implementing PR moves the
+   folder to `docs/changes/archive/<id>/` and settled contracts to `docs/specs/` before it merges.
 
 ### 4. Issues, pull requests and evidence
 
 - An Issue is optional: the intent links it (`Issue: #<n>`) and PR text uses `Refs #<n>`. devflow defines no Issue
   format, state block, checkpoint or close rule.
 - The evidence record is the PR body, or without a PR the report to the user. Per check: command, scope, revision (head
-  SHA or file hashes), exit status and the conditions it depends on. Per review: reviewer, scope, reviewed head,
-  findings and their handling. Raw logs stay in ignored `artifacts/`.
+  SHA or file hashes), exit status and the conditions it depends on. Per review: reviewer, scope, the reviewed
+  revision (head SHA, or the reviewed file set with content hashes without Git), findings and their handling. A review
+  goes stale when the reviewed files or scope change. Raw logs stay in ignored `artifacts/`.
 - Evidence that is incomplete, of unknown form, or whose command, assertions, inputs or conditions changed is not
   reused.
 - A PR body records evidence, never a current position or next action.
@@ -108,12 +113,16 @@ is evidence for one delegation, never memory.
   for secrets, local absolute paths, private content and raw logs, and confirm the target. Report security defects
   privately. The old automatic Issue text filter and unattended-write refusal are removed; `safety.md` and the
   policies say so.
+- Before replacing shared external text (an Issue or PR body), re-read it and compare with the text the edit started
+  from, using a conditional write where the API has one; afterwards read it back. If it changed or cannot be read, do
+  not report success or retry from the old input.
 - After a lost or uncertain external write, read back before retrying; retry only on no effect or an idempotent write.
 - After a timeout, confirm the original process tree ended and find partial effects (files, commits, checks, external
   writes) before a dependent retry. A timeout is neither proof of an end nor permission to kill; never stop another
   session's process.
 - Preserve work the session did not make. Reuse evidence only under rule 4.
-- Trust or security designs get an independent read-only audit before Build, bound to the approved hashes.
+- Trust or security designs need an independent read-only audit with a READY verdict on the current approved hashes
+  before Build; a HOLD, missing or stale verdict holds dependent work, and a content change renews the audit.
 - An independent reviewer gets no author conversation or expected verdict and uses the project's review criteria as of
   the base, not as changed in the diff. Self-review is never called independent; reviews stay read-only.
 - Skipping, weakening or removing a valid check needs an equivalent check or the user's approval.
@@ -139,6 +148,8 @@ reviewers (rule 7).
 | Approval binds content | tests/devflow-check.test.js | draft; approved; edit after approval (committed and uncommitted); spec stale with plan approved; rebased copy; Git-free copy; malformed line | draft, approved, stale, stale, plan gated, approved, approved, invalid | treat stale as approved |
 | Checks kept | tests/devflow-check.test.js | existing scenarios classed kept, changed by decoupling, retired | kept ones unchanged; changed ones as rule 8; no profile or ledger opened | drop a kept scenario |
 | Flow without memory | tests/skills.test.js | skills, templates | stage gate, Status rule, evidence fields present | retired terms; a memory tool's name |
+| Gate scope | tests/skills.test.js and behavior evals | small change without documents; draft audit; build on draft; trust change with HOLD audit | Build; read-only audit; held; held | create a needless intent |
+| Shared text | safety.md review checklist | body changed between read and write (fake API) | conflict reported, other text kept | report success |
 | Retired text gone | tests/skills.test.js | skills, docs/specs, AGENTS.md, README.md, .github, distribution | no resume card, ledger, checkpoint, state block, change-check | rewrite archived history |
 | Gate kept | tests/pre-push.test.js | push of non-HEAD, dirty tree, index flags, inherited Git env | refused or isolated as today | read `.devflow.json` |
 | Package kept | tests/plugin-package.test.js | PR head | reproducible; allowlist incl. helper, templates, `openai.yaml`; tests and private files excluded | — |

@@ -26,6 +26,9 @@ review of its current head.
      `scripts/verify.sh` as the one command for `.githooks/pre-push` and CI.
    - Tests: retire tests of removed code; move `process-stdio`, `devflow-stage` and `pre-push` imports and
      fixtures; rewrite `skills`, `links`, `plugin-package`, `devflow-config`, token budget (rule 7 caps).
+   - Docs that link removed files: retarget links in `docs/design/*`, `docs/research/*`, `SOURCES.md` and
+     `docs/development.md` to the new specs (content rewrite waits for PR 4); move finished `docs/changes/i3*`
+     folders to `docs/changes/archive/`, which `tests/links.test.js` skips as history, unchanged.
    - Manifests without `hooks`, new descriptions and prompts; package required list; `distribution/README.md`;
      `docs/policies.md` and the Codex policy URLs re-pinned to its new commit; `.github/ISSUE_TEMPLATE/intent.md` as a
      plain request; `AGENTS.md`, `README.md`, `docs/development.md`.
@@ -36,7 +39,7 @@ review of its current head.
      assignment fixtures.
    - With the owner's cost approval, run the trigger eval on the PR head and record the result in the PR body; without
      it, report the criterion unmet.
-   - Move finished `docs/changes/i3*` folders and, once every criterion is met, this one to `docs/changes/archive/`.
+   - Once every criterion is met, move this folder to `docs/changes/archive/` in this PR.
 
 ## Git
 
@@ -48,7 +51,7 @@ Node 22, 24 and 26; CI on Linux, macOS and Windows.
 
 ## Commands and expected assertions
 
-- `node --test --test-timeout=120000 tests/*.test.js` passes on every PR.
+- `node --test --test-timeout=120000 tests/*.test.js` passes on every PR head alone, links included.
 - `node tests/devflow-token-budget.cjs` exits 0.
 - `node scripts/build-plugin-package.cjs <PR head SHA>` twice gives one tree, and the package test passes on it.
 - PR 3 and 4: `tests/skills.test.js` finds no retired terms in shipped and operating text.
@@ -90,5 +93,6 @@ called out for approval.
 - A status file: progress files grow without bound and duplicate memory tools (for example
   [GSD #692](https://github.com/gsd-build/get-shit-done/issues/692)).
 - Approval as a bare Status word: cannot show which content was approved (audit P1-02).
-- Removal and consumer updates in separate PRs: main would fail in between (audit P1-01).
+- Removal and consumer updates in separate PRs: main would fail in between (audit P1-01, R1).
+- Rewriting archived change folders to fix their links: they are history; the link check skips the archive.
 - Version 1.0.0: the new contract is unproven in use.

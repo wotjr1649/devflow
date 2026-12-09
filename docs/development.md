@@ -215,6 +215,29 @@ claude plugin eval . --tag behavior --scaffold @common
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
+Pick the cases from what changed. A changed description or other invocation frontmatter runs that skill's trigger
+cases (folders named `<skill>--<case>`); a stage skill's description (`disable-model-invocation: true`) needs none. A
+change to the entry body, a stage file, stage routing or the card text runs the behavior cases that exercise it, both
+those that proceed and those that must stop (`direct-<stage>`, `design-change-check-first`, `start-card-failed`),
+because a passing trigger case shows only that the skill was chosen. As a sizing example, the 0.15.0 candidate spent
+about $0.13 per case (three trials) at Sonnet 5.5, so the 53 trigger cases need several runs: size each run and its
+ceiling from the chosen cases' last costs as [paid runs](specs/eval.md#paid-runs) says, each run with its own approval.
+
+Run the eval from a terminal where the test profile is logged in (`CLAUDE_CONFIG_DIR` set to the profile). When the
+agent's host strips authentication from the processes it starts, a `claude` launched there stops with "Not logged in";
+then the owner starts the script, and an authentication failure is never a reason to copy credentials or switch
+profiles. Add `--json <file>` to keep the result and skip the interactive trust prompt; with it, an untrusted plugin
+folder needs `--trust-plugin`, given only after checking that the worktree HEAD is the tested commit.
+
+### Independent review briefs
+
+A brief to a reviewer in another host names the branch, commit and base, the change in a few lines, the checks to run
+and a private report path, and asks for a verdict with findings and the commands run. It tells the reviewer to keep
+TEMP and TMP at the OS default: tests create fixtures under the system temporary folder, and one inside the repository
+made 11 repository-scanning tests fail in two reviews. Size the checks to the change with the table under
+[checks that fit the change](#checks-that-fit-the-change): a docs-only change runs the link and skill tests, not the
+full suite or an eval. A fix after a finding gets a delta review of that fix, not a new full review.
+
 ### Windows shell and read output
 
 A terminal that opened the TUI being PowerShell 7 is not evidence that the model's tools chose the same shell.

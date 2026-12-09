@@ -1066,9 +1066,13 @@ test('each safety pin fails on deletion, limiter removal, relocation and a reass
       const reassigned = late ? `${word} ${weakened}` : weakened.replace(/([.;:])?$/, ` ${word}$1`)
       assert.ok(!pinHolds({ ...texts, [code]: texts[code].replace(raw, reassigned) }, pin), `reassigning "${word}" passes: ${label}`)
     }
-    // Each rule lives once: a copy in another pinned file fails.
-    const owners = Object.keys(texts).filter(c => sentencesOf(texts[c].replace(/\s+/g, ' ')).some(s => pinSentence(s, phrases)))
-    assert.deepEqual(owners.sort(), [code, ...(pin[3] || [])].sort(), `held outside its owners: ${label}`)
+    // Each rule lives once in each owner and nowhere else: a copy in another section or file fails.
+    const owners = [code, ...(pin[3] || [])]
+    const copies = texts => Object.fromEntries(Object.keys(texts).map(c => [c,
+      sentencesOf(texts[c].replace(/\s+/g, ' ')).filter(s => pinSentence(s, phrases)).length]).filter(([, n]) => n))
+    const once = texts => JSON.stringify(copies(texts)) === JSON.stringify(Object.fromEntries(Object.keys(texts).filter(c => owners.includes(c)).map(c => [c, 1])))
+    assert.ok(once(texts), `held outside its owners or more than once: ${label}`)
+    assert.ok(!once({ ...texts, [code]: `${texts[code]}\n## Extra\n${raw}\n` }), `a later copy in another section passes: ${label}`)
     const other = code === 'S' ? 'resume' : 'S'
     const moved = { ...texts, [code]: texts[code].replace(raw, ''), [other]: `${texts[other]}\n${raw}\n` }
     assert.ok(!pinHolds(moved, pin), `moving to another file passes: ${label}`)

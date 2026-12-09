@@ -1,6 +1,6 @@
 ---
 name: devflow-test
-description: "Reviews changes independently against their criteria. Use when the user runs this command."
+description: "Reviews changes independently against criteria. Use when the user runs this command."
 disable-model-invocation: true
 ---
 

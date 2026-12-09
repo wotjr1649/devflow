@@ -1,6 +1,6 @@
 ---
 name: devflow-design
-description: "Designs tracked changes: designs, plans, contracts and approvals. Use when the user runs this command."
+description: "Designs tracked changes: plans, contracts, approvals. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
@@ -15,7 +15,7 @@ Issue-tracked work keeps intent, stage and decisions in the Issue, tasks and pro
 - Publication check before the first commit, independent review after it: committed docs hold only publishable text, because a commit stays in history; private material stays in artifacts or the ledger.
 - Edit in place, no copies; one shippable outcome per ID; at delivery, move settled contracts to `docs/specs/`.
 - Approval: the user approves all documents together, naming one commit or their sha256 hashes (without Git, hashes only); a commit alone approves nothing. Approved artifact edits hold dependent work until reapproved; renew affected audits.
-- Fields: as the templates in `assets/` set them; an Issue body holds the intent's, and a plan holds no results.
+- Fields: per the `assets/` templates; an Issue body holds the intent's, a plan no results.
 
 Audit each path from input to effect to assertion. HOLD agreed gaps, required decisions or material flaws, defaults included. Defer work outside approval or build.
 Trust or security: independent read-only audit of plan, spec, then intent or Issue for design, contracts, trust, preservation and regressions; build waits until the user binds the READY verdict to the current approved inputs. On a HOLD verdict: fix, reaudit, reapprove.

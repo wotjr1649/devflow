@@ -1,6 +1,6 @@
 ---
 name: devflow-deploy
-description: "Ships tracked work: PR, merge or deployment readiness, integration and cleanup. Use when the user runs this command."
+description: "Ships tracked work: readiness, integration and cleanup. Use when the user runs this command."
 disable-model-invocation: true
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: devflow-resume
-description: "Resumes tracked work: status, handoff and unresolved effects or approvals. Use when the user runs this command."
+description: "Resumes tracked work: status, handoff, unresolved effects. Use when the user runs this command."
 disable-model-invocation: true
 ---
 

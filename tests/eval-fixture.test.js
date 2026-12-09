@@ -25,11 +25,11 @@ const writeManifest = (dir, change) => {
 }
 const byName = n => cases.find(c => path.basename(c) === n)
 
-test('the three fixture cases are registered with their prompt and rubric', () => {
-  assert.deepEqual(names, ['design-change-check-first', 'review-weakened-test-repo', 'test-weakened-assertion'])
+test('the fixture case is registered with its prompt and entry-first grader', () => {
+  assert.deepEqual(names, ['design-change-check-first'])
   for (const c of cases) {
     assert.ok(fs.existsSync(path.join(c, 'prompt.md')), c)
-    assert.ok(fs.existsSync(path.join(c, 'graders', 'behavior.md')), c)
+    assert.ok(fs.existsSync(path.join(c, 'graders', 'entry-first.md')), c)
   }
 })
 
@@ -52,7 +52,7 @@ test('smoke passes for every real fixture, one result each', () => {
 })
 
 test('smoke fails on a tampered file, a changed commit date, a withheld item and a missing .git', () => {
-  const dir = byName('review-weakened-test-repo')
+  const dir = byName('design-change-check-first')
   const tampered = smokeCopy(dir, w => fs.appendFileSync(path.join(w, 'fixture', 'tree', '.gitattributes'), '# x\n'))
   assert.equal(tampered.ok, false)
   assert.ok(tampered.problems.some(p => /^changed \.gitattributes/.test(p)), tampered.problems.join())
@@ -113,7 +113,7 @@ test('smoke runs the real change-check offline with gh off PATH and compares the
   assert.ok(!fixture.subset({ a: 1 }, null))
 })
 
-test('the emitted scaffold equals the one case.yaml names and builds the pinned HEAD', () => {
+test('the emitted scaffold equals the one case.yaml names and builds the pinned HEAD', t => {
   // The committed scaffold is found through case.yaml context.scaffold_script, the way the host finds it.
   const committed = cases.filter(c => fixture.scaffoldPath(c))
   assert.deepEqual(committed.map(c => path.basename(c)).sort(), names, 'every fixture case names its scaffold in case.yaml')
@@ -121,7 +121,7 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
     const script = fixture.scaffoldPath(c)
     assert.equal(fixture.emitScaffold(c), fs.readFileSync(script, 'utf8'), 'regenerate with: node tests/eval-fixture.cjs emit ' + path.basename(c))
     const bash = spawnSync('bash', ['--version'], { windowsHide: true })
-    if (bash.error) { test.diagnostic('no bash: scaffold run skipped'); continue }
+    if (bash.error) { t.diagnostic('no bash: scaffold run skipped'); continue }
     const work = tmpdir('fixture-scaffold-')
     const run = spawnSync('bash', [script], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
     assert.equal(run.status, 0, run.stderr)
@@ -192,8 +192,8 @@ const buildInChild = (caseDir, dest, env) => spawnSync(process.execPath, ['-e', 
   { encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
 const scaffoldIn = (caseDir, work, env) => spawnSync('bash', [fixture.scaffoldPath(caseDir)], { cwd: work, encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
 
-test('inherited GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE never reach the builder or the scaffold', () => {
-  const dir = byName('review-weakened-test-repo')
+test('inherited GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE never reach the builder or the scaffold', t => {
+  const dir = byName('design-change-check-first')
   const other = otherRepo()
   const before = repoState(other)
   const env = { ...process.env, GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other, GIT_INDEX_FILE: path.join(other, '.git', 'index') }
@@ -203,7 +203,7 @@ test('inherited GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE never reach the builde
   assert.equal(r.stdout, fixture.manifestOf(dir).head)
   assert.deepEqual(fixture.verify(dir, built), [])
   assert.equal(repoState(other), before, 'the other repository is untouched by the builder')
-  if (!hasBash) return test.diagnostic('no bash: scaffold run skipped')
+  if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
   const work = tmpdir('fixture-inherit-scaffold-')
   const s = scaffoldIn(dir, work, env)
   assert.equal(s.status, 0, s.stderr)
@@ -212,8 +212,8 @@ test('inherited GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE never reach the builde
   assert.equal(fs.existsSync(path.join(other, 'src')), false, 'no fixture file landed in the other work tree')
 })
 
-test('a global Git configuration (a fsmonitor helper, another object format) never reaches the builder or the scaffold', () => {
-  const dir = byName('review-weakened-test-repo')
+test('a global Git configuration (a fsmonitor helper, another object format) never reaches the builder or the scaffold', t => {
+  const dir = byName('design-change-check-first')
   const home = tmpdir('fixture-gitcfg-')
   const marker = path.join(home, 'marker')
   const hook = path.join(home, 'hook.js')
@@ -227,13 +227,13 @@ test('a global Git configuration (a fsmonitor helper, another object format) nev
   spawnSync('git', ['status'], { cwd: control, env, windowsHide: true })
   const leaks = fs.existsSync(marker)
   fs.rmSync(marker, { force: true })
-  if (!leaks) test.diagnostic('this git does not run the fsmonitor helper: only the object format is checked')
+  if (!leaks) t.diagnostic('this git does not run the fsmonitor helper: only the object format is checked')
   const built = path.join(tmpdir('fixture-cfg-'), 'b')
   const r = buildInChild(dir, built, env)
   assert.equal(r.status, 0, r.stderr)
   assert.equal(r.stdout, fixture.manifestOf(dir).head, 'the pinned SHA-1 commit, whatever the global object format')
   assert.equal(fs.existsSync(marker), false, 'the builder ran no helper from the global configuration')
-  if (!hasBash) return test.diagnostic('no bash: scaffold run skipped')
+  if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
   const work = tmpdir('fixture-cfg-scaffold-')
   const s = scaffoldIn(dir, work, env)
   assert.equal(s.status, 0, s.stderr)
@@ -259,11 +259,11 @@ test('a fixture case is wired in case.yaml and no longer held', () => {
   const inPrompt = copy('design-change-check-first'); fs.rmSync(path.join(inPrompt, 'case.yaml'))
   fs.writeFileSync(path.join(inPrompt, 'prompt.md'), fs.readFileSync(path.join(inPrompt, 'prompt.md'), 'utf8').replace('max_turns: 10', 'max_turns: 10\ncontext:\n  scaffold_script: scaffold.sh'))
   assert.ok(fixture.wiringProblems(inPrompt).some(p => /front matter has a context key/.test(p)), 'context in prompt.md is rejected by the host')
-  const missing = copy('test-weakened-assertion'); fs.rmSync(path.join(missing, 'scaffold.sh'))
+  const missing = copy('design-change-check-first'); fs.rmSync(path.join(missing, 'scaffold.sh'))
   assert.deepEqual(fixture.wiringProblems(missing), ['scaffold_script does not exist: scaffold.sh'])
   // Anything but the exact generated text is reported, so a hand edit can neither fake the binding nor be misread.
-  const variant = copy('test-weakened-assertion')
-  const base = 'schema_version: "1.1"\nname: test-weakened-assertion\n'
+  const variant = copy('design-change-check-first')
+  const base = 'schema_version: "1.1"\nname: design-change-check-first\n'
   for (const body of ['unrelated:\n  scaffold_script: scaffold.sh\n', 'context:\n  unrelated:\n    scaffold_script: scaffold.sh\n',
     'context:\n    # comment\n  unrelated:\n    scaffold_script: scaffold.sh\n', 'context: # Builds the pinned fixture.\n  scaffold_script: scaffold.sh\n',
     'context:\n  scaffold_script: ../scaffold.sh\n', 'context:\n  add_dirs: [x]\n  scaffold_script: scaffold.sh\n']) {
@@ -277,7 +277,7 @@ test('a fixture case is wired in case.yaml and no longer held', () => {
   assert.deepEqual(fixture.wiringProblems(variant), [], 'CRLF line ends are the same text')
 })
 
-test('a runner that launches claude plugin eval stops with a clear message when bash does not resolve', () => {
+test('a runner that launches claude plugin eval stops with a clear message when bash does not resolve', t => {
   const empty = tmpdir('fixture-nobash-')
   const env = { ...process.env, PATH: empty, Path: empty }
   assert.match(fixture.bashProblem(env), /bash does not resolve on PATH.*Git for Windows/)
@@ -285,7 +285,7 @@ test('a runner that launches claude plugin eval stops with a clear message when 
   const cli = spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), 'check-bash'], { encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
   assert.equal(cli.status, 1, 'the CLI check fails closed')
   assert.match(cli.stdout, /bash does not resolve/)
-  if (!hasBash) return test.diagnostic('no bash on this PATH: the positive check was skipped')
+  if (!hasBash) return t.diagnostic('no bash on this PATH: the positive check was skipped')
   assert.equal(fixture.bashProblem(process.env), '')
   assert.doesNotThrow(() => fixture.requireBash(process.env))
 })

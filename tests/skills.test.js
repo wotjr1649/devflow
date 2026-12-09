@@ -864,7 +864,8 @@ test('T7: README.md and each docs/ document over 100 lines outside docs/changes/
   assert.equal(tracked.status, 0, tracked.stderr)
   const inScope = tracked.stdout.split('\0').filter(f => /\.md$/.test(f) && !f.startsWith('docs/changes/'))
     .filter(f => lineCount(read(f)) > 100)
-  assert.ok(inScope.length >= 15, inScope.join(', '))
+  // A floor that shows the scan found the long documents; #379 shortened eval.md below 100 lines.
+  assert.ok(inScope.length >= 14, inScope.join(', '))
   for (const rel of inScope) {
     const lines = unfencedLines(read(rel))
     const first = lines.findIndex(l => l.startsWith('## '))
@@ -1088,13 +1089,13 @@ test('each safety pin fails on deletion, limiter removal, relocation and a reass
   assert.ok(!pinHolds({ ...texts, delegation: reassigned }, pin), 'counterexample: a reassigned negation')
 })
 
-// #341: the eval contract names the four outcome records and three environment levels and links the method spec.
-test('eval.md names the four outcome records and three levels and links eval-method.md (#341)', () => {
+// #379: one eval spec; graded from tool records, with the small owner-approved paid rule.
+test('eval.md is the one eval spec, keeps no judge and limits paid runs (#379)', () => {
   const evalSpec = read('docs/specs/eval.md')
-  for (const re of [/\*\*Unrun\*\*/, /\*\*Invalid\*\*/, /pass, product failure, invalid trial or unrun/, /\*\*L0\*\* `env-decision`/,
-    /\*\*L1\*\* `env-files`/, /\*\*L2\*\* `env-shell`/, /\]\(eval-method\.md/]) assert.match(evalSpec, re)
-  assert.ok(fs.existsSync(path.join(root, 'docs/specs/eval-method.md')), 'eval-method.md exists')
-  assert.match(read('docs/specs/documents.md'), /\(eval-method\.md\)/, 'documents.md points to the method spec')
-  assert.match(read('AGENTS.md'), /docs\/specs\/eval-method\.md/)
-  assert.doesNotMatch(evalSpec.replace('pass, product failure, invalid trial or unrun', ''), /excluding\s+runs that errored/, 'the old verdict wording is gone')
+  for (const re of [/no judge model runs/, /only on a suspected skill or hook regression, after\s+the owner approves that run, at most \$3 per run/,
+    /does nothing fails/, /counts as a failure, never as excluded/]) assert.match(evalSpec, re)
+  assert.ok(!fs.existsSync(path.join(root, 'docs/specs/eval-method.md')), 'eval-method.md is merged')
+  for (const f of ['AGENTS.md', 'docs/specs/documents.md', 'docs/development.md', 'docs/design/current-decisions.md', 'docs/specs/eval.md']) {
+    assert.doesNotMatch(read(f), /eval-method\.md|claude-pilot|codex-behavior|eval-judge/, f)
+  }
 })

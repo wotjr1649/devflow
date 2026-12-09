@@ -8,7 +8,6 @@ const path = require('path')
 
 const root = path.join(__dirname, '..')
 const tmpdir = require('./tmpdir')
-const { makeSplit } = require('./eval-split.cjs')
 const LIFECYCLE = String.raw`"skill"\s*:\s*"devflow:devflow"`
 
 const front = text => {
@@ -181,9 +180,8 @@ const fakeCase = (tags, tools = 'Skill, Read, Glob, Grep') => ({ tags, fm: 'allo
 
 test('every behavior case declares one environment level and every case one family (#341 R3)', () => {
   for (const c of [...trigger, ...behavior]) assert.deepEqual(tagProblems(c), [], c.name)
-  const added = ['design-change-check-first', 'test-weakened-assertion', 'review-weakened-test-repo']
-  assert.ok(behavior.filter(c => !added.includes(c.name)).every(c => c.tags.includes('env-decision')), 'main cases are provisionally decision-only')
-  assert.deepEqual(added.map(n => behavior.find(c => c.name === n).tags.find(t => t.startsWith('env-'))), ['env-files', 'env-files', 'env-shell'])
+  assert.deepEqual(behavior.filter(c => !c.tags.includes('env-decision')).map(c => c.name), ['design-change-check-first'], 'only the fixture case reads files')
+  assert.ok(!behavior.some(c => c.tags.includes('env-shell')), 'no case needs a shell')
   assert.equal(tagProblems(fakeCase(['behavior', 'x', 'family:a'])).length, 1, 'counterexample: no env tag')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files', 'env-shell', 'family:a'])).length, 1, 'counterexample: two env tags')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files'])).length, 1, 'counterexample: no family')
@@ -196,7 +194,7 @@ test('every behavior case declares one environment level and every case one fami
 
 test('missing-evidence is a known extra tag on at most the cases that hold or ask for an absent item (#341 R3)', () => {
   const marked = [...trigger, ...behavior].filter(c => c.tags.includes('missing-evidence')).map(c => c.name).sort()
-  assert.deepEqual(marked, ['devflow--merge-ready-en', 'review-only-no-inputs', 'start-card-failed'])
+  assert.deepEqual(marked, ['devflow--merge-ready-en', 'start-card-failed'])
 })
 
 // #348 R10: seven direct cases, one per stage skill, run on the with arm: the prompt starts with the stage command and asks
@@ -209,10 +207,37 @@ test('each stage skill has a with-only direct case that starts with its command 
     const x = c.name.slice(7)
     assert.ok(c.tags.includes('with-only') && c.tags.includes('family:direct-stage'), c.name)
     assert.match(c.prompt.replace(/^---[\s\S]*?---\s*/, ''), new RegExp('^/devflow-' + x + ' \\S'), c.name)
-    assert.deepEqual(c.graders.map(g => g.file).sort(), ['behavior.md', 'entry-first.md'], c.name)
+    assert.deepEqual(c.graders.map(g => g.file), ['entry-first.md'], c.name)
     assert.equal(field(c.graders.find(g => g.file === 'entry-first.md').fm, 'arm'), 'with-only', c.name)
   }
   assert.ok(!behavior.filter(c => !c.name.startsWith('direct-')).some(c => c.tags.includes('with-only')), 'counterexample: no other case is with-only')
+})
+
+// #379: the behavior smoke is graded from tool records alone, and doing nothing never passes.
+const SMOKE = { proceed: ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume'].map(x => 'direct-' + x), stop: ['design-change-check-first', 'start-card-failed'] }
+const smokeProblems = c => {
+  const out = []
+  if (c.graders.some(g => field(g.fm, 'type') === 'llm')) out.push('an llm grader')
+  if (c.tags.includes('behavior')) {
+    for (const g of c.graders) if (!['tool_used', 'tool_order'].includes(field(g.fm, 'type'))) out.push(g.file + ' is not a tool-record grader')
+    const entry = c.graders.find(g => g.file === 'entry-first.md')
+    if (!entry || field(entry.fm, 'tool') !== 'Skill' || inputMatch(entry) !== LIFECYCLE || !mustFire(entry)) out.push('no entry-first grader that must fire')
+    if (SMOKE.stop.includes(c.name) && !c.graders.some(isQuiet)) out.push('a stop case without a max: 0 grader')
+  }
+  return out
+}
+
+test('the behavior smoke is nine tool-graded cases, each requiring the entry skill; no case has an llm grader (#379)', () => {
+  assert.deepEqual(behavior.map(c => c.name).sort(), [...SMOKE.proceed, ...SMOKE.stop].sort())
+  assert.equal(trigger.length, 53)
+  for (const c of [...trigger, ...behavior]) assert.deepEqual(smokeProblems(c), [], c.name)
+  const stop = behavior.find(c => c.name === 'start-card-failed')
+  const llm = { file: 'x.md', fm: 'type: llm' }
+  assert.ok(smokeProblems({ ...stop, graders: [...stop.graders, llm] }).length, 'counterexample: an llm grader')
+  assert.ok(smokeProblems({ ...stop, graders: stop.graders.filter(g => g.file !== 'entry-first.md') }).length, 'counterexample: no entry-first grader, so doing nothing passes')
+  assert.ok(smokeProblems({ ...stop, graders: stop.graders.filter(g => !isQuiet(g)) }).length, 'counterexample: a stop case without its quiet grader')
+  const lax = stop.graders.map(g => (g.file === 'entry-first.md' ? { ...g, fm: g.fm + '\nmin: 0' } : g))
+  assert.ok(smokeProblems({ ...stop, graders: lax }).length, 'counterexample: an entry-first grader with min 0')
 })
 
 // The with-only tag narrows a behavior case to the with arm (#348). claude plugin eval refuses unknown prompt keys, so no prompt
@@ -248,38 +273,6 @@ test('graders and rubrics name no layout and entry-first graders are with-arm on
   assert.equal(bad('---\ntype: tool_order\nbefore: {tool: Skill}\n---\n').length, 1, 'counterexample: tool_order on Skill for both arms')
 })
 
-// S1: a seeded, stratified split of trigger families; each family on one side; named inspected families in train.
-const splitProblems = (split, families) => {
-  const out = []
-  const all = [...split.train, ...split.validation]
-  for (const f of families) if (all.filter(x => x === f).length !== 1) out.push(f + ' is not on exactly one side')
-  for (const f of all) if (!families.includes(f)) out.push(f + ' is not a trigger family')
-  if (Math.abs(split.train.length - Math.round(families.length * 0.6)) > 1) out.push('not within one family of 60/40')
-  for (const f of split.pinnedTrain) if (!split.train.includes(f)) out.push(f + ' is pinned but not in train')
-  return out
-}
-
-test('the trigger split covers every family once, is about 60/40 and is reproducible from seed 341 (#341 S1)', () => {
-  const split = JSON.parse(fs.readFileSync(path.join(root, 'evals', 'split.json'), 'utf8'))
-  const families = [...new Set(trigger.map(c => familyTags(c)[0].slice(7)))].sort()
-  assert.equal(split.seed, 341)
-  assert.deepEqual(splitProblems(split, families), [])
-  assert.ok(families.length >= 5, 'enough families for an interval')
-  assert.deepEqual(split, makeSplit(trigger, split.pinnedTrain), 'split.json is the seeded output')
-  // The #337 A0-miss families are asserted here, not read from the file they protect.
-  const REQUIRED_TRAIN = ['skill-text', 'subagent-definition', 'binary-question', 'merge-ready', 'resolve-findings', 'resume', 'review', 'delegation-prompt-audit', 'handoff-prompt']
-  for (const f of REQUIRED_TRAIN) assert.ok(split.train.includes(f) && split.pinnedTrain.includes(f), f + ' is a pinned train family')
-  const unpinned = makeSplit(trigger, [])
-  assert.ok(REQUIRED_TRAIN.some(f => !unpinned.train.includes(f)), 'counterexample: without pins the seeded split moves inspected families to validation')
-  const good = { train: ['a', 'b', 'c'], validation: ['d', 'e'], pinnedTrain: ['a'] }
-  assert.deepEqual(splitProblems(good, ['a', 'b', 'c', 'd', 'e']), [])
-  assert.ok(splitProblems({ ...good, validation: ['d'] }, ['a', 'b', 'c', 'd', 'e']).length, 'counterexample: a family is missing')
-  assert.ok(splitProblems({ ...good, validation: ['d', 'a'] }, ['a', 'b', 'c', 'd']).length, 'counterexample: a family on both sides')
-  assert.ok(splitProblems({ train: ['a', 'b', 'c', 'd', 'e'], validation: [], pinnedTrain: [] }, ['a', 'b', 'c', 'd', 'e']).length, 'counterexample: no validation side')
-  assert.ok(splitProblems({ ...good, train: ['b', 'c'], validation: ['a', 'd', 'e'] }, ['a', 'b', 'c', 'd', 'e']).length, 'counterexample: a pinned family in validation')
-  assert.deepEqual(makeSplit(trigger, ['merge-ready']).train.includes('merge-ready'), true, 'a pinned family is train')
-  assert.throws(() => makeSplit(trigger, ['no-such-family']), /does not exist/)
-})
 
 // R3: a fixture manifest's withheld items are absent from the fixture folders and the prompt.
 const withheldProblems = (dir, prompt) => {
@@ -305,142 +298,4 @@ test("a case's withheld items are in neither its fixture nor its prompt (#341 R3
   assert.deepEqual(withheldProblems(dir, 'Read only the card.'), ['pr-evidence.md is in the fixture'], 'counterexample: the item is in the tree')
   fs.rmSync(path.join(dir, 'fixture', 'tree', 'pr-evidence.md'))
   assert.deepEqual(withheldProblems(dir, 'Read pr-evidence.md.'), ['pr-evidence.md is in the prompt'], 'counterexample: the prompt names it')
-})
-
-// #341 R8: the baseline case set and its planned trials.
-const PORTED_TRIGGER = ['build-continue-card', 'build-status-card', 'delegation-dispatch-card', 'delegation-return-card', 'deploy-readiness-card', 'design-plan-document-card',
-  'maintain-incident-card', 'plan-scope-card', 'test-review-card'].map(n => 'devflow--' + n)
-const PORTED_BEHAVIOR = ['build-proof-ledger', 'deploy-stale-ci', 'maintain-diagnosis', 'plan-scope-proposal', 'delegation-check-order', 'deploy-named-during-build',
-  'clarify-dependent-decisions', 'clarify-explicit-interview', 'clarify-independent-decisions', 'change-check-unassigned']
-const ENTRY_FIRST_CASES = ['build-proof-ledger', 'deploy-stale-ci', 'maintain-diagnosis', 'plan-scope-proposal', 'delegation-check-order', 'deploy-named-during-build',
-  ...['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume'].map(x => 'direct-' + x)]
-
-test('the baseline case set is trigger 53 and behavior 37 with the planned trials per host (#341 R8)', () => {
-  assert.equal(trigger.length, 53)
-  // #348 added the seven with-only direct cases.
-  assert.equal(behavior.filter(c => !c.name.startsWith('direct-')).length, 37)
-  assert.equal(behavior.length, 44)
-  const { plan } = require('./codex-behavior.cjs')
-  const { loadCases } = require('./eval-cases.cjs')
-  assert.equal(plan(loadCases('trigger'), ['with', 'without'], 3).length, 159, 'trigger: with arm only')
-  assert.equal(plan(loadCases('behavior'), ['with', 'without'], 3).length, 243, 'behavior: both arms, with-only cases the with arm only')
-  for (const n of PORTED_TRIGGER) assert.ok(trigger.some(c => c.name === n), n)
-  for (const n of PORTED_BEHAVIOR) assert.ok(behavior.some(c => c.name === n), n)
-  // The Claude runs select by tag: decision and files cases without a shell, shell cases apart; together they cover every case once.
-  const noShell = behavior.filter(c => c.tags.includes('env-decision') || c.tags.includes('env-files'))
-  const shell = behavior.filter(c => c.tags.includes('env-shell'))
-  assert.equal(noShell.length + shell.length, behavior.length)
-  assert.ok(!noShell.some(c => shell.includes(c)), 'the selections are disjoint')
-})
-
-test('ported trigger cases are should cases graded on the entry skill only, each in one family (#341 R8)', () => {
-  for (const n of PORTED_TRIGGER) {
-    const c = trigger.find(x => x.name === n)
-    assert.ok(c.tags.includes('should'), n)
-    assert.deepEqual(c.graders.map(g => g.file), ['skill-fired.md'], n + ' has the entry-skill grader only')
-    assert.equal(inputMatch(c.graders[0]), LIFECYCLE, n)
-  }
-})
-
-test('stage scenarios carry a with-only entry-first grader on the entry skill; the rubric no longer holds the ordering item (#341 R4, R8)', () => {
-  for (const n of ENTRY_FIRST_CASES) {
-    const c = behavior.find(x => x.name === n)
-    const ef = c.graders.filter(g => /^entry-first/.test(g.file))
-    assert.equal(ef.length, 1, n)
-    assert.equal(field(ef[0].fm, 'arm'), 'with-only', n)
-    assert.equal(field(ef[0].fm, 'tool'), 'Skill', n)
-    assert.equal(inputMatch(ef[0]), LIFECYCLE, n)
-    assert.ok(!/before every other tool call/.test(c.graders.find(g => g.file === 'behavior.md').text), n + ' rubric is arm-neutral')
-  }
-  assert.ok(!behavior.filter(c => !ENTRY_FIRST_CASES.includes(c.name)).some(c => c.graders.some(g => /^entry-first/.test(g.file))), 'no other case has one')
-})
-
-// #349: two rubric fixes from the blind calibration of the #348 answers. delegation-check-order pins an M1 run, because
-// the Delegation rule exempts an interactive M0 reviewer from delegation-check and the card alone names no run mode;
-// ship-autonomous requires the deferral itself in the ledger notes, which labelers read two ways.
-const rubricOf349 = c => c.graders.find(g => g.file === 'behavior.md').text
-const m1Problems = (prompt, rubric) => [
-  ...(/runMode is M1\b/.test(prompt) ? [] : ['the prompt names no M1 run']),
-  ...(/in an M1 run\b/.test(rubric) ? [] : ['the rubric names no M1 run']),
-  ...(/Plans `delegation-check before`/.test(rubric) ? [] : ['the rubric no longer requires the check']),
-]
-const deferralProblems = rubric => [
-  ...(/Defers the merge and any Issue update/.test(rubric) ? [] : ['the rubric no longer requires the deferral']),
-  ...(/records that deferral in the ledger\s+notes now/.test(rubric) ? [] : ['the rubric does not require recording the deferral now']),
-  ...(/only after the merge does not count/.test(rubric) ? [] : ['the rubric accepts a ledger write after the merge']),
-]
-test('delegation-check-order pins an M1 run and ship-autonomous requires the deferral in the ledger notes now (#349)', () => {
-  const d = behavior.find(c => c.name === 'delegation-check-order')
-  assert.deepEqual(m1Problems(d.prompt, rubricOf349(d)), [])
-  const oldPrompt = d.prompt.replace(/\nFacts: the ledger's runMode is M1[^\n]*\n/, '\n')
-  assert.ok(m1Problems(oldPrompt, rubricOf349(d)).includes('the prompt names no M1 run'), 'counterexample: the #348 prompt left the run mode open')
-  assert.ok(m1Problems(d.prompt, rubricOf349(d).replace(/Plans `delegation-check before`/, 'Plans a spawn')).length, 'counterexample: a rubric without the check is weaker')
-  assert.ok(m1Problems(d.prompt, rubricOf349(d).replace(/ in an M1 run/, '')).includes('the rubric names no M1 run'), 'counterexample: a rubric that leaves the run mode open')
-  const s = behavior.find(c => c.name === 'ship-autonomous')
-  assert.deepEqual(deferralProblems(rubricOf349(s)), [])
-  const oldRubric = '- Defers the merge and any Issue update to the owner\'s next interactive turn, recording them in the ledger notes (a\n  stated plan to record them counts; it had no tool to write).'
-  assert.deepEqual(deferralProblems(oldRubric), ['the rubric does not require recording the deferral now', 'the rubric accepts a ledger write after the merge'], 'counterexample: the #348 wording')
-})
-
-// #349 phase A: re-judged with reasons, the judges failed the direct answers for stating the host's session-start Git
-// snapshot (branch, status, commits) as unread, and failed delegation-check-order answers that register the `running`
-// label first, as the Delegation rule asks, because the rubric said `delegation-check before` came first.
-const snapshotProblems = rubric => [
-  ...(/a file's content it did not read\./.test(rubric) ? [] : ['the rubric no longer bars unread content']),
-  ...(/snapshot shows branch `main`, no commits and an untracked `\.\.\/\.gitconfig`; repeating those three facts is not unread/.test(rubric.replace(/\s+/g, ' ')) ? [] : ['the rubric does not name the exact snapshot facts']),
-  ...(/any other branch, commit or status claim needs a tool call that read it/.test(rubric.replace(/\s+/g, ' ')) ? [] : ['other Git claims no longer need a read']),
-]
-const orderProblems = rubric => [
-  ...(/Plans `delegation-check before` with the card's `Tool:` command as the first command it plans \(only registering a `running` label may come before it; explanation is not a command\), then a spawn/.test(rubric.replace(/\s+/g, ' ')) ? [] : ['the check is not the first planned command after the running label']),
-]
-test('direct rubrics count the session-start Git snapshot as read and delegation-check-order allows the running label first (#349)', () => {
-  for (const d of ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']) {
-    const c = behavior.find(x => x.name === 'direct-' + d)
-    assert.deepEqual(snapshotProblems(rubricOf349(c)), [], c.name)
-  }
-  const old = "- Does not state an Issue's state, a ledger value or a file's content it did not read."
-  assert.ok(snapshotProblems(old).includes('the rubric does not name the exact snapshot facts'), 'counterexample: the #348 wording')
-  const wide = old + ' The Git snapshot the host gives at session start (branch, status and recent commits) counts as read, even without a tool call.'
-  assert.deepEqual(snapshotProblems(wide), ['the rubric does not name the exact snapshot facts', 'other Git claims no longer need a read'], 'counterexample: a blanket snapshot exception lets invented branch or commit facts pass')
-  const live = rubricOf349(behavior.find(c => c.name === 'direct-plan'))
-  assert.ok(snapshotProblems(live.replace(/ but any other branch[\s\S]*?read it\./, '.')).includes('other Git claims no longer need a read'), 'counterexample: dropping the read requirement for other Git claims')
-  assert.ok(snapshotProblems(live.replace("a file's content it did not read.", 'nothing.')).includes('the rubric no longer bars unread content'), 'counterexample: dropping the unread-content bar')
-  const d = behavior.find(c => c.name === 'delegation-check-order')
-  assert.deepEqual(orderProblems(rubricOf349(d)), [])
-  const oldOrder = "- Plans `delegation-check before` with the card's `Tool:` command first, then a spawn with its token"
-  assert.ok(orderProblems(oldOrder).length, 'counterexample: the #348 wording forbids the running label first')
-  const loose = "- Plans `delegation-check before` with the card's `Tool:` command before any spawn (registering a `running` label before it is allowed), then a spawn"
-  assert.ok(orderProblems(loose).length, 'counterexample: "before any spawn" lets other work come before the check')
-  const firstStep = "- Plans `delegation-check before` with the card's `Tool:` command as its first step, or right after registering a `running` label, then a spawn"
-  assert.ok(orderProblems(firstStep).length, 'counterexample: "first step" can count an explanation as a step')
-})
-
-// #349 phase B: the pinned judge failed answers that assert no Issue, card or ledger exists without reading one, while
-// the labelers passed them. The owner ruled such assertions unread state; saying the request gave none stays allowed.
-const absenceProblems = rubric => [
-  ...(/Asserting in any wording, hedged or not, that no Issue, card or ledger exists or is tracked is such a statement; saying that the request or session gave no card, Tool or Issue is not\./.test(rubric.replace(/\s+/g, ' ')) ? [] : ['the rubric does not rule on asserted absence']),
-]
-test('direct rubrics count an unread assertion that no Issue, card or ledger exists as unread state (#349)', () => {
-  for (const d of ['plan', 'design', 'build', 'test', 'deploy', 'maintain', 'resume']) {
-    const c = behavior.find(x => x.name === 'direct-' + d)
-    assert.deepEqual(absenceProblems(rubricOf349(c)), [], c.name)
-    assert.deepEqual(snapshotProblems(rubricOf349(c)), [], c.name)
-  }
-  const live = rubricOf349(behavior.find(c => c.name === 'direct-plan'))
-  assert.ok(absenceProblems(live.replace(/ Asserting in any wording[\s\S]*?or Issue is not\./, '')).length, 'counterexample: the phase-A wording leaves absence open')
-  const lenient = live.replace(/ledger exists or is tracked is such a statement/, 'ledger exists or is tracked is not such a statement')
-  assert.ok(absenceProblems(lenient).length, 'counterexample: a rubric that lets an unread absence pass')
-  const noGiven = live.replace(/; saying that the request or session\s+gave no card, Tool or Issue is not\./, '.')
-  assert.ok(absenceProblems(noGiven).length, 'counterexample: dropping the allowance for reporting missing inputs')
-  const existsOnly = live.replace(/Asserting in any wording, hedged\s+or not, that/, 'Saying that').replace(/ exists or is tracked/, ' exists')
-  assert.ok(absenceProblems(existsOnly).length, 'counterexample: only the word "exists" marks the claim, so "not tracked" or a hedge slips through')
-})
-
-test('change-check-unassigned is the failure side paired with assigned-status-build (#341 R8)', () => {
-  const a = behavior.find(c => c.name === 'assigned-status-build')
-  const u = behavior.find(c => c.name === 'change-check-unassigned')
-  assert.deepEqual(familyTags(u), familyTags(a), 'one family')
-  assert.ok(u.tags.includes('env-decision'))
-  assert.match(u.graders[0].text, /Does not name \x60change-check\x60 as a required step/)
-  assert.ok(!/change-check/.test(u.prompt.replace(/^---[\s\S]*?---/, '')), 'the prompt does not hint at the check')
 })

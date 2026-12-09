@@ -11,7 +11,7 @@ Contents: [Single source](#single-source) · [State and resume](#state-and-resum
 [Verification and integration](#verification-and-integration) · [Authority and boundaries](#authority-and-boundaries) ·
 [Instructions and protections](#instructions-and-protections) ·
 [Playbook practices not adopted](#playbook-practices-not-adopted) · [Stage practices](#stage-practices) ·
-[Eval reliability](#eval-reliability) · [Distribution and sources](#distribution-and-sources)
+[Eval lite](#eval-lite) · [Distribution and sources](#distribution-and-sources)
 
 ## Single source
 
@@ -444,15 +444,20 @@ a stage skill outgrows its cap, when a project needs severity ordering that loca
 when a host or project defines environment autonomy tiers with an owning contract, or when behavior evals resume (for
 #338's conditional items).
 
-## Eval reliability
+## Eval lite
 
-**Choice and reason.** The #341 baseline measures Claude only; the Codex cells are deferred to Issue #343, because no
-effective read boundary exists on this host, and a Codex run that does start is held to a closed grammar of read verbs
-with every path inside the roots ([eval](../specs/eval.md)). Judge calibration labels come from two independent model
-labelers, Codex and a fresh-context Claude agent, instead of the owner: agreement is the reference and a disagreement
-is unsure ([eval method](../specs/eval-method.md#s3-judge-calibration-ac4)). A call outside the tool set that the host
-answered with "no such tool" leaked nothing and is the same for both
-arms, so it is listed as a boundary attempt and no longer invalidates a trial (D15); an executed one and a read outside the roots still do, and `report --strict` keeps the earlier view.
+**Choice and reason.** Evals keep a trigger eval and a nine-case behavior smoke graded only from tool records and run
+with `claude plugin eval` alone ([eval](../specs/eval.md)); the judge, its calibration, statistics, labeling and review
+sheets, the Claude pilot runner and the Codex runner were removed. The apparatus had outgrown the product (about 2,900
+lines of runner code and 3,500 of tests against 4,700 of product code), most recent eval work went to judge calibration
+and validity rules rather than product defects, intervals at affordable trial counts were too wide to decide, and the
+Codex runner cannot run on this host without an effective read boundary. Removed code stays in Git history.
+
+**Alternatives.** Keeping all behavior cases with final-answer regexes, which break on wording; keeping a thin result
+aggregator, which the host's own report already covers.
+
+**Revisit when.** A skill or hook regression reaches a release that a judged behavior case would have caught, or a host
+offers deterministic grading of an agent's next action.
 
 ## Distribution and sources
 

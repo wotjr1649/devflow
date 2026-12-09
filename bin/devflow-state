@@ -3059,7 +3059,7 @@ function doctor(env, args, { root = path.join(__dirname, '..'), node = process.v
     const over = files.filter((f, i) => estTokens(texts[i].replace(/\r\n/g, '\n')) > SKILL_CAPS[f] * 1.35)
     if (stale.length) say('warn', 'skills', `the devflow skill's references folder holds ${stale.join(', ')}: an older version is mixed in; reinstall the plugin`)
     else if (over.length) say('warn', 'skills', `estimate over 135% of its cap (characters / 4): ${over.map(f => `skills/${f}`).join(', ')}`)
-    else say('ok', 'skills', `${files.length} files, each estimate within its cap (characters / 4, above the exact count); CI checks the exact caps`)
+    else say('ok', 'skills', `${files.length} files; estimates within 135% of caps; CI checks exact caps`)
   }
 
   // In a configured repository: Issue ledgers that hold an unknown stage (#331). Ledgers are read as every

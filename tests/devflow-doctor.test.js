@@ -102,7 +102,7 @@ test('doctor: a missing stage skill fails; an old stage file in references/ or a
   const big = pluginCopy()
   fs.appendFileSync(path.join(big, 'skills', 'devflow-maintain', 'SKILL.md'), 'x'.repeat(4 * 400))
   assert.match(doctor(fakeEnv(), [], { root: big }).out, /^warn skills: estimate over 135% of its cap \(characters \/ 4\): skills\/devflow-maintain\/SKILL\.md$/m)
-  assert.match(doctor(fakeEnv(), [], { root: pluginCopy() }).out, /^ok skills: 10 files, each estimate within its cap/m, 'counterexample: an intact copy')
+  assert.match(doctor(fakeEnv(), [], { root: pluginCopy() }).out, /^ok skills: 10 files; estimates within 135% of caps/m, 'counterexample: an intact copy')
   // #378: both references are required, and only they may sit in references/.
   const noRef = pluginCopy()
   fs.rmSync(path.join(noRef, 'skills', 'devflow', 'references', 'assigned-change.md'))

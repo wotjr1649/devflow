@@ -390,7 +390,6 @@ const DEFINITIONS = {
   M3: /\bM3 workers on fixed contracts and disjoint writes\./,
   HOLD: /\bHOLD: stop dependent work and report why, or an audit verdict\./,
   BASE: /\bBASE: the commit recorded before delegation or review \(ledger `base`\); without Git, artifact hashes\./,
-  Card: /\bCard: an Issue branch's session-start resume card\./,
   Tool: /\bTool: the `devflow-state` command on the card's last `Tool:` line\./,
   Ledger: /\bLedger: the Issue's private progress file\./,
 }
@@ -403,7 +402,7 @@ test('SKILL.md defines the terms the references share and names the stored stage
   assert.ok(skill.indexOf(terms) < skill.indexOf('](../devflow-'), 'the Terms line precedes the stage links')
   const defined = definedIn(terms)
   for (const t of Object.keys(DEFINITIONS)) assert.ok(defined(t), `the Terms line does not define ${t}`)
-  assert.match(skill, /Stages, stored by lowercase name, then `done`:/)
+  assert.match(skill, /Stages, stored lowercase, then `done`:/)
   for (const n of refNames())
     // #378: READY is Design's audit verdict, defined where Design uses it.
     for (const t of capsTerms(body(n))) assert.ok(defined(t) || (t === 'READY' && n === 'design'), `${n} uses ${t}, which SKILL.md does not define`)
@@ -429,7 +428,7 @@ test('the devflow skill names the person the user and a session the owning sessi
 })
 
 // #348 AC1: no tracked file outside the change records and tests names a moved path, so plain text cannot point at a
-// file that no longer exists; Delegation alone stays in the entry's references folder.
+// file that no longer exists; only Delegation and Assigned changes stay in references/.
 const OLD_PATHS = [/references\/(plan|design|build|test|deploy|maintain|resume)\.md/, /skills\/devflow\/references\/(?!delegation\.md)/,
   /references\/\*/, /skills\/devflow\/assets\//]
 const namesOldPath = s => OLD_PATHS.some(re => re.test(s))
@@ -940,7 +939,8 @@ test('T3: SKILL.md opens with Terms, Issue I/O and Work and proof, before any st
   assert.deepEqual(headings(skill), ['Terms', 'Issue I/O', 'Work and proof', 'Stages'])
   assert.ok(section(skill, 'Issue I/O').includes('Never search for tools'), 'Issue I/O forbids searching for tools')
   const firstLink = skill.indexOf('](../devflow-')
-  for (const s of ['## Issue I/O', 'A review gives findings only; readiness is a separate request.',
+  for (const s of ['## Issue I/O', 'Shared contracts or architecture: approve intent, spec and plan together;',
+    'trust or security also needs a pre-build audit.', 'A review gives findings only; readiness is a separate request.',
     '](references/assigned-change.md) before any other read.']) {
     const at = skill.indexOf(s)
     assert.ok(at >= 0 && at < firstLink, `${s} must precede the first stage link`)
@@ -977,6 +977,7 @@ const PINS = [
   ['S', 'Issue I/O', [/Never search for tools/, /a found path grants no authority/]],
   ['S', 'Issue I/O', [/Issue status or build needs a valid card/]],
   ['S', 'Issue I/O', [/Defer external effects in unattended runs/]],
+  ['S', 'Work and proof', [/Shared contracts or architecture: approve intent, spec and plan together/, /trust or security also needs a pre-build audit/]],
   ['S', 'Work and proof', [/A review gives findings only/, /readiness is a separate request/]],
   ['S', 'Work and proof', [/Only an explicit user assignment runs `change-check` or its lookup/,
     /\[Assigned changes\]\(references\/assigned-change\.md\) before any other read/]],
@@ -997,8 +998,11 @@ const PINS = [
   ['plan', 'Paths', [/When unsure, take the heavier path/]],
   ['design', 'Design and plan', [/Publication check before the first commit/, /committed docs hold only publishable text/]],
   ['design', 'Design and plan', [/a commit alone approves nothing/]],
+  ['design', 'Design and plan', [/HOLD agreed gaps, required decisions or material flaws, defaults included/]],
   ['design', 'Design and plan', [/Approved artifact edits hold dependent work until reapproved/]],
   ['design', 'Design and plan', [/build waits until the user binds the READY verdict to the current approved inputs/]],
+  // Build and Maintain each start a diagnosis this way, so the rule is held in both.
+  ['build', 'Build and verify', [/Reproduce, trace read-only or test the cause first/], ['maintain']],
   ['build', 'Build and verify', [/After two failed fixes for one finding, counted across sessions, stop editing/]],
   ['build', 'Build and verify', [/make it pass without editing the test, unless recorded evidence shows the test itself is wrong/]],
   ['build', 'Build and verify', [/Edit an assigned revision only with approval/]],
@@ -1020,11 +1024,15 @@ const PINS = [
   ['delegation', null, [/Delegates never publish, write to Issues or redelegate/, /dependency and test changes need approval/]],
   ['delegation', null, [/freeze Git and the ledger until then/]],
   ['delegation', null, [/Drift or `UNVERIFIED` from `after` voids the proof and holds Git and card writes/]],
-  ['delegation', null, [/never delete or weaken tests/]],
+  ['delegation', null, [/never delete or weaken tests, which would hide defects/]],
+  ['delegation', null, [/A remote difference, skip or unknown result holds the proof and any unattended run/]],
   ['delegation', null, [/At most two fixes in total per delegation after the first failure/]],
+  ['evidence', 'Repeated findings on an assignment', [/An attempt is a fix reproduction that reached its intended assertion/]],
+  ['evidence', 'Repeated findings on an assignment', [/Record an environment failure separately, never as a row with a failing exit code/,
+    /an interrupted, unverified or unknown execution stays pending/]],
 ]
 const LIMITER = /\b(?:[Nn]ever|[Oo]nly|not|no|until|before|alone|neither|nor)\b/g
-const pinFile = code => code === 'S' ? `${SKILL}/SKILL.md` : proc(code)
+const pinFile = code => code === 'S' ? `${SKILL}/SKILL.md` : code === 'evidence' ? 'docs/specs/change-evidence.md' : proc(code)
 const pinScope = (text, name) => name === null ? text : section(text, name)
 // The sentence of a scope that holds every phrase in order, or undefined.
 const pinSentence = (scope, phrases) => sentencesOf(scope.replace(/\s+/g, ' ')).find(s => {
@@ -1053,7 +1061,14 @@ test('each safety pin fails on deletion, limiter removal, relocation and a reass
     for (const word of new Set(limiters)) {
       const weakened = raw.replace(new RegExp(`\\b${word}\\b\\s*`), '')
       assert.ok(!pinHolds({ ...texts, [code]: texts[code].replace(raw, weakened) }, pin), `removing "${word}" passes: ${label}`)
+      // The limiter reassigned to the far end of the sentence, as in "… changes never need approval".
+      const late = raw.search(new RegExp(`\\b${word}\\b`)) > raw.length / 2
+      const reassigned = late ? `${word} ${weakened}` : weakened.replace(/([.;:])?$/, ` ${word}$1`)
+      assert.ok(!pinHolds({ ...texts, [code]: texts[code].replace(raw, reassigned) }, pin), `reassigning "${word}" passes: ${label}`)
     }
+    // Each rule lives once: a copy in another pinned file fails.
+    const owners = Object.keys(texts).filter(c => sentencesOf(texts[c].replace(/\s+/g, ' ')).some(s => pinSentence(s, phrases)))
+    assert.deepEqual(owners.sort(), [code, ...(pin[3] || [])].sort(), `held outside its owners: ${label}`)
     const other = code === 'S' ? 'resume' : 'S'
     const moved = { ...texts, [code]: texts[code].replace(raw, ''), [other]: `${texts[other]}\n${raw}\n` }
     assert.ok(!pinHolds(moved, pin), `moving to another file passes: ${label}`)

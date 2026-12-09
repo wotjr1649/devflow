@@ -19,7 +19,7 @@ const ROUTES = {
   'ready-handoff Build': { files: ['devflow/SKILL.md', 'devflow-resume/SKILL.md', 'devflow-build/SKILL.md'] },
   'Issue Build with Delegation': { files: ['devflow/SKILL.md', 'devflow-build/SKILL.md', 'devflow/references/delegation.md'] },
 }
-// Every skill description together, at most its #378 baseline (descriptions load at startup on at least one host).
+// All skill descriptions: at most the #378 baseline; hosts load them at startup.
 const DESCRIPTION_CAP = 499
 const LIFECYCLE = [...new Set(Object.keys(CAPS).map(f => f.split('/')[0]))]
 // Independent skills have no body cap: their description is always loaded and their body on use (#325).

@@ -1779,6 +1779,8 @@ test('N2 A2d: a ledger mode or lastCommit that is present but false, 0, null or 
 test('N2 A13: a private file name with a newline from the folder listing cannot add a Tool line', t => {
   const root = repo()
   const plans = path.join(root, 'docs/plans')
+  // The card lists only a local folder reached without a link (#384), so the folder exists here.
+  fs.mkdirSync(plans, { recursive: true })
   const readdir = fs.readdirSync
   let served = 0
   t.mock.method(fs, 'readdirSync', (p, ...rest) => {
@@ -1942,6 +1944,39 @@ test('old ledger fields do not block interactive writes or affect the resume car
   assert.equal(fs.readFileSync(file, 'utf8'), before)
   assert.equal(state.main(['intent', '1'], () => intentOf(['- [ ] one']), e, '.').code, 0)
   assert.equal(fs.readFileSync(file, 'utf8'), before)
+})
+
+test('Issue commands that take one number refuse an extra argument and call nothing (#384)', () => {
+  const e = env(repo())
+  for (const argv of [['state', '1', '2'], ['comment', '1', '2'], ['close', '1', '2'], ['reopen', '1', 'x'], ['note', '1', '2'],
+    ['create', '--title', 't', 'extra']]) {
+    assert.equal(state.main(argv, () => assert.fail('stdin must not be read'), e, '.').code, 2, argv.join(' '))
+  }
+  assert.equal(e.calls.length, 0)
+})
+
+test('a checkpoint or state block over 8000 characters is refused before gh runs (#384)', () => {
+  const e = env(repo())
+  const long = '가'.repeat(8001)
+  const comment = state.write(e, '.', 'comment', 1, `### Checkpoint build — x\n- 검증: ${long}`)
+  assert.equal(comment.code, 1)
+  assert.match(comment.out, /a checkpoint is over 8000 characters/)
+  const block = state.write(e, '.', 'state', 1, `## 현재 상태\n- 단계: build\n- 완료: ${long}`)
+  assert.equal(block.code, 1)
+  assert.match(block.out, /a state block is over 8000 characters/)
+  assert.equal(ghWrites(e).length, 0)
+})
+
+test('an Issue post gives gh a 60 second limit, longer than a hook may wait (#384)', () => {
+  const e = env(repo())
+  const run = e.run
+  const limits = []
+  e.run = (cmd, args, opts = {}) => {
+    if (cmd === 'gh' && args[0] === 'issue' && args[1] === 'comment') limits.push(opts.timeout)
+    return run.call(e, cmd, args, opts)
+  }
+  assert.equal(state.write(e, '.', 'comment', 1, '### Checkpoint build — x\n- 검증: ok').code, 0)
+  assert.deepEqual(limits, [60000])
 })
 
 test('removed commands and running --worktree have no effects', () => {
@@ -2240,6 +2275,21 @@ test('a linked docs or docs/changes folder, or a linked change folder, is not li
     fs.symlinkSync(outside, path.join(root, rel), 'junction')
     assert.ok(fs.existsSync(path.join(root, 'docs/changes/i1-x/plan.md')), `${kind}: the link resolves`)
     assert.doesNotMatch(state.card(env(root), '.'), /^Change:/m, kind)
+  }
+})
+
+test('a linked docs/plans or artifacts/handoff folder is not listed as Private (#384)', () => {
+  const plain = repo()
+  put(plain, 'docs/plans/2026-10-01-i1-x-plan.md')
+  assert.match(state.card(env(plain), '.'), /^Private: .*2026-10-01-i1-x-plan\.md/m, 'a plain folder is listed')
+  for (const [rel, name] of [['docs/plans', '2026-10-01-i1-x-plan.md'], ['artifacts/handoff', 'note-i1-x.json']]) {
+    const root = repo()
+    const outside = tmpdir('devflow-outside-')
+    put(outside, name)
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true })
+    fs.symlinkSync(outside, path.join(root, rel), 'junction')
+    assert.ok(fs.existsSync(path.join(root, rel, name)), `${rel}: the link resolves`)
+    assert.doesNotMatch(state.card(env(root), '.'), /^Private:/m, rel)
   }
 })
 

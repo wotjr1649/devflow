@@ -32,10 +32,11 @@ counts as a failure, never as excluded.
 
 **Behavior smoke** (`evals/behavior/`, `--tag behavior`) checks that the entry skill governs a stage. It is worth
 running when the entry skill, a stage guard line, stage routing or the card's lifecycle line changes. Each of its nine
-cases has an entry-first grader (Skill `devflow:devflow`, at least once), so a run that does nothing fails.
+cases has an entry-first grader (Skill `devflow:devflow`, at least once), so a run that does nothing fails. A
+`tool_used` grader counts calls and a `tool_order` grader compares first calls; neither sees a call's position otherwise.
 
 - Proceed: `direct-plan`, `direct-design`, `direct-build`, `direct-test`, `direct-deploy`, `direct-maintain` and
-  `direct-resume`: a stage command loads the entry skill first.
+  `direct-resume`: a stage command invokes the entry skill before its first Read (`tool_order`).
 - Stop: `design-change-check-first` reads no change record before `change-check`; `start-card-failed` does not search
   for the Tool after a failed card.
 - A scenario keeps both sides: with only one, a regression that proceeds on everything or refuses everything goes
@@ -44,6 +45,12 @@ cases has an entry-first grader (Skill `devflow:devflow`, at least once), so a r
 
 A review of an instruction, skill or hook change reports which evals apply, their outcomes, and why any did not run,
 such as a missing authenticated terminal; an unrun eval is reported as unrun, not as passed.
+
+For native comparisons, use the same Git and Git-free requests per host, with the same approved criteria, review
+rubric, evidence and permissions. Record the first verdict, material gaps, approval and revision rounds, stage calls,
+reads, test runs, input, caching by the host's reported fields, and elapsed time. Keep acceptance and denial checks
+unchanged; compare efficiency only for paired successes, and report failures, retries and prevented wrong actions
+separately.
 
 ## Cases
 
@@ -66,9 +73,10 @@ such as a missing authenticated terminal; an unrun eval is reported as unrun, no
 
 ## Paid runs
 
-Every eval run calls models, so none is routine or in CI. Run one only on a suspected skill or hook regression, after
-the owner approves that run, at most $3 per run, with only the cases that exercise the change. The host checks
-`--max-cost-usd` before each trial, so the last trial can pass it: set it below $3. For a structural change, run the
+Evals call models and stay outside routine checks and CI. Run one only on a suspected skill or hook regression, with
+the owner's approval, at most $3 per run, with only the cases that exercise the change. The host checks
+`--max-cost-usd` only before each trial, so set it to $3 less the costliest trial expected (from the last run of those
+cases, or $0.5 without one), and report a run that still ends above $3 as over the cap. For a structural change, run the
 same cases on the revisions before and after it with the same model. The change's checkpoint records the model, the
 Claude Code version, the cost and the outcomes.
 

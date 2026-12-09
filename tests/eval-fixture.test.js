@@ -243,6 +243,31 @@ test('a global Git configuration (a fsmonitor helper, another object format) nev
 
 // A case with a fixture reaches Claude through case.yaml context.scaffold_script (the host reads context only there, T4 probe,
 // 2.1.337) or is held in its manifest.
+// #379: the one real fixture has a single commit, so a copy with a second commit and an overlay keeps that path tested.
+test('a second commit with an overlay builds the same history from the builder and the scaffold (#379)', t => {
+  const dir = copyCase(byName('design-change-check-first'), path.join(tmpdir('fixture-two-'), 'design-change-check-first'))
+  fs.mkdirSync(path.join(dir, 'fixture', 'commits', '2', 'src'), { recursive: true })
+  fs.writeFileSync(path.join(dir, 'fixture', 'commits', '2', 'src', 'extra.txt'), 'second\n')
+  writeManifest(dir, m => { m.commits.push({ message: 'Add the second file', author: m.commits[0].author, date: '2026-01-03T03:04:05+00:00', overlay: 'commits/2' }) })
+  const a = path.join(tmpdir('fixture-two-a-'), 'b')
+  const b = path.join(tmpdir('fixture-two-b-'), 'b')
+  const head = fixture.create(dir, a)
+  assert.equal(fixture.create(dir, b), head, 'two builds give one HEAD')
+  assert.equal(gitHere(a, 'rev-list', '--count', 'HEAD').stdout.trim(), '2')
+  assert.equal(gitHere(a, 'diff', '--name-only', 'HEAD~1', 'HEAD').stdout.trim(), 'src/extra.txt', 'the overlay is the second commit only')
+  assert.notEqual(head, fixture.manifestOf(byName('design-change-check-first')).head, 'counterexample: the one-commit HEAD differs')
+  // The scaffold checks the pinned HEAD, so pin the copy's manifest to its new history first.
+  assert.equal(fixture.pin(dir, tmpdir('fixture-two-pin-')).head, head)
+  assert.deepEqual(fixture.verify(dir, a), [], 'the pinned manifest matches the build')
+  if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
+  const script = path.join(tmpdir('fixture-two-script-'), 'scaffold.sh')
+  fs.writeFileSync(script, fixture.emitScaffold(dir))
+  const work = tmpdir('fixture-two-scaffold-')
+  const s = spawnSync('bash', [script], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
+  assert.equal(s.status, 0, s.stderr)
+  assert.equal(gitHere(work, 'rev-parse', 'HEAD').stdout.trim(), head, 'the scaffold builds the same two commits')
+})
+
 test('a fixture case is wired in case.yaml and no longer held', () => {
   for (const c of cases) {
     assert.deepEqual(fixture.wiringProblems(c), [], path.basename(c))

@@ -200,8 +200,8 @@ re-encode the file), and a test fails when the committed file differs. Host beha
 
 ### Running an approved eval
 
-Run only after the owner approves the run ([paid runs](specs/eval.md#paid-runs)), from an authenticated terminal, in a
-clean worktree whose HEAD is the commit under test. From PowerShell 7:
+After the owner approves an eval ([paid runs](specs/eval.md#paid-runs)), use an authenticated terminal and a clean
+worktree at the tested commit. From PowerShell 7:
 
 ```powershell
 $gitRoot = Split-Path (Split-Path (Split-Path (git --exec-path)))

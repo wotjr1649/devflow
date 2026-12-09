@@ -90,7 +90,7 @@ test('doctor: an oversized manifest, hook config or skill file fails before its 
 })
 
 // #348 R6: the entry, Delegation and each stage skill are required; a stage file left in the entry's references/ (an older
-// version mixed in) or an estimate over 110% of a unit's cap warns.
+// version mixed in) or an estimate over 135% of a unit's cap warns.
 test('doctor: a missing stage skill fails; an old stage file in references/ or an oversized unit warns (#348)', () => {
   const missing = pluginCopy()
   fs.rmSync(path.join(missing, 'skills', 'devflow-test'), { recursive: true })
@@ -100,9 +100,16 @@ test('doctor: a missing stage skill fails; an old stage file in references/ or a
   const m = doctor(fakeEnv(), [], { root: mixed })
   assert.match(m.out, /^warn skills: the devflow skill's references folder holds build\.md: an older version is mixed in/m)
   const big = pluginCopy()
-  fs.appendFileSync(path.join(big, 'skills', 'devflow-maintain', 'SKILL.md'), 'x'.repeat(4 * 1100))
-  assert.match(doctor(fakeEnv(), [], { root: big }).out, /^warn skills: estimate over 110% of its cap \(characters \/ 4\): skills\/devflow-maintain\/SKILL\.md$/m)
-  assert.match(doctor(fakeEnv(), [], { root: pluginCopy() }).out, /^ok skills: 9 files, each estimate within its cap/m, 'counterexample: an intact copy')
+  fs.appendFileSync(path.join(big, 'skills', 'devflow-maintain', 'SKILL.md'), 'x'.repeat(4 * 400))
+  assert.match(doctor(fakeEnv(), [], { root: big }).out, /^warn skills: estimate over 135% of its cap \(characters \/ 4\): skills\/devflow-maintain\/SKILL\.md$/m)
+  assert.match(doctor(fakeEnv(), [], { root: pluginCopy() }).out, /^ok skills: 10 files; estimates within 135% of caps/m, 'counterexample: an intact copy')
+  // #378: both references are required, and only they may sit in references/.
+  const noRef = pluginCopy()
+  fs.rmSync(path.join(noRef, 'skills', 'devflow', 'references', 'assigned-change.md'))
+  assert.match(doctor(fakeEnv(), [], { root: noRef }).out, /^fail skills: missing or not a plain file of at most 1 MiB: skills\/devflow\/references\/assigned-change\.md$/m)
+  const third = pluginCopy()
+  fs.writeFileSync(path.join(third, 'skills', 'devflow', 'references', 'notes.md'), '# Notes\n')
+  assert.match(doctor(fakeEnv(), [], { root: third }).out, /^warn skills: the devflow skill's references folder holds notes\.md/m)
 })
 
 test('doctor: a FIFO in place of a manifest or skill file fails instead of hanging (#326)', { skip: process.platform === 'win32' && 'no FIFOs on Windows' }, () => {

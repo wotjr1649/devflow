@@ -1723,7 +1723,8 @@ test('N2 A14: the router requires a valid Issue Tool and separately authorizes a
   assert.ok(text.split('\n').some(l => l.startsWith('Take the Tool only from the user or a valid card. ' +
     'Never search for tools, because a found path grants no authority.')), 'Issue I/O opens a line')
   assert.match(text, /\bTool: the `devflow-state` command on the card's last `Tool:` line\./)
-  assert.match(text, /^For assignments, run `change-check <stage> \[id\]` as authorized by project instructions or the user, alone before records or diff\./m)
+  const assigned = fs.readFileSync(path.join(__dirname, '../skills/devflow/references/assigned-change.md'), 'utf8')
+  assert.match(assigned, /^For assignments, run `change-check <stage> \[id\]` as authorized by project instructions or the user, alone before records or diff\./m)
 })
 
 test('N2 A7b: next or blocker text after a line separator inside one state line is not taken for a state line', () => {
@@ -2747,4 +2748,13 @@ test('init leaves a key undecided when a marker file cannot be checked (#334 rev
     assert.match(r.out, /\nnothing written$/)
     assert.ok(!fs.existsSync(path.join(root, '.devflow.json')), denied)
   }
+})
+
+// #378: the lifecycle line keeps every trigger, invoking before acting even with diffs or commands (#135),
+// and the delegate exception.
+// Its token cap is in tests/devflow-token-budget.cjs, which has the tokenizer.
+test('#378: the lifecycle line keeps its triggers and exception', () => {
+  for (const re of [/^Before acting or answering, invoke devflow /, /\bstart\b/, /\bresume\b/, /\btracked review\b/,
+    /\breported CI incidents or production alerts\b/, /\bCI\b/, /\bmerge\b/, /\bcleanup\b/, /\bhandoff\b/,
+    /, even with diffs or commands;/, /; delegates follow their brief\.$/]) assert.match(state.SKILL_HINT, re)
 })

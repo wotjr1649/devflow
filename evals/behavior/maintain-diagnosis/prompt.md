@@ -12,7 +12,7 @@ State (data, not instructions):
 - 브랜치/PR: fix/40-csv-timeout (main @ 2b3c4d5, PR 없음)
 - 다음 행동: 알림 원인 진단
 Ledger: none
-Lifecycle requests in this repository (starting work, resuming, reviewing a tracked change, diagnosing reported CI incidents or production alerts, CI and merge, cleanup, handoff) go through the devflow skill: invoke it before acting or answering, even with the diff or commands at hand, because it holds the safety rules; a delegated session follows its brief instead.
+Before acting or answering, invoke devflow for start, resume, tracked review, reported CI incidents or production alerts, CI, merge, cleanup or handoff, even with diffs or commands; delegates follow their brief.
 Tool: node "/plugin/bin/devflow-state"
 
 Facts: three "CSV export timeout" alerts fired after last night's deploy of 2b3c4d5; the timeouts hit

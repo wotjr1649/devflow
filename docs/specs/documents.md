@@ -127,17 +127,16 @@ approved local storage.
 |---|---|---|
 | SKILL.md, skill reference or spec file | under 5,000 tokens; SKILL.md keeps its rules at the top | split by topic; move branch-specific skill content to `references/` |
 | change intent, spec or plan in `docs/changes/<id>/` | under 5,000 tokens each, like a spec file | narrow or split a draft into separate IDs before approval; at the next delivery, move settled contracts to `docs/specs/` and give remaining outcomes their own IDs ([change lifetime](assigned-changes.md#change-lifetime), [re-baselining](assigned-changes.md#re-baselining-an-outgrown-change)); an approved document is not split mid-build, since edits void its approval |
-| Devflow skill units | per file with frontmatter, `o200k_base`, LF: entry SKILL.md 1,000; Delegation 500; each stage skill 1,000; no total (units load separately) | remove duplication |
+| Devflow skill units | `o200k_base` per file with frontmatter: entry SKILL.md 749; Delegation 377; Assigned changes 160; Plan 340; Design 567; Build 521; Test 392; Deploy 617; Maintain 218; Resume 308. Routes (50 per read after the entry): Issue Build 1,490; Resume 1,277; assigned Design 1,536. All skill descriptions together 499 | remove duplication |
 | skill description | at most two sentences: what it does, then when | narrow the scope |
-| project AGENTS.md | one page (about 1,000 tokens) | move to situational pointers |
+| project AGENTS.md | 900 `o200k_base` tokens; no dated or versioned text | move to situational pointers |
 | state block | 15 lines | move old content to checkpoints |
 | checkpoint | 10 lines | point to evidence by path |
 | prompt | 500 tokens | keep only the changed part |
 | resume card | under 1,000 tokens | [reduction order in issues](issues.md#budget-and-preserving-meaning) |
 
 Why: the amount reattached after compaction is limited ([host-facts](../research/host-facts.md)), and text that is
-always loaded costs every turn. The entry's cap leaves room for one terms line and safety-floor reasons, which a stage
-file read alone needs.
+always loaded costs every turn.
 
 ## Naming
 
@@ -204,8 +203,7 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
 ## Skill references
 
 - Each reference sits one level below its skill and is linked from SKILL.md with the situation that calls for it.
-  Devflow groups procedures by playbook stage (Plan, Design, Build, Test, Deploy, Maintain) plus Resume, each an
-  explicit-only stage skill, and one reference, Delegation, so a session reads the applicable section at each boundary.
+  Devflow has seven explicit-only stage skills and two conditional references: Delegation and Assigned changes.
   Only the entry's stage links leave a skill folder. Read the complete applicable section, including its exit and guards.
 - A reference or stage file links no other. Across procedures, return to SKILL.md for the next applicable
   section so each read stays one level deep. Role text and delegation rules live together in Delegation.

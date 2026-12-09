@@ -183,7 +183,7 @@ Latest checkpoint: <link> (<date>)
 Change: <docs/changes/i<n>-…/ files>   (only when such a folder holds files)
 Private: <docs/plans/… and artifacts/handoff/… paths>
 Recheck after <source>: … read ../devflow-<stage>/SKILL.md …   (resume, clear, compact; not done)
-Lifecycle requests in this repository (…) go through the devflow skill: invoke it before acting or answering, …
+Before acting or answering, invoke devflow for start, resume, … even with diffs or commands; delegates follow their brief.
 Tool: node "<plugin root>/bin/devflow-state"
 ```
 

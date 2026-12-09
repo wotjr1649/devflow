@@ -922,7 +922,8 @@ test('assigned revisions route the right stage and refuse no tool', () => {
  'Explain how to fix spec.md. Do not revise any files.', 'Explain how to fix spec.md. Do not update any files.', 'Explain how to fix spec.md. Do not rewrite any files.',
  '사양서를 어떻게 수정할지 설명해 주세요. 파일은 고치지 마세요.', 'Explain how to fix spec.md. Do not write to any files.', 'Explain how to fix spec.md. Do not touch anything.', 'Explain how to fix spec.md. Do not edit the files.',
  // #398: an unquoted file name may follow each verb of a ban list.
- 'Do not edit plan.md or revise spec.md.', 'Never edit docs/changes/example/plan.md, revise or rewrite spec.md.', "Don't edit plan.md nor fix spec.md."]
+ 'Do not edit plan.md or revise spec.md.', 'Never edit docs/changes/example/plan.md, or rewrite spec.md.', "Don't edit plan.md nor fix spec.md.",
+ 'Do not edit plan.md or change any files. Explain how to fix spec.md.']
   for (const prompt of quiet) assert.equal(route(prompt), '', prompt)
   const cue = ['Revise `spec.md`.', 'Revise spec.md, but do not edit plan.md.', '사양서를 고쳐 주세요. 계획서는 수정하지 마세요.', 'Do not edit `plan.md`; revise `spec.md`.',
  'Do not edit other files; revise `spec.md`.', "Revise spec.md and don't touch anything else.", '계획서는 수정하지 말고 사양서를 고쳐 주세요.', '다른 파일은 수정하지 마세요, 사양서를 고쳐 주세요.',
@@ -930,7 +931,9 @@ test('assigned revisions route the right stage and refuse no tool', () => {
  'Do not edit any files, except `spec.md`; revise `spec.md`.', 'Revise spec.md. Do not change any files other than spec.md.', '기존 사양서의 승인 문구를 고쳐 주세요.', '사양서를 고쳐 주세요. 다른 모든 파일은 수정하지 마세요.',
  '사양서를 고쳐 주세요. 사양서 외의 모든 파일은 수정하지 마세요.', '사양서를 고쳐 주세요. 나머지 파일은 수정하지 마세요.', '사양서를 고쳐 주세요. 사양서를 제외한 파일은 수정하지 마세요.',
  '사양서를 고쳐 주세요. 그 밖의 파일은 수정하지 마세요.', '사양서를 고쳐 주세요. 다른 어떤 파일도 수정하지 마세요.',
- 'Do not edit plan.md; revise spec.md.', 'Do not edit plan.md. Revise spec.md.', 'Do not edit intent.md: revise spec.md.']
+ 'Do not edit plan.md; revise spec.md.', 'Do not edit plan.md. Revise spec.md.', 'Do not edit intent.md: revise spec.md.',
+ 'Do not edit plan.md, revise spec.md instead.', 'Do not edit plan.md and revise spec.md instead.', 'Do not edit plan.md\nRevise spec.md instead.',
+ 'Never edit plan.md, revise or rewrite spec.md.']
   for (const prompt of cue) assert.match(route(prompt), /load the devflow skill first.*change-check design example/, prompt)
   // The patterns stay linear, so a long prompt stays far inside the 5 s prompt budget.
   for (const prompt of ['Do not edit' + ' '.repeat(3e6) + 'x', '다른' + ' '.repeat(3e6) + '파일은 수정하지 마', 'do not edit, ' + 'edit, '.repeat(5e5) + 'x',

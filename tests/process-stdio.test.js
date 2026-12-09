@@ -136,3 +136,15 @@ test('retried Windows Git still excludes a working-directory executable', {
   assert.equal(calls.mock.callCount(), 2)
   assert.deepEqual(fs.readdirSync(root), [])
 })
+
+// Moved from the retired hook tests: the helper's runner kills a child that ignores SIGTERM when its timeout ends.
+test('a direct command timeout ends a child that handles SIGTERM', () => {
+  const signal = path.join(tmpdir('stdio-timeout-'), 'sigterm')
+  const script = "process.on('SIGTERM', () => require('node:fs').writeFileSync(process.argv[1], 'caught'));" +
+    "console.log(process.pid); setTimeout(() => {}, 3000)"
+  const result = realEnv.run(process.execPath, ['-e', script, signal], { timeout: 1500, requireExit: true })
+  assert.equal(result.code, 'ETIMEDOUT')
+  assert.match(result.stdout.trim(), /^\d+$/)
+  assert.equal(fs.existsSync(signal), false)
+  assert.throws(() => process.kill(Number(result.stdout.trim()), 0), { code: 'ESRCH' })
+})

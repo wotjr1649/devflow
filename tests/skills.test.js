@@ -99,23 +99,28 @@ test('stage skills: exact header, explicit-only on both hosts, Reads, Leaves and
   assert.doesNotMatch(frontOf(read(ENTRY)), /disable-model-invocation/, 'the entry stays model-invocable')
 })
 
-test('the entry links the six stage files and the delegation reference; only they, the helper and nothing else sit beside it', () => {
+test('the entry names the six stage files by one path pattern and links the delegation reference; only they, the helper and nothing else sit beside it', () => {
   const entry = read(ENTRY)
-  const expected = [...STAGES.map(s => `../devflow-${s}/SKILL.md`), 'references/delegation.md'].sort()
   const set = text => [...new Set(localLinks(text).map(t => t.split('#')[0]))].sort()
-  assert.deepEqual(set(entry), expected)
+  assert.deepEqual(set(entry), ['references/delegation.md'])
+  // The pattern names every stage file, each of which exists, and the entry says to read it, not invoke it.
+  const pattern = /`\.\.\/devflow-<([a-z|]+)>\/SKILL\.md`/.exec(entry)
+  assert.ok(pattern, 'stage file pattern')
+  assert.deepEqual(pattern[1].split('|'), STAGES)
+  for (const s of STAGES) assert.ok(fs.existsSync(path.join(root, stageFile(s))), s)
+  assert.match(entry, /When a stage applies, read its file by path; never invoke it as a skill\./)
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'references', 'scripts'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')), ['delegation.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
   // The helper runs from beside the loaded SKILL.md, quoted, and is never searched for (docs/specs/checks.md, Running it).
   assert.ok(entry.includes('node "<directory of this SKILL.md>/scripts/devflow-check.cjs" <command>'))
-  assert.match(entry, /if that path is unknown,\s+hold the check; never search for it/)
-  assert.notDeepEqual(set(entry.replace('../devflow-test/SKILL.md', '../devflow-gone/SKILL.md')), expected, 'counterexample')
+  assert.match(entry, /if that path is unknown,\s+hold\s+the check; never search for it/)
+  assert.notDeepEqual(/`\.\.\/devflow-<([a-z|]+)>/.exec(entry.replace('|test|', '|'))[1].split('|'), STAGES, 'counterexample')
 })
 
 // docs/specs/skills.md, Links and references: one level, inside skills/, no plugin spec cited.
 const ALLOWED_LINKS = {
-  [ENTRY]: [...STAGES.map(s => `../devflow-${s}/SKILL.md`), 'references/delegation.md'],
+  [ENTRY]: ['references/delegation.md'],
   [DELEGATION]: [],
   ...Object.fromEntries(STAGES.map(s => [stageFile(s), ['../devflow/SKILL.md',
     ...(s === 'build' || s === 'test' ? ['../devflow/references/delegation.md'] : []),
@@ -148,7 +153,7 @@ test('the Status rule: templates start as drafts, and the line Design writes pas
   assert.doesNotMatch(read('skills/devflow-design/assets/REVIEW.md'), /^Status: /m)
   const entry = read(ENTRY)
   assert.ok(entry.includes('`Status: draft` or `Status: approved <date> by <who> (chat|PR #<n>); sha256 <hex>`'))
-  assert.match(entry, /Only\s+the user approves\./)
+  assert.match(entry, /Only the user\s+approves\./)
   assert.match(entry, /stale counts as draft/)
   const design = read(stageFile('design'))
   const form = /`(Status: approved <YYYY-MM-DD> by <approver> \(chat\); sha256 <hex>)`/.exec(design)
@@ -186,7 +191,8 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
   assert.match(entry, /The gate binds only building and merging a consequential change; small changes, drafts, read-only audits and\s+reviews proceed without it\./)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
-  assert.match(read(stageFile('build')), /Run `approval` first: a\s+file not `approved` returns to Design\./)
+  assert.match(read(stageFile('build')), /a small change's agreed request, scope and checks, which need no documents/)
+  assert.match(read(stageFile('build')), /For those, run `approval` first: a file not `approved` returns to Design\./)
   assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, a missing verdict or a content change holds Build/)
   assert.ok(!gateOk(section(entry, '## Stage').replace('| Maintain |', '| Plan |')), 'counterexample: a wrong stage')
 })
@@ -198,7 +204,7 @@ test('evidence fields: checks and reviews record what reuse and staleness depend
   assert.match(read(stageFile('build')), /record command, scope, revision, exit status and\s+conditions/)
   assert.match(read(stageFile('test')), /reviewer, scope, reviewed revision \(head SHA, or file set with\s+content hashes\), findings and their handling/)
   assert.match(read(stageFile('deploy')), /the PR body names the reviewed SHA/)
-  assert.match(entry, /Write no progress or handoff\s+record/)
+  assert.match(entry, /Store no progress or handoff;/)
   assert.match(read('skills/devflow-design/assets/plan.md'), /Results go to the PR body or the report, never here\.\n$/)
 })
 
@@ -341,4 +347,16 @@ test('independent skills keep the #325 rules', () => {
   assert.match(aid, /Never report secret values, or private file contents beyond the lines a finding cites; cite setting names and rule identifiers instead\./)
   assert.match(aid, /When the question is whether or how instructions load, report /)
   assert.doesNotMatch(aid, /even for read-only advice/)
+})
+
+// Spec rule 9 as the entry ships it: the package holds no docs/specs, so these rules must live in the skill itself.
+test('the entry keeps the safety rules for secrets, shared text, timeouts and retries', () => {
+  const safety = section(read(ENTRY), '## Safety')
+  for (const rule of [
+    /Keep secrets and private data out of model-visible output, logs and public text; report security defects privately\./,
+    /compare a fresh read with your starting text \(conditional write where offered\), then read\s+back\. If it changed or cannot be read, never report success or retry from the old input\./,
+    /confirm the original process tree ended and find partial effects; retry only on\s+no effect or an idempotent write\. A timeout grants no kill; never stop another session's process\./,
+    /skipping or weakening a valid check needs an equivalent or the user's approval; never push to\s+the default branch\./,
+  ]) assert.match(safety, rule)
+  assert.doesNotMatch(safety.replace('retry only on', 'retry on'), /retry only on/, 'counterexample: a dropped limiter')
 })

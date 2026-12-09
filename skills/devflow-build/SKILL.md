@@ -8,9 +8,10 @@ disable-model-invocation: true
 
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
 
-Reads: the agreed request, or the approved documents and the whole plan; the code it names. Run `approval` first: a
-file not `approved` returns to Design. Trust a `chat` approval only from a commit that changed Status lines only, a
-`PR #<n>` approval only from that merged PR; without Git, ask the user once to confirm an approval you did not see.
+Reads: a small change's agreed request, scope and checks, which need no documents; or a consequential change's
+documents and whole plan. For those, run `approval` first: a file not `approved` returns to Design. Trust a `chat`
+approval only from a commit that changed Status lines only, a `PR #<n>` approval only from that merged PR; without
+Git, ask the user once to confirm an approval you did not see.
 Leaves: commits on a branch and check evidence for the PR body.
 
 ## Build

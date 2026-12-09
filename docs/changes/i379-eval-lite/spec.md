@@ -16,6 +16,8 @@ and run with `claude plugin eval` alone. Paid runs are optional, small and owner
 - Command: `claude plugin eval` only; repository runners, analyzer and Codex runner removed; case structure tests and
   the fixture builder kept.
 - Paid runs: only on a suspected skill or hook regression, with the owner's approval, at most $3 per run.
+- After review (2026-12-09): the behavior smoke grades the entry skill by call count, not order; $3 is a target the
+  host can pass by one trial, reported as over the target.
 
 ## Rules
 1. Removed, recoverable from Git history: `tests/eval-analyze.cjs`, `eval-grade.cjs`, `eval-judge.cjs`,
@@ -27,15 +29,17 @@ and run with `claude plugin eval` alone. Paid runs are optional, small and owner
    trigger rate of 80% or more on should cases and a false-positive rate of 10% or less on should-not cases; an errored
    run counts as a failure, never as excluded.
 3. Behavior smoke: nine cases. Proceed side: `direct-plan`, `direct-design`, `direct-build`, `direct-test`,
-   `direct-deploy`, `direct-maintain`, `direct-resume`, where a stage command loads the entry skill first. Stop side:
+   `direct-deploy`, `direct-maintain`, `direct-resume`, where a stage command invokes the entry skill. Order is not graded:
+   the host's `tool_order` grader passes only when both tools are called, and a healthy stage command may read nothing. Stop side:
    `design-change-check-first` (no record read before `change-check`) and `start-card-failed` (no search for the
    Tool). Every case has the entry-first grader (Skill `devflow:devflow`, at least once), so a run that does nothing
    fails; stop cases add their `max: 0` graders. Graders are `tool_used` or `tool_order` only. The other 35 cases
    and the fixtures of `review-weakened-test-repo` and `test-weakened-assertion` are deleted.
 4. Runs use the plugin arm only (`--ablation none`), full model IDs, `--no-publish`, `--keep-temp`, and a clean
    worktree of a committed revision as the target.
-5. Paid runs: only on a suspected skill or hook regression, after the owner approves the run, at most $3 per run, only
-   the cases that exercise the change. The checkpoint records model, Claude Code version, cost and outcomes; an unrun
+5. Paid runs: only on a suspected skill or hook regression, after the owner approves the run, with a $3 target per run,
+   only the cases that exercise the change. The host checks its cost limit before each trial, so the start limit is $3
+   less the costliest expected trial, and a run that ends above $3 is reported as over the target. The checkpoint records model, Claude Code version, cost and outcomes; an unrun
    eval is reported as unrun. A score is never an acceptance criterion or release condition.
 6. `eval-method.md` merges into `eval.md`, which keeps: when each eval is worth running, how to run it, case and tag
    structure (`env-decision`, `env-files`, `family:`), Claude tool limits, fixtures, the paid rule, and Native

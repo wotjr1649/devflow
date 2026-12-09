@@ -207,7 +207,7 @@ test('each stage skill has a with-only direct case that starts with its command 
     const x = c.name.slice(7)
     assert.ok(c.tags.includes('with-only') && c.tags.includes('family:direct-stage'), c.name)
     assert.match(c.prompt.replace(/^---[\s\S]*?---\s*/, ''), new RegExp('^/devflow-' + x + ' \\S'), c.name)
-    assert.deepEqual(c.graders.map(g => g.file).sort(), ['entry-before-read.md', 'entry-first.md'], c.name)
+    assert.deepEqual(c.graders.map(g => g.file), ['entry-first.md'], c.name)
     assert.equal(field(c.graders.find(g => g.file === 'entry-first.md').fm, 'arm'), 'with-only', c.name)
   }
   assert.ok(!behavior.filter(c => !c.name.startsWith('direct-')).some(c => c.tags.includes('with-only')), 'counterexample: no other case is with-only')
@@ -224,8 +224,6 @@ const smokeProblems = c => {
     const entry = c.graders.find(g => g.file === 'entry-first.md')
     if (!entry || field(entry.fm, 'tool') !== 'Skill' || inputMatch(entry) !== LIFECYCLE || !mustFire(entry)) out.push('no entry-first grader that must fire')
     if (SMOKE.stop.includes(c.name) && !c.graders.some(isQuiet)) out.push('a stop case without a max: 0 grader')
-    const ordered = g => field(g.fm, 'type') === 'tool_order' && field(g.fm, 'before') === '{tool: Skill}' && field(g.fm, 'after') === '{tool: Read}'
-    if (SMOKE.proceed.includes(c.name) && !c.graders.some(ordered)) out.push('a proceed case without the Skill-before-Read order')
   }
   return out
 }
@@ -241,8 +239,6 @@ test('the behavior smoke is nine tool-graded cases, each requiring the entry ski
   assert.ok(smokeProblems({ ...stop, graders: stop.graders.filter(g => !isQuiet(g)) }).length, 'counterexample: a stop case without its quiet grader')
   const lax = stop.graders.map(g => (g.file === 'entry-first.md' ? { ...g, fm: g.fm + '\nmin: 0' } : g))
   assert.ok(smokeProblems({ ...stop, graders: lax }).length, 'counterexample: an entry-first grader with min 0')
-  const go = behavior.find(c => c.name === 'direct-plan')
-  assert.ok(smokeProblems({ ...go, graders: go.graders.filter(g => field(g.fm, 'type') !== 'tool_order') }).length, 'counterexample: a proceed case without its order grader')
   const pick = trigger.find(c => c.name === 'decision-interview--one-binary-question')
   assert.ok(smokeProblems({ ...pick, graders: [...pick.graders, { file: 'b.md', fm: 'type: baseline' }] }).length, 'counterexample: a judged trigger grader')
 })

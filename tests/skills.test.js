@@ -1092,7 +1092,7 @@ test('each safety pin fails on deletion, limiter removal, relocation and a reass
 // #379: one eval spec; graded from tool records, with the small owner-approved paid rule.
 test('eval.md is the one eval spec, keeps no judge and limits paid runs (#379)', () => {
   const evalSpec = read('docs/specs/eval.md')
-  for (const re of [/no judge model runs/, /only on a suspected skill or hook regression, with\s+the owner's approval, at most \$3 per run/,
+  for (const re of [/no judge model runs/, /only on a suspected skill or hook regression, with\s+the owner's approval, with a \$3 target per run/, /report a run that ends above \$3 as over the target/,
     /does nothing fails/, /counts as a failure, never as excluded/]) assert.match(evalSpec, re)
   assert.ok(!fs.existsSync(path.join(root, 'docs/specs/eval-method.md')), 'eval-method.md is merged')
   for (const f of ['AGENTS.md', 'docs/specs/documents.md', 'docs/development.md', 'docs/design/current-decisions.md', 'docs/specs/eval.md']) {

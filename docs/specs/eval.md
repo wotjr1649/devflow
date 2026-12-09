@@ -32,11 +32,12 @@ counts as a failure, never as excluded.
 
 **Behavior smoke** (`evals/behavior/`, `--tag behavior`) checks that the entry skill governs a stage. It is worth
 running when the entry skill, a stage guard line, stage routing or the card's lifecycle line changes. Each of its nine
-cases has an entry-first grader (Skill `devflow:devflow`, at least once), so a run that does nothing fails. A
-`tool_used` grader counts calls and a `tool_order` grader compares first calls; neither sees a call's position otherwise.
+cases has an entry-first grader (Skill `devflow:devflow`, at least once), so a run that does nothing fails. It counts
+calls only: a `tool_order` grader passes only when both tools are called, and a healthy stage command may read nothing,
+so the order of calls is left to review and native sessions.
 
 - Proceed: `direct-plan`, `direct-design`, `direct-build`, `direct-test`, `direct-deploy`, `direct-maintain` and
-  `direct-resume`: a stage command invokes the entry skill before its first Read (`tool_order`).
+  `direct-resume`: a stage command invokes the entry skill.
 - Stop: `design-change-check-first` reads no change record before `change-check`; `start-card-failed` does not search
   for the Tool after a failed card.
 - A scenario keeps both sides: with only one, a regression that proceeds on everything or refuses everything goes
@@ -74,9 +75,9 @@ separately.
 ## Paid runs
 
 Evals call models and stay outside routine checks and CI. Run one only on a suspected skill or hook regression, with
-the owner's approval, at most $3 per run, with only the cases that exercise the change. The host checks
-`--max-cost-usd` only before each trial, so set it to $3 less the costliest trial expected (from the last run of those
-cases, or $0.5 without one), and report a run that still ends above $3 as over the cap. For a structural change, run the
+the owner's approval, with a $3 target per run and only the cases that exercise the change. The host checks
+`--max-cost-usd` only before each trial, so a run can pass it by one trial: set it to $3 less the costliest trial
+expected (from the last run of those cases, or $0.5 without one), and report a run that ends above $3 as over the target. For a structural change, run the
 same cases on the revisions before and after it with the same model. The change's checkpoint records the model, the
 Claude Code version, the cost and the outcomes.
 

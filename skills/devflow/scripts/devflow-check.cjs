@@ -780,8 +780,18 @@ function delegationBefore(env, cwd, supplied) {
       { part: 'hooks', path: hooks }, { part: 'tree', path: root }]
     if (stateDir) {
       const overlaps = p => delegationContains(p, stateDir) || delegationContains(stateDir, p)
-      // A linked worktree's primary checkout stays protected although its ledger is no longer watched.
-      const primary = path.basename(common).toLowerCase() === '.git' ? [path.dirname(common)] : []
+      // A linked worktree's primary checkout stays protected although its ledger is no longer watched; the proof is
+      // provenMain's: common is a .git folder, own sits right under its worktrees, and own's gitdir points back here.
+      const primary = []
+      const base = path.basename(common)
+      if ((process.platform === 'win32' ? base.toLowerCase() : base) === '.git' &&
+          !differs(path.dirname(own), path.join(common, 'worktrees'))) {
+        const back = delegationPointer(path.join(own, 'gitdir'))
+        const target = back.type === 'file' && back.text.trim()
+        if (target && !isNetwork(target) && !differs(path.resolve(own, target), path.join(root, '.git'))) {
+          primary.push(path.dirname(common))
+        }
+      }
       const protectedPaths = [...new Set([...roots.map(entry => entry.path), ...primary])]
       if (protectedPaths.some(p => overlaps(p) || !delegationLocal(p).absent && overlaps(fs.realpathSync.native(p)))) {
         delegationFail('state directory overlaps the work tree or Git state')

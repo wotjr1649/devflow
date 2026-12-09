@@ -228,3 +228,17 @@ test('a state directory inside a linked worktree primary checkout is refused by 
   }
   assert.deepEqual(fs.readdirSync(stateDir), [])
 })
+
+test('a state directory beside a separate Git directory named .git is not taken for a primary checkout', () => {
+  const base = tmp()
+  const checkout = path.join(base, 'checkout')
+  const stateDir = path.join(base, 'metadata', 'check-state')
+  fs.mkdirSync(stateDir, { recursive: true })
+  git(base, 'init', '-q', '--separate-git-dir', path.join(base, 'metadata', '.git'), checkout)
+  fs.writeFileSync(path.join(checkout, '.devflow.json'), '{}')
+  const env = { ...check.realEnv, vars: cleanEnv }
+  for (const tool of [check, require('../bin/devflow-state')]) {
+    const r = tool.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, checkout)
+    assert.doesNotMatch(r.out, /overlaps/, r.out)
+  }
+})

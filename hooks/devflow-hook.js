@@ -323,9 +323,12 @@ function initHint(cwd, tool) {
 
 // Only words outside quotes ask for a revision, and a direct "do not edit" asks for none; the file name may be quoted.
 // Patterns stay linear on long prompts: no two adjacent whitespace runs, and the bounded lookbehind runs only after its
-// literal.
+// literal. A ban list may name an unquoted file after a verb on the same line, as in "do not edit plan.md or revise
+// spec.md" (#398); after a file only "or" or "nor" continues it, so "do not edit plan.md, revise spec.md" still asks.
 const EDIT_VERB = '(?:edit|revise|fix|update|correct|rewrite|change|modify|touch|write to)'
-const EDIT_VERBS = `${EDIT_VERB}(?:(?:\\s*,\\s*|\\s+)(?:(?:or|nor|and)\\s+)?(?:otherwise\\s+)?${EDIT_VERB})*`
+const NAMED_FILE = '[^\\S\\n]+[\\w./-]+\\.\\w+'
+const EDIT_VERBS = `${EDIT_VERB}(?:${NAMED_FILE}(?:[^\\S\\n]*,)?[^\\S\\n]+n?or[^\\S\\n]+${EDIT_VERB}|` +
+  `(?:\\s*,\\s*|\\s+)(?:(?:or|nor|and)\\s+)?(?:otherwise\\s+)?${EDIT_VERB})*(?:${NAMED_FILE})?`
 const KO_NO_EDIT = '(?:(?:수정|개정|편집|변경|정리)(?:은|는|도|을|를)?\\s*하지|고치지|다듬지)\\s*(?:마|말|않)'
 const NO_EDIT = new RegExp(`\\b(?:do not|don['’]t|never)\\s+${EDIT_VERBS}\\b|${KO_NO_EDIT}`, 'gi')
 // Forbidding every file edit leaves nothing to revise; sparing the target or protecting other files does not.

@@ -139,7 +139,7 @@ release channel ([distribution contract](docs/specs/release.md#distribution)).
   access. Local assignment checks can run without Git or `gh`.
 - Installing the plugin does not configure a project. See [existing project setup](#adopt-devflow-in-an-existing-project).
   Valid local assignments can receive hook guidance without a project profile.
-- Hooks resume work, track sessions and restrict supported editing tools during an assigned document revision.
+- Hooks resume work, track sessions and guide an assigned document revision.
   Host permissions govern other execution surfaces. `devflow-state` filters its own Issue writes, and review
   checks changes to tests.
 - Delegated agents are the hosts' built-ins (`general-purpose` in Claude Code, `spawn_agent` in Codex); this plugin

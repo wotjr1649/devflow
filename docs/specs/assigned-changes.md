@@ -20,7 +20,7 @@ in a project with a `REVIEW.md` declares it there, so review holds when the rule
 
 For a single-file revision, the operator sets `revision` to `intent`, `spec` or `plan`. The `design` stage check permits
 it, and build holds until the operator clears the revision. Use the host's native edit
-tool to revise that file in place. The operator reviews the diff, records its approval and clears the revision.
+tool to revise that file in place. The operator reviews its diff and other changed files with `git status`, records its approval and clears the revision.
 Approvals and audit verdicts live in the assignment record, where an edited document invalidates matching evidence.
 
 For trust or security boundary work, the operator sets `auditRequired: true` and records an independent pre-build

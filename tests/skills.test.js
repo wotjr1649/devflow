@@ -887,11 +887,16 @@ test('T7: README.md and each docs/ document over 100 lines outside docs/changes/
   }
 })
 
-test('T8: the decision record names the one hook denial and never says it permits (#332)', () => {
+test('T8: hooks grant, ask for and deny no permission, and the docs say so (#332, #375)', () => {
   const decisions = flat(read('docs/design/current-decisions.md'))
-  assert.ok(decisions.includes("devflow's hooks grant no permission and ask for none; their one denial keeps an " +
-    'operator-assigned single-document revision to its document and blocks delegation during it'))
-  assert.ok(!decisions.includes('grant and deny no permissions'))
+  assert.ok(decisions.includes("devflow's hooks grant, ask for and deny no permission"))
+  const hooks = flat(read('docs/specs/hooks.md'))
+  assert.ok(hooks.includes('Hooks use undated guidance templates and change no host setting; changing resume state belongs in the card.'))
+  assert.doesNotMatch(hooks, /PreToolUse/)
+  const documents = flat(read('docs/specs/documents.md'))
+  assert.ok(documents.includes("such as a host's auto memory or an MCP memory server"))
+  assert.ok(!documents.includes('scoped revision hook'))
+  assert.ok(flat(read('docs/specs/assigned-changes.md')).includes('other changed files with `git status`'))
   for (const s of sentencesOf(decisions).filter(s => /\bdenial\b/.test(s))) {
     assert.doesNotMatch(s, /\bdenial\b[^;.]*\b(permits|allows|grants)\b/, s)
   }

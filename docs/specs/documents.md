@@ -116,7 +116,7 @@ devflow records progress and status in no committed file; a change folder holds 
 
 ## Memory tools
 
-Memory tools, including claude-mem and Claude auto memory, index Issues, Git, project instructions and other owning
+Memory tools, such as a host's auto memory or an MCP memory server, index Issues, Git, project instructions and other owning
 records. Resolve conflicts against the original record. Devflow leaves memory indexing to those tools. Measure
 material injected at startup alongside the resume card. Post publishable summaries only and keep private evidence in
 approved local storage.
@@ -185,8 +185,8 @@ Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation brie
    messages, test messages, hook output. The same content takes fewer input tokens and reads the same on both hosts.
    Issues, checkpoints, PR bodies and reports to the owner are written in Korean. Korean literals the Issue protocol
    parses and user prompts the eval simulates stay as they are.
-10. Use tests and CI for verifiable effects and instructions or review for judgment. The assignment gate, scoped
-    revision hook and CLI write rules enforce their documented boundaries. Host permissions govern other surfaces.
+10. Use tests and CI for verifiable effects and instructions or review for judgment. The assignment gate and CLI write
+    rules enforce their documented boundaries; host permissions govern other surfaces.
     Remove duplicated instructions when a test proves the rule; retain the safety floor.
     [Why](../design/current-decisions.md#instructions-and-protections) · [Hook contract](hooks.md)
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict'
 // devflow's self-contained checks: document approval, the delegation before-and-after check and merge impact.
-// Rules: docs/changes/i407-workflow-redesign/spec.md (rules 2 and 8). The delegation and merge-impact code is copied
-// from bin/devflow-state and hooks/local-state.js without the profile, ledger and session coupling.
+// Contract: docs/specs/checks.md. The delegation and merge-impact code is copied
+// from the retired state tool and its local-state library without the profile, work-record and session coupling.
 const fs = require('fs')
 const path = require('path')
 const os = require('os')
@@ -780,7 +780,7 @@ function delegationBefore(env, cwd, supplied) {
       { part: 'hooks', path: hooks }, { part: 'tree', path: root }]
     if (stateDir) {
       const overlaps = p => delegationContains(p, stateDir) || delegationContains(stateDir, p)
-      // A linked worktree's primary checkout stays protected although its ledger is no longer watched; the proof is
+      // A linked worktree's primary checkout stays protected although its work records are no longer watched; the proof is
       // provenMain's: common is a .git folder, own sits right under its worktrees, and own's gitdir points back here.
       const primary = []
       const base = path.basename(common)

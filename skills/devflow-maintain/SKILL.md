@@ -1,16 +1,30 @@
 ---
 name: devflow-maintain
-description: "Diagnoses incidents and records lessons. Use when the user runs this command."
+description: "Runs devflow's Maintain stage: incidents, regressions and lessons. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
-Load the devflow skill first unless it is loaded or a delegation brief named this file; its safety rules govern this stage.
-
 # Maintain
 
-Done when the signal is diagnosed and the next change proposed or its lesson recorded.
-## Learn
-Reproduce, trace read-only or test the cause first. Diagnose; link approved intent, regression checks and contracts; record lessons where their kind belongs.
-Bind signals to affected revisions/artifacts; separate observation from diagnosis; propose or reuse a linked intent. Cite each claim to its record (path:line, or a command and its output); a claim without one is a hypothesis. Redact secrets and private data in quoted records.
-Prefer test/lint lessons, else the owning rule or note; remove only redundant non-safety instructions.
-After the Issue closes, record this stage's progress in the ledger only.
+Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+
+Reads: the signal, the affected revision or artifact, its intent, checks and owning contracts.
+Leaves: a diagnosis in the report and a new draft intent, or a lesson where it belongs.
+
+## Diagnose
+
+- Reproduce, trace read-only or test the cause before changing anything.
+- Tie the signal to the affected revision or artifact; separate observation from diagnosis.
+- Cite each claim to a record (path:line, or a command and its output); a claim without one is a hypothesis.
+  Redact secrets and private data in quoted records.
+
+## Follow up
+
+- A repeated event reuses its intent; a new one starts Plan with a draft intent linking the signal, and keeps a
+  regression check when the defect can be tested.
+- A lesson goes where it can be enforced: a test first, else the owning spec or project instruction.
+
+## Exit
+
+- [ ] Signal diagnosed with cited evidence.
+- [ ] A draft intent for the user, or the lesson recorded.

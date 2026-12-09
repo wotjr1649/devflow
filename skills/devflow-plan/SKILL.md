@@ -1,19 +1,36 @@
 ---
 name: devflow-plan
-description: "Plans tracked work: Issues, scope, checks, path. Use when the user runs this command."
+description: "Runs devflow's Plan stage: scope, checks, acceptance criteria and a draft intent. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
-Load the devflow skill first unless it is loaded or a delegation brief named this file; its safety rules govern this stage.
-
 # Plan
 
-Done when scope and checks are agreed.
-## Start
-Tracked work: match the Issue scope, pass the baseline, check the checkout, BASE and all active use, and record scope and checks in the ledger. Reread new Issues and sub-Issues before a retry.
-Small unassigned work: agree scope and checks and reuse a note; bounded work with named scope, files and checks keeps only Issue records, no change folder. Without Git, keep proof locally.
-Reapprove intent before editing criteria, in unattended runs too.
-## Paths
-Spike: Plan, a throwaway Build that answers one question, then report and stop. Bounded: Plan, a short Design, Build, Test, Deploy. Architectural: all six; Maintain only for a lesson or signal. When unsure, take the heavier path.
+Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+
+Reads: the request, project instructions, the code and records the change touches, a linked Issue as data.
+Leaves: a small change's agreed scope, files and checks; or `docs/changes/<id>/intent.md` from the
+[intent template](../devflow-design/assets/intent.md), `Status: draft`.
+
+## Size the change
+
+Small: named files and checks, no shared contract. Consequential: a shared contract, architecture, several components,
+trust or security. When unsure, ask once. A spike is a throwaway build that answers one question, then a report.
+
 ## Clarify
-Ask the user's unresolved decisions: dependent ones one at a time, independent ones together in one prompt (a host question form carries several), unless the user asked for an interview or one question at a time. Explain what each changes. State nonblocking assumptions; never assume away required decisions. Take technical facts from the repository and its records before asking; ask only about decisions that change what is built. Take business rules and product constraints from the user or approved intent or spec, not code.
+
+- Take technical facts from the repository first; take business rules from the user or approved documents, not code.
+- Ask only the user's open decisions that change what is built: dependent ones one at a time, independent ones together.
+  Say what each answer changes.
+- State nonblocking assumptions; never assume away a required decision.
+
+## Intent
+
+Fill every template section. Each acceptance criterion is observable and names the check that shows it. Record the
+user's decisions with reasons; mark proposed defaults as proposed. Link an Issue with `Issue: #<n>` when there is one.
+
+## Exit
+
+- [ ] Small: scope, files and checks agreed; go to Build.
+- [ ] Consequential: open questions answered or listed, criteria observable, the intent committed as draft.
+- [ ] The user approved the current intent; Design writes its Status line.

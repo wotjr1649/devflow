@@ -4,85 +4,91 @@ Status: draft
 
 ## Goal
 
-Deliver [spec.md](spec.md) in four pull requests, each reviewed independently, with main passing CI after each.
+Deliver [spec.md](spec.md) in four pull requests. Each leaves main consistent and passing, and each has an independent
+review of its current head.
 
 ## Files and order
 
-1. **Design** (this branch, `refactor/407-workflow-redesign`): this folder's `spec.md` and `plan.md`, approved with
-   Issue #407's intent.
-2. **New core** (`refactor/407-core`):
-   - Skills: rewrite `skills/devflow/SKILL.md`, the six stage skills and `references/delegation.md`; move the
-     templates to `skills/devflow/assets/` (`intent.md`, `spec.md`, `plan.md`, `REVIEW.md`) with the Status
-     line; delete `skills/devflow-resume/` and `references/assigned-change.md`; rewrite the three independent
-     skills' text.
-   - Helper: `skills/devflow/scripts/devflow-check.cjs` with `delegation-check` and `merge-impact`, extracted from
-     `bin/devflow-state` and `hooks/local-state.js` with only the code they use.
-   - Specs: add `workflow.md`, `safety.md`, `checks.md`, `packaging.md`; rewrite `skills.md`.
-   - Tests: `tests/devflow-check.test.js` ported from `devflow-delegation-check.test.js` and the merge-impact cases
-     of `devflow-main-tree.test.js`, written to pass against the old command first and then the helper;
-     `tests/skills.test.js` rewritten.
-3. **Removal** (`refactor/407-remove`):
-   - Delete `bin/devflow-state`, `hooks/`, `.devflow.json`, the removed specs and the tests of removed code.
-   - Manifests: drop `hooks`; rewrite descriptions and default prompts.
-   - `scripts/verify.sh` as the one verify command for `.githooks/pre-push` and CI; `bin/devflow-stage` moves to
-     `scripts/devflow-stage.cjs`; `scripts/build-plugin-package.cjs` gets the new required list.
-   - Rewrite `AGENTS.md`, `README.md`, `docs/development.md`; re-measure `tests/devflow-token-budget.cjs` caps.
+1. **Design** (`refactor/407-workflow-redesign`): `intent.md`, `spec.md`, `plan.md` here. From approval on,
+   `intent.md` is the intent and Issue #407 a link; its body stays as history.
+2. **Helper** (`refactor/407-helper`), additions only:
+   - `skills/devflow/scripts/devflow-check.cjs` with `approval`, `delegation-check` and `merge-impact`, and only
+     the library code they use, copied from `bin/devflow-state` and `hooks/local-state.js`.
+   - `tests/devflow-check.test.js`: the delegation-check and merge-impact scenarios classed kept, changed or retired
+     (the class listed in the file), run through one adapter against the old command and the helper, so kept
+     scenarios show equal results; approval cases per spec; a path with spaces.
+   - Token budget and package tests learn the new file.
+3. **Switch** (`refactor/407-switch`), every consumer with its removal:
+   - Skills: rewrite the entry, six stage skills, delegation reference, templates and the three independent skills;
+     delete `devflow-resume` and `references/assigned-change.md`.
+   - Specs: add workflow, safety, checks, packaging; rewrite skills, repository; delete the twelve listed.
+   - Delete `bin/devflow-state`, `hooks/`, `.devflow.json`; move `bin/devflow-stage` to `scripts/`;
+     `scripts/verify.sh` as the one command for `.githooks/pre-push` and CI.
+   - Tests: retire tests of removed code; move `process-stdio`, `devflow-stage` and `pre-push` imports and
+     fixtures; rewrite `skills`, `links`, `plugin-package`, `devflow-config`, token budget (rule 7 caps).
+   - Manifests without `hooks`, new descriptions and prompts; package required list; `distribution/README.md`;
+     `docs/policies.md` and the Codex policy URLs re-pinned to its new commit; `.github/ISSUE_TEMPLATE/intent.md` as a
+     plain request; `AGENTS.md`, `README.md`, `docs/development.md`.
 4. **Docs and eval** (`refactor/407-docs`):
-   - Rewrite `docs/design/overview.md` and `current-decisions.md`; trim `docs/research/` to facts still cited;
-     update `SOURCES.md` credits, `distribution/README.md` and `docs/policies.md`.
-   - Rewrite the trigger and behavior eval cases for the new flow; remove card and assignment fixtures.
-   - Move finished `docs/changes/i3*` folders and this one to `docs/changes/archive/`.
+   - Rewrite `docs/design/overview.md`, `current-decisions.md`; trim `docs/research/` to cited facts; `SOURCES.md`.
+   - Rewrite `docs/specs/eval.md`, the trigger cases (fresh, continue and status requests, direct stage commands,
+     review-only, Git-free, the independent skills' positives and negatives) and behavior cases; remove card and
+     assignment fixtures.
+   - With the owner's cost approval, run the trigger eval on the PR head and record the result in the PR body; without
+     it, report the criterion unmet.
+   - Move finished `docs/changes/i3*` folders and, once every criterion is met, this one to `docs/changes/archive/`.
 
 ## Git
 
-Base `main` at 5f67de0. Each branch starts from main after the previous PR merges. Sequential, no worktrees.
+Base `main` at 5f67de0. Each branch starts from main after the previous merge; sequential, no worktrees.
 
 ## Inputs and conditions
 
-Node 22, 24 and 26 as in CI; Windows, macOS and Linux runners.
+Node 22, 24 and 26; CI on Linux, macOS and Windows.
 
 ## Commands and expected assertions
 
-- `node --test --test-timeout=120000 tests/*.test.js`: every test passes on each PR.
-- `node tests/devflow-token-budget.cjs`: exit 0.
-- PR 3 and later: `node scripts/build-plugin-package.cjs <sha>` run twice gives the same tree.
-- PR 3 and later: `git grep -n -i -E "ledger|checkpoint|resume card|state block|change-check" -- skills docs/specs AGENTS.md README.md`
-  finds nothing.
+- `node --test --test-timeout=120000 tests/*.test.js` passes on every PR.
+- `node tests/devflow-token-budget.cjs` exits 0.
+- `node scripts/build-plugin-package.cjs <PR head SHA>` twice gives one tree, and the package test passes on it.
+- PR 3 and 4: `tests/skills.test.js` finds no retired terms in shipped and operating text.
 
 ## CI
 
-The `test` workflow on each PR; the ruleset requires Linux and macOS on Node 22 and 24, the closing-keyword check and
-the token budget job.
+The ruleset requires the `test` jobs on Linux and macOS with Node 22 and 24. The closing-keyword and token budget
+checks are steps of the Linux Node 24 job. No ruleset change is part of this plan.
 
 ## Risks
 
-- Lost detection when porting the checks: the ported tests run against the old command before the helper replaces it.
-- Main holds new skills and old hooks between PR 2 and PR 3; main is not installed until a release.
-- Routing without a session-start line may miss lifecycle requests (#135): the trigger eval runs before a release, and a
-  one-line bootstrap is a separate decision.
-- Codex does not substitute path variables in skill bodies: the helper path is relative to SKILL.md, checked on both
-  hosts in an isolated test profile before a release.
-- A project whose AGENTS.md calls `change-check` breaks on update: the release waits for its open changes, and its
-  AGENTS.md update is a separate approved change.
-- Undo: each PR is a merge commit that can be reverted; the 0.15.1 package and tag stay.
+- Lost detection: kept scenarios run against the old command before the switch.
+- Routing without a start line may miss lifecycle requests (#135): the trigger eval decides, and any bootstrap is the
+  owner's decision.
+- Helper path on Codex: relative to the loaded SKILL.md; both hosts checked in an isolated test profile before a
+  release, with no change to real host settings.
+- Removed automatic Issue filtering: replaced by rule 9's checks and stated in the policies.
+- A project calling `change-check` breaks on update: the release waits for its open changes; its update is separate.
+- Undo: revert a merge commit; the 0.15.1 package and tag stay.
 
 ## Dependencies
 
-Approval of the intent, spec and plan; approval before any paid eval; the user's release instruction.
+Approval of these three documents; an independent audit of them returning READY; cost approval for a paid eval; a
+release instruction.
 
 ## Evidence links
 
-`.work/review/drift-codex.md`, `.work/review/redesign-codex.md`.
+`.work/review/redesign-codex.md`, `.work/review/i407-audit-codex.md`.
 
 ## Decided
 
-The owner's choices of 2026-12-09, listed in Issue #407.
+The owner's choices in [intent.md](intent.md). The `approval` helper command answers audit finding P1-02 and is
+called out for approval.
 
 ## Rejected alternatives
 
-- Skills only, no helper: loses delegation and merge detection with no replacement.
-- Depending on OpenSpec: adds an external CLI and its state model.
-- A per-change status file: progress files grow without bound and duplicate memory tools (for example
+- Skills only, no helper: loses delegation and merge detection and leaves approval unchecked.
+- Depending on OpenSpec: an external CLI and state model.
+- A status file: progress files grow without bound and duplicate memory tools (for example
   [GSD #692](https://github.com/gsd-build/get-shit-done/issues/692)).
-- A session-start bootstrap now: always-on cost before evidence that routing misses.
-- Version 1.0.0: the new contract has not yet been used in practice.
+- Approval as a bare Status word: cannot show which content was approved (audit P1-02).
+- Removal and consumer updates in separate PRs: main would fail in between (audit P1-01).
+- Version 1.0.0: the new contract is unproven in use.

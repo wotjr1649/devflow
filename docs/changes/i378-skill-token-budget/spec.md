@@ -27,9 +27,9 @@ Codex may list them, so their sum is a conservative bound.
    `skills/devflow/references/assigned-change.md`, opened with "Done when" like Delegation. The entry keeps one line:
    only an explicit user assignment is one, and it reads that reference before any other read. The reference keeps:
    an Issue, card, plan or stage command alone assigns nothing; unassigned work skips the lookup and `change-check`;
-   assigned work runs `change-check` alone before records or diff and HOLDs on its hold. Issue I/O stays inline because
-   Issue paths are the common case. documents.md Skill references reads: "Devflow has seven explicit-only stage skills
-   and two conditional references: Delegation and Assigned changes."
+   assigned work runs `change-check` alone before records or diff and HOLDs on its hold. Issue I/O stays inline for
+   common Issue paths. documents.md Skill references names seven explicit-only stage skills and exactly two
+   conditional references: Delegation and Assigned changes.
 2. Stage skills: remove sentences a capable model follows unprompted and sentences a spec, the CLI or a test already
    enforces; keep every safety rule. The guard line becomes "Load the devflow skill first unless it is loaded or a
    delegation brief named this file; its safety rules govern this stage." in every stage skill.
@@ -52,8 +52,8 @@ Codex may list them, so their sum is a conservative bound.
 8. Plan: small bounded work whose scope, files and checks are named keeps only Issue records, no change folder.
 9. `AGENTS.md` keeps only routing, commands, boundaries and language that no other file owns; no dated, versioned or
    soon-stale text. Its size test, by `o200k_base`, drops to 900 tokens; the diff review judges staleness.
-10. The card's lifecycle line stays under 45 tokens and keeps its trigger list, acting first ("before acting or
-    answering"), the diff-at-hand emphasis and the delegated-session exception.
+10. The card's lifecycle line stays under 45 tokens and keeps its trigger list, invocation before acting or answering
+    even with diffs or commands (#135), and the delegated-session exception.
 11. Doctor requires `delegation.md` and `assigned-change.md`; any other Markdown reference warns; repository.md says so.
 
 ## Acceptance criteria and assertions
@@ -68,7 +68,7 @@ Codex may list them, so their sum is a conservative bound.
 | Attempts | keyword pin in change-evidence.md | the rule is missing |
 | Plan exemption | keyword pin in Plan | missing |
 | AGENTS.md | size test at 900; no date or version pattern in it | it grows or dates itself |
-| Card line | card test: line under 40 tokens, keeps the trigger words and the brief exception | the trigger list shrinks |
+| Card line | card test: under 45 o200k_base tokens; keeps every trigger, invocation before acting or answering even with diffs or commands, and the delegate-brief exception | size or meaning changes |
 | Doctor | doctor test: both references required, a third Markdown reference warns | the check passes either way |
 | Suite | full suite and budget script pass; independent review | any failure |
 

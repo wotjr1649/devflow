@@ -18,8 +18,8 @@ Base `f2b6a6c` (main after PR #381). Branch `refactor/378-skill-token-budget` in
 builds; an independent Codex review before the PR.
 
 ## Inputs and conditions
-Checks use the existing tests dependencies, including tiktoken; no model calls. No paid eval runs; if review suspects a trigger or stage regression, a small
-pilot runs only on the owner's approval.
+Checks use existing tests dependencies, including tiktoken. Model pilots require owner approval for a suspected
+trigger or stage regression.
 
 ## Commands and expected assertions
 - `node --test tests/skills.test.js tests/devflow-doctor.test.js tests/devflow-state.test.js`: new assertions fail before
@@ -41,7 +41,7 @@ The required checks of `test.yml` on the PR; the main push run after merge.
 - Undo: revert the merge commit.
 
 ## Decided
-Apply the owner's Issue #378 decision of 2026-12-09; release with #375.
+Apply the [owner's decision](https://github.com/wotjr1649/devflow/issues/378#issuecomment-7535617910).
 
 ## Rejected alternatives
 - Moving Issue I/O to a reference: Issue paths are the common case and would pay an extra read.

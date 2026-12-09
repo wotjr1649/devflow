@@ -1,6 +1,6 @@
 # Intent: Workflow redesign without work memory
 
-Status: draft
+Status: approved 2026-12-10 by owner (chat); sha256 7c411f222934c0653bdf6b2471e2b0db999f75a49c2e55354ea0c8544b047214
 
 Issue: #407
 

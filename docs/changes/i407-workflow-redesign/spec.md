@@ -1,6 +1,6 @@
 # Spec: Workflow redesign without work memory
 
-Status: draft
+Status: approved 2026-12-10 by owner (chat); sha256 27fb33354dc0e802d4ab0447da0aabf9163e8f593bd7050c41bfe92146578fa1
 
 ## Goal
 

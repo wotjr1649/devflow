@@ -1262,6 +1262,17 @@ test('inaccessible gh candidates suggest the sandbox', t => {
   assert.equal(command(f.env, f.root, 'before').out, `UNVERIFIED remote gh not found\n${sandboxHint}`)
 })
 
+test('before and after run gh with the caller environment and a 60 second limit (#384)', () => {
+  const f = fixture()
+  const token = before(f)
+  after(f, token)
+  assert.ok(f.remote.calls.length > 1)
+  for (const c of f.remote.calls) {
+    assert.equal(c.opts.timeout, 60000, c.args.join(' '))
+    assert.equal(c.opts.env.HOME, f.dir, c.args.join(' '))
+  }
+})
+
 test('a failed gh request after delegation suggests the sandbox', () => {
   const f = fixture()
   const token = before(f)

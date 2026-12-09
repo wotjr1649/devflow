@@ -28,6 +28,8 @@ const MAX_CARD_TOKENS = 1000
 // ponytail: fixed caps for created Issues; move them to .devflow.json if a project needs others
 const MAX_TITLE_CHARS = 120
 const MAX_BODY_CHARS = 8000
+// CLI posts and remote checks may wait longer than a hook; a gh this limit kills may still have sent its post.
+const GH_TIMEOUT_MS = 60000
 
 const QUERY = 'query($o:String!,$r:String!,$n:Int!){repository(owner:$o,name:$r){issue(number:$n){' +
   'number title state url body authorAssociation comments(last:30){nodes{body authorAssociation url createdAt}}}}}'
@@ -442,11 +444,11 @@ function updateLedger(root, n, fn, opts) {
 // A reused PID can keep a killed writer's lock looking held (#279), so a busy refusal names the lock and its owner PID.
 const lockPid = (root, n) => (root && /^([1-9]\d*):/.exec(smallFile(path.join(root, '.work', 'devflow', `i${n}`, 'ledger.lock'), 128) || '')?.[1]) || 'unknown'
 const LOCKED = (n, why, root) => (why === 'unsafe'
-  ? { code: 1, out: `refused: .work/devflow/i${n} is not a plain folder (a link, or a ledger lock that is not a file); fix it first`, guard: 'state-ledger-unsafe' }
+  ? { code: 1, out: `refused: .work/devflow/i${n} is not a plain folder (a link, or a ledger lock that is not a file); fix it first` }
   : { code: 1, out: `refused: another write holds the ledger of Issue #${n}; try again. If it stays held` + (lockPid(root, n) === 'unknown'
     // An ownerless or legacy lock is kept for operator reconciliation (ledger.md).
     ? `: .work/devflow/i${n}/ledger.lock names no owner, so keep it until its writer is reconciled`
-    : `, confirm PID ${lockPid(root, n)} is not devflow, then remove .work/devflow/i${n}/ledger.lock by hand`), guard: 'state-ledger-locked' })
+    : `, confirm PID ${lockPid(root, n)} is not devflow, then remove .work/devflow/i${n}/ledger.lock by hand`) })
 
 // Which session writes (Issue #10). The innermost host's id comes first: a Codex run started from Claude inherits
 // Claude's variables, and the SessionStart hook hands Claude's own id to its shell as DEVFLOW_SESSION_ID. Subagents run
@@ -554,22 +556,22 @@ const SESSION_ACTION = 'Warning: hold this Issue\'s state and ledger key writes 
 
 // Change folders of Issue n (docs/specs/documents.md, Change folders): regular files one level down, from local
 // directories reached without a link, so a junction cannot list or stall on another tree. Tracking is not checked.
+// A local directory under root reached without a link, or null.
+function localDir(root, relative) {
+  const target = path.join(root, relative)
+  const local = strictLocalPath(target)
+  if (!local.ok || local.absent) return null
+  try {
+    return !differs(fs.realpathSync(target), path.join(fs.realpathSync(root), relative)) && fs.lstatSync(target).isDirectory() ? target : null
+  } catch {
+    return null
+  }
+}
+
 function changeFiles(root, n) {
   const re = new RegExp(`^i${n}-`)
-  let real
-  try { real = fs.realpathSync(root) } catch { return [] }
-  const localDir = relative => {
-    const target = path.join(root, relative)
-    const local = strictLocalPath(target)
-    if (!local.ok || local.absent) return null
-    try {
-      return !differs(fs.realpathSync(target), path.join(real, relative)) && fs.lstatSync(target).isDirectory() ? target : null
-    } catch {
-      return null
-    }
-  }
   const list = (relative, keep) => {
-    const dir = localDir(relative)
+    const dir = localDir(root, relative)
     if (!dir) return []
     try {
       return fs.readdirSync(dir, { withFileTypes: true }).filter(keep).map(d => d.name).sort()
@@ -584,8 +586,10 @@ function changeFiles(root, n) {
 function privateFiles(root, n) {
   const re = new RegExp(`-i${n}-`)
   return ['docs/plans', 'artifacts/handoff'].flatMap(dir => {
+    const local = localDir(root, dir)
+    if (!local) return []
     try {
-      return fs.readdirSync(path.join(root, dir)).filter(f => re.test(f)).map(f => `${dir}/${f}`)
+      return fs.readdirSync(local).filter(f => re.test(f)).map(f => `${dir}/${f}`)
     } catch {
       return []
     }
@@ -876,73 +880,76 @@ function read(env, cwd, n) {
   }
 }
 
-// Returns { guard, out } for a refusal, or null.
+// Returns { out } for a refusal, or null.
 function refusal(op, text, title) {
-  const no = (guard, out) => ({ guard, out })
+  const no = out => ({ out })
   const found = leaks([title, text].filter(Boolean).join('\n'))
-  if (found.length) return no('state-leak', `refused: ${op} text contains ${found.join(', ')}`)
+  if (found.length) return no(`refused: ${op} text contains ${found.join(', ')}`)
   if (op === 'sub-issue-add' && (title !== undefined || !relationOf(text))) {
-    return no('state-sub-issue-args', 'refused: a sub-issue relationship needs a canonical v1 pair of different Issue numbers')
+    return no('refused: a sub-issue relationship needs a canonical v1 pair of different Issue numbers')
+  }
+  if ((op === 'comment' || op === 'state') && text.length > MAX_BODY_CHARS) {
+    return no(`refused: ${op === 'comment' ? 'a checkpoint' : 'a state block'} is over ${MAX_BODY_CHARS} characters`)
   }
   if (op === 'comment' && !isCheckpoint(text)) {
-    return no('state-checkpoint-shape', `refused: a checkpoint is "### Checkpoint <stage> — <summary>" and at most ${MAX_CHECKPOINT_LINES - 1} "- " lines`)
+    return no(`refused: a checkpoint is "### Checkpoint <stage> — <summary>" and at most ${MAX_CHECKPOINT_LINES - 1} "- " lines`)
   }
   // Only new checkpoints name a stored stage; isCheckpoint still selects older ones as history.
   if (op === 'comment') {
     const word = /^### Checkpoint (\S+)/.exec(lines(text)[0])[1]
     const why = STAGES.includes(word) ? null : stageValueError(word, 'the checkpoint stage')
-    if (why) return no('state-checkpoint-stage', `refused: ${why}`)
+    if (why) return no(`refused: ${why}`)
   }
   if (op === 'remark') {
-    if (!text.trim()) return no('state-remark-shape', 'refused: a remark needs text')
-    if (text.length > MAX_BODY_CHARS) return no('state-remark-shape', `refused: a remark is over ${MAX_BODY_CHARS} characters`)
+    if (!text.trim()) return no('refused: a remark needs text')
+    if (text.length > MAX_BODY_CHARS) return no(`refused: a remark is over ${MAX_BODY_CHARS} characters`)
     // The same normalization read applies, so a remark is never taken for the target's latest checkpoint.
-    if (isCheckpoint(stripHidden(text).trim())) return no('state-remark-checkpoint', 'refused: a remark is not a checkpoint; checkpoints go to the branch\'s Issue with comment')
+    if (isCheckpoint(stripHidden(text).trim())) return no('refused: a remark is not a checkpoint; checkpoints go to the branch\'s Issue with comment')
   }
-  if (op === 'check' && !/^\d+( \d+)*$/.test(text)) return no('state-check-args', 'refused: check takes the Issue number and criterion numbers')
+  if (op === 'check' && !/^\d+( \d+)*$/.test(text)) return no('refused: check takes the Issue number and criterion numbers')
   if (op === 'state') {
     const ls = lines(text)
-    if (!STATE_HEADING.test(ls[0])) return no('state-block-shape', 'refused: the state block starts with "## 현재 상태"')
-    if (ls.length - 1 > MAX_STATE_LINES) return no('state-block-shape', `refused: the state block is over ${MAX_STATE_LINES} lines`)
+    if (!STATE_HEADING.test(ls[0])) return no('refused: the state block starts with "## 현재 상태"')
+    if (ls.length - 1 > MAX_STATE_LINES) return no(`refused: the state block is over ${MAX_STATE_LINES} lines`)
     if (bodyLines(text, { allowIndentedBlocks: true }).unclosed) {
-      return no('state-block-shape', 'refused: the supplied state block has an unclosed code fence or HTML comment')
+      return no('refused: the supplied state block has an unclosed code fence or HTML comment')
     }
     // Checked on the section a reader will select from the written body, so rows after another heading do not count.
     const why = stageRowError(stateBlock(text) || '')
-    if (why) return no('state-stage', `refused: ${why}`)
+    if (why) return no(`refused: ${why}`)
   }
   if (op === 'create') {
-    if (!title || title.length > MAX_TITLE_CHARS) return no('state-create-shape', `refused: a new Issue needs a title of at most ${MAX_TITLE_CHARS} characters`)
-    if (text.length > MAX_BODY_CHARS) return no('state-create-shape', `refused: a new Issue body is over ${MAX_BODY_CHARS} characters`)
+    if (!title || title.length > MAX_TITLE_CHARS) return no(`refused: a new Issue needs a title of at most ${MAX_TITLE_CHARS} characters`)
+    if (text.length > MAX_BODY_CHARS) return no(`refused: a new Issue body is over ${MAX_BODY_CHARS} characters`)
     // Any heading form the state parser accepts holds a state block, so each is checked.
     const block = stateBlock(text)
     const blockWhy = block && stageRowError(block)
-    if (blockWhy) return no('state-stage', `refused: ${blockWhy}`)
+    if (blockWhy) return no(`refused: ${blockWhy}`)
     // The same rule intent and check follow, so a new Issue can have its criteria checked later (Issue #27).
     const c = criteria(text)
-    if (!c || !c.boxes.length) return no('state-create-shape', 'refused: a new Issue needs a "## 수용 기준" section with "- [ ]" criteria')
+    if (!c || !c.boxes.length) return no('refused: a new Issue needs a "## 수용 기준" section with "- [ ]" criteria')
     const twice = text.match(new RegExp(CRITERIA_HEADING.source, 'gm')).length > 1
     // A check stands for evidence, which a new Issue has none of; intent clears them the same way.
-    if (c.boxes.some(b => text[b.at] !== ' ')) return no('state-create-shape', 'refused: a new Issue starts with every criterion unchecked')
+    if (c.boxes.some(b => text[b.at] !== ' ')) return no('refused: a new Issue starts with every criterion unchecked')
     if (!c.plain || twice) {
-      return no('state-create-shape', 'refused: write each criterion as "- [ ] …" at the start of a line under a single ' +
+      return no('refused: write each criterion as "- [ ] …" at the start of a line under a single ' +
         '"## 수용 기준", with no comments, code, HTML or nested items there' +
         whyText(twice ? { rule: 'a second "## 수용 기준" heading' } : c.why))
     }
   }
   if (op === 'intent') {
     // The state block belongs to state; a second "## 현재 상태" would also move where the next state write lands.
-    if (STATE_HEADING.test(text)) return no('state-intent-shape', 'refused: the intent is the body above "## 현재 상태" and must not contain it')
+    if (STATE_HEADING.test(text)) return no('refused: the intent is the body above "## 현재 상태" and must not contain it')
     const c = criteria(text)
-    if (!c || !c.boxes.length) return no('state-intent-shape', 'refused: the intent needs a "## 수용 기준" section with "- [ ]" criteria')
+    if (!c || !c.boxes.length) return no('refused: the intent needs a "## 수용 기준" section with "- [ ]" criteria')
     const twice = text.match(new RegExp(CRITERIA_HEADING.source, 'gm')).length > 1
     if (!c.plain || twice) {
-      return no('state-intent-shape', 'refused: write each criterion as "- [ ] …" at the start of a line under a single ' +
+      return no('refused: write each criterion as "- [ ] …" at the start of a line under a single ' +
         '"## 수용 기준", with no comments, code, HTML or nested items there' +
         whyText(twice ? { rule: 'a second "## 수용 기준" heading' } : c.why))
     }
-    if (text.length > MAX_BODY_CHARS) return no('state-intent-shape', `refused: the intent is over ${MAX_BODY_CHARS} characters`)
-    if (title !== undefined && (!title || title.length > MAX_TITLE_CHARS)) return no('state-intent-shape', `refused: a title has 1 to ${MAX_TITLE_CHARS} characters`)
+    if (text.length > MAX_BODY_CHARS) return no(`refused: the intent is over ${MAX_BODY_CHARS} characters`)
+    if (title !== undefined && (!title || title.length > MAX_TITLE_CHARS)) return no(`refused: a title has 1 to ${MAX_TITLE_CHARS} characters`)
   }
   return null
 }
@@ -1141,11 +1148,11 @@ const UNPLAIN = 'the "## 수용 기준" section is not plain "- [ ]" lines (a co
 // Marks acceptance criteria (1-based, in order under "## 수용 기준") as done; every other character stays as it was.
 function checkCriteria(body, nums) {
   const c = criteria(body)
-  if (!c) return { error: 'the Issue has no "## 수용 기준" section', guard: 'state-no-criteria' }
-  if (!c.plain) return { error: UNPLAIN + whyText(c.why), guard: 'state-criteria-unplain' }
+  if (!c) return { error: 'the Issue has no "## 수용 기준" section' }
+  if (!c.plain) return { error: UNPLAIN + whyText(c.why) }
   const boxes = c.boxes.map(b => b.at)
   const bad = nums.filter(k => !(k >= 1 && k <= boxes.length))
-  if (bad.length) return { error: `no acceptance criterion ${bad.join(', ')} (the Issue has ${boxes.length})`, guard: 'state-no-criterion' }
+  if (bad.length) return { error: `no acceptance criterion ${bad.join(', ')} (the Issue has ${boxes.length})` }
   let out = body
   for (const k of nums) out = out.slice(0, boxes[k - 1]) + 'x' + out.slice(boxes[k - 1] + 1)
   return { body: out }
@@ -1185,35 +1192,35 @@ function replaceIntent(body, intent) {
 function bodyRefusal(op, n, body, text) {
   if (op === 'check') {
     const done = checkCriteria(body, text.split(' ').map(Number))
-    return done.error ? { code: 1, out: `refused: ${done.error}`, guard: done.guard } : null
+    return done.error ? { code: 1, out: `refused: ${done.error}` } : null
   }
   if (op === 'intent') {
     const { span } = stateSection(body)
     // Criteria below the state block would survive the replacement with their checks; refuse rather than leave two.
     if (span && bodyLines(body).rows.some(l => !l.skip && l.at >= span[0] && CRITERIA_HEADING.test(l.text))) {
-      return { code: 1, out: `refused: Issue #${n} has "## 수용 기준" below its state block; move it above first`, guard: 'state-intent-order' }
+      return { code: 1, out: `refused: Issue #${n} has "## 수용 기준" below its state block; move it above first` }
     }
     return null
   }
   if (op === 'close') {
     // An Issue closes at ship once every criterion is checked; unfinished scope stays open (Issue #27).
     const c = criteria(body)
-    if (c && !c.plain) return { code: 1, out: `refused: ${UNPLAIN}${whyText(c.why)}`, guard: 'state-criteria-unplain' }
+    if (c && !c.plain) return { code: 1, out: `refused: ${UNPLAIN}${whyText(c.why)}` }
     // Without a plain "## 수용 기준", a loose heading must not hide unchecked boxes.
     if (!c && OPEN_TASK.test(body)) {
-      return { code: 1, out: 'refused: the Issue has unchecked boxes ("- [ ]", in code too) but no plain "## 수용 기준" section; put its criteria under that heading first', guard: 'state-close-unchecked' }
+      return { code: 1, out: 'refused: the Issue has unchecked boxes ("- [ ]", in code too) but no plain "## 수용 기준" section; put its criteria under that heading first' }
     }
     const open = c ? c.boxes.findIndex(b => body[b.at] === ' ') : -1
     if (open >= 0) {
-      return { code: 1, out: `refused: acceptance criterion ${open + 1} is not checked; check it with evidence first, or keep the Issue open`, guard: 'state-close-unchecked' }
+      return { code: 1, out: `refused: acceptance criterion ${open + 1} is not checked; check it with evidence first, or keep the Issue open` }
     }
     // The final state is written before the close, never after it (#304).
     const why = notDone(body)
     if (why === 'shape') {
-      return { code: 1, out: 'refused: the "## 현재 상태" block is unclosed or ambiguous (a Setext underline), which the state command refuses too; fix it by hand so it holds exactly one "- 단계: done" line, then close', guard: 'state-close-not-done' }
+      return { code: 1, out: 'refused: the "## 현재 상태" block is unclosed or ambiguous (a Setext underline), which the state command refuses too; fix it by hand so it holds exactly one "- 단계: done" line, then close' }
     }
     if (why) {
-      return { code: 1, out: 'refused: the "## 현재 상태" block is missing, or holds more than plain "- label: value" lines with exactly one "- 단계: done"; write "- 단계: done" with the state command first, then close', guard: 'state-close-not-done' }
+      return { code: 1, out: 'refused: the "## 현재 상태" block is missing, or holds more than plain "- label: value" lines with exactly one "- 단계: done"; write "- 단계: done" with the state command first, then close' }
     }
   }
   return null
@@ -1353,7 +1360,7 @@ function listSubIssues(env, cwd, n) {
 
 function post(ctx, op, n, text, title) {
   if (op === 'sub-issue-add') return postRelation(ctx, text)
-  const gh = (args, input) => ctx.env.run('gh', args, { cwd: ctx.root, input, requireExit: true })
+  const gh = (args, input) => ctx.env.run('gh', args, { cwd: ctx.root, input, requireExit: true, timeout: GH_TIMEOUT_MS })
   const since = Date.now()
   const lf = s => String(s || '').replace(/\r\n/g, '\n')
   // GitHub cannot make the edit conditional: reading again before and after narrows the race with another write and
@@ -1436,36 +1443,30 @@ function post(ctx, op, n, text, title) {
 // Writes run only in interactive turns; autonomous runs keep proposed text in ledger notes.
 const WRITE_OPS = new Set(['state', 'intent', 'comment', 'remark', 'check', 'close', 'reopen', 'create', 'sub-issue-add'])
 
-// Keep refusal ids internal to the command; no guard-event file is written.
-function guarded(r) {
-  if (!r.guard) return r
-  return { code: r.code, out: r.out }
-}
-
 // Which Issue's ledger a session may write (Issue #12). On an Issue branch only that Issue's. On a named branch that is
 // no Issue branch (main, where cleanup runs after the Issue branch is gone) any, but an append only to a ledger that
 // exists, since a mistyped number would otherwise create one. On a detached HEAD none: it may be an Issue branch in the
 // middle of a rebase.
 function ledgerGate(ctx, n, what, { append }) {
   if (!ctx) return { code: 1, out: `refused: ${what} go only to the branch's Issue #?` }
-  if (taskWorktree(ctx)) return guarded(TASK_LEDGER())
+  if (taskWorktree(ctx)) return TASK_LEDGER()
   const kind = legacyOf(ctx, n)
   if (kind) return LEGACY(n, kind)
   if (ctx.issue && n !== ctx.issue) {
-    return guarded({ code: 1, out: `refused: ${what} go only to the branch's Issue #${ctx.issue}`, guard: 'state-other-issue' })
+    return { code: 1, out: `refused: ${what} go only to the branch's Issue #${ctx.issue}` }
   }
   if (!ctx.issue && ctx.linked) {
-    return guarded({ code: 1, out: `refused: ${what} from a worktree need an Issue branch here`, guard: 'state-other-issue' })
+    return { code: 1, out: `refused: ${what} from a worktree need an Issue branch here` }
   }
   if (!ctx.issue && !ctx.branch) {
-    return guarded({ code: 1, out: `refused: ${what} need a branch, not a detached HEAD`, guard: 'state-detached' })
+    return { code: 1, out: `refused: ${what} need a branch, not a detached HEAD` }
   }
   if (!ctx.issue && append && !fs.existsSync(ledgerPath(ctx.store, n))) return NO_LEDGER(n)
   return null
 }
 // A task worktree's delegate writes nothing of the ledger or the Issue: the main session does (ledger.md task worktree).
-const TASK_LEDGER = () => ({ code: 1, out: 'refused: a task worktree writes no ledger; the main session does', guard: 'state-other-issue' })
-const TASK_POST = () => ({ code: 1, out: 'refused: a task worktree posts no Issue text; the main session does', guard: 'state-other-issue' })
+const TASK_LEDGER = () => ({ code: 1, out: 'refused: a task worktree writes no ledger; the main session does' })
+const TASK_POST = () => ({ code: 1, out: 'refused: a task worktree posts no Issue text; the main session does' })
 const AUTONOMOUS = n => ({ code: 1, out: `refused: Issue #${n}'s ledger is autonomous; keep the content in ledger notes for the user` })
 // Issue posts and switches to autonomous (#326). Every guarded post decides under the store's post lock that it may
 // post (its Issue's mode, or for a new Issue from an independent worktree the store-wide unattended check) and, still
@@ -1479,7 +1480,7 @@ function withPostLock(store, fn) {
   if ([path.join(store, '.work'), path.join(store, '.work', 'devflow'), postsDir(store)].some(isLinkOrOther)) return { ok: false, why: 'unsafe' }
   return withDirectoryLock(postsDir(store), 'post.lock', fn)
 }
-const POST_LOCKED = why => ({ code: 1, guard: 'state-post-locked', out: why === 'unsafe'
+const POST_LOCKED = why => ({ code: 1, out: why === 'unsafe'
   ? 'refused: .work/devflow/posts is not a plain folder (a link, or a post lock that is not a file); fix it first'
   : 'refused: another post or mode switch holds .work/devflow/posts/post.lock; try again. If it stays held, confirm the PID it names is not devflow, then remove it by hand' })
 // The reservations that hold a switch of Issue n, with the PID each names ('unknown' when it cannot be read); null when
@@ -1493,7 +1494,7 @@ function postHolds(store, n) {
     return { name, pid }
   })
 }
-const POSTING = (n, holds) => ({ code: 1, guard: 'state-post-reserved', out: holds === null
+const POSTING = (n, holds) => ({ code: 1, out: holds === null
   ? `refused: Issue #${n} cannot switch to autonomous: .work/devflow/posts cannot be listed, so a post may be in flight; fix the folder first`
   : `refused: Issue #${n} cannot switch to autonomous while a post reservation exists (${holds.map(h => `.work/devflow/posts/${h.name}, PID ${h.pid}`).join('; ')}). ` +
     'A post may still be in flight, or its process died without clearing it; devflow never removes a reservation on its own. ' +
@@ -1512,7 +1513,7 @@ function reservedPost(ctx, scope, guard, send) {
       return { file }
     })
   } catch {
-    return { code: 1, out: 'refused: the post reservation could not be written, so nothing was posted', guard: 'state-post-locked' }
+    return { code: 1, out: 'refused: the post reservation could not be written, so nothing was posted' }
   }
   if (!r.ok) return POST_LOCKED(r.why)
   if (r.value.no) return r.value.no
@@ -1535,7 +1536,7 @@ function released(file, out) {
 }
 // The guard of a post on Issue owner: a mode that cannot be read (a linked or odd Issue folder, a ledger that does not
 // parse) may be autonomous, so nothing is posted.
-const UNREADABLE = n => ({ code: 1, out: `refused: Issue #${n}'s ledger cannot be read, so whether this run is unattended is unknown`, guard: 'state-ledger-unsafe' })
+const UNREADABLE = n => ({ code: 1, out: `refused: Issue #${n}'s ledger cannot be read, so whether this run is unattended is unknown` })
 const modeGuard = (ctx, owner, unsafe) => () => {
   if (!issueDirOk(ctx.store, owner)) return unsafe
   let ledger
@@ -1552,8 +1553,8 @@ const gone = (ctx, n) => !ctx.issue && !fs.existsSync(ledgerPath(ctx.store, n))
 function write(env, cwd, op, n, text = '', title, context = () => repoContext(env, cwd)) {
   if (!WRITE_OPS.has(op)) return { code: 1, out: `refused: ${op} is not a devflow-state write` }
   const ctx = context()
-  if (op === 'remark') return guarded(remark(ctx, n, text))
-  return guarded(attempt(ctx, op, n, text, title))
+  if (op === 'remark') return remark(ctx, n, text)
+  return attempt(ctx, op, n, text, title)
 }
 
 // A remark (Issue #77) is a plain comment on any existing Issue of this repository: no checkpoint, so read and the card
@@ -1566,8 +1567,8 @@ function remark(ctx, n, text) {
   if (taskWorktree(ctx)) return TASK_POST(ctx)
   // A detached HEAD may be an Issue branch mid-rebase in an unattended run, and a task worktree's delegate posts nothing
   // (docs/specs/repository.md): neither has a work Issue whose ledger could vouch for the turn.
-  if (!ctx.branch) return { code: 1, out: 'refused: a remark needs a branch, not a detached HEAD', guard: 'state-detached' }
-  if (ctx.linked && !ctx.branchIssue) return { code: 1, out: 'refused: a task worktree posts no Issue text; the main session does', guard: 'state-other-issue' }
+  if (!ctx.branch) return { code: 1, out: 'refused: a remark needs a branch, not a detached HEAD' }
+  if (ctx.linked && !ctx.branchIssue) return { code: 1, out: 'refused: a task worktree posts no Issue text; the main session does' }
   const kind = ctx.issue && legacyOf(ctx, ctx.issue)
   if (kind) return LEGACY(ctx.issue, kind)
   const why = refusal('remark', text)
@@ -1580,7 +1581,7 @@ function remarkPost(ctx, n, text) {
   if (got.error) return { code: 1, out: got.error }
   // A transferred Issue answers under its new repository; the remark must stay in this one.
   if (!String(got.issue.url || '').toLowerCase().startsWith(`https://github.com/${ctx.repo.toLowerCase()}/issues/`)) {
-    return { code: 1, out: `refused: Issue #${n} does not resolve to an Issue of ${ctx.repo}`, guard: 'state-remark-repo' }
+    return { code: 1, out: `refused: Issue #${n} does not resolve to an Issue of ${ctx.repo}` }
   }
   const r = post(ctx, 'remark', n, text)
   if (r.code !== 0) return r
@@ -1594,7 +1595,7 @@ function remarkPost(ctx, n, text) {
 function unattendedRun(ctx) {
   const now = Date.now()
   // Only the run's owning session or the user can settle it: another Issue's mode is not this session's to switch.
-  const busy = (why, ask) => ({ code: 1, guard: 'state-create-unattended',
+  const busy = (why, ask) => ({ code: 1,
     out: `refused: a new Issue is not posted from this worktree while ${why}; ask the session that owns it, or the user, ` +
       `to ${ask} before retrying; keep the content in ledger notes for the user` })
   const unknown = (what, entry) => busy(`${what}, so whether an unattended run is under way is unknown`, `check or repair ${entry}`)
@@ -1698,16 +1699,16 @@ function attempt(ctx, op, n, text, title) {
   if (!ctx || !ctx.repo) return { code: 1, out: 'refused: not a devflow repository with a GitHub origin' }
   if (taskWorktree(ctx)) return TASK_POST(ctx)
   // A detached HEAD may be an Issue branch mid-rebase in an unattended run, as for remark.
-  if (op === 'create' && !ctx.branch) return { code: 1, out: 'refused: create needs a branch, not a detached HEAD', guard: 'state-detached' }
+  if (op === 'create' && !ctx.branch) return { code: 1, out: 'refused: create needs a branch, not a detached HEAD' }
   if (op === 'create' && ctx.linked && !ctx.issue) {
     const busy = unattendedRun(ctx)
     if (busy) return busy
   }
   if (op !== 'create' && n !== ctx.branchIssue) {
-    return { code: 1, out: `refused: writes go only to the branch's Issue #${ctx.branchIssue ?? '?'}`, guard: 'state-other-issue' }
+    return { code: 1, out: `refused: writes go only to the branch's Issue #${ctx.branchIssue ?? '?'}` }
   }
   if (op === 'sub-issue-add' && (!positiveInt(ctx.branchIssue) || !relationRepo(ctx))) {
-    return { code: 1, out: 'refused: sub-issue add needs an Issue branch and a valid GitHub origin', guard: 'state-sub-issue-scope' }
+    return { code: 1, out: 'refused: sub-issue add needs an Issue branch and a valid GitHub origin' }
   }
   const kind = op !== 'create' && legacyOf(ctx, n)
   if (kind) return LEGACY(n, kind)
@@ -1741,7 +1742,7 @@ function running(env, cwd, n, op, label, context = () => repoContext(env, cwd)) 
   })
   if (r.ok && r.result === MISSING) return NO_LEDGER(n)
   if (r.ok && r.result === ZERO) return { code: 1, out: `refused: "${name}" is not running for Issue #${n}` }
-  return r.ok ? { code: 0, out: `running ${r.result.length}` } : guarded(LOCKED(n, r.why, ctx.store))
+  return r.ok ? { code: 0, out: `running ${r.result.length}` } : LOCKED(n, r.why, ctx.store)
 }
 
 // Mode changes keep their reason and time under the ledger lock.
@@ -1779,7 +1780,7 @@ function mode(env, cwd, n, value, reason, context = () => repoContext(env, cwd))
   if (r.ok && r.result === ZERO) return { code: 1, out: `refused: mode is already ${value} for Issue #${n}` }
   if (r.ok && r.result === 'claimed') return { code: 0, out: 'mode autonomous, claimed by this session' }
   if (r.ok && r.result?.holds !== undefined) return POSTING(n, r.result.holds)
-  return r.ok ? { code: 0, out: `mode ${value}` } : guarded(LOCKED(n, r.why, ctx.store))
+  return r.ok ? { code: 0, out: `mode ${value}` } : LOCKED(n, r.why, ctx.store)
 }
 
 // The keys the router and the Stop hook decide by are checked against docs/specs/ledger.md (Issue #34: another
@@ -1813,7 +1814,7 @@ function note(env, cwd, n, text, context = () => repoContext(env, cwd)) {
     return { ledger: { ...ledger, notes }, result: notes.length }
   })
   if (r.ok && r.result === MISSING) return NO_LEDGER(n)
-  return r.ok ? { code: 0, out: `notes ${r.result}` } : guarded(LOCKED(n, r.why, ctx.store))
+  return r.ok ? { code: 0, out: `notes ${r.result}` } : LOCKED(n, r.why, ctx.store)
 }
 
 // Delegation checks keep the before paths and never ask git to interpret a changed repository afterward.
@@ -2128,7 +2129,7 @@ function delegationGhRun(run, remote, vars, args) {
   const childVars = { ...vars }
   for (const key of Object.keys(childVars)) if (key.toUpperCase() === 'GH_CONFIG_DIR') delete childVars[key]
   childVars.GH_CONFIG_DIR = remote.ghconfig.path
-  const result = run(remote.gh.path, args, { cwd: remote.root, env: childVars })
+  const result = run(remote.gh.path, args, { cwd: remote.root, env: childVars, timeout: GH_TIMEOUT_MS })
   if (result.code !== 0) delegationFail('gh request failed')
   return result.stdout
 }
@@ -2181,7 +2182,7 @@ function delegationRemoteBefore(run, vars, root, slug) {
   return remote
 }
 
-function delegationRemoteAfter(run, manifest) {
+function delegationRemoteAfter(run, manifest, vars) {
   const remote = manifest.remote
   try {
     for (const chain of remote.ghconfig.chains) {
@@ -2203,7 +2204,7 @@ function delegationRemoteAfter(run, manifest) {
       hint: delegationHint({ accessError: gh.error }, delegationRemoteHint) }
   }
   try {
-    const current = delegationRemoteRecords(run, remote, process.env)
+    const current = delegationRemoteRecords(run, remote, vars)
     const changed = []
     for (const kind of Object.keys(current)) {
       const old = new Map(remote.baseline[kind].map(row => [row[0], row[1]]))
@@ -2354,7 +2355,7 @@ function delegationBefore(env, cwd, supplied) {
   }
 }
 
-function delegationAfter(cwd, token, remoteRun, supplied) {
+function delegationAfter(cwd, token, remoteRun, supplied, vars = process.env) {
   let file
   let manifest
   try {
@@ -2379,7 +2380,7 @@ function delegationAfter(cwd, token, remoteRun, supplied) {
     const finish = changes => {
       const blocked = changes.some(change => /^changed: (?:git|config|hooks) /.test(change))
       const remote = blocked ? { lines: ['remote: skipped (local change)'], status: 'LOCAL_CHANGE' }
-        : delegationRemoteAfter(remoteRun, manifest)
+        : delegationRemoteAfter(remoteRun, manifest, vars)
       delegationLocal(file)
       fs.unlinkSync(file)
       return { code: 0, out: [changes.length ? 'local: changed' : 'local: unchanged', ...changes,
@@ -3410,7 +3411,7 @@ function command(argv, stdin, env, cwd, context) {
       const args = rest.at(-2) === '--state-dir' && rest.at(-1) ? rest.slice(0, -2) : rest
       const stateDir = args === rest ? undefined : rest.at(-1)
       if (args.length === 1 && args[0] === 'before') return delegationBefore(env, cwd, stateDir)
-      if (args.length === 2 && args[0] === 'after') return delegationAfter(cwd, args[1], (...call) => env.run(...call), stateDir)
+      if (args.length === 2 && args[0] === 'after') return delegationAfter(cwd, args[1], (...call) => env.run(...call), stateDir, env.vars || process.env)
       return { code: 2, out: 'usage: devflow-state delegation-check before | delegation-check after <token> [--state-dir <absolute-directory>]' }
     }
     case 'init':
@@ -3437,7 +3438,7 @@ function command(argv, stdin, env, cwd, context) {
     }
     case 'state':
     case 'comment':
-      return num(rest[0]) ? write(env, cwd, cmd, num(rest[0]), input(), undefined, context) : { code: 2, out: `usage: devflow-state ${cmd} <issue> < text` }
+      return num(rest[0]) && rest.length === 1 ? write(env, cwd, cmd, num(rest[0]), input(), undefined, context) : { code: 2, out: `usage: devflow-state ${cmd} <issue> < text` }
     case 'remark':
       return num(rest[0]) && rest.length === 1 ? write(env, cwd, 'remark', num(rest[0]), input()) : { code: 2, out: 'usage: devflow-state remark <issue> < text' }
     case 'check': {
@@ -3452,9 +3453,9 @@ function command(argv, stdin, env, cwd, context) {
     }
     case 'close':
     case 'reopen':
-      return num(rest[0]) ? write(env, cwd, cmd, num(rest[0]), '', undefined, context) : { code: 2, out: `usage: devflow-state ${cmd} <issue>` }
+      return num(rest[0]) && rest.length === 1 ? write(env, cwd, cmd, num(rest[0]), '', undefined, context) : { code: 2, out: `usage: devflow-state ${cmd} <issue>` }
     case 'create':
-      return rest[0] === '--title' && rest[1] ? write(env, cwd, 'create', undefined, input(), rest[1])
+      return rest[0] === '--title' && rest[1] && rest.length === 2 ? write(env, cwd, 'create', undefined, input(), rest[1])
         : { code: 2, out: 'usage: devflow-state create --title <title> < body' }
     case 'ledger':
     case 'ledger-update': {
@@ -3509,10 +3510,10 @@ function command(argv, stdin, env, cwd, context) {
       if (r.ok && r.result === ZERO) return { code: 1, out: 'refused: notes only grow; add a line with devflow-state note' }
       if (r.ok && r.result === MISSING) return { code: 1, out: 'refused: running has a delegation in it; take each one out with devflow-state running <issue> done <label> ' +
           '(an entry without a label goes with any add and done of one label)' }
-      return r.ok ? { code: 0, out: 'ledger updated' } : guarded(LOCKED(n, r.why, ctx.store))
+      return r.ok ? { code: 0, out: 'ledger updated' } : LOCKED(n, r.why, ctx.store)
     }
     case 'note':
-      return num(rest[0]) ? note(env, cwd, num(rest[0]), input(), context) : { code: 2, out: 'usage: devflow-state note <issue> < line' }
+      return num(rest[0]) && rest.length === 1 ? note(env, cwd, num(rest[0]), input(), context) : { code: 2, out: 'usage: devflow-state note <issue> < line' }
     case 'running':
       return num(rest[0]) && rest.length === 3
         ? running(env, cwd, num(rest[0]), rest[1], rest[2], context) : { code: 2, out: RUNNING_USAGE }
@@ -3532,9 +3533,8 @@ function command(argv, stdin, env, cwd, context) {
       if (!ctx || !me) return { code: 1, out: 'refused: no devflow repository or no session id to release' }
       // A delegate shares its parent's session id, so its release would take the parent's entry out.
       if (taskWorktree(ctx)) return { code: 1, out: 'refused: a task worktree releases nothing; the main session does' }
-      const failed = () => guarded({
+      const failed = () => ({
         code: 1, out: `refused: could not safely release this session from Issue #${n}; inspect its ledger lock and sessions.json before retrying`,
-        guard: 'state-session-release-failed',
       })
       // Unknown is not absent; an Issue it never wrote to gets no folder, lock or file.
       const held = issueDirOk(ctx.store, n) ? sessionsRecord(ctx.store, n) : null
@@ -3558,4 +3558,4 @@ if (require.main === module) {
   process.exitCode = r.code
 }
 
-module.exports = { MAX_LEDGER_BYTES, init, workflowEvents, layoutAdvisories, PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, hashFile, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, note, main, sessionId, issueFolders, releaseSessions, readSessions, sessionsRecord, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens, doctor }
+module.exports = { MAX_LEDGER_BYTES, init, layoutAdvisories, PARSERS: { STATE_HEADING, BRANCH_LINE, CHECKPOINT_HEAD, PROTECTED }, isNetwork, localPath, strictLocalPath, hashFile, provenMain, running, mainTree, hashId, legacyOf, INVISIBLE, WRITE_OPS, withLock, updateLedger, note, main, sessionId, issueFolders, releaseSessions, readSessions, sessionsRecord, carryChecks, realEnv, repoContext, readLedger, writeLedger, card, terminalFailure, NO_ISSUE_RULE, UNAVAILABLE, SKILL_HINT, read, write, leaks, checkCriteria, estTokens, doctor }

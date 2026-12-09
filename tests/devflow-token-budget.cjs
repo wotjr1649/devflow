@@ -51,7 +51,7 @@ try {
     texts[file] = fs.readFileSync(full, 'utf8')
     const n = count(texts[file])
     console.log(`${file}: ${n}/${cap}`)
-    if (over(n, cap)) process.exitCode = 1
+    if (over(n, cap)) fail(`${file}: over its cap by ${n - cap}`)
   }
   // Every Markdown file of a lifecycle skill is capped, except Design's templates, which a session reads only to start a document.
   for (const name of LIFECYCLE.filter(n => folders.includes(n))) {
@@ -63,7 +63,7 @@ try {
     if (files.some(f => texts[f] === undefined)) { fail(`route ${route}: a file is missing`); continue }
     const n = routeCost(files.map(f => texts[f]))
     console.log(`route ${route}: ${n}${cap ? `/${cap}` : ' (not capped)'}`)
-    if (cap && over(n, cap)) process.exitCode = 1
+    if (cap && over(n, cap)) fail(`route ${route}: over its cap by ${n - cap}`)
   }
   let descriptions = 0
   for (const name of folders) {
@@ -71,13 +71,13 @@ try {
     if (fs.existsSync(file)) descriptions += count(descriptionOf(fs.readFileSync(file, 'utf8')))
   }
   console.log(`descriptions: ${descriptions}/${DESCRIPTION_CAP}`)
-  if (over(descriptions, DESCRIPTION_CAP)) process.exitCode = 1
+  if (over(descriptions, DESCRIPTION_CAP)) fail(`descriptions: over the cap by ${descriptions - DESCRIPTION_CAP}`)
   const agents = count(fs.readFileSync(path.join(__dirname, '..', 'AGENTS.md'), 'utf8'))
   console.log(`AGENTS.md: ${agents}/${AGENTS_CAP}`)
-  if (over(agents, AGENTS_CAP)) process.exitCode = 1
+  if (over(agents, AGENTS_CAP)) fail(`AGENTS.md: over the cap by ${agents - AGENTS_CAP}`)
   const hint = count(require('../bin/devflow-state').SKILL_HINT)
   console.log(`card lifecycle line: ${hint}/${HINT_CAP}`)
-  if (over(hint, HINT_CAP)) process.exitCode = 1
+  if (over(hint, HINT_CAP)) fail(`card lifecycle line: over the cap by ${hint - HINT_CAP}`)
   for (const name of INDEPENDENT.filter(n => folders.includes(n))) {
     const text = fs.readFileSync(path.join(skills, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n')
     const front = /^---\n([\s\S]*?)\n---\n/.exec(text)

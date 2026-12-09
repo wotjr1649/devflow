@@ -325,8 +325,12 @@ function initHint(cwd, tool) {
   }
 }
 
+// Only words outside quotes and outside a direct "do not edit" ask for a revision; the file name may be quoted.
+const NO_EDIT = /\b(?:do not|don['’]t|never)\s+(?:edit|revise|fix|update|correct|rewrite|change|modify|touch)\b[^.\n]*|(?:수정|개정|편집|변경|정리)(?:은|는|도|을|를)?\s*하지\s*(?:마|말|않)[^.\n]*|(?:고치|다듬)지\s*(?:마|말|않)[^.\n]*/gi
+
 function revisionRoute(task, location, scope) {
-  if (!scope || !/\b(?:edit|revise|fix|update|correct|rewrite)\b|수정|개정|고쳐|다듬|정리/i.test(task) ||
+  const asked = unquoted(task).replace(NO_EDIT, ' ')
+  if (!scope || !/\b(?:edit|revise|fix|update|correct|rewrite)\b|수정|개정|고쳐|다듬|정리/i.test(asked) ||
       !/\b(?:intent|spec|plan)\.md\b|의도서|사양서|계획서|초안|문서/i.test(task) ||
       startsWithPlanAudit(unquoted(task))) return ''
   return JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit',

@@ -901,6 +901,13 @@ test('assigned revisions route the right stage and refuse no tool', () => {
   assert.equal(route('Audit the saved plan.md before approval. Read-only. Do not edit plan.md.'), '')
   for (const prompt of ['Revise spec.md. Do not run shell commands.', 'Fix the spec.md wording. Use only the supplied text.',
     '사양서 문구를 고쳐 주세요. 명령을 실행하지 마세요.']) assert.equal(route(prompt), '', prompt)
+  // #384: a revision word inside quotes or a direct "do not edit" is no revision request; the file name may be quoted.
+  for (const prompt of ['Translate "Revise spec.md" into Korean. Do not edit any files.',
+    'Explain the sentence "Edit plan.md". Do not change files.', 'Do not edit spec.md.',
+    '“사양서를 수정해 주세요”를 영어로 번역해 주세요. 파일은 수정하지 마세요.']) assert.equal(route(prompt), '', prompt)
+  for (const prompt of ['Revise `spec.md`.', 'Revise spec.md, but do not edit plan.md.', '사양서를 고쳐 주세요. 계획서는 수정하지 마세요.']) {
+    assert.match(route(prompt), /load the devflow skill first.*change-check design example/, prompt)
+  }
   // #375: no hook refuses a tool during a revision, and tool events start no process.
   const run = () => assert.fail('a tool event must not start a process')
   for (const [tool_name, tool_input] of [

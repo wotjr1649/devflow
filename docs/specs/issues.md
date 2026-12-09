@@ -14,7 +14,7 @@ in the project AGENTS.md share this script. This is a working instruction. The h
 refusal of writes in autonomous mode. The check around a delegated agent (`devflow-state delegation-check`) lists Issue,
 PR and comment ids and times with gh and reads no bodies, so it reads no Issue text. Every command that takes an Issue
 number or a criterion number accepts only a canonical positive safe decimal (`7`, not `007`, `+7` or `7.0`); anything
-else is a usage error that reads no stdin and calls nothing.
+else, or an extra argument, is a usage error that reads no stdin and calls nothing.
 
 - Read: use only bodies and checkpoints written by users with write access (`authorAssociation` is OWNER, MEMBER or
   COLLABORATOR). Remove HTML comments and invisible characters (Unicode's default-ignorable code points: the tag block,
@@ -45,7 +45,7 @@ else is a usage error that reads no stdin and calls nothing.
   state block to the end as it is, do not trust check marks in the input, re-check one by one only the old checked
   criteria visible in the body written by a user with write access whose whitespace-normalized sentence is the same, and
   print the old numbers that could not be carried over. Before sending, check for local absolute paths, secret-shaped
-  values, HTML comments, invisible characters and the length limit; if any is caught, do not send. This is a pattern
+  values, HTML comments, invisible characters and the 8000-character limit; if any is caught, do not send. This is a pattern
   filter and catches recognized forms only. Local paths are drive letters, shares and named POSIX roots (home, temporary,
   mount, container workspace, service data and secret folders), never inferred from depth; a request target after an
   HTTP method on the same line or inside a URL (`GET /data/items/42`, `https://host/home/x`) and prose such as `/api/v1`
@@ -66,7 +66,7 @@ else is a usage error that reads no stdin and calls nothing.
   write instead of preventing it.
 - Remark: `remark <n>` posts a plain comment on an existing Issue of the current GitHub origin repository from any
   branch. It refuses the checkpoint format (after the same normalization as read), so the resume card and `read` do not
-  read it as state. It applies the public filter, the empty-body check and the 8000-character limit, looks up the target
+  read it as state. It applies the public filter, the empty-body check and the length limit, looks up the target
   before posting and refuses numbers that do not exist and PR numbers, and outputs the repository, number, state, title
   (hidden unless the author has write access) and URL. It also comments on closed Issues and does not reopen them.
   Whether the run is unattended is judged only by the ledger of the caller's working Issue; if autonomous, it refuses
@@ -190,8 +190,7 @@ Tool: node "<plugin root>/bin/devflow-state"
 `Change:` lists the regular files directly inside each local `docs/changes/i<n>-<slug>/`
 [change folder](documents.md#change-folders); the card does not check whether they are tracked, committed or
 public. `Private:` lists files named `-i<n>-` in `docs/plans/` (plans written before change folders) and
-`artifacts/handoff/`. They are separate lines because change folders are committed and those paths stay ignored. The card skips a `docs/changes` folder or change folder that is not local or is reached through
-a link. Both lines show only plain names and count the rest.
+`artifacts/handoff/`. They are separate lines because change folders are committed and those paths stay ignored. The card skips any listed folder that is not local or is reached through a link. Both lines show only plain names and count the rest.
 
 The `Tool:` line is the path skills use to call `devflow-state`, since Codex does not substitute path variables in
 skill bodies. The path is in double quotes; one that bash or PowerShell would expand

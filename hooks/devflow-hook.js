@@ -5,7 +5,8 @@ const path = require('path')
 const state = () => require('../bin/devflow-state')
 const { installedCheck } = require('./check-command')
 const { isNetwork, localPath, strictLocalPath, smallFile, provenMain, assignmentLocation, differsReal, changeRevision, realEnv, LOCK_WAIT_MS,
-  devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('./local-state.js')
+  devflowRoot, workRecords, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence, readLedger, ledgerPath, ISSUE_DIR,
+  issueOf, filled } = require('./local-state.js')
 // A held ledger lock may use only the hook budget left after a margin for the write and the host (#279).
 const lockWait = env => ({ waitMs: Math.max(0, Math.min(LOCK_WAIT_MS, env.remaining() - 500)) })
 
@@ -53,28 +54,26 @@ function mayBeAutonomous(configured, session, remaining = () => Infinity) {
     const local = strictLocalPath(base)
     if (!local.ok) return true
     if (local.absent) return false
-    // Anything the ledger reader may refuse (a link, over 1 MiB, not JSON) stays with the existing path.
-    const ledgerMay = folder => {
-      try { const s = fs.lstatSync(folder); if (s.isSymbolicLink() || !s.isDirectory()) return true } catch (e) {
-        return !['ENOENT', 'ENOTDIR'].includes(e.code)
+    // Anything the ledger reader refuses (a link, over 1 MiB, not a JSON object) stays with the existing path.
+    const ledgerMay = n => {
+      if (!Number.isSafeInteger(n)) return true
+      try {
+        const ledger = readLedger(store, n)
+        return ledger !== null && ledger.mode === 'autonomous' && (!session || ledger.modeChanged?.session === session)
+      } catch {
+        return true
       }
-      const file = path.join(folder, 'ledger.json')
-      try { fs.lstatSync(file) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
-      const text = smallFile(file, 1 << 20)
-      if (text === null) return true
-      let value
-      try { value = JSON.parse(text) } catch { return true }
-      return !value || typeof value !== 'object' || Array.isArray(value) ||
-        (value.mode === 'autonomous' && (!session || value.modeChanged?.session === session))
     }
-    if (issue) return ledgerMay(path.join(base, `i${issue}`))
+    if (issue) return ledgerMay(issue)
     let entries
     try { entries = fs.readdirSync(base, { withFileTypes: true }) } catch (e) { return !['ENOENT', 'ENOTDIR'].includes(e.code) }
     return entries.some(entry => {
       if (remaining() <= 0) return (unknown = true)
       // A Windows short name such as I14~1 could open as i14 for the ledger reader, so it counts as unknown.
-      if (!/^i[1-9]\d*$/i.test(entry.name)) return process.platform === 'win32' && entry.name.includes('~')
-      return ledgerMay(path.join(base, entry.name))
+      const folder = ISSUE_DIR.exec(entry.name)
+      if (!folder) return process.platform === 'win32' && entry.name.includes('~')
+      // The reader opens i<n> by that spelling; a folder spelled otherwise may hold a ledger it cannot see, so unknown.
+      return entry.name !== `i${folder[1]}` || ledgerMay(Number(folder[1]))
     })
   })
   return unknown ? null : may
@@ -89,8 +88,7 @@ function branchIssue(configured) {
   const ref = /^ref: refs\/heads\/(\S+)\s*$/.exec(head)
   if (!ref) return /^[0-9a-f]{40,64}\s*$/.test(head) ? 0 : null
   if (ref[1] === '.invalid') return null
-  const m = /^[^/]+\/(\d+)-/.exec(ref[1])
-  return m ? Number(m[1]) : 0
+  return issueOf(ref[1]) ?? 0
 }
 
 function continueWork(env, cwd, session) {
@@ -109,8 +107,6 @@ function continueWork(env, cwd, session) {
     // The task loop is open while current has not passed total; the skill moves it past total on leaving the loop, so
     // stage names stay the skill's (#150).
     const open = Number.isInteger(task.current) && Number.isInteger(task.total) && task.current <= task.total
-    // Empty means empty: [] and {} are how ledger-update clears a key it cannot delete.
-    const filled = v => (v && typeof v === 'object' ? Object.keys(v).length > 0 : Boolean(v))
     const waiting = filled(ledger.blocked) || filled(ledger.decisions) || filled(ledger.running)
     // Only the session that switched or claimed the run continues it; a later session on the branch, or one whose id
     // is unknown, stops (ledger.md, Unattended runs). Ids inherited through the environment are not this session: a
@@ -231,7 +227,7 @@ function pauseWork(env, cwd, session) {
     if (!ctx || ctx.bind !== 'own') return ''
     const { legacyOf, readLedger, updateLedger, MAX_LEDGER_BYTES } = state()
     if (legacyOf(ctx, ctx.issue)) return ''
-    const file = strictLocalPath(path.join(ctx.store, '.work', 'devflow', `i${ctx.issue}`, 'ledger.json'))
+    const file = strictLocalPath(ledgerPath(ctx.store, ctx.issue))
     if (!file.ok || file.absent) return ''
     if (!owned(readLedger(ctx.store, ctx.issue))) return ''
     const result = updateLedger(ctx.store, ctx.issue, ledger => {

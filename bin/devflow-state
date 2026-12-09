@@ -11,7 +11,8 @@ const { realEnv, validContractPath, evidencePath, validEvidencePaths, verificati
   sleep, token, TRANSIENT, LOCK_WAIT_MS, withDirectoryLock, writeNewFile,
   MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile, provenMain,
   samePathKey, differs, differsReal, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, commitApprovalHash, contentSha256,
-  devflowRoot, workRecords, localChangeId, gitFreeAnswer, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence } = require('../hooks/local-state.js')
+  devflowRoot, workRecords, localChangeId, gitFreeAnswer, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence, ledgerPath, MAX_LEDGER_BYTES,
+  settledRead, InvalidLedgerShape, readLedger, isLinkOrOther, issueDirOk, ISSUE_DIR, issueOf, filled } = require('../hooks/local-state.js')
 // Windows looks for git.exe and gh.exe in the working folder before PATH; a cloned repository must not supply them.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
@@ -217,7 +218,6 @@ function isCheckpoint(text) {
     ls.slice(1).every(l => l.startsWith('- '))
 }
 
-const issueOf = b => { const m = /^[^/]+\/(\d+)-/.exec(b || ''); return m ? Number(m[1]) : null }
 const GITHUB_ORIGIN = /^(?:https?:\/\/github\.com\/|(?:ssh|git):\/\/(?:git@)?github\.com\/|git@github\.com:)([\w.-]+\/[\w.-]+?)(?:\.git)?$/i
 
 // opts.session is the session id hash; the hook passes its input's, and the CLI its own by default.
@@ -354,44 +354,6 @@ function filtered(issue) {
   return { body, checkpoint: checkpoints.at(-1) || null }
 }
 
-const ledgerPath = (root, n) => path.join(root, '.work', 'devflow', `i${n}`, 'ledger.json')
-class InvalidLedgerShape extends Error {}
-
-// The ledger comes from the working tree, which an archive controls: only a plain file of a bounded size is read, so a
-// FIFO cannot hold a write, the resume card or the Stop hook open (Issue #46). Anything else is refused rather than taken
-// for no ledger: a write would replace it, and Issue writes cannot trust its mode. writeLedger
-// keeps to the same limit, so devflow never writes a ledger it would then refuse to read.
-const MAX_LEDGER_BYTES = 1 << 20
-// A writer renames a whole new file over the record (writeJson), which can land between boundedRead's check and open, so a
-// change is read again, three attempts in all, before it counts as a refusal.
-function settledRead(p, maxBytes) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return boundedRead(p, maxBytes)
-    } catch (e) {
-      if (e.why !== 'changed' || attempt >= 3) throw e
-    }
-  }
-}
-function readLedger(root, n) {
-  if (!issueDirOk(root, n)) throw new Error(`Issue #${n}'s ledger folder is not a plain folder`)
-  let text
-  try {
-    text = settledRead(ledgerPath(root, n), MAX_LEDGER_BYTES)
-  } catch (e) {
-    if (e.code === 'ENOENT') return null
-    if (e.why === 'type') throw new Error(`Issue #${n}'s ledger is not a plain file`)
-    if (e.why === 'size') throw new Error(`Issue #${n}'s ledger is over 1 MiB; trim its notes by hand`)
-    if (e.why) throw new Error(`Issue #${n}'s ledger changed while it was read; try again`)
-    throw e
-  }
-  const ledger = JSON.parse(text)
-  if (!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) throw new InvalidLedgerShape(`Issue #${n}'s ledger is not a JSON object`)
-  return ledger
-}
-
-const isLinkOrOther = p => { try { return !fs.lstatSync(p).isDirectory() } catch { return false } }
-
 // A whole new file under a temporary name, then one rename: a reader never sees half a ledger. Windows refuses the rename
 // while another process has the file open, so a few short retries.
 function writeLedger(root, n, ledger) {
@@ -420,10 +382,6 @@ function writeJson(p, value) {
 // Every ledger write holds one short lock (Issue #10): sessions, devflow-state and the Stop hook each read, change and
 // write the whole file, so without it a later write drops an earlier one. A paused writer can outlive any stale age;
 // recover a lock only after its owner is known to have exited.
-// The folders up to the Issue's own must be real folders: through a link the lock and the files would land outside .work.
-const issueDirOk = (root, n) =>
-  ![path.join(root, '.work'), path.join(root, '.work', 'devflow'), path.join(root, '.work', 'devflow', `i${n}`)].some(isLinkOrOther)
-
 // { ok: true, value } or { ok: false, why: 'busy' | 'unsafe' }.
 function withLock(root, n, fn, { waitMs = LOCK_WAIT_MS } = {}) {
   if (!issueDirOk(root, n)) return { ok: false, why: 'unsafe' }
@@ -487,7 +445,7 @@ function issueFolders(store) {
   const base = path.join(work, 'devflow')
   if (isLinkOrOther(work) || isLinkOrOther(base)) return null
   try {
-    const issues = fs.readdirSync(base).map(d => /^i([1-9]\d*)$/i.exec(d)).filter(Boolean).map(m => Number(m[1]))
+    const issues = fs.readdirSync(base).map(d => ISSUE_DIR.exec(d)).filter(Boolean).map(m => Number(m[1]))
     return issues.every(Number.isSafeInteger) ? [...new Set(issues)] : null
   } catch (e) {
     return e.code === 'ENOENT' || e.code === 'ENOTDIR' ? [] : null
@@ -3496,8 +3454,7 @@ function command(argv, stdin, env, cwd, context) {
         const old = Array.isArray(ledger.notes) ? ledger.notes : []
         if ('notes' in patch && (!Array.isArray(patch.notes) || old.some((line, k) => patch.notes[k] !== line))) return { result: ZERO }
         // A delegation still running comes out with running done, not by replacing the list (Issue #24, #27).
-        const live = v => (v && typeof v === 'object' ? Object.keys(v).length > 0 : Boolean(v))
-        if ('running' in patch && live(ledger.running)) return { result: MISSING }
+        if ('running' in patch && filled(ledger.running)) return { result: MISSING }
         // A new ledger starting autonomous records its session, as mode does.
         const started = patch.mode === 'autonomous' && ctx.session ? { modeChanged: { to: 'autonomous', at: new Date().toISOString(), session: ctx.session } } : {}
         return { ledger: { ...ledger, ...patch, ...started } }

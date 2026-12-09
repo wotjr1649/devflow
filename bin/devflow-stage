@@ -6,6 +6,7 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { spawnSync } = require('child_process')
+const { differsReal } = require('../hooks/local-state.js')
 // Windows looks for git.exe in the working folder before PATH; a checkout must not supply it.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
@@ -29,14 +30,7 @@ function git(cwd, args, { allowMissing = false } = {}) {
   return r.stdout
 }
 
-const same = (a, b) => {
-  const norm = p => {
-    let n = path.resolve(p)
-    try { n = fs.realpathSync.native(n) } catch { /* absent path keeps its resolved form */ }
-    return process.platform === 'win32' ? n.toLowerCase() : n
-  }
-  return norm(a) === norm(b)
-}
+const same = (a, b) => !differsReal(a, b)
 
 const requireCleanWorktree = (cwd, label) => {
   // Git status can omit tracked changes when the index carries either flag.

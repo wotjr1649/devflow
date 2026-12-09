@@ -599,8 +599,57 @@ const ASSIGNMENT_CUES = {
   recheck: 'For a request about the local assignment, verify its current stage, invoke the devflow skill if it is not loaded, then reread that stage\'s SKILL.md relative to its folder. For status, run the trusted build check and read Resume before answering. Report its result without opening change records. Earlier results are history.',
 }
 
+// The ledger reader devflow-state and the hooks share (docs/specs/ledger.md, Ledger).
+const ledgerPath = (root, n) => path.join(root, '.work', 'devflow', `i${n}`, 'ledger.json')
+class InvalidLedgerShape extends Error {}
+
+// The ledger comes from the working tree, which an archive controls: only a plain file of a bounded size is read, so a
+// FIFO cannot hold a write, the resume card or the Stop hook open (Issue #46). Anything else is refused rather than taken
+// for no ledger: a write would replace it, and Issue writes cannot trust its mode. writeLedger
+// keeps to the same limit, so devflow never writes a ledger it would then refuse to read.
+const MAX_LEDGER_BYTES = 1 << 20
+// A writer renames a whole new file over the record (writeJson), which can land between boundedRead's check and open, so a
+// change is read again, three attempts in all, before it counts as a refusal.
+function settledRead(p, maxBytes) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return boundedRead(p, maxBytes)
+    } catch (e) {
+      if (e.why !== 'changed' || attempt >= 3) throw e
+    }
+  }
+}
+function readLedger(root, n) {
+  if (!issueDirOk(root, n)) throw new Error(`Issue #${n}'s ledger folder is not a plain folder`)
+  let text
+  try {
+    text = settledRead(ledgerPath(root, n), MAX_LEDGER_BYTES)
+  } catch (e) {
+    if (e.code === 'ENOENT') return null
+    if (e.why === 'type') throw new Error(`Issue #${n}'s ledger is not a plain file`)
+    if (e.why === 'size') throw new Error(`Issue #${n}'s ledger is over 1 MiB; trim its notes by hand`)
+    if (e.why) throw new Error(`Issue #${n}'s ledger changed while it was read; try again`)
+    throw e
+  }
+  const ledger = JSON.parse(text)
+  if (!ledger || typeof ledger !== 'object' || Array.isArray(ledger)) throw new InvalidLedgerShape(`Issue #${n}'s ledger is not a JSON object`)
+  return ledger
+}
+
+const isLinkOrOther = p => { try { return !fs.lstatSync(p).isDirectory() } catch { return false } }
+// The folders up to the Issue's own must be real folders: through a link the lock and the files would land outside .work.
+const issueDirOk = (root, n) =>
+  ![path.join(root, '.work'), path.join(root, '.work', 'devflow'), path.join(root, '.work', 'devflow', `i${n}`)].some(isLinkOrOther)
+// Issue folder names under .work/devflow match in any case: where the file system ignores case, I14 is i14's folder.
+const ISSUE_DIR = /^i([1-9]\d*)$/i
+// The Issue number of a branch named <type>/<issue>-<slug>, or null.
+const issueOf = b => { const m = /^[^/]+\/(\d+)-/.exec(b || ''); return m ? Number(m[1]) : null }
+// Empty means empty: [] and {} are how ledger-update clears a key it cannot delete.
+const filled = v => (v && typeof v === 'object' ? Object.keys(v).length > 0 : Boolean(v))
+
 module.exports = { realEnv, devflowRoot, workRecords, localChangeId, gitFreeAnswer, gitBoundary, toolCommand, ASSIGNMENT_CUES, assignmentRootSentence, validContractPath, evidencePath, validEvidencePaths,
   verificationInputs, sleep, token, TRANSIENT, LOCK_WAIT_MS, writeNewFile,
   withDirectoryLock, MAX_LINKS, isNetwork, localPath, strictLocalPath, smallFile, boundedRead, hashFileInfo, hashFile,
   provenMain, samePathKey, differs, differsReal, CHANGE_ID, DOCUMENT_STAGES, changeRecord, assignmentLocation, changeRevision,
-  commitApprovalHash, contentSha256 }
+  commitApprovalHash, contentSha256, ledgerPath, MAX_LEDGER_BYTES, settledRead, InvalidLedgerShape, readLedger, isLinkOrOther,
+  issueDirOk, ISSUE_DIR, issueOf, filled }

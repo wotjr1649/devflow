@@ -752,6 +752,19 @@ test("another session's autonomous ledger starts no Git for this session's pause
   assert.equal(calls, 0)
 })
 
+test('without Git metadata, an Issue folder past safe integers or spelled other than i<n> counts as maybe autonomous (#385)', () => {
+  for (const [name, looks] of [['i3', false], ['i99999999999999999999', true], ['I3', true]]) {
+    const root = dir(true)
+    const file = path.join(root, '.work/devflow', name, 'ledger.json')
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, JSON.stringify({ mode: 'interactive' }))
+    let calls = 0
+    const env = { vars: {}, run: () => { calls++; throw new Error('git fails') } }
+    hook.handle(event('Stop', root, { session_id: SID }), env)
+    assert.equal(calls > 0, looks, name)
+  }
+})
+
 test('the hook lock wait is the time left minus a margin, capped and never negative (#279)', () => {
   const { LOCK_WAIT_MS } = require('../hooks/local-state.js')
   const wait = left => hook.lockWait({ remaining: () => left }).waitMs

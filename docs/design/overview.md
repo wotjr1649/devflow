@@ -29,7 +29,7 @@ One repository is the source of the plugin. [Verified hosts and installation](..
 | Project AGENTS.md | Facts, commands, document map, boundaries | Import via CLAUDE.md where needed | Loaded | Guidance |
 | Skills | Procedures | Plugin `skills/` | Same folder | Guidance |
 | Agents | Isolated work | `general-purpose` with the brief | `spawn_agent` with the brief | Role limits are instructions; the main session's before-and-after check around each explorer and reviewer catches visible effects and is not isolation |
-| Hooks | Session state, owner pauses and assigned revisions | `hooks/hooks.json` | `hooks/hooks.json` | Guidance only. The host controls permissions |
+| Hooks | Session state, owner pauses and assigned revisions | `hooks/hooks.json` | `hooks/hooks.json` | The host controls permissions |
 | Scripts | Ledger, Issue I/O, resume card, assignment and evidence checks | `bin/devflow-state` | Same tool | Scoped checks and CLI write rules |
 | git hooks, CI | Final gate | Common | Common | Deterministic |
 | eval | Regressions in skill invocation and stage behavior | Optional plugin eval or native trial | Native trial | Measurement |

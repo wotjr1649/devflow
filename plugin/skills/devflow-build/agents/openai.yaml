@@ -1,0 +1,5 @@
+interface:
+  display_name: "Devflow Build"
+  short_description: "Run the Build stage of devflow work"
+policy:
+  allow_implicit_invocation: false

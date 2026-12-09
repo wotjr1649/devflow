@@ -1,0 +1,8 @@
+# Delegation
+
+Done when the delegate's result is verified.
+Spawn Claude's `general-purpose` agent or Codex with `fork_turns: "none"`, with host defaults for model and effort unless the user overrides. English brief: role, task n of total, Issue, BASE, scope, files, contracts, ignored inputs, criteria, check, result. Delimit data. Delegates never publish, write to Issues or redelegate; dependency and test changes need approval.
+In M1-M3 or any unattended run, tracked read-only work uses `delegation-check` with the Tool: run an approved `before` (no ID; the default or an approved directory), then spawn with its token, or HOLD. When the delegate returns its final result (the completion notice or the child's final message, not a launch receipt, progress or mailbox summary), run `after` with the same token and directory; freeze Git and the ledger until then. Drift or `UNVERIFIED` from `after` voids the proof and holds Git and card writes. A remote difference, skip or unknown result holds the proof and any unattended run.
+Approved tracked work or reads in M1-M3 or any unattended run also run `running <issue> add <label>` before the baseline or dispatch.
+An interactive M0 explorer or reviewer gets the brief only.
+Implementer brief: edit only assigned files and run stated checks; never delete or weaken tests, which would hide defects; stop and report once checks pass, with no further changes or review rounds. At most two fixes in total per delegation after the first failure. `BLOCKED` if a check still fails; out of scope: `NEEDS_DECISION`; else `DONE` or `DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.

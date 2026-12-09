@@ -236,12 +236,12 @@ is shortened. The card does not change the Issue, the ledger or the session file
   already gathered, the warning checks that have not run yet (`Warnings not checked`) and the reason. The reason's message is turned into one
   line and cut to 200 characters (excluding the fixed text around it).
 - If even the minimal error card is over, it keeps only the warnings already gathered with a fixed error
-  (`resume card unavailable …`) that has no state, no `Tool:` line and no routing.
+  (`resume card unavailable …`) that has no state and no `Tool:` line.
   The `Tool:` line is never shortened or guessed.
 - The `Tool:` line, when present, is always the last line. A card whose last line is not a `Tool:` line
   (`resume card failed`, `unavailable`) is not used for Issue reads, writes or routing. The path is taken only from a
   valid card or from the user, never found by searching the repository.
   The unavailable card and the terminal failure line (of the hook or the `card` command) say they show no Issue state
-  or Tool and end with this rule: changes need an Issue, so do not implement or offer to implement without one, make no
+  or Tool, give the hint line and end with this rule: changes need an Issue, so do not implement or offer to implement without one, make no
   Issue reads or writes and infer no stage until a valid card or the user gives the path, ask for that path or a valid
   card rather than an Issue number, and never search the repository for it.

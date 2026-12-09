@@ -5,10 +5,11 @@ rely on, design decisions why, and GitHub Issues track work.
 
 ## Read what your task touches
 
-Resuming an Issue: the card, then the records it lists. Otherwise read the owner of what your task touches, in
-`docs/specs/`: `documents.md` (plans, prompts, instructions, agent outputs), `issues.md` (Issues, checkpoints, I/O,
-resume cards), `credentials.md` (gh credentials), `ledger.md` (unattended work, concurrent sessions),
-`repository.md` and `hooks.md` (layout, installation, hooks), `release.md`, `lifecycle.md` (stage transitions),
+On resuming an Issue, read the card, then the records it lists. For any task, also read the owner of what it touches,
+in `docs/specs/`: `documents.md` (plans, prompts, instructions, agent outputs), `issues.md` (Issues, checkpoints, I/O,
+resume cards), `credentials.md` (gh credentials, credential boundaries), `ledger.md` (the ledger, unattended work, concurrent
+sessions),
+`repository.md` and `hooks.md` (layout, installation, hooks), `release.md` (versions, distribution, releases), `lifecycle.md` (stage transitions),
 `orchestration.md` (modes, delegation, models) and `eval.md`. Elsewhere: `docs/design/overview.md` (purpose, layers,
 components), `docs/design/current-decisions.md` (design choices), `docs/development.md` (development plugins),
 `docs/research/host-facts.md` (host behavior; if local behavior differs, `docs/research/sources.md`) and `SOURCES.md`

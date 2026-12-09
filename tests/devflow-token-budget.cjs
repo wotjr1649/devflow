@@ -23,7 +23,7 @@ const ROUTES = {
 const DESCRIPTION_CAP = 499
 // Text every session here loads (#378): the project AGENTS.md (its reading list a paragraph since #386) and the card's
 // lifecycle line.
-const AGENTS_CAP = 797
+const AGENTS_CAP = 813
 const HINT_CAP = 44
 const LIFECYCLE = [...new Set(Object.keys(CAPS).map(f => f.split('/')[0]))]
 // Independent skills have no body cap: their description is always loaded and their body on use (#325).

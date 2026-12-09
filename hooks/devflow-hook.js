@@ -326,11 +326,13 @@ function initHint(cwd, tool) {
 }
 
 // Only words outside quotes ask for a revision, and a direct "do not edit" asks for none; the file name may be quoted.
-const EDIT_VERB = '(?:edit|revise|fix|update|correct|rewrite|change|modify|touch)'
-const NO_EDIT = new RegExp(`\\b(?:do not|don['’]t|never)\\s+${EDIT_VERB}(?:\\s*(?:,|or|nor|and)\\s*${EDIT_VERB})*\\b|` +
-  '(?:수정|개정|편집|변경|정리)(?:은|는|도|을|를)?\\s*하지\\s*(?:마|말|않)|(?:고치|다듬)지\\s*(?:마|말|않)', 'gi')
-// Forbidding every file edit leaves nothing to revise; protecting other files does not.
-const NO_FILE_EDIT = /\b(?:do not|don['’]t|never)\s+(?:edit|change|modify|touch|write to)\s+(?:any\s+)?(?:files?|anything)\b(?!\s+(?:else|other|except|but|besides|outside))|(?<!(?:다른|외(?:에는?|의))\s*)(?:파일|아무것)(?:은|는|도|을|를)?\s*(?:수정|편집|변경)(?:은|는|도)?\s*하지\s*(?:마|말|않)/i
+const EDIT_VERB = '(?:edit|revise|fix|update|correct|rewrite|change|modify|touch|write to)'
+const EDIT_VERBS = `${EDIT_VERB}(?:\\s*,?\\s*(?:(?:or|nor|and)\\s+)?(?:otherwise\\s+)?${EDIT_VERB})*`
+const KO_NO_EDIT = '(?:(?:수정|개정|편집|변경|정리)(?:은|는|도|을|를)?\\s*하지|고치지|다듬지)\\s*(?:마|말|않)'
+const NO_EDIT = new RegExp(`\\b(?:do not|don['’]t|never)\\s+${EDIT_VERBS}\\b|${KO_NO_EDIT}`, 'gi')
+// Forbidding every file edit leaves nothing to revise; sparing the target or protecting other files does not.
+const NO_FILE_EDIT = new RegExp(`\\b(?:do not|don['’]t|never)\\s+${EDIT_VERBS}\\s+(?:any\\s+)?(?:files?|anything)\\b(?!,?\\s+(?:else|other|except|but|besides|outside))|` +
+  `(?<!(?:다른|외에는?|외의|말고는?|밖에는?)\\s*(?:아무\\s*)?)(?:아무\\s*)?(?:파일|아무것)(?:은|는|도|을|를)?\\s*${KO_NO_EDIT}`, 'i')
 
 function revisionRoute(task, location, scope) {
   const current = unquoted(task)

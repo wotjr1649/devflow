@@ -1,0 +1,33 @@
+{
+  "name": "devflow",
+  "version": "0.16.0",
+  "description": "Guides consequential software changes through plan, design, build, test, deploy and maintain stages with approved documents and recorded evidence, with or without Git, and stores no work memory. Includes independent skills for decision interviews, writing and auditing prompts, and agent instruction design.",
+  "author": {
+    "name": "wotjr1649",
+    "url": "https://github.com/wotjr1649"
+  },
+  "homepage": "https://github.com/wotjr1649/devflow",
+  "repository": "https://github.com/wotjr1649/devflow",
+  "license": "Apache-2.0",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "devflow",
+    "shortDescription": "Guide changes from intent to merged PR",
+    "longDescription": "Guide consequential changes through six stages with approved intent, spec and plan documents, an approval check bound to their content, independent review and check evidence recorded in the pull request. Works with or without Git; GitHub Issues are optional links. Project monitoring and deployment tools provide incident signals and authorized rollout or rollback. Three independent skills support decisions, prompts and agent instructions.",
+    "developerName": "wotjr1649",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/wotjr1649/devflow",
+    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/c2c4d647ac8ce25e44287fcbfd1f9bc0678c98e1/docs/policies.md#privacy-and-data-handling",
+    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/c2c4d647ac8ce25e44287fcbfd1f9bc0678c98e1/docs/policies.md#terms-of-use",
+    "defaultPrompt": [
+      "Draft the intent and acceptance criteria for a new change.",
+      "Which stage is this change in, and what work is ready next?",
+      "Review PR readiness without making changes."
+    ]
+  }
+}

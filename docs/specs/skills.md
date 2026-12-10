@@ -70,7 +70,7 @@ Counted with `o200k_base` over the whole file including frontmatter, line ending
 | entry plus any one stage | 1,300 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 813, no dated or versioned text |
-| a spec, change document or independent `SKILL.md` | under 5,000, checked as characters / 4 |
+| a spec, change document or independent `SKILL.md` | under 5,000 |
 
 Over a limit: remove duplication, then move detail the model rarely needs into a reference.
 

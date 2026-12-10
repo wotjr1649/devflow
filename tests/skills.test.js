@@ -159,6 +159,9 @@ test('the Status rule: templates start as drafts, and the line Design writes pas
   const form = /`(Status: approved <YYYY-MM-DD> by <approver> \(chat\); sha256 <hex>)`/.exec(design)
   assert.ok(form, 'Design names the approved line')
   assert.match(design, /Commit the Status lines alone\./)
+  // #417: Design takes the hash from the helper; a shell recipe hashed other bytes.
+  assert.match(design, /The hash is the one `approval --hash <file>` prints\./)
+  assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
   const draft = read('skills/devflow-design/assets/intent.md')
   const hash = crypto.createHash('sha256').update(draft.replace(STATUS_DRAFT + '\n', '')).digest('hex')
   const line = form[1].replace('<YYYY-MM-DD>', '2026-12-10').replace('<approver>', 'owner').replace('<hex>', hash)

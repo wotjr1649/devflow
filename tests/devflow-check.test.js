@@ -259,7 +259,9 @@ test('invalid command shapes are usage errors; invalid tokens are unverified', (
   const f = fixture()
   for (const args of [[], ['before', 'extra'], ['after'], ['after', 'x', 'extra'], ['after', '--state-dir'],
     ['before', '--state-dir'], ['after', '--state-dir', 'x', 'y']]) {
-    assert.notEqual(command(f.env, f.root, ...args).code, 0)
+    const r = command(f.env, f.root, ...args)
+    assert.equal(r.code, 2, args.join(' '))
+    assert.match(r.out, args.length ? /^usage: devflow-check delegation-check / : /^usage: devflow-check /, args.join(' '))
   }
   assert.match(after(f, 'not-a-token'), /^local: unverified .+\nremote: skipped \(local unverified\)\nUNVERIFIED local$/)
   assert.equal(f.remote.calls.length, 0)

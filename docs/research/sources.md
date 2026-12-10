@@ -56,7 +56,7 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
     ([why](../design/current-decisions.md#playbook-practices-not-adopted)).
   - Feedback loops, configuration evals, REVIEW.md.
   - Maintain uses the service's deterministic sensing and pre-approved response policy to feed a new intent
-    into the workflow. [Devflow's operational boundary](../specs/lifecycle.md#operational-follow-up).
+    into the workflow. [Devflow's operational boundary](../specs/workflow.md#going-back-and-follow-up).
 - [Capture as intent.md (Academy)](https://academy.claude.com/courses/ai-native-sdlc-playbook/capture-intent)
   - Same as the playbook's Plan stage. Intent template, commit after review, measurement metrics.
 

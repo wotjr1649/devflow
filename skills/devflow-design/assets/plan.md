@@ -1,5 +1,7 @@
 # Plan: <title>
 
+Status: draft
+
 ## Goal
 <The outcome in one sentence, with a link to the spec.>
 
@@ -33,4 +35,4 @@
 ## Rejected alternatives
 <Options not taken, each with its reason.>
 
-Results go to the checkpoint or the evidence record, never here.
+Results go to the PR body or the report, never here.

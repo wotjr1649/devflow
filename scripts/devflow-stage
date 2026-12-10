@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 'use strict'
 // Stage a reviewed commit as a detached, clean worktree for local host installs.
-// Usage: node bin/devflow-stage <reviewed-full-sha> <unused-destination>   (run from the feature worktree)
+// Usage: node scripts/devflow-stage <reviewed-full-sha> <unused-destination>   (run from the feature worktree)
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const { differsReal } = require('../hooks/local-state.js')
+const { walkLocalPath, differs } = require('../skills/devflow/scripts/devflow-check.cjs')
 // Windows looks for git.exe in the working folder before PATH; a checkout must not supply it.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
 
@@ -30,6 +30,12 @@ function git(cwd, args, { allowMissing = false } = {}) {
   return r.stdout
 }
 
+// Compares final paths, so a Windows 8.3 short name matches its long name (#345). A path that is not local (resolving
+// it could reach a network share) or cannot be resolved keeps the spelling comparison.
+const differsReal = (a, b) => {
+  if (!walkLocalPath(a, false).ok || !walkLocalPath(b, false).ok) return differs(a, b)
+  try { return differs(fs.realpathSync.native(a), fs.realpathSync.native(b)) } catch { return differs(a, b) }
+}
 const same = (a, b) => !differsReal(a, b)
 
 const requireCleanWorktree = (cwd, label) => {

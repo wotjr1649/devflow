@@ -10,10 +10,11 @@ if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath
 const codex = '.codex-plugin/plugin.json'
 const claude = '.claude-plugin/plugin.json'
 const readme = 'distribution/README.md'
+const stages = ['plan', 'design', 'build', 'test', 'deploy', 'maintain']
 const required = [codex, claude, readme, '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
-  'bin/devflow-state', 'hooks/hooks.json', 'hooks/local-state.js', 'hooks/devflow-hook.js', 'hooks/check-command.js',
-  'skills/devflow/SKILL.md', 'skills/devflow/scripts/devflow-check.cjs', 'skills/devflow-plan/SKILL.md', 'skills/devflow-design/SKILL.md', 'skills/devflow-build/SKILL.md',
-  'skills/devflow-test/SKILL.md', 'skills/devflow-deploy/SKILL.md', 'skills/devflow-maintain/SKILL.md', 'skills/devflow-resume/SKILL.md']
+  'skills/devflow/SKILL.md', 'skills/devflow/references/delegation.md', 'skills/devflow/scripts/devflow-check.cjs',
+  ...stages.flatMap(stage => [`skills/devflow-${stage}/SKILL.md`, `skills/devflow-${stage}/agents/openai.yaml`]),
+  ...['intent.md', 'spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
 
 function build(source) {
   if (!/^[0-9a-f]{40}$/.test(source || '')) throw new Error('Supply the full reviewed source commit SHA.')
@@ -38,7 +39,7 @@ function build(source) {
     (_, target) => '](' + sourceUrl + target + ')'
   )
   const creditsBlob = git(['hash-object', '-w', '--stdin'], { input: credits }).trim()
-  const paths = ['LICENSES', 'hooks', 'skills', ...required]
+  const paths = ['LICENSES', 'skills', ...required]
   const records = git(['ls-tree', '-r', '-z', source, '--', ...paths]).split('\0').filter(Boolean)
   const included = new Set()
   const indexRows = records.map(record => {
@@ -49,10 +50,7 @@ function build(source) {
     const blob = name === 'SOURCES.md' ? creditsBlob : object
     return mode + ' ' + blob + '\tplugin/' + (name === readme ? 'README.md' : name) + '\0'
   })
-  if (required.some(name => !included.has(name)) ||
-      !records.some(record => record.startsWith('100755 blob ') && record.endsWith('\tbin/devflow-state'))) {
-    throw new Error('A required package file or executable mode is missing.')
-  }
+  if (required.some(name => !included.has(name))) throw new Error('A required package file is missing.')
   const time = '@' + git(['show', '-s', '--format=%ct', source]).trim() + ' +0000'
   const root = mkdtempSync(path.join(tmpdir(), 'devflow-package-'))
   const index = path.join(root, 'index')

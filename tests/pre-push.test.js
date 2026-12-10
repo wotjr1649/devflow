@@ -15,14 +15,20 @@ const git = (cwd, ...args) => {
   return r.stdout.trim()
 }
 const ZERO = '0'.repeat(40)
+// The gate command of a fixture repository.
+const writeVerify = (d, body) => {
+  fs.mkdirSync(path.join(d, 'scripts'), { recursive: true })
+  fs.writeFileSync(path.join(d, 'scripts', 'verify.sh'), body + '\n')
+}
 
 test('a push that only deletes refs skips the gate; one that updates a ref still runs it (#53)', t => {
   if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
   const d = fs.realpathSync.native(tmpdir('devflow-prepush-'))
-  // A verify that always fails, so a run of the gate shows as a refusal.
-  fs.writeFileSync(path.join(d, '.devflow.json'), JSON.stringify({ verify: 'exit 1' }))
+  // A verify that always fails, so a run of the gate shows as a refusal; the retired profile's passing verify is not read.
+  writeVerify(d, 'exit 1')
+  fs.writeFileSync(path.join(d, '.devflow.json'), JSON.stringify({ verify: 'exit 0' }))
   git(d, 'init', '-q')
-  git(d, 'add', '.devflow.json')
+  git(d, 'add', '.')
   git(d, 'commit', '-q', '-m', 'a')
   const head = git(d, 'rev-parse', 'HEAD')
   const push = lines => spawnSync('sh', [gate, 'origin', 'https://example.invalid/r.git'],
@@ -44,7 +50,7 @@ test('tracked files hidden by assume-unchanged or skip-worktree block the push (
   for (const flag of ['--assume-unchanged', '--skip-worktree']) {
     const d = fs.realpathSync.native(tmpdir('devflow-prepush-flag-'))
     // The committed verify fails; a hidden local edit makes it pass, so only the flag check can block the push.
-    fs.writeFileSync(path.join(d, '.devflow.json'), JSON.stringify({ verify: 'node verify.js' }))
+    writeVerify(d, 'node verify.js')
     fs.writeFileSync(path.join(d, 'verify.js'), 'process.exit(1)\n')
     git(d, 'init', '-q')
     git(d, 'add', '.')
@@ -64,7 +70,7 @@ test('tracked files hidden by assume-unchanged or skip-worktree block the push (
 test('verify children do not inherit the pushing worktree Git environment (#53 follow-up)', t => {
   if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
   const d = fs.realpathSync.native(tmpdir('devflow-prepush-env-'))
-  fs.writeFileSync(path.join(d, '.devflow.json'), JSON.stringify({ verify: 'node verify.js' }))
+  writeVerify(d, 'node verify.js')
   const outside = tmpdir('devflow-prepush-outside-')
   fs.writeFileSync(path.join(d, 'verify.js'), `
     const {spawnSync} = require('child_process')
@@ -81,4 +87,19 @@ test('verify children do not inherit the pushing worktree Git environment (#53 f
     env: {...cleanEnv(), GIT_DIR: path.join(d, '.git'), GIT_COMMON_DIR: path.join(d, '.git'), GIT_INDEX_FILE: path.join(d, '.git/index')},
   })
   assert.equal(r.status, 0, r.stderr)
+})
+
+test('a missing scripts/verify.sh blocks a push', t => {
+  if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
+  const d = fs.realpathSync.native(tmpdir('devflow-prepush-missing-'))
+  fs.writeFileSync(path.join(d, 'file.txt'), 'x\n')
+  git(d, 'init', '-q')
+  git(d, 'add', '.')
+  git(d, 'commit', '-q', '-m', 'fixture')
+  const head = git(d, 'rev-parse', 'HEAD')
+  const r = spawnSync('sh', [gate, 'origin', 'https://example.invalid/r.git'], {
+    cwd: d, encoding: 'utf8', timeout: 30000, input: `refs/heads/main ${head} refs/heads/main ${ZERO}\n`, env: cleanEnv(),
+  })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /scripts\/verify\.sh is missing/)
 })

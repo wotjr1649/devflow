@@ -1,5 +1,9 @@
 # Intent: <title>
 
+Status: draft
+
+Issue: <#n, or delete this line>
+
 ## Problem
 <What is wrong or missing, and who is affected.>
 

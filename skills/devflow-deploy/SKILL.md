@@ -1,29 +1,41 @@
 ---
 name: devflow-deploy
-description: "Ships tracked work: readiness, integration and cleanup. Use when the user runs this command."
+description: "Runs devflow's Deploy stage: PR readiness, merge, archive and deployment. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
-Load the devflow skill first unless it is loaded or a delegation brief named this file; its safety rules govern this stage.
-
 # Deploy
 
-Done when proof or gap is logged and each removal is read back or its refusal reported.
+Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+
+Reads: the PR, its body, CI on the current head, the base and other open PRs.
+Leaves: a PR body with summary, check and review evidence and `Refs #<n>` (no closing keyword); a merge commit; the
+archived change folder.
+
 ## Readiness
-Require review, intact assertions and declared passes. Bind CI proof to its repository, workflow, run, attempt, event and checkout. HOLD on gaps or on foreign, cancelled, skipped, stale or weakened proof. A same-context review holds readiness until an independent review exists.
-## Ship
-Verify versions and hashes; require independent review, M0 included. Claim proven criteria only. Publish only reviewed, secret-free summaries; omit raw prompts, logs and private paths.
 
-`local-merge` and `push-on-request` use local proof. `pr-ci`: before marking ready or merging, refresh the hosted base, head, merge result, protected heads, rules, CI, approvals and threads. Run `merge-impact` for protected PRs. HOLD unless ready. Pin the head. Use the approved method only. A partial integration keeps the Issue open. Reopen failures.
+Readiness is read-only; merging needs the user's permission to integrate. Hold unless all hold:
+- [ ] Required checks passed on the current head; missing, cancelled, skipped or other-commit runs are not passes.
+- [ ] An independent review of the current head, or of a head whose later commits only merge the default branch with
+  the same diff.
+- [ ] Findings handled; criteria met by recorded evidence; the PR body names the reviewed SHA.
+- [ ] When other PRs must stay untouched: fetch the exact heads into a complete clone and run
+  `merge-impact <base-sha> <candidate-sha> <protected-sha>...`; `hold` blocks.
 
-Prefer conditional writes and log their readback. Before a retry, prove the earlier attempt exited and that it had no effect or the write is idempotent. A deployment needs its artifact, environment, health check and rollback. A deployment also names an observation window, the signals it watches and their normal values; a regression in that window goes to Maintain.
-## Cleanup
-1. For a readiness request, list candidates only.
-2. Prove integration, ID, tip, owning session, use, locks, submodules, index, worktree, untracked and ignored files, and recovery.
-3. Keep protected, primary, active or uncertain items and unique data or history.
-4. Recheck each approved removal; use only a normal worktree removal, branch `-d` and a reviewed remote SHA.
-5. Start a removal outside the target worktree (cd out in an earlier command), with no command started in it still running (wait for it; stopping it is not cleanup).
-6. Force, `-D`, reset, clean, prune or rm only on user approval of the listed losses (not the cleanup request), because they destroy work that cannot be recovered; never on protected, primary or active items.
-7. Closed Issue (main tree): move `.work/devflow/i<n>/` to `.work/devflow/archive/` (this deletes nothing, so it needs no approval) unless sessions.json, ledger.lock, running or `posts/i<n>-*` hold it or the target exists (report it); reopening moves it back.
-8. On a refusal or lock: stop and report; take no later steps.
-9. Read back.
+## Merge
+
+Re-read base, head, rules and checks, then merge with the reviewed head as expected head:
+`gh pr merge <n> --merge --match-head-commit <sha>`. Never push to the default branch. Afterwards confirm the main SHA
+and its CI. Update a stale branch by merging the default branch into it.
+
+## Archive
+
+The last implementing PR, before it merges, moves `docs/changes/<id>/` to `docs/changes/archive/<id>/` and settled
+contracts to `docs/specs/`. A merged PR completes the change only when every criterion is met.
+
+## Deployment and cleanup
+
+- A deployment names its artifact, environment, health check, rollback and an observation window with the signals it
+  watches; a regression goes to Maintain.
+- Remove branches and worktrees only with `git worktree remove` and `git branch -d`. Force, reset or clean only when
+  the user approves the listed losses.

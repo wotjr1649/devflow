@@ -1,0 +1,78 @@
+# Packaging contract
+
+This spec owns the repository layout, the two host manifests, the distribution package, versioning and the release
+and rollback order. [Development](../development.md) has the commands for building and testing a development copy.
+
+Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) · [Version](#version) ·
+[Distribution](#distribution) · [Release and rollback](#release-and-rollback)
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `skills/devflow/` | the entry `SKILL.md`, `references/delegation.md` and the helper `scripts/devflow-check.cjs` |
+| `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Design's `assets/` templates |
+| `skills/<independent>/` | `decision-interview`, `write-prompts`, `agent-instruction-design` |
+| `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
+| `scripts/` | `verify.sh` (the one gate command), `build-plugin-package.cjs` and other development tools |
+| `tests/`, `evals/` | the test suite and eval cases |
+| `docs/specs/`, `docs/design/`, `docs/research/` | contracts, design decisions, sourced host facts |
+| `docs/changes/<id>/`, `docs/changes/archive/<id>/` | active and finished change documents |
+| `distribution/README.md` | the README shipped in the package |
+
+The plugin ships no hooks, no agent definitions and no session state tool. Private material stays in ignored
+`.work/` and `artifacts/`.
+
+## Manifests
+
+- `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` carry the same `name`, `version` and `description`;
+  `tests/devflow-config.test.js` checks the versions match.
+- Neither has a `hooks` key. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
+  an immutable commit of `docs/policies.md`, the last one that changed it (`tests/links.test.js` checks this).
+- Descriptions say what the plugin does and name no retired mechanism.
+
+## Package
+
+`node scripts/build-plugin-package.cjs <full-reviewed-source-sha>` prints a reproducible parentless Git commit that
+names the source SHA. Its `plugin/` tree holds both manifests, the tracked skills (helper, templates and
+`agents/openai.yaml` included), the distribution README, license files and the credits, whose source-document links
+point to the exact source commit. Tests, Git hooks, development tools and private files stay out. Building twice from
+one SHA gives one tree; the package test checks the allowlist.
+
+## Version
+
+- Bump `0.y.z` only when the user instructs a release. Feature or behavior changes are minor, fixes patch; a release
+  that mixes them bumps minor. Integration PRs keep the version.
+- The redesign that removed work memory ships as 0.16.0 only on the user's release instruction; 1.0 is a separate
+  decision.
+- Tags, release notes and distribution happen only in a release.
+
+## Distribution
+
+Both catalogs in [wotjr1649/marketplace](https://github.com/wotjr1649/marketplace) give the plugin the ID
+`devflow@wotjr1649` and pin the same immutable HTTPS source: `source: "git-subdir"`, `path: "./plugin"` and the
+package tag. The catalogs inside this repository keep the development name `devflow-local`. A local test marketplace
+uses a separate worktree with no private files, and the installed copy is compared with the tracked files of the tag
+or test commit. Listing text and policy links describe the data the release handles.
+
+## Release and rollback
+
+A user-instructed release runs in this order:
+
+1. Bump both manifest versions; re-pin the Codex policy URLs if `docs/policies.md` changed. Pass checks, review and the
+   [merge gate](repository.md#integration-and-ci), and merge into main.
+2. Confirm remote main, its merge commit and its passing CI. Build the package from that commit, verify it, and
+   publish `package-v0.y.z` on it from a separate distribution checkout, keeping the source pre-push gate intact. It is
+   the release's only tag; never rewrite an existing tag.
+3. Write the GitHub Release on that tag: changes, verification, limitations, tested environments, the source commit,
+   a comparison with the previous package's source and a link to the
+   [data handling policy](../policies.md#privacy-and-data-handling).
+4. Point both shared catalog entries at the verified package URL and tag, validate them and publish the catalog.
+5. On both hosts, update the marketplace and install or update the plugin; compare the installed source, version and
+   files with the tag in a new session. The user sets up automatic updates.
+
+Rollback restores the previous verified source in both catalogs together and publishes them; the user then updates
+the hosts and both installed versions are verified. A host that refuses an older version gets only this plugin
+removed and reinstalled; other plugins and existing tags stay. Before mixing versions across hosts, stop affected work
+and confirm its processes ended. Rollback changes the shared catalog and hosts, so it runs only on a user instruction
+naming its targets.

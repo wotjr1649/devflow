@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "devflow",
-      "description": "Plan, verify and hand off changes with local records or configured GitHub Issue tracking.",
+      "description": "Guide changes from intent to merged pull request with approved documents and recorded evidence.",
       "source": "./"
     }
   ]

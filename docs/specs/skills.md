@@ -1,61 +1,81 @@
-# Agent text contract
+# Skills contract
 
-This spec owns how text that agents read is written: instructions, skill descriptions and skill references.
-[Documents](documents.md) owns where documents live and their size budgets.
+This spec owns how text agents read is written (skills, references, briefs, project instructions), the skill layout and
+the token budgets. Workflow rules are in [workflow](workflow.md); this spec governs their wording and size.
+
+Contents: [Text agents read](#text-agents-read) · [Skill layout](#skill-layout) · [Skill descriptions](#skill-descriptions) ·
+[Links and references](#links-and-references) · [Budgets](#budgets) · [Retired terms](#retired-terms)
 
 ## Text agents read
 
-Applies to AGENTS.md, SKILL.md, agent prompts, hook messages and delegation briefs.
+Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
+[Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices).
 
-1. Give a reason with each instruction. Models generalize from reasons. Write output formats as "do this".
-2. Do not use emphasis such as MUST, CRITICAL or EXTREMELY. In recent models it causes overtriggering and early
-   stopping. The exception is the safety floor. The floor keeps its prohibition wording as is.
-   Boundary wording (conditions to ask or stop) states the effect it prevents and how far work may continue outside it.
-   Even without emphasis words, a boundary meant to restrain an older model can stop a newer one more than needed, so
-   review it when changing model family or version. This review does not remove the floor or widen authority.
-3. Do not instruct what models do by default: urging tests, "think carefully", "write your reasoning in the response"
-   (this causes refusals).
-4. When pointing to a document, attach the situation: "When changing X, read Y." Do not make always-read-first lists.
-5. Write the completion conditions first: acceptance criteria, verification command, an example of healthy output.
-6. Do not restate facts one can see directly, such as directory structure, configuration files or script usage.
-7. Two model families read it. Mark host-specific features and keep them apart.
-8. Measurements and change history go in Issue checkpoints and git. Instruction documents hold only rules in effect now.
-9. Committed text is written in English: instructions, skills, references, specs, design, research, plans, commit
-   messages, test messages, hook output. The same content takes fewer input tokens and reads the same on both hosts.
-   Issues, checkpoints, PR bodies and reports to the owner are written in Korean. Korean literals the Issue protocol
-   parses and user prompts the eval simulates stay as they are.
-10. Use tests and CI for verifiable effects and instructions or review for judgment. The assignment gate and CLI write
-    rules enforce their documented boundaries; host permissions govern other surfaces.
-    Remove duplicated instructions when a test proves the rule; retain the safety floor.
-    [Why](../design/current-decisions.md#instructions-and-protections) · [Hook contract](hooks.md)
+1. Add only what the model lacks; do not instruct what models do by default ("think carefully", "write tests").
+2. Give the reason with a rule when the reason is not obvious; models generalize from reasons.
+3. Do not use emphasis such as MUST or CRITICAL; it causes overtriggering and early stopping. Safety prohibitions keep
+   plain prohibition wording. Review boundary wording when the model family changes, without widening authority.
+4. One default with an escape hatch, not a menu of options.
+5. A multi-step gate ends in a short checklist; a quality-critical step keeps its check, fix, recheck loop.
+6. Point to a document with the situation that calls for it ("Before delegating, read ..."), never an always-read list.
+7. Do not restate what can be seen directly: directory structure, configuration or script usage.
+8. Mark host-specific features (Claude Code, Codex) and keep them apart.
+9. Instructions hold only rules in effect now; measurements and history go to Git and the PR.
+10. Committed text is English. Issues, PR bodies and reports to the owner follow the project's language rule.
+11. Use tests and CI for what can be verified and instructions for judgment; remove an instruction a test enforces,
+    except a safety rule.
+
+## Skill layout
+
+- `devflow`, the entry: when it applies, the workflow rules in short, the safety boundaries, how to run the helper and
+  links to the stage files and the delegation reference.
+- Six stage skills, `devflow-plan`, `devflow-design`, `devflow-build`, `devflow-test`, `devflow-deploy` and
+  `devflow-maintain`, explicit-only: `disable-model-invocation: true` in the frontmatter and `agents/openai.yaml` with
+  `allow_implicit_invocation: false`. Each says what its stage reads, what artifact it leaves and its exit check, and
+  links back to the entry.
+- `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
+- `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
+- Templates in `skills/devflow-design/assets/`: `intent.md`, `spec.md` and `plan.md` start with `Status: draft` under
+  the title and hold no progress section; `REVIEW.md` has no Status line. A session reads a template only when it
+  starts that document, so templates count toward no budget.
+- Three independent skills, `decision-interview`, `write-prompts` and `agent-instruction-design`, work without the
+  others and implicitly.
 
 ## Skill descriptions
 
-- Say what the skill does and when to use it, in the third person, in at most two sentences, naming the trigger
-  situations concretely. The host picks a skill from its description alone, and with many skills it truncates or drops
-  long ones.
-- Name no other skill, so changing one skill does not change another's contract
-  ([independent skills](../design/current-decisions.md#independent-skills)).
-- Keep its scope from overlapping other skills. Overlap calls the wrong skill.
-- After a change, you can run the trigger eval with prompts that should and should not invoke it
-  ([eval](eval.md#eval)).
+- Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. Hosts pick a
+  skill from its description alone and drop long ones when many are installed.
+- An independent skill's description names no other skill and does not overlap another's scope.
+- After a description change, the [trigger eval](eval.md) can measure routing.
 
-## Skill references
+## Links and references
 
-- Each reference sits one level below its skill and is linked from SKILL.md with the situation that calls for it.
-  Devflow has seven explicit-only stage skills and two conditional references: Delegation and Assigned changes.
-  Only the entry's stage links leave a skill folder. Read the complete applicable section, including its exit and guards.
-- A reference or stage file links no other. Across procedures, return to SKILL.md for the next applicable
-  section so each read stays one level deep. Role text and delegation rules live together in Delegation.
-- Templates sit in the Design stage skill's `assets/`; a session reads one only when it starts that document, so they
-  count toward no cap ([layout](documents.md#project-layout)).
-- Skill files link only inside their skill folder and cite no plugin spec, so a session needs no plugin document outside
-  the skill to finish a step; specs may link to the skill. A test enforces this. The plugin's runtime parts are the
-  exceptions the skill relies on: the card's `Tool:` (`bin/devflow-state`) and the hooks. The plugin ships no agent
-  definitions; every role runs on a host's built-in agent with the role text in the brief (#157, #159).
-- It starts with its done condition, so a partial read still knows when to stop. One over 100 lines starts with a
-  contents list, so a partial read still sees every section.
-- In-response checklists appear only in Plan's start step, Design's plan when it has five or more tasks, and Deploy's
-  ship and cleanup steps; these long steps lose items without one. Quality-critical steps keep their check -> fix -> recheck loop either way.
-- Rules that must survive compaction go at the start of SKILL.md, because compaction reattaches the start of each
-  invoked skill body; a stage file read by path may not return, so the [card](cards.md#resume-card) names it.
+- References sit one level below the skill that links them. Stage files link the entry, Design's templates (Plan) and
+  the delegation reference (Build, Test); the entry links the stage files and the delegation reference. No reference
+  links another.
+- Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
+- The helper runs from `"<directory of the loaded SKILL.md>/scripts/devflow-check.cjs"`, quoted; it is never searched
+  for.
+
+## Budgets
+
+Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
+`tests/devflow-token-budget.cjs` enforces them.
+
+| Unit | Limit |
+|---|---|
+| entry `skills/devflow/SKILL.md` | 700 |
+| each stage `SKILL.md` | 600 |
+| `references/delegation.md` | 400 |
+| entry plus any one stage | 1,300 |
+| all skill descriptions together | 499 |
+| project AGENTS.md | 813, no dated or versioned text |
+| a spec, change document or independent `SKILL.md` | under 5,000 |
+
+Over a limit: remove duplication, then move detail the model rarely needs into a reference.
+
+## Retired terms
+
+Shipped skill text names none of the retired work-memory mechanisms (the per-session status summary injected at start,
+the private progress file, progress comments on Issues, the Issue status section, the assignment check and its state
+tool, plugin hooks) and no memory tool by name. `tests/skills.test.js` holds the exact term list.

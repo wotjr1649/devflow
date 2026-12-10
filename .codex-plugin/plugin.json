@@ -1,7 +1,7 @@
 {
   "name": "devflow",
   "version": "0.15.1",
-  "description": "Plan, verify and hand off consequential software changes with AI agents. Use local project records with or without Git, or enable GitHub Issue tracking in a configured repository. Includes independent skills for decision interviews, writing and auditing prompts, and agent instruction design.",
+  "description": "Guides consequential software changes through plan, design, build, test, deploy and maintain stages with approved documents and recorded evidence, with or without Git, and stores no work memory. Includes independent skills for decision interviews, writing and auditing prompts, and agent instruction design.",
   "author": {
     "name": "wotjr1649",
     "url": "https://github.com/wotjr1649"
@@ -10,11 +10,10 @@
   "repository": "https://github.com/wotjr1649/devflow",
   "license": "Apache-2.0",
   "skills": "./skills/",
-  "hooks": "./hooks/hooks.json",
   "interface": {
     "displayName": "devflow",
-    "shortDescription": "Plan, verify and hand off changes",
-    "longDescription": "Plan consequential changes, resume from approved work records, reuse valid check evidence, and review delivery readiness. Use local Git or Git-free project records, or GitHub Issue tracking in configured repositories. Project monitoring and deployment tools provide incident signals and authorized rollout or rollback. Three independent skills support decisions, prompts and agent instructions.",
+    "shortDescription": "Guide changes from intent to merged PR",
+    "longDescription": "Guide consequential changes through six stages with approved intent, spec and plan documents, an approval check bound to their content, independent review and check evidence recorded in the pull request. Works with or without Git; GitHub Issues are optional links. Project monitoring and deployment tools provide incident signals and authorized rollout or rollback. Three independent skills support decisions, prompts and agent instructions.",
     "developerName": "wotjr1649",
     "category": "Productivity",
     "capabilities": [
@@ -23,12 +22,12 @@
       "Write"
     ],
     "websiteURL": "https://github.com/wotjr1649/devflow",
-    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/8d59bbd4815553d7ee625fc4d79e5eb425446651/docs/policies.md#privacy-and-data-handling",
-    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/8d59bbd4815553d7ee625fc4d79e5eb425446651/docs/policies.md#terms-of-use",
+    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/c2c4d647ac8ce25e44287fcbfd1f9bc0678c98e1/docs/policies.md#privacy-and-data-handling",
+    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/c2c4d647ac8ce25e44287fcbfd1f9bc0678c98e1/docs/policies.md#terms-of-use",
     "defaultPrompt": [
-      "Check the status and next action for an assigned change.",
-      "Review PR readiness without making changes.",
-      "Check which recorded verification results can be reused."
+      "Draft the intent and acceptance criteria for a new change.",
+      "Which stage is this change in, and what work is ready next?",
+      "Review PR readiness without making changes."
     ]
   }
 }

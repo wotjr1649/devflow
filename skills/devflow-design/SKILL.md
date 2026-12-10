@@ -1,23 +1,45 @@
 ---
 name: devflow-design
-description: "Designs tracked changes: plans, contracts, approvals. Use when the user runs this command."
+description: "Runs devflow's Design stage: spec, plan, audits and approval. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
-Load the devflow skill first unless it is loaded or a delegation brief named this file; its safety rules govern this stage.
-
 # Design
 
-Done when approved, or the gap is held.
-## Design and plan
-Issue-tracked work keeps intent, stage and decisions in the Issue, tasks and proof in the ledger, and blockers in both; local work uses its local note and evidence. Update owning contracts with behavior changes; review and integrate docs with code in one delivery.
-- Location: a tracked plan and spec go in `docs/changes/<id>/`. For an Issue the ID is `i<n>-<branch slug>` and the Issue owns the intent; otherwise `intent.md` does. An assigned Issue also keeps `intent.md` as the approval snapshot: after the Issue's intent changes, reconcile it and reapprove.
-- Publication check before the first commit, independent review after it: committed docs hold only publishable text, because a commit stays in history; private material stays in artifacts or the ledger.
-- Edit in place, no copies; one shippable outcome per ID; at delivery, move settled contracts to `docs/specs/`.
-- Approval: the user approves all documents together, naming one commit or their sha256 hashes (without Git, hashes only); a commit alone approves nothing. Approved artifact edits hold dependent work until reapproved; renew affected audits.
-- Fields: per the `assets/` templates; an Issue body holds the intent's, a plan no results.
+Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
 
-Audit each path from input to effect to assertion. HOLD agreed gaps, required decisions or material flaws, defaults included. Defer work outside approval or build.
-Trust or security: independent read-only audit of plan, spec, then intent or Issue for design, contracts, trust, preservation and regressions; build waits until the user binds the READY verdict to the current approved inputs. On a HOLD verdict: fix, reaudit, reapprove.
-Material design choices: compare viable alternatives with trade-offs and a recommendation. Before designing new code, search the repository and its installed dependencies for an existing helper, pattern or tool, and record what is reused or why not.
-Before approval, reconcile intent, spec and plan with owning contracts; tell proposed contract changes from unresolved contradictions. Then check the plan against the spec: each rule and criterion has a task and an assertion, names agree across tasks, and the plan gives interfaces and assertions, not code bodies.
+Reads: the approved intent, owning specs (`docs/specs/` or the project's equivalent), the code and dependencies involved.
+Leaves: `spec.md` when contracts change and `plan.md`, from [spec](assets/spec.md) and [plan](assets/plan.md), each
+approved by the user; [REVIEW.md](assets/REVIEW.md) is a template for a project's review rules.
+
+## Spec and plan
+
+- Before new code, search the repository and its dependencies for a helper or pattern to reuse; record what is reused
+  or why not. For a material choice, compare viable alternatives with trade-offs and a recommendation.
+- Spec: rules, a criterion-to-assertion table (input, expected effect, what must not happen), contracts changed,
+  preservation. One fact in one place.
+- Plan: files and order, interfaces, commands with expected assertions, risks and undo. No code bodies, no results.
+- Reconcile intent, spec and plan with owning specs; tell a proposed contract change from a contradiction. Every
+  criterion maps to a task and an assertion.
+- Committed documents hold only publishable text: no secrets, local absolute paths, raw logs or private content. Check
+  before the first commit, since history keeps it.
+
+## Trust or security
+
+An independent read-only audit, briefed like a Test review, of intent, spec and plan must return READY on the current approved hashes
+before Build. HOLD, a missing verdict or a content change holds Build until fixed, re-audited and re-approved.
+
+## Approval
+
+After the user approves the committed content of named documents in the conversation:
+1. Replace each Status line with `Status: approved <YYYY-MM-DD> by <approver> (chat); sha256 <hex>`; `PR #<n>`
+   replaces `chat` when approval is merging that PR. The hash covers the file without its Status line, line endings
+   LF, for example `grep -v '^Status: ' <file> | tr -d '\r' | sha256sum`.
+2. Run `approval` on the files; every one must report `approved`. Fix and rerun until it does.
+3. Commit the Status lines alone.
+
+An edit after approval makes the file `stale`: dependent work and affected audits hold until the user approves again.
+
+## Exit
+
+- [ ] Needed documents approved per `approval`; a trust or security change has a current READY audit.

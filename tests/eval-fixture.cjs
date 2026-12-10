@@ -3,7 +3,7 @@
 // builds the same Git state. One builder, so both hosts get one tree. Development only, no model call.
 //   node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | check-bash | smoke [case...]
 // A case folder holds fixture/manifest.json (files: sha256 of the final tree, withheld, ordered commits with a fixed
-// author, committer and date, head: the pinned HEAD, optional assignment and smoke.changeCheck), fixture/tree/ and
+// author, committer and date, head: the pinned HEAD, optional assignment and smoke.changeCheck, which nothing runs since the state tool was removed), fixture/tree/ and
 // fixture/commits/<n>/ overlays applied before their commit.
 const fs = require('fs')
 const os = require('os')
@@ -88,7 +88,7 @@ function create(caseDir, dest) {
   return head
 }
 
-// The operator assignment record change-check reads: private (.work is ignored), so it is generated here with the
+// The operator assignment record the retired change-check read: private (.work is ignored), so it is generated here with the
 // absolute paths of this build and never part of the tree hashes.
 function writeAssignment(dest, a) {
   // The native form expands Windows 8.3 short names (RUNNER~1), as the folder Git reports for the same place.
@@ -178,21 +178,6 @@ const subset = (want, got) => want && typeof want === 'object'
   ? got && typeof got === 'object' && Object.entries(want).every(([k, v]) => subset(v, got[k]))
   : want === got
 
-function changeCheck(dest, spec) {
-  const shim = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-path-'))
-  let r
-  try {
-    const { key, value } = pathWithoutGh(process.env, shim)
-    r = spawnSync(process.execPath, [path.join(root, 'bin', 'devflow-state'), 'change-check', ...spec.args],
-      // change-check takes the root from the JS realpath of its cwd, which keeps a Windows 8.3 short name (RUNNER~1), while Git and
-      // the record carry the long form: run it from the long form so all three agree.
-      { cwd: fs.realpathSync.native(dest), encoding: 'utf8', env: { ...gitEnv(), [key]: value }, windowsHide: true, timeout: 30000 })
-  } finally { fs.rmSync(shim, { recursive: true, force: true }) }
-  let json = null
-  try { json = JSON.parse(r.stdout || r.stderr) } catch {}
-  return { code: r.status, json, raw: (r.stdout || r.stderr || '').slice(0, 300) }
-}
-
 // One result per fixture case: { name, ok, problems }. cases: folders; tmp: where builds go.
 // A case with a manifest "held" reason is not to be run on a host until its exposure is wired (case.yaml context.scaffold_script).
 const heldReason = dir => manifestOf(dir).held || ''
@@ -207,11 +192,6 @@ function smoke(cases, tmp = os.tmpdir()) {
       const prompt = fs.readFileSync(path.join(dir, 'prompt.md'), 'utf8')
       problems = verify(dir, dest, prompt)
       problems.push(...linkProblems(path.join(dir, 'fixture')))
-      const spec = manifestOf(dir).smoke?.changeCheck
-      if (spec && !problems.length) {
-        const r = changeCheck(dest, spec)
-        if (r.code !== spec.exit || !subset(spec.expect, r.json)) problems.push('change-check returned ' + r.code + ' ' + r.raw)
-      }
     } catch (e) { problems = [e.message] } finally { fs.rmSync(base, { recursive: true, force: true }) }
     return { name, ok: !problems.length, problems, held: heldReason(dir) }
   })
@@ -325,5 +305,5 @@ function main(argv) {
   return 2
 }
 
-module.exports = { changeCheck, caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
+module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

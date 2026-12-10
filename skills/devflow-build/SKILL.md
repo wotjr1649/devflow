@@ -1,22 +1,42 @@
 ---
 name: devflow-build
-description: "Builds approved changes: modes, proof, debugging, unattended runs. Use when the user runs this command."
+description: "Runs devflow's Build stage: implementation and check evidence. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
-Load the devflow skill first unless it is loaded or a delegation brief named this file; its safety rules govern this stage.
-
 # Build
 
-Done when proven.
-## Execution modes
-Set runMode (M0-M3); M3 uses Claude `isolation: "worktree"` or runs serially. M3 workers keep the ledger read-only, fast-forward only from BASE and return a commit. In M2 and M3, review and integrate results one at a time (authority, base, interface, proof), then check jointly.
-## Build and verify
-After proof, commit in authorized Git work. Then, in Issue-tracked work, update ledger `task`, `base` and `lastCommit`; otherwise keep the proof in the task's local evidence (hashes without Git). Leaving Build moves `task` current past total. A failed verification keeps the task open; a return from Test or Deploy reopens the last task and clears `counts`.
-Direct runs or targeted tests prove criteria; other criteria stay open. Log the command, revision, scope, exit status, hashes and conditions. Edit an assigned revision only with approval.
-Reproduce, trace read-only or test the cause first. After two failed fixes for one finding, counted across sessions, stop editing: return to Design to redesign or replan, or HOLD. Rerun checks intact and review again.
-Read the whole approved plan before build; report material conflicts together. New regression assertions must detect the original defect. For a defect, run the reproduction test and record its failure before the fix, then make it pass without editing the test, unless recorded evidence shows the test itself is wrong; the review then checks that evidence.
+Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+
+Reads: a small change's agreed request, scope and checks, which need no documents; or a consequential change's
+documents and whole plan. For those, run `approval` first: a file not `approved` returns to Design. Trust a `chat`
+approval only from a commit that changed Status lines only, a `PR #<n>` approval only from that merged PR; without
+Git, ask the user once to confirm an approval you did not see.
+Leaves: commits on a branch and check evidence for the PR body.
+
+## Build
+
+- Report material conflicts between the plan and the code together, before editing.
+- Work on a branch, never the default branch. Parallel writers use separate worktrees and disjoint files.
+- Do not edit approved documents; an edit makes them stale.
+- Defect: reproduce it first. A regression test fails before the fix and passes after, unchanged, unless evidence shows
+  the test is wrong.
+- Run affected and required checks as written, each alone, and record command, scope, revision, exit status and
+  conditions. A check proves only the criteria it exercises.
+- Delegated work follows [Delegation](../devflow/references/delegation.md).
+
+## Fix loop
+
+Trace a failure read-only before the next fix. After two failed fixes for one finding, stop editing and return to
+Design, or ask the user.
+
 ## Going back
-A self-made defect, failed check or review finding returns to Build. A wrong plan under a valid design is fixed in Design; a broken design assumption returns to Design, and the user decides when only they can. Changed intent or criteria return to Plan, and the user is asked.
-## Unattended work
-Needs explicit intent, this session owning the run and an open task; HOLD on blockers, open decisions or running workers. Switch with `mode <issue> autonomous|interactive < reason` (reason on stdin). A user pause switches to interactive. Recheck proof.
+
+- A self-made defect, failed check or review finding: fix here.
+- A wrong plan under a valid design, or a broken design assumption: Design; the user decides what only they can.
+- Changed intent or criteria: Plan, and ask the user.
+
+## Exit
+
+- [ ] Every acceptance criterion has passing evidence on the current head, or is reported open.
+- [ ] Committed; go to Test.

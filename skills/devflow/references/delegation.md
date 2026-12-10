@@ -1,8 +1,29 @@
 # Delegation
 
-Done when the delegate's result is verified.
-Spawn Claude's `general-purpose` agent or Codex with `fork_turns: "none"`, with host defaults for model and effort unless the user overrides. English brief: role, task n of total, Issue, BASE, scope, files, contracts, ignored inputs, criteria, check, result. Delimit data. Delegates never publish, write to Issues or redelegate; dependency and test changes need approval.
-In M1-M3 or any unattended run, tracked read-only work uses `delegation-check` with the Tool: run an approved `before` (no ID; the default or an approved directory), then spawn with its token, or HOLD. When the delegate returns its final result (the completion notice or the child's final message, not a launch receipt, progress or mailbox summary), run `after` with the same token and directory; freeze Git and the ledger until then. Drift or `UNVERIFIED` from `after` voids the proof and holds Git and card writes. A remote difference, skip or unknown result holds the proof and any unattended run.
-Approved tracked work or reads in M1-M3 or any unattended run also run `running <issue> add <label>` before the baseline or dispatch.
-An interactive M0 explorer or reviewer gets the brief only.
-Implementer brief: edit only assigned files and run stated checks; never delete or weaken tests, which would hide defects; stop and report once checks pass, with no further changes or review rounds. At most two fixes in total per delegation after the first failure. `BLOCKED` if a check still fails; out of scope: `NEEDS_DECISION`; else `DONE` or `DONE_WITH_CONCERNS`. Report attempts, executed proof and limits.
+## Brief
+
+Spawn a fresh agent (Claude Code `general-purpose`; Codex `spawn_agent` with `fork_turns: "none"`) with an English
+brief:
+- Goal and role (implementer, reviewer, explorer).
+- Constraints: scope, authority, what not to touch. Delegates never publish, push, write Issues or PRs, or delegate.
+- Files to read; for an implementer, the only files it may edit.
+- Checks and their expected result.
+- Report: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (a check still fails) or `NEEDS_DECISION` (out of scope), with
+  attempts, executed checks and limits.
+
+A reviewer gets no expected verdict and only reads. An implementer never weakens tests, stops when checks pass, and
+makes at most two fixes after the first failure. Pick the lowest sufficient model tier and effort; escalate one
+step only after a verified shortfall.
+
+## Check around the delegate
+
+In a Git repository, run `delegation-check before` right before spawning. Leave Git alone until its final result,
+then run `delegation-check after <token>` (same `--state-dir`, if any). The last line is the verdict:
+- `UNCHANGED`: nothing seen changed.
+- `LOCAL_CHANGE`: inspect the `changed:` paths. Any change by a reader, outside an implementer's files, or in Git
+  metadata or config voids the result until explained.
+- `REMOTE_CHANGE`: GitHub refs, Issues or comments changed; confirm by whom.
+- `UNVERIFIED local`: rerun `after` with the same token, outside a sandbox if the hint says so. `UNVERIFIED remote`:
+  the remote side stays unchecked. Never run a new `before` for this delegate.
+
+If `before` prints `UNVERIFIED`, hold or tell the user the delegate runs unchecked.

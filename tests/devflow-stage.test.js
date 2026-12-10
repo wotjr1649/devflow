@@ -7,7 +7,7 @@ const path = require('node:path')
 const { test } = require('node:test')
 const tmpdir = require('./tmpdir')
 
-const cli = path.resolve(__dirname, '../bin/devflow-stage')
+const cli = path.resolve(__dirname, '../scripts/devflow-stage')
 const tracked = 'sentinel.txt'
 const ignored = 'private.txt'
 
@@ -94,14 +94,14 @@ test('refuses a reviewed commit after feature HEAD advances', () => {
 
 test('refuses an incomplete sparse source before worktree registration', () => {
   const f = fixture()
-  const hook = path.join(f.source, 'hooks', 'main.cjs')
-  fs.mkdirSync(path.dirname(hook))
-  fs.writeFileSync(hook, 'reviewed\n')
-  git(f.source, 'add', 'hooks')
-  git(f.source, 'commit', '--quiet', '-m', 'Include the hook')
+  const skill = path.join(f.source, 'skills', 'main.cjs')
+  fs.mkdirSync(path.dirname(skill))
+  fs.writeFileSync(skill, 'reviewed\n')
+  git(f.source, 'add', 'skills')
+  git(f.source, 'commit', '--quiet', '-m', 'Include the skill')
   f.sha = git(f.source, 'rev-parse', 'HEAD')
   git(f.source, 'sparse-checkout', 'set', '--cone', 'docs')
-  assert.equal(fs.existsSync(hook), false)
+  assert.equal(fs.existsSync(skill), false)
   assertRefused(f, /skip-worktree entries/)
   assert.equal(fs.existsSync(f.dest), false)
 })

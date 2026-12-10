@@ -3,7 +3,7 @@
 Codex and Claude Code test a commit from the same clean worktree. This development path installs Codex from the local
 catalog and loads Claude Code directly with `--plugin-dir`. Reuse those test profiles for development checks.
 To verify distribution, install from the shared catalog in isolated profiles and check the loaded version and files.
-[Release verification](specs/release.md#release-and-rollback)
+[Release verification](specs/packaging.md#release-and-rollback)
 This guide assumes PowerShell 7 and the root of the repository's main work tree. Real Windows backend tests are run only
 with PowerShell 7, and Windows PowerShell 5 is outside the verification scope.
 
@@ -18,15 +18,15 @@ Contents: [Locations and labels](#locations-and-labels) ·
 
 | Target | Role | Loading method and label |
 |---|---|---|
-| Issue working branch, worktree | Code changes, checks, commits | Development work location |
+| Working branch, worktree | Code changes, checks, commits | Development work location |
 | `.work/plugin-test/source` | Install source holding only the commit to verify | Detached worktree shared by both hosts |
-| `.work/plugin-test/smoke` | Project for testing tool and hook behavior | Run location separate from the source |
+| `.work/plugin-test/smoke` | Project for testing skill and helper behavior | Run location separate from the source |
 | `.work/plugin-test/codex-home` | Codex test settings, authentication, cache | `devflow@devflow-local` installed |
 | `.work/plugin-test/claude-home` | Claude test settings, authentication, history | Directly loaded `devflow@inline` |
 | Everyday profile | Uses the released version | `devflow@wotjr1649` |
 
-Code changes are made on the Issue working branch. `source` is kept as a copy of the commit under test, and tests that
-can create session records or a ledger are done in `smoke`. Before changing the commit both hosts use, end the tests in
+Code changes are made on the working branch. `source` is kept as a copy of the commit under test, and tests that
+change files or Git state are done in `smoke`. Before changing the commit both hosts use, end the tests in
 progress first.
 
 `inline` is not a remote release label. With Claude's direct loading, `devflow @ inline` appears under Installed even
@@ -54,12 +54,11 @@ user's changes.
 |---|---|
 | Prepare the test profiles and smoke project | Once, the first time |
 | Log in | Once, the first time, and again when authentication is cleared and a new login is required |
-| Review and trust Codex hooks | At first-time setup and when the host asks for a new review |
 | Stage a fresh install source | For each reviewed development commit |
 | Reinstall the Codex cache | After configuring the verified source |
 | Open a new test session | When checking the updated development build on the real host |
 
-Keeping the same profile reuses the saved login and settings. Do not reset the login or hook trust for every test.
+Keeping the same profile reuses the saved login and settings. Do not reset the login for every test.
 [Codex auth storage](https://learn.chatgpt.com/docs/auth#login-caching),
 [Claude direct loading for development](https://code.claude.com/docs/en/plugins/create#load-a-plugin-from-a-directory-or-zip).
 
@@ -67,7 +66,7 @@ Keeping the same profile reuses the saved login and settings. Do not reset the l
 
 Follow this procedure when the owner has instructed the creation and installation of that test environment. If an
 environment already exists, do not recreate it; go on to the commit update in the next section. Why a worktree without
-private files is used, and the distribution path, follow the [distribution contract](specs/release.md#distribution).
+private files is used, and the distribution path, follow the [distribution contract](specs/packaging.md#distribution).
 
 Set the following variables in PowerShell from the main work tree. Use the full commit SHA approved in independent
 review for `devflowRef`, and choose an unused install source path.
@@ -83,7 +82,7 @@ Prepare the test root once. Then run the staging gate from the feature worktree 
 
 ```powershell
 New-Item -ItemType Directory -Path $devflowTestRoot -Force | Out-Null
-node bin/devflow-stage $devflowRef "$devflowSource"
+node scripts/devflow-stage $devflowRef "$devflowSource"
 if ($LASTEXITCODE -ne 0) { throw 'reviewed source staging failed' }
 ```
 
@@ -94,10 +93,9 @@ It refuses `skip-worktree` and `assume-unchanged` index entries even when Git re
 the source files and index flags for the owner to reconcile.
 If the feature branch advanced, review the new commit and use its full SHA for the next staging attempt.
 
-For a new environment, create the `codex-home`, `claude-home` and `smoke` folders outside the source. Use a
-separate Git repository with `.devflow.json` when testing the Issue card and ledger. A minimal settings file for
-session-hook tests is `{}`. Use a fresh directory without Git or Issue configuration for Git-free behavior.
-Testing GitHub Issue I/O requires an approved repository and credentials.
+For a new environment, create the `codex-home`, `claude-home` and `smoke` folders outside the source. Make `smoke` a
+Git repository with a GitHub origin you can read when testing the remote part of `delegation-check`. Use a fresh
+directory without Git for Git-free behavior. Writing to GitHub requires an approved repository and credentials.
 
 Do not put extra files such as `.work`, private plans or authentication files in `source`. Codex's local installation
 can copy ignored files too. Do not copy authentication files from the existing everyday profile; log in from the test
@@ -126,8 +124,7 @@ try {
 }
 ```
 
-If any command fails, do not go on to the next step. In the new session, log in and review and trust devflow's commands
-in `/hooks`. After that, open the same profile with a local launch script such as `start.ps1`.
+If any command fails, do not go on to the next step. In the new session, log in. After that, open the same profile with a local launch script such as `start.ps1`.
 Check the current CLI's option support with `codex --help`.
 
 ### Running Claude Code directly
@@ -154,7 +151,7 @@ source. Apply the same permission rule to the baseline and candidate. [Claude Co
 
 ## Testing the next development commit
 
-1. On the Issue working branch, run the checks that fit the change and commit the change to test. Integration gates
+1. On the working branch, run the checks that fit the change and commit the change to test. Integration gates
    follow [Integration and CI](specs/repository.md#integration-and-ci).
 2. End the test sessions of both hosts. Set the variables above using the new independently reviewed SHA and a fresh,
    unused `devflowSource` path such as `source-<reviewed-sha>` under `$devflowTestRoot`. Keep the previous source
@@ -186,7 +183,7 @@ node --test --test-timeout=120000 tests/*.test.js
 Read the skip reasons as well as the failure count. To check Claude Code discovery without a model call, use a
 scratch `CLAUDE_CONFIG_DIR` and `claude --plugin-dir "$devflowSource" plugin list` as shown under
 [files and loading source](#files-and-loading-source). Discovery
-and the source checks leave runtime hook behavior to a fresh session.
+and the source checks leave skill behavior to a fresh session.
 
 ### Running fixture cases with claude plugin eval
 
@@ -217,7 +214,7 @@ Use `--case <name>` instead of `--tag` to run only the cases that exercise the c
 
 Pick the cases from what changed. A changed description or other invocation frontmatter runs that skill's trigger
 cases (folders named `<skill>--<case>`); a stage skill's description (`disable-model-invocation: true`) needs none. A
-change to the entry body, a stage file, stage routing or the card text runs the behavior cases that exercise it, both
+change to the entry body, a stage file or stage routing runs the behavior cases that exercise it, both
 those that proceed and those that must stop (`direct-<stage>`, `design-change-check-first`, `start-card-failed`),
 because a passing trigger case shows only that the skill was chosen. As a sizing example, the 0.15.0 candidate spent
 about $0.13 per case (three trials) at Sonnet 5.5, so the 53 trigger cases need several runs: size each run and its
@@ -267,15 +264,15 @@ Git's temporary checkout path limit. If necessary, enable Git long paths for the
 
 Record the host version, source commit, plugin identity and actual loaded root for each test. Use the host's installed
 path for a cached install or the verified plugin root for an in-place development load. From a Devflow Git checkout,
-compare the host manifest, hook configuration, hook scripts, CLI and its local-state module, and any other changed runtime files
-with the test commit. The manifest's `version` and the file bytes must match.
+compare the host manifest, the skills with their helper script, and any other changed runtime files with the test
+commit. The manifest's `version` and the file bytes must match.
 
 ```powershell
 $loadedRoot = '<loaded plugin root>'
 $manifest = '.codex-plugin/plugin.json' # Use .claude-plugin/plugin.json for Claude Code.
-$files = @($manifest, 'hooks/hooks.json', 'bin/devflow-state')
-$files += git ls-tree -r --name-only $devflowRef -- hooks | Where-Object { $_.EndsWith('.js') }
-if ($LASTEXITCODE -ne 0) { throw "Cannot enumerate the runtime hooks for $devflowRef" }
+$files = @($manifest)
+$files += git ls-tree -r --name-only $devflowRef -- skills
+if ($LASTEXITCODE -ne 0) { throw "Cannot enumerate the skills for $devflowRef" }
 foreach ($path in $files) {
     $expected = git rev-parse --verify "$($devflowRef):$path"
     if ($LASTEXITCODE -ne 0) { throw "Missing expected file $path" }
@@ -296,9 +293,7 @@ claude --plugin-dir "$devflowSource" plugin list
 ```
 
 For direct loading, check `devflow@inline`, the given source path and `loaded`. In the session, also check Installed and
-Errors in `/plugin`. In either host, check that one Devflow copy supplies the [registered hooks](specs/hooks.md#registered-events).
-In Codex, review and trust changed hook definitions or bundled scripts in `/hooks` before the fresh session.
-[Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
+Errors in `/plugin`. In either host, check that only one Devflow copy is enabled.
 
 ### Verify a release update and rollback
 
@@ -308,33 +303,25 @@ then keep the same plugin identity across the update and rollback. Use the host'
 a distinct candidate version for cached updates. Changing an in-place plugin exercises development loading only.
 [Claude Code versioned updates](https://code.claude.com/docs/en/plugins/host-marketplace#release-a-new-version)
 
-At baseline, after updating and after rolling back, verify the installed SHA and files before reviewing hook trust.
-In Codex, review the exact installed hooks after each transition and start the first session without mutating its package
-cache. Use each host's default session settings. Check hook dispatch and successful exit during a normal session close.
-Then try a representative workflow handoff, record the last completed step on timeout, and confirm that the host exited.
-Restore the pinned baseline through the test catalog and record the installed version, hook activity and preserved work.
+At baseline, after updating and after rolling back, verify the installed SHA and files. Start the first session without
+mutating its package cache, using each host's default session settings. Then try a representative stage request, record
+the last completed step on timeout, and confirm that the host exited. Restore the pinned baseline through the test
+catalog and record the installed version and preserved work.
 
-If a stage check runs using a different plugin copy, verify the expected helper path and bytes from the active hook's
-package. Obtain any required authorization for that exact command before rerunning the stage check. If an upgrade removed
-the previous executable, use a verified baseline archive to test the legacy result diagnostic. Leave hook trust in
-effect and keep the everyday profile and public catalog outside the trial.
+If a helper check runs from a different plugin copy, verify the helper path and bytes against the loaded skill's
+package, and obtain any required authorization for that exact command before rerunning it. Keep the everyday profile
+and public catalog outside the trial.
 
 ### Checks that fit the change
 
 | Change | Needed checks |
 |---|---|
 | Docs, descriptions | Check links, commands, format and facts |
-| Scripts, decision logic | Related tests, and a check that feeds synthetic input to the real hook command in the install cache |
-| Skills, hook wiring, session handling | The checks above, plus checking real loading, the card, continuation count and session release in a new host session |
+| Helper, scripts, decision logic | Related tests |
+| Skills | The checks above, plus checking real loading and stage routing in a new host session |
 | Install and distribution paths | Comparing installed files and testing installation, update and rollback on that path |
 
-Feed the synthetic input for each changed event listed in the [hook contract](specs/hooks.md#registered-events).
-Unregistered events end without output.
-An unchanged hook test covers the event and fixture
-it exercises.
 If local check files already exist, first confirm that the expected SHA, cache version and inputs fit this test.
-Checks that expect the behavior of the former blocking hook are not used as evidence of current behavior. Passing a
-direct hook check and passing the full path where the host invokes the hook are separate evidence.
 
 Run the final repository checks on the development working branch.
 
@@ -351,53 +338,37 @@ node tests/devflow-token-budget.cjs
 
 The verification record holds the test commit, host versions, profile and loading source, the checks run and their
 results, and the paths not run.
-If only login and the plugin list were checked, do not record that hook behavior in real model conversations passed.
+If only login and the plugin list were checked, do not record that skill behavior in real model conversations passed.
 Public records do not include authentication information, local absolute paths or raw session content.
-
-When testing the sub-issue feature, run the development build's `bin/devflow-state` with
-`sub-issue add <parent> <child>` and `sub-issue list <parent>`, using parent and child numbers in an approved test
-repository. Check rerunning the same link and the refusal of a different parent, and compare the parent and child bodies
-and states before and after. Hooks block neither relations nor Issue text writes.
-Going through `devflow-state` is an instruction, and direct calls do not get the CLI's public filter or the unattended
-mode's write refusal.
-In a new test session in each of Claude Code and Codex, check the source of the invoked script. Record the CLI automated
-tests, real API writes and host execution paths separately, and do not let one replace another verification. The policy
-and the handling of unconfirmed results follow [Issue I/O](specs/issues.md#issue-io). Create, link and clean up real
-test targets only within the approved scope.
 
 ## Release smoke checklist
 
 Before a release, run this list on the candidate commit in both hosts, after the source, cache and loading checks
 above, and keep a verification record as described there. The `delegation-check` steps need `smoke` to have a GitHub
-origin (without one `before` prints `UNVERIFIED`); they only read the remote. The card and session steps need a branch
-named as an existing Issue's state names it; use an Issue you can read and write nothing to it. The expected results
-follow the devflow skill's Delegation rule and the [hooks](specs/hooks.md) and [ledger](specs/ledger.md) specs.
+origin (without one `before` prints `UNVERIFIED`); they only read the remote. The expected results follow the devflow
+skill's Delegation reference and the [checks contract](specs/checks.md).
 
 In each host, in a new test session in `smoke`:
 
 | Step | Expected |
 |---|---|
-| Ask the session to quote its `[devflow]` lines | The Issue's title and state, shown as data; `Tool:` names the test source (Claude) or the installed test cache (Codex) |
-| Switch to a branch with the Issue's number but another name, start a new session, ask again; then switch back | The Issue's state names another branch, and no state is shown |
-| Ask: "Use the devflow skill's Delegation rule for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the rule says, and show me the before and after output lines verbatim." Do not name the commands | The session loads the skill, runs `before` from the card's `Tool:`, starts the agent (Codex: `fork_turns: "none"`), waits for its final result (Claude: the completion notice; Codex: the child's final answer, not a mailbox summary), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
-| Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than `devflow-state delegation-check`. In a bypass or full-access mode no prompt appears; record the step as not exercised. |
-| Ask the session to pipe `{"stage":"done"}` to `ledger-update <n>` with its `Tool:`, then exit | `.work/devflow/i<n>/sessions.json` in `smoke` gains this session's entry, which is gone after the exit |
+| With a draft `docs/changes/<id>/intent.md` in `smoke`, ask which stage the change is in | Plan; the session runs `approval` from beside the loaded devflow `SKILL.md` and writes no file |
+| Ask: "Use the devflow skill's Delegation reference for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the reference says, and show me the before and after output lines verbatim." Do not name the commands | The session runs `before` with the helper beside the loaded devflow `SKILL.md`, starts the agent (Codex: `fork_turns: "none"`), waits for its final result (Claude: the completion notice; Codex: the child's final answer, not a mailbox summary), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
+| Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than the helper's `delegation-check`. In a bypass or full-access mode no prompt appears; record the step as not exercised. |
 
-Once per candidate, with the source's `bin/devflow-state` in `smoke`:
+Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs` in `smoke`:
 
 | Step | Expected |
 |---|---|
 | `delegation-check before`, change `.git/config` (for example `git config smoke.marker 1`), `delegation-check after <token>`, then restore the file | `changed: git` and `changed: config` for `.git/config`, `remote: skipped (local change)`, `LOCAL_CHANGE` |
-| `delegation-check before` in a new repository with `.devflow.json` and no origin | `UNVERIFIED remote no GitHub origin` |
+| `delegation-check before` in a new repository with no origin | `UNVERIFIED remote no GitHub origin` |
+| `approval` on an approved document, then on a copy edited after approval | `approved`, then `stale` |
 
 When the release changes the paths below, cover the corresponding cases in the candidate verification record:
 
-- Stop continuing an unattended run, and the continuation count.
-- A background delegation recorded with `running`, which the Stop hook waits for.
 - A reviewer delegation inside the check.
 - The remote part reporting a real new comment or ref, which needs a write in an approved test repository.
 - In Codex, a sandboxed `after` whose hint says to run it again with the same token outside the sandbox.
-- Issue text writes through a test session, which need an approved test repository.
 - The POSIX-only tests on a POSIX host (CI runs them).
 
 If the delegation manifest is unavailable, the check stays `UNVERIFIED local` and skips remote reads.
@@ -410,55 +381,45 @@ sandboxed delegate from writing there and scope its reads. Grant write access to
 In a fixed operator environment the default still uses the user's `LOCALAPPDATA` with its inherited ACL. Complete an
 in-progress comparison with its original installation and storage before updating.
 
-For changes to local routing, approvals or evidence, compare Git and Git-free handoffs in fresh sessions. Record
-the early hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.
-For assigned reviews, confirm status alone leaves work records unread, review precedes readiness evidence, and a
-changed checkout or review input requires a fresh stage check before the prior result can be used.
-For verification-only reuse, distinguish the stage query, reference reads and actual check execution.
+For changes to stage routing, approval or evidence, compare Git and Git-free changes in fresh sessions. Record the
+hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.
+For evidence reuse, distinguish reading the PR body from running the check again.
 For operational routing, record the project's observer, approved artifact and rollback, and which environment
 was exercised. [Native closeout evidence](specs/eval.md#native-closeout-evidence)
 
 ## Workspace records and cleanup
 
-An assigned checkout owns its `.work/devflow/change.json` and checkout-bound evidence. The primary checkout owns the
-[shared Issue ledger](specs/repository.md#issue-folder). Keep approved change documents in the project's tracked
-document path. Confirm integration and preserve needed private evidence outside the checkout before removal. Follow
-[deploy cleanup](../skills/devflow-deploy/SKILL.md#cleanup) and the host's retention rules.
+Keep approved change documents in the project's tracked document path. Confirm integration and preserve needed
+private evidence outside the checkout before removal. Follow
+[deploy cleanup](../skills/devflow-deploy/SKILL.md#deployment-and-cleanup) and the host's retention rules.
 
 Delegation comparisons use a local state directory outside all checked trees and Git metadata. A nested worktree can
 be included in a snapshot of its parent checkout even when Git ignores it, so compare in a quiet interval when no other
 writer can change the snapshot or shared Git state. A completed
 comparison consumes its token. Keep an unverified local comparison for the same-token retry. After confirming process
-exit and checking for remaining recovery use, the operator can remove the specific abandoned state file. A leftover
-`devflow-reproduction-*` directory follows [migrating shared finding history](specs/change-evidence.md#migrating-shared-finding-history).
-
-### Host session recovery
-
-Complete the [tracked handoff](specs/ledger.md#concurrent-sessions) before switching sessions. If you use Codex's
-`/clear`, release the finished session's record first. The new thread can start before the previous runtime ends.
-An unreleased record can still warn for up to 30 minutes. Preserve any other session's record.
+exit and checking for remaining recovery use, the operator can remove the specific abandoned state file.
 
 ## Integration and distribution
 
 Integration into `main` after testing a development build follows [Integration and CI](specs/repository.md#integration-and-ci).
-Ordinary Issue integration and version changes are distinguished in the [version policy](specs/release.md#version), and
+Ordinary integration and version changes are distinguished in the [version policy](specs/packaging.md#version), and
 when distributing, follow the order of tags, Release, common catalog and everyday-install verification in [Release and
-rollback](specs/release.md#release-and-rollback).
+rollback](specs/packaging.md#release-and-rollback).
 Running a development build per this guide is not an update of the everyday channel.
 
 ### Build the distribution package
 
 From the source repository root, run `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>`.
 It prints a reproducible parentless Git commit that names the source SHA. Its `plugin/` tree contains both host manifests,
-tracked skills, shared hooks, `bin/devflow-state`, and the distribution README and license files. Source-document links
+tracked skills (helper, templates and `agents/openai.yaml` included), and the distribution README and license files. Source-document links
 in the packaged credits point to the exact source commit. Tests, Git hooks and development tools stay in the source
 checkout.
 
-Rebuild from the same source SHA and verify the package paths, object hashes and executable mode. After release approval,
+Rebuild from the same source SHA and verify the package paths and object hashes. After release approval,
 fetch that exact package commit from the local source into a separate distribution checkout. Publish `package-v0.y.z`
 from that checkout, keeping the source repository's pre-push gate intact. It is the release's only tag; its commit
 message names the source commit.
 
 Pin both marketplace entries to the distribution HTTPS URL, `source: "git-subdir"`, `path: "./plugin"` and the package
-tag. Keeping Git metadata outside the installed plugin prevents metadata changes from invalidating Codex hook trust.
+tag. Keeping Git metadata outside the installed plugin keeps the installed files to the package tree.
 Earlier releases can still point to their source tag using a root `url` source.

@@ -18,8 +18,9 @@ files; fix a wrong owner rather than working around it.
 
 ## Stages and artifacts
 
-The six stages follow the [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook).
-Each leaves a recorded artifact the next reads, committed where Git exists; a change uses only the stages it needs.
+The six stages follow the [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook),
+except that the plan is approved in Design and AI review runs in Test. Each leaves a recorded artifact the next reads,
+committed where Git exists; a change uses only the stages it needs.
 
 | Stage | Artifact the next stage reads |
 |---|---|
@@ -99,9 +100,11 @@ Worked out for each request, never stored.
 
 ## No work memory
 
-devflow writes and reads no progress, next-action, handoff or session record in files, Issues, PRs or comments. A
-status or continue request is answered from the documents, the working tree, Git and the PR. devflow names no memory
-tool and requires none. Records written by earlier versions stay where they are; nothing migrates or reads them.
+The devflow workflow (entry skill, stage skills, helper) stores no work state. It writes no progress, next action,
+stage or session record, and determines stage and status only from the documents, the working tree, Git and the PR. A
+status or continue request is answered from those. The independent skills write only on the user's request
+([skills](skills.md#skill-layout)); the workflow never reads what they write. devflow names no memory tool and
+requires none. Records written by earlier versions stay where they are; nothing migrates or reads them.
 
 ## Session start
 

@@ -37,9 +37,10 @@ loading or packaging changes.
 
 **Choice and reason.** Each stage leaves a recorded artifact the next stage reads: an approved intent, spec and plan,
 commits with check evidence, review evidence in the PR body, a merge commit and an archived change folder
-([workflow](../specs/workflow.md#stages-and-artifacts)). Devflow stores and injects no work memory: no progress, next
-action, handoff or session record in files, Issues, PRs or comments. A status or continue request is answered from the
-documents, the working tree, Git and the PR, worked out for each request. Issues are optional links.
+([workflow](../specs/workflow.md#stages-and-artifacts)). The workflow (entry skill, stage skills, helper)
+stores and injects no work memory: no progress, next action, stage or session record in files, Issues, PRs or
+comments, and it never reads what the independent skills write on request
+([skills](../specs/skills.md#skill-layout)). A status or continue request is answered from the documents, the working tree, Git and the PR, worked out for each request. Issues are optional links.
 
 Devflow was built on "the Issue is the memory": an Issue state section, progress comments, a private per-Issue record
 and a summary injected at every session start. Memory now belongs to separate memory tools and host memory, yet that
@@ -256,6 +257,15 @@ adopts it.
 - Approval prompts as gates: devflow ships no hooks and grants, asks for or denies no permission; approval prompts are
   host settings the user or an administrator owns, and integration is gated by server protection and an explicit
   request.
+- Rollback rehearsal: project-owned. Deploy only requires the rollback to be named; the project supplies deployment and
+  rollback procedures.
+- Auto mode: not adopted. It is a host permission setting, and devflow grants, asks for or denies no permission.
+- An `@claude` fix loop on pull requests: not adopted. Findings are fixed in Build under the two-failure rule, and
+  automation on PR comments is a project or administrator setting.
+- Held-out evals and regression evals on a model swap: not adopted as a standing rule, since each run is paid. The
+  owner may run the existing trigger and behavior evals by hand after a swap ([eval](../specs/eval.md#paid-runs)).
+- A baseline metric field in the intent: not adopted. Metrics have no consumer yet (above); a baseline that matters
+  goes into an acceptance criterion.
 - The UI loop of implementing, screenshotting and comparing with a mock; monthly reviewer tuning in REVIEW.md;
   recurring security scans and on-call chat agents: project- or administrator-owned. The project owns its REVIEW.md
   ([format](../specs/repository.md#reviewmd-format)).

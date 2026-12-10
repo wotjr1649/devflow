@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const { loaded, classify, parseArgs, recordedCost } = require('../evals/routing/run.cjs')
+const { loaded, classify, parseArgs, recordedCost, cell, RUN_TIMEOUT_MS } = require('../evals/routing/run.cjs')
 
 const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
@@ -65,11 +65,42 @@ test('a run that failed or recorded no Claude Code cost counts as an error, not 
   assert.equal(classify('claude', 0, ''), 'error')
   assert.equal(classify('claude', 1, result), 'error')
   assert.equal(classify('codex', null, ''), 'error')
-  assert.equal(classify('codex', 0, ''), 'quiet')
+  // #430: a Codex run that exits 0 without printing any JSON event did not run; it was 'quiet' before.
+  assert.equal(classify('codex', 0, ''), 'error')
+  assert.equal(classify('codex', 0, 'not json\n'), 'error')
+  // Bare JSON values are not events either, and a null line must not throw.
+  assert.equal(classify('codex', 0, '[]\n{}\n0\nnull\n'), 'error')
+  assert.equal(loaded('claude', 'null\n[]'), false)
+  assert.equal(loaded('codex', 'null\n[]'), false)
+  assert.equal(classify('codex', 0, JSON.stringify({ type: 'turn.completed' })), 'quiet')
   const failed = JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true, total_cost_usd: 0.07 })
   assert.equal(classify('claude', 1, failed), 'error')
   assert.equal(recordedCost(failed), 0.07)
   assert.equal(recordedCost(''), undefined)
+})
+
+// #430: a string content must not throw, or one event would lose the whole summary.
+test('a Claude Code event whose content is a string has no tool_use', () => {
+  const line = JSON.stringify({ type: 'user', message: { content: 'plain text' } })
+  assert.equal(loaded('claude', line), false)
+  const skill = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill: 'devflow:devflow' } }] } })
+  assert.equal(loaded('claude', line + '\n' + skill), true)
+})
+
+test('a host run has a ten-minute timeout and a timed-out run is an error (#430)', () => {
+  assert.equal(RUN_TIMEOUT_MS, 10 * 60 * 1000)
+  assert.match(fs.readFileSync(path.join(dir, 'run.cjs'), 'utf8'), /timeout: RUN_TIMEOUT_MS, killSignal: 'SIGKILL'/)
+  // spawnSync reports a timed-out child with status null.
+  const r = spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { timeout: 300, killSignal: 'SIGKILL' })
+  assert.equal(r.status, null)
+  assert.equal(classify('codex', r.status, JSON.stringify({ type: 'turn.started' })), 'error')
+  assert.equal(classify('claude', r.status, JSON.stringify({ type: 'result', total_cost_usd: 0.1 })), 'error')
+})
+
+test('the printed rate counts errors in its denominator (#430)', () => {
+  assert.equal(cell({ load: 2, quiet: 1, error: 0 }), '2/3')
+  assert.equal(cell({ load: 2, quiet: 0, error: 1 }), '2/3 (1 errors)')
+  assert.equal(cell({ load: 0, quiet: 0, error: 3 }), '0/3 (3 errors)')
 })
 
 test('the routing runner rejects unknown options and invalid limits before it builds anything', () => {

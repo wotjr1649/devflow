@@ -39,8 +39,8 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   the title and hold no progress section; `REVIEW.md` has no Status line. A session reads a template only when it
   starts that document, so templates count toward no budget.
 - Three independent skills, `decision-interview`, `write-prompts` and `agent-instruction-design`, work without the
-  others and implicitly. They write only on the user's request: handoff prompts, and decision records the user asks
-  for. The workflow never reads them.
+  others and implicitly. They write only on the user's request: audit results stay in the reply, and handoff prompts
+  and decision records go in the reply or a document the user names. The workflow never reads them.
 
 ## Skill descriptions
 

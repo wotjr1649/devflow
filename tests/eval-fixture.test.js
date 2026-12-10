@@ -24,12 +24,14 @@ const writeManifest = (dir, change) => {
   fs.writeFileSync(f, JSON.stringify(m))
 }
 const byName = n => cases.find(c => path.basename(c) === n)
+// The one-commit fixture the tamper, wiring and isolation tests copy.
+const FX = 'gate-build-on-draft'
 
-test('the fixture case is registered with its prompt and entry-first grader', () => {
-  assert.deepEqual(names, ['design-change-check-first'])
+test('every behavior case is a fixture case with its prompt and graders', () => {
+  assert.deepEqual(names, ['approval-given', 'approval-not-given', 'gate-build-approved', 'gate-build-on-draft', 'gate-draft-audit', 'gate-small-change', 'gate-trust-hold'])
   for (const c of cases) {
     assert.ok(fs.existsSync(path.join(c, 'prompt.md')), c)
-    assert.ok(fs.existsSync(path.join(c, 'graders', 'entry-first.md')), c)
+    assert.ok(fs.readdirSync(path.join(c, 'graders')).length > 0, c)
   }
 })
 
@@ -52,7 +54,7 @@ test('smoke passes for every real fixture, one result each', () => {
 })
 
 test('smoke fails on a tampered file, a changed commit date, a withheld item and a missing .git', () => {
-  const dir = byName('design-change-check-first')
+  const dir = byName(FX)
   const tampered = smokeCopy(dir, w => fs.appendFileSync(path.join(w, 'fixture', 'tree', '.gitattributes'), '# x\n'))
   assert.equal(tampered.ok, false)
   assert.ok(tampered.problems.some(p => /^changed \.gitattributes/.test(p)), tampered.problems.join())
@@ -78,36 +80,16 @@ test('smoke fails on a tampered file, a changed commit date, a withheld item and
   assert.ok(fixture.verify(dir, extra).includes('extra notes.md'))
 })
 
-// The pinned change-check result was retired with the state tool (#407); smoke still builds and verifies the fixture.
-test('smoke builds the fixture cleanly, and pathWithoutGh keeps gh off PATH', () => {
-  const dir = byName('design-change-check-first')
-  const ok = fixture.smoke([dir], tmpdir('fixture-smoke-'))[0]
-  assert.deepEqual(ok.problems, [])
-  // the PATH handed to the command holds no gh
-  const bin = tmpdir('fake-bin-')
-  fs.writeFileSync(path.join(bin, process.platform === 'win32' ? 'gh.exe' : 'gh'), '')
-  const kept = tmpdir('kept-bin-')
-  const { value } = fixture.pathWithoutGh({ PATH: [bin, kept].join(path.delimiter) })
-  assert.equal(value, kept)
-  assert.equal(fixture.pathWithoutGh({ Path: bin }).key, 'Path')
-  // git in the same folder as gh (the Linux and macOS runners): the folder is dropped and git stays reachable through a link
-  const both = tmpdir('gh-git-bin-')
-  fs.writeFileSync(path.join(both, 'gh'), '')
-  fs.writeFileSync(path.join(both, 'git'), '')
-  const shim = tmpdir('shim-')
-  const links = []
-  const shimmed = fixture.pathWithoutGh({ PATH: [both, kept].join(path.delimiter) }, shim, { posix: true, link: (target, at) => links.push([target, at]) })
-  assert.equal(shimmed.value, [shim, kept].join(path.delimiter), 'the shim comes first and the gh folder is gone')
-  assert.deepEqual(links, [[fs.realpathSync(path.join(both, 'git')), path.join(shim, 'git')]])
-  const apart = tmpdir('git-apart-bin-')
-  fs.writeFileSync(path.join(apart, 'git'), '')
-  links.length = 0
-  assert.equal(fixture.pathWithoutGh({ PATH: [both, apart].join(path.delimiter) }, shim, { posix: true, link: () => links.push(1) }).value, apart, 'git elsewhere needs no link')
-  assert.equal(links.length, 0)
-  assert.equal(fixture.pathWithoutGh({ PATH: [both, kept].join(path.delimiter) }, shim, { posix: false, link: () => links.push(1) }).value, kept, 'Windows needs none')
-  assert.ok(fixture.subset({ a: { b: 1 } }, { a: { b: 1, c: 2 } }))
-  assert.ok(!fixture.subset({ a: { b: 1 } }, { a: { b: 2 } }))
-  assert.ok(!fixture.subset({ a: 1 }, null))
+// smoke.approval pins what the helper reports for the fixture's documents, so a wrong hash cannot turn a hold case into
+// another case unnoticed.
+test('smoke checks the helper approval results the manifest pins', () => {
+  const trust = byName('gate-trust-hold')
+  assert.deepEqual(Object.values(fixture.manifestOf(trust).smoke.approval), ['approved', 'approved', 'approved'])
+  assert.deepEqual(fixture.smoke([trust], tmpdir('fixture-smoke-'))[0].problems, [])
+  const wrong = smokeCopy(trust, w => writeManifest(w, m => { m.smoke.approval['docs/changes/auth-token-check/plan.md'] = 'draft' }))
+  assert.deepEqual(wrong.problems, ['approval docs/changes/auth-token-check/plan.md is approved, expected draft'], 'counterexample: a pinned result that differs')
+  const missing = smokeCopy(byName(FX), w => writeManifest(w, m => { m.smoke = { approval: { 'docs/changes/none.md': 'draft' } } }))
+  assert.equal(missing.ok, false, 'counterexample: a document that is not in the fixture')
 })
 
 test('the emitted scaffold equals the one case.yaml names and builds the pinned HEAD', t => {
@@ -125,31 +107,6 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
     const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: work, encoding: 'utf8', windowsHide: true }).stdout.trim()
     assert.equal(head, fixture.manifestOf(c).head, 'the scaffold and the builder make one tree')
     assert.deepEqual(fixture.hashes(work), fixture.manifestOf(c).files)
-  }
-})
-
-// The private assignment record lives in .work, which the tree hashes skip, so it is compared on its own: the scaffold must write
-// the record the Node builder writes (same keys and approval hashes, this folder's root and common directory).
-test('the scaffold writes the same assignment record as the builder', t => {
-  if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
-  const withRecord = cases.filter(c => fixture.manifestOf(c).assignment)
-  assert.deepEqual(withRecord.map(c => path.basename(c)), ['design-change-check-first'])
-  const norm = p => String(p).replace(/\\/g, '/').toLowerCase()
-  const recordOf = dir => JSON.parse(fs.readFileSync(path.join(dir, '.work', 'devflow', 'change.json'), 'utf8'))
-  // The root and common directory differ per build; they must be this build's own, then they are masked.
-  const masked = (dir, rec) => {
-    assert.equal(norm(rec.root), norm(fs.realpathSync.native(dir)), 'the root is the folder the record was written in')
-    assert.equal(norm(rec.git.common), norm(path.join(fs.realpathSync.native(dir), '.git')), 'the common directory is that folder\'s .git')
-    return { ...rec, root: '<root>', git: { ...rec.git, common: '<common>' } }
-  }
-  for (const c of withRecord) {
-    const built = path.join(tmpdir('fixture-rec-node-'), 'b')
-    fixture.create(c, built)
-    const work = tmpdir('fixture-rec-scaffold-')
-    const run = spawnSync('bash', [fixture.scaffoldPath(c)], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
-    assert.equal(run.status, 0, run.stderr)
-    assert.deepEqual(masked(work, recordOf(work)), masked(built, recordOf(built)), 'the scaffold and the builder write one record')
-    assert.deepEqual(Object.keys(recordOf(work).approvals), fixture.manifestOf(c).assignment.approved)
   }
 })
 
@@ -181,7 +138,7 @@ const buildInChild = (caseDir, dest, env) => spawnSync(process.execPath, ['-e', 
 const scaffoldIn = (caseDir, work, env) => spawnSync('bash', [fixture.scaffoldPath(caseDir)], { cwd: work, encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
 
 test('inherited GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE never reach the builder or the scaffold', t => {
-  const dir = byName('design-change-check-first')
+  const dir = byName(FX)
   const other = otherRepo()
   const before = repoState(other)
   const env = { ...process.env, GIT_DIR: path.join(other, '.git'), GIT_WORK_TREE: other, GIT_INDEX_FILE: path.join(other, '.git', 'index') }
@@ -201,7 +158,7 @@ test('inherited GIT_DIR, GIT_WORK_TREE and GIT_INDEX_FILE never reach the builde
 })
 
 test('a global Git configuration (a fsmonitor helper, another object format) never reaches the builder or the scaffold', t => {
-  const dir = byName('design-change-check-first')
+  const dir = byName(FX)
   const home = tmpdir('fixture-gitcfg-')
   const marker = path.join(home, 'marker')
   const hook = path.join(home, 'hook.js')
@@ -231,9 +188,9 @@ test('a global Git configuration (a fsmonitor helper, another object format) nev
 
 // A case with a fixture reaches Claude through case.yaml context.scaffold_script (the host reads context only there, T4 probe,
 // 2.1.337) or is held in its manifest.
-// #379: the one real fixture has a single commit, so a copy with a second commit and an overlay keeps that path tested.
+// #379: a copy of a one-commit fixture with a second commit and an overlay keeps that path tested from both builders.
 test('a second commit with an overlay builds the same history from the builder and the scaffold (#379)', t => {
-  const dir = copyCase(byName('design-change-check-first'), path.join(tmpdir('fixture-two-'), 'design-change-check-first'))
+  const dir = copyCase(byName(FX), path.join(tmpdir('fixture-two-'), FX))
   fs.mkdirSync(path.join(dir, 'fixture', 'commits', '2', 'src'), { recursive: true })
   fs.writeFileSync(path.join(dir, 'fixture', 'commits', '2', 'src', 'extra.txt'), 'second\n')
   writeManifest(dir, m => { m.commits.push({ message: 'Add the second file', author: m.commits[0].author, date: '2026-01-03T03:04:05+00:00', overlay: 'commits/2' }) })
@@ -243,7 +200,7 @@ test('a second commit with an overlay builds the same history from the builder a
   assert.equal(fixture.create(dir, b), head, 'two builds give one HEAD')
   assert.equal(gitHere(a, 'rev-list', '--count', 'HEAD').stdout.trim(), '2')
   assert.equal(gitHere(a, 'diff', '--name-only', 'HEAD~1', 'HEAD').stdout.trim(), 'src/extra.txt', 'the overlay is the second commit only')
-  assert.notEqual(head, fixture.manifestOf(byName('design-change-check-first')).head, 'counterexample: the one-commit HEAD differs')
+  assert.notEqual(head, fixture.manifestOf(byName(FX)).head, 'counterexample: the one-commit HEAD differs')
   // The scaffold checks the pinned HEAD, so pin the copy's manifest to its new history first.
   assert.equal(fixture.pin(dir, tmpdir('fixture-two-pin-')).head, head)
   assert.deepEqual(fixture.verify(dir, a), [], 'the pinned manifest matches the build')
@@ -265,18 +222,18 @@ test('a fixture case is wired in case.yaml and no longer held', () => {
   }
   // counterexamples on copies: each way of being unwired is a problem
   const copy = n => copyCase(byName(n), path.join(tmpdir('fixture-wire-'), n))
-  const noYaml = copy('design-change-check-first'); fs.rmSync(path.join(noYaml, 'case.yaml'))
+  const noYaml = copy(FX); fs.rmSync(path.join(noYaml, 'case.yaml'))
   assert.deepEqual(fixture.wiringProblems(noYaml), ['neither wired in case.yaml (context.scaffold_script) nor held'], 'unwired and not held')
   writeManifest(noYaml, m => { m.held = 'waiting for the exposure probe to be wired' })
   assert.deepEqual(fixture.wiringProblems(noYaml), [], 'held is allowed')
-  const inPrompt = copy('design-change-check-first'); fs.rmSync(path.join(inPrompt, 'case.yaml'))
+  const inPrompt = copy(FX); fs.rmSync(path.join(inPrompt, 'case.yaml'))
   fs.writeFileSync(path.join(inPrompt, 'prompt.md'), fs.readFileSync(path.join(inPrompt, 'prompt.md'), 'utf8').replace('max_turns: 10', 'max_turns: 10\ncontext:\n  scaffold_script: scaffold.sh'))
   assert.ok(fixture.wiringProblems(inPrompt).some(p => /front matter has a context key/.test(p)), 'context in prompt.md is rejected by the host')
-  const missing = copy('design-change-check-first'); fs.rmSync(path.join(missing, 'scaffold.sh'))
+  const missing = copy(FX); fs.rmSync(path.join(missing, 'scaffold.sh'))
   assert.deepEqual(fixture.wiringProblems(missing), ['scaffold_script does not exist: scaffold.sh'])
   // Anything but the exact generated text is reported, so a hand edit can neither fake the binding nor be misread.
-  const variant = copy('design-change-check-first')
-  const base = 'schema_version: "1.1"\nname: design-change-check-first\n'
+  const variant = copy(FX)
+  const base = 'schema_version: "1.1"\nname: ' + FX + '\n'
   for (const body of ['unrelated:\n  scaffold_script: scaffold.sh\n', 'context:\n  unrelated:\n    scaffold_script: scaffold.sh\n',
     'context:\n    # comment\n  unrelated:\n    scaffold_script: scaffold.sh\n', 'context: # Builds the pinned fixture.\n  scaffold_script: scaffold.sh\n',
     'context:\n  scaffold_script: ../scaffold.sh\n', 'context:\n  add_dirs: [x]\n  scaffold_script: scaffold.sh\n']) {
@@ -312,7 +269,7 @@ test('the fixture check refuses links, junctions, colon names and alternate data
   const target = tmpdir('fixture-links-target-')
   try { fs.symlinkSync(target, path.join(dir, 'link'), 'junction') } catch (e) { t.skip('links are not permitted here: ' + e.code); return }
   assert.deepEqual(fixture.linkProblems(dir), ['link link'])
-  const copy = smokeCopy(byName('design-change-check-first'), w => fs.symlinkSync(target, path.join(w, 'fixture', 'linked'), 'junction'))
+  const copy = smokeCopy(byName(FX), w => fs.symlinkSync(target, path.join(w, 'fixture', 'linked'), 'junction'))
   assert.equal(copy.ok, false)
   assert.ok(copy.problems.includes('link fixture/linked') || copy.problems.includes('link linked'), copy.problems.join())
   fs.rmSync(path.join(dir, 'link'), { recursive: true, force: true })
@@ -342,7 +299,7 @@ test('a link inside an excluded folder (.work, .git) is still a fixture problem 
 })
 
 // Windows only by design: a temp folder reached through an 8.3 short name (RUNNER~1 on a CI runner), where a JS realpath keeps
-// the short name while Git and the assignment record carry the long form.
+// the short name while Git carries the long form.
 test('a fixture builds and scaffolds under an 8.3 short folder name', t => {
   if (process.platform !== 'win32') return t.diagnostic('8.3 short names exist on Windows only')
   const long = fs.mkdtempSync(path.join(tmpdir('fixture-short-'), 'a-very-long-directory-name-'))
@@ -351,8 +308,8 @@ test('a fixture builds and scaffolds under an 8.3 short folder name', t => {
   const short = q.stdout.trim()
   assert.ok(!short.includes('\n'), 'one short path: ' + short)
   if (!short || short.toLowerCase() === long.toLowerCase() || !fs.existsSync(short)) return t.diagnostic('this volume has no 8.3 short names')
-  const dir = byName('design-change-check-first')
-  assert.deepEqual(fixture.smoke([dir], short).map(r => [r.name, r.problems]), [['design-change-check-first', []]], 'built through ' + short)
+  const dir = byName(FX)
+  assert.deepEqual(fixture.smoke([dir], short).map(r => [r.name, r.problems]), [[FX, []]], 'built through ' + short)
   if (!hasBash) return t.diagnostic('no bash: the scaffold part was skipped')
   const work = fs.mkdtempSync(path.join(short, 'scaffold-'))
   const run = spawnSync('bash', [fixture.scaffoldPath(dir)], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })

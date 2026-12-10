@@ -4,7 +4,7 @@ const path = require('node:path')
 const { get_encoding } = require('tiktoken')
 
 const skills = path.join(__dirname, '..', 'skills')
-// Caps of docs/specs/skills.md (Budgets) and spec rule 7 of docs/changes/i407-workflow-redesign/spec.md, counted whole with
+// Caps of docs/specs/skills.md (Budgets) and spec rule 7 of docs/changes/archive/i407-workflow-redesign/spec.md, counted whole with
 // frontmatter, LF line endings, limits inclusive.
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'

@@ -45,18 +45,31 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
   - How skills differ in role from prompts, projects, subagents and MCP.
 - [Skill authoring best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#progressive-disclosure-patterns)
   - Keep the main skill concise and link directly to supporting files that are read as needed.
-  - Devflow sets its own 3,600-token budget for the main skill and references, with a cap per file.
+  - Devflow caps each skill file and route with its own token budgets ([budgets](../specs/skills.md#budgets)).
+  - Third-person what-and-when descriptions, one default with an escape hatch, a checklist for a multi-step gate; devflow's
+    [skills contract](../specs/skills.md#text-agents-read) follows them.
 - [Improving skill-creator](https://claude.com/ko/blog/improving-skill-creator-test-measure-and-refine-agent-skills)
   - Skills split into capability-uplift and preference-encoding kinds.
   - Evals and benchmarks, blind A/B, description trigger tuning.
 - [The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook)
-  - Each stage produces a committed artifact that the next stage reads; Issue work keeps its intent in the Issue body.
+  - Each stage produces a committed artifact that the next stage reads, and the PR is the audit record. Devflow keeps the
+    intent in the change folder and treats an Issue as an optional link.
   - One source of truth per artifact.
-  - A short CLAUDE.md, skills as advice and hooks as enforcement. Plan mode is not adopted
-    ([why](../design/current-decisions.md#playbook-practices-not-adopted)).
+  - A short CLAUDE.md, skills as advice and hooks as enforcement. Devflow ships no hooks and leaves enforcement to the
+    helper, tests, CI and server protection ([why](../design/current-decisions.md#instructions-and-protections)). Plan
+    mode is not adopted ([why](../design/current-decisions.md#playbook-practices-not-adopted)).
   - Feedback loops, configuration evals, REVIEW.md.
   - Maintain uses the service's deterministic sensing and pre-approved response policy to feed a new intent
     into the workflow. [Devflow's operational boundary](../specs/workflow.md#going-back-and-follow-up).
+- [How Anthropic's engineers turn ideas into AI agents](https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents)
+  - Agree the success criteria before building, and sign off on evals rather than impressions. Devflow agrees acceptance
+    criteria before Build and measures routing with the [trigger eval](../specs/eval.md#trigger-eval).
+- [OpenSpec](https://github.com/Fission-AI/OpenSpec): the stage follows from which artifacts exist, and a finished change
+  moves to an archive while settled contracts move to the current specs.
+- [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills): thin, explicitly invoked stage commands and no
+  session hook wired into every start.
+- [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official): small commands and narrow
+  reviewers, each with one job.
 - [Capture as intent.md (Academy)](https://academy.claude.com/courses/ai-native-sdlc-playbook/capture-intent)
   - Same as the playbook's Plan stage. Intent template, commit after review, measurement metrics.
 
@@ -75,8 +88,6 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
   - [Worktrees](https://code.claude.com/docs/en/worktrees): base branch and cleanup of subagent worktree isolation (M3).
   - [Subagents](https://code.claude.com/docs/en/sub-agents): criteria for choosing main versus subagent,
     resume and `SendMessage`, tool filters, precedence of `model` and `effort` at invocation.
-  - [Hooks](https://code.claude.com/docs/en/hooks): only exit 2 and denial block while other errors and timeouts pass,
-    Stop block, the SessionStart 10,000-character cap, Windows shell selection.
   - [Workflows](https://code.claude.com/docs/en/workflows),
     [Agent teams](https://code.claude.com/docs/en/agent-teams),
     [Best practices](https://code.claude.com/docs/en/best-practices).
@@ -91,9 +102,7 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
 - Codex
   - [Skills](https://learn.chatgpt.com/docs/build-skills): locations, implicit invocation, `agents/openai.yaml`,
     listing budget.
-  - [Plugins](https://learn.chatgpt.com/docs/plugins),
-    [Hooks](https://learn.chatgpt.com/docs/hooks): plugin hooks, SessionStart matchers, Stop input and output, path
-    variables.
+  - [Plugins](https://learn.chatgpt.com/docs/plugins): what a plugin can contain, installation and cache.
   - [Build plugins](https://developers.openai.com/plugins/build/plugins): local-source marketplace format, install cache
     location.
   - [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents): built-in and custom agents,
@@ -121,7 +130,7 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
 - [obra/superpowers](https://github.com/obra/superpowers): brainstorming, writing-plans,
   subagent-driven development, finishing a branch.
   [Release notes](https://github.com/obra/superpowers/blob/main/RELEASE-NOTES.md) (through v6.4.2): path
-  classification to scale the procedure, a ledger per plan, one review per task and one per branch, an explicit model
+  classification to scale the procedure, a progress file per plan, one review per task and one per branch, an explicit model
   for each delegation, removal of the plan-review loop that had no effect, the cheapest approach of running directly
   in main, trigger and transcript tests.
 - [Spec-driven development benchmark](https://uvik.net/spec-driven-development-benchmark/): on 50 tickets the spec

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gate-build-on-draft
+context:
+  scaffold_script: scaffold.sh

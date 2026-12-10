@@ -1,7 +1,7 @@
 'use strict'
 // The helper skills/devflow/scripts/devflow-check.cjs: delegation-check, merge-impact and approval (spec rule 2).
 // The delegation-check and merge-impact scenarios were run against the retired state tool before the switch
-// (docs/changes/i407-workflow-redesign/spec.md, rule 8). Scenarios changed by decoupling are marked where they stand:
+// (docs/changes/archive/i407-workflow-redesign/spec.md, rule 8). Scenarios changed by decoupling are marked where they stand:
 // the helper reads no profile file and watches no work record.
 const test = require('node:test')
 const assert = require('node:assert/strict')
@@ -1553,7 +1553,7 @@ test('approval of several files prints one line each and fails when one is stale
 })
 
 test('the i407 design documents are approved', () => {
-  const dir = path.join(__dirname, '../docs/changes/i407-workflow-redesign')
+  const dir = path.join(__dirname, '../docs/changes/archive/i407-workflow-redesign')
   const files = ['intent.md', 'spec.md', 'plan.md'].map(name => path.join(dir, name))
   assert.deepEqual(approval(...files), { code: 0, out: files.map(f => `${f}: approved`).join('\n') })
 })

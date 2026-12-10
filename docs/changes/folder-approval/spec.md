@@ -11,8 +11,8 @@ so no document body carries a Status or hash line and an edit voids every gate t
 ## Rules
 
 1. **Record.** A change folder holds at most one `approval.json`, written only by `approve`:
-   `{"version": 1, "gates": {"<gate>": {"files": [...], "digest": "<hex>", "date": "YYYY-MM-DD", "by": "<name>",
-   "source": "chat" | "PR #<n>"}}}`. The helper reads it like a bound document (rule 2) with a 64 KiB limit. Any other
+   `{"version": 1, "gates": {"<gate>": {"id": "<16 hex>", "files": [...], "digest": "<hex>", "date": "YYYY-MM-DD",
+   "by": "<name>", "source": "chat" | "PR #<n>"}}}`; `id` is random and new for every `approve`. The helper reads it like a bound document (rule 2) with a 64 KiB limit. Any other
    shape, an unknown gate or version, or a `files` list that is not an allowed set (`["intent.md"]` for `intent`;
    `["intent.md", "plan.md"]` or `["intent.md", "plan.md", "spec.md"]` for `design`) makes every gate `invalid`. The helper reads no path named inside the record.
 2. **Gates.** `intent` binds `intent.md`. `design` binds `intent.md`, `plan.md` and `spec.md` when it exists. A
@@ -70,6 +70,7 @@ All rows are in `tests/devflow-check.test.js` unless named.
 | Edits void gates | intent edited and re-approved after design; spec added or removed after design | `design: stale`, `build: hold` | report ready |
 | Digest vector | fixed files with CRLF, BOM, no final LF | the pinned hex | differ by platform |
 | Chat proof per gate | design committed with another file, then an intent-only commit whose other fields repeat the design digest; uncommitted record | design `unverified` | launder by a later commit |
+| Re-approval restores proof | that unverified design approved again the same day by the same approver, record committed alone | design `approved` | stay `unverified` |
 | PR proof | fake `gh`: merged with same content; merged with other content; merge commit not an ancestor of `HEAD`; open; other repository; failing | `approved` only for the first | use the network |
 | Git-free | folder outside Git | `unverified (no git)` both, `build: hold`; `approve design` allowed | — |
 | Record boundaries | bad JSON, unknown gate, a disallowed file set, symlinked record, 64 KiB + 1 | `invalid` | follow a link or throw |

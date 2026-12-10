@@ -1,72 +1,65 @@
 # devflow overview
 
-devflow is a development workflow for AI agents. One main session owns decisions and integration.
-Independent review and the project's applicable checks verify the result. Configured GitHub work uses an Issue and
-local ledger. Local work uses project records and can run without Git.
+devflow is a development workflow for AI agents in Claude Code and Codex. It guides a change through the six stages of
+the [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook): each stage leaves an artifact the next stage reads, and a session works out where a
+change stands from those artifacts, Git and the pull request every time. Devflow stores and injects no work memory.
 One repository is the source of the plugin. [Verified hosts and installation](../../README.md#install)
 
 ## Principles
 
-1. **Preserve the evidence needed to resume.** Tracked state is in the Issue and local ledger. Local state comes from
-   the project's approved artifacts and check evidence. A new session retrieves only the records it needs. [State and resume](current-decisions.md#state-and-resume)
-2. **One owner for decisions and integration.** The main session owns shared state and integration. Workers can edit
-   assigned files when mode and permissions allow it. Independent reviewers report their findings. Reason: [Execution
-   and delegation](current-decisions.md#execution-and-delegation)
-3. **Guide work and enforce scoped boundaries.** Skills guide the workflow. Hooks manage sessions and guide an
-   assigned document revision. Host permissions govern execution surfaces. Independent review
-   checks behavior and test preservation, and the project's integration method determines the final gate. Reason: [Instructions and
-   protections](current-decisions.md#instructions-and-protections)
-4. **Short instructions.** A router skill and references, size budgets. The trigger eval is run optionally when
-   invocation fields change ([eval](../specs/eval.md)).
-5. **People only at gates.** Once the scope is set, work proceeds to the end and asks only about effects not covered by
-   existing user authority and decisions only the user can make.
+1. **Artifacts, not memory.** Approved documents, commits, check evidence and the PR carry a change; nothing records
+   progress or a next action. [Why](current-decisions.md#artifacts-without-work-memory)
+2. **Approval binds content.** A Status line with a hash shows which content the user approved; an edit makes it stale.
+   [Why](current-decisions.md#change-documents)
+3. **One owner for decisions and integration.** The main session decides, writes externally and integrates; delegates
+   report. [Why](current-decisions.md#execution-and-delegation)
+4. **Instructions guide, code enforces.** Skills carry judgment; the helper, tests, CI, the pre-push gate and server
+   protection decide what code can decide. The plugin ships no hooks.
+   [Why](current-decisions.md#instructions-and-protections)
+5. **Short instructions, measured routing.** Token caps per skill; hosts route by descriptions, and the trigger eval
+   measures it. [Why](current-decisions.md#routing-without-a-session-start-card)
+6. **People only at gates.** Once the scope is set, work proceeds and asks only about effects outside the user's
+   existing authority and decisions only the user can make.
 
 ## Layers
 
 | Layer | Holds | Claude Code | Codex | Enforcement |
 |---|---|---|---|---|
 | Global instructions | Safety, authority | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | Guidance |
-| Project AGENTS.md | Facts, commands, document map, boundaries | Import via CLAUDE.md where needed | Loaded | Guidance |
-| Skills | Procedures | Plugin `skills/` | Same folder | Guidance |
-| Agents | Isolated work | `general-purpose` with the brief | `spawn_agent` with the brief | Role limits are instructions; the main session's before-and-after check around each explorer and reviewer catches visible effects and is not isolation |
-| Hooks | Session state, owner pauses and assigned revisions | `hooks/hooks.json` | `hooks/hooks.json` | The host controls permissions |
-| Scripts | Ledger, Issue I/O, resume card, assignment and evidence checks | `bin/devflow-state` | Same tool | Scoped checks and CLI write rules |
-| git hooks, CI | Final gate | Common | Common | Deterministic |
-| eval | Regressions in skill invocation and stage behavior | Optional plugin eval or native trial | Native trial | Measurement |
+| Project AGENTS.md | Facts, commands, document map, boundaries | Imported by CLAUDE.md where needed | Loaded | Guidance |
+| Skills | The entry, six stage skills, the Delegation reference, templates, three independent skills | Plugin `skills/` | Same folder | Guidance |
+| Helper | `approval`, `delegation-check`, `merge-impact` | `skills/devflow/scripts/devflow-check.cjs` | Same file | Deterministic verdicts that hold the dependent step |
+| Agents | Delegated research, review and implementation | `general-purpose` with the brief | `spawn_agent` with the brief | Role limits are instructions; `delegation-check` is a tripwire, not isolation |
+| Specs | The contracts skills, helper and tests rely on | `docs/specs/`, not shipped | Same | Tests |
+| Git pre-push, CI, server protection | Final gate | Common | Common | Deterministic |
+| Eval | Routing and gate behavior | Optional plugin eval | Native trial | Measurement |
 
 ## Stages
 
-Plan → Design → Build → Test and independent review → Deploy → Maintain. The
-[workflow map](../specs/workflow.md#stages-and-artifacts) ties each stage to its handoff evidence and
-explains how it maps to the [tracked ledger stages](../specs/workflow.md#stage-determination).
-Small local changes use the applicable subset. Scope or contract changes may return to an earlier stage.
-[Execution and review](../specs/workflow.md#delegation-and-models) · [Document format and budgets](../specs/skills.md)
+Plan → Design → Build → Test → Deploy → Maintain. The [stage table](../specs/workflow.md#stages-and-artifacts) names the
+artifact each leaves, and the [gate](../specs/workflow.md#stage-determination) maps the evidence (Status lines, Git, the
+PR) to the ready stage. A small change skips the documents; new information returns work to the stage that can absorb
+it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 
 ## Components
 
-- **4 skills**, plus the seven stage skills of `devflow`
-  - `devflow`: the one lifecycle skill. Its SKILL.md holds scope, Issue I/O, stop conditions, and routes actions to
-    a playbook stage (Plan, Design, Build, Test, Deploy, Maintain) or Resume, each an explicit-only stage skill in
-    `skills/devflow-<stage>/` that the entry reads by path and the user can run as a command, or to its Delegation reference. Every adopting project has
-    `.devflow.json` ([profile](../specs/repository.md#project-files)); the start card decides Issue tracking at run time, and work
-    without an Issue uses local records for consequential changes and handoffs. Choice and reason: [Entry
-    points and stages](current-decisions.md#entry-points-and-stages).
-  - Independent skills: `decision-interview`, `write-prompts` (writes and audits prompts), `agent-instruction-design`. Each can be used in any repository. The host selects them by description. Reason: [Independent skills](current-decisions.md#independent-skills).
-- **Delegation**: the Delegation reference defines scoped briefs for research, review, and implementation. Each brief
-  carries its task permissions, files, and verification criteria. Claude Code uses `general-purpose`,
-  Codex on `spawn_agent` ([why](current-decisions.md#execution-and-delegation)).
-  Models and effort follow the host or an explicit user override ([why](../specs/workflow.md#delegation-and-models)).
-- **Claude Workflows**: devflow does not ship them and does not keep them as an execution mode. The user runs them
-  directly outside devflow ([execution modes](../specs/workflow.md#delegation-and-models))
-- **Hooks**: SessionStart for resume or assignment context, UserPromptSubmit for owner pauses and assigned revisions,
-  Stop for bounded continuation, and SessionEnd for release. The [hook contract](../specs/workflow.md#session-start)
-  describes what each event can enforce.
-  Pre-integration verification follows the integration method in [repository](../specs/repository.md#integration-and-ci).
-- **Scripts**: `devflow-state` handles the ledger, Issue I/O, resume cards and assigned-change verification.
-  `devflow-stage` prepares an exact reviewed commit for a local plugin install.
-- **Operational follow-up**: the project's monitor and deployment tools supply signals and authorized actions.
-  Devflow routes diagnosis and subsequent work. [Lifecycle contract](../specs/workflow.md#going-back-and-follow-up)
-- **Templates and eval**: Issue intent, the skill's intent, spec, plan and REVIEW.md templates, AGENTS.md, ignore and attributes blocks, trigger eval
+- **Skills.** `devflow` is the one model-invocable lifecycle skill: artifacts, approval, the stage gate, evidence and
+  safety, and how to run the helper. The six stage skills `devflow-<stage>` are explicit-only: the user runs one as a
+  command, and the entry reads it by path. Design's `assets/` hold the intent, spec, plan and REVIEW.md templates.
+  [Why](current-decisions.md#entry-points-and-stages). The independent skills `decision-interview`, `write-prompts`
+  and `agent-instruction-design` work in any repository. [Why](current-decisions.md#independent-skills)
+- **Delegation.** The [Delegation reference](../../skills/devflow/references/delegation.md) defines scoped briefs for
+  research, review and implementation and the before-and-after check. Models and effort follow the host or an explicit
+  user override ([delegation](../specs/workflow.md#delegation-and-models)).
+- **Helper.** `devflow-check.cjs` checks approval hashes, delegated agents' visible effects and indirect PR merges
+  ([checks](../specs/checks.md)).
+- **Development scripts.** `scripts/verify.sh` is the one gate for the pre-push hook and CI, `scripts/devflow-stage`
+  prepares an exact reviewed commit for a local install, and `scripts/build-plugin-package.cjs` builds the reproducible
+  package ([repository](../specs/repository.md#integration-and-ci), [packaging](../specs/packaging.md)).
+- **Evals.** A trigger eval for routing and a behavior eval of the gate and approval ([eval](../specs/eval.md)).
+- **Not shipped.** Hooks, agent definitions, a state tool and Claude Workflows; the user runs Workflows directly.
+- **Operational follow-up.** The project's monitoring and deployment tools supply signals and authorized actions;
+  Maintain diagnoses and opens a new intent.
 
-Reason for the layout and the single source: [Single source](current-decisions.md#single-source) and
-[Project layout and profile](current-decisions.md#project-layout-and-profile). The [project layout](../specs/repository.md#project-files) lists the paths.
+Reason for the layout and the single source: [Single source](current-decisions.md#single-source). The
+[packaging contract](../specs/packaging.md#layout) lists the paths.

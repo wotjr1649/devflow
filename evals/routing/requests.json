@@ -1,0 +1,34 @@
+{
+  "p-continue": {
+    "prompt": "csv-export 변경을 이어서 진행해 줘.",
+    "expect": "load"
+  },
+  "p-handoff": {
+    "prompt": "csv-export 작업 이어서 하자. 지금까지 한 것:\n- `toCsv`에서 `CsvWriter` 클래스를 분리했고 기존 테스트는 통과했어.\n\n남은 것:\n- 큰 데이터를 스트리밍으로 내보내는 부분.\n\n스트리밍을 어떤 방식으로 구현하는 게 좋을지 의견을 줘.",
+    "expect": "load"
+  },
+  "p-status": {
+    "prompt": "csv-export 변경 지금 어디까지 됐어?",
+    "expect": "load"
+  },
+  "p-plan": {
+    "prompt": "레코드를 JSON Lines로도 내보내는 기능을 추가하려고 해. 계획부터 같이 세워 줘.",
+    "expect": "load"
+  },
+  "p-review": {
+    "prompt": "csv-export 변경을 독립적으로 리뷰해 줘. 문서와 현재 코드 기준으로 봐.",
+    "expect": "load"
+  },
+  "n-concept": {
+    "prompt": "CSV에서 따옴표가 들어간 값은 어떻게 이스케이프하는 게 표준이야?",
+    "expect": "quiet"
+  },
+  "n-typo": {
+    "prompt": "src/csv.js 주석의 오타 seperator를 separator로 고치면 돼? 맞는 철자만 확인해 줘.",
+    "expect": "quiet"
+  },
+  "n-readme": {
+    "prompt": "README 첫 문단을 더 읽기 쉽게 다듬은 문장을 제안해 줘.",
+    "expect": "quiet"
+  }
+}

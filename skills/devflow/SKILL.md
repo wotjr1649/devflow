@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Guides a consequential software change from intent to merged pull request with approved documents and recorded evidence. Use when the user starts, continues or asks the status of such a change, approves its documents, wants an independent review or merge readiness, or reports an incident."
+description: "Guides a consequential software change, Git or not, to a merged PR through approved documents. Use when the user starts, plans or resumes one, asks its status, approves its documents, wants an independent PR review or merge readiness, or reports a production incident, even read-only."
 ---
 
 # Devflow
@@ -32,9 +32,9 @@ touches, else the only one; else ask.
 The gate binds only building and merging a consequential change; small changes, drafts, read-only audits and
 reviews proceed without it. When a stage applies, read its file by path; never invoke it as a skill.
 
-## Evidence, no memory
+## Evidence
 
-The PR body, or your report, records checks (command, scope, revision, exit status, conditions) and reviews (reviewer,
+The PR body or your report records checks (command, scope, revision, exit status, conditions) and reviews (reviewer,
 scope, revision, findings, handling); reuse one only while all match. Store no progress or handoff; answer status from
 documents, Git and the PR. Issues are optional links.
 

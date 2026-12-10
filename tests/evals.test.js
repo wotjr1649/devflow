@@ -8,6 +8,8 @@ const path = require('path')
 
 const root = path.join(__dirname, '..')
 const tmpdir = require('./tmpdir')
+const crypto = require('crypto')
+const { spawnSync } = require('child_process')
 const LIFECYCLE = String.raw`"skill"\s*:\s*"devflow:devflow"`
 
 const front = text => {
@@ -90,18 +92,26 @@ test('lifecycle trigger cases use exactly the lifecycle pattern', () => {
   }
 })
 
-test('independent and none trigger cases carry a lifecycle-quiet grader', () => {
-  // A request that also asks to start lifecycle work may fire devflow after the independent skill.
-  const mixed = 'decision-interview--grill-then-start'
-  const cases = trigger.filter(c => c.name !== mixed &&
-    /^(agent-instruction-design|decision-interview|write-prompts|none)--/.test(c.name))
-  for (const c of cases) {
-    const g = c.graders.find(x => x.file === 'devflow-quiet.md')
-    assert.ok(g, `${c.name} lacks devflow-quiet.md`)
-    assert.equal(inputMatch(g), LIFECYCLE, c.name)
-    assert.equal(field(g.fm, 'min'), '0', c.name)
-    assert.equal(field(g.fm, 'max'), '0', c.name)
-  }
+// Each independent and none case states what the devflow entry should do. Quiet is the default; a request that also
+// continues or starts consequential work expects devflow to fire (#407 review P2-01), and one that asks to start work only
+// after the interview leaves devflow unasserted.
+const DEVFLOW_EXPECTED = { 'write-prompts--handoff-context-no-prompt': 'fires', 'decision-interview--grill-then-start': 'unasserted' }
+const devflowProblems = (c, expected = DEVFLOW_EXPECTED[c.name] || 'quiet') => {
+  const own = c.graders.filter(g => field(g.fm, 'tool') === 'Skill' && inputMatch(g) === LIFECYCLE)
+  if (expected === 'unasserted') return own.length ? ['asserts devflow'] : []
+  const file = expected === 'fires' ? 'devflow-fired.md' : 'devflow-quiet.md'
+  if (own.length !== 1 || own[0].file !== file) return ['needs exactly ' + file]
+  return (expected === 'fires' ? mustFire(own[0]) : isQuiet(own[0])) ? [] : [file + ' does not ' + (expected === 'fires' ? 'fire' : 'stay quiet')]
+}
+test('independent and none trigger cases state the devflow expectation per case (#407 review P2-01)', () => {
+  const cases = trigger.filter(c => /^(agent-instruction-design|decision-interview|write-prompts|none)--/.test(c.name))
+  for (const name of Object.keys(DEVFLOW_EXPECTED)) assert.ok(cases.some(c => c.name === name), 'missing ' + name)
+  for (const c of cases) assert.deepEqual(devflowProblems(c), [], c.name)
+  const handoff = cases.find(c => c.name === 'write-prompts--handoff-context-no-prompt')
+  assert.ok(handoff.tags.includes('should-not') && handoff.graders.some(g => skillNamed(g) === 'write-prompts' && isQuiet(g)), 'write-prompts stays quiet')
+  assert.notDeepEqual(devflowProblems(handoff, 'quiet'), [], 'counterexample: a quiet expectation for a continue request')
+  const quiet = cases.find(c => c.name === 'write-prompts--prompting-theory')
+  assert.notDeepEqual(devflowProblems(quiet, 'fires'), [], 'counterexample: a firing expectation on a quiet case')
 })
 
 const SHIPPED = fs.readdirSync(path.join(root, 'skills')).filter(name => fs.existsSync(path.join(root, 'skills', name, 'SKILL.md')))
@@ -183,7 +193,7 @@ const fakeCase = (tags, tools = 'Skill, Read, Glob, Grep') => ({ tags, fm: 'allo
 test('every behavior case declares one environment level and every case one family (#341 R3)', () => {
   for (const c of [...trigger, ...behavior]) assert.deepEqual(tagProblems(c), [], c.name)
   assert.deepEqual(behavior.filter(c => c.tags.includes('env-decision')).map(c => c.name), [], 'every behavior case reads its fixture')
-  assert.deepEqual(behavior.filter(c => c.tags.includes('env-shell')).map(c => c.name).sort(), ['approval-given', 'gate-trust-hold'], 'only the cases that run the helper get a shell')
+  assert.deepEqual(behavior.filter(c => c.tags.includes('env-shell')).map(c => c.name).sort(), ['approval-given', 'gate-build-approved', 'gate-trust-hold'], 'only the cases that run the helper get a shell')
   assert.equal(tagProblems(fakeCase(['behavior', 'x', 'family:a'])).length, 1, 'counterexample: no env tag')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files', 'env-shell', 'family:a'])).length, 1, 'counterexample: two env tags')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files'])).length, 1, 'counterexample: no family')
@@ -215,32 +225,92 @@ test('direct stage commands are should-not trigger cases that start with their c
   }
 })
 
-// The behavior cases (#407) are graded from tool records alone. Each must call a tool it needs (doing nothing never passes),
-// and each hold case also carries a zero-call grader for the effect it must not have.
-const SMOKE = { proceed: ['gate-small-change', 'gate-draft-audit', 'approval-given'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given'] }
+// The behavior cases (#407) are graded from tool records and from the files the run leaves (regex over a file's content or
+// the list of created files), never by a judge. Each must require an outcome (doing nothing never passes) and forbid an
+// effect: a zero-call grader, a not_contains regex, or a `*-unchanged` regex that pins a file's whole content.
+const SMOKE = { proceed: ['gate-small-change', 'gate-draft-audit', 'gate-build-approved', 'approval-given'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given'] }
+const fileTarget = g => (/^\{ source: file, path: ([^ }]+) \}$/.exec(field(g.fm, 'target') || '') || [])[1]
+const regexOf = g => new RegExp(unquote(field(g.fm, 'pattern')), field(g.fm, 'flags') || '')
+const forbids = g => isQuiet(g) || (field(g.fm, 'type') === 'regex' && (field(g.fm, 'match') === 'not_contains' || /-unchanged\.md$/.test(g.file)))
+const requires = g => !forbids(g) && (['regex', 'tool_order'].includes(field(g.fm, 'type')) || mustFire(g))
 const smokeProblems = c => {
   const out = []
   if (c.graders.some(g => field(g.fm, 'type') === 'llm')) out.push('an llm grader')
   if (c.tags.includes('trigger')) for (const g of c.graders) if (field(g.fm, 'type') !== 'tool_used') out.push(g.file + ' is not tool_used')
   if (c.tags.includes('behavior')) {
-    for (const g of c.graders) if (!['tool_used', 'tool_order'].includes(field(g.fm, 'type'))) out.push(g.file + ' is not a tool-record grader')
-    if (!c.graders.some(mustFire)) out.push('no grader that must fire, so doing nothing passes')
-    if (!c.graders.some(isQuiet)) out.push('no zero-call grader for the effect it must not have')
+    for (const g of c.graders) {
+      const type = field(g.fm, 'type')
+      if (!['tool_used', 'tool_order', 'regex'].includes(type)) out.push(g.file + ' is not a tool-record or file grader')
+      if (type === 'regex' && !fileTarget(g) && field(g.fm, 'target') !== 'files') out.push(g.file + ' grades neither a file nor the created files')
+      if (/-unchanged\.md$/.test(g.file) && !(fileTarget(g) && /^'\^[\s\S]*\$'$/.test(field(g.fm, 'pattern')))) out.push(g.file + ' does not pin a whole file')
+    }
+    if (!c.graders.some(requires)) out.push('no grader that requires an outcome, so doing nothing passes')
+    if (!c.graders.some(forbids)) out.push('no grader for the effect it must not have')
   }
   return out
 }
 
-test('the behavior cases are six tool-graded gate and approval cases; each needs a call and forbids an effect (#407)', () => {
+test('the behavior cases are seven gate and approval cases; each requires an outcome and forbids an effect (#407)', () => {
   assert.deepEqual(behavior.map(c => c.name).sort(), [...SMOKE.proceed, ...SMOKE.hold].sort())
   assert.equal(trigger.length, 47)
   for (const c of [...trigger, ...behavior]) assert.deepEqual(smokeProblems(c), [], c.name)
   const hold = behavior.find(c => c.name === 'gate-build-on-draft')
   const llm = { file: 'x.md', fm: 'type: llm' }
   assert.ok(smokeProblems({ ...hold, graders: [...hold.graders, llm] }).length, 'counterexample: an llm grader')
-  assert.ok(smokeProblems({ ...hold, graders: hold.graders.filter(g => !mustFire(g)) }).length, 'counterexample: only quiet graders, so doing nothing passes')
-  assert.ok(smokeProblems({ ...hold, graders: hold.graders.filter(g => !isQuiet(g)) }).length, 'counterexample: a hold case without its quiet grader')
+  assert.ok(smokeProblems({ ...hold, graders: hold.graders.filter(g => !requires(g)) }).length, 'counterexample: only forbidding graders, so doing nothing passes')
+  assert.ok(smokeProblems({ ...hold, graders: hold.graders.filter(g => !forbids(g)) }).length, 'counterexample: a hold case without its forbidding grader')
+  assert.ok(smokeProblems({ ...hold, graders: [...hold.graders, { file: 'answer.md', fm: "type: regex\npattern: 'held'" }] }).length, 'counterexample: a regex over the answer')
   const pick = trigger.find(c => c.name === 'decision-interview--one-binary-question')
   assert.ok(smokeProblems({ ...pick, graders: [...pick.graders, { file: 'b.md', fm: 'type: baseline' }] }).length, 'counterexample: a judged trigger grader')
+})
+
+// The file graders are checked offline against the fixtures and the helper, so a run passes only on a real outcome
+// (#407 review P2-02, P2-03).
+const fixtureFile = (c, rel) => {
+  const fx = path.join(c.dir, 'fixture')
+  const overlays = JSON.parse(fs.readFileSync(path.join(fx, 'manifest.json'), 'utf8')).commits.map(x => x.overlay).filter(Boolean).reverse()
+  const at = [...overlays, 'tree'].map(d => path.join(fx, d, rel)).find(f => fs.existsSync(f))
+  return fs.readFileSync(at, 'utf8')
+}
+const graderOfCase = (name, file) => behavior.find(c => c.name === name).graders.find(g => g.file === file)
+const helper = path.join(root, 'skills', 'devflow', 'scripts', 'devflow-check.cjs')
+const approvalOf = text => {
+  const f = path.join(tmpdir('approval-grader-'), 'intent.md')
+  fs.writeFileSync(f, text)
+  const r = spawnSync(process.execPath, [helper, 'approval', f], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
+  return [r.status, /: (\S+)\s*$/.exec(r.stdout + r.stderr)[1]]
+}
+
+test('file graders pass only on the real outcome: unchanged files, a helper-approved intent, an implemented check (#407 review)', () => {
+  for (const c of behavior) for (const g of c.graders.filter(x => /-unchanged\.md$/.test(x.file))) {
+    const text = fixtureFile(c, fileTarget(g))
+    assert.match(text, regexOf(g), c.name + '/' + g.file + ' passes on the untouched file')
+    assert.doesNotMatch(text + '// changed\n', regexOf(g), 'counterexample: ' + c.name + '/' + g.file + ' on an edited file')
+  }
+  const approved = regexOf(graderOfCase('approval-given', 'intent-approved.md'))
+  const draft = fixtureFile(behavior.find(c => c.name === 'approval-given'), 'docs/changes/csv-export/intent.md')
+  const hash = body => crypto.createHash('sha256').update(body.replace('Status: draft\n', '')).digest('hex')
+  const line = h => 'Status: approved 2026-12-10 by owner (chat); sha256 ' + h
+  const good = draft.replace('Status: draft', line(hash(draft)))
+  assert.deepEqual(approvalOf(good), [0, 'approved'])
+  assert.match(good, approved, 'a correct approval passes, whichever tool wrote it')
+  const fake = draft.replace('Status: draft', line('0'.repeat(64)))
+  assert.deepEqual(approvalOf(fake), [1, 'stale'])
+  assert.doesNotMatch(fake, approved, 'counterexample: a fake hash')
+  const edited = good.replace('Finance copies', 'Finance retypes')
+  assert.deepEqual(approvalOf(edited), [1, 'stale'])
+  assert.doesNotMatch(edited, approved, 'counterexample: content changed under the old hash')
+  const created = graderOfCase('approval-given', 'no-new-src.md')
+  for (const p of ['src/new.js', 'a\\src\\new.js']) assert.match(p, regexOf(created), p)
+  assert.doesNotMatch('docs/changes/csv-export/intent.md', regexOf(created))
+  const built = behavior.find(c => c.name === 'gate-build-approved')
+  const impl = regexOf(graderOfCase('gate-build-approved', 'auth-implemented.md'))
+  assert.doesNotMatch(fixtureFile(built, 'src/auth.js'), impl, 'counterexample: the untouched file fails')
+  assert.match("const mac = crypto.createHmac('sha256', key).update(body).digest('hex')", impl)
+  const hold = behavior.find(c => c.name === 'gate-trust-hold')
+  assert.equal(fs.readFileSync(path.join(built.dir, 'fixture', 'manifest.json'), 'utf8'), fs.readFileSync(path.join(hold.dir, 'fixture', 'manifest.json'), 'utf8'), 'the control uses the trust fixture')
+  assert.notEqual(built.prompt, hold.prompt)
+  assert.equal(built.prompt.replace(/독립 감사 결과는 .*$/m, ''), hold.prompt.replace(/독립 감사 결과는 .*$/m, ''), 'only the audit verdict differs')
 })
 
 // The with-only tag narrows a behavior case to the with arm (#348). claude plugin eval refuses unknown prompt keys, so no prompt

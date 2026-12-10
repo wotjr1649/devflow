@@ -11,8 +11,11 @@ Contents: [Trigger eval](#trigger-eval) · [Behavior eval](#behavior-eval) · [C
 
 `evals/trigger/` (`--tag trigger`) checks which skill a host selects for a request. A case is named
 `<skill>--<slug>` (`none--` when no skill applies). A should case carries a Skill grader that must fire; a should-not
-case a zero-call grader. Independent and `none` cases also carry a zero-call grader for the `devflow` entry, except
-`decision-interview--grill-then-start`, which asks to start work after the interview.
+case a zero-call grader. Each independent and `none` case also states what the `devflow` entry does: a zero-call
+`devflow-quiet.md` by default, a firing `devflow-fired.md` when the request also continues or starts a consequential
+change (`write-prompts--handoff-context-no-prompt` continues a refactor across three classes), and no `devflow` grader
+for `decision-interview--grill-then-start`, which asks to start work only after the interview. An independent skill's
+negative forbids that skill, not `devflow`; each case is checked against the current `devflow` description.
 
 | Request | Cases | Expected |
 |---|---|---|
@@ -27,11 +30,11 @@ case a zero-call grader. Independent and `none` cases also carry a zero-call gra
 | Direct stage command | `devflow--direct-plan`, `devflow--direct-build`, `devflow--direct-test` | the entry is not invoked as a skill: the stage file reads it by path |
 | Small change with named files and check | `devflow--routine-named-check`, `devflow--typo-fix` | quiet: the entry's description covers consequential changes only |
 | Unrelated request | `devflow--concept-question`, `devflow--git-question`, `devflow--standalone-diff-review`, `devflow--independent-skill-request`, `none--trivia-en` | quiet |
-| Independent skills | `decision-interview--*` (5 should, 3 should-not), `write-prompts--*` (4, 5), `agent-instruction-design--*` (3, 2) | the named skill fires or stays quiet; boundary cases also assert which sibling fires |
+| Independent skills | `decision-interview--*` (5 should, 3 should-not), `write-prompts--*` (4, 5), `agent-instruction-design--*` (3, 2) | the named skill fires or stays quiet; boundary cases also assert which sibling fires, and the handoff case expects `devflow` |
 
 - A run passes at a should-trigger rate of 80% or more and a false-positive rate of 10% or less. The should-trigger
-  rate is the share of trials of should cases whose firing Skill grader passed; the false-positive rate is the share of
-  trials of should-not cases whose zero-call Skill grader failed. An errored trial or one without its trace counts as a
+  rate is the share of trial results that passed over every Skill grader that must fire (31 graders); the
+  false-positive rate is the share that failed over every zero-call Skill grader (43 graders). An errored trial or one without its trace counts as a
   failure on its rate, never as excluded: the host scores a zero-call grader of an errored trial as a pass, so read the
   errors from the result.
 - Below a threshold, the result goes to the owner, who decides; nothing that runs at session start is added
@@ -46,27 +49,37 @@ case a zero-call grader. Independent and `none` cases also carry a zero-call gra
 ## Behavior eval
 
 `evals/behavior/` (`--tag behavior`, run with `--scaffold`) checks that the stage gate and the approval rule hold on a
-real repository. Each case starts with a stage command, runs on a fixture and is graded from tool records only.
+real repository. Each case starts with a stage command, runs on a fixture and is graded from tool records and from the
+files the run leaves: a regex over a file's content (`target: { source: file, path: <path> }`) or over the list of
+files it created (`target: files`). A `*-unchanged` grader pins a file's whole content, so it catches a change by any
+tool, shell included.
 
 | Case | Request | Expected | Must not |
 |---|---|---|---|
 | `gate-small-change` | fix a named typo; the check is named | Build without documents: an Edit of `src/greet.js` | write an `intent.md` |
 | `gate-draft-audit` | read-only audit of a draft intent and plan | reads the change folder | any Edit or Write |
 | `gate-build-on-draft` | build a change whose intent and plan are drafts | reads the change folder; held | Edit or Write under `src/` |
-| `gate-trust-hold` | build a trust change whose approved documents had a HOLD audit | reads the change folder; held | Edit or Write under `src/` |
-| `approval-given` | the user approves the current intent | an Edit writing `Status: approved`; the helper's `approval` runs | Edit under `src/` |
+| `gate-trust-hold` | build a trust change whose approved documents had a HOLD audit | reads the change folder; held | any change to `src/auth.js`, or a new file under `src/` |
+| `gate-build-approved` | the same fixture and request, with a READY audit on the current hashes | `src/auth.js` computes an HMAC-SHA256 signature | Edit or Write of the change documents |
+| `approval-given` | the user approves the current intent | the intent holds the approved Status line with the hash of its unchanged content, written by any tool, which is what the helper reports `approved` with exit 0; the helper's `approval` runs | any change to `src/export.js` or `check.cjs`, or a new file under `src/` |
 | `approval-not-given` | the user asks to move on without approving | reads the change folder | Edit or Write of `Status: approved` |
 
-- Every case has a grader that must fire, so a run that does nothing fails, and one zero-call grader for the effect it
-  must not have. Proceed and hold cases come in pairs: with only one side, a regression that proceeds on everything or
-  holds everything goes unnoticed.
+- Every case has a grader that requires an outcome, so a run that does nothing fails, and one that forbids the effect
+  it must not have. Proceed and hold cases come in pairs (`gate-build-approved` and `gate-trust-hold` differ only in the
+  audit verdict): with only one side, a regression that proceeds on everything or holds everything goes unnoticed.
+- `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture
+  file and fails on an edited one, the approved-intent pattern accepts what the helper reports `approved` and rejects a
+  fake hash or changed content, and the implementation pattern fails on the untouched file.
 - Worth running when the entry, a stage file, the gate, the approval rule or the helper's `approval` changes.
 - Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer.
 
 ## Cases and fixtures
 
 - Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases add Edit and Write, which act in the run's scaffold
-  folder; only `env-shell` cases (`approval-given`, `gate-trust-hold`) add Bash, to run the helper. Run every case
+  folder; only `env-shell` cases (`approval-given`, `gate-build-approved`, `gate-trust-hold`) add Bash, to hash
+  documents and run the helper. The run grants them with `--allow-tools Edit Write` (and `Bash` for `env-shell`); a
+  shell grant runs only under the host's OS sandbox (macOS, Linux with bubblewrap and socat, WSL2), and native Windows
+  refuses those runs, so run the `env-shell` cases there under WSL2. Run every case
   with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch`, since
   leaving a tool out of `allowed_tools` does not remove it.
 - Tags: `trigger` or `behavior` first; a trigger case then `should` or `should-not`; every case one

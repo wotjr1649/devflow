@@ -293,11 +293,11 @@ cap, or a host or project defines environment autonomy tiers with an owning cont
 ## Evals
 
 **Choice and reason.** Evals are a trigger eval for routing and a behavior eval of the stage gate and approval, both run
-with `claude plugin eval` and graded only from tool records ([eval](../specs/eval.md)). No case has a judge model: an
+with `claude plugin eval` and graded only from tool records and the files a run leaves ([eval](../specs/eval.md)). No case has a judge model: an
 earlier apparatus (about 2,900 lines of runner code and 3,500 of tests) spent most of its effort on judge calibration
 rather than product defects, and its intervals at affordable trial counts were too wide to decide. Each behavior case
-needs a tool call so a run that does nothing fails, and forbids one effect, so proceed and hold cases catch regressions
-in both directions. Runs are paid, so each needs the owner's approval of its cost.
+requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
+one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
 
 **Alternatives.** Final-answer regular expressions, which break on wording; a judged behavior suite, which costs more
 than the defects it found; evals in CI on every change.

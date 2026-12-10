@@ -170,6 +170,13 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   dropped from the score, and the Read grader was scored on both arms and failed on the arm without the plugin (use
   `arm: with-only` to keep only the metric). One run cost about 0.05 dollars with sonnet
   ([plugin evals](https://code.claude.com/docs/en/plugin-evals)).
+- Grants and file graders (2026-12-10, [plugin evals](https://code.claude.com/docs/en/plugin-evals)): a run pre-approves
+  only the read-only tools a case lists; `Bash`, `Write`, `Edit`, `WebFetch` and `WebSearch` need `--allow-tools`,
+  which applies to every case in the run, else they are removed. A shell grant runs every command under the OS sandbox
+  (writes confined to the run's workspace); with no sandbox backend, native Windows included, each such run is refused.
+  A `regex` grader's `target` can be `{ source: file, path: <path> }` (a workspace file's content after the run) or
+  `files` (paths created during the run, not files the scaffold made or Claude only modified); `file_exists` also
+  counts only created files.
 - A new pane opened in a terminal multiplexer such as herdr inherits authentication, so eval and `claude -p` run
   (2026-11-01).
 - Observation (2026-12-08, 2.1.339): `claude -p --safe-mode --system-prompt <text>` still gives the model its own

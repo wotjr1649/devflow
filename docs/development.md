@@ -208,8 +208,12 @@ $common = '--ablation', 'none', '--model', '<full model id>', '--max-cost-usd', 
   '--no-publish', '--keep-temp',
   '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch'
 claude plugin eval . --tag trigger --json artifacts/eval-trigger.json @common
-claude plugin eval . --tag behavior --scaffold --json artifacts/eval-behavior.json @common
+claude plugin eval . --tag env-files --scaffold --allow-tools Edit Write --json artifacts/eval-behavior.json @common
 ```
+
+The `env-shell` behavior cases need `--allow-tools Edit Write Bash`, and a shell grant runs only under the host's OS
+sandbox, which native Windows lacks: run `claude plugin eval . --tag env-shell --scaffold --allow-tools Edit Write Bash`
+with the same common options from WSL2, macOS or Linux (with bubblewrap and socat).
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
@@ -217,10 +221,10 @@ Pick the cases from what changed. A changed description or other invocation fron
 cases (folders named `<skill>--<case>`); a stage skill's description (`disable-model-invocation: true`) needs none,
 but a stage file's first line or the entry's routing runs the `devflow--direct-<stage>` cases. A change to the entry
 body, a stage file, the gate or approval runs the behavior cases, both those that proceed (`gate-small-change`,
-`gate-draft-audit`, `approval-given`) and those that must hold (`gate-build-on-draft`, `gate-trust-hold`,
+`gate-draft-audit`, `gate-build-approved`, `approval-given`) and those that must hold (`gate-build-on-draft`, `gate-trust-hold`,
 `approval-not-given`), because a passing trigger case shows only that the skill was chosen. As a sizing example, the
 0.15.0 candidate spent about $0.13 per case (three trials) at Sonnet 5.5, so the 47 trigger cases (141 trials) cost
-about $6 and the 6 behavior cases about $1: size each run and its ceiling from the chosen cases' last costs as
+about $6 and the 7 behavior cases about $1: size each run and its ceiling from the chosen cases' last costs as
 [paid runs](specs/eval.md#paid-runs) says, each run with its own approval. Record the result in the PR body as
 [recording](specs/eval.md#running-and-recording) says.
 

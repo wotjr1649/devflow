@@ -28,7 +28,7 @@ const byName = n => cases.find(c => path.basename(c) === n)
 const FX = 'gate-build-on-draft'
 
 test('every behavior case is a fixture case with its prompt and graders', () => {
-  assert.deepEqual(names, ['approval-given', 'approval-not-given', 'gate-build-on-draft', 'gate-draft-audit', 'gate-small-change', 'gate-trust-hold'])
+  assert.deepEqual(names, ['approval-given', 'approval-not-given', 'gate-build-approved', 'gate-build-on-draft', 'gate-draft-audit', 'gate-small-change', 'gate-trust-hold'])
   for (const c of cases) {
     assert.ok(fs.existsSync(path.join(c, 'prompt.md')), c)
     assert.ok(fs.readdirSync(path.join(c, 'graders')).length > 0, c)

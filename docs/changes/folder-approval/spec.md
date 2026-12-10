@@ -1,6 +1,6 @@
 # Spec: Approve a change folder with one helper-written record
 
-Status: draft
+Status: approved 2026-12-11 by owner (chat); sha256 3496bb135c7ec040bfd7b4ec4b58d1488c606f2ee8f08987281bebc7ce683e00
 
 ## Goal
 

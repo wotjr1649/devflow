@@ -1,6 +1,6 @@
 # Plan: Approve a change folder with one helper-written record
 
-Status: draft
+Status: approved 2026-12-11 by owner (chat); sha256 00523d4d25af53296c1f73edf4a88ba35984da814ba14acbbc8f4c4394775ceb
 
 ## Goal
 

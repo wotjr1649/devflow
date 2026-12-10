@@ -297,7 +297,8 @@ const GITHUB_ORIGIN = /^(?:https?:\/\/github\.com\/|(?:ssh|git):\/\/(?:git@)?git
 // files decode to the same text.
 const APPROVAL_BYTES = 1 << 20
 const APPROVED = /^Status: approved (\d{4}-\d{2}-\d{2}) by (.+) \((chat|PR #[1-9]\d*)\); sha256 ([0-9a-f]{64})$/
-function approvalOf(file) {
+// The parsed document: an invalid result, or its approved match (null for draft) and its content hash.
+function approvalRead(file) {
   let text
   try {
     const local = strictLocalPath(file)
@@ -320,13 +321,24 @@ function approvalOf(file) {
   if (line !== 'Status: draft' && !approved) return 'invalid (no valid Status line after the title)'
   const record = s => s === 'Status: draft' || APPROVED.test(s)
   if (lines.some((s, i) => i !== at && record(s))) return 'invalid (duplicate Status line)'
-  if (!approved) return 'draft'
   // Without a newline after it, the Status line ends the file and the newline before it is content.
   const rest = at === lines.length - 1 ? lines.slice(0, at).join('\n') + '\n' : lines.filter((_, i) => i !== at).join('\n')
-  return crypto.createHash('sha256').update(rest, 'utf8').digest('hex') === approved[4] ? 'approved' : 'stale'
+  return { approved, hash: crypto.createHash('sha256').update(rest, 'utf8').digest('hex') }
+}
+function approvalOf(file) {
+  const r = approvalRead(file)
+  if (typeof r === 'string') return r
+  return !r.approved ? 'draft' : r.hash === r.approved[4] ? 'approved' : 'stale'
 }
 function approval(files) {
-  if (!files.length) return { code: 2, out: 'usage: devflow-check approval <file>...' }
+  const hashing = files[0] === '--hash'
+  if (hashing) files = files.slice(1)
+  if (!files.length) return { code: 2, out: 'usage: devflow-check approval [--hash] <file>...' }
+  if (hashing) {
+    const hashes = files.map(file => [file, approvalRead(file)])
+    return { code: hashes.every(([, r]) => typeof r !== 'string') ? 0 : 1,
+      out: hashes.map(([file, r]) => `${file}: ${typeof r === 'string' ? r : r.hash}`).join('\n') }
+  }
   const results = files.map(file => [file, approvalOf(file)])
   return { code: results.every(([, r]) => r === 'approved') ? 0 : 1, out: results.map(([f, r]) => `${f}: ${r}`).join('\n') }
 }
@@ -748,7 +760,8 @@ function delegationBefore(env, cwd, supplied) {
     } }
     const git = (at, ...args) => {
       const r = safeEnv.run('git', args, { cwd: at })
-      if (r.code !== 0) delegationFail('git discovery failed')
+      // --no-lazy-fetch arrived in Git 2.45; older Git rejects it as an unknown option.
+      if (r.code !== 0) delegationFail(/no-lazy-fetch/.test(r.stderr) ? 'git discovery failed: Git 2.45 or later required' : 'git discovery failed')
       return r.stdout
     }
     const root = git(cwd, 'rev-parse', '--show-toplevel').trim()
@@ -1031,6 +1044,7 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
 
 const USAGE = `usage: devflow-check <command>
   approval <file>...          each document's Status: approved, draft, stale or invalid
+  approval --hash <file>...   each document's hash for its approved Status line
   delegation-check before | delegation-check after <token>
                               compare delegation changes; after runs no git
                               both accept --state-dir <absolute-directory>
@@ -1044,8 +1058,9 @@ function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
     case 'merge-impact':
       return mergeImpact(env, cwd, rest)
     case 'delegation-check': {
-      const args = rest.at(-2) === '--state-dir' && rest.at(-1) ? rest.slice(0, -2) : rest
-      const stateDir = args === rest ? undefined : rest.at(-1)
+      const stateDir = rest.at(-2) === '--state-dir' && rest.at(-1) ? rest.at(-1) : undefined
+      const args = stateDir === undefined ? rest : rest.slice(0, -2)
+      if (args.includes('--state-dir')) args.length = 0
       if (args.length === 1 && args[0] === 'before') return delegationBefore(env, cwd, stateDir)
       if (args.length === 2 && args[0] === 'after') return delegationAfter(cwd, args[1], (...call) => env.run(...call), stateDir, env.vars || process.env)
       return { code: 2, out: 'usage: devflow-check delegation-check before | delegation-check after <token> [--state-dir <absolute-directory>]' }

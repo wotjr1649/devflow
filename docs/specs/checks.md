@@ -12,6 +12,7 @@ Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation chec
   An unknown path holds that check only; the helper is never found by searching, because a found path grants no
   authority.
 - The helper is self-contained (Node.js 22 or later, no dependencies) and reads no project profile or work record.
+  `delegation-check` and `merge-impact` need Git 2.45 or later, the first with lazy fetch off.
 - Exit 0 writes the output to stdout; any other exit writes it to stderr. Exit 2 is a usage error (an unknown command
   prints the usage). An unexpected exception prints `failed: <message>` and exits 1.
 - On Windows it sets `NoDefaultCurrentDirectoryInExePath`, so a checkout cannot supply `git.exe` or `gh.exe`.
@@ -33,11 +34,15 @@ else 1; no file is a usage error. For each file:
 4. The first non-blank line after line 1 is the Status line. It must be exactly `Status: draft` or match
    `^Status: approved (\d{4}-\d{2}-\d{2}) by (.+) \((chat|PR #[1-9]\d*)\); sha256 ([0-9a-f]{64})$`, else
    `invalid (no valid Status line after the title)`. Another line of either form anywhere gives
-   `invalid (duplicate Status line)`.
+   `invalid (duplicate Status line)`, also inside a code block: lines are compared whole, so a document that quotes
+   a Status line indents it or puts other text on its line.
 5. `Status: draft` gives `draft`.
 6. Otherwise the hash input is the LF text without the Status line and its newline; when the Status line is the last
    line, the text before it plus one `\n`. Its SHA-256 in lowercase hex equal to the recorded hash gives `approved`,
    else `stale`.
+
+`approval --hash <file>...` prints `<file>: <hex>` per file, the hash of step 6 whatever its Status line holds, for
+the approved line; an invalid file prints its `invalid` result. It exits 0 only when every file was hashed, else 1.
 
 The helper reads the working tree, so an uncommitted edit after approval is `stale`. It checks content, not who
 approved it or when: the date is checked only for its shape. Approval authority is in

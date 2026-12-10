@@ -13,6 +13,8 @@ const CAPS = { [ENTRY]: 700, 'devflow/references/delegation.md': 400, ...Object.
 const ROUTE_CAP = 1300
 // All skill descriptions together; hosts load them at startup.
 const DESCRIPTION_CAP = 499
+// Each spec, active change document and independent SKILL.md stays under this (#429; tests/skills.test.js only estimates).
+const DOCUMENT_LIMIT = 5000
 // The project AGENTS.md, which every session here loads.
 const AGENTS_CAP = 813
 const LIFECYCLE = [...new Set(Object.keys(CAPS).map(f => f.split('/')[0]))]
@@ -63,6 +65,18 @@ try {
   const agents = count(fs.readFileSync(path.join(__dirname, '..', 'AGENTS.md'), 'utf8'))
   console.log(`AGENTS.md: ${agents}/${AGENTS_CAP}`)
   if (over(agents, AGENTS_CAP)) fail(`AGENTS.md: over the cap by ${agents - AGENTS_CAP}`)
+  const tracked = require('node:child_process').spawnSync('git', ['ls-files', '-z', 'docs/specs', 'docs/changes'],
+    { cwd: path.join(__dirname, '..'), encoding: 'utf8' })
+  if (tracked.status !== 0) fail(`git ls-files failed: ${tracked.stderr}`)
+  const documents = tracked.stdout.split('\0').filter(f => f.endsWith('.md') && !f.startsWith('docs/changes/archive/'))
+    .map(f => path.join(__dirname, '..', f)).concat(INDEPENDENT.map(name => path.join(skills, name, 'SKILL.md')))
+  if (documents.length < 10) fail(`only ${documents.length} documents found to check`)
+  if (!over(count('x '.repeat(DOCUMENT_LIMIT)), DOCUMENT_LIMIT - 1)) fail('self-check: the document limit is not enforced')
+  for (const file of documents.filter(f => fs.existsSync(f))) {
+    const n = count(fs.readFileSync(file, 'utf8'))
+    if (over(n, DOCUMENT_LIMIT - 1)) fail(`${path.relative(path.join(__dirname, '..'), file)}: ${n} tokens, not under ${DOCUMENT_LIMIT}`)
+  }
+  console.log(`documents under ${DOCUMENT_LIMIT}: ${documents.length} checked`)
   for (const name of INDEPENDENT.filter(n => folders.includes(n))) {
     const text = fs.readFileSync(path.join(skills, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n')
     const front = /^---\n([\s\S]*?)\n---\n/.exec(text)

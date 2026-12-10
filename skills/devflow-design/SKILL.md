@@ -33,8 +33,7 @@ before Build. HOLD, a missing verdict or a content change holds Build until fixe
 
 After the user approves the committed content of named documents in the conversation:
 1. Replace each Status line with `Status: approved <YYYY-MM-DD> by <approver> (chat); sha256 <hex>`; `PR #<n>`
-   replaces `chat` when approval is merging that PR. The hash covers the file without its Status line, line endings
-   LF, for example `grep -v '^Status: ' <file> | tr -d '\r' | sha256sum`.
+   replaces `chat` when approval is merging that PR. The hash is the one `approval --hash <file>` prints.
 2. Run `approval` on the files; every one must report `approved`. Fix and rerun until it does.
 3. Commit the Status lines alone.
 

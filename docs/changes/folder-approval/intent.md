@@ -1,6 +1,6 @@
 # Intent: Approve a change folder with one helper-written record
 
-Status: draft
+Status: approved 2026-12-11 by owner (chat); sha256 4c292da6341aaf4f4e2cbc204d14865f7e050cb9d66049e88655948f4ddcd545
 
 Issue: #420
 

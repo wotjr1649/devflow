@@ -1,6 +1,6 @@
 # Intent: Name archived change folders by date and keep their links working
 
-Status: draft
+Status: approved 2026-12-11 by owner (chat); sha256 3cb3949fa9294de2a60971c9827005fd76e459ab28f65a33358d4ba1345bed46
 
 Issue: #422
 

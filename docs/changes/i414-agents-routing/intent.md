@@ -35,7 +35,7 @@ Projects that adopt devflow and owners reading the trigger rates are affected.
 ## Affected users and systems
 
 `docs/specs/repository.md` (project AGENTS.md format), `docs/specs/workflow.md` (session start), `docs/specs/eval.md`,
-`README.md`, possibly `evals/` and `docs/development.md`; projects that copy the format.
+`README.md`, `AGENTS.md`, `evals/routing/`, `tests/`, possibly `docs/development.md`; projects that copy the format.
 
 ## Constraints
 
@@ -50,15 +50,16 @@ Projects that adopt devflow and owners reading the trigger rates are affected.
 - 2026-12-10, owner: adopt the routing line and make the eval account for realism, after the experiment above, because
   description rewording could not be shown to help and the line closed the only remaining gap without false positives.
 - 2026-12-10, owner: discard f930f59 and keep the 0.16.0 description.
+- 2026-12-10, owner: commit the experiment harness under `evals/routing/` so the comparison can be rerun when the
+  line or a description changes.
+- 2026-12-10, owner: add the line to this repository's own AGENTS.md, so devflow uses the format it recommends.
 - Proposed: the line's wording is the one the experiment used: "For a consequential change's planning, continuation,
   status, review or incident diagnosis, load the devflow skill before answering; skip conceptual questions and
   named-file routine edits."
 
 ## Open questions
 
-- Commit the experiment harness (synthetic fixture, requests, Claude Code and Codex run scripts) under `evals/` so the
-  comparison can be rerun, or only describe the method in `docs/specs/eval.md`?
-- Add the line to this repository's own AGENTS.md as well?
+None.
 
 ## Acceptance criteria
 
@@ -70,12 +71,16 @@ Projects that adopt devflow and owners reading the trigger rates are affected.
 - [ ] AC-4 `docs/specs/eval.md` states that empty-directory trigger cases understate requests that depend on project
       state, names the native-session comparison as the check for routing lines, and records the method (requests,
       arms, runs, how a load is detected on each host).
-- [ ] AC-5 `node --test --test-timeout=120000 tests/*.test.js` exits 0 and `node tests/devflow-token-budget.cjs` shows
+- [ ] AC-5 `evals/routing/` holds the synthetic fixture (arms A and B differ only by the routing line), the requests and
+      run scripts for Claude Code and Codex that take the plugin source and output directory as arguments, with no local
+      paths; a test checks that the arms differ only by that line and that every request has an expected result.
+- [ ] AC-6 This repository's AGENTS.md carries the line and stays within its token budget.
+- [ ] AC-7 `node --test --test-timeout=120000 tests/*.test.js` exits 0 and `node tests/devflow-token-budget.cjs` shows
       unchanged skill budgets.
-- [ ] AC-6 An independent review of the diff reports no blocking finding.
+- [ ] AC-8 An independent review of the diff reports no blocking finding.
 
 ## Scope, exclusions, dependencies and permissions
 
-- In scope: the documents above and, depending on the open question, a harness under `evals/`.
+- In scope: the documents above, this repository's AGENTS.md and the harness under `evals/routing/`.
 - Out of scope: skill descriptions or bodies, hooks, trigger case expectations, Codex-specific fields, a release.
 - Paid runs, a PR, its merge and any release need the owner's separate approval.

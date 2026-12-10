@@ -9,10 +9,13 @@ Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation chec
 ## Running it
 
 - Run `node "<directory of the loaded SKILL.md>/scripts/devflow-check.cjs" <command> ...`, the path quoted for spaces.
+  Commands: `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>]`, `approval <file>...`,
+  `delegation-check before|after <token>`, `merge-impact`.
   An unknown path holds that check only; the helper is never found by searching, because a found path grants no
   authority.
 - The helper is self-contained (Node.js 22 or later, no dependencies) and reads no project profile or work record.
-  `delegation-check` and `merge-impact` need Git 2.45 or later, the first with lazy fetch off.
+  `delegation-check` and `merge-impact` need Git 2.45 or later, the first with lazy fetch off. `approval <folder>` and
+  `approve` run Git only to prove a source (and `gh` for a `PR #<n>` source), never the network otherwise.
 - Exit 0 writes the output to stdout; any other exit writes it to stderr. Exit 2 is a usage error (an unknown command
   prints the usage). An unexpected exception prints `failed: <message>` and exits 1.
 - On Windows it sets `NoDefaultCurrentDirectoryInExePath`, so a checkout cannot supply `git.exe` or `gh.exe`.
@@ -22,8 +25,93 @@ Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation chec
 
 ## Approval
 
-`approval <file>...` prints one line per file, `<file>: <result>`, and exits 0 only when every result is `approved`,
-else 1; no file is a usage error. For each file:
+Two forms: `approval <folder>` and `approve` for a change folder, and `approval <file>...` for archived documents.
+Approval authority is in [workflow](workflow.md#approval); the helper checks content and the proof of its source, and
+a record grants no authority beyond binding content.
+
+### Record
+
+A change folder holds at most one `approval.json`, written only by `approve`:
+
+```json
+{"version": 1, "gates": {"<gate>": {"id": "<16 hex>", "files": ["..."], "digest": "<hex>", "date": "YYYY-MM-DD",
+  "by": "<name>", "source": "chat" | "PR #<n>"}}}
+```
+
+- `id` is random (`crypto.randomBytes(8)`) and new for every `approve`. `by` is non-empty text without control
+  characters. `date` is the local date of the `approve`.
+- The helper reads the record like a bound document (rule 2 below: local path, one descriptor, plain file, valid
+  UTF-8) with a 64 KiB limit. A link in place of the record, a missing or unreadable file other than
+  an absent one, text that is not that JSON shape, a version other than 1, a gate other than `intent` or `design`,
+  an entry with other or missing fields, or a `files` list that is not an allowed set (`["intent.md"]` for `intent`;
+  `["intent.md", "plan.md"]` or `["intent.md", "plan.md", "spec.md"]` for `design`) makes every gate
+  `invalid`. The helper reads no path named inside the record. An absent record is a draft: every gate is
+  `missing`.
+
+### Gates and digest
+
+1. `intent` binds `intent.md`. `design` binds `intent.md`, `plan.md` and `spec.md` when it exists.
+2. A bound file is a plain local file under 1 MiB of valid UTF-8, refused as the archived-file check below refuses one
+   (network-shaped paths, links, a directory, a file larger than 1 MiB, bytes that are not UTF-8). A refused or
+   missing bound file gives that gate `invalid (<file>: <reason>)`.
+3. The digest is the SHA-256 in lowercase hex over, for each bound file in byte order of its name: the name, an LF
+   byte, the byte length of its LF-normalized content in decimal, an LF byte, and that content. CRLF becomes LF and
+   nothing else changes; a BOM stays content. A reference vector in the tests pins it.
+
+### approval <folder>
+
+A single argument that is a directory selects folder mode (several arguments, or a path that is not a directory, are
+files). It prints one line per gate, `intent` then `design`, and a last line, and exits 0 only for `build: ready`:
+
+- `<gate>: missing <current-digest>`: no record or no such gate; plain `missing` while a bound file does not exist yet.
+- `<gate>: stale <current-digest>`: the current bound set or digest differs from the record; `stale (<file>: not
+  found)` when a bound file was removed after approval.
+- `<gate>: approved <digest>`: content matches and the source is proven (below).
+- `<gate>: unverified <digest> (<reason>)`: content matches, the source is not proven.
+- `<gate>: invalid (<reason>)`.
+
+The last line is `build: ready` when both gates are `approved`, else `build: hold`. A spec added or removed after
+`design` was approved makes `design` `stale` (the bound set differs), not the record invalid.
+
+### approve
+
+`approve <folder> intent|design <digest> --by <name> [--pr <n>]` writes the gate only when the current digest equals
+`<digest>`, the one `approval <folder>` showed the user; otherwise it writes nothing and exits 1. It also refuses
+(exit 1) a missing or unreadable bound file, an invalid record, a `design` while the `intent` gate is not
+`approved` or `unverified` for the current intent, and a record that changed between its read and its write. It
+keeps the other gate as stored, writes the record through a temporary file created exclusively in the folder
+(`approval.json.<16 hex>.tmp`) and a rename, compares the record with the one it read just before the rename, prints
+the gate line as `approval` would, and exits 0. The date is today's local date; the source is `chat`, or `PR #<n>`
+with `--pr`. A usage error (an unknown gate, a digest that is not 64 lowercase hex digits, a missing `--by`, an
+unknown option, `--pr` that is not a positive number, a first argument that is not a folder) exits 2. A change made
+between the comparison and the rename is not seen.
+
+### Source proof
+
+Per gate, for a gate whose content matches the record:
+
+- `chat` in a Git work tree: the record has no uncommitted change (`git status` of `approval.json` is empty), and
+  the newest commit among the last 100 that `git log -- approval.json` lists (it omits a merge whose record equals a
+  parent's) whose `approval.json` holds the gate's current entry while its first parent's does
+  not, changed no other file than `approval.json` against its first parent. Entries are compared as parsed JSON.
+  Otherwise `unverified (record not committed alone)`, or `(record not committed)` when the record has an uncommitted
+  change or no such commit is among the 100.
+- `PR #<n>`: the GitHub CLI (the delegation check's `gh` lookup and configuration, `api --hostname github.com
+  repos/<slug>/pulls/<n>` with the slug of `origin`) reports pull request `<n>` of that repository merged, its merge
+  commit is present locally and an ancestor of `HEAD`, and the gate's recorded files at that commit give the recorded
+  digest. An open or closed pull request, another repository, an unreachable `gh`, a missing or non-ancestor merge
+  commit or another digest gives `unverified (<reason>)`. A merge commit whose bound file contains U+FFFD is refused.
+- Outside Git: `unverified (no git)`.
+
+Git runs in the folder without inherited `GIT_*` variables, with replacement objects, grafts, lazy fetch and optional
+locks off, no pager and the commit graph off. The record proves content and that it was committed alone; who approved
+is proven only by the conversation or the merged pull request.
+
+### Archived files
+
+`approval <file>...` (the form for documents that carry a Status line, used for archived folders) prints one line per
+file, `<file>: <result>`, and exits 0 only when every result is `approved`, else 1; no file is a usage error. For each
+file:
 
 1. The path must be local: network-shaped paths and links whose text is network-shaped are refused, and a missing
    component gives `invalid (not found)`; others give `invalid (not a local path)`.
@@ -41,12 +129,8 @@ else 1; no file is a usage error. For each file:
    line, the text before it plus one `\n`. Its SHA-256 in lowercase hex equal to the recorded hash gives `approved`,
    else `stale`.
 
-`approval --hash <file>...` prints `<file>: <hex>` per file, the hash of step 6 whatever its Status line holds, for
-the approved line; an invalid file prints its `invalid` result. It exits 0 only when every file was hashed, else 1.
-
-The helper reads the working tree, so an uncommitted edit after approval is `stale`. It checks content, not who
-approved it or when: the date is checked only for its shape. Approval authority is in
-[workflow](workflow.md#approval).
+`approval --hash` does not exist. The helper reads the working tree, so an uncommitted edit after approval is
+`stale`. It checks content, not who approved it or when: the date is checked only for its shape.
 
 ## Delegation check
 

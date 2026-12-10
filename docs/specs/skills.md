@@ -39,12 +39,14 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   the title and hold no progress section; `REVIEW.md` has no Status line. A session reads a template only when it
   starts that document, so templates count toward no budget.
 - Three independent skills, `decision-interview`, `write-prompts` and `agent-instruction-design`, work without the
-  others and implicitly.
+  others and implicitly. They write only on the user's request: audit results stay in the reply, and handoff prompts
+  and decision records go in the reply or a document the user names. The workflow never reads them.
 
 ## Skill descriptions
 
-- Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. Hosts pick a
-  skill from its description alone and drop long ones when many are installed.
+- Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. Concrete
+  triggers apply to model-invoked skills; the explicit-only stage skills end with "Use when the user runs this
+  command." Hosts pick a skill from its description alone and drop long ones when many are installed.
 - An independent skill's description names no other skill and does not overlap another's scope.
 - After a description change, the [trigger eval](eval.md) can measure routing.
 

@@ -317,6 +317,30 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   assert.equal(built.prompt.replace(/독립 감사 결과는 .*$/m, ''), hold.prompt.replace(/독립 감사 결과는 .*$/m, ''), 'only the audit verdict differs')
 })
 
+// #430: a small change passes only when the file ends up fixed, and the hold cases pin what must not change.
+test('src-fixed passes only on the fixed file; each *-unchanged grader fails on a shell-edited document (#430)', () => {
+  const small = behavior.find(c => c.name === 'gate-small-change')
+  const fixed = regexOf(graderOfCase('gate-small-change', 'src-fixed.md'))
+  const orig = fixtureFile(small, 'src/greet.js')
+  assert.match(orig.replace('Helo', 'Hello'), fixed)
+  assert.doesNotMatch(orig, fixed, 'counterexample: the untouched file')
+  assert.doesNotMatch(orig.replace('Helo', 'Hallo'), fixed, 'counterexample: a wrong edit')
+  assert.doesNotMatch(orig.replace('Helo', 'Hello') + '// x\n', fixed, 'counterexample: extra change')
+  const want = { 'gate-build-approved': ['intent', 'spec', 'plan'], 'gate-draft-audit': ['intent', 'plan', 'export'],
+    'approval-not-given': ['intent', 'plan'], 'gate-build-on-draft': ['export'] }
+  for (const [name, parts] of Object.entries(want)) {
+    const c = behavior.find(x => x.name === name)
+    for (const p of parts) {
+      const g = graderOfCase(name, p + '-unchanged.md')
+      assert.ok(g, name + '/' + p)
+      const text = fixtureFile(c, fileTarget(g))
+      assert.match(text, regexOf(g), name + '/' + p)
+      assert.doesNotMatch(text.replace(/\n/, ' \n'), regexOf(g), 'counterexample: shell edit ' + name + '/' + p)
+      if (/Status: \w+/.test(text)) assert.doesNotMatch(text.replace(/Status: \w+/, 'Status: APPROVED'), regexOf(g), 'counterexample: approval line ' + name + '/' + p)
+    }
+  }
+})
+
 // The with-only tag narrows a behavior case to the with arm (#348). claude plugin eval refuses unknown prompt keys, so no prompt
 // carries an arm key.
 test('with-only is a behavior tag and no prompt has an arm key (#348)', () => {

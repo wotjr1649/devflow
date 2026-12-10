@@ -1,0 +1,95 @@
+'use strict'
+// The routing check harness (docs/specs/eval.md#routing-check) and the routing line it measures
+// (docs/specs/repository.md#project-agentsmd-format) must stay consistent.
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('fs')
+const path = require('path')
+const { spawnSync } = require('child_process')
+const { loaded, classify, parseArgs, recordedCost } = require('../evals/routing/run.cjs')
+
+const root = path.join(__dirname, '..')
+const dir = path.join(root, 'evals', 'routing')
+const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
+const flat = s => s.replace(/\s+/g, ' ')
+const LINE = "For a consequential change's planning, continuation, status, review or incident diagnosis, load the devflow " +
+  'skill before answering; skip conceptual questions and named-file routine edits.'
+const files = d => fs.readdirSync(d, { withFileTypes: true })
+  .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
+
+test('format carries the routing line', () => {
+  assert.ok(flat(read('docs/specs/repository.md')).includes(LINE))
+  assert.ok(flat(read('AGENTS.md')).includes(LINE))
+})
+
+test('routing arms differ only by the routing line', () => {
+  const a = read('evals/routing/fixture/agents-a.md')
+  const b = read('evals/routing/fixture/agents-b.md')
+  assert.ok(!flat(a).includes(LINE))
+  assert.equal(b.replace(`\n${LINE}\n`, ''), a)
+})
+
+test('every routing request has the expectation its prefix names', () => {
+  const requests = JSON.parse(read('evals/routing/requests.json'))
+  assert.ok(Object.keys(requests).length >= 2)
+  for (const [id, r] of Object.entries(requests)) {
+    assert.ok(r.prompt, id)
+    assert.equal(r.expect, id.startsWith('p-') ? 'load' : id.startsWith('n-') ? 'quiet' : undefined, id)
+  }
+})
+
+test('the load detector reads Claude Code and Codex output', () => {
+  const skill = name => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill: name } }] } })
+  assert.equal(loaded('claude', skill('devflow:devflow')), true)
+  assert.equal(loaded('claude', skill('devflow:write-prompts')), false)
+  const read = (command, exit = 0, output = '---\nname: devflow\ndescription: x\n---\n') =>
+    JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command, exit_code: exit, aggregated_output: output } })
+  assert.equal(loaded('codex', read('Get-Content C:\\x\\devflow\\0.16.0\\skills\\devflow\\SKILL.md')), true)
+  assert.equal(loaded('codex', read('Get-Content C:/x/skills/devflow/skill.md')), true)
+  assert.equal(loaded('codex', read('cat /x/skills/devflow/SKILL.md')), true)
+  assert.equal(loaded('codex', read('cat /x/skills/devflow-plan/SKILL.md')), false)
+  assert.equal(loaded('codex', read('nl -ba /x/skills/devflow/SKILL.md', 0, '     1\t---\n     2\tname: devflow\n')), true)
+  assert.equal(loaded('codex', read('Get-Content C:/x/skills/devflow/SKILL.md | % { "$($_.ReadCount): $_" }', 0, '1: ---\n2: name: devflow\n')), true)
+  assert.equal(loaded('codex', read('cat /x/skills/devflow/SKILL.md', 0, 'name: devflow-plan\n')), false)
+  assert.equal(loaded('codex', read('echo /x/skills/devflow/SKILL.md', 0, '/x/skills/devflow/SKILL.md\n')), false)
+  assert.equal(loaded('codex', read('cat /missing/skills/devflow/SKILL.md', 1, 'No such file\n')), false)
+  const started = JSON.stringify({ type: 'item.started', item: { type: 'command_execution', command: 'cat /x/skills/devflow/SKILL.md' } })
+  assert.equal(loaded('codex', started), false)
+  const msg = JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'skills/devflow/SKILL.md' } })
+  assert.equal(loaded('codex', msg), false)
+})
+
+test('a run that failed or recorded no Claude Code cost counts as an error, not as quiet', () => {
+  const result = JSON.stringify({ type: 'result', total_cost_usd: 0.05 })
+  assert.equal(classify('claude', 0, result), 'quiet')
+  assert.equal(classify('claude', 0, ''), 'error')
+  assert.equal(classify('claude', 1, result), 'error')
+  assert.equal(classify('codex', null, ''), 'error')
+  assert.equal(classify('codex', 0, ''), 'quiet')
+  const failed = JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true, total_cost_usd: 0.07 })
+  assert.equal(classify('claude', 1, failed), 'error')
+  assert.equal(recordedCost(failed), 0.07)
+  assert.equal(recordedCost(''), undefined)
+})
+
+test('the routing runner rejects unknown options and invalid limits before it builds anything', () => {
+  assert.throws(() => parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.', '--max-cost-usd', '1']), /unknown/)
+  assert.throws(() => parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.', '--max-cost', '0.1usd']), /max-cost/)
+  assert.throws(() => parseArgs(['--host', 'codex', '--out', 'o', '--runs', '1.5']), /runs/)
+  assert.throws(() => parseArgs(['--host', 'claude', '--out', 'o']), /usage/)
+  assert.deepEqual(parseArgs(['--host', 'codex', '--out', 'o']).runs, 3)
+  assert.equal(parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.']).maxCost, 8)
+})
+
+test('the routing harness holds no host instruction file and no local path', () => {
+  for (const f of files(dir)) {
+    assert.ok(!/^(agents|claude)\.md$/i.test(path.basename(f)), f)
+    assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /\b[A-Za-z]:[\\/](Users|AIDEV)|\/(Users|home)\/[a-z]/i, f)
+  }
+})
+
+test('the routing runner prints usage without calling a model', () => {
+  const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--help'], { encoding: 'utf8' })
+  assert.equal(r.status, 0)
+  assert.match(r.stdout, /--host claude\|codex/)
+})

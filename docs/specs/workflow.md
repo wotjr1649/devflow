@@ -105,7 +105,8 @@ tool and requires none. Records written by earlier versions stay where they are;
 
 ## Session start
 
-The plugin ships no hooks and adds nothing at session start; hosts route by skill descriptions. Routing below the
+The plugin ships no hooks and adds nothing at session start; hosts route by skill descriptions and, where the project
+owner added it, the [routing line](repository.md#project-agentsmd-format) in the project's AGENTS.md. Routing below the
 [eval](eval.md) threshold goes to the owner for a decision; nothing is added automatically.
 
 ## Delegation and models

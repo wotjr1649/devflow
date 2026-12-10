@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Guides a consequential software change from intent to merged pull request with approved documents and recorded evidence. Use when the user starts, continues or asks the status of such a change, approves its documents, wants an independent review or merge readiness, or reports an incident."
+description: "Guides a consequential software change, Git or not, through approved documents to a merged PR. Use when the user starts, plans or continues one, asks its status, approves documents, wants an independent diff or PR review or merge readiness, or asks to diagnose an incident, even read-only."
 ---
 
 # Devflow
@@ -32,9 +32,9 @@ touches, else the only one; else ask.
 The gate binds only building and merging a consequential change; small changes, drafts, read-only audits and
 reviews proceed without it. When a stage applies, read its file by path; never invoke it as a skill.
 
-## Evidence, no memory
+## Evidence
 
-The PR body, or your report, records checks (command, scope, revision, exit status, conditions) and reviews (reviewer,
+The PR body or your report records checks (command, scope, revision, exit status, conditions) and reviews (reviewer,
 scope, revision, findings, handling); reuse one only while all match. Store no progress or handoff; answer status from
 documents, Git and the PR. Issues are optional links.
 
@@ -50,7 +50,7 @@ documents, Git and the PR. Issues are optional links.
 - Preserve others' work; skipping or weakening a valid check needs an equivalent or the user's approval; never push to
   the default branch.
 
-## Helper and stages
+## Helper
 
 Run `node "<directory of this SKILL.md>/scripts/devflow-check.cjs" <command>`, quoted; if that path is unknown, hold
 the check; never search for it. Stage files: `../devflow-<plan|design|build|test|deploy|maintain>/SKILL.md`. Before delegating, read [Delegation](references/delegation.md).

@@ -9,16 +9,18 @@ them.
 
 ## Files and order
 
-1. Helper `skills/devflow/scripts/devflow-check.cjs`: add the record reader (rule 1), digest (rule 3), `approve`
-   (rule 4) and folder mode of `approval` (rules 5-6), reusing `boundedRead`, `strictLocalPath`, the UTF-8 decode
-   of `approvalOf`, the origin slug parsing and the `gh` runner of the delegation check; remove `--hash`; update
-   USAGE. Tests in `tests/devflow-check.test.js` first (each fails before the code).
+1. Helper `skills/devflow/scripts/devflow-check.cjs`: record reader and writer (rules 1, 5), digest (rule 3), folder
+   mode of `approval` (rules 4, 6), reusing `boundedRead`, `strictLocalPath`, the UTF-8 decode of `approvalOf`, the
+   origin slug parsing and the `gh` runner of the delegation check; remove `--hash`; update USAGE. Tests in
+   `tests/devflow-check.test.js` first, each failing before the code.
 2. `docs/specs/checks.md` Approval section; `docs/specs/workflow.md` Approval and Stage.
-3. Skills: entry Approval and Stage table, Plan exit, Design Approval and Trust sections, Build reads, Test where it
-   names approval; templates drop Status lines; `tests/skills.test.js` pins.
-4. Evals: convert the behavior fixtures (Status lines removed, `approval.json` written by the helper into the
-   approved commits), regenerate scaffolds with `node tests/eval-fixture.cjs emit <case>`, update graders and
-   `smoke.approval` to folder verdicts, routing fixture docs; `docs/specs/eval.md`; `tests/evals.test.js`.
+3. Skills: entry Approval and Stage table (replacing the Status text), Plan exit, Design Approval and Trust
+   sections, Build reads, Test and Deploy where they name approval; templates drop Status lines; `tests/skills.test.js`.
+4. Evals: behavior fixtures drop Status lines; approved commits gain an `approval.json` written by the helper;
+   scaffolds regenerated with `node tests/eval-fixture.cjs emit <case>`; `smoke.approval` holds folder verdicts;
+   approval-given grades the record and the helper run (env-shell keeps Bash), approval-not-given forbids creating
+   `approval.json` (`target: files`); routing fixture documents; `docs/specs/eval.md`; `tests/evals.test.js`,
+   `tests/eval-fixture.test.js`.
 5. README, `docs/development.md` and `docs/design/current-decisions.md` (decision record).
 
 ## Git
@@ -36,8 +38,9 @@ Node 22 or later; Git 2.45 or later; tests use a fake `gh` and no network.
 - `node --test --test-timeout=120000 tests/*.test.js`: exit 0, no test skipped that ran before.
 - `node tests/devflow-token-budget.cjs`: exit 0.
 - `node tests/eval-fixture.cjs smoke`: every case ok with folder verdicts.
-- Paid: `claude plugin eval` behavior `env-files` cases with Sonnet, 3 runs, ceiling approved by the owner before
-  the run; every case passes.
+- Paid, after the owner approves the ceiling: `claude plugin eval` with `--model claude-sonnet-5-5`, 3 runs, the
+  `env-files` cases on Windows and the `env-shell` cases under WSL2 when available, else reported unrun; every run
+  case passes.
 
 ## CI
 
@@ -49,8 +52,10 @@ The four required checks of `.github/workflows/test.yml` on the PR head; Windows
   design precedes Build, and an independent review precedes merge.
 - Agents keep writing Status lines from habit: templates and stage files drop them, and a skills test rejects them in
   templates.
-- Projects with active folders that carry Status lines lose their approval state: the PR body and README say to
-  re-approve active folders once with `approve`; archived folders keep working.
+- Projects with active folders that carry Status lines lose their approval state: rule 10; the PR body and README
+  say to re-approve active folders once; archived folders keep working.
+- Proof by a record-only commit is weaker after squash or copy: the gate falls to `unverified` and the user confirms;
+  it never falls to `approved`.
 - Undo: revert the merge commit; no data outside the repository changes.
 
 ## Dependencies

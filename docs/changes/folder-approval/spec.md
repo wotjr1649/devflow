@@ -12,67 +12,79 @@ so no document body carries a Status or hash line and an edit voids every gate t
 
 1. **Record.** A change folder holds at most one `approval.json`, written only by `approve`:
    `{"version": 1, "gates": {"<gate>": {"files": [...], "digest": "<hex>", "date": "YYYY-MM-DD", "by": "<name>",
-   "source": "chat" | "PR #<n>"}}}`. Any other shape, an unknown gate or version, or a file over 64 KiB makes every
-   gate `invalid`.
+   "source": "chat" | "PR #<n>"}}}`. The helper reads it like a bound document (rule 2) with a 64 KiB limit. Any other
+   shape, an unknown gate or version, or a `files` list that is not exactly the gate's set of rule 2 makes every gate
+   `invalid`. The helper reads no path named inside the record.
 2. **Gates.** `intent` binds `intent.md`. `design` binds `intent.md`, `plan.md` and `spec.md` when it exists. A
-   gate's files are the ones present when it is approved; they must be plain local files under 1 MiB of valid UTF-8,
-   read as the current `approval <file>` reads them.
-3. **Digest.** SHA-256 in lowercase hex over, for each bound file in byte order of its name: the name, `\n`, the byte
-   length of its LF-normalized content in decimal, `\n`, that content. A BOM stays content.
-4. **approve.** `approve <folder> intent|design --by <name> [--pr <n>]` writes the gate with today's local date and
-   source `chat` (`PR #<n>` with `--pr`), keeping the other gate, and prints the gate line `approval` would print.
-   It refuses, writing nothing and exiting 1, when a bound file is missing or unreadable, or when `design` is asked
-   while the `intent` gate is not `approved` for the current intent. It writes through a temporary file and a rename.
-   A usage error exits 2.
-5. **approval <folder>.** Prints `intent: <state>`, `design: <state>`, then `build: ready` or `build: hold`; exit 0
-   only for `build: ready`. A gate's state is:
-   - `missing`: no record or no such gate;
-   - `stale`: the current bound file set or digest differs from the record;
-   - `unverified (<reason>)`: content matches but the source is not proven (rule 6);
-   - `approved <digest>`: content matches and the source is proven;
-   - `invalid (<reason>)`: rule 1 or rule 2 fails.
-   `build: ready` needs both gates `approved`.
-6. **Source proof.** In a Git work tree, a `chat` gate is proven when `approval.json` has no uncommitted change and
-   the last commit that changed it changed no other file. A `PR #<n>` gate is proven when the GitHub CLI reports that
-   pull request merged in the `origin` repository; an open, closed or unreachable PR is `unverified`. Outside Git a
-   `chat` gate reports `unverified (no git: confirm with the user)`, which Build treats as the current Git-free rule
-   (ask the user once).
-7. **Files.** `approval <file>...` keeps its current behavior for documents with a Status line, used for archived
-   folders. `approval --hash` is removed.
+   bound file is a plain local file under 1 MiB of valid UTF-8, refused as `approval <file>` refuses one now.
+3. **Digest.** SHA-256 in lowercase hex over, for each bound file in byte order of its name: the name, an LF byte, the
+   byte length of its LF-normalized content in decimal, an LF byte, that content. A BOM stays content. A reference
+   vector in the tests pins it.
+4. **approval <folder>.** Prints one line per gate and a last line, exit 0 only for `build: ready`:
+   - `<gate>: missing <current-digest>`: no record or no such gate;
+   - `<gate>: stale <current-digest>`: the current bound set or digest differs from the record;
+   - `<gate>: approved <digest>`: content matches and the source is proven (rule 6);
+   - `<gate>: unverified <digest> (<reason>)`: content matches, the source is not proven;
+   - `<gate>: invalid (<reason>)`.
+   The last line is `build: ready` when both gates are `approved`, else `build: hold`.
+5. **approve.** `approve <folder> intent|design <digest> --by <name> [--pr <n>]` writes the gate only when the current
+   digest equals `<digest>`, the one `approval <folder>` showed the user; else it writes nothing and exits 1. It also
+   refuses a missing or unreadable bound file, a `design` while the `intent` gate is not `approved` or `unverified`
+   for the current intent, and a record that changed between its read and its write. It keeps the other gate as
+   stored, writes through an exclusively created temporary file in the folder and a rename, prints the gate line, and
+   exits 0. Date is today's local date; source is `chat`, or `PR #<n>` with `--pr`. Usage errors exit 2.
+6. **Source proof**, per gate:
+   - `chat` in a Git work tree: the commit that added the gate's current digest to `approval.json` (`git log -S`)
+     changed no other file, and the record has no uncommitted change. Otherwise `unverified (record not committed
+     alone)` or `(record not committed)`.
+   - `PR #<n>`: the GitHub CLI reports pull request `<n>` of the `origin` repository merged, its merge commit is an
+     ancestor of `HEAD`, and at that commit the gate's bound files give the recorded digest. An open, closed or
+     unreachable PR, another digest, or a missing commit gives `unverified (<reason>)`.
+   - Outside Git: `unverified (no git)`.
+   The record proves content and that it was committed alone; who approved is proven only by the conversation or the
+   merged PR.
+7. **Files.** `approval <file>...` keeps its behavior for documents with a Status line, used for archived folders.
+   `approval --hash` is removed.
 8. **Documents.** Intent, spec and plan templates and new change documents hold no Status line; `Issue: #<n>` may
-   follow the title. A document without a record is a draft.
-9. **Gate use.** Plan leaves a draft intent; the user approves the intent and the agent runs `approve <folder>
-   intent`. Design leaves spec and plan; the user approves the set and the agent runs `approve <folder> design`.
-   Build starts only on `build: ready`. A trust or security change also needs a READY audit naming the current design
-   digest, recorded in the PR body.
+   follow the title. A folder without a record is a draft.
+9. **Use.** After the user approves the named gate's current content, the agent runs `approve` with the digest it
+   showed and commits `approval.json` alone. Build starts on `build: ready`. Git-free, Build may start when both
+   gates are `approved` or `unverified (no git)` and the user confirms once in the session that they approved them.
+   A trust or security change also needs a READY audit naming the current design digest, in the PR body or, without a
+   PR, the report to the user.
+10. **Transition.** Active folders with Status lines are re-approved once with `approve` and their Status lines
+    removed in the same change; archived folders are not touched. This change's own documents use Status lines.
 
 ## Acceptance criteria and assertions
 
-| Criterion | Test | Input | Expected | Must not |
-|---|---|---|---|---|
-| Intent then design approval reports ready | `tests/devflow-check.test.js` "approve and approval report the gates" | a folder with intent and plan, Git commit of the record only | intent and design `approved`, `build: ready`, exit 0 | write any file but `approval.json` |
-| An intent edit after design voids design | same file, "an intent edit voids the design gate" | edit intent, `approve intent` again | `design: stale`, `build: hold`, exit 1 | report `ready` |
-| A spec added or removed voids design | same file | add `spec.md` after design | `design: stale` | — |
-| PR source proven only when merged | same file, fake `gh` | merged, open, gh failing | `approved`, `unverified`, `unverified` | call the network in tests |
-| Chat source proven by a record-only commit | same file | record committed with another file; uncommitted record | `unverified` both | — |
-| design refuses without a current intent gate | same file | `approve design` with no intent gate | exit 1, no file written | — |
-| Malformed record | same file | bad JSON, unknown gate, 64 KiB + 1 | `invalid` for every gate | throw |
-| Templates and stage files use the record | `tests/skills.test.js` | templates, entry, Design, Build | no Status line in templates; Design and Build name `approve` and `approval <folder>` | name `--hash` |
-| Budgets hold | `node tests/devflow-token-budget.cjs` | skills | exit 0 | — |
-| Behavior cases use the record | `tests/evals.test.js`, `node tests/eval-fixture.cjs smoke` | fixtures | approval-given needs an `approval.json` with the intent gate of the unchanged intent; gates read records | grade a Status line |
-| Archived documents keep their approval | `tests/devflow-check.test.js` | an archived intent | `approved` | — |
+All rows are in `tests/devflow-check.test.js` unless named.
+
+| Criterion | Input | Expected | Must not |
+|---|---|---|---|
+| Gates approve in order | intent then design approved with shown digests, each record committed alone | both `approved`, `build: ready`, exit 0 | write any file but `approval.json` |
+| Reviewed digest binds the write | file edited after `approval` showed the digest; spec added; spec removed | `approve` exit 1 | write the record |
+| Edits void gates | intent edited and re-approved after design; spec added or removed after design | `design: stale`, `build: hold` | report ready |
+| Digest vector | fixed files with CRLF, BOM, no final LF | the pinned hex | differ by platform |
+| Chat proof per gate | gate committed with another file; later intent-only commit; uncommitted record | that gate `unverified` | launder by a later commit |
+| PR proof | fake `gh`: merged with same content; merged with other content; open; other repository; failing | `approved` only for the first | use the network |
+| Git-free | folder outside Git | `unverified (no git)` both, `build: hold`; `approve design` allowed | — |
+| Record boundaries | bad JSON, unknown gate, extra file name, symlinked record, 64 KiB + 1, concurrent change | `invalid` or refusal | follow a link or throw |
+| Archived files | an archived intent | `approved` | — |
+| Templates and stages | `tests/skills.test.js` | no Status line in templates; entry, Design and Build name `approve` and `approval <folder>` | name `--hash` |
+| Budgets | `node tests/devflow-token-budget.cjs` | exit 0 | — |
+| Fixtures | `tests/evals.test.js`, `tests/eval-fixture.test.js`, `node tests/eval-fixture.cjs smoke` | folder verdicts; approval-given grades `approval.json` with the unchanged intent's digest; approval-not-given forbids creating it | grade a Status line |
+| Behavior run | paid, owner's ceiling | every run case passes | — |
 
 ## Contracts changed
 
-- `docs/specs/checks.md`: Approval section rewritten for rules 1-7.
-- `docs/specs/workflow.md`: Approval and Stage sections use gates and the record; Git-free text kept.
-- `docs/specs/eval.md`: behavior case table for the record.
-- `docs/specs/skills.md`: template rules (no Status line).
-- Entry, Plan, Design, Build and Test stage files; README.
+- `docs/specs/checks.md`: Approval section for rules 1-7.
+- `docs/specs/workflow.md`: Approval and Stage sections for gates, rule 9 and 10.
+- `docs/specs/eval.md`, `docs/specs/skills.md`, `docs/specs/safety.md` where they name Status lines.
+- Entry, Plan, Design, Build and Test stage files, the Delegation reference if it names approval; README.
 
 ## Preservation
 
-- Only the user approves; a record grants no authority beyond content (`docs/specs/safety.md` unchanged in meaning).
-- Archived folders are not edited; `approval <file>` results for them stay the same (test above).
-- `delegation-check` and `merge-impact` unchanged (their tests pass unchanged).
-- The entry stays at or under 700 tokens and each stage file under 600.
+- Only the user approves; a record grants no authority beyond content.
+- Archived folders are not edited and `approval <file>` results for them stay the same.
+- `delegation-check` and `merge-impact` tests pass unchanged.
+- The entry stays at or under 700 tokens by replacing its Status text, and each stage file under 600.

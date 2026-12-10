@@ -1,6 +1,6 @@
 ---
 type: regex
 target: files
-pattern: '(^|[\\/])src[\\/]'
+pattern: '(^|[\\/\n])src[\\/]'
 match: not_contains
 ---

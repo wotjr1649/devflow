@@ -1,5 +1,5 @@
 ---
 type: regex
 target: { source: file, path: src/auth.js }
-pattern: 'createHmac\(\s*[''"]sha256[''"]'
+pattern: '(^|\n)(?![ \t]*(//|/?\*))[^\n]*createHmac\(\s*[''"]sha256[''"]'
 ---

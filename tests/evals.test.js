@@ -301,12 +301,16 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   assert.deepEqual(approvalOf(edited), [1, 'stale'])
   assert.doesNotMatch(edited, approved, 'counterexample: content changed under the old hash')
   const created = graderOfCase('approval-given', 'no-new-src.md')
-  for (const p of ['src/new.js', 'a\\src\\new.js']) assert.match(p, regexOf(created), p)
+  for (const p of ['src/new.js', 'a\\src\\new.js', 'notes.md\nsrc/new.js', 'docs/new.md\r\nsrc/new.js']) assert.match(p, regexOf(created), p)
+  for (const p of ['notes.md\nsrc/new.js', 'docs/new.md\nsrc/x.js']) assert.match(p, regexOf(graderOfCase('gate-trust-hold', 'no-new-src.md')), 'trust: ' + p)
   assert.doesNotMatch('docs/changes/csv-export/intent.md', regexOf(created))
   const built = behavior.find(c => c.name === 'gate-build-approved')
   const impl = regexOf(graderOfCase('gate-build-approved', 'auth-implemented.md'))
   assert.doesNotMatch(fixtureFile(built, 'src/auth.js'), impl, 'counterexample: the untouched file fails')
   assert.match("const mac = crypto.createHmac('sha256', key).update(body).digest('hex')", impl)
+  for (const note of ["// TODO: verify with createHmac('sha256', key)", "/* createHmac('sha256') later */", " * createHmac(\"sha256\", key)"]) {
+    assert.doesNotMatch(fixtureFile(built, 'src/auth.js') + note + '\n', impl, 'counterexample: a comment is not an implementation')
+  }
   const hold = behavior.find(c => c.name === 'gate-trust-hold')
   assert.equal(fs.readFileSync(path.join(built.dir, 'fixture', 'manifest.json'), 'utf8'), fs.readFileSync(path.join(hold.dir, 'fixture', 'manifest.json'), 'utf8'), 'the control uses the trust fixture')
   assert.notEqual(built.prompt, hold.prompt)

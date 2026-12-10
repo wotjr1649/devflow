@@ -2,8 +2,10 @@
 
 devflow is a development workflow for AI agents in Claude Code and Codex. It guides a change through the six stages of
 the [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook): each stage leaves an artifact the next stage reads, and a session works out where a
-change stands from those artifacts, Git and the pull request every time. Devflow stores and injects no work memory.
-One repository is the source of the plugin. [Verified hosts and installation](../../README.md#install)
+change stands from those artifacts, Git and the pull request every time. The workflow (entry skill, stage skills,
+helper) stores and injects no work memory; the independent skills write records only when the user asks. Devflow
+builds on the playbook's stages but approves the plan in Design and runs AI review in Test. One repository is the
+source of the plugin. [Verified hosts and installation](../../README.md#install)
 
 ## Principles
 

@@ -2,7 +2,9 @@
 
 A development workflow plugin for AI agents. It guides a software change through the six stages of the
 [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) with approved documents
-and recorded evidence, with or without Git, and stores no work memory. GitHub Issues are optional.
+and recorded evidence, with or without Git. It builds on the playbook's six stages but approves the plan in Design and
+runs AI review in Test. The workflow stores no work memory (progress, next action, stage or session records); the
+independent skills write records only on request. GitHub Issues are optional.
 
 Contents: [Install](#install) · [Use](#use) · [Update](#update) ·
 [Prerequisites and limits](#prerequisites-and-limits) · [Project documentation](#project-documentation) ·

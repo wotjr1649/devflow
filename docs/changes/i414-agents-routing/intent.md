@@ -1,6 +1,6 @@
 # Intent: Recommend a devflow routing line for project instructions
 
-Status: draft
+Status: approved 2026-12-10 by owner (chat); sha256 e4e0949d50ca448c0216ab2b4a7dd7705ddb5e50ddca01c4bbc64a10dcfb064b
 
 Issue: #414
 

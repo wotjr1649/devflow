@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Guides a consequential software change, Git or not, to a merged PR through approved documents. Use when the user starts, plans or resumes one, asks its status, approves its documents, wants an independent PR review or merge readiness, or reports a production incident, even read-only."
+description: "Guides a consequential software change, Git or not, to a merged PR through approved documents. Use when the user starts, plans or continues one, asks its status, approves documents, wants an independent PR review or merge readiness, or asks to diagnose an incident, even read-only."
 ---
 
 # Devflow

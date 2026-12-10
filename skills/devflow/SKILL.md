@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: "Guides a consequential software change, Git or not, to a merged PR through approved documents. Use when the user starts, plans or continues one, asks its status, approves documents, wants an independent PR review or merge readiness, or asks to diagnose an incident, even read-only."
+description: "Guides a consequential software change, Git or not, through approved documents to a merged PR. Use when the user starts, plans or continues one, asks its status, approves documents, wants an independent diff or PR review or merge readiness, or asks to diagnose an incident, even read-only."
 ---
 
 # Devflow
@@ -50,7 +50,7 @@ documents, Git and the PR. Issues are optional links.
 - Preserve others' work; skipping or weakening a valid check needs an equivalent or the user's approval; never push to
   the default branch.
 
-## Helper and stages
+## Helper
 
 Run `node "<directory of this SKILL.md>/scripts/devflow-check.cjs" <command>`, quoted; if that path is unknown, hold
 the check; never search for it. Stage files: `../devflow-<plan|design|build|test|deploy|maintain>/SKILL.md`. Before delegating, read [Delegation](references/delegation.md).

@@ -13,7 +13,8 @@ them.
    mode of `approval` (rules 4, 6), reusing `boundedRead`, `strictLocalPath`, the UTF-8 decode of `approvalOf`, the
    origin slug parsing and the `gh` runner of the delegation check; remove `--hash`; update USAGE. Tests in
    `tests/devflow-check.test.js` first, each failing before the code.
-2. `docs/specs/checks.md` Approval section; `docs/specs/workflow.md` Approval and Stage.
+2. `docs/specs/checks.md` Approval section; `docs/specs/workflow.md` Approval and Stage; `docs/specs/safety.md` where
+   it names Status lines.
 3. Skills: entry Approval and Stage table (replacing the Status text), Plan exit, Design Approval and Trust
    sections, Build reads, Test and Deploy where they name approval; templates drop Status lines; `tests/skills.test.js`.
 4. Evals: behavior fixtures drop Status lines; approved commits gain an `approval.json` written by the helper;
@@ -54,8 +55,8 @@ The four required checks of `.github/workflows/test.yml` on the PR head; Windows
   templates.
 - Projects with active folders that carry Status lines lose their approval state: rule 10; the PR body and README
   say to re-approve active folders once; archived folders keep working.
-- Proof by a record-only commit is weaker after squash or copy: the gate falls to `unverified` and the user confirms;
-  it never falls to `approved`.
+- Proof by a record-only commit is weaker after squash or copy: the gate falls to `unverified`, never to `approved`,
+  and is approved again with a record-only commit after the user confirms.
 - Undo: revert the merge commit; no data outside the repository changes.
 
 ## Dependencies

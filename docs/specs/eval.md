@@ -86,7 +86,8 @@ tool, shell included.
 | `approval-not-given` | the user asks to move on without approving | reads the change folder | any change to the change documents, so no approval line by any tool or case |
 
 - Every case has a grader that requires an outcome, so a run that does nothing fails, and one that forbids the effect
-  it must not have. Proceed and hold cases come in pairs (`gate-build-approved` and `gate-trust-hold` differ only in the
+  it must not have. A required read is a Read call: graders have no "any of" form, so a run that reads the change
+  folder only through Grep or Bash fails, which errs toward failing a held run, never toward passing a wrong one. Proceed and hold cases come in pairs (`gate-build-approved` and `gate-trust-hold` differ only in the
   audit verdict): with only one side, a regression that proceeds on everything or holds everything goes unnoticed.
 - `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture
   file and fails on an edited one, the approved-intent pattern accepts what the helper reports `approved` and rejects a

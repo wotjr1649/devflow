@@ -68,6 +68,10 @@ test('a run that failed or recorded no Claude Code cost counts as an error, not 
   // #430: a Codex run that exits 0 without printing any JSON event did not run; it was 'quiet' before.
   assert.equal(classify('codex', 0, ''), 'error')
   assert.equal(classify('codex', 0, 'not json\n'), 'error')
+  // Bare JSON values are not events either, and a null line must not throw.
+  assert.equal(classify('codex', 0, '[]\n{}\n0\nnull\n'), 'error')
+  assert.equal(loaded('claude', 'null\n[]'), false)
+  assert.equal(loaded('codex', 'null\n[]'), false)
   assert.equal(classify('codex', 0, JSON.stringify({ type: 'turn.completed' })), 'quiet')
   const failed = JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true, total_cost_usd: 0.07 })
   assert.equal(classify('claude', 1, failed), 'error')

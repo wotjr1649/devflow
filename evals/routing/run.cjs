@@ -14,7 +14,13 @@ const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir>
   --max-cost <usd>     stop before a Claude Code run once the recorded cost passes this (default 8)
   --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model`
 
-const jsonLines = text => text.split(/\r?\n/).flatMap(l => { try { return [JSON.parse(l)] } catch { return [] } })
+// Host events: JSON objects with a string type; other lines, including bare JSON values, are not events.
+const jsonLines = text => text.split(/\r?\n/).flatMap(l => {
+  try {
+    const e = JSON.parse(l)
+    return e && typeof e === 'object' && !Array.isArray(e) && typeof e.type === 'string' ? [e] : []
+  } catch { return [] }
+})
 
 // A load is a Skill call for devflow:devflow (Claude Code), or a command that succeeded in reading
 // skills/devflow/SKILL.md, its output showing the entry's name line (Codex).

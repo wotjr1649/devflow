@@ -257,11 +257,20 @@ test('a new link in the after caller path is not followed', t => {
 
 test('invalid command shapes are usage errors; invalid tokens are unverified', () => {
   const f = fixture()
-  for (const args of [[], ['before', 'extra'], ['after'], ['after', 'x', 'extra']]) {
+  for (const args of [[], ['before', 'extra'], ['after'], ['after', 'x', 'extra'], ['after', '--state-dir'],
+    ['before', '--state-dir'], ['after', '--state-dir', 'x', 'y']]) {
     assert.notEqual(command(f.env, f.root, ...args).code, 0)
   }
   assert.match(after(f, 'not-a-token'), /^local: unverified .+\nremote: skipped \(local unverified\)\nUNVERIFIED local$/)
   assert.equal(f.remote.calls.length, 0)
+})
+
+// #418: Git before 2.45 rejects --no-lazy-fetch; the verdict names the cause.
+test('a Git that rejects --no-lazy-fetch gives an unverified verdict naming Git 2.45', () => {
+  const f = fixture()
+  const env = { ...f.env, run: (cmd, args, opts) => cmd === 'git' && args.includes('--no-lazy-fetch')
+    ? { code: 129, stdout: '', stderr: 'unknown option: --no-lazy-fetch\n' } : f.env.run(cmd, args, opts) }
+  assert.match(command(env, f.root, 'before').out, /^UNVERIFIED local git discovery failed: Git 2\.45 or later required/)
 })
 
 test('a missing manifest from a different state directory preserves the original token', t => {
@@ -1543,7 +1552,7 @@ test('approval reports draft, approved, stale and invalid documents by content',
   assert.match(one(distantFile).result, /^invalid \(duplicate Status line\)$/)
   assert.match(one(path.dirname(ok)).result, /^invalid \(not a plain file\)$/)
   assert.match(one(path.join(path.dirname(ok), 'absent.md')).result, /^invalid \(not found\)$/)
-  assert.deepEqual(approval(), { code: 2, out: 'usage: devflow-check approval <file>...' })
+  assert.deepEqual(approval(), { code: 2, out: 'usage: devflow-check approval [--hash] <file>...' })
 })
 
 test('approval of several files prints one line each and fails when one is stale', () => {
@@ -1596,6 +1605,28 @@ test('a Status line that ends the file keeps the newline before it in the hash',
   const [withNl, withoutNl] = docs({ 'a.md': `# Title\n\n${line}\n`, 'b.md': `# Title\n\n${line}` })
   assert.equal(approval(withNl).out, `${withNl}: approved`)
   assert.equal(approval(withoutNl).out, `${withoutNl}: approved`)
+})
+
+// #417: the hash the helper prints is the one it checks, also where a shell recipe would differ.
+test('approval --hash prints the hash that approves the document', () => {
+  const texts = {
+    'no-final-newline.md': '# Intent: x\n\nStatus: draft\n\n## Goal\n\nShip it.',
+    'crlf.md': '# Intent: x\r\n\r\nStatus: draft\r\n\r\n## Goal\r\n\r\nShip it.\r\n',
+    'status-body.md': '# Intent: x\n\nStatus: draft\n\nStatus: open question\n',
+  }
+  const files = docs(texts)
+  const hashed = approval('--hash', ...files)
+  assert.equal(hashed.code, 0, hashed.out)
+  for (const [i, line] of hashed.out.split('\n').entries()) {
+    const hash = line.slice(files[i].length + 2)
+    assert.match(hash, /^[0-9a-f]{64}$/)
+    const text = fs.readFileSync(files[i], 'utf8')
+    fs.writeFileSync(files[i], text.replace('Status: draft', `Status: approved 2026-12-11 by owner (chat); sha256 ${hash}`))
+    assert.equal(approval(files[i]).out, `${files[i]}: approved`)
+  }
+  const [bad] = docs({ 'bad.md': 'no title\n' })
+  assert.deepEqual(approval('--hash', bad), { code: 1, out: `${bad}: invalid (line 1 is not a "# " title)` })
+  assert.equal(approval('--hash').code, 2)
 })
 
 // State directories are 0700, as before demands on POSIX, and no origin keeps gh and the network out of these tests.

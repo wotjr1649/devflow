@@ -227,7 +227,9 @@ test('the Design templates keep their sections, link nothing and hold no progres
     assert.deepEqual(headings(text), order, name)
     assert.doesNotMatch(text, /^## .*(status|progress|next action)/im, name)
   }
-  assert.match(read('skills/devflow-design/assets/intent.md'), /^- \[ \] /m)
+  // #419: a ticked box would edit an approved document and make it stale; criteria are met in the PR's evidence.
+  for (const name of Object.keys(expected)) assert.doesNotMatch(read(`skills/devflow-design/assets/${name}`), /^\s*- \[[ xX]\] /m, name)
+  assert.match('- [ ] a criterion', /^\s*- \[[ xX]\] /m, 'counterexample: a checkbox')
   assert.notDeepEqual(headings('## Rules\n## Goal\n'), expected['spec.md'], 'counterexample: order matters')
 })
 

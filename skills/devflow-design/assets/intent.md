@@ -23,7 +23,7 @@ Issue: <#n, or delete this line>
 <Questions only the user can answer. Write "None" when there are none.>
 
 ## Acceptance criteria
-- [ ] <An observable criterion a check can confirm.>
+- <An observable criterion a check can confirm.>
 
 ## Scope, exclusions, dependencies and permissions
 <What is in and out of scope, what it depends on, and the effects that need the user's authority.>

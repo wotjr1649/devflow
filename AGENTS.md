@@ -3,6 +3,9 @@
 devflow is a Claude Code and Codex plugin that guides software changes through staged, approved documents and
 recorded evidence. Edit project instructions here; `CLAUDE.md` only imports this file.
 
+For a consequential change's planning, continuation, status, review or incident diagnosis, load the devflow skill before
+answering; skip conceptual questions and named-file routine edits.
+
 ## Contracts
 
 Contracts live in `docs/specs/`, each with one owner ([contract owners](docs/specs/workflow.md#contract-owners)). The

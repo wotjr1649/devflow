@@ -4,7 +4,7 @@ This spec owns devflow's evals: the trigger eval that measures skill selection, 
 approval, their cases and fixtures, and how a run is approved and recorded. [Workflow](workflow.md#session-start) says
 what happens when routing falls below the threshold.
 
-Contents: [Trigger eval](#trigger-eval) · [Behavior eval](#behavior-eval) · [Cases and fixtures](#cases-and-fixtures) ·
+Contents: [Trigger eval](#trigger-eval) · [Routing check](#routing-check) · [Behavior eval](#behavior-eval) · [Cases and fixtures](#cases-and-fixtures) ·
 [Running and recording](#running-and-recording) · [Paid runs](#paid-runs)
 
 ## Trigger eval
@@ -45,6 +45,25 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so for a routing change
   in `AGENTS.md` or its imports also compare fresh native sessions with the actual project configuration, on each host,
   with the same requests.
+- Trigger cases run in an empty working directory, so they understate requests that depend on project state, such as
+  a change named by its id or pasted progress; read a miss there together with the [routing check](#routing-check).
+
+## Routing check
+
+`evals/routing/` compares fresh native sessions in a synthetic project (`csvkit-lite` with a change folder) without
+(arm A) and with (arm B) the [routing line](repository.md#project-agentsmd-format), on the same requests.
+
+- `requests.json` names each request with its expectation: `p-` requests should load the devflow entry, `n-` requests
+  should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
+  never load in sessions working in this repository; `run.cjs` renames them in a temporary copy.
+- Claude Code: `claude -p` with the plugin source given by `--plugin-dir`, project settings only and the trigger
+  eval's read-only tools, 5 runs per request and arm by default. Codex: `codex exec` read-only and ephemeral, on the
+  installed plugin, 3 runs by default; `run.cjs` holds the exact flags.
+- A load is a Skill call for `devflow:devflow` (Claude Code) or a command that reads `skills/devflow/SKILL.md` (Codex).
+- Run it when the routing line, the entry description or the requests change. It calls models: a paid run with the
+  owner's approval of its ceiling (`--max-cost`, Claude Code only). The PR body records revision, host versions,
+  model, runs, loads per request and arm, and cost.
+- Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
 
 ## Behavior eval
 

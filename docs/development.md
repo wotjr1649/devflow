@@ -217,6 +217,14 @@ with the same common options from WSL2, macOS or Linux (with bubblewrap and soca
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
+The [routing check](specs/eval.md#routing-check) runs outside `claude plugin eval`, from the same authenticated
+terminal and clean worktree:
+
+```powershell
+node evals/routing/run.cjs --host claude --plugin-dir . --out artifacts/routing --max-cost <approved ceiling>
+node evals/routing/run.cjs --host codex --out artifacts/routing
+```
+
 Pick the cases from what changed. A changed description or other invocation frontmatter runs that skill's trigger
 cases (folders named `<skill>--<case>`); a stage skill's description (`disable-model-invocation: true`) needs none,
 but a stage file's first line or the entry's routing runs the `devflow--direct-<stage>` cases. A change to the entry

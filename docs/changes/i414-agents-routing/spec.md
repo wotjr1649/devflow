@@ -31,7 +31,8 @@ consequential change, and the eval contract can measure that line in native sess
    - `requests.json`: request id → `{prompt, expect}` with `expect` `load` or `quiet`; ids start `p-` (load) or `n-`
      (quiet).
    - `fixture/`: the synthetic project (`csvkit-lite` with `docs/changes/csv-export/`), its project instructions stored
-     as `agents-a.md`, `agents-b.md` and `claude.md`, so no AGENTS.md or CLAUDE.md inside this repository loads them.
+     as `agents-a.md`, `agents-b.md` and `claude-import.md`, names that differ from AGENTS.md and CLAUDE.md even on
+     case-insensitive file systems, so no session working in this repository loads them.
      `agents-b.md` is `agents-a.md` plus the routing line.
    - `run.cjs`: builds both arms in a new temporary directory (instructions renamed to AGENTS.md and CLAUDE.md, one
      commit with a fixed author), runs the host, writes one JSONL file per run to `--out`, prints per-request loads per

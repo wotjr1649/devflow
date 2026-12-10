@@ -25,14 +25,19 @@ function loaded(host, text) {
       b && b.type === 'tool_use' && b.name === 'Skill' && b.input?.skill === 'devflow:devflow'))
   return events.some(e => e.type === 'item.completed' && e.item?.type === 'command_execution' &&
     e.item.exit_code === 0 && /skills[\\/]+devflow[\\/]+skill\.md/i.test(e.item.command || '') &&
-    /^name:\s*devflow\s*$/m.test(e.item.aggregated_output || ''))
+    /name:\s*devflow\s*$/m.test(e.item.aggregated_output || ''))
+}
+
+// The cost a Claude Code run recorded, failed runs included, or undefined when it recorded none.
+function recordedCost(text) {
+  const r = jsonLines(text).filter(e => e.type === 'result' && typeof e.total_cost_usd === 'number').pop()
+  return r ? r.total_cost_usd : undefined
 }
 
 // One run's outcome: 'error' when the host did not run to a normal end, else 'load' or 'quiet'.
 function classify(host, status, text) {
   if (status !== 0) return 'error'
-  if (host === 'claude' && !jsonLines(text).some(e => e.type === 'result' && typeof e.total_cost_usd === 'number'))
-    return 'error'
+  if (host === 'claude' && recordedCost(text) === undefined) return 'error'
   return loaded(host, text) ? 'load' : 'quiet'
 }
 
@@ -136,14 +141,18 @@ function main() {
           const text = (p.stdout || '') + (p.stderr || '') + (p.error ? `\n${p.error.message}\n` : '')
           fs.writeFileSync(path.join(out, `${host}-${arm}-${id}-${i}.jsonl`), text)
           const outcome = classify(host, p.status, text)
+          // Count every recorded cost, failed runs included; a Claude Code run without one cannot be limited.
+          const spent = recordedCost(text)
+          if (spent !== undefined) cost += spent
           const t = ((tally[id] ||= { expect: r.expect, A: { load: 0, quiet: 0, error: 0 }, B: { load: 0, quiet: 0, error: 0 } })[arm])
           t[outcome]++
           console.log(`${i} ${arm} ${id} exit ${p.status} ${outcome}`)
-          if (outcome === 'error') {
-            errors++
-            // Without a recorded cost the stop cannot be enforced.
-            if (host === 'claude') { console.log('stopped: a Claude Code run recorded no cost'); stopped = true; break run }
-          } else if (host === 'claude') cost += jsonLines(text).filter(e => e.type === 'result').pop().total_cost_usd
+          if (outcome === 'error') errors++
+          if (host === 'claude' && spent === undefined) {
+            console.log('stopped: a Claude Code run recorded no cost')
+            stopped = true
+            break run
+          }
         }
     const summary = { host, runs: a.runs, cost: host === 'claude' ? Number(cost.toFixed(2)) : null, errors, stopped,
       requests: tally }
@@ -157,7 +166,7 @@ function main() {
   }
 }
 
-module.exports = { loaded, classify, parseArgs }
+module.exports = { loaded, classify, parseArgs, recordedCost }
 if (require.main === module) {
   try { process.exitCode = main() } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

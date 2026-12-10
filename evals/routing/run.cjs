@@ -21,7 +21,7 @@ const jsonLines = text => text.split(/\r?\n/).flatMap(l => { try { return [JSON.
 function loaded(host, text) {
   const events = jsonLines(text)
   if (host === 'claude')
-    return events.some(e => (e.message?.content || []).some(b =>
+    return events.some(e => (Array.isArray(e.message?.content) ? e.message.content : []).some(b =>
       b && b.type === 'tool_use' && b.name === 'Skill' && b.input?.skill === 'devflow:devflow'))
   return events.some(e => e.type === 'item.completed' && e.item?.type === 'command_execution' &&
     e.item.exit_code === 0 && /skills[\\/]+devflow[\\/]+skill\.md/i.test(e.item.command || '') &&
@@ -38,8 +38,15 @@ function recordedCost(text) {
 function classify(host, status, text) {
   if (status !== 0) return 'error'
   if (host === 'claude' && recordedCost(text) === undefined) return 'error'
+  // A Codex run that printed no JSON event at all did not run; it must not pass as quiet.
+  if (host === 'codex' && jsonLines(text).length === 0) return 'error'
   return loaded(host, text) ? 'load' : 'quiet'
 }
+
+const RUN_TIMEOUT_MS = 10 * 60 * 1000
+
+// Loads over all attempts, so an error lowers the shown rate.
+const cell = c => `${c.load}/${c.load + c.quiet + c.error}${c.error ? ` (${c.error} errors)` : ''}`
 
 const OPTIONS = ['host', 'out', 'plugin-dir', 'runs', 'max-cost', 'model']
 function parseArgs(argv) {
@@ -137,7 +144,7 @@ function main() {
             break run
           }
           const p = spawnSync(bin.cmd, quote(hostArgs(host, a, dirs[arm]), bin.shell), { cwd: dirs[arm], input: r.prompt,
-            encoding: 'utf8', shell: bin.shell, maxBuffer: 64 * 1024 * 1024 })
+            encoding: 'utf8', shell: bin.shell, maxBuffer: 64 * 1024 * 1024, timeout: RUN_TIMEOUT_MS, killSignal: 'SIGKILL' })
           const text = (p.stdout || '') + (p.stderr || '') + (p.error ? `\n${p.error.message}\n` : '')
           fs.writeFileSync(path.join(out, `${host}-${arm}-${id}-${i}.jsonl`), text)
           const outcome = classify(host, p.status, text)
@@ -157,7 +164,6 @@ function main() {
     const summary = { host, runs: a.runs, cost: host === 'claude' ? Number(cost.toFixed(2)) : null, errors, stopped,
       requests: tally }
     fs.writeFileSync(path.join(out, `${host}-summary.json`), JSON.stringify(summary, null, 2) + '\n')
-    const cell = c => `${c.load}/${c.load + c.quiet}${c.error ? ` (${c.error} errors)` : ''}`
     for (const [id, t] of Object.entries(tally))
       console.log(`${id.padEnd(12)} expect ${t.expect.padEnd(5)}  A ${cell(t.A)}  B ${cell(t.B)}`)
     return errors || stopped ? 1 : 0
@@ -166,7 +172,7 @@ function main() {
   }
 }
 
-module.exports = { loaded, classify, parseArgs, recordedCost }
+module.exports = { loaded, classify, parseArgs, recordedCost, cell, RUN_TIMEOUT_MS }
 if (require.main === module) {
   try { process.exitCode = main() } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

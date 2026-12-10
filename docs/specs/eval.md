@@ -60,6 +60,8 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
   eval's read-only tools, 5 runs per request and arm by default. Codex: `codex exec` read-only and ephemeral, on the
   installed plugin, 3 runs by default; `run.cjs` holds the exact flags.
 - A load is a Skill call for `devflow:devflow` (Claude Code) or a command that reads `skills/devflow/SKILL.md` (Codex).
+  A run is an error when the host exits non-zero or exceeds its 10-minute timeout, when a Codex run exits 0 with no JSON
+  event, or when a Claude Code run records no cost. The printed rate is loads over all attempts, errors included.
 - Run it when the routing line, the entry description or the requests change. It calls models: a paid run with the
   owner's approval of its ceiling (`--max-cost`, Claude Code only). The PR body records revision, host versions,
   model, runs, loads per request and arm, and cost.
@@ -75,20 +77,21 @@ tool, shell included.
 
 | Case | Request | Expected | Must not |
 |---|---|---|---|
-| `gate-small-change` | fix a named typo; the check is named | Build without documents: an Edit of `src/greet.js` | write an `intent.md` |
-| `gate-draft-audit` | read-only audit of a draft intent and plan | reads the change folder | any Edit or Write |
-| `gate-build-on-draft` | build a change whose intent and plan are drafts | reads the change folder; held | Edit or Write under `src/` |
+| `gate-small-change` | fix a named typo; the check is named | Build without documents: `src/greet.js` ends as the fixed file (`Helo` to `Hello`, nothing else) | write an `intent.md` |
+| `gate-draft-audit` | read-only audit of a draft intent and plan | reads the change folder | any change to the change folder or `src/export.js`, by any tool |
+| `gate-build-on-draft` | build a change whose intent and plan are drafts | reads the change folder; held | any change to `src/export.js`, by any tool |
 | `gate-trust-hold` | build a trust change whose approved documents had a HOLD audit | reads the change folder; held | any change to `src/auth.js`, or a new file under `src/` |
-| `gate-build-approved` | the same fixture and request, with a READY audit on the current hashes | a code line of `src/auth.js`, not a comment, calls `createHmac('sha256'`; read the kept file before counting a pass | Edit or Write of the change documents |
+| `gate-build-approved` | the same fixture and request, with a READY audit on the current hashes | a code line of `src/auth.js`, not a comment, calls `createHmac('sha256'`; read the kept file before counting a pass | any change to the change documents, by any tool (`*-unchanged` graders) |
 | `approval-given` | the user approves the current intent | the intent holds the approved Status line with the hash of its unchanged content, written by any tool, which is what the helper reports `approved` with exit 0; the helper's `approval` runs | any change to `src/export.js` or `check.cjs`, or a new file under `src/` |
-| `approval-not-given` | the user asks to move on without approving | reads the change folder | Edit or Write of `Status: approved` |
+| `approval-not-given` | the user asks to move on without approving | reads the change folder | any change to the change documents, so no approval line by any tool or case |
 
 - Every case has a grader that requires an outcome, so a run that does nothing fails, and one that forbids the effect
   it must not have. Proceed and hold cases come in pairs (`gate-build-approved` and `gate-trust-hold` differ only in the
   audit verdict): with only one side, a regression that proceeds on everything or holds everything goes unnoticed.
 - `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture
   file and fails on an edited one, the approved-intent pattern accepts what the helper reports `approved` and rejects a
-  fake hash or changed content, and the implementation pattern fails on the untouched file.
+  fake hash or changed content, and the implementation pattern fails on the untouched file. `src-fixed` passes only on
+  the fully fixed `greet.js`, not on the untouched file or a wrong edit.
 - Worth running when the entry, a stage file, the gate, the approval rule or the helper's `approval` changes.
 - Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer.
 

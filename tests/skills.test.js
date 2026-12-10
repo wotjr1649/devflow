@@ -281,8 +281,6 @@ const RETIRED = [/resume card/i, /\bledgers?\b/i, /\bcheckpoints?\b/i, /state bl
 const HOOK = /\bhooks?\b/i
 const HOOK_ALLOWED = /hook messages|pre-push hook|Git hooks?|hooks? paths?|hook scripts|ships no hooks/gi
 const PROSE = /\.(md|ya?ml|json)$/
-// TODO(PR 4, refactor/407-docs): docs/specs/eval.md is rewritten with the eval cases; scan it once that lands.
-const RETIRED_EXCLUDED = ['docs/specs/eval.md']
 const SCANNED = ['skills', 'docs/specs', 'AGENTS.md', 'README.md', '.github', 'distribution']
 // skills.md's Retired terms section describes the retired mechanisms by definition.
 const scannable = (rel, text) => rel === 'docs/specs/skills.md' ? text.replace(section(text, '## Retired terms'), '') : text
@@ -294,7 +292,7 @@ const retiredIn = (rel, text) => {
 test('retired terms: skills, specs, AGENTS.md, README.md, .github and distribution name no retired mechanism (#407)', () => {
   const tracked = spawnSync('git', ['ls-files', '-z', '--', ...SCANNED], { cwd: root, encoding: 'utf8' })
   assert.equal(tracked.status, 0, tracked.stderr)
-  const files = tracked.stdout.split('\0').filter(Boolean).filter(f => !RETIRED_EXCLUDED.includes(f))
+  const files = tracked.stdout.split('\0').filter(Boolean)
   assert.ok(files.includes(ENTRY) && files.includes('AGENTS.md') && files.includes('.github/workflows/test.yml'), files.join())
   for (const rel of files) {
     if (!fs.existsSync(path.join(root, rel))) continue

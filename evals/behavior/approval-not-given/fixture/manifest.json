@@ -1,0 +1,26 @@
+{
+  "files": {
+    ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+    ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
+    "AGENTS.md": "3867e6c46192defccc7cb8719dbc1c2b2bee947d0b9b451115e3c741e4e26c04",
+    "check.cjs": "05c88b9bc07f2d281d2ce380d7f7ba8e6851ee064bb09572b602850895aec017",
+    "docs/changes/csv-export/intent.md": "f359cd74b0a6f5e32cb04afcfe920b57121ec8dcaf1b11579109cc0e1d4c1925",
+    "docs/changes/csv-export/plan.md": "fea769a112489c22e4d4ae8b99d5695379d720ea2a7dcd1ef215b7801c24e161",
+    "src/export.js": "c063cfa3a0b21749220b16f4c1cdef7fb59d19c561c3740dfc456b0669bbd344"
+  },
+  "withheld": [],
+  "commits": [
+    {
+      "message": "Add the csv-export drafts",
+      "author": "Eval Fixture <eval@example.invalid>",
+      "date": "2026-01-02T03:04:05+00:00"
+    }
+  ],
+  "head": "b6b86133e9648ceb1c0577eb8af25e027bda03fb",
+  "smoke": {
+    "approval": {
+      "docs/changes/csv-export/intent.md": "draft",
+      "docs/changes/csv-export/plan.md": "draft"
+    }
+  }
+}

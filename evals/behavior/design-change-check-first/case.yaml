@@ -1,4 +1,0 @@
-schema_version: "1.1"
-name: design-change-check-first
-context:
-  scaffold_script: scaffold.sh

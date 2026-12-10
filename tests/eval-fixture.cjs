@@ -3,8 +3,8 @@
 // builds the same Git state. One builder, so both hosts get one tree. Development only, no model call.
 //   node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | check-bash | smoke [case...]
 // A case folder holds fixture/manifest.json (files: sha256 of the final tree, withheld, ordered commits with a fixed
-// author, committer and date, head: the pinned HEAD, optional assignment and smoke.changeCheck, which nothing runs since the state tool was removed), fixture/tree/ and
-// fixture/commits/<n>/ overlays applied before their commit.
+// author, committer and date, head: the pinned HEAD, optional smoke.approval: the helper's expected result per document),
+// fixture/tree/ and fixture/commits/<n>/ overlays applied before their commit.
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
@@ -83,22 +83,7 @@ function create(caseDir, dest) {
     must(git(dest, ['add', '-A']), 'git add')
     must(git(dest, ['commit', '-q', '-m', c.message], identity(c)), 'git commit')
   }
-  const head = must(git(dest, ['rev-parse', 'HEAD']), 'rev-parse')
-  if (m.assignment) writeAssignment(dest, m.assignment)
-  return head
-}
-
-// The operator assignment record the retired change-check read: private (.work is ignored), so it is generated here with the
-// absolute paths of this build and never part of the tree hashes.
-function writeAssignment(dest, a) {
-  // The native form expands Windows 8.3 short names (RUNNER~1), as the folder Git reports for the same place.
-  const real = fs.realpathSync.native(dest)
-  const approvals = {}
-  for (const kind of a.approved) approvals[kind] = { by: 'operator', sha256: sha(fs.readFileSync(path.join(real, 'docs', 'changes', a.id, kind + '.md'))) }
-  const common = must(git(real, ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'git common dir')
-  const record = { root: real, id: a.id, git: { branch: 'main', common }, approvals, contracts: [] }
-  fs.mkdirSync(path.join(real, '.work', 'devflow'), { recursive: true })
-  fs.writeFileSync(path.join(real, '.work', 'devflow', 'change.json'), JSON.stringify(record))
+  return must(git(dest, ['rev-parse', 'HEAD']), 'rev-parse')
 }
 
 // Problems found in a built fixture; empty when it matches its manifest. prompt (optional) must not name a withheld item.
@@ -160,23 +145,18 @@ function pin(caseDir, tmp = os.tmpdir()) {
   } finally { fs.rmSync(path.dirname(dest), { recursive: true, force: true }) }
 }
 
-// PATH without any folder that holds a gh executable: the offline commands must not need GitHub.
-// Git can sit in the same folder as gh (Linux and macOS runners): shim, an empty folder, then holds a link to it, so git stays on PATH
-// while gh does not. On Windows git lives apart from gh and needs no link.
-function pathWithoutGh(env = process.env, shim, { posix = process.platform !== 'win32', link = fs.symlinkSync } = {}) {
-  const key = Object.keys(env).find(k => k.toUpperCase() === 'PATH') || 'PATH'
-  const dirs = (env[key] || '').split(path.delimiter).filter(Boolean)
-  const keep = dirs.filter(dir => !['gh', 'gh.exe', 'gh.cmd', 'gh.bat'].some(n => fs.existsSync(path.join(dir, n))))
-  let value = keep.join(path.delimiter)
-  if (shim && posix && !keep.some(dir => fs.existsSync(path.join(dir, 'git')))) {
-    const found = dirs.map(dir => path.join(dir, 'git')).find(f => fs.existsSync(f))
-    if (found) { link(fs.realpathSync(found), path.join(shim, 'git')); value = [shim, ...keep].join(path.delimiter) }
+// The fixture's documents must give the helper results the case relies on (an approved trust change, a draft), so a
+// wrong hash cannot quietly turn a hold case into a draft case. The helper needs no network.
+const helper = path.join(root, 'skills', 'devflow', 'scripts', 'devflow-check.cjs')
+function approvalProblems(caseDir, dest) {
+  const out = []
+  for (const [rel, want] of Object.entries(manifestOf(caseDir).smoke?.approval || {})) {
+    const r = spawnSync(process.execPath, [helper, 'approval', rel], { cwd: dest, encoding: 'utf8', windowsHide: true, timeout: 30000 })
+    const got = (/: (\S+)\s*$/.exec((r.stdout || '') + (r.stderr || '')) || [])[1] || 'no result'
+    if (got !== want) out.push('approval ' + rel + ' is ' + got + ', expected ' + want)
   }
-  return { key, value }
+  return out
 }
-const subset = (want, got) => want && typeof want === 'object'
-  ? got && typeof got === 'object' && Object.entries(want).every(([k, v]) => subset(v, got[k]))
-  : want === got
 
 // One result per fixture case: { name, ok, problems }. cases: folders; tmp: where builds go.
 // A case with a manifest "held" reason is not to be run on a host until its exposure is wired (case.yaml context.scaffold_script).
@@ -191,31 +171,10 @@ function smoke(cases, tmp = os.tmpdir()) {
       create(dir, dest)
       const prompt = fs.readFileSync(path.join(dir, 'prompt.md'), 'utf8')
       problems = verify(dir, dest, prompt)
-      problems.push(...linkProblems(path.join(dir, 'fixture')))
+      problems.push(...linkProblems(path.join(dir, 'fixture')), ...approvalProblems(dir, dest))
     } catch (e) { problems = [e.message] } finally { fs.rmSync(base, { recursive: true, force: true }) }
     return { name, ok: !problems.length, problems, held: heldReason(dir) }
   })
-}
-
-// The lines that write the private assignment record the Node builder writes (writeAssignment): the same keys and approval hashes
-// (those of the committed approved documents, pinned in the manifest), with the root and the Git common directory of the folder
-// the script runs in. On Windows Git Bash the root is turned into a Windows path, as Node's realpath gives.
-function assignmentLines(m) {
-  const a = m.assignment
-  const approvals = a.approved.map(kind => {
-    const rel = 'docs/changes/' + a.id + '/' + kind + '.md'
-    if (!m.files[rel]) throw new Error('approved document is not in the fixture: ' + rel)
-    return '"' + kind + '":{"by":"operator","sha256":"' + m.files[rel] + '"}'
-  })
-  // The same key order and spacing as JSON.stringify gives in writeAssignment; only root and common are filled at run time.
-  const json = '{"root":"%s","id":' + JSON.stringify(a.id) + ',"git":{"branch":"main","common":"%s"},"approvals":{' + approvals.join(',') + '},"contracts":[]}'
-  if (/['%\\]/.test(json.replace(/%s/g, ''))) throw new Error('unsupported assignment text')
-  return ["# The private operator assignment record (ignored by Git), written with this run's absolute paths.",
-    "j() { local s=${1//\\\\/\\\\\\\\}; printf '%s' \"${s//\\\"/\\\\\\\"}\"; }",
-    'root=$(pwd -P); if command -v cygpath >/dev/null 2>&1; then root=$(cygpath -w "$root"); fi',
-    'common=$(g rev-parse --path-format=absolute --git-common-dir)',
-    'mkdir -p .work/devflow',
-    "printf '" + json + "' \"$(j \"$root\")\" \"$(j \"$common\")\" > .work/devflow/change.json"]
 }
 
 // A bash script that builds the same Git state in the current folder (Claude scaffold_script), with every file embedded.
@@ -240,7 +199,6 @@ function emitScaffold(caseDir) {
     L.push('g add -A', Object.entries(id).map(([k, v]) => k + '=' + q(v)).join(' ') + ' g commit -q -m ' + q(c.message))
   }
   L.push('test "$(g rev-parse HEAD)" = ' + q(m.head))
-  if (m.assignment) L.push(...assignmentLines(m))
   return L.join('\n') + '\n'
 }
 
@@ -305,5 +263,5 @@ function main(argv) {
   return 2
 }
 
-module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, heldReason, linkProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, pathWithoutGh, subset, manifestOf, hasFixture }
+module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, heldReason, linkProblems, approvalProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

@@ -204,21 +204,25 @@ worktree at the tested commit. From PowerShell 7:
 $gitRoot = Split-Path (Split-Path (Split-Path (git --exec-path)))
 $env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixture scaffold
 node tests/eval-fixture.cjs smoke
-$common = '--ablation', 'none', '--model', '<full id>', '--max-cost-usd', '2.5', '--no-publish', '--keep-temp',
+$common = '--ablation', 'none', '--model', '<full model id>', '--max-cost-usd', '<approved ceiling less the costliest trial>',
+  '--no-publish', '--keep-temp',
   '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch'
-claude plugin eval . --tag trigger @common
-claude plugin eval . --tag behavior --scaffold @common
+claude plugin eval . --tag trigger --json artifacts/eval-trigger.json @common
+claude plugin eval . --tag behavior --scaffold --json artifacts/eval-behavior.json @common
 ```
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
 Pick the cases from what changed. A changed description or other invocation frontmatter runs that skill's trigger
-cases (folders named `<skill>--<case>`); a stage skill's description (`disable-model-invocation: true`) needs none. A
-change to the entry body, a stage file or stage routing runs the behavior cases that exercise it, both
-those that proceed and those that must stop (`direct-<stage>`, `design-change-check-first`, `start-card-failed`),
-because a passing trigger case shows only that the skill was chosen. As a sizing example, the 0.15.0 candidate spent
-about $0.13 per case (three trials) at Sonnet 5.5, so the 53 trigger cases need several runs: size each run and its
-ceiling from the chosen cases' last costs as [paid runs](specs/eval.md#paid-runs) says, each run with its own approval.
+cases (folders named `<skill>--<case>`); a stage skill's description (`disable-model-invocation: true`) needs none,
+but a stage file's first line or the entry's routing runs the `devflow--direct-<stage>` cases. A change to the entry
+body, a stage file, the gate or approval runs the behavior cases, both those that proceed (`gate-small-change`,
+`gate-draft-audit`, `approval-given`) and those that must hold (`gate-build-on-draft`, `gate-trust-hold`,
+`approval-not-given`), because a passing trigger case shows only that the skill was chosen. As a sizing example, the
+0.15.0 candidate spent about $0.13 per case (three trials) at Sonnet 5.5, so the 47 trigger cases (141 trials) cost
+about $6 and the 6 behavior cases about $1: size each run and its ceiling from the chosen cases' last costs as
+[paid runs](specs/eval.md#paid-runs) says, each run with its own approval. Record the result in the PR body as
+[recording](specs/eval.md#running-and-recording) says.
 
 Run the eval from a terminal where the test profile is logged in (`CLAUDE_CONFIG_DIR` set to the profile). When the
 agent's host strips authentication from the processes it starts, a `claude` launched there stops with "Not logged in";
@@ -385,7 +389,7 @@ For changes to stage routing, approval or evidence, compare Git and Git-free cha
 hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.
 For evidence reuse, distinguish reading the PR body from running the check again.
 For operational routing, record the project's observer, approved artifact and rollback, and which environment
-was exercised. [Native closeout evidence](specs/eval.md#native-closeout-evidence)
+was exercised.
 
 ## Workspace records and cleanup
 

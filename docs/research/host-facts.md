@@ -71,29 +71,18 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   in that session makes its skills and agents usable at once. Before that, calling them by name gives "Unknown skill".
 - Observation (2026-10-01, temporary `CLAUDE_CONFIG_DIR`): installing with `source: "./"` creates a copy (excluding
   `.git`, including ignored private folders) under `plugins/cache/<marketplace>/<plugin>/<version>/`, and `installPath`
-  also points there. Even so, the `CLAUDE_PLUGIN_ROOT` that a session hook receives is the original folder, so loading is
-  in place. In a temporary config folder, installation works without authentication, and `claude -p` without
-  authentication also runs the SessionStart hook before failing. With `--debug`, the hook output and
-  `provided additionalContext (<n> chars)` are left in `debug/` of the config folder, so the SessionStart hook can be
-  checked without a model call.
-- Observation (2026-10-01, user-scope installation): the SessionStart hook's context enters the session record as a
-  `hook_additional_context` attachment and does not appear on screen. Check it in the session record.
-- Observation (2026-12-09, 2.1.340, claude-haiku-5-5, `claude -p` then `claude -p --resume`, `--plugin-dir`): after the
-  first resume the session record still holds one card attachment, and the resumed request carries the card once. In two
+  also points there. In a temporary config folder, installation works without authentication.
+- Observation (2026-12-09, 2.1.340, claude-haiku-5-5, `claude -p` then `claude -p --resume`, `--plugin-dir`), measured
+  for devflow's former session-start card: after the first resume the session record still held one card attachment,
+  and the resumed request carried it once. In two
   rounds, the request input (input, cache creation and cache reads) with the plugin was 1,115 tokens above the same
   request without it, both at startup and on the first resumed request; that gap covers the whole plugin, not the card
   alone. Interactive `/resume` was not measured.
-- `bin/` at the plugin root is added to the Bash tool's PATH.
 - Path variables: `${CLAUDE_PLUGIN_ROOT}` (installed location, changes with each version), `${CLAUDE_PLUGIN_DATA}`
   (persists across updates).
 - `CLAUDE.md` at the plugin root is not loaded. Validate with `claude plugin validate <dir>`.
 - `claude --plugin-dir . plugin list --json` shows the load as `devflow@inline` (scope `session`) without calling the
   model (2026-10-01).
-
-**Hook execution environment (observation)**
-- On Node 22 of a macOS GitHub runner, a hook reading 210KB of input with `fs.readFileSync(0)` did not finish in 3 of 80
-  runs (no machine stall). A defect of this fast path with large piped input has been reported against Node
-  ([nodejs/node#66341](https://github.com/nodejs/node/issues/66341)). Hooks read as a stream.
 
 **Plugin agents**
 - Supported fields: `name`, `description`, `model`, `effort`, `maxTurns`, `tools`, `disallowedTools`, `skills`, `memory`,
@@ -155,7 +144,6 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   folder is read again.
 - Up to 5 recently handled files are read again, most recently modified first. A file over 5,000 tokens leaves only its
   path (same source, checked 2026-12-07).
-- The output of a SessionStart hook with a `compact` matcher is added to the compacted context.
 
 **effort**
 - Opus 5.5, Sonnet 5.5 and Haiku 5.5 support `low` to `max`, and the default is `medium`. Haiku 4.5 does not support
@@ -187,11 +175,6 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - Observation (2026-12-08, 2.1.339): `claude -p --safe-mode --system-prompt <text>` still gives the model its own
   environment lines (working directory, `Is a git repository`, platform, OS version, date);
   `--exclude-dynamic-system-prompt-sections` does not remove them either. A model asked to quote them did so.
-- Indirect observation (2026-12-08, from runs on 2.1.337): in `claude plugin eval` behavior runs whose case has no
-  fixture, the #348 answers that mention the session-start Git snapshot give the same facts: branch `main` (16 of 23 sampled answers), no
-  commits (13) and an untracked `../.gitconfig` (14); none gives another branch or commit. The #341 baseline answers
-  also report no commits and the untracked `../.gitconfig`. The trace files hold no system prompt, so the
-  snapshot text itself is unverified; the direct-case rubrics rely on these three facts.
 - Observation (2026-11-02, 2.1.316): `claude plugin eval .` also found plugin copies in an ignored folder
   (`.work/plugin-test/`) under the target path and ran the cases of those copies that matched `--tag`. Confirmed from the
   result JSON's `suite.plugins` and the case `dir`.
@@ -234,45 +217,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   - Cost per trial, run plus judge: mean about 0.03 dollars and a maximum of about 0.15 (0.146 in the #341 baseline) for sonnet-5-5 runs with a
     haiku judge.
 
-**Hooks**
-
-- Current Devflow registers no tool hook. See the [hook contract](../specs/workflow.md#session-start).
-- Documented events (2026-12-04, [hooks](https://code.claude.com/docs/en/hooks)): SessionStart, Setup,
-  UserPromptSubmit, UserPromptExpansion, PreSkillShellCommand, PreToolUse, PermissionRequest, PermissionDenied,
-  PostToolUse, PostToolUseFailure, PostToolBatch, Notification, MessageDisplay, SubagentStart, SubagentStop,
-  TaskCreated, TaskCompleted, Stop, StopFailure, TeammateIdle, InstructionsLoaded, ConfigChange, CwdChanged,
-  DirectoryAdded, FileChanged, WorktreeCreate, WorktreeRemove, PreCompact, PostCompact, PreModelSwitch,
-  PostModelSwitch, Elicitation, ElicitationResult and SessionEnd. The 2.1.335 changelog adds `Interrupt` (a turn was
-  interrupted, and by whom), which the event table does not list yet.
-- Setup (2026-12-06, [hooks](https://code.claude.com/docs/en/hooks#setup)), quoted from the reference: "Fires only when you launch Claude Code with `--init-only`, or with `--init` or `--maintenance` in non-interactive mode with the `-p` flag. Use it for one-time dependency installation or scheduled cleanup that you trigger explicitly from CI or scripts. For per-session initialization, use SessionStart instead." It adds: "Because Setup doesn’t fire on every launch, a plugin that needs a dependency installed can’t rely on Setup alone." Devflow registers no Setup hook, so only the user's `devflow-state init` writes `.devflow.json`.
-- SubagentStart and SubagentStop carry `agent_id` and `agent_type`; SubagentStop adds `agent_transcript_path` and
-  `last_assistant_message`. For background agents, SubagentStop is reported to fire on normal completion but not on
-  `TaskStop` or session exit ([claude-code#92716](https://github.com/anthropics/claude-code/issues/92716), closed as
-  stale), and SubagentStart may not fire for background launches
-  ([claude-code#44075](https://github.com/anthropics/claude-code/issues/44075)). Neither was reproduced here.
-- SessionStart sources are `startup`, `resume`, `clear`, `compact` and `fork`, a session forked with `--fork-session`,
-  `/fork` or `/branch` (2026-12-04, [hooks](https://code.claude.com/docs/en/hooks)). Devflow's matcher omits `fork`.
-- To add context, use `hookSpecificOutput.additionalContext`. A SessionStart value is limited to 10,000 characters per
-  string; beyond that it is saved to a file and only the path and the first 2,000 characters are inserted.
-- Stop prevents ending with decision `block` and a reason (or exit 2). The input's `stop_hook_active` prevents loops.
-  `decision` and `reason` go at the top level, not inside `hookSpecificOutput`. The input also has `stop_reason` and
-  `last_assistant_message`, and the last response is read from this value instead of the transcript, which can be late.
-- On Windows, a command hook runs with Bash if Git Bash exists and with PowerShell otherwise. The `shell` field can
-  choose, and for a hook used on both platforms the exec form using `args` is recommended.
-- The exec form (`"command": "node", "args": [...]`, Claude Code 2.1.139) spawns without a shell
-  ([hooks](https://code.claude.com/docs/en/hooks)). A manifest `hooks` entry is loaded together with `hooks/hooks.json`
-  when that file exists
-  ([plugins reference](https://code.claude.com/docs/en/plugins-reference)). Measured 2026-12-05 on Windows from a node
-  parent (median of 15 PreToolUse calls): through Git Bash `-c` 78 ms, exec form 44 ms, bare node 33 ms. #275 kept the
-  shared string command: the saving is about 34 ms a call, and Codex cannot read an exec-form entry (below).
-- SessionEnd runs when a session ends (including `/clear` and `/resume`). The input is `session_id`, `cwd` and `reason`
-  (clear, resume, logout, prompt_input_exit, other). It cannot block, and all SessionEnd hooks together must finish
-  within 1.5 seconds (a long timeout extends this up to 60 seconds). The plugin manifest's `hooks` (file path, inline,
-  array) are merged into the default `hooks/hooks.json` (2026-10-03 documentation).
-- Session id (2026-10-03 measurement): Bash's `CLAUDE_CODE_SESSION_ID` equals the session record file name (= the hook's
-  `session_id`). It is a variable absent from the documentation. A subagent's shell has the same value as the parent
-  (documentation: a subagent runs with the parent's session_id and `agent_id` is added to the hook input). Bash and
-  hooks get `CLAUDE_CODE_CHILD_SESSION=1`.
+**Permissions and subprocess environment**
 
 - The permissions documentation says a Bash rule matches command text and is not a security boundary around the program
   (`bash -c` and absolute paths pass through). The OS sandbox supports only macOS, Linux and WSL2, and not native
@@ -281,8 +226,6 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_OAUTH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` removed
   (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB`). So a `claude -p` started inside a session has no authentication. Run checks that
   call the model in the user's terminal.
-- The session environment has `CLAUDE_CODE_SESSION_ATTENDED`, but it is not documented. So devflow judges an unattended
-  stretch only by the ledger's mode.
 
 **sandbox** (2026-10-02, [sandboxing](https://code.claude.com/docs/en/sandboxing))
 - It works on macOS, Linux and WSL2, and on native Windows commands run without a sandbox.
@@ -291,10 +234,6 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - `excludedCommands` run outside the sandbox with full permissions. They match by command text, and all chained commands
   must match. With a redirect, `cd` or `$(...)`, the whole call stays inside the sandbox.
 - `credentials.files` and `envVars` can block reading credential files and environment variables.
-- Hooks inherit the parent environment (except OTEL variables). A SessionStart hook sets the environment variables of
-  later Bash commands through `CLAUDE_ENV_FILE` ([hooks](https://code.claude.com/docs/en/hooks)). The documentation does
-  not cover the relation between hooks and the sandbox.
-
 **Delivery features** (2026-12-04, 2.1.336, [permissions](https://code.claude.com/docs/en/permissions),
 [permission modes](https://code.claude.com/docs/en/permission-modes))
 - The built-in `/ship` and `/steward` skills push or watch a pull request for up to 7 days and are told never to
@@ -320,7 +259,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   `gh pr checks --watch`, started in the worktree about 12 minutes earlier, still ran; Git had again deregistered the
   worktree and emptied the folder. The running command probably held the folder as its current directory (inferred).
 - 8dot3 short names can be disabled per volume ([fsutil 8dot3name](https://learn.microsoft.com/windows-server/administration/windows-commands/fsutil-8dot3name)),
-  so the short-name test in `tests/devflow-hook.test.js` skips where the temp folder gets none (2026-12-05: the user temp folder on one Windows 11 machine had them).
+  so the short-name test in `tests/eval-fixture.test.js` skips where the temp folder gets none (2026-12-05: the user temp folder on one Windows 11 machine had them).
 
 ## Codex
 
@@ -354,11 +293,11 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   as `powershell`, and commands ran with PowerShell 7 (`pwsh.exe -Command`). Do not extend this observation to a
   guarantee about the child shell in other versions or execution paths.
 - Observation (2026-10-01, codex-cli 0.159.3): because of the command network restriction of the default sandbox
-  (`workspace-write`), `devflow-state`, which calls `gh`, failed.
+  (`workspace-write`), a command that calls `gh` failed.
 - Observation (2026-11-05, codex-cli 0.166.0, `[windows] sandbox = "elevated"`, #167): sandboxed commands run as a
   separate local user in a `CodexSandboxUsers` group. `lstat` of `~/.config`, whose inherited ACL grants that group
   nothing, failed with `EPERM` (`~/.gitconfig` granted it read), and `gh api` failed for lack of network, so
-  `devflow-state delegation-check` printed `UNVERIFIED` inside the sandbox and a token and `UNCHANGED` outside it.
+  `delegation-check` (then part of the former state tool) printed `UNVERIFIED` inside the sandbox and a token and `UNCHANGED` outside it.
   Other hosts' ACLs may differ.
 - Running `codex exec` in an untrusted folder can add a `trust_level = "trusted"` entry for that folder to the global
   `config.toml` (2026-10-01). The 0.160.0 source records it only when trust is undecided and the run can write to the
@@ -381,7 +320,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   efficiency improvement separate.
 
 **Plugins**
-- Put `skills`, `hooks` and `interface` in `.codex-plugin/plugin.json`.
+- Put `skills` and `interface` in `.codex-plugin/plugin.json`.
 - The marketplace is `.agents/plugins/marketplace.json`. A plugin in the same repository is pointed at with
   `source: {"source": "local", "path": "./..."}`, and `installation` and `authentication` under `policy` are required.
 - Installing copies to `~/.codex/plugins/cache/<marketplace>/<plugin>/<version>/`. The whole work tree goes in,
@@ -396,94 +335,18 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   reinstalling the same plugin made the cache equal to the deployment worktree. If a worktree is registered as the
   marketplace, the cache's `.git` is a file pointing to that worktree's gitdir. For the current development install
   command, follow [Running and testing a local development build](../development.md#installing-and-running-codex).
-- Codex requires another review after a hook definition or bundled script changes.
-  [Codex hook trust](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks)
-- Trust is per hook entry (2026-12-04, 0.174.0 source, `discovery.rs`, `plugin_fingerprint.rs` and `plugin_trust.rs`
-  in [hooks](https://github.com/openai/codex/tree/rust-v0.174.0/codex-rs/hooks)). `trusted_hash` covers the event,
-  matcher and handler; `trusted_content_hash` is a sha256 over every file in the plugin root, checked at each run. So
-  any changed file in the installed copy, not only a hook script, should ask for another review of all of the
-  plugin's hooks (inferred from the source; the documentation names a changed bundled script).
-  Observation (2026-12-04, 0.174.0): devflow's five entries in `config.toml` share one `trusted_content_hash`.
-- The plugin build page says "Lifecycle hooks are supported for plugins installed manually in Codex desktop. Plugins
-  containing lifecycle hooks aren't eligible for the public plugin directory", and later "When your plugin is enabled,
-  the Codex runtime can load lifecycle hooks from your plugin"
-  ([build plugins](https://developers.openai.com/plugins/build/plugins), 2026-12-04). Read as a publishing condition,
-  not a CLI limit (inference): 0.174.0 loads the hooks of every enabled plugin after trust, and devflow installed with
-  `codex plugin add` shows its SessionStart card in CLI sessions (observed 2026-12-04).
-  Plugin hooks are not supported in cloud-orchestrated ChatGPT Work ([plugins](https://learn.chatgpt.com/docs/plugins)).
 - The portable manifest is now a root `plugin.json` with `extensions.com.openai`; `.codex-plugin/plugin.json` is a
-  compatibility fallback, and a `hooks` entry in the manifest replaces the default `hooks/hooks.json` (2026-12-04,
+  compatibility fallback (2026-12-04,
   [build plugins](https://developers.openai.com/plugins/build/plugins)).
 - On Windows, Codex Desktop helper processes can keep a finished task's managed worktree as their current directory,
   so it cannot be deleted ([openai/codex#61602](https://github.com/openai/codex/issues/61602)); no CLI report was found
   (2026-12-04).
-- Observation (2026-10-01, installed copy): the `additionalContext` of a trusted SessionStart hook enters the session
-  record as a `developer` message and does not appear on screen. The `CLAUDE_PLUGIN_ROOT` the hook receives is the cache
-  copy, not the original. `--dangerously-bypass-hook-trust` runs hooks without trust for that run only.
 - Observation (2026-12-09, codex-cli 0.174.0, `codex exec` on gpt-6-luna, then `codex exec resume`, which ran the
-  default gpt-6.2-sol): on resume the trusted SessionStart hook adds the card again and the history keeps the first one,
-  so the resumed turn carries it twice. Per-turn input (`last_token_usage` in the session record) with devflow enabled
+  default gpt-6.2-sol), measured for devflow's former session-start card: on resume the card was added again and the
+  history kept the first one, so the resumed turn carried it twice. Per-turn input (`last_token_usage` in the session record) with devflow enabled
   was 810 tokens above the disabled plugin at startup and 1,151 on the first resumed turn; the 341-token gap is close
   to the card (about 330 tokens). Only one resume per thread was measured, and the model changed between start and
   resume. The `turn.completed` usage that `exec --json` prints is the thread total. Resume in the TUI was not measured.
-
-**Hooks**
-- The hooks covered in this document are SessionStart, Stop and SessionEnd. The product's registered events and scope are
-  set by the [common hook contract](../specs/workflow.md#session-start).
-- Documented events (2026-12-04, [hooks](https://learn.chatgpt.com/docs/hooks)): SessionStart, SessionEnd,
-  SubagentStart, SubagentStop, PreToolUse, PermissionRequest, PostToolUse, PreModelRequest and PostModelRequest
-  (diagnostic), PreCompact, PostCompact, UserPromptSubmit, Stop and Interrupt (main thread only, 1 to 3 second
-  timeout). Plugin hooks use the same schema. The page gives no version per event.
-- SessionEnd (2026-10-04, [hooks](https://learn.chatgpt.com/docs/hooks), 0.160.0 source
-  [session_end.rs](https://github.com/openai/codex/blob/rust-v0.160.0/codex-rs/hooks/src/events/session_end.rs)): the
-  input's `session_id` is the thread id and `reason` is always `other`. The default is 1 second and the maximum 3
-  seconds, and it runs synchronously even if `async`. It does not run in subagents and cannot block. It runs only when
-  the session runtime is closed (`shutdown_session_runtime`). Observation (2026-10-04, 0.160.0, `codex exec`, after hook
-  trust): the thread that wrote to an Issue through `devflow-state` was gone from `sessions.json` after the run ended.
-  Observation (2026-10-05, 0.160.0, user TUI): after recording in a linked worktree and then running `/clear` directly,
-  the previous thread's entry did not disappear at once, and other sessions were also preserved. In the source,
-  `app/event_dispatch.rs` -> `app/session_lifecycle.rs` ->
-  [app/voice_owner.rs](https://github.com/openai/codex/blob/rust-v0.160.0/codex-rs/tui/src/app/voice_owner.rs) starts a
-  new thread and sends `thread_unsubscribe` to the previous thread. Unsubscribing is not a shutdown that runs
-  SessionEnd at once ([hooks documentation](https://learn.chatgpt.com/docs/hooks#sessionend)). The new SessionStart
-  input does not carry the previous thread id. Observation (2026-10-05, 0.160.0, user TUI): in a test where the thread
-  ran `/clear` after finishing its own `note` and `release`, that thread's entry was removed and a separately working
-  session remained. Keep this separate from the direct `/clear` test. This event does not exist in 0.144 and below, and
-  unknown event keys in the hook file are ignored (`HookEventsToml` has no `deny_unknown_fields`). The 2026-12-04
-  documentation (not run locally) also runs SessionEnd when an open conversation is archived or deleted and after
-  30 minutes idle with no connected client; 0.174.0 skips it when child threads shut down
-  ([rust-v0.174.0 release](https://github.com/openai/codex/releases/tag/rust-v0.174.0)).
-- The SessionStart matcher is `startup|resume|clear|compact`, plus `fork` in the 2026-12-04 documentation (not run
-  locally). The amount
-  of output context is limited by `additionalContextLimit`.
-
-- Stop output is, as in Claude, a top-level `decision: "block"` and `reason` (or exit 2 and stderr). But it does not
-  reject the turn; it builds a new continuation prompt from the reason. The input is `turn_id`, `stop_hook_active` and
-  `last_assistant_message`.
-- The path variables for plugin hooks are `PLUGIN_ROOT` and `PLUGIN_DATA`, and `CLAUDE_PLUGIN_ROOT` and
-  `CLAUDE_PLUGIN_DATA` are also given for compatibility.
-- Session id (2026-10-03 measurement, `codex exec`): the shell has `CODEX_THREAD_ID` and `CODEX_SESSION_ID` with the same
-  value. When started inside Claude, it also inherits Claude's variables.
-
-- A command takes only a string (there is no `args` exec form as in Claude). `PLUGIN_ROOT` arrives only as an
-  environment variable, without string substitution. In 0.174.0 the command handler has no `args` field and does not
-  reject unknown fields ([hooks.rs](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/protocol/src/hooks.rs)),
-  so an exec-form entry would start bare `node`, which runs a piped stdin, here the hook input, as a script (local
-  check). A manifest `hooks` entry replaces the default `hooks/hooks.json`
-  ([loader.rs](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/core-plugins/src/loader.rs)), and with no
-  configured shell program a hook string runs through `/C` on Windows and `-lc` elsewhere
-  ([command_runner.rs](https://github.com/openai/codex/blob/rust-v0.174.0/codex-rs/hooks/src/engine/command_runner.rs)).
-- Which shell runs a hook command on Windows is not documented. A Windows-only command can be given separately as
-  `commandWindows`. The 0.160.0 source's
-  [build_hooks_config](https://github.com/openai/codex/blob/rust-v0.160.0/codex-rs/core/src/session/mod.rs) gets the hook
-  execution arguments from the thread's shell. So devflow uses, on both hosts,
-  `node -e "require(process.env.CLAUDE_PLUGIN_ROOT+'/...').main()"`, which has no syntax a shell would interpret. This
-  command gave the same result in cmd, pwsh 7 and Git Bash (2026-10-01 observation). This observation does not verify
-  the whole current range of support of each shell. In PowerShell, calling a quoted absolute executable path without `&`
-  failed with a ParserError (2026-10-04 local observation).
-- `codex debug prompt-input` does not show the output of the SessionStart hook (untrusted plugin hook, 2026-10-01).
-- A plugin hook runs only after the user reviews and trusts it. The documentation describes tool hooks as guardrails
-  rather than a complete boundary.
 
 **Subagents**
 - They are spawned when asked for directly, or when AGENTS.md or a skill instruction asks.
@@ -543,7 +406,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - `shell_environment_policy`: `inherit` (all, core, none), `set`, filters. By default variables whose names contain KEY,
   SECRET or TOKEN are removed.
 - `sandbox_mode` (read-only, workspace-write, danger-full-access), `sandbox_workspace_write.network_access`,
-  `windows.sandbox` (unelevated, elevated, mxc). Whether hooks run inside the sandbox is not documented.
+  `windows.sandbox` (unelevated, elevated, mxc).
 
 **Delivery features** (2026-12-04 documentation, [rules](https://learn.chatgpt.com/docs/agent-configuration/rules),
 [code review](https://learn.chatgpt.com/docs/code-review))

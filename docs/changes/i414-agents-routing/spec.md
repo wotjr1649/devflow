@@ -1,6 +1,6 @@
 # Spec: Recommend a devflow routing line for project instructions
 
-Status: draft
+Status: approved 2026-12-10 by owner (chat); sha256 3c1bd5cf1d7c28009cb731f878e309fb607ab16c49f8fe94a6fdb3f00bdf2d5a
 
 ## Goal
 

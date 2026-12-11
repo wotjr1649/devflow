@@ -19,9 +19,6 @@ Contents: [Authority](#authority) · [Secrets and public text](#secrets-and-publ
 - Keep secrets and private data out of model-visible output, logs and public text.
 - Before an Issue, PR or comment write, check the text for secrets, local absolute paths, private content and raw logs,
   and confirm the target repository and number. Report security defects privately.
-- Removed: earlier versions passed Issue text through an automatic filter (author check, invisible-character and
-  pattern scan) and refused Issue writes in unattended runs. Both are gone with the state tool. The checklist below is
-  the replacement; [the policies](../policies.md) say the same.
 
 ## Shared external text
 

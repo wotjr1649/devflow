@@ -43,8 +43,7 @@ one SHA gives one tree; the package test checks the allowlist.
 
 - Bump `0.y.z` only when the user instructs a release. Feature or behavior changes are minor, fixes patch; a release
   that mixes them bumps minor. Integration PRs keep the version.
-- The redesign that removed work memory ships as 0.16.0 only on the user's release instruction; 1.0 is a separate
-  decision.
+- 1.0 is a separate decision.
 - Tags, release notes and distribution happen only in a release.
 
 ## Distribution

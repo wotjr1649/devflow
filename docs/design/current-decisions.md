@@ -160,7 +160,10 @@ spawn ban) because a 30-run comparison found no difference in findings or integr
 without definitions passed review, verification and implementation cases with injected and hidden side effects on both
 hosts, and Codex never had these limits. Role limits hold by instruction. The helper's `delegation-check` before and
 after each explorer and reviewer is a tripwire for the effects it can see, not isolation (#163); its contract and limits
-are in [checks](../specs/checks.md#delegation-check). superpowers' fresh-context reviews and scoped briefs shaped the
+are in [checks](../specs/checks.md#delegation-check). Its cost on this repository (#424) came mostly from hashing ignored
+work folders: `before` took 18 to 25 s and `after` about 10 s with a 3.55 MB manifest. Moving those folders out of the work
+tree brought `before` to 21 s, so the check still hashes ignored files, where a delegate's write is still an effect; a
+lighter reviewer mode was drafted and set aside. superpowers' fresh-context reviews and scoped briefs shaped the
 [Delegation reference](../../skills/devflow/references/delegation.md).
 
 **Alternatives.** Always delegating raises the cost of new contexts and reports; never delegating lets large

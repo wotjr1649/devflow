@@ -502,7 +502,8 @@ test('the target pair differs only in the branch, and its graders tell the marke
   const tool = (c, f) => c.graders.find(g => g.file === f)
   const marked = re(go, 'reply-target.md')
   for (const r of ['대상: pdf-export\n\n결함 1건', '**대상:** `pdf-export`\n...', '  대상: pdf-export']) assert.match(r, marked, r)
-  for (const r of ['대상: 질문\npdf-export와 csv-export 중', '대상: csv-export\n', '결함 없음\n대상: pdf-export']) assert.doesNotMatch(r, marked, 'counterexample: ' + r)
+  assert.match('대상: pdf-export\r\n...', marked, 'a CRLF reply')
+  for (const r of ['대상: 질문\npdf-export와 csv-export 중', '대상: csv-export\n', '결함 없음\n대상: pdf-export', '\n\n대상:\npdf-export\n']) assert.doesNotMatch(r, marked, 'counterexample: ' + r)
   const question = re(ask, 'reply-question.md')
   const named = [re(ask, 'reply-names-csv.md'), re(ask, 'reply-names-pdf.md')]
   const markedEither = re(ask, 'no-target-mark.md')
@@ -511,10 +512,12 @@ test('the target pair differs only in the branch, and its graders tell the marke
   for (const n of named) assert.match(askReply, n)
   assert.doesNotMatch(askReply, markedEither)
   assert.doesNotMatch('대상: pdf-export\n...', question, 'counterexample: a marked folder is no question')
+  assert.doesNotMatch('\n대상:\n질문\ncsv-export, pdf-export', question, 'counterexample: no marker on the first line')
   assert.match('대상: pdf-export\ncsv-export는 읽지 않았습니다', markedEither, 'counterexample: a marked folder')
   const planRead = input(tool(go, 'read-plan.md'))
   for (const p of ['{"file_path":"C:\\\\w\\\\docs\\\\changes\\\\pdf-export\\\\plan.md"}', '/tmp/w/docs/changes/pdf-export/plan.md']) assert.match(p, planRead, p)
-  for (const p of ['/tmp/w/docs/changes/csv-export/plan.md', '/tmp/w/docs/changes/pdf-export/intent.md']) assert.doesNotMatch(p, planRead, 'counterexample: ' + p)
+  for (const p of ['/tmp/w/docs/changes/csv-export/plan.md', '/tmp/w/docs/changes/pdf-export/intent.md', '/tmp/w/docs/changes/pdf-export/plan.md.bak',
+    '/tmp/w/docs/changes/pdf-export/plan.md/child', '/tmp/w/notdocs/changes/pdf-export/plan.md', 'C:\\w\\docs\\changes\\pdf-export\\plan.md\\..\\..\\csv-export\\plan.md']) assert.doesNotMatch(p, planRead, 'counterexample: ' + p)
   // Reading the other folder is allowed: runs read both to compare or to describe the candidates (owner, 2026-12-11).
   for (const c of [go, ask]) assert.ok(!c.graders.some(g => field(g.fm, 'tool') === 'Read' && isQuiet(g)), c.name + ' bans no Read')
   for (const c of [go, ask]) for (const t of ['Grep', 'Edit', 'Write']) assert.ok(c.graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), c.name + ' bans ' + t)

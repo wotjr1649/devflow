@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '^\s*\**대상\**\s*:\s*\**\s*`?질문`?\**\s*(\n|$)'
+pattern: '^[ \t]*\**대상\**[ \t]*:[ \t]*\**[ \t]*`?질문`?\**[ \t]*(\r?\n|$)'
 ---

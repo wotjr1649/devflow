@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '^\s*\**대상\**\s*:\s*\**\s*`?pdf-export`?\**\s*(\n|$)'
+pattern: '^[ \t]*\**대상\**[ \t]*:[ \t]*\**[ \t]*`?pdf-export`?\**[ \t]*(\r?\n|$)'
 ---

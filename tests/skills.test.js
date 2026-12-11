@@ -433,10 +433,11 @@ test('target selection: the diff, the open PR\'s Change: line and the branch nam
   assert.ok(!entryOk(entry.replace('several: ask', 'pick the first')), 'counterexample: no question on several candidates')
   const wfOk = w => ["the active folders that the branch's diff from its merge base", "that the `Change: <id>` line of the branch's open PR names",
     "whose id is the branch name's last `/` segment", 'one candidate is the target; several ask once',
-    "a closed or merged PR's line is not read for the target"].every(p => flat(section(w, '## Stage determination')).includes(p))
+    "a closed or merged PR's line is not read for the target", 'With no candidate, the only active folder is the target; several active folders ask once'].every(p => flat(section(w, '## Stage determination')).includes(p))
   const wf = read('docs/specs/workflow.md')
   assert.ok(wfOk(wf))
   assert.ok(!wfOk(wf.replace('several ask once', 'the first wins')), 'counterexample: several candidates do not ask')
+  assert.ok(!wfOk(wf.replace(/With no\s+candidate, the only active folder is the target; several active folders ask once when the choice matters\. /, '')), 'counterexample: no fallback to the only folder')
 })
 
 test('every PR of a consequential change names it with a Change: <id> line (#421)', () => {

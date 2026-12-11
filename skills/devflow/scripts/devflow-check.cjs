@@ -411,7 +411,8 @@ function folderGit(env, folder) {
   Object.assign(vars, { GIT_NO_REPLACE_OBJECTS: '1', GIT_GRAFT_FILE: os.devNull, GIT_NO_LAZY_FETCH: '1',
     GIT_ALLOW_PROTOCOL: '', GIT_OPTIONAL_LOCKS: '0' })
   const run = args => env.run('git', ['--no-pager', '-c', 'core.commitGraph=false', '-c', 'core.fsmonitor=false',
-    '-c', 'log.showSignature=false', '-c', 'diff.relative=false', ...args],
+    '-c', 'log.showSignature=false', '-c', 'diff.relative=false',
+    '-c', 'diff.ignoreSubmodules=none', ...args],
     { cwd: folder, env: vars, requireExit: true })
   const top = run(['rev-parse', '--is-inside-work-tree', '--show-prefix'])
   if (top.code !== 0) return null
@@ -468,8 +469,9 @@ function chatProof(g, gate, entry, text) {
       if (!COMMIT_ID.test(commit) || !sameEntry(at(commit), entry) || sameEntry(at(commit + '^1'), entry)) continue
       const parent = g.run(['rev-parse', '--verify', '--quiet', commit + '^1^{commit}']).code === 0
       const changed = parent
-        ? g.run(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', commit + '^1', commit])
-        : g.run(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--root', commit])
+        ? g.run(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=none', commit + '^1', commit])
+        : g.run(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--ignore-submodules=none', '--root',
+          commit])
       if (changed.code !== 0) return 'git failed'
       const names = changed.stdout.split('\0').filter(Boolean)
       if (names.length === 1 && names[0] === file) return null

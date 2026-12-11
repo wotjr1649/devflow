@@ -605,6 +605,17 @@ test('after an archive move the PR proof still sees a spec that the merge commit
   assert.deepEqual([w.code, w.build], [1, 'hold'])
 })
 
+test('a commit that also moved a submodule is not record-only, whatever diff.ignoreSubmodules says', () => {
+  const f = change()
+  git(f.root, 'config', 'diff.ignoreSubmodules', 'all')
+  assert.equal(accept(f, 'intent').code, 0)
+  const head = git(f.root, 'rev-parse', 'HEAD')
+  git(f.root, 'update-index', '--add', '--cacheinfo', '160000,' + head + ',sub')
+  commitRecord(f)
+  const v = verdicts(f)
+  assert.equal(v.intent, 'unverified ' + refDigest({ 'intent.md': INTENT }) + ' (record not committed alone)')
+})
+
 test('a diff.relative setting does not change which file a record commit changed', () => {
   const f = change()
   git(f.root, 'config', 'diff.relative', 'true')

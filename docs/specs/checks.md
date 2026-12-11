@@ -100,7 +100,7 @@ Per gate, for a gate whose content matches the record:
   brought the record, so a side branch's record-only commit does not prove it). Entries are compared as parsed JSON.
   When that commit moved the record unchanged from another path (an exact rename, as archiving the folder does), the
   search continues from its first parent at the old path. Paths are compared from the repository root whatever
-  `diff.relative` says.
+  `diff.relative` says, and a submodule change counts whatever `diff.ignoreSubmodules` says.
   No uncommitted change means the work-tree record, parsed with its whole content (both gates), equals the record in
   `HEAD`, and the index entry's blob equals `HEAD`'s blob; the helper runs no `git status`, which can run programs a
   repository configures, and sees an edit that Git's assume-unchanged or skip-worktree flag hides. Otherwise

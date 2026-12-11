@@ -63,7 +63,8 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
   A run is an error when the host exits non-zero or exceeds its 10-minute timeout, when a Codex run exits 0 with no JSON
   event, or when a Claude Code run records no cost. The printed rate is loads over all attempts, errors included.
 - Run it when the routing line, the entry description or the requests change. It calls models: a paid run with the
-  owner's approval of its ceiling (`--max-cost`, Claude Code only). The PR body records revision, host versions,
+  owner's approval of its ceiling (`--max-cost`, Claude Code only; a run starts only while its own $0.4 cap still fits
+  under it). The PR body records revision, host versions,
   model, runs, loads per request and arm, and cost.
 - Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
 - Last measured on Claude Code with `claude-sonnet-5-5` and `claude-haiku-5-5`; Codex was not measured on the build

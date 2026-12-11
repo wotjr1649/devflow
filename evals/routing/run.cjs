@@ -11,7 +11,7 @@ const HERE = __dirname
 const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir> [options]
   --plugin-dir <path>  devflow source for Claude Code (required with --host claude); Codex tests the installed plugin
   --runs <n>           runs per request and arm (default: 5 for claude, 3 for codex)
-  --max-cost <usd>     stop before a Claude Code run once the recorded cost passes this (default 8)
+  --max-cost <usd>     stop before a Claude Code run whose own cap would take the recorded cost past this (default 8)
   --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
   --only <ids>         comma-separated request ids to run (default: every request)`
 
@@ -51,6 +51,9 @@ function classify(host, status, text) {
 }
 
 const RUN_TIMEOUT_MS = 10 * 60 * 1000
+// Each Claude Code run is capped by --max-budget-usd; a run starts only when that cap still fits under --max-cost.
+const RUN_BUDGET_USD = 0.4
+const mayRun = (cost, maxCost) => cost + RUN_BUDGET_USD <= maxCost
 
 // Loads over all attempts, so an error lowers the shown rate.
 const cell = c => `${c.load}/${c.load + c.quiet + c.error}${c.error ? ` (${c.error} errors)` : ''}`
@@ -110,10 +113,13 @@ function buildArm(root, arm) {
   fs.renameSync(path.join(dir, `agents-${arm.toLowerCase()}.md`), path.join(dir, 'AGENTS.md'))
   fs.rmSync(path.join(dir, `agents-${arm === 'A' ? 'b' : 'a'}.md`))
   fs.renameSync(path.join(dir, 'claude-import.md'), path.join(dir, 'CLAUDE.md'))
-  const env = { ...process.env, GIT_AUTHOR_DATE: '2026-12-10T00:00:00Z', GIT_COMMITTER_DATE: '2026-12-10T00:00:00Z' }
+  // Inherited Git variables (GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE ...) would point git at another repository.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)))
+  Object.assign(env, { GIT_AUTHOR_DATE: '2026-12-10T00:00:00Z', GIT_COMMITTER_DATE: '2026-12-10T00:00:00Z' })
   const git = args => {
     const r = spawnSync('git', ['-c', 'user.name=routing-check', '-c', 'user.email=routing-check@example.invalid',
-      '-c', 'commit.gpgsign=false', ...args], { cwd: dir, env, encoding: 'utf8' })
+      '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=', '-c', 'core.fsmonitor=false', ...args],
+      { cwd: dir, env, encoding: 'utf8' })
     if (r.status !== 0) throw new Error(`git ${args[0]} failed in arm ${arm}: ${r.stderr}`)
   }
   git(['init', '-q', '-b', 'main'])
@@ -126,7 +132,7 @@ function hostArgs(host, a, dir) {
   if (host === 'claude')
     return ['-p', '--output-format', 'stream-json', '--verbose', '--model', a.model || 'claude-sonnet-5-5',
       '--setting-sources', 'project', '--plugin-dir', path.resolve(a['plugin-dir']), '--strict-mcp-config',
-      '--no-session-persistence', '--max-turns', '6', '--max-budget-usd', '0.4',
+      '--no-session-persistence', '--max-turns', '6', '--max-budget-usd', String(RUN_BUDGET_USD),
       '--allowedTools', 'Skill', 'Read', 'Glob', 'Grep',
       '--disallowedTools', 'Bash', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'TodoWrite',
       'ToolSearch']
@@ -153,8 +159,8 @@ function main() {
     run: for (let i = 1; i <= a.runs; i++)
       for (const [id, r] of Object.entries(requests))
         for (const arm of ['A', 'B']) {
-          if (host === 'claude' && cost > a.maxCost) {
-            console.log(`stopped: cost ${cost.toFixed(2)} passed ${a.maxCost}`)
+          if (host === 'claude' && !mayRun(cost, a.maxCost)) {
+            console.log(`stopped: cost ${cost.toFixed(2)} plus a run's cap ${RUN_BUDGET_USD} would pass ${a.maxCost}`)
             stopped = true
             break run
           }
@@ -187,7 +193,7 @@ function main() {
   }
 }
 
-module.exports = { loaded, classify, parseArgs, recordedCost, cell, selectRequests, RUN_TIMEOUT_MS }
+module.exports = { loaded, classify, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
 if (require.main === module) {
   try { process.exitCode = main() } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

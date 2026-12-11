@@ -269,16 +269,8 @@ test('skill descriptions: two sentences, what then when, third person; the entry
   assert.ok(plainColon('Does x: and y.'), 'counterexample: colon')
 })
 
-test('size: SKILL.md under 500 lines; specs, change documents and independent skills under 5,000 tokens (characters / 4)', () => {
-  const tokens = text => Math.ceil(text.length / 4)
+test('size: lifecycle SKILL.md files stay under 500 lines (token limits: tests/devflow-token-budget.cjs)', () => {
   for (const rel of lifecycleFiles()) assert.ok(read(rel).split('\n').length < 500, rel)
-  const tracked = spawnSync('git', ['ls-files', '-z', 'docs/specs', 'docs/changes', 'skills'], { cwd: root, encoding: 'utf8' })
-  assert.equal(tracked.status, 0, tracked.stderr)
-  const units = tracked.stdout.split('\0').filter(f => f.endsWith('.md') && !f.startsWith('docs/changes/archive/') &&
-    (!f.startsWith('skills/') || INDEPENDENT.some(n => f === `skills/${n}/SKILL.md`)))
-  assert.ok(units.length >= 10, units.join())
-  for (const rel of units) assert.ok(tokens(read(rel)) < 5000, `${rel} is over 5,000 tokens (characters / 4)`)
-  assert.ok(tokens('x'.repeat(20000)) >= 5000, 'counterexample')
 })
 
 // AGENTS.md loads in every session here, so it holds nothing that dates itself (its token cap is in devflow-token-budget.cjs).

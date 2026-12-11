@@ -13,7 +13,7 @@ const CAPS = { [ENTRY]: 700, 'devflow/references/delegation.md': 400, ...Object.
 const ROUTE_CAP = 1300
 // All skill descriptions together; hosts load them at startup.
 const DESCRIPTION_CAP = 499
-// Each spec, active change document and independent SKILL.md stays under this (#429; tests/skills.test.js only estimates).
+// Each spec, active change document and independent SKILL.md stays under this (#429).
 const DOCUMENT_LIMIT = 5000
 // The project AGENTS.md, which every session here loads.
 const AGENTS_CAP = 813

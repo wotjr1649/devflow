@@ -169,8 +169,8 @@ records, within the limits it prints.
   group or other permissions.
 - Before writing, it removes manifests older than 7 days in that directory that carry its writer mark and shape for
   that directory; any other file stays.
-- Without a GitHub origin (Git reports no `origin` remote, or the URL's host is not `github.com` or one of its
-  subdomains, whatever the repository path says) the check is local-only; a GitHub-host URL in a form the helper does
+- Without a GitHub origin (Git reports no `origin` remote, or the URL's host, as a URL parser reads it, is not
+  `github.com` or one of its subdomains, whatever the path, query or user says; a URL that does not parse is unreadable) the check is local-only; a GitHub-host URL in a form the helper does
   not read, such as one with a port, gives `UNVERIFIED remote unsupported GitHub origin`, and an SSH host alias for
   GitHub is not recognized. Local-only: the manifest marks the remote part not applicable, no `gh` runs, and the token
   and `limits:` line print as usual.

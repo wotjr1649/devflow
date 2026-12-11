@@ -19,7 +19,7 @@ Leaves: `spec.md` when contracts change and `plan.md`, from [spec](assets/spec.m
   not. For a material choice, compare viable alternatives with trade-offs and a recommendation.
 - Fill every template section: one fact in one place, each criterion mapped to a task and assertion, no code bodies.
 - Reconcile intent, spec and plan with owning specs; tell a proposed contract change from a contradiction.
-- Committed documents hold no secrets, local absolute paths, raw logs or private content.
+- Before the first commit, check that documents hold no secrets, local paths, raw logs or private content.
 
 ## Trust or security
 
@@ -38,10 +38,10 @@ approves that content in the conversation:
    `unverified (no git)`.
 
 In Git, an `unverified` gate is approved again the same way once the user confirms the current content. An edit to a
-bound document makes its gate `stale`: dependent work and audits hold until the user approves again. Ask once for all
-stale gates, with the diff since the recording commit or, when none is readable, the current set.
+bound document makes its gate `stale`: dependent work and audits hold until approved again. Ask once for all
+stale gates with the diff since the recording commit, or say none is readable and show the current set.
 
 ## Exit
 
-- [ ] `approval <folder>` reports `build: ready` (Git-free: `unverified (no git)`); a trust or security change has
-  a READY audit of the current design digest.
+- [ ] `approval <folder>` reports `build: ready` (Git-free: `unverified (no git)`); trust or security: a READY audit
+  of the current design digest.

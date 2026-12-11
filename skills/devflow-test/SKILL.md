@@ -29,7 +29,7 @@ content hashes), findings and their handling.
 
 Check each finding against the code, then fix it, refute it with evidence, or defer it with a reason (a follow-up Issue
 only when the user decides). Take disputes about criteria, trust or data to the user. A change to the reviewed files
-or scope makes the review stale, except a commit that only changes `approval.json` or moves a change folder unchanged:
+or scope makes the review stale, except a commit that only changes a change folder's `approval.json` or moves a change folder unchanged:
 review the new head.
 
 ## Exit

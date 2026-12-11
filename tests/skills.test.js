@@ -149,7 +149,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
     if (name !== 'REVIEW.md') assert.match(lines[0], /^# /, name)
   }
   const entry = read(ENTRY)
-  assert.match(entry, /Only the user approves: `approval <folder>` prints gate digests and states; after approval run\s+`approve` with that digest and commit `approval\.json` alone\. Git-free, `unverified \(no git\)` is `approved`\s+once the user approved that digest\./)
+  assert.match(entry, /Only the user approves: `approval <folder>` prints gate digests; after approval run\s+`approve` with that digest and commit `approval\.json` alone\. Git-free, `unverified \(no git\)` is `approved`\s+once the user approved that digest in their own working copy; else ask once\./)
   const design = read(stageFile('design'))
   assert.match(design, /Run `approval <folder>` and show the user the digest/)
   assert.match(design, /Run `approve <folder> intent\|design <digest> --by <approver>` with the digest shown/)
@@ -187,7 +187,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
 })
 
 // Spec rule 3: the gate table in the entry and in workflow.md, rows in stage order.
-const GATE = [['Incident or regression', 'Maintain'], ['`intent` gate not', 'Plan'], ['`intent` approved', 'Design'], ['build: ready', 'Build'],
+const GATE = [['Incident or regression', 'Maintain'], ['`intent` gate not', 'Plan'], ['`design`', 'Design'], ['build: ready', 'Build'],
   ['PR', 'Test'], ['not archived', 'Deploy']]
 const gateRows = text => unfenced(text).filter(l => /^\| /.test(l) && !/^\|[-| ]+\|$/.test(l)).slice(1)
   .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
@@ -231,7 +231,7 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   const wf = read('docs/specs/workflow.md')
   const design = read(stageFile('design'))
   const ok = (wf, design) => /may\s+show the `intent` and `design` digests together/.test(wf) && /or both when the intent has no open question/.test(design) &&
-    /diff of the bound\s+documents since the commit that recorded the approval/.test(wf) && /Ask once for all\s+stale gates, with the diff since the recording commit/.test(design) &&
+    /diff of the bound\s+documents since the commit that recorded the approval/.test(wf) && /Ask once for all\s+stale gates with the diff since the recording commit/.test(design) &&
     /only for a folder kept\s+in the user's own working copy/.test(wf) && /Only the user approves/.test(wf)
   assert.ok(ok(wf, design))
   assert.ok(!ok(wf.replace('the commit that recorded the approval', 'an assumed baseline'), design), 'counterexample: another baseline')
@@ -240,8 +240,19 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   const kept = /change only `approval\.json`[^.]*rename a change folder's files unchanged/
   assert.match(read('docs/specs/repository.md'), kept)
   assert.match(wf, /except by commits that only merge the default branch with the\s+same diff, change only `approval\.json`/)
-  assert.match(read(stageFile('test')), /except a commit that only changes `approval\.json` or moves a change folder unchanged/)
-  assert.match(section(read(stageFile('deploy')), '## Readiness'), /change only `approval\.json`, or move a change folder unchanged/)
+  const scoped = (test, deploy) => /except a commit that only changes a change folder's `approval\.json` or moves a change folder unchanged/.test(test) &&
+    /change only a change folder's `approval\.json`, or move a change folder unchanged/.test(section(deploy, '## Readiness'))
+  const testStage = read(stageFile('test'))
+  const deployStage = read(stageFile('deploy'))
+  assert.ok(scoped(testStage, deployStage))
+  assert.ok(!scoped(testStage.replace("a change folder's `approval.json`", '`approval.json`'), deployStage), 'counterexample: any approval.json in Test')
+  assert.ok(!scoped(testStage, deployStage.replace("a change folder's `approval.json`", '`approval.json`')), 'counterexample: any approval.json in Deploy')
+  const entryText = read(ENTRY)
+  assert.match(entryText, /once the user approved that digest in their own working copy; else ask once\./)
+  assert.doesNotMatch(entryText.replace(' in their own working copy; else ask once', ''), /in their own working copy; else ask once/, 'counterexample: reuse on digest alone')
+  assert.match(design, /or say none is readable and show the current set\./)
+  assert.doesNotMatch(design.replace('or say none is readable and show', 'or show'), /say none is readable/, 'counterexample: a silent fallback')
+  assert.match(section(design, '## Spec and plan'), /Before the first commit, check that documents hold no secrets/)
   assert.match(read(stageFile('plan')), /trust or security \(authentication, permissions, secrets, untrusted input, data deletion or exposure, approval or\s+safety rules\)/)
   assert.match(wf, /authentication,\s+authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules/)
   assert.match(read(stageFile('plan')), /The intent approved and recorded as Design's Approval says/)

@@ -18,7 +18,7 @@ archived change folder.
 Readiness is read-only; merging needs the user's permission to integrate. Hold unless all hold:
 - [ ] Required checks passed on the current head; missing, cancelled, skipped or other-commit runs are not passes.
 - [ ] An independent review of the current head, or of a head whose later commits only merge the default branch with
-  the same diff, change only `approval.json`, or move a change folder unchanged.
+  the same diff, change only a change folder's `approval.json`, or move a change folder unchanged.
 - [ ] Findings handled; criteria met by recorded evidence; the PR body names the reviewed SHA.
 - [ ] The last implementing PR archived its change folder and moved settled contracts to `docs/specs/`.
 - [ ] When other PRs must stay untouched: fetch the exact heads into a complete clone and run

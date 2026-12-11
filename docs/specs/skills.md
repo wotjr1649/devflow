@@ -57,8 +57,8 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   the delegation reference (Build, Test); the entry links the stage files and the delegation reference. No reference
   links another.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
-- The helper runs from `"<directory of the loaded SKILL.md>/scripts/devflow-check.cjs"`, quoted; it is never searched
-  for.
+- The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted, which a stage
+  file names as `../devflow/scripts/devflow-check.cjs`; it is never searched for.
 
 ## Budgets
 

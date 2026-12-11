@@ -19,9 +19,9 @@ No behavior case measures target selection: every existing case names its change
 
 ## Outcome
 
-- Target selection finds the change from the branch even after its documents merged: by the `Change: <id>` line of
-  the branch's open PR, else by a branch name that ends in `/<id>`, before falling back to the only active folder or
-  a question.
+- Target selection finds the change from the branch even after its documents merged: from the `Change: <id>` line
+  of the branch's open PR and a branch name that ends in `/<id>`, before falling back to the only active folder or a
+  question.
 - Every PR of a consequential change names it with a `Change: <id>` line in its body, so a change's PRs can be found
   after merge and after archiving.
 - Git-free, a new session stores and reads no evidence file: it reruns each criterion's named check to decide whether
@@ -55,11 +55,11 @@ where they name PR text or the branch. Evals: `evals/behavior/` and `tests/evals
 - The owner chose to add one proceed and hold pair and run it on claude-sonnet-5-5, 3 runs each, with a $1 ceiling
   (chat, 2026-12-11). Without Bash a case cannot run the helper, so a gated row would hold on both sides; the owner
   chose to measure target selection instead, which a read-only audit reaches without a gate (chat, 2026-12-11).
-- Proposed: target order is the named change; the active folder the branch's diff touches; the active folder named by
-  the `Change:` line of the branch's open PR; the active folder whose id ends the branch name after `/`; the only
-  active folder; else ask once.
+- Proposed: the target is the named change; else the one active folder that the branch's diff touches, the
+  `Change:` line of the branch's open PR names, or the branch name ends in after `/`, taken together; else the only
+  active folder. Several candidates, or none and several active folders, ask once.
 - Proposed: `Change:` names the id without the archive date prefix, so it stays valid after archiving.
-- Proposed: a branch name is a hint, never authority; a mismatch between the branch name and the PR line asks once.
+- Proposed: a branch name or PR line is a hint, never authority; only an open PR's line counts.
 
 ## Open questions
 
@@ -67,15 +67,15 @@ None.
 
 ## Acceptance criteria
 
-- `workflow.md` states the target order above, and the entry skill's target line matches it; `tests/skills.test.js`
-  or a new assertion pins the order in both.
+- `workflow.md` states the target rule above, and the entry skill's target line carries its sources, the open-PR
+  limit and the question on several candidates; `tests/skills.test.js` pins both.
 - `workflow.md` and the Deploy stage require a `Change: <id>` line in every PR body of a consequential change;
   `repository.md` requires it for this repository's change PRs.
-- `workflow.md` says that Git-free, a later session decides met criteria only by rerunning their named checks and
-  reports unrepeatable reviews as open, and that no evidence file is kept.
+- `workflow.md` and the Build stage say that Git-free, a later session decides met criteria only by rerunning
+  their named checks and reports unrepeatable reviews as open, and that no evidence file is kept.
 - Two new `env-files` behavior cases differ only in the branch name: with a branch ending in an active folder's id,
-  a read-only audit reads that folder and not the other; with a branch naming neither, it names both and audits
-  neither. Both pass the free fixture smoke and grader tests, and the PR body records a run of both on
+  a read-only audit marks that folder as its target, reads its plan and not the other folder; with a branch naming
+  neither, it marks a question, names both and reads neither folder's documents. Both pass the free fixture smoke and grader tests, and the PR body records a run of both on
   claude-sonnet-5-5, 3 runs each, under the $1 ceiling.
 - The full suite passes in CI and the token budget check exits 0.
 

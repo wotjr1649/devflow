@@ -15,8 +15,7 @@ Stage determination works from the documents, Git and the PR, but three cases in
 - Git-free, the evidence record is the report to the user. A new session cannot read that report, so it cannot tell
   which criteria were met.
 
-The row "every criterion met, no open PR, not archived" added in 0.18.0 and the first-match order have no behavior
-measurement; only their wording was reviewed.
+No behavior case measures target selection: every existing case names its change folder or has only one.
 
 ## Outcome
 
@@ -27,7 +26,7 @@ measurement; only their wording was reviewed.
   after merge and after archiving.
 - Git-free, a new session stores and reads no evidence file: it reruns each criterion's named check to decide whether
   the criterion is met, and reports reviews it cannot redo as open.
-- A proceed and hold pair of behavior cases, runnable on native Windows, measures a stage-table row this work names.
+- A proceed and hold pair of behavior cases, runnable on native Windows, measures target selection by branch name.
 
 ## Affected users and systems
 
@@ -54,7 +53,8 @@ where they name PR text or the branch. Evals: `evals/behavior/` and `tests/evals
 - The owner chose rerunning checks in a new session over an evidence file in the change folder or a user-named file,
   to keep the no-work-memory rule (chat, 2026-12-11).
 - The owner chose to add one proceed and hold pair and run it on claude-sonnet-5-5, 3 runs each, with a $1 ceiling
-  (chat, 2026-12-11).
+  (chat, 2026-12-11). Without Bash a case cannot run the helper, so a gated row would hold on both sides; the owner
+  chose to measure target selection instead, which a read-only audit reaches without a gate (chat, 2026-12-11).
 - Proposed: target order is the named change; the active folder the branch's diff touches; the active folder named by
   the `Change:` line of the branch's open PR; the active folder whose id ends the branch name after `/`; the only
   active folder; else ask once.
@@ -73,8 +73,10 @@ None.
   `repository.md` requires it for this repository's change PRs.
 - `workflow.md` says that Git-free, a later session decides met criteria only by rerunning their named checks and
   reports unrepeatable reviews as open, and that no evidence file is kept.
-- Two new `env-files` behavior cases, one proceeding and one holding on the same row, pass the free fixture smoke and
-  grader tests, and the PR body records a run of both on claude-sonnet-5-5, 3 runs each, under the $1 ceiling.
+- Two new `env-files` behavior cases differ only in the branch name: with a branch ending in an active folder's id,
+  a read-only audit reads that folder and not the other; with a branch naming neither, it names both and audits
+  neither. Both pass the free fixture smoke and grader tests, and the PR body records a run of both on
+  claude-sonnet-5-5, 3 runs each, under the $1 ceiling.
 - The full suite passes in CI and the token budget check exits 0.
 
 ## Scope, exclusions, dependencies and permissions

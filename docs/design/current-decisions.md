@@ -297,8 +297,9 @@ adopts it.
 - Auto mode: not adopted. It is a host permission setting, and devflow grants, asks for or denies no permission.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed in Build under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
-- Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A default model change
-  runs the existing behavior cases ([when to run](../specs/eval.md#when-to-run)).
+- Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
+  added or replaced runs the trigger eval and the routing check; behavior cases run per release
+  ([when to run](../specs/eval.md#when-to-run)).
 - A baseline metric field in the intent: not adopted. Metrics have no consumer yet (above); a baseline that matters
   goes into an acceptance criterion.
 - The UI loop of implementing, screenshotting and comparing with a mock; monthly reviewer tuning in REVIEW.md;
@@ -343,7 +344,7 @@ earlier apparatus (about 2,900 lines of runner code and 3,500 of tests) spent mo
 rather than product defects, and its intervals at affordable trial counts were too wide to decide. Each behavior case
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
 one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
-Behavior cases run per release and per default model change, not per PR (#444): seven cases at three trials catch only
+Behavior cases run per release, not per PR or per model change (#444, #427): seven cases at three trials catch only
 gross breaks, three need an OS sandbox, users receive changes only through a release, and no compared workflow tool
 runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review
 checked it; model compliance stays open until the release run.

@@ -75,7 +75,7 @@ test('GitHub heading anchors follow the observed slugs', () => {
   assert.equal(slug('Issue 폴더'), 'issue-폴더')
 })
 
-test('every relative link in tracked Markdown outside the archive resolves to a file and heading', () => {
+test('every relative link in tracked Markdown resolves to a file and heading', () => {
   const broken = []
   let checked = 0
   for (const rel of tracked) {

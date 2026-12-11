@@ -19,7 +19,7 @@ Readiness is read-only; merging needs the user's permission to integrate. Hold u
 - [ ] An independent review of the current head, or of a head whose later commits only merge the default branch with
   the same diff.
 - [ ] Findings handled; criteria met by recorded evidence; the PR body names the reviewed SHA.
-- [ ] The last implementing PR archived its change folder.
+- [ ] The last implementing PR archived its change folder and moved settled contracts to `docs/specs/`.
 - [ ] When other PRs must stay untouched: fetch the exact heads into a complete clone and run
   `merge-impact <base-sha> <candidate-sha> <protected-sha>...`; `hold` blocks.
 

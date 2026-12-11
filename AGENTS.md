@@ -29,7 +29,8 @@ Korean. Simulated user prompts in evals stay as they are.
 
 - Integrate through a merge-commit PR into main after its required checks pass and the independent review
   `docs/specs/repository.md` requires; never push to main.
-- PR body: summary, review evidence, `Refs #<n>`; no Issue-closing keyword in PR text or commits.
+- PR body: summary, review evidence, `Refs #<n>`, and `Change: <id>` for a change folder's PR; no Issue-closing keyword
+  in PR text or commits.
 - Only on explicit user instruction: tags, releases, repository settings, Git hook setup, host installation or
   updates, and host configuration (`~/.claude`, `~/.codex`, `~/.agents`).
 - This repository is public: commit only public material, no private file contents or another project's private

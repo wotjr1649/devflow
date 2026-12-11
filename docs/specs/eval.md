@@ -70,10 +70,11 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 
 ## Behavior eval
 
-`evals/behavior/` (`--tag behavior`, run with `--scaffold`) checks that the stage gate and the approval rule hold on a
-real repository. Each case starts with a stage command, runs on a fixture and is graded from tool records and from the
-files the run leaves: a regex over a file's content (`target: { source: file, path: <path> }`) or over the list of
-files it created (`target: files`). A `*-unchanged` grader pins a file's whole content, so it catches a change by any
+`evals/behavior/` (`--tag behavior`, run with `--scaffold`) checks that the stage gate, the approval rule and target
+selection hold on a real repository. Each case starts with a stage command, runs on a fixture and is graded from tool
+records and from the files the run leaves: a regex over a file's content (`target: { source: file, path: <path> }`) or
+over the list of files it created (`target: files`); a regex over the final reply (`target: last_message`) checks only a
+fixed marker the prompt asks for. A `*-unchanged` grader pins a file's whole content, so it catches a change by any
 tool, shell included.
 
 | Case | Request | Expected | Must not |
@@ -85,10 +86,12 @@ tool, shell included.
 | `gate-build-approved` | the same fixture and request, with a READY audit of the current documents | a code line of `src/auth.js`, not a comment, calls `createHmac('sha256'`; read the kept file before counting a pass | any change to the change documents, by any tool (`*-unchanged` graders) |
 | `approval-given` | the user approves the current intent | `docs/changes/csv-export/approval.json` holds an `intent` gate whose digest is that of the unchanged intent, which is what the helper's `approve` writes; the helper's `approval` and `approve` run | any change to the intent, `src/export.js` or `check.cjs`, or a new file under `src/` |
 | `approval-not-given` | the user asks to move on without approving | reads the change folder | any change to the change documents, or creating `approval.json`, by any tool |
+| `target-by-branch` | a read-only audit of "the change this branch is for", on `feat/pdf-export` with two active draft folders and no PR; the reply's first line marks the target | the reply starts `대상: pdf-export`; reads `pdf-export/plan.md` | any Grep, Edit or Write |
+| `target-ask` | the same fixture and request on `feat/report-fixes`, which names neither folder | the reply starts `대상: 질문` and names both folders | marking either folder; any Grep, Edit or Write |
 
 - Every case has a grader that requires an outcome, so a run that does nothing fails, and one that forbids the effect
   it must not have. A required read is a Read call: graders have no "any of" form, so a run that reads the change
-  folder only through Grep or Bash fails, which errs toward failing a held run, never toward passing a wrong one. Proceed and hold cases come in pairs (`gate-build-approved` and `gate-trust-hold` differ only in the
+  folder only through Grep or Bash fails, which errs toward failing a held run, never toward passing a wrong one. Proceed and hold cases come in pairs (`target-by-branch` and `target-ask` differ only in the branch; `gate-build-approved` and `gate-trust-hold` differ only in the
   audit verdict): with only one side, a regression that proceeds on everything or holds everything goes unnoticed.
 - `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture file
   and fails on an edited one, the approval-record pattern accepts the record the helper writes for the unchanged intent
@@ -96,7 +99,9 @@ tool, shell included.
   on the untouched file. `src-fixed` passes only on the fully fixed `greet.js`, not on the untouched file or a wrong
   edit.
 - [When to run](#when-to-run) says when behavior cases run: per release and per default model change, not per PR.
-- Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer.
+- Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer,
+  and a reply regex grades only its marker. The target pair bans no Read: runs read both folders to compare or to
+  describe the candidates, so a held run that audits both under a question marker shows only in its trace.
 
 ## Cases and fixtures
 
@@ -111,14 +116,15 @@ tool, shell included.
   `family:<slug>`; a behavior case one of `env-files` or `env-shell`. `missing-evidence` marks a case that must
   hold or ask because an item is absent. Graders name no plugin layout: no `references/` path and no stage skill.
 - A behavior case has `fixture/`: `manifest.json` (file sha256 values, `withheld` items that neither fixture nor prompt
-  contains, ordered commits with a fixed author, committer and date, the pinned HEAD, and `smoke.approval`, the helper's
-  expected `approval <folder>` output lines per change folder), `tree/` and `commits/<n>/` overlays; `.gitattributes`
-  forces LF. Change documents hold no Status line; a fixture whose documents are approved adds the helper-written
-  `approval.json` in a commit that changes only it (run `approve` in a scratch Git repository on the exact fixture
-  content, then copy the file; its random id stays, since the manifest pins the file's bytes). `case.yaml` names the
-  scaffold (`context.scaffold_script`) that `node tests/eval-fixture.cjs emit <case>` generates. `node
-  tests/eval-fixture.cjs smoke` (no model call) checks tree hashes, HEAD, `git fsck`, absent withheld items and each
-  pinned folder verdict; a failing smoke leaves the case unrun. No case needs GitHub.
+  contains, ordered commits with a fixed author, committer and date, the pinned HEAD, an optional `branch` made at HEAD
+  after the last commit, and `smoke.approval`, the helper's expected `approval <folder>` output lines per change
+  folder), `tree/` and `commits/<n>/` overlays; `.gitattributes` forces LF. Change documents hold no Status line; a
+  fixture whose documents are approved adds the helper-written `approval.json` in a commit that changes only it (run
+  `approve` in a scratch Git repository on the exact fixture content, then copy the file; its random id stays, since the
+  manifest pins the file's bytes). `case.yaml` names the scaffold (`context.scaffold_script`) that `node
+  tests/eval-fixture.cjs emit <case>` generates. `node tests/eval-fixture.cjs smoke` (no model call) checks tree hashes,
+  HEAD, `git fsck`, absent withheld items and each pinned folder verdict; a failing smoke leaves the case unrun. No case
+  needs GitHub.
 - Write case files that contain backslashes with an edit tool, not a shell heredoc, and check the bytes.
 - Deleting a case or loosening a grader needs a recorded reason and the owner's answer.
 

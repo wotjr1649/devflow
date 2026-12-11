@@ -113,7 +113,7 @@ test('the entry names the six stage files by one path pattern and links the dele
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
   // The helper runs from beside the loaded SKILL.md, quoted, and is never searched for (docs/specs/checks.md, Running it).
   assert.ok(entry.includes('node "<directory of this SKILL.md>/scripts/devflow-check.cjs" <command>'))
-  assert.match(entry, /if that path is unknown,\s+hold\s+the check; never search for it/)
+  assert.match(entry, /if unknown, hold the check;\s+never search for it/)
   assert.notDeepEqual(/`\.\.\/devflow-<([a-z|]+)>/.exec(entry.replace('|test|', '|'))[1].split('|'), STAGES, 'counterexample')
 })
 
@@ -214,9 +214,10 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   assert.ok(gateOk(section(entry, '## Stage')), 'entry gate table')
   assert.match(section(entry, '## Stage'), /\| An open PR \| Test or Deploy \|/)
   assert.ok(gateOk(section(read('docs/specs/workflow.md'), '## Stage determination')), 'workflow gate table')
-  assert.match(entry, /Decide per request; never store it\./)
+  assert.match(entry, /Target, per request:/)
+  assert.match(entry, /Store no progress, stage or handoff;/)
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
-  assert.match(entry, /The gate binds only building and merging a consequential change; small changes, drafts, read-only audits and\s+reviews proceed\./)
+  assert.match(entry, /The gate binds only building and merging a consequential change; small changes, drafts and read-only work\s+proceed\./)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
   assert.match(read(stageFile('build')), /a small change's agreed request, scope and checks, which need no documents/)
   assert.match(read(stageFile('build')), /For those, run `approval <folder>` first: Build starts on `build: ready`/)
@@ -272,7 +273,7 @@ test('evidence fields: checks and reviews record what reuse and staleness depend
   assert.match(read(stageFile('build')), /record command, scope, revision, exit status and\s+conditions/)
   assert.match(read(stageFile('test')), /reviewer, scope, reviewed revision \(head SHA, or file set with\s+content hashes\), findings and their handling/)
   assert.match(read(stageFile('deploy')), /the PR body names the reviewed SHA/)
-  assert.match(entry, /Store no progress or handoff;/)
+  assert.match(entry, /Store no progress, stage or handoff;/)
   assert.match(read('skills/devflow-design/assets/plan.md'), /Results go to the PR body or the report, never here\.\n$/)
 })
 
@@ -412,10 +413,48 @@ test('independent skills keep the #325 rules', () => {
 test('the entry keeps the safety rules for secrets, shared text, timeouts and retries', () => {
   const safety = section(read(ENTRY), '## Safety')
   for (const rule of [
-    /Keep secrets and private data out of model-visible output, logs and public text; report security defects privately\./,
-    /if a fresh read differs from your starting text, stop \(conditional write where offered\);\s+after writing, the read-back must equal what you sent\. Else never report success or retry from the old input\./,
+    /Keep secrets and private data from model-visible output, logs and public text; report security defects privately\./,
+    /if a fresh read differs from your starting text, stop \(conditional write where offered\);\s+after writing, the read-back must equal what you sent\. Else never report success or retry from old input\./,
     /confirm the original process tree ended and find partial effects; retry only on\s+no effect or an idempotent write\. A timeout grants no kill; never stop another session's process\./,
     /skipping or weakening a valid check needs an equivalent or the user's approval; never push to\s+the default branch\./,
   ]) assert.match(safety, rule)
   assert.doesNotMatch(safety.replace('retry only on', 'retry on'), /retry only on/, 'counterexample: a dropped limiter')
+})
+
+// #421: the target comes from the branch even after its documents merged; PRs name their change; Git-free evidence is
+// rerun, never stored. Line breaks in the text are compared as spaces.
+const flat = s => s.replace(/\s+/g, ' ')
+test('target selection: the diff, the open PR\'s Change: line and the branch name are candidates; several ask (#421)', () => {
+  const entryOk = e => ["the active folder the branch's diff, open PR's `Change:` line or name after `/` names",
+    'else the only one; several: ask.'].every(p => flat(section(e, '## Stage')).includes(p))
+  const entry = read(ENTRY)
+  assert.ok(entryOk(entry))
+  assert.ok(!entryOk(entry.replace("open PR's", "PR's")), 'counterexample: any PR, not only an open one')
+  assert.ok(!entryOk(entry.replace('several: ask', 'pick the first')), 'counterexample: no question on several candidates')
+  const wfOk = w => ["the active folders that the branch's diff from its merge base", "that the `Change: <id>` line of the branch's open PR names",
+    "whose id is the branch name's last `/` segment", 'one candidate is the target; several ask once',
+    "a closed or merged PR's line is not read for the target", 'With no candidate, the only active folder is the target; several active folders ask once'].every(p => flat(section(w, '## Stage determination')).includes(p))
+  const wf = read('docs/specs/workflow.md')
+  assert.ok(wfOk(wf))
+  assert.ok(!wfOk(wf.replace('several ask once', 'the first wins')), 'counterexample: several candidates do not ask')
+  assert.ok(!wfOk(wf.replace(/With no\s+candidate, the only active folder is the target; several active folders ask once when the choice matters\. /, '')), 'counterexample: no fallback to the only folder')
+})
+
+test('every PR of a consequential change names it with a Change: <id> line (#421)', () => {
+  const ok = (wf, deploy) => flat(wf).includes('carries one `Change: <id>` line in its body, the id without the archive date prefix') &&
+    deploy.split('\n## ')[0].includes('`Change: <id>`')
+  const deploy = read(stageFile('deploy'))
+  assert.ok(ok(read('docs/specs/workflow.md'), deploy))
+  assert.ok(!ok(read('docs/specs/workflow.md'), deploy.replaceAll('`Change: <id>`', '')), 'counterexample: Deploy leaves no Change line')
+  assert.ok(read('docs/specs/repository.md').includes('`Change: <id>`'))
+  assert.ok(read('AGENTS.md').includes('`Change: <id>`'))
+  assert.ok(read('skills/devflow-design/assets/plan.md').includes('ending in `/<id>`'))
+})
+
+test('Git-free, a later session reruns the named checks and keeps no evidence file (#421)', () => {
+  const rule = 'Git-free, a later session keeps and reads no evidence file: it decides a criterion met only by rerunning its named check on the current files, and reports a review it cannot redo as open.'
+  const build = read(stageFile('build'))
+  assert.ok(flat(read('docs/specs/workflow.md')).includes(rule))
+  assert.ok(flat(build).includes(rule))
+  assert.ok(!flat(build.replace('only by rerunning', 'by reading')).includes(rule), 'counterexample: Build without the rerun')
 })

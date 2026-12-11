@@ -112,6 +112,18 @@ test('the routing runner rejects unknown options and invalid limits before it bu
   assert.equal(parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.']).maxCost, 8)
 })
 
+test('--only runs the named requests and refuses an unknown id before any host runs', () => {
+  assert.equal(parseArgs(['--host', 'codex', '--out', 'o', '--only', 'p-build,n-fix']).only, 'p-build,n-fix')
+  const out = fs.mkdtempSync(path.join(require('os').tmpdir(), 'routing-only-'))
+  try {
+    const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--host', 'codex', '--out', out, '--only', 'p-build,n-nope'],
+      { encoding: 'utf8', env: { ...process.env, PATH: '' } })
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--only names no request: n-nope/)
+    assert.deepEqual(fs.readdirSync(out), [])
+  } finally { fs.rmSync(out, { recursive: true, force: true }) }
+})
+
 test('the routing harness holds no host instruction file and no local path', () => {
   for (const f of files(dir)) {
     assert.ok(!/^(agents|claude)\.md$/i.test(path.basename(f)), f)

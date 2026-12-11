@@ -12,7 +12,8 @@ const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir>
   --plugin-dir <path>  devflow source for Claude Code (required with --host claude); Codex tests the installed plugin
   --runs <n>           runs per request and arm (default: 5 for claude, 3 for codex)
   --max-cost <usd>     stop before a Claude Code run once the recorded cost passes this (default 8)
-  --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model`
+  --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
+  --only <ids>         comma-separated request ids to run (default: every request)`
 
 // Host events: JSON objects with a string type; other lines, including bare JSON values, are not events.
 const jsonLines = text => text.split(/\r?\n/).flatMap(l => {
@@ -54,7 +55,7 @@ const RUN_TIMEOUT_MS = 10 * 60 * 1000
 // Loads over all attempts, so an error lowers the shown rate.
 const cell = c => `${c.load}/${c.load + c.quiet + c.error}${c.error ? ` (${c.error} errors)` : ''}`
 
-const OPTIONS = ['host', 'out', 'plugin-dir', 'runs', 'max-cost', 'model']
+const OPTIONS = ['host', 'out', 'plugin-dir', 'runs', 'max-cost', 'model', 'only']
 function parseArgs(argv) {
   const a = {}
   for (let i = 0; i < argv.length; i++) {
@@ -131,7 +132,11 @@ function main() {
   if (a.help) { console.log(USAGE); return 0 }
   const host = a.host
   const bin = resolveHost(host)
-  const requests = JSON.parse(fs.readFileSync(path.join(HERE, 'requests.json'), 'utf8'))
+  const all = JSON.parse(fs.readFileSync(path.join(HERE, 'requests.json'), 'utf8'))
+  const ids = a.only === undefined ? Object.keys(all) : a.only.split(',')
+  const unknown = ids.filter(id => !Object.hasOwn(all, id))
+  if (!ids.length || unknown.length) throw new Error(`--only names no request: ${unknown.join(',') || '(empty)'}`)
+  const requests = Object.fromEntries(ids.map(id => [id, all[id]]))
   const out = path.resolve(a.out)
   fs.mkdirSync(out, { recursive: true })
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-routing-'))

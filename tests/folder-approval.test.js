@@ -640,6 +640,25 @@ test('outside Git both gates are unverified and approve design is allowed', () =
   assert.deepEqual([v.code, v.build], [1, 'hold'])
 })
 
+test('a Git that cannot run is git failed in a repository and no git only where no repository is on disk', () => {
+  const failing = { vars: check.realEnv.vars, run: (cmd, ...rest) => cmd === 'git' ? { code: 'ENOENT', stdout: '', stderr: '' } : check.realEnv.run(cmd, ...rest) }
+  const f = change()
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  const v = verdicts({ ...f, env: failing })
+  assert.equal(v.intent, 'unverified ' + refDigest({ 'intent.md': INTENT }) + ' (git failed)')
+  assert.deepEqual([v.code, v.build], [1, 'hold'])
+  const dir = tmp()
+  fs.writeFileSync(path.join(dir, 'intent.md'), INTENT)
+  const g = { root: dir, folder: dir, env: check.realEnv }
+  assert.equal(accept(g, 'intent').code, 0)
+  assert.equal(verdicts({ ...g, env: failing }).intent, 'unverified ' + refDigest({ 'intent.md': INTENT }) + ' (no git)')
+  // A folder reached through a directory link from outside any repository is still inside one.
+  const link = path.join(tmp(), 'linked')
+  fs.symlinkSync(f.folder, link, process.platform === 'win32' ? 'junction' : 'dir')
+  assert.equal(verdicts({ root: link, folder: link, env: failing }).intent, 'unverified ' + refDigest({ 'intent.md': INTENT }) + ' (git failed)')
+})
+
 test('a record that is not valid JSON, has an unknown gate, version or file set, is linked or is oversize makes every gate invalid', t => {
   const dir = tmp()
   fs.writeFileSync(path.join(dir, 'intent.md'), INTENT)

@@ -415,9 +415,15 @@ function folderGit(env, folder) {
     '-c', 'diff.ignoreSubmodules=none', ...args],
     { cwd: folder, env: vars, requireExit: true })
   const top = run(['rev-parse', '--is-inside-work-tree', '--show-prefix'])
-  if (top.code !== 0) return null
+  // Only a folder with no repository on disk is Git-free; a Git that fails to run or read one proves nothing.
+  if (top.code !== 0) {
+    // Git runs in the folder's real directory, so a link to a folder inside a repository must not read as Git-free.
+    let gitFree = false
+    try { gitFree = noGitRepositoryOnDisk(folder) && noGitRepositoryOnDisk(fs.realpathSync.native(folder)) } catch {}
+    return gitFree ? null : 'git failed'
+  }
   const [inside, prefix = ''] = top.stdout.split(/\r?\n/)
-  return inside === 'true' ? { run, vars, prefix } : null
+  return inside === 'true' ? { run, vars, prefix } : 'not in a work tree'
 }
 const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
 // The folder prefix that held the folder now at prefix: where its intent.md came from by an exact rename from a file
@@ -558,7 +564,7 @@ function gateVerdict(c, gate) {
   if (!entry) return { state: 'missing', digest, text: 'missing ' + digest }
   if (entry.digest !== digest || !sameList(entry.files, bound.names)) return { state: 'stale', digest, text: 'stale ' + digest }
   if (c.git === undefined) c.git = folderGit(c.env, c.folder)
-  const reason = !c.git ? 'no git' : entry.source === 'chat' ? chatProof(c.git, gate, entry, c.record.text)
+  const reason = !c.git ? 'no git' : typeof c.git === 'string' ? c.git : entry.source === 'chat' ? chatProof(c.git, gate, entry, c.record.text)
     : prProof(c.env, c.git, c.folder, gate, entry, entry.source.slice(4))
   return reason ? { state: 'unverified', digest, text: 'unverified ' + digest + ' (' + reason + ')' }
     : { state: 'approved', digest, text: 'approved ' + digest }

@@ -114,7 +114,8 @@ Per gate, for a gate whose content matches the record:
   100644 or 100755 of at most 1 MiB, and give the recorded digest. An open or closed pull request, another repository,
   an unreachable `gh`, a missing or non-ancestor merge commit, another set or another digest gives
   `unverified (<reason>)`. A merge commit whose bound file contains U+FFFD is refused.
-- Outside Git: `unverified (no git)`.
+- Outside Git: `unverified (no git)`, only when no repository is on disk from the folder up. A Git that cannot run or
+  read the repository gives `unverified (git failed)`, which the Git-free exception does not cover.
 
 Git runs in the folder without inherited `GIT_*` variables, with replacement objects, grafts, lazy fetch and optional
 locks off, no pager, the commit graph off and `core.fsmonitor` off. The record proves content and that it was

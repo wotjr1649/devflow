@@ -425,5 +425,6 @@ Running a development build per this guide is not an update of the everyday chan
 
 Build, verify and publish the package as [package](specs/packaging.md#package) and
 [release and rollback](specs/packaging.md#release-and-rollback) say. The package commit has no parent, so fetch it
-from the local source into a separate distribution checkout and publish its tag there. Earlier releases can still point
+from the local source into a separate distribution checkout and publish its tag there. Before publishing, rebuild
+from the same source SHA and compare the package paths and object hashes. Earlier releases can still point
 to their source tag with a root `url` source.

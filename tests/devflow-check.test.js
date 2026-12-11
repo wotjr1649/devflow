@@ -1,124 +1,13 @@
 'use strict'
 // The helper skills/devflow/scripts/devflow-check.cjs: delegation-check, merge-impact and file approval; folder approval
-// is in folder-approval.test.js.
+// is in folder-approval.test.js, delegation-check's remote part in devflow-check-remote.test.js and their shared fixture
+// in delegation-check-fixture.js.
 // The delegation-check and merge-impact scenarios were run against the retired state tool before the switch
 // (docs/archive/i407-workflow-redesign/spec.md, rule 8). Scenarios changed by decoupling are marked where they stand:
 // the helper reads no profile file and watches no work record.
-const test = require('node:test')
-const assert = require('node:assert/strict')
-const fs = require('fs')
-const path = require('path')
-const child = require('child_process')
-const spawnSync = child.spawnSync
-let spawned = 0
-child.spawnSync = (...args) => { spawned++; return spawnSync(...args) }
-const tmpdir = require('./tmpdir')
-const crypto = require('crypto')
-// Keep manifests in this process's test folder on both storage paths.
-const tempRoot = tmpdir('temp-')
-for (const k of ['TEMP', 'TMP', 'TMPDIR']) process.env[k] = tempRoot
-if (process.platform === 'win32') process.env.LOCALAPPDATA = tempRoot
-const manifestDir = path.join(tempRoot, 'devflow-delegation-check')
-const cli = path.join(__dirname, '../skills/devflow/scripts/devflow-check.cjs')
-const check = require(cli)
-const sandboxHint = 'hint: a sandbox that denies reads outside the work tree or network access makes this check unverifiable; run before and after outside the sandbox'
-const localAfterHint = 'hint: a sandbox that denies reads outside the work tree or network access makes this check unverifiable; run after again with this token outside the sandbox, never a new before for this delegation'
-const remoteAfterHint = "hint: a sandbox that denies network access makes the remote check unverifiable; this delegation stays unverified, and a new before would take the agent's changes as its baseline"
-const realTestRoot = fs.realpathSync.native(tmpdir.root)
-const inside = (parent, p) => {
-  const relative = path.relative(parent, p)
-  return !relative || relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative)
-}
-const fixturePath = p => inside(tmpdir.root, p) ? path.join(realTestRoot, path.relative(tmpdir.root, p)) : path.resolve(p)
-const sameFixturePath = (a, b) => typeof a === 'string' && typeof b === 'string' &&
-  !path.relative(fixturePath(a), fixturePath(b))
-const insideFixture = (parent, p) => typeof p === 'string' && inside(fixturePath(parent), fixturePath(p))
-function assertChanged(out, part, p) {
-  const prefix = `changed: ${part} `
-  const paths = out.split('\n').filter(line => line.startsWith(prefix)).map(line => line.slice(prefix.length))
-  assert.ok(paths.some(actual => sameFixturePath(actual.startsWith('"') ? JSON.parse(actual) : actual, p)), out)
-}
-
-function fixture() {
-  const dir = tmpdir('delegation-')
-  const root = path.join(dir, 'repo')
-  fs.mkdirSync(root)
-  const vars = { ...process.env, HOME: dir, XDG_CONFIG_HOME: dir,
-    GIT_CONFIG_GLOBAL: path.join(dir, 'global'), GIT_CONFIG_SYSTEM: path.join(dir, 'system') }
-  delete vars.GH_CONFIG_DIR
-  fs.writeFileSync(vars.GIT_CONFIG_GLOBAL, '')
-  fs.writeFileSync(vars.GIT_CONFIG_SYSTEM, '')
-  const git = (...args) => {
-    const r = spawnSync('git', args, { cwd: root, env: vars, encoding: 'utf8', windowsHide: true })
-    assert.equal(r.status, 0, `fixture git ${args[0]} failed: ${r.stderr}`)
-    return r.stdout.trim()
-  }
-  git('init', '-q', '--initial-branch=main')
-  fs.writeFileSync(path.join(root, 'tracked'), 'baseline\n')
-  git('add', '.')
-  git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fixture')
-  git('remote', 'add', 'origin', 'https://github.com/example/project.git')
-  const bin = path.join(dir, 'bin')
-  fs.mkdirSync(bin)
-  const gh = path.join(bin, process.platform === 'win32' ? 'gh.EXE' : 'gh')
-  fs.writeFileSync(gh, 'fake gh')
-  if (process.platform === 'win32') vars.PATHEXT = '.EXE'
-  vars.PATH = bin + path.delimiter + (vars.PATH || vars.Path || '')
-  if (process.platform === 'win32') delete vars.Path
-  const remote = { calls: [], date: 'Thu, 05 Nov 2026 01:00:00 GMT',
-    heads: ['refs/heads/main\t' + 'a'.repeat(40)], tags: [], issues: [], issueComments: [], pullComments: [] }
-  const calls = []
-  const env = { vars, run(cmd, args, opts) {
-    calls.push({ cmd, args, opts })
-    if (cmd === 'git') return check.realEnv.run(cmd, args, opts)
-    assert.equal(cmd, gh)
-    remote.calls.push({ cmd, args, opts })
-    if (remote.fail) return { code: 1, stdout: '', stderr: 'failure' }
-    const endpoint = args.find(a => a.startsWith('repos/') || a === 'rate_limit')
-    if (endpoint === 'rate_limit') return { code: 0, stdout: `HTTP/2 200 OK\r\nDate: ${remote.date}\r\n\r\n{}`, stderr: '' }
-    const kind = endpoint.includes('/git/matching-refs/heads') ? 'heads'
-      : endpoint.includes('/git/matching-refs/tags') ? 'tags'
-        : endpoint.includes('/issues/comments?') ? 'issueComments'
-          : endpoint.includes('/pulls/comments?') ? 'pullComments' : 'issues'
-    return { code: 0, stdout: remote[kind].join('\n') + (remote[kind].length ? '\n' : ''), stderr: '' }
-  } }
-  return { dir, root, vars, git, env, calls, remote, gh }
-}
-
-const createdManifests = new Set()
-const command = (env, cwd, ...args) => {
-  const result = check.main(['delegation-check', ...args], () => '', env, cwd)
-  const match = /^token ([0-9a-f]{16})\.[0-9a-f]{64}$/m.exec(result.out)
-  if (match) createdManifests.add(path.join(manifestDir, match[1] + '.json'))
-  return result
-}
-test.after(() => {
-  for (const file of createdManifests) {
-    for (const p of [file, file + '.target']) {
-      try { fs.unlinkSync(p) } catch (e) { if (e.code !== 'ENOENT') throw e }
-    }
-  }
-})
-function before(f) {
-  const r = command(f.env, f.root, 'before')
-  assert.equal(r.code, 0, r.out)
-  const match = /^token ([0-9a-f]{16}\.[0-9a-f]{64})$/m.exec(r.out)
-  assert.ok(match, r.out)
-  assert.match(r.out, /^limits:/m)
-  return match[1]
-}
-function after(f, token) {
-  const count = spawned
-  const remoteCount = f.remote.calls.length
-  const r = command(f.env, f.root, 'after', token)
-  assert.equal(spawned, count, 'after must not spawn git or a real gh in tests')
-  assert.equal(r.code, 0, r.out)
-  if (/^remote: skipped /m.test(r.out)) assert.equal(f.remote.calls.length, remoteCount, 'skipped remote must not start gh')
-  return r.out
-}
-const manifest = token => path.join(manifestDir, token.split('.')[0] + '.json')
-const include = (f, target) => fs.appendFileSync(path.join(f.root, '.git', 'config'),
-  `\n[include]\n\tpath = ${target.replaceAll('\\', '/')}\n`)
+const { test, assert, fs, path, child, spawnSync, tmpdir, crypto, tempRoot, manifestDir, cli, check, sandboxHint,
+  localAfterHint, inside, fixturePath, sameFixturePath, insideFixture, assertChanged, fixture, command, before, after,
+  manifest, include, spawned } = require('./delegation-check-fixture')
 
 test('usage and unchanged snapshots check remote without invoking git in after', () => {
   const usage = check.main([], () => '', { vars: {} }, '.').out
@@ -184,9 +73,9 @@ test('a work tree reached through another spelling of its path is accepted', () 
   const r = command(f.env, alias, 'before')
   const token = (/^token ([0-9a-f]{16}\.[0-9a-f]{64})$/m.exec(r.out) || [])[1]
   assert.ok(token, r.out)
-  const count = spawned
+  const count = spawned()
   const out = command(f.env, alias, 'after', token).out
-  assert.equal(spawned, count)
+  assert.equal(spawned(), count)
   assert.match(out, /^local: unchanged\nremote: unchanged\nUNCHANGED$/)
 })
 
@@ -217,12 +106,12 @@ test('a retargeted caller path is reported without opening its new target', t =>
       return original(...args)
     })
   }
-  const count = spawned
+  const count = spawned()
   const remoteCount = f.remote.calls.length
   const out = command(f.env, alias, 'after', token).out
   assert.match(out, /^local: changed\n[\s\S]*changed: tree .*caller-link[\s\S]*remote: skipped \(local change\)\nLOCAL_CHANGE$/)
   assert.equal(openedTarget, false)
-  assert.equal(spawned, count)
+  assert.equal(spawned(), count)
   assert.equal(f.remote.calls.length, remoteCount)
 })
 
@@ -247,12 +136,12 @@ test('a new link in the after caller path is not followed', t => {
       return original(...args)
     })
   }
-  const count = spawned
+  const count = spawned()
   const remoteCount = f.remote.calls.length
   const out = command(f.env, alias, 'after', token).out
   assert.match(out, /^local: changed\n[\s\S]*changed: tree .*new-caller-link[\s\S]*remote: skipped \(local change\)\nLOCAL_CHANGE$/)
   assert.equal(openedTarget, false)
-  assert.equal(spawned, count)
+  assert.equal(spawned(), count)
   assert.equal(f.remote.calls.length, remoteCount)
 })
 
@@ -1142,53 +1031,6 @@ test('control characters and Unicode line separators are escaped in printed path
   assert.doesNotMatch(out, /[\r\t\x1b\x85\u2028\u2029]/)
 })
 
-test('gh search ignores empty and relative PATH entries', () => {
-  for (const entry of ['', '.', 'malicious']) {
-    const f = fixture()
-    const planted = path.join(f.root, entry === 'malicious' ? entry : '', path.basename(f.gh))
-    fs.mkdirSync(path.dirname(planted), { recursive: true })
-    fs.writeFileSync(planted, 'planted gh')
-    f.vars.PATH = entry + path.delimiter + f.vars.PATH
-    const token = before(f)
-    assert.equal(JSON.parse(fs.readFileSync(manifest(token), 'utf8')).remote.gh.path, f.gh, entry)
-    assert.equal(f.remote.calls[0].cmd, f.gh, entry)
-  }
-})
-
-test('a gh found through a link runs its pinned final file, before and after (#326)', t => {
-  const f = fixture()
-  const links = path.join(f.dir, 'linkbin')
-  fs.mkdirSync(links)
-  const link = path.join(links, path.basename(f.gh))
-  try { fs.symlinkSync(f.gh, link, 'file') } catch (e) {
-    if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
-    return t.skip('file symlinks are unavailable')
-  }
-  // Only the link is on PATH, as with a package manager's bin folder.
-  f.vars.PATH = links + path.delimiter + f.vars.PATH.split(path.delimiter).slice(1).join(path.delimiter)
-  const ran = []
-  const env = { vars: f.vars, run(cmd, args, opts) {
-    if (cmd !== 'git') ran.push(cmd)
-    return f.env.run(sameFixturePath(cmd, f.gh) ? f.gh : cmd, args, opts)
-  } }
-  const g = { ...f, env }
-  const token = before(g)
-  assert.ok(sameFixturePath(JSON.parse(fs.readFileSync(manifest(token), 'utf8')).remote.gh.path, f.gh))
-  // Retargeting the link does not change what after runs.
-  const other = path.join(f.dir, 'other-gh')
-  fs.writeFileSync(other, 'other gh')
-  fs.unlinkSync(link)
-  fs.symlinkSync(other, link, 'file')
-  assert.match(after(g, token), /^remote: unchanged$/m)
-  assert.ok(ran.length && ran.every(cmd => sameFixturePath(cmd, f.gh)), ran.join(', '))
-  // A changed final file stops gh before it starts.
-  fs.unlinkSync(link)
-  fs.symlinkSync(f.gh, link, 'file')
-  const again = before(g)
-  fs.writeFileSync(f.gh, 'replaced gh')
-  assert.match(after(g, again), /remote: unverified gh changed/)
-})
-
 test('hook executable mode changes are detected', { skip: process.platform === 'win32' }, () => {
   const f = fixture()
   const hook = path.join(f.root, '.git', 'hooks', 'pre-commit')
@@ -1207,287 +1049,6 @@ test('a permissive manifest directory is refused', { skip: process.platform === 
   t.after(() => fs.chmodSync(dir, old))
   fs.chmodSync(dir, 0o777)
   assert.match(command(f.env, f.root, 'before').out, /^UNVERIFIED local /)
-})
-
-test('remote baseline uses server time and compares all 31 paginated comments and refs', t => {
-  const f = fixture()
-  f.remote.issueComments = Array.from({ length: 31 }, (_, i) => `${i + 1}\t2026-11-05T00:50:00Z\treviewer`)
-  t.mock.method(Date, 'now', () => Date.parse('1999-01-01T00:00:00Z'))
-  const token = before(f)
-  const saved = JSON.parse(fs.readFileSync(manifest(token), 'utf8'))
-  assert.equal(saved.remote.since, '2026-11-05T00:50:00.000Z')
-  assert.equal(saved.remote.baseline.issueComments.length, 31)
-  assert.equal(f.remote.calls.length, 6)
-  for (const call of f.remote.calls) {
-    assert.equal(call.cmd, f.gh)
-    assert.ok(call.args.includes('--hostname'))
-    assert.ok(call.args.includes('github.com'))
-    if (!call.args.includes('rate_limit')) {
-      assert.ok(call.args.includes('--paginate'))
-      assert.ok(call.args.includes('--jq'))
-    }
-  }
-  assert.ok(f.remote.calls.some(c => c.args.some(a => a.includes('since=2026-11-05T00:50:00.000Z'))))
-  f.remote.heads[0] = 'refs/heads/main\t' + 'b'.repeat(40)
-  f.remote.issueComments[30] = '31\t2026-11-05T01:00:00Z\treviewer'
-  f.remote.issueComments.push('32\t2026-11-05T01:00:00Z\treviewer')
-  const out = after(f, token)
-  assert.match(out, /remote: changed heads .*refs\/heads\/main/)
-  assert.match(out, /remote: changed issueComments .*31.*32/)
-  assert.match(out, /REMOTE_CHANGE$/)
-})
-
-test('a baseline issue, comment or review comment deleted during the delegation is a remote change (#326)', () => {
-  for (const kind of ['issues', 'issueComments', 'pullComments']) {
-    const f = fixture()
-    f.remote[kind] = ['31\t2026-11-05T00:55:00Z\treviewer', '32\t2026-11-05T00:56:00Z\treviewer']
-    const token = before(f)
-    f.remote[kind] = f.remote[kind].slice(1)
-    const out = after(f, token)
-    assert.match(out, new RegExp(`^remote: changed ${kind} 31$`, 'm'), kind)
-    assert.match(out, /REMOTE_CHANGE$/, kind)
-  }
-})
-
-// Changed by decoupling (spec rule 8): the old tool refused a work tree without its profile file; the fixture has none,
-// so every before here shows the helper needs no profile.
-test('a file error before delegation names its path', t => {
-  const g = fixture()
-  // The helper reads no profile, so the raw lstat of the .git entry is the file error; no path guard lstat comes before it.
-  const project = path.join(g.root, '.git')
-  const nth = 1
-  const lstat = fs.lstatSync
-  let calls = 0
-  // The path guard's own lstat comes first; the second is the raw check, whose error used to print only its code.
-  t.mock.method(fs, 'lstatSync', (...args) => {
-    if (sameFixturePath(args[0], project) && ++calls === nth) {
-      throw Object.assign(new Error('io'), { code: 'EIO', path: args[0] })
-    }
-    return lstat(...args)
-  })
-  const out = command(g.env, g.root, 'before').out
-  assert.equal(calls, nth)
-  assert.match(out, /^UNVERIFIED local EIO .*[\\/]\.git$/)
-})
-
-test('without a GitHub origin before gives a local-only token and after checks only the local part (#444)', () => {
-  const url = u => f => f.git('remote', 'set-url', 'origin', u)
-  for (const setup of [f => f.git('remote', 'remove', 'origin'), url('https://example.com/x.git'),
-    url('https://example.com/team/github-mirror.git'), url('ssh://git@gitlab.com/team/github-mirror.git'),
-    url('git@gitlab.com:team/github-mirror.git'), url('https://github.com@example.com/github-mirror.git'),
-    url('https://oauth2:x@gitlab.com/team/github-mirror.git'), url('ssh://git@[2001:db8::1]:22/x.git'),
-    url('file:///C:/github.com/repo'), url('C:/github.com/repo'),
-    url('../github.com:repo')]) {
-    const f = fixture()
-    setup(f)
-    const token = before(f)
-    assert.deepEqual(JSON.parse(fs.readFileSync(manifest(token), 'utf8')).remote, { notApplicable: 'no GitHub origin' })
-    assert.equal(after(f, token), 'local: unchanged\nremote: not applicable (no GitHub origin)\nUNCHANGED')
-    const again = before(f)
-    fs.writeFileSync(path.join(f.root, 'tracked'), 'changed\n')
-    const out = after(f, again)
-    assert.match(out, /^local: changed\n/)
-    assert.match(out, /\nremote: not applicable \(no GitHub origin\)\nLOCAL_CHANGE$/)
-    assert.equal(f.remote.calls.length, 0, 'no gh runs without a GitHub origin')
-  }
-})
-
-test('an origin URL that is a GitHub host without a readable slug, or not in a plain form, gives no token (#444)', () => {
-  const cases = [
-    ['ssh://git@github.com:22/example/project.git', 'unsupported GitHub origin'],
-    ['https://github.com:443/example/project.git', 'unsupported GitHub origin'],
-    ['git@ssh.github.com:example/project.git', 'unsupported GitHub origin'],
-    ['https://GitHub.com/example/project/', 'unsupported GitHub origin'],
-    ['https://github.com./example/project.git', 'unsupported GitHub origin'],
-    ['https://oauth2:x@github.com:443/example/project.git', 'unsupported GitHub origin'],
-    // Forms that Git, curl and URL parsers can read as different hosts.
-    ['https://github.com?x=1', 'unsupported origin URL'],
-    ['https://github.com#section', 'unsupported origin URL'],
-    ['https://example.com\\@github.com/owner/repo.git', 'unsupported origin URL'],
-    ['ssh://git@%67ithub.com/owner/repo.git', 'unsupported origin URL'],
-    ['ssh://u%zz@%67ithub.com/owner/repo.git', 'unsupported origin URL'],
-    ['ssh://example.com%2f@github.com/owner/repo.git', 'unsupported origin URL'],
-    ['[git@github.com:22]:owner/repo.git', 'unsupported origin URL'],
-    ['ssh://example.com?@github.com/owner/repo.git', 'unsupported origin URL'],
-    ['https://example.com?next=@github.com', 'unsupported origin URL'],
-    ['ftp://example.com/x.git', 'unsupported origin URL'],
-    ['.git@github.com:owner/repo.git', 'unsupported GitHub origin'],
-    // Git's helper form, and path text Git or ssh can read as the host.
-    ['https::https://github.com/owner/repo.git', 'unsupported origin URL'],
-    ['example.com::https://github.com/owner/repo.git', 'unsupported origin URL'],
-    ['x::https://github.com/owner/repo.git', 'unsupported origin URL'],
-    ['ssh://example.com/[git@github.com]/repo.git', 'unsupported origin URL'],
-    ['ssh://example.com/%5Bgit@github.com%5D/repo.git', 'unsupported origin URL'],
-    ['git@example.com:[git@github.com]:repo.git', 'unsupported origin URL'],
-    ['https://example.com/%40github.com/x.git', 'unsupported origin URL'],
-  ]
-  for (const [url, reason] of cases) {
-    const f = fixture()
-    f.git('remote', 'set-url', 'origin', url)
-    assert.equal(command(f.env, f.root, 'before').out, 'UNVERIFIED remote ' + reason, url)
-    assert.equal(f.remote.calls.length, 0)
-  }
-})
-
-test('an origin that cannot be read for another reason gives UNVERIFIED remote and no token (#444)', () => {
-  const f = fixture()
-  const env = { vars: f.env.vars, run(cmd, args, opts) {
-    if (cmd === 'git' && args.includes('get-url')) return { code: 128, stdout: '', stderr: 'fatal: bad config line 1' }
-    return f.env.run(cmd, args, opts)
-  } }
-  const out = command(env, f.root, 'before').out
-  assert.match(out, /^UNVERIFIED remote origin unreadable$/)
-  assert.doesNotMatch(out, /^token /m)
-  assert.equal(f.remote.calls.length, 0)
-})
-
-test('remote refuses malformed records', () => {
-  const malformed = fixture()
-  malformed.remote.issueComments = ['1\tnot-a-date\treviewer']
-  assert.match(command(malformed.env, malformed.root, 'before').out, /^UNVERIFIED remote /)
-})
-
-test('a failed gh request before delegation suggests the sandbox', () => {
-  const f = fixture()
-  f.remote.fail = true
-  assert.equal(command(f.env, f.root, 'before').out, `UNVERIFIED remote gh request failed\n${sandboxHint}`)
-})
-
-test('inaccessible gh candidates suggest the sandbox', t => {
-  const f = fixture()
-  const lstat = fs.lstatSync
-  t.mock.method(fs, 'lstatSync', (...args) => {
-    if (typeof args[0] === 'string' && /^gh(?:\.exe)?$/i.test(path.basename(args[0]))) {
-      throw Object.assign(new Error('denied'), { code: 'EACCES' })
-    }
-    return lstat(...args)
-  })
-  assert.equal(command(f.env, f.root, 'before').out, `UNVERIFIED remote gh not found\n${sandboxHint}`)
-})
-
-test('before and after run gh with the caller environment and a 60 second limit (#384)', () => {
-  const f = fixture()
-  const token = before(f)
-  after(f, token)
-  assert.ok(f.remote.calls.length > 1)
-  for (const c of f.remote.calls) {
-    assert.equal(c.opts.timeout, 60000, c.args.join(' '))
-    assert.equal(c.opts.env.HOME, f.dir, c.args.join(' '))
-  }
-})
-
-test('a failed gh request after delegation suggests the sandbox', () => {
-  const f = fixture()
-  const token = before(f)
-  f.remote.fail = true
-  assert.equal(after(f, token), `local: unchanged\nremote: unverified gh request failed\n${remoteAfterHint}\nUNVERIFIED remote`)
-  assert.equal(fs.existsSync(manifest(token)), false)
-})
-
-test('an access error hashing the gh binary after delegation suggests the sandbox', t => {
-  const f = fixture()
-  const token = before(f)
-  const open = fs.openSync
-  t.mock.method(fs, 'openSync', (...args) => {
-    if (sameFixturePath(args[0], f.gh)) throw Object.assign(new Error('denied'), { code: 'EPERM' })
-    return open(...args)
-  })
-  assert.equal(after(f, token), `local: unchanged\nremote: unverified gh changed\n${remoteAfterHint}\nUNVERIFIED remote`)
-})
-
-test('a failed gh request still suggests the sandbox when the work tree changed', () => {
-  const f = fixture()
-  const token = before(f)
-  fs.writeFileSync(path.join(f.root, 'tracked'), 'changed')
-  f.remote.fail = true
-  const out = after(f, token)
-  assert.match(out, /^local: changed\n/)
-  assert.ok(out.endsWith(`remote: unverified gh request failed\n${remoteAfterHint}\nLOCAL_CHANGE`), out)
-})
-
-test('inaccessible gh config during after suggests the sandbox', t => {
-  const f = fixture()
-  const blocked = path.join(f.dir, 'gh')
-  const token = before(f)
-  const lstat = fs.lstatSync
-  t.mock.method(fs, 'lstatSync', (...args) => {
-    if (sameFixturePath(args[0], blocked)) throw Object.assign(new Error('denied'), { code: 'EACCES' })
-    return lstat(...args)
-  })
-  assert.equal(after(f, token), `local: unchanged\nremote: unverified ghconfig changed\n${remoteAfterHint}\nUNVERIFIED remote`)
-})
-
-test('changed gh binary or configuration stops gh before it starts', () => {
-  for (const kind of ['binary', 'outside-config', 'tree-config']) {
-    const f = fixture()
-    f.vars.GH_CONFIG_DIR = path.join(kind === 'tree-config' ? f.root : f.dir, 'ghconfig')
-    fs.mkdirSync(f.vars.GH_CONFIG_DIR)
-    const config = path.join(f.vars.GH_CONFIG_DIR, 'config.yml')
-    fs.writeFileSync(config, 'before')
-    const token = before(f)
-    const count = f.remote.calls.length
-    fs.writeFileSync(kind === 'binary' ? f.gh : config, 'after')
-    const out = after(f, token)
-    assert.match(out, kind === 'binary' ? /remote: unverified gh changed/ : /remote: unverified ghconfig changed/)
-    assert.equal(f.remote.calls.length, count, kind)
-    assert.match(out, kind === 'tree-config' ? /LOCAL_CHANGE$/ : /UNVERIFIED remote$/)
-  }
-})
-
-test('linked gh configuration targets are monitored without opening a retargeted link', t => {
-  for (const kind of ['directory', 'file', 'retarget']) {
-    const f = fixture()
-    const target = path.join(f.dir, 'gh-target')
-    const link = path.join(f.dir, 'gh-link')
-    fs.mkdirSync(target)
-    fs.writeFileSync(path.join(target, 'config.yml'), 'before')
-    try {
-      if (kind === 'file') {
-        f.vars.GH_CONFIG_DIR = link
-        fs.mkdirSync(link)
-        fs.symlinkSync(path.join(target, 'config.yml'), path.join(link, 'config.yml'), 'file')
-      } else {
-        f.vars.GH_CONFIG_DIR = link
-        fs.symlinkSync(target, link, 'dir')
-      }
-    } catch (e) {
-      if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
-      return t.skip('symlinks are unavailable')
-    }
-    const token = before(f)
-    const count = f.remote.calls.length
-    if (kind === 'retarget') {
-      const other = path.join(f.dir, 'other-target')
-      fs.mkdirSync(other)
-      fs.unlinkSync(link)
-      fs.symlinkSync(other, link, 'dir')
-      const lstat = fs.lstatSync
-      t.mock.method(fs, 'lstatSync', (...args) => {
-        assert.equal(insideFixture(other, args[0]), false)
-        return lstat(...args)
-      })
-    } else fs.writeFileSync(path.join(target, 'config.yml'), 'after')
-    assert.match(after(f, token), /remote: unverified ghconfig changed\nUNVERIFIED remote$/)
-    assert.equal(f.remote.calls.length, count)
-    t.mock.restoreAll()
-  }
-})
-
-test('tree-only changes still query remote, but git configuration changes do not', () => {
-  const tree = fixture()
-  const treeToken = before(tree)
-  const count = tree.remote.calls.length
-  fs.writeFileSync(path.join(tree.root, 'byproduct'), 'new')
-  const treeOut = after(tree, treeToken)
-  assert.match(treeOut, /changed: tree .*byproduct/)
-  assert.match(treeOut, /remote: unchanged\nLOCAL_CHANGE$/)
-  assert.equal(tree.remote.calls.length, count + 5)
-  const config = fixture()
-  const configToken = before(config)
-  const configCount = config.remote.calls.length
-  fs.writeFileSync(config.vars.GIT_CONFIG_GLOBAL, '[test]\nvalue = changed\n')
-  assert.match(after(config, configToken), /remote: skipped \(local change\)\nLOCAL_CHANGE$/)
-  assert.equal(config.remote.calls.length, configCount)
 })
 
 const GITC = ['-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=', '-c', 'user.name=t',

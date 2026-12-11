@@ -9,7 +9,8 @@ Put the [spec](spec.md)'s model table and trigger rows into the eval contract an
 1. `docs/specs/eval.md`: `## Models` and its contents link (rule 1); the two When to run rows (rules 2 and 3); the
    routing check's last-measured line (rule 4).
 2. `README.md`: the Models bullet (rule 5).
-3. `docs/design/current-decisions.md`: the behavior-run sentence (rule 6).
+3. `docs/design/current-decisions.md`: the behavior-run sentence and the held-out evals bullet (rules 6 and 7);
+   `docs/specs/eval.md`: the Behavior eval bullet (rule 7).
 4. `tests/evals.test.js`: the test named in the spec, and the #444 test's expectation (rule 6).
 
 ## Git

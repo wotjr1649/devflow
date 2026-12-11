@@ -134,7 +134,8 @@ Run from a terminal where the eval processes can authenticate; a session that st
 The target is a clean worktree of the tested commit: given a path, the tool also runs plugin copies below it, such as
 one in an ignored `.work/`. Use `--ablation none` (the plugin arm only, since the graders check the plugin's skills),
 a full model ID in `--model` (an alias changes its target when a model ships), `--keep-temp` for `out/trace.jsonl`,
-`--no-publish` and `--json <file>`. [Development](../development.md#running-an-approved-eval) has the commands.
+`--no-publish`, `--json <file>` and `--output-dir <dir>`, whose default `evals/results/` is inside the work tree.
+[Development](../development.md#running-an-approved-eval) has the commands.
 
 The PR body of the change records each run: tested revision, Claude Code version, model, cases and trials, both rates
 with the failing cases, errored trials and cost. Raw results stay outside the work tree, in a directory the operator names such as

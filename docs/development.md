@@ -209,13 +209,14 @@ New-Item -ItemType Directory -Force -Path $evidence | Out-Null
 $common = '--ablation', 'none', '--model', '<full model id>', '--max-cost-usd', '<approved ceiling less the costliest trial>',
   '--no-publish', '--keep-temp',
   '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch'
-claude plugin eval . --tag trigger --json "$evidence/eval-trigger.json" @common
-claude plugin eval . --tag env-files --scaffold --allow-tools Edit Write --json "$evidence/eval-behavior.json" @common
+claude plugin eval . --tag trigger --json "$evidence/eval-trigger.json" --output-dir "$evidence/trigger" @common
+claude plugin eval . --tag env-files --scaffold --allow-tools Edit Write --json "$evidence/eval-behavior.json" `
+  --output-dir "$evidence/behavior" @common
 ```
 
 The `env-shell` behavior cases need `--allow-tools Edit Write Bash`, and a shell grant runs only under the host's OS
 sandbox, which native Windows lacks: run `claude plugin eval . --tag env-shell --scaffold --allow-tools Edit Write Bash`
-with the same common options from WSL2, macOS or Linux (with bubblewrap and socat).
+with the same common options and its own `--output-dir` from WSL2, macOS or Linux (with bubblewrap and socat).
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 

@@ -156,7 +156,8 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 **Plugin eval** (v2.1.269+)
 - Create cases with `claude plugin eval init` and run with `claude plugin eval .`.
 - Each case runs 3 times with the plugin and 3 times without. The trigger is measured on the `tool_used: Skill` verdict.
-- Results are saved in `evals/results/`, and the run consumes usage. If the account supports it, an HTML report (scores,
+- Results are saved in `evals/results/` unless `--output-dir` names another directory (2.1.345 `--help`, 2026-12-11), and
+  the run consumes usage. If the account supports it, an HTML report (scores,
   prompts, verdicts) is published to claude.ai by default, and `--no-publish` keeps it local (2.1.289 `--help`,
   2026-10-05).
 - Each run is isolated. Only the target plugin is loaded, with no user settings, hooks, CLAUDE.md, other plugins, memory

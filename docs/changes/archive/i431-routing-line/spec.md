@@ -31,7 +31,9 @@ State what a project gets with and without the routing line, as measured ([inten
 
 ## Contracts changed
 
-`repository.md` (project AGENTS.md format), `workflow.md` (Session start), `eval.md` (Routing check), README.
+`repository.md` (project AGENTS.md format), `workflow.md` (Session start), `eval.md` (Routing check), README, and the
+same claim in `skills.md` (description rule), `docs/design/overview.md` (principle 5) and
+`docs/design/current-decisions.md` (Routing without a session-start card).
 
 ## Preservation
 

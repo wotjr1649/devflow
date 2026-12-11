@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const { loaded, classify, parseArgs, recordedCost, cell, RUN_TIMEOUT_MS } = require('../evals/routing/run.cjs')
+const { loaded, classify, parseArgs, recordedCost, cell, selectRequests, RUN_TIMEOUT_MS } = require('../evals/routing/run.cjs')
 
 const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
@@ -119,6 +119,11 @@ test('the routing runner rejects unknown options and invalid limits before it bu
 
 test('--only runs the named requests and refuses an unknown id before any host runs', () => {
   assert.equal(parseArgs(['--host', 'codex', '--out', 'o', '--only', 'p-build,n-fix']).only, 'p-build,n-fix')
+  const all = { a: { prompt: '1' }, b: { prompt: '2' }, c: { prompt: '3' } }
+  assert.deepEqual(Object.keys(selectRequests(all, 'c,a')), ['c', 'a'])
+  assert.deepEqual(selectRequests(all, 'c,a').c, all.c)
+  assert.deepEqual(Object.keys(selectRequests(all, undefined)), ['a', 'b', 'c'])
+  assert.throws(() => selectRequests(all, ''), /names no request/)
   const out = fs.mkdtempSync(path.join(require('os').tmpdir(), 'routing-only-'))
   try {
     const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--host', 'codex', '--out', out, '--only', 'p-build,n-nope'],

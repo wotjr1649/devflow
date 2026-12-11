@@ -7,8 +7,9 @@ Document the measured routing support scope ([spec](spec.md)).
 ## Files and order
 
 1. Done in 303d181: `evals/routing/requests.json`, `evals/routing/run.cjs` (`--only`), `tests/routing-eval.test.js`.
-2. `docs/specs/repository.md`, `docs/specs/workflow.md`, `docs/specs/eval.md`, `README.md` per spec rules 1-4;
-   extend the "format carries the routing line" test.
+2. `docs/specs/repository.md`, `docs/specs/workflow.md`, `docs/specs/eval.md`, `README.md` per spec rules 1-4, and the
+   same claim in `docs/specs/skills.md`, `docs/design/overview.md` and `docs/design/current-decisions.md`; extend the
+   "format carries the routing line" test, and test the `--only` selection (`selectRequests`).
 3. Move this folder to `docs/changes/archive/i431-routing-line/` before merging.
 
 ## Git

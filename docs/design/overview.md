@@ -19,8 +19,8 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 4. **Instructions guide, code enforces.** Skills carry judgment; the helper, tests, CI, the pre-push gate and server
    protection decide what code can decide. The plugin ships no hooks.
    [Why](current-decisions.md#instructions-and-protections)
-5. **Short instructions, measured routing.** Token caps per skill; hosts route by descriptions, and the trigger eval
-   measures it. [Why](current-decisions.md#routing-without-a-session-start-card)
+5. **Short instructions, measured routing.** Token caps per skill; hosts pick skills by description, load devflow automatically through
+   the project routing line, and the trigger eval and routing check measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
 6. **People only at gates.** Once the scope is set, work proceeds and asks only about effects outside the user's
    existing authority and decisions only the user can make.
 

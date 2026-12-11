@@ -73,6 +73,14 @@ function parseArgs(argv) {
   return a
 }
 
+// The requests --only names, in its order; every request without it. An unknown id throws before any host runs.
+function selectRequests(all, only) {
+  const ids = only === undefined ? Object.keys(all) : only.split(',')
+  const unknown = ids.filter(id => !Object.hasOwn(all, id))
+  if (!ids.length || unknown.length) throw new Error(`--only names no request: ${unknown.join(',') || '(empty)'}`)
+  return Object.fromEntries(ids.map(id => [id, all[id]]))
+}
+
 // Windows installs may expose a host only as a .cmd shim, which runs through the shell; arguments hold no quotes.
 function resolveHost(host) {
   if (process.platform !== 'win32') return { cmd: host, shell: false }
@@ -132,11 +140,7 @@ function main() {
   if (a.help) { console.log(USAGE); return 0 }
   const host = a.host
   const bin = resolveHost(host)
-  const all = JSON.parse(fs.readFileSync(path.join(HERE, 'requests.json'), 'utf8'))
-  const ids = a.only === undefined ? Object.keys(all) : a.only.split(',')
-  const unknown = ids.filter(id => !Object.hasOwn(all, id))
-  if (!ids.length || unknown.length) throw new Error(`--only names no request: ${unknown.join(',') || '(empty)'}`)
-  const requests = Object.fromEntries(ids.map(id => [id, all[id]]))
+  const requests = selectRequests(JSON.parse(fs.readFileSync(path.join(HERE, 'requests.json'), 'utf8')), a.only)
   const out = path.resolve(a.out)
   fs.mkdirSync(out, { recursive: true })
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-routing-'))
@@ -183,7 +187,7 @@ function main() {
   }
 }
 
-module.exports = { loaded, classify, parseArgs, recordedCost, cell, RUN_TIMEOUT_MS }
+module.exports = { loaded, classify, parseArgs, recordedCost, cell, selectRequests, RUN_TIMEOUT_MS }
 if (require.main === module) {
   try { process.exitCode = main() } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

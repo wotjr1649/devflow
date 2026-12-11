@@ -7,8 +7,9 @@ Issue: #431
 The routing check (Claude Code 2.1.345, revision 303d181, 5 runs per request and arm) found that the project routing
 line decides whether devflow loads at all:
 
-- Without the line, neither Sonnet 5.5 nor Haiku 5.5 loaded devflow on any `p-` request, including the two new build
-  requests. Sonnet went straight to writing `src/csv.js` from the change documents, with no approval check.
+- Without the line, Haiku 5.5 loaded devflow on none of the 7 `p-` requests, and Sonnet 5.5 on neither of the two new
+  build requests (Sonnet ran only the three new requests). Sonnet went straight to writing `src/csv.js` from the
+  change documents, with no approval check.
 - With the line, Sonnet loaded devflow on 10 of 10 build runs, and Haiku on 32 of 35 `p-` runs; the other 3 loaded
   devflow and then hit the turn limit, so they count as errors. No `n-` request loaded devflow in either arm.
 
@@ -17,7 +18,7 @@ descriptions, which overstates what a project gets without it. Without devflow l
 
 ## Outcome
 
-- README, `repository.md` and `workflow.md` say the routing line is what makes agents load devflow without being asked;
+- README, `repository.md`, `workflow.md` and the design overview and decisions say the routing line is what makes agents load devflow without being asked;
   without it, devflow is supported only when the user invokes it (`/devflow` or a stage command).
 - `eval.md` names the models the routing check measured and when to measure again.
 - The routing check carries build requests and a negative edit request, and can run a subset of requests.

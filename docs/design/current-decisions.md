@@ -131,7 +131,8 @@ permission to read a sibling skill folder, or direct invocation stops reading th
 
 ## Routing without a session-start card
 
-**Choice and reason.** The plugin ships no hooks and adds nothing at session start; hosts route by skill descriptions
+**Choice and reason.** The plugin ships no hooks and adds nothing at session start; hosts load devflow automatically through
+the project routing line, which the [routing check](../specs/eval.md#routing-check) found necessary
 ([workflow](../specs/workflow.md#session-start)). The [trigger eval](../specs/eval.md#trigger-eval) measures routing
 against a should-trigger rate of 80% and a false-positive rate of 10%; below either, the owner decides, and nothing is
 added automatically. The start card cost input tokens on every start and again on each Codex resume

@@ -20,6 +20,11 @@ const files = d => fs.readdirSync(d, { withFileTypes: true })
 test('format carries the routing line', () => {
   assert.ok(flat(read('docs/specs/repository.md')).includes(LINE))
   assert.ok(flat(read('AGENTS.md')).includes(LINE))
+  // Automatic loading needs the line (docs/changes i431), so no document may call it optional.
+  for (const p of ['docs/specs/repository.md', 'README.md']) {
+    assert.ok(!/optional routing line|routing line is optional/i.test(flat(read(p))), p)
+    assert.ok(!flat(read(p)).includes('(optional) ' + LINE.slice(0, 20)), p)
+  }
 })
 
 test('routing arms differ only by the routing line', () => {

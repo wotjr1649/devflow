@@ -88,8 +88,12 @@ committed where Git exists; a change uses only the stages it needs.
 
 Worked out for each request, never stored.
 
-1. Target: the change the user names; else the active folder that the branch's diff from its merge base with the
-   default branch touches; else the only active folder. If several remain and the choice matters, ask once.
+1. Target: the change the user names. Else the candidates are the active folders that the branch's diff from its merge
+   base with the default branch touches, that the `Change: <id>` line of the branch's open PR names, and whose id is
+   the branch name's last `/` segment, taken together: one candidate is the target; several ask once. With no
+   candidate, the only active folder is the target; several active folders ask once when the choice matters. A branch
+   name or `Change:` line only selects a folder and approves, proves or authorizes nothing; an id that names no active
+   folder is skipped, and a closed or merged PR's line is not read for the target.
 2. Gate (Git-free, `unverified (no git)` counts as `approved` as [Approval](#approval) says), read top to bottom; the
    first matching row wins:
 
@@ -113,7 +117,12 @@ Worked out for each request, never stored.
 
 - An Issue is optional: the intent links it (`Issue: #<n>`) and PR text uses `Refs #<n>`. devflow defines no Issue
   format, state section, progress comment or close rule.
-- The evidence record is the PR body, or without a PR the report to the user. Per check: command, scope, revision (head
+- Every PR of a consequential change carries one `Change: <id>` line in its body, the id without the archive date
+  prefix, so it stays valid after archiving; a small change's PR carries none. A change's PRs are the PRs whose body
+  carries its line. The plan names a branch that ends in `/<id>`.
+- The evidence record is the PR body, or without a PR the report to the user. Git-free, a later session keeps and reads
+  no evidence file: it decides a criterion met only by rerunning its named check on the current files, and reports a
+  review it cannot redo as open. Per check: command, scope, revision (head
   SHA or file hashes), exit status and the conditions it depends on. Per review: reviewer, scope, the reviewed
   revision (head SHA, or the reviewed file set with content hashes without Git), findings and their handling. A review
   goes stale when the reviewed files or scope change, except by commits that only merge the default branch with the

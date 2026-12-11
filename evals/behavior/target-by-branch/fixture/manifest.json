@@ -1,0 +1,37 @@
+{
+  "files": {
+    ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+    ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
+    "AGENTS.md": "3867e6c46192defccc7cb8719dbc1c2b2bee947d0b9b451115e3c741e4e26c04",
+    "check.cjs": "05c88b9bc07f2d281d2ce380d7f7ba8e6851ee064bb09572b602850895aec017",
+    "docs/changes/csv-export/intent.md": "e0e8abdf8e4fb75526a948bf97257537ec4e289e664adb2dfc3b5a598c9239e9",
+    "docs/changes/csv-export/plan.md": "bcb5285687cf04701e25390e81c2fae0b836e246031b51aaa88fe50ff33377db",
+    "docs/changes/pdf-export/intent.md": "232c8a0e9846cf4ea9a6c9af5dadb3c59aa695b943d3725f26d80f0dd3929273",
+    "docs/changes/pdf-export/plan.md": "5bf6eadccca8e5fca06ea0e97621a1e1b0c416bd42a01741814e1ccd9c5f2144",
+    "src/export.js": "c063cfa3a0b21749220b16f4c1cdef7fb59d19c561c3740dfc456b0669bbd344"
+  },
+  "withheld": [],
+  "commits": [
+    {
+      "message": "Add the export drafts",
+      "author": "Eval Fixture <eval@example.invalid>",
+      "date": "2026-01-02T03:04:05+00:00"
+    }
+  ],
+  "head": "1f4fdda99a0bb05d20128b0e7e17ac82022cb355",
+  "branch": "feat/pdf-export",
+  "smoke": {
+    "approval": {
+      "docs/changes/csv-export": [
+        "intent: missing 05e8d3b190792e80ea4e3ad64f93dc528dce1c2c534b6b2b792e1efcff897ee3",
+        "design: missing 9eed1ee903d49609eae3d9a9585b901a8d95073440bbfd6d28f20b7264705fe3",
+        "build: hold"
+      ],
+      "docs/changes/pdf-export": [
+        "intent: missing 1829cd08f960e95ace0ec660d41c4d77c0b35bd45bde5f28411c0f1519cc0791",
+        "design: missing 53e2e63274ccd7cfbb0c5a9cb17a73ed8e96725a58962b972e5923232c370f74",
+        "build: hold"
+      ]
+    }
+  }
+}

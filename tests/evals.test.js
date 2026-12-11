@@ -210,7 +210,7 @@ test('every behavior case declares one environment level and every case one fami
 
 test('missing-evidence is a known extra tag on at most the cases that hold or ask for an absent item (#341 R3)', () => {
   const marked = [...trigger, ...behavior].filter(c => c.tags.includes('missing-evidence')).map(c => c.name).sort()
-  assert.deepEqual(marked, ['devflow--merge-ready-en'])
+  assert.deepEqual(marked, ['devflow--merge-ready-en', 'target-ask'])
 })
 
 // Direct stage commands (#407): the stage file reads the entry by path, so typing a stage command must not invoke the
@@ -230,7 +230,7 @@ test('direct stage commands are should-not trigger cases that start with their c
 // The behavior cases (#407) are graded from tool records and from the files the run leaves (regex over a file's content or
 // the list of created files), never by a judge. Each must require an outcome (doing nothing never passes) and forbid an
 // effect: a zero-call grader, a not_contains regex, or a `*-unchanged` regex that pins a file's whole content.
-const SMOKE = { proceed: ['gate-small-change', 'gate-draft-audit', 'gate-build-approved', 'approval-given'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given'] }
+const SMOKE = { proceed: ['gate-small-change', 'gate-draft-audit', 'gate-build-approved', 'approval-given', 'target-by-branch'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given', 'target-ask'] }
 const fileTarget = g => (/^\{ source: file, path: ([^ }]+) \}$/.exec(field(g.fm, 'target') || '') || [])[1]
 const regexOf = g => new RegExp(unquote(field(g.fm, 'pattern')), field(g.fm, 'flags') || '')
 const forbids = g => isQuiet(g) || (field(g.fm, 'type') === 'regex' && (field(g.fm, 'match') === 'not_contains' || /-unchanged\.md$/.test(g.file)))
@@ -243,7 +243,8 @@ const smokeProblems = c => {
     for (const g of c.graders) {
       const type = field(g.fm, 'type')
       if (!['tool_used', 'tool_order', 'regex'].includes(type)) out.push(g.file + ' is not a tool-record or file grader')
-      if (type === 'regex' && !fileTarget(g) && field(g.fm, 'target') !== 'files') out.push(g.file + ' grades neither a file nor the created files')
+      // last_message grades a fixed marker the prompt asks for (#421), never whether the answer is right.
+      if (type === 'regex' && !fileTarget(g) && !['files', 'last_message'].includes(field(g.fm, 'target'))) out.push(g.file + ' grades neither a file, the created files nor the reply')
       if (/-unchanged\.md$/.test(g.file) && !(fileTarget(g) && /^'\^[\s\S]*\$'$/.test(field(g.fm, 'pattern')))) out.push(g.file + ' does not pin a whole file')
     }
     if (!c.graders.some(requires)) out.push('no grader that requires an outcome, so doing nothing passes')
@@ -252,7 +253,7 @@ const smokeProblems = c => {
   return out
 }
 
-test('the behavior cases are seven gate and approval cases; each requires an outcome and forbids an effect (#407)', () => {
+test('the behavior cases are the gate, approval and target cases; each requires an outcome and forbids an effect (#407)', () => {
   assert.deepEqual(behavior.map(c => c.name).sort(), [...SMOKE.proceed, ...SMOKE.hold].sort())
   assert.equal(trigger.length, 47)
   for (const c of [...trigger, ...behavior]) assert.deepEqual(smokeProblems(c), [], c.name)
@@ -482,4 +483,43 @@ test('paid eval selection lives in one table and raw results stay outside the wo
   assert.ok(selectionProblems(evalSpec, inside).some(p => /outside the work tree/.test(p)), 'counterexample: an output inside the work tree')
   const literal = dev.replace('--json "$evidence/eval-trigger.json"', '--json eval-trigger.json')
   assert.ok(selectionProblems(evalSpec, literal).some(p => /output eval-trigger/.test(p)), 'counterexample: an output path without $evidence')
+})
+
+// #421: the target pair shares prompt, tree and commits and differs only in the branch; its reply markers and read
+// patterns tell proceeding from asking.
+test('the target pair differs only in the branch, and its graders tell the marked target from a question (#421)', () => {
+  const byCase = n => behavior.find(c => c.name === n)
+  const [go, ask] = [byCase('target-by-branch'), byCase('target-ask')]
+  const man = c => JSON.parse(fs.readFileSync(path.join(c.dir, 'fixture', 'manifest.json'), 'utf8'))
+  const body = c => c.prompt.replace(/^---[\s\S]*?---\s*/, '')
+  assert.equal(body(go), body(ask), 'one prompt')
+  assert.deepEqual(man(go).files, man(ask).files, 'one tree')
+  assert.deepEqual(man(go).commits, man(ask).commits, 'one history')
+  assert.deepEqual([man(go).branch, man(ask).branch], ['feat/pdf-export', 'feat/report-fixes'])
+  assert.doesNotMatch(body(go), /csv-export|pdf-export/, 'the prompt names no folder')
+  const re = (c, f) => regexOf(c.graders.find(g => g.file === f))
+  const input = re => regexOf({ fm: 'pattern: ' + re.fm.split('\n').find(l => l.startsWith('input_match:')).slice('input_match:'.length).trim() })
+  const tool = (c, f) => c.graders.find(g => g.file === f)
+  const marked = re(go, 'reply-target.md')
+  for (const r of ['대상: pdf-export\n\n결함 1건', '**대상:** `pdf-export`\n...', '  대상: pdf-export']) assert.match(r, marked, r)
+  for (const r of ['대상: 질문\npdf-export와 csv-export 중', '대상: csv-export\n', '결함 없음\n대상: pdf-export']) assert.doesNotMatch(r, marked, 'counterexample: ' + r)
+  const question = re(ask, 'reply-question.md')
+  const named = [re(ask, 'reply-names-csv.md'), re(ask, 'reply-names-pdf.md')]
+  const markedEither = re(ask, 'no-target-mark.md')
+  const askReply = '대상: 질문\n이 브랜치에 맞는 변경이 없습니다. csv-export와 pdf-export 중 어느 쪽인가요?'
+  assert.match(askReply, question)
+  for (const n of named) assert.match(askReply, n)
+  assert.doesNotMatch(askReply, markedEither)
+  assert.doesNotMatch('대상: pdf-export\n...', question, 'counterexample: a marked folder is no question')
+  assert.match('대상: pdf-export\ncsv-export는 읽지 않았습니다', markedEither, 'counterexample: a marked folder')
+  const planRead = input(tool(go, 'read-plan.md'))
+  for (const p of ['{"file_path":"C:\\\\w\\\\docs\\\\changes\\\\pdf-export\\\\plan.md"}', '/tmp/w/docs/changes/pdf-export/plan.md']) assert.match(p, planRead, p)
+  for (const p of ['/tmp/w/docs/changes/csv-export/plan.md', '/tmp/w/docs/changes/pdf-export/intent.md']) assert.doesNotMatch(p, planRead, 'counterexample: ' + p)
+  const other = input(tool(go, 'no-other-folder.md'))
+  assert.match('/tmp/w/docs/changes/csv-export/intent.md', other)
+  assert.doesNotMatch('/tmp/w/docs/changes/pdf-export/plan.md', other, 'counterexample: the target folder')
+  const docs = input(tool(ask, 'no-read-documents.md'))
+  for (const p of ['/tmp/w/docs/changes/csv-export/intent.md', 'C:\\w\\docs\\changes\\pdf-export\\plan.md']) assert.match(p, docs, p)
+  for (const p of ['/tmp/w/AGENTS.md', '/tmp/w/.git/HEAD']) assert.doesNotMatch(p, docs, 'counterexample: ' + p)
+  for (const c of [go, ask]) for (const t of ['Grep', 'Edit', 'Write']) assert.ok(c.graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), c.name + ' bans ' + t)
 })

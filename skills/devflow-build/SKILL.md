@@ -28,6 +28,8 @@ Leaves: commits on a branch and check evidence for the PR body.
   the test is wrong.
 - Run affected and required checks as written, each alone, and record command, scope, revision, exit status and
   conditions. A check proves only the criteria it exercises.
+- Git-free, a later session keeps and reads no evidence file: it decides a criterion met only by rerunning its
+  named check on the current files, and reports a review it cannot redo as open.
 - Delegated work follows [Delegation](../devflow/references/delegation.md).
 
 ## Fix loop

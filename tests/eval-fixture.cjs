@@ -3,7 +3,8 @@
 // builds the same Git state. One builder, so both hosts get one tree. Development only, no model call.
 //   node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | check-bash | smoke [case...]
 // A case folder holds fixture/manifest.json (files: sha256 of the final tree, withheld, ordered commits with a fixed
-// author, committer and date, head: the pinned HEAD, optional smoke.approval: the helper's expected output lines per change folder),
+// author, committer and date, head: the pinned HEAD, optional branch: a branch made at HEAD after the last commit, optional smoke.approval: the helper's
+// expected output lines per change folder),
 // fixture/tree/ and fixture/commits/<n>/ overlays applied before their commit.
 const fs = require('fs')
 const os = require('os')
@@ -83,6 +84,8 @@ function create(caseDir, dest) {
     must(git(dest, ['add', '-A']), 'git add')
     must(git(dest, ['commit', '-q', '-m', c.message], identity(c)), 'git commit')
   }
+  // An optional branch starts at HEAD, so main keeps the history and the branch adds no commit (#421).
+  if (m.branch) must(git(dest, ['switch', '-q', '-c', m.branch]), 'git switch')
   return must(git(dest, ['rev-parse', 'HEAD']), 'rev-parse')
 }
 
@@ -121,6 +124,8 @@ function verify(caseDir, dest, prompt = '') {
   for (const f of Object.keys(have)) if (!m.files[f]) out.push('extra ' + f)
   const head = git(dest, ['rev-parse', 'HEAD'])
   if (head.code !== 0 || head.out !== m.head) out.push('HEAD is ' + (head.out || 'missing') + ', pinned ' + m.head)
+  const branch = git(dest, ['symbolic-ref', '--short', 'HEAD']).out
+  if (branch !== (m.branch || 'main')) out.push('branch is ' + (branch || 'detached') + ', expected ' + (m.branch || 'main'))
   const fsck = git(dest, ['fsck', '--strict'])
   if (fsck.code !== 0) out.push('git fsck failed: ' + fsck.err.split('\n')[0])
   const status = git(dest, ['status', '--porcelain'])
@@ -198,6 +203,7 @@ function emitScaffold(caseDir) {
     const id = identity(c)
     L.push('g add -A', Object.entries(id).map(([k, v]) => k + '=' + q(v)).join(' ') + ' g commit -q -m ' + q(c.message))
   }
+  if (m.branch) L.push('g switch -q -c ' + q(m.branch))
   L.push('test "$(g rev-parse HEAD)" = ' + q(m.head))
   return L.join('\n') + '\n'
 }

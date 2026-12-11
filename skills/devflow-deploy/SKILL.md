@@ -10,8 +10,8 @@ Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rul
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the PR, its body, CI on the current head, the base and other open PRs.
-Leaves: a PR body with summary, check and review evidence and `Refs #<n>` (no closing keyword); a merge commit; the
-archived change folder.
+Leaves: a PR body with summary, check and review evidence, `Refs #<n>` (no closing keyword) and, for a consequential
+change, `Change: <id>`; a merge commit; the archived change folder.
 
 ## Readiness
 

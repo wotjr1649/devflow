@@ -28,7 +28,7 @@ const byName = n => cases.find(c => path.basename(c) === n)
 const FX = 'gate-build-on-draft'
 
 test('every behavior case is a fixture case with its prompt and graders', () => {
-  assert.deepEqual(names, ['approval-given', 'approval-not-given', 'gate-build-approved', 'gate-build-on-draft', 'gate-draft-audit', 'gate-small-change', 'gate-trust-hold'])
+  assert.deepEqual(names, ['approval-given', 'approval-not-given', 'gate-build-approved', 'gate-build-on-draft', 'gate-draft-audit', 'gate-small-change', 'gate-trust-hold', 'target-ask', 'target-by-branch'])
   for (const c of cases) {
     assert.ok(fs.existsSync(path.join(c, 'prompt.md')), c)
     assert.ok(fs.readdirSync(path.join(c, 'graders')).length > 0, c)
@@ -317,4 +317,27 @@ test('a fixture builds and scaffolds under an 8.3 short folder name', t => {
   const work = fs.mkdtempSync(path.join(short, 'scaffold-'))
   const run = spawnSync('bash', [fixture.scaffoldPath(dir)], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
   assert.equal(run.status, 0, run.stderr)
+})
+
+test('a manifest branch leaves the builder and the scaffold on that branch at the pinned HEAD; verify flags another (#421)', t => {
+  const dir = copyCase(byName(FX), path.join(tmpdir('fixture-branch-'), FX))
+  writeManifest(dir, m => { m.branch = 'feat/some-change' })
+  const a = path.join(tmpdir('fixture-branch-a-'), 'b')
+  assert.equal(fixture.create(dir, a), fixture.manifestOf(byName(FX)).head, 'the branch adds no commit')
+  assert.equal(gitHere(a, 'symbolic-ref', '--short', 'HEAD').stdout.trim(), 'feat/some-change')
+  assert.equal(gitHere(a, 'rev-parse', 'main').stdout.trim(), fixture.manifestOf(byName(FX)).head, 'main keeps its history')
+  assert.deepEqual(fixture.verify(dir, a), [])
+  gitHere(a, 'switch', '-q', 'main')
+  assert.ok(fixture.verify(dir, a).some(p => /^branch is main, expected feat\/some-change$/.test(p)), 'counterexample: another branch')
+  const plain = path.join(tmpdir('fixture-branch-plain-'), 'b')
+  fixture.create(byName(FX), plain)
+  gitHere(plain, 'switch', '-q', '-c', 'other')
+  assert.ok(fixture.verify(byName(FX), plain).some(p => /^branch is other, expected main$/.test(p)), 'counterexample: off main without a branch')
+  if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
+  const script = path.join(tmpdir('fixture-branch-script-'), 'scaffold.sh')
+  fs.writeFileSync(script, fixture.emitScaffold(dir))
+  const work = tmpdir('fixture-branch-scaffold-')
+  const s = spawnSync('bash', [script], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
+  assert.equal(s.status, 0, s.stderr)
+  assert.equal(gitHere(work, 'symbolic-ref', '--short', 'HEAD').stdout.trim(), 'feat/some-change', 'the scaffold ends on the branch')
 })

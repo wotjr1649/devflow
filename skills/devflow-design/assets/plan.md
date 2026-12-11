@@ -7,7 +7,7 @@
 <Tasks in order. For each: files, and the interfaces it adds or changes.>
 
 ## Git
-<Base, branch and worktree. Write "Git-free" when the project has no Git.>
+<Base, branch (ending in `/<id>`) and worktree. Write "Git-free" when the project has no Git.>
 
 ## Inputs and conditions
 <Inputs and conditions the checks depend on. Git-free: the sha256 of REVIEW.md when the project has one.>

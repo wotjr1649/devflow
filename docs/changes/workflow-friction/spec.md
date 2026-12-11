@@ -15,11 +15,14 @@ Approval (`workflow.md` Approval, the entry's Approval, the Design stage):
    the `intent` gate is asked first, as now.
 2. A trust or security change runs its independent audit on the drafts and shows the READY verdict with the design
    digest in the same question; a HOLD is fixed and re-audited before the user is asked.
-3. Approving again after an edit: the agent shows the diff of the bound documents since the approved content and asks
-   once for every stale gate.
-4. Git-free, a gate reading `unverified (no git)` counts as `approved` while its digest matches the current content and
-   the record names the user; the turn in which the user approved is the confirmation, and a later session does not
-   ask again. A changed document is `stale` and asked again under rule 3.
+3. Approving again after an edit: one question covers every stale gate. In Git the agent shows the diff of the bound
+   documents since the commit that recorded the approval; when no approved copy can be read (Git-free, or that commit
+   is not in history) it says so and shows the current bound set. It never presents another text as the approved one.
+4. Git-free, a gate reading `unverified (no git)` counts as `approved` once the user approved its digest in a
+   conversation; that approval turn is the confirmation. A later session takes a matching record as that approval
+   only for a folder kept in the user's own working copy; a folder or record that was copied, downloaded or received
+   from elsewhere, or whose origin is unknown, is confirmed with the user once. A changed document is `stale` and
+   asked again under rule 3.
 5. The Plan stage records nothing: the `intent` gate is recorded by the Approval procedure, run from Design or from
    Plan's exit.
 
@@ -31,8 +34,9 @@ Review validity (`repository.md` merge gate, `workflow.md` evidence, Test and De
 
 Stage rules (`workflow.md` Stage determination, the entry's Stage, the Maintain and Build stages):
 
-7. The stage table is read top to bottom and the first matching row wins. A row after the open-PR row: an active
-   folder whose criteria are all met and whose change has no open PR goes to Deploy, to archive it.
+7. The stage table is read top to bottom and the first matching row wins. An incident or regression signal is the
+   first row, so it reaches Maintain whatever state the change folders are in. A new row after the open-PR row: an
+   active folder whose criteria are all met and whose change has no open PR goes to Deploy, to archive it.
 8. Maintain ends in a diagnosis and then Plan, which sizes the fix: a small fix proceeds as a small change; a
    consequential one starts a draft intent linking the signal.
 9. A continue request in Build first reads the work tree's status and the branch diff and keeps existing edits.
@@ -58,7 +62,9 @@ Evals (`eval.md` When to run and Paid runs, `current-decisions.md`):
 |---|---|---|---|---|
 | One answer for both gates; diff on re-approval | `tests/skills.test.js` | Design stage, `workflow.md` | rules 1 and 3 stated | drop the two gates or "only the user approves" |
 | Review kept across record and move commits | `tests/skills.test.js` | `repository.md`, Deploy, Test | rule 6 in each | keep a review across any other file change |
-| Gaps closed | `tests/skills.test.js` | entry, Plan, Design, Build, Maintain, `workflow.md` | rules 2, 4, 5, 7-12 stated once in the owner and matched in the skill | two files stating different rules |
+| Gaps closed | `tests/skills.test.js` | entry, Plan, Design, Build, Maintain, `workflow.md` | rules 2, 4, 5, 7-12 stated once in the owner and matched in the skill; the incident row first in both tables | two files stating different rules |
+| Git-free reuse limited | `tests/skills.test.js` | `workflow.md`, entry, Build | rule 4: a later session reuses a record of the user's own working copy and asks once for a copied, received or unknown-origin folder | reuse on digest and name alone |
+| Honest re-approval baseline | `tests/skills.test.js` | Design, `workflow.md` | rule 3: the diff since the recording commit, else the current set with a statement that no approved copy is readable | a diff against an assumed baseline |
 | Eval timing | `tests/evals.test.js` | `eval.md`, `current-decisions.md` | rules 13-15; the table has an independent-skill-body entry | a row that runs behavior cases per PR |
 | Budgets and suite | `node tests/devflow-token-budget.cjs`, `node --test tests/*.test.js` | the branch | exit 0 | a raised cap |
 

@@ -8,7 +8,8 @@ Implement [the spec](spec.md).
 
 1. `docs/specs/workflow.md`, `docs/specs/repository.md`, `docs/specs/eval.md`, `docs/design/current-decisions.md`:
    rules 1-15 in their owners.
-2. Skills: the entry (Approval, Stage table order and the finished-folder row, Git-free wording), Plan (exit, trust
+2. Skills: the entry (Approval, Stage table with the incident row first and the finished-folder row, Git-free
+   wording), Plan (exit, trust
    or security list), Design (one answer, audit on drafts, diff on re-approval), Build (continue reads the work tree,
    Git-free wording), Test and Deploy (review kept across record and move commits), Maintain (Plan sizes the fix),
    and the first line of every stage file (helper path). Trim wording elsewhere in the same file to stay under the
@@ -39,7 +40,9 @@ The four required checks on the PR head; the advisory jobs recorded.
 
 - One approval for both gates could carry a design the user did not read: rule 1 applies only with no open question
   and every design document drafted, and the question shows both digests.
-- Git-free records are as forgeable as committed ones; the record names the user and the digest binds the content.
+- A Git-free record proves no approver: rule 4 reuses it only for the user's own working copy and asks once for any
+  folder of other or unknown origin.
+- Git-free re-approval has no approved copy to diff against: rule 3 says so and shows the current set.
 - Model compliance with the changed text is unmeasured until the next release run (rule 14); the PR names it.
 - Undo: revert the merge commit.
 

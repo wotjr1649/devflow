@@ -27,8 +27,10 @@ the user and checked the rules against each other.
 ## Outcome
 
 - When the intent has no open question and the spec and plan are drafted, the user approves intent and design in one
-  answer. A re-approval shows only the diff since the approved content and asks once for every stale gate.
-- Git-free, a record whose digest matches the content counts as approved in later sessions without asking again.
+  answer. A re-approval asks once for every stale gate and shows the diff since the approved content where an approved copy
+  can be read.
+- Git-free, a record the user approved counts as approved in later sessions of the same working copy without asking
+  again; a copied or received folder is confirmed once.
 - A commit that only changes a change folder's `approval.json`, or moves a change folder unchanged, keeps a review
   valid.
 - The rules above have no gap: Plan and Design agree on who records the `intent` gate; a trust or security audit runs

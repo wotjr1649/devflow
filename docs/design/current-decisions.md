@@ -63,11 +63,13 @@ host offers a shared, durable work record both hosts read.
 
 **Choice and reason.** A small change (named files and checks, no shared contract) has no documents. A consequential
 change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the Design
-templates; `<id>` is a lowercase slug no active or archived folder uses, so parallel branches never collide on a
-number. One ID holds one independently shippable outcome and each document stays under the spec-file budget: an ID that
-collects milestones grows without bound and scatters the current contract across history instead of `docs/specs/`.
-The last implementing PR moves the folder to `docs/changes/archive/<id>/` (OpenSpec's archive) and settled contracts
-to `docs/specs/`.
+templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-` or
+`i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
+each document stays under the spec-file budget: an ID that collects milestones grows without bound and scatters the
+current contract across history instead of `docs/specs/`.
+The last implementing PR moves the folder to `docs/archive/YYYY-MM-DD-<id>/` (OpenSpec's archive naming, #422) and
+settled contracts to `docs/specs/`: dated names sort by time without an Issue, and the archive's depth equals
+`docs/changes/`'s, so relative links keep resolving.
 
 Change documents hold no Status or hash line; approval is a separate record, below. Intent criteria are agreed before
 Build, as the engineers' article asks of sign-off criteria.

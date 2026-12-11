@@ -1,6 +1,6 @@
 'use strict'
 // Folder approval in skills/devflow/scripts/devflow-check.cjs: approve and approval <folder> (spec rules 1-7 of
-// docs/changes/archive/i420-folder-approval/spec.md). Each folder lives in a temporary Git repository; a fake gh stands in
+// docs/archive/i420-folder-approval/spec.md). Each folder lives in a temporary Git repository; a fake gh stands in
 // for GitHub, so no test uses the network. Kept apart from devflow-check.test.js so the two files run in parallel.
 const test = require('node:test')
 const assert = require('node:assert/strict')

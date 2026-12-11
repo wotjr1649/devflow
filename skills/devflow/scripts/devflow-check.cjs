@@ -410,7 +410,8 @@ function folderGit(env, folder) {
   const vars = Object.fromEntries(Object.entries(env.vars || process.env).filter(([key]) => !/^GIT_/i.test(key)))
   Object.assign(vars, { GIT_NO_REPLACE_OBJECTS: '1', GIT_GRAFT_FILE: os.devNull, GIT_NO_LAZY_FETCH: '1',
     GIT_ALLOW_PROTOCOL: '', GIT_OPTIONAL_LOCKS: '0' })
-  const run = args => env.run('git', ['--no-pager', '-c', 'core.commitGraph=false', '-c', 'core.fsmonitor=false', ...args],
+  const run = args => env.run('git', ['--no-pager', '-c', 'core.commitGraph=false', '-c', 'core.fsmonitor=false',
+    '-c', 'log.showSignature=false', ...args],
     { cwd: folder, env: vars, requireExit: true })
   const top = run(['rev-parse', '--is-inside-work-tree', '--show-prefix'])
   if (top.code !== 0) return null
@@ -431,7 +432,7 @@ function chatProof(g, gate, entry, text) {
   if (!staged || !committed || committed.code !== 0 || staged[1] !== head.stdout.trim() ||
       !sameGates(recordGates(text), recordGates(committed.stdout))) return 'record not committed'
   // First-parent history lists a merge that brought the record, which a path-limited default log can leave out.
-  const log = g.run(['log', '--first-parent', '-n', '100', '--format=%H', '--', 'approval.json'])
+  const log = g.run(['log', '--no-show-signature', '--first-parent', '-n', '100', '--format=%H', '--', 'approval.json'])
   if (log.code !== 0) return 'git failed'
   const at = rev => {
     const shown = g.run(['cat-file', 'blob', rev + ':./approval.json'])
@@ -543,6 +544,10 @@ function approve(args, env, cwd) {
   if (positional.length !== 3 || !GATE_NAMES.includes(gate) || !/^[0-9a-f]{64}$/.test(digest) ||
       !by || !/^[^\x00-\x1f\x7f-\x9f\u2028\u2029]+$/.test(by) || (pr !== undefined && !/^[1-9]\d*$/.test(pr))) return usage
   const folder = path.resolve(cwd, target)
+  // Checked before any stat or lock, so a network folder is never touched.
+  const local = strictLocalPath(folder)
+  if (!local.ok) return { code: 1, out: 'refused: not a local path' }
+  if (local.absent) return usage
   try { if (!fs.statSync(folder).isDirectory()) return usage } catch { return usage }
   const lockFile = path.join(folder, 'approval.json.lock')
   let lock
@@ -599,7 +604,8 @@ function approval(files, env = realEnv, cwd = process.cwd()) {
   if (files.length === 1) {
     const folder = path.resolve(cwd, files[0])
     let directory = false
-    try { directory = fs.statSync(folder).isDirectory() } catch {}
+    const local = strictLocalPath(folder)
+    if (local.ok && !local.absent) try { directory = fs.statSync(folder).isDirectory() } catch {}
     if (directory) return approvalFolder(env, folder)
   }
   const results = files.map(file => [file, approvalOf(file)])

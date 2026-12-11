@@ -1900,6 +1900,48 @@ test('approval runs no program a repository configures: no git status, no fsmoni
   assert.ok(!fs.existsSync(marker), 'approval ran a repository-configured program')
 })
 
+test('approval runs no signature program a repository configures (chat proof)', t => {
+  const f = change()
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  // The record commit gains a signature header, so a log that shows signatures calls gpg.program.
+  const raw = spawnSync('git', [...GITC, 'cat-file', 'commit', 'HEAD'], { cwd: f.root, encoding: 'utf8', env: cleanEnv }).stdout
+  const signed = raw.replace(/^(committer .*)$/m, '$1\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n iQEzBAABCAAdFiEE\n -----END PGP SIGNATURE-----')
+  const made = spawnSync('git', [...GITC, 'hash-object', '-t', 'commit', '-w', '--stdin'], { cwd: f.root, input: signed, encoding: 'utf8', env: cleanEnv })
+  assert.equal(made.status, 0, made.stderr)
+  git(f.root, 'update-ref', 'HEAD', made.stdout.trim())
+  const marker = path.join(tmp(), 'ran')
+  const script = path.join(tmp(), 'gpg.sh')
+  fs.writeFileSync(script, '#!/bin/sh\necho ran > "' + marker.split(path.sep).join('/') + '"\n', { mode: 0o755 })
+  git(f.root, 'config', 'gpg.program', script.split(path.sep).join('/'))
+  git(f.root, 'config', 'log.showSignature', 'true')
+  // The control: Git itself runs the configured program for a log of the signed commit.
+  spawnSync('git', [...GITC, 'log', '-1'], { cwd: f.root, encoding: 'utf8', env: cleanEnv })
+  if (!fs.existsSync(marker)) return t.skip('this Git did not run the configured signature program')
+  fs.unlinkSync(marker)
+  assert.match(verdicts(f).intent, /^approved /)
+  assert.ok(!fs.existsSync(marker), 'approval ran a repository-configured signature program')
+})
+
+for (const spelling of ['\\\\host\\share\\folder', '//host/share/folder']) {
+  test(`approve and approval refuse a network folder before touching it (${spelling})`, t => {
+    const f = change()
+    for (const name of ['statSync', 'lstatSync', 'openSync', 'readdirSync']) {
+      const real = fs[name]
+      t.mock.method(fs, name, (...args) => {
+        if (typeof args[0] === 'string') assert.equal(args[0].startsWith(spelling), false, name + ' touched ' + args[0])
+        return real(...args)
+      })
+    }
+    const env = { vars: f.env.vars, run() { throw new Error('git must not start') } }
+    const r = check.main(['approve', spelling, 'intent', '0'.repeat(64), '--by', 'owner'], () => '', env, f.root)
+    assert.deepEqual([r.code, r.out], [1, 'refused: not a local path'])
+    const a = check.main(['approval', spelling], () => '', env, f.root)
+    assert.equal(a.code, 1)
+    assert.match(a.out, /not a local path/)
+  })
+}
+
 test('a record edited after its commit is not committed, even when Git is told to ignore the change', () => {
   const flags = [['assume-unchanged'], ['skip-worktree']]
   for (const [flag] of flags) {

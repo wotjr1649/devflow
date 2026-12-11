@@ -1,7 +1,5 @@
 # Spec: Reject unsigned API tokens
 
-Status: draft
-
 ## Goal
 Deliver the intent's criteria.
 

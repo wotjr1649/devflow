@@ -26,19 +26,22 @@ approved by the user; [REVIEW.md](assets/REVIEW.md) is a template for a project'
 
 ## Trust or security
 
-An independent read-only audit, briefed like a Test review, of intent, spec and plan must return READY on the current approved hashes
-before Build. HOLD, a missing verdict or a content change holds Build until fixed, re-audited and re-approved.
+An independent read-only audit, briefed like a Test review, of intent, spec and plan must return READY naming the
+design digest from `approval <folder>` before Build. HOLD, a missing verdict or a content change holds Build until
+fixed, re-audited and approved again.
 
 ## Approval
 
-After the user approves the committed content of named documents in the conversation:
-1. Replace each Status line with `Status: approved <YYYY-MM-DD> by <approver> (chat); sha256 <hex>`; `PR #<n>`
-   replaces `chat` when approval is merging that PR. The hash is the one `approval --hash <file>` prints.
-2. Run `approval` on the files; every one must report `approved`. Fix and rerun until it does.
-3. Commit the Status lines alone.
+Run `approval <folder>` and show the user the digest of the gate to approve: `intent`, or `design` (intent, spec and
+plan as one set). After the user approves that content in the conversation:
+1. Run `approve <folder> intent|design <digest> --by <approver>` with the digest shown; `--pr <n>` when approval is
+   merging that PR.
+2. Commit `approval.json` alone, then run `approval <folder>`: the gate must report `approved`.
 
-An edit after approval makes the file `stale`: dependent work and affected audits hold until the user approves again.
+In Git, an `unverified` gate is approved again the same way once the user confirms the current content. An edit to a
+bound document makes its gate `stale`: dependent work and affected audits hold until the user approves again.
 
 ## Exit
 
-- [ ] Needed documents approved per `approval`; a trust or security change has a current READY audit.
+- [ ] `approval <folder>` reports `build: ready`; a trust or security change has a READY audit of the current design
+  digest.

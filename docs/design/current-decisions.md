@@ -11,7 +11,8 @@ this document. The redesign that removed work memory (#407) drew on the
 [Anthropic's official plugins](https://github.com/anthropics/claude-plugins-official); each decision names what it took.
 
 Contents: [Single source](#single-source) · [Artifacts without work memory](#artifacts-without-work-memory) ·
-[Change documents](#change-documents) · [Entry points and stages](#entry-points-and-stages) ·
+[Change documents](#change-documents) · [Folder approval](#folder-approval) ·
+[Entry points and stages](#entry-points-and-stages) ·
 [Routing without a session-start card](#routing-without-a-session-start-card) ·
 [Execution and delegation](#execution-and-delegation) · [Independent skills](#independent-skills) ·
 [Verification and integration](#verification-and-integration) · [Authority and boundaries](#authority-and-boundaries) ·
@@ -68,21 +69,39 @@ collects milestones grows without bound and scatters the current contract across
 The last implementing PR moves the folder to `docs/changes/archive/<id>/` (OpenSpec's archive) and settled contracts
 to `docs/specs/`.
 
-The first line under each title is `Status: draft` or an approved line that names the date, approver, source (`chat`
-or `PR #<n>`) and the sha256 of the document without that line. The helper's `approval` reports approved, draft,
-stale or invalid, and stale counts as draft ([checks](../specs/checks.md#approval)). A bare Status word could not show
-which content was approved; the hash binds content, so an approval survives a rebase, a cherry-pick or a Git-free copy,
-and any edit makes it stale. The helper checks content, not authority: a later session trusts a `chat` approval only
-from a commit that changed Status lines only, a `PR #<n>` approval only from that merged PR, and without Git asks the
-user once. Intent criteria are agreed before Build, as the engineers' article asks of sign-off criteria.
+Change documents hold no Status or hash line; approval is a separate record, below. Intent criteria are agreed before
+Build, as the engineers' article asks of sign-off criteria.
 
-**Alternatives.** A status file or progress section (see above). Approval bound to a commit: a rebase breaks it while
-the content is unchanged. Approval through PR review alone: design approval, review and permission to integrate are
-separate decisions. Documents for every change: the playbook's full file set raises the cost of small changes, and a
-benchmark found no benefit for one- or two-file changes ([research](../research/sources.md#writing-on-orchestration)).
+**Alternatives.** A status file or progress section (see above). Documents for every change: the playbook's full file
+set raises the cost of small changes, and a benchmark found no benefit for one- or two-file changes
+([research](../research/sources.md#writing-on-orchestration)).
 
-**Revisit when.** Git-free approvals become common enough that asking once is a burden, a host offers its own document
-approval record, or a shared-contract change ships a defect an approval check would have caught.
+**Revisit when.** A shared-contract change ships a defect that a different document split would have caught.
+
+## Folder approval
+
+**Choice and reason.** A change folder has one `approval.json`, written only by the helper's `approve` after the user
+approves a gate in the conversation (#420). `intent` binds `intent.md`; `design` binds `intent.md`, `plan.md` and
+`spec.md` as one set, each by a SHA-256 digest of the sorted names and LF-normalized contents. Document bodies hold no
+Status or hash line, so no session writes or checks a hash by hand (#417), and an intent approved again after design
+leaves the design gate `stale`, which closes the gap where an approved plan outlived the intent it was written
+against. `approval <folder>` reports each gate as `approved`, `missing`, `stale`, `unverified` or `invalid` and whether
+Build may start ([checks](../specs/checks.md#approval)). The digest binds content, so approval survives a rebase or a
+Git-free copy; the proof of source does not: in Git a `chat` approval counts only when the record was committed alone,
+and a `PR #<n>` approval only when the helper sees that PR merged. Anything else is `unverified` and holds like a
+draft until the user confirms the current content and the gate is approved again. Git-free, Build waits for one
+confirmation in the session. The helper checks content and proof, not authority; a trust or security change still needs
+a READY audit that names the design digest. Active folders were approved again once and archived folders keep their
+Status lines, read by `approval <file>`.
+
+**Alternatives.** Upstream hashes quoted in each document body: the owner rejected them, since the agent rewrites them
+on every approval. Approval as a merged documents PR only: breaks Git-free work and adds a round trip per gate. A
+read-only `build-ready` over the old Status lines: leaves the stale-plan gap open. Ordering of approval commits: fails
+Git-free and after a squash or cherry-pick. Approval through PR review alone: design approval, review and permission to
+integrate are separate decisions.
+
+**Revisit when.** Git-free approvals become common enough that one confirmation is a burden, a host offers its own
+document approval record, or the record-only commit rule keeps failing after squash merges.
 
 ## Entry points and stages
 

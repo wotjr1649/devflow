@@ -35,9 +35,9 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   links back to the entry.
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
-- Templates in `skills/devflow-design/assets/`: `intent.md`, `spec.md` and `plan.md` start with `Status: draft` under
-  the title and hold no progress section; `REVIEW.md` has no Status line. A session reads a template only when it
-  starts that document, so templates count toward no budget.
+- Templates in `skills/devflow-design/assets/`: `intent.md`, `spec.md` and `plan.md` hold no Status line and no
+  progress section, and `REVIEW.md` has no Status line. A session reads a template only when it starts that document,
+  so templates count toward no budget.
 - Three independent skills, `decision-interview`, `write-prompts` and `agent-instruction-design`, work without the
   others and implicitly. They write only on the user's request: audit results stay in the reply, and handoff prompts
   and decision records go in the reply or a document the user names. The workflow never reads them.

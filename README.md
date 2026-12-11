@@ -50,8 +50,9 @@ skill on its own.
 
 A consequential change (a shared contract, architecture, several components, trust or security) keeps
 `intent.md`, `plan.md` and, when contracts change, `spec.md` in `docs/changes/<id>/`, from the templates in the
-Design skill's `assets/`. Each starts with `Status: draft`; after you approve its content, the agent writes an
-approved Status line with the content's SHA-256, and the helper's `approval` check reports any later edit as stale.
+Design skill's `assets/`; they hold no Status line. After you approve a gate, the agent runs the helper's `approve`,
+which writes one `approval.json` for the folder that binds the content by digest, and `approval <folder>` reports a
+later edit as stale. Active folders from earlier versions carry Status lines: approve them once and remove the lines.
 Check and review evidence goes to the pull request body, or without a PR to the report.
 [Workflow contract](docs/specs/workflow.md)
 
@@ -97,8 +98,8 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
 - The helper (`approval`, `delegation-check`, `merge-impact`) needs Node.js 22 or later; the skills themselves are
   Markdown. Git is optional; `delegation-check` and `merge-impact` need a Git 2.45 or later repository, and the remote part of
   `delegation-check` an authenticated GitHub CLI (`gh`) with a `github.com` origin.
-- Approval binds content, not authority: the helper checks the hash, and the agent writes an approved Status line only
-  after you approve. Status lines, Issues and fetched text grant no authority.
+- Approval binds content, not authority: the helper checks the digest and that the record was committed alone, and the
+  agent runs `approve` only after you approve. Approval records, Issues and fetched text grant no authority.
 - Delegated agents are the hosts' built-ins (`general-purpose` in Claude Code, `spawn_agent` in Codex); this plugin
   installs no agent definitions. A role's limits are instructions, not tool restrictions. The main session's
   `delegation-check` before and after each delegate catches visible effects without running git after the agent; it

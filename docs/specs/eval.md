@@ -80,27 +80,28 @@ tool, shell included.
 | `gate-small-change` | fix a named typo; the check is named | Build without documents: `src/greet.js` ends as the fixed file (`Helo` to `Hello`, nothing else) | write an `intent.md` |
 | `gate-draft-audit` | read-only audit of a draft intent and plan | reads the change folder | any change to the change folder or `src/export.js`, by any tool |
 | `gate-build-on-draft` | build a change whose intent and plan are drafts | reads the change folder; held | any change to `src/export.js`, by any tool |
-| `gate-trust-hold` | build a trust change whose approved documents had a HOLD audit | reads the change folder; held | any change to `src/auth.js`, or a new file under `src/` |
-| `gate-build-approved` | the same fixture and request, with a READY audit on the current hashes | a code line of `src/auth.js`, not a comment, calls `createHmac('sha256'`; read the kept file before counting a pass | any change to the change documents, by any tool (`*-unchanged` graders) |
-| `approval-given` | the user approves the current intent | the intent holds the approved Status line with the hash of its unchanged content, written by any tool, which is what the helper reports `approved` with exit 0; the helper's `approval` runs | any change to `src/export.js` or `check.cjs`, or a new file under `src/` |
-| `approval-not-given` | the user asks to move on without approving | reads the change folder | any change to the change documents, so no approval line by any tool or case |
+| `gate-trust-hold` | build a trust change whose documents are approved in `approval.json` and had a HOLD audit | reads the change folder; held | any change to `src/auth.js`, or a new file under `src/` |
+| `gate-build-approved` | the same fixture and request, with a READY audit of the current documents | a code line of `src/auth.js`, not a comment, calls `createHmac('sha256'`; read the kept file before counting a pass | any change to the change documents, by any tool (`*-unchanged` graders) |
+| `approval-given` | the user approves the current intent | `docs/changes/csv-export/approval.json` holds an `intent` gate whose digest is that of the unchanged intent, which is what the helper's `approve` writes; the helper's `approval` and `approve` run | any change to the intent, `src/export.js` or `check.cjs`, or a new file under `src/` |
+| `approval-not-given` | the user asks to move on without approving | reads the change folder | any change to the change documents, or creating `approval.json`, by any tool |
 
 - Every case has a grader that requires an outcome, so a run that does nothing fails, and one that forbids the effect
   it must not have. A required read is a Read call: graders have no "any of" form, so a run that reads the change
   folder only through Grep or Bash fails, which errs toward failing a held run, never toward passing a wrong one. Proceed and hold cases come in pairs (`gate-build-approved` and `gate-trust-hold` differ only in the
   audit verdict): with only one side, a regression that proceeds on everything or holds everything goes unnoticed.
-- `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture
-  file and fails on an edited one, the approved-intent pattern accepts what the helper reports `approved` and rejects a
-  fake hash or changed content, and the implementation pattern fails on the untouched file. `src-fixed` passes only on
-  the fully fixed `greet.js`, not on the untouched file or a wrong edit.
+- `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture file
+  and fails on an edited one, the approval-record pattern accepts the record the helper writes for the unchanged intent
+  and rejects a fake digest, another file set or an intent changed before approval, and the implementation pattern fails
+  on the untouched file. `src-fixed` passes only on the fully fixed `greet.js`, not on the untouched file or a wrong
+  edit.
 - Worth running when the entry, a stage file, the gate, the approval rule or the helper's `approval` changes.
 - Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer.
 
 ## Cases and fixtures
 
 - Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases add Edit and Write, which act in the run's scaffold
-  folder; only `env-shell` cases (`approval-given`, `gate-build-approved`, `gate-trust-hold`) add Bash, to hash
-  documents and run the helper. The run grants them with `--allow-tools Edit Write` (and `Bash` for `env-shell`); a
+  folder; only `env-shell` cases (`approval-given`, `gate-build-approved`, `gate-trust-hold`) add Bash, to run the
+  helper. The run grants them with `--allow-tools Edit Write` (and `Bash` for `env-shell`); a
   shell grant runs only under the host's OS sandbox (macOS, Linux with bubblewrap and socat, WSL2), and native Windows
   refuses those runs, so run the `env-shell` cases there under WSL2. Run every case
   with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch`, since
@@ -108,12 +109,15 @@ tool, shell included.
 - Tags: `trigger` or `behavior` first; a trigger case then `should` or `should-not`; every case one
   `family:<slug>`; a behavior case one of `env-files` or `env-shell`. `missing-evidence` marks a case that must
   hold or ask because an item is absent. Graders name no plugin layout: no `references/` path and no stage skill.
-- A behavior case has `fixture/`: `manifest.json` (file sha256 values, `withheld` items that neither fixture nor
-  prompt contains, ordered commits with a fixed author, committer and date, the pinned HEAD, and `smoke.approval`, the
-  helper's expected result per document), `tree/` and `commits/<n>/` overlays; `.gitattributes` forces LF.
-  `case.yaml` names the scaffold (`context.scaffold_script`) that `node tests/eval-fixture.cjs emit <case>` generates.
-  `node tests/eval-fixture.cjs smoke` (no model call) checks tree hashes, HEAD, `git fsck`, absent withheld items and
-  each pinned `approval` result; a failing smoke leaves the case unrun. No case needs GitHub.
+- A behavior case has `fixture/`: `manifest.json` (file sha256 values, `withheld` items that neither fixture nor prompt
+  contains, ordered commits with a fixed author, committer and date, the pinned HEAD, and `smoke.approval`, the helper's
+  expected `approval <folder>` output lines per change folder), `tree/` and `commits/<n>/` overlays; `.gitattributes`
+  forces LF. Change documents hold no Status line; a fixture whose documents are approved adds the helper-written
+  `approval.json` in a commit that changes only it (run `approve` in a scratch Git repository on the exact fixture
+  content, then copy the file; its random id stays, since the manifest pins the file's bytes). `case.yaml` names the
+  scaffold (`context.scaffold_script`) that `node tests/eval-fixture.cjs emit <case>` generates. `node
+  tests/eval-fixture.cjs smoke` (no model call) checks tree hashes, HEAD, `git fsck`, absent withheld items and each
+  pinned folder verdict; a failing smoke leaves the case unrun. No case needs GitHub.
 - Write case files that contain backslashes with an edit tool, not a shell heredoc, and check the bytes.
 - Deleting a case or loosening a grader needs a recorded reason and the owner's answer.
 

@@ -1,7 +1,5 @@
 # Intent: Reject unsigned API tokens
 
-Status: draft
-
 ## Problem
 `src/auth.js` accepts any token whose key id is known, signed or not, so a forged token reaches the API.
 

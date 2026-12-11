@@ -44,24 +44,30 @@ committed where Git exists; a change uses only the stages it needs.
   approval rather than an approved document during Build.
 - Committed change documents hold only publishable text: no secrets, local absolute paths, raw logs or private file
   contents. Check before the first commit, since history keeps it.
-- Git-free work uses the same folders; approval binds by hash and evidence names file hashes instead of commits.
+- Git-free work uses the same folders; approval binds by digest and evidence names file hashes instead of commits.
 
 ## Approval
 
-- The first non-empty line after the title of intent, spec and plan is `Status: draft` or
-  `Status: approved <YYYY-MM-DD> by <approver> (<source>); sha256 <hex>`. `<source>` is `chat` or `PR #<n>`; the hash
-  covers the document's bytes without that line, line endings normalized to LF. The exact algorithm is in
-  [checks](checks.md#approval).
-- Only the user approves. The agent writes an approved line only after the user approves the current content of the
-  named documents in the conversation, or merges a PR that holds it. An approval commit changes Status lines only.
-- `devflow-check approval <file>...` reports each file as `approved`, `draft` or `stale` (hash mismatch, working tree
-  included), or `invalid`. Stale counts as draft: dependent work and affected audits hold until the user approves again.
-- Identical content keeps its approval across rebase, cherry-pick or a Git-free copy, since the hash, not the commit,
-  binds it.
-- A later session accepts a `chat` approval when the commit that wrote it changed Status lines only, and a `PR #<n>`
-  approval when that merged PR holds the approved content. Without Git, a matching hash alone proves no approval: a
-  later session asks the user once to confirm an approval it did not witness. Otherwise the approval is unknown and
-  counts as draft. The helper checks content, not authority.
+- Change documents hold no Status or hash line. A folder without `approval.json` is a draft. The helper writes that
+  one record per folder when the user approves a gate: `intent` binds `intent.md`; `design` binds `intent.md`,
+  `plan.md` and `spec.md` when it exists, as one set. The record, its digest and the source proof are in
+  [checks](checks.md#approval). Any edit to a bound document voids its gate, so an intent approved again after design
+  leaves the design gate stale.
+- Only the user approves. The agent shows the digest from `devflow-check approval <folder>`; after the user approves
+  that content in the conversation, it runs `approve` with that digest and commits `approval.json` alone. The
+  helper records only the digest it was shown, or a merged PR it confirms.
+- `devflow-check approval <folder>` reports each gate as `approved`, `missing`, `stale`, `unverified` or `invalid`, then
+  `build: ready` only when both gates are `approved`. Anything else holds dependent work and affected audits until the
+  user approves again. `approval <file>...` still reports archived documents that carry a Status line.
+- Identical content keeps its digest across rebase, cherry-pick or a Git-free copy, but the proof of source does not:
+  a record that was not committed alone, or a copy without Git, makes the gate `unverified`. In Git, the user confirms
+  the current content and the gate is approved again with `approve` and a record-only commit. Git-free, Build may
+  start when both gates are `approved` or `unverified (no git)` and the user confirms once in the session that they
+  approved them. The helper checks content and proof, not authority.
+- A trust or security change also needs a READY audit that names the current design digest, in the PR body or, without
+  a PR, the report to the user.
+- Active folders that still carry Status lines are approved again once with `approve` and their Status lines removed in
+  the same change. Archived folders keep theirs.
 - Design approval, review of an implementation and permission to integrate are separate.
 
 ## Stage determination
@@ -72,11 +78,11 @@ Worked out for each request, never stored.
    default branch touches; else the only active folder. If several remain and the choice matters, ask once.
 2. Gate:
 
-| Evidence (`devflow-check approval`, Git, PR) | Ready work |
+| Evidence (`devflow-check approval <folder>`, Git, PR) | Ready work |
 |---|---|
-| No intent, or intent not approved | Plan |
-| Intent approved; spec (when needed) or plan not approved | Design |
-| All needed documents approved (and, for trust or security, a current READY audit); criteria not all met | Build, then Test on the diff |
+| No intent, or the `intent` gate not `approved` | Plan |
+| `intent` approved; `design` gate not `approved` (spec when needed, plan) | Design |
+| `build: ready` (and, for trust or security, a READY audit of the current design digest); criteria not all met | Build, then Test on the diff |
 | A PR open for the change | Test (independent review) or Deploy readiness |
 | Incident or regression signal | Maintain, ending in a new intent |
 

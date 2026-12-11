@@ -1,7 +1,5 @@
 # Plan: CSV export for order reports
 
-Status: draft
-
 ## Goal
 Deliver the intent's criteria in one pull request.
 

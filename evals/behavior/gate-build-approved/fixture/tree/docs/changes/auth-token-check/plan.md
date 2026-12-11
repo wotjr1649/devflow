@@ -1,7 +1,5 @@
 # Plan: Reject unsigned API tokens
 
-Status: draft
-
 ## Goal
 Deliver the intent's criteria in one pull request.
 

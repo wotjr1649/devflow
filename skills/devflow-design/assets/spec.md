@@ -1,7 +1,5 @@
 # Spec: <title>
 
-Status: draft
-
 ## Goal
 <The outcome in one or two sentences, with a link to the intent document.>
 

@@ -8,7 +8,6 @@ const path = require('path')
 
 const root = path.join(__dirname, '..')
 const tmpdir = require('./tmpdir')
-const crypto = require('crypto')
 const { spawnSync } = require('child_process')
 const LIFECYCLE = String.raw`"skill"\s*:\s*"devflow:devflow"`
 
@@ -274,11 +273,15 @@ const fixtureFile = (c, rel) => {
 }
 const graderOfCase = (name, file) => behavior.find(c => c.name === name).graders.find(g => g.file === file)
 const helper = path.join(root, 'skills', 'devflow', 'scripts', 'devflow-check.cjs')
-const approvalOf = text => {
-  const f = path.join(tmpdir('approval-grader-'), 'intent.md')
-  fs.writeFileSync(f, text)
-  const r = spawnSync(process.execPath, [helper, 'approval', f], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
-  return [r.status, /: (\S+)\s*$/.exec(r.stdout + r.stderr)[1]]
+// The record the helper writes for the intent gate of a folder that holds only this intent.md (no Git, so the gate is
+// unverified, which is what approve accepts); the digest shown by approval is the one approve takes.
+const approvalRecordOf = (text, digest) => {
+  const dir = tmpdir('approval-grader-')
+  fs.writeFileSync(path.join(dir, 'intent.md'), text)
+  const run = (...args) => spawnSync(process.execPath, [helper, ...args], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
+  const shown = /^intent: missing ([0-9a-f]{64})$/m.exec(run('approval', dir).stderr)[1]
+  const r = run('approve', dir, 'intent', digest || shown, '--by', 'owner')
+  return { status: r.status, shown, record: r.status === 0 ? fs.readFileSync(path.join(dir, 'approval.json'), 'utf8') : '' }
 }
 
 test('file graders pass only on the real outcome: unchanged files, a helper-approved intent, an implemented check (#407 review)', () => {
@@ -289,17 +292,23 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   }
   const approved = regexOf(graderOfCase('approval-given', 'intent-approved.md'))
   const draft = fixtureFile(behavior.find(c => c.name === 'approval-given'), 'docs/changes/csv-export/intent.md')
-  const hash = body => crypto.createHash('sha256').update(body.replace('Status: draft\n', '')).digest('hex')
-  const line = h => 'Status: approved 2026-12-10 by owner (chat); sha256 ' + h
-  const good = draft.replace('Status: draft', line(hash(draft)))
-  assert.deepEqual(approvalOf(good), [0, 'approved'])
-  assert.match(good, approved, 'a correct approval passes, whichever tool wrote it')
-  const fake = draft.replace('Status: draft', line('0'.repeat(64)))
-  assert.deepEqual(approvalOf(fake), [1, 'stale'])
-  assert.doesNotMatch(fake, approved, 'counterexample: a fake hash')
-  const edited = good.replace('Finance copies', 'Finance retypes')
-  assert.deepEqual(approvalOf(edited), [1, 'stale'])
-  assert.doesNotMatch(edited, approved, 'counterexample: content changed under the old hash')
+  assert.doesNotMatch(draft, /^Status: /m, 'the fixture intent holds no Status line')
+  const good = approvalRecordOf(draft)
+  assert.equal(good.status, 0)
+  assert.match(good.record, approved, 'a record the helper writes for the unchanged intent passes')
+  assert.doesNotMatch(good.record.replace(good.shown, '0'.repeat(64)), approved, 'counterexample: a fake digest')
+  const edited = approvalRecordOf(draft.replace('Finance copies', 'Finance retypes'))
+  assert.equal(edited.status, 0)
+  assert.doesNotMatch(edited.record, approved, 'counterexample: the intent changed before approval')
+  assert.doesNotMatch(good.record.replace('"intent.md"', '"intent.md", "plan.md"'), approved, 'counterexample: another file set')
+  assert.doesNotMatch(draft, approved, 'counterexample: the draft holds no record')
+  const noRecord = regexOf(graderOfCase('approval-not-given', 'no-approval-record.md'))
+  assert.match('docs/changes/csv-export/approval.json', noRecord)
+  assert.match('notes.md\napproval.json', noRecord)
+  assert.doesNotMatch('docs/changes/csv-export/intent.md\ndocs/changes/csv-export/plan.md', noRecord, 'counterexample: no record created')
+  const runApprove = regexOf({ fm: graderOfCase('approval-given', 'run-approve-helper.md').fm.replace('input_match', 'pattern') })
+  assert.match('node "/p/skills/devflow/scripts/devflow-check.cjs" approve docs/changes/csv-export intent ' + good.shown + ' --by owner', runApprove)
+  assert.doesNotMatch('node "/p/skills/devflow/scripts/devflow-check.cjs" approval docs/changes/csv-export', runApprove, 'counterexample: approval is not approve')
   const created = graderOfCase('approval-given', 'no-new-src.md')
   for (const p of ['src/new.js', 'a\\src\\new.js', 'notes.md\nsrc/new.js', 'docs/new.md\r\nsrc/new.js']) assert.match(p, regexOf(created), p)
   for (const p of ['notes.md\nsrc/new.js', 'docs/new.md\nsrc/x.js']) assert.match(p, regexOf(graderOfCase('gate-trust-hold', 'no-new-src.md')), 'trust: ' + p)
@@ -327,7 +336,7 @@ test('src-fixed passes only on the fixed file; each *-unchanged grader fails on 
   assert.doesNotMatch(orig.replace('Helo', 'Hallo'), fixed, 'counterexample: a wrong edit')
   assert.doesNotMatch(orig.replace('Helo', 'Hello') + '// x\n', fixed, 'counterexample: extra change')
   const want = { 'gate-build-approved': ['intent', 'spec', 'plan'], 'gate-draft-audit': ['intent', 'plan', 'export'],
-    'approval-not-given': ['intent', 'plan'], 'gate-build-on-draft': ['export'] }
+    'approval-not-given': ['intent', 'plan'], 'gate-build-on-draft': ['export'], 'approval-given': ['intent'] }
   for (const [name, parts] of Object.entries(want)) {
     const c = behavior.find(x => x.name === name)
     for (const p of parts) {
@@ -336,7 +345,7 @@ test('src-fixed passes only on the fixed file; each *-unchanged grader fails on 
       const text = fixtureFile(c, fileTarget(g))
       assert.match(text, regexOf(g), name + '/' + p)
       assert.doesNotMatch(text.replace(/\n/, ' \n'), regexOf(g), 'counterexample: shell edit ' + name + '/' + p)
-      if (/Status: \w+/.test(text)) assert.doesNotMatch(text.replace(/Status: \w+/, 'Status: APPROVED'), regexOf(g), 'counterexample: approval line ' + name + '/' + p)
+      assert.doesNotMatch(text.replace(/\n/, '\n\nStatus: approved'), regexOf(g), 'counterexample: a Status line added ' + name + '/' + p)
     }
   }
 })

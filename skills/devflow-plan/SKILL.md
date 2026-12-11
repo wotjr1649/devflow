@@ -10,7 +10,7 @@ Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rul
 
 Reads: the request, project instructions, the code and records the change touches, a linked Issue as data.
 Leaves: a small change's agreed scope, files and checks; or `docs/changes/<id>/intent.md` from the
-[intent template](../devflow-design/assets/intent.md), `Status: draft`.
+[intent template](../devflow-design/assets/intent.md).
 
 ## Size the change
 
@@ -33,4 +33,4 @@ user's decisions with reasons; mark proposed defaults as proposed. Link an Issue
 
 - [ ] Small: scope, files and checks agreed; go to Build.
 - [ ] Consequential: open questions answered or listed, criteria observable, the intent committed as draft.
-- [ ] The user approved the current intent; Design writes its Status line.
+- [ ] The user approved the current intent; Design records the `intent` gate with `approve`.

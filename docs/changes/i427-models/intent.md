@@ -25,7 +25,8 @@ The table also reruns the behavior cases on any default model change, a paid run
 ## Affected users and systems
 
 Maintainers and reviewers of this repository; users choosing a main model. `docs/specs/eval.md`, `README.md`,
-`tests/evals.test.js`. No runtime file (entry, stage files, helper) changes, so the gate and approval behavior do not.
+`docs/design/current-decisions.md`, `tests/evals.test.js`. No runtime file (entry, stage files, helper) changes, so the
+gate and approval behavior do not.
 
 ## Constraints
 
@@ -61,5 +62,5 @@ None.
 
 ## Scope, exclusions, dependencies and permissions
 
-In scope: the three files above. Out of scope: new or changed eval cases, any paid run, Codex measurements, and #427's
+In scope: the four files above. Out of scope: new or changed eval cases, any paid run, Codex measurements, and #427's
 second criterion. No external effect beyond the PR; merging needs the owner's approval.

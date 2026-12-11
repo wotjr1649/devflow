@@ -20,14 +20,18 @@
 
 2. The When to run row "The routing line, the entry's invocation frontmatter, the routing requests, or the default
    model" becomes "The routing line, the entry's invocation frontmatter, the routing requests, or a main-session model
-   added to or replaced in [Models](#models)". Its paid evals become "The full trigger eval and the routing check on
+   added to or replaced in `[Models](#models)`". Its paid evals become "The full trigger eval and the routing check on
    the Claude Code main-session models in Models" (the clause "on a model change, the behavior cases too" is removed).
    Its "left open" cell adds "the behavior cases on a new model until a release runs them".
 3. The release row's behavior cell names the model: "Behavior on `claude-sonnet-5-5`: ...", the rest unchanged.
 4. The routing check's "Last measured on Claude Code with ..." line is replaced by a link to Models; Models is the one
    place for per-model results.
 5. `README.md`'s "Models:" bullet becomes: the supported models and what was measured on each are in the
-   [eval contract](docs/specs/eval.md#models); with Haiku as the main model, start with `/devflow`.
+   `[eval contract](docs/specs/eval.md#models)`; with Haiku as the main model, start with `/devflow`.
+6. `docs/design/current-decisions.md`: "Behavior cases run per release and per default model change, not per PR
+   (#444)" becomes "Behavior cases run per release, not per PR or per model change (#444, #427)"; the rest of the
+   paragraph stays. The #444 test in `tests/evals.test.js` checks the new routing row and sentence instead of the old
+   ones, because the owner changed that rule.
 
 ## Acceptance criteria and assertions
 
@@ -42,7 +46,7 @@ The test fails on the base `eval.md` (no Models section).
 ## Contracts changed
 
 `docs/specs/eval.md`: new Models section, two When to run rows, the routing check's last-measured line.
-`README.md`: the Models bullet.
+`README.md`: the Models bullet. `docs/design/current-decisions.md`: the behavior-run sentence (rule 6).
 
 ## Preservation
 

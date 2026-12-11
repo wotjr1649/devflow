@@ -172,8 +172,9 @@ records, within the limits it prints.
 - Without a GitHub origin the check is local-only: Git reports no `origin` remote; or the URL, not in Git's
   `<transport>::<address>` helper form, is a local path as Git decides it (no colon, a slash before the first colon, a
   drive letter) or `file://`; or it is a plain `scheme://[user@]host[:port][/path]` (HTTP(S), SSH, Git) or
-  `[user@]host:path` with no escape, query, fragment, backslash, bracket or `@` outside the user and a scheme URL's
-  bracketed IPv6 host, whose host is not `github.com` or a subdomain. A plain URL with a GitHub host but no readable
+  `[user@]host:path` (a user of letters, digits and `._~-`, plus `:` in a scheme URL; a host name, or a scheme URL's
+  bracketed IPv6 address; a path without `%`, `@`, `[`, `]` or a backslash) whose host is not `github.com` or a
+  subdomain. A plain URL with a GitHub host but no readable
   slug, such as one with a port, gives `UNVERIFIED remote unsupported GitHub origin`; any other form, which Git, curl
   and URL parsers could read as different hosts, `UNVERIFIED remote unsupported origin URL`. An SSH host alias for
   GitHub is not recognized. Local-only: the manifest marks the remote part not applicable, no `gh`

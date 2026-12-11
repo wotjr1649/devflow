@@ -829,9 +829,9 @@ const MANIFEST_DAYS = 7
 const MANIFEST_BYTES = 64 * 1024 * 1024
 // How before reads an origin URL that is not a GitHub slug (#444). Git's <transport>::<address> helper form is refused
 // first, as Git detects it first. A local path or file:// URL has no network host. A plain
-// scheme://[user@]host[:port][/path] or scp-like [user@]host:path, with no escape, query, backslash, bracket or @
-// outside the user and a scheme URL's IPv6 host, is read the same way by Git, curl, URL parsers and ssh, so its host
-// decides. Any other form could be read as another host, GitHub included, so it is refused.
+// scheme://[user@]host[:port][/path] or scp-like [user@]host:path, whose user and host hold no escape, query or
+// backslash and whose path holds no %, @, bracket or backslash, is read the same way by Git, curl, URL parsers and
+// ssh, so its host decides. Any other form could be read as another host, GitHub included, so it is refused.
 // Git's own test (connect.c url_is_local_not_ssh): no colon, a slash before the first colon, or a drive letter.
 const localOrigin = url => /^file:\/\//i.test(url) || !url.includes(':') || /^[a-z]:/i.test(url) ||
   url.includes('/') && url.indexOf('/') < url.indexOf(':')

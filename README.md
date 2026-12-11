@@ -105,6 +105,10 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
   installs no agent definitions. A role's limits are instructions, not tool restrictions. The main session's
   `delegation-check` before and after each delegate catches visible effects without running git after the agent; it
   is not isolation. See [host facts](docs/research/host-facts.md).
+- Models: on Claude Code, the main model picked the devflow skill for 92.5% of the requests that need it with Sonnet
+  5.5 (0.16.0) and 90% of the boundary requests with Opus 5.5, but 27% with Haiku 5.5 (2026-12-11,
+  [#427](https://github.com/wotjr1649/devflow/issues/427)). With Haiku as the main model, start it with `/devflow`. These
+  figures measure the main session's choice, not delegated agents, which follow the main session's brief.
 - There is no automatic Issue text filter: before an Issue, PR or comment write, the agent checks the text as the
   [safety contract](docs/specs/safety.md#secrets-and-public-text) requires.
 

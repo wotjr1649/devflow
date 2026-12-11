@@ -446,10 +446,15 @@ const selectionProblems = (evalSpec, dev) => {
   if (!evidence || !/^\.\.[\\/]/.test(evidence[1])) problems.push('development.md: $evidence outside the work tree')
   // Commands in fenced blocks; prose such as "--json <file>" names an option, not a path.
   for (const block of dev.match(/```[\s\S]*?```/g) || []) {
-    for (const m of block.matchAll(/--(?:json|out) +(\S+)/g)) {
+    for (const m of block.matchAll(/--(?:json|out|output-dir|report) +(\S+)/g)) {
       if (!/^"?\$evidence[\\/]/.test(m[1])) problems.push('development.md: output ' + m[1])
     }
+    // Without --output-dir the aggregate result and report land in evals/results/, inside the work tree.
+    for (const line of block.replace(/`\n\s*/g, ' ').split('\n').filter(l => /^claude plugin eval \./.test(l))) {
+      if (!/--output-dir /.test(line)) problems.push('development.md: no --output-dir in ' + line)
+    }
   }
+  if (!/`--output-dir <dir>`/.test(evalSpec)) problems.push('eval.md: names --output-dir')
   return problems
 }
 test('behavior evals run per release and per default model change, not per PR (#444)', () => {
@@ -483,6 +488,9 @@ test('paid eval selection lives in one table and raw results stay outside the wo
   assert.ok(selectionProblems(evalSpec, inside).some(p => /outside the work tree/.test(p)), 'counterexample: an output inside the work tree')
   const literal = dev.replace('--json "$evidence/eval-trigger.json"', '--json eval-trigger.json')
   assert.ok(selectionProblems(evalSpec, literal).some(p => /output eval-trigger/.test(p)), 'counterexample: an output path without $evidence')
+  const noDir = dev.replace(' --output-dir "$evidence/trigger"', '')
+  assert.ok(selectionProblems(evalSpec, noDir).some(p => /no --output-dir/.test(p)), 'counterexample: results in evals/results/')
+  assert.ok(selectionProblems(evalSpec.replace('`--output-dir <dir>`', ''), dev).some(p => /names --output-dir/.test(p)), 'counterexample: eval.md omits --output-dir')
 })
 
 // #421: the target pair shares prompt, tree and commits and differs only in the branch; its reply markers and read

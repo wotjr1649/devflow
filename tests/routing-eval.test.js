@@ -118,12 +118,16 @@ test('the routing runner rejects unknown options and invalid limits before it bu
   assert.equal(parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.']).maxCost, 8)
 })
 
-test('a Claude Code run starts only when its own cap still fits under --max-cost', () => {
+test('a Claude Code run starts only while its threshold and the costliest run so far fit under --max-cost', () => {
   assert.equal(mayRun(0, 0), false)
   assert.equal(mayRun(0, RUN_BUDGET_USD), true)
   assert.equal(mayRun(1, 1), false)
   assert.equal(mayRun(1, 1 + RUN_BUDGET_USD), true)
   assert.equal(mayRun(1.01, 1 + RUN_BUDGET_USD), false)
+  // The host can end a run above its threshold, so the costliest recorded run is reserved too.
+  assert.equal(mayRun(2.6, 3, 0.45), false)
+  assert.equal(mayRun(2.55, 3, 0.45), true)
+  assert.equal(mayRun(1, 1 + RUN_BUDGET_USD, 0.1), true)
   assert.match(fs.readFileSync(path.join(dir, 'run.cjs'), 'utf8'), /'--max-budget-usd', String\(RUN_BUDGET_USD\)/)
 })
 

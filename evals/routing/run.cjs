@@ -11,7 +11,7 @@ const HERE = __dirname
 const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir> [options]
   --plugin-dir <path>  devflow source for Claude Code (required with --host claude); Codex tests the installed plugin
   --runs <n>           runs per request and arm (default: 5 for claude, 3 for codex)
-  --max-cost <usd>     stop before a Claude Code run whose own cap would take the recorded cost past this (default 8)
+  --max-cost <usd>     stop before a Claude Code run that could take the recorded cost past this (default 8)
   --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
   --only <ids>         comma-separated request ids to run (default: every request)`
 
@@ -51,9 +51,10 @@ function classify(host, status, text) {
 }
 
 const RUN_TIMEOUT_MS = 10 * 60 * 1000
-// Each Claude Code run is capped by --max-budget-usd; a run starts only when that cap still fits under --max-cost.
+// --max-budget-usd stops a Claude Code run past this threshold, but the host can end a run above it, so a run starts
+// only while the threshold and the costliest run so far both still fit under --max-cost; a total above it is reported.
 const RUN_BUDGET_USD = 0.4
-const mayRun = (cost, maxCost) => cost + RUN_BUDGET_USD <= maxCost
+const mayRun = (cost, maxCost, costliest = 0) => cost + Math.max(RUN_BUDGET_USD, costliest) <= maxCost
 
 // Loads over all attempts, so an error lowers the shown rate.
 const cell = c => `${c.load}/${c.load + c.quiet + c.error}${c.error ? ` (${c.error} errors)` : ''}`
@@ -154,13 +155,14 @@ function main() {
     const dirs = { A: buildArm(root, 'A'), B: buildArm(root, 'B') }
     const tally = {}
     let cost = 0
+    let costliest = 0
     let stopped = false
     let errors = 0
     run: for (let i = 1; i <= a.runs; i++)
       for (const [id, r] of Object.entries(requests))
         for (const arm of ['A', 'B']) {
-          if (host === 'claude' && !mayRun(cost, a.maxCost)) {
-            console.log(`stopped: cost ${cost.toFixed(2)} plus a run's cap ${RUN_BUDGET_USD} would pass ${a.maxCost}`)
+          if (host === 'claude' && !mayRun(cost, a.maxCost, costliest)) {
+            console.log(`stopped: cost ${cost.toFixed(2)} plus one more run could pass ${a.maxCost}`)
             stopped = true
             break run
           }
@@ -171,7 +173,7 @@ function main() {
           const outcome = classify(host, p.status, text)
           // Count every recorded cost, failed runs included; a Claude Code run without one cannot be limited.
           const spent = recordedCost(text)
-          if (spent !== undefined) cost += spent
+          if (spent !== undefined) { cost += spent; costliest = Math.max(costliest, spent) }
           const t = ((tally[id] ||= { expect: r.expect, A: { load: 0, quiet: 0, error: 0 }, B: { load: 0, quiet: 0, error: 0 } })[arm])
           t[outcome]++
           console.log(`${i} ${arm} ${id} exit ${p.status} ${outcome}`)
@@ -182,6 +184,7 @@ function main() {
             break run
           }
         }
+    if (host === 'claude' && cost > a.maxCost) console.log(`over: cost ${cost.toFixed(2)} passed ${a.maxCost}`)
     const summary = { host, runs: a.runs, cost: host === 'claude' ? Number(cost.toFixed(2)) : null, errors, stopped,
       requests: tally }
     fs.writeFileSync(path.join(out, `${host}-summary.json`), JSON.stringify(summary, null, 2) + '\n')

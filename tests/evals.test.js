@@ -414,3 +414,49 @@ test("a case's withheld items are in neither its fixture nor its prompt (#341 R3
   fs.rmSync(path.join(dir, 'fixture', 'tree', 'pr-evidence.md'))
   assert.deepEqual(withheldProblems(dir, 'Read pr-evidence.md.'), ['pr-evidence.md is in the prompt'], 'counterexample: the prompt names it')
 })
+
+// #438: which change runs which paid eval lives in one table, and raw results leave the work tree, since
+// delegation-check hashes every file in it.
+const selectionProblems = (evalSpec, dev) => {
+  const problems = []
+  if (evalSpec.match(/^## When to run$/gm)?.length !== 1) problems.push('eval.md: one When to run section')
+  const table = evalSpec.slice(evalSpec.indexOf('## When to run'), evalSpec.indexOf('## Paid runs'))
+  if (table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change ')).length !== 7) problems.push('eval.md: seven rows')
+  for (const section of ['## Trigger eval', '## Routing check', '## Behavior eval']) {
+    const start = evalSpec.indexOf(section)
+    if (start < 0 || !evalSpec.slice(start, evalSpec.indexOf('\n## ', start + 1)).includes('(#when-to-run)')) problems.push('eval.md: ' + section + ' links the table')
+  }
+  if (!dev.includes('(specs/eval.md#when-to-run)')) problems.push('development.md: links the table')
+  // A selection rule names a kind of eval run and the change that triggers it.
+  const start = dev.indexOf('### Running an approved eval')
+  const guide = dev.slice(start, dev.indexOf('\n### ', start + 1))
+  for (const sentence of guide.replace(/```[\s\S]*?```/g, '').split(/(?<=\.)\s+/)) {
+    if (/\b(run|runs|needs?)\b[^.]*\b(trigger|behavior|routing)\b[^.]*\b(when|whenever|after|on every)\b/i.test(sentence) ||
+        /\b(when|whenever|after)\b[^.]*\b(changes?|changed)\b[^.]*\b(run|runs)\b/i.test(sentence)) problems.push('development.md restates: ' + sentence.trim())
+  }
+  for (const [name, text] of [['eval.md', evalSpec], ['development.md', dev]]) {
+    if (/Worth running when|Run it (again )?when|Pick the cases from what changed/.test(text)) problems.push(name + ': an old selection list')
+    if (/artifacts\//.test(text)) problems.push(name + ': artifacts/')
+  }
+  const evidence = /^\$evidence = '([^']*)'/m.exec(dev)
+  if (!evidence || !/^\.\.[\\/]/.test(evidence[1])) problems.push('development.md: $evidence outside the work tree')
+  // Commands in fenced blocks; prose such as "--json <file>" names an option, not a path.
+  for (const block of dev.match(/```[\s\S]*?```/g) || []) {
+    for (const m of block.matchAll(/--(?:json|out) +(\S+)/g)) {
+      if (!/^"?\$evidence[\\/]/.test(m[1])) problems.push('development.md: output ' + m[1])
+    }
+  }
+  return problems
+}
+test('paid eval selection lives in one table and raw results stay outside the work tree', () => {
+  const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
+  const evalSpec = read('docs/specs/eval.md')
+  const dev = read('docs/development.md')
+  assert.deepEqual(selectionProblems(evalSpec, dev), [])
+  const extra = dev.replace('Pick the cases from', 'Run the full trigger eval whenever the entry description changes. Pick the cases from')
+  assert.ok(selectionProblems(evalSpec, extra).some(p => /restates/.test(p)), 'counterexample: a selection rule in the guide')
+  const inside = dev.replace("$evidence = '../devflow-evidence'", "$evidence = './eval-results'")
+  assert.ok(selectionProblems(evalSpec, inside).some(p => /outside the work tree/.test(p)), 'counterexample: an output inside the work tree')
+  const literal = dev.replace('--json "$evidence/eval-trigger.json"', '--json eval-trigger.json')
+  assert.ok(selectionProblems(evalSpec, literal).some(p => /output eval-trigger/.test(p)), 'counterexample: an output path without $evidence')
+})

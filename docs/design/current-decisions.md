@@ -261,7 +261,8 @@ project, the host or an administrator. A practice missing here has not been comp
 adopts it.
 
 - Behavior evals in CI on every instruction or skill change: each run costs model calls, so the eval stays a manual
-  step chosen per change and approved with its cost ([eval](../specs/eval.md#paid-runs)).
+  step chosen per change by the [trigger table](../specs/eval.md#when-to-run) and approved with its cost
+  ([eval](../specs/eval.md#paid-runs)).
 - Blocking test-file edits during fixes: it depends on each project's test layout, and review already flags weakened or
   removed checks.
 - Plan mode as the start of Build: a host feature ([host facts](../research/host-facts.md) record it for Claude Code
@@ -323,7 +324,7 @@ cap, or a host or project defines environment autonomy tiers with an owning cont
 ## Evals
 
 **Choice and reason.** Evals are a trigger eval for routing and a behavior eval of the stage gate and approval, both run
-with `claude plugin eval` and graded only from tool records and the files a run leaves ([eval](../specs/eval.md)). No case has a judge model: an
+with `claude plugin eval` and graded only from tool records and the files a run leaves ([eval](../specs/eval.md), [when to run](../specs/eval.md#when-to-run)). No case has a judge model: an
 earlier apparatus (about 2,900 lines of runner code and 3,500 of tests) spent most of its effort on judge calibration
 rather than product defects, and its intervals at affordable trial counts were too wide to decide. Each behavior case
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids

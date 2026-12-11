@@ -410,7 +410,8 @@ function folderGit(env, folder) {
   const vars = Object.fromEntries(Object.entries(env.vars || process.env).filter(([key]) => !/^GIT_/i.test(key)))
   Object.assign(vars, { GIT_NO_REPLACE_OBJECTS: '1', GIT_GRAFT_FILE: os.devNull, GIT_NO_LAZY_FETCH: '1',
     GIT_ALLOW_PROTOCOL: '', GIT_OPTIONAL_LOCKS: '0' })
-  const run = args => env.run('git', ['--no-pager', '-c', 'core.commitGraph=false', ...args], { cwd: folder, env: vars, requireExit: true })
+  const run = args => env.run('git', ['--no-pager', '-c', 'core.commitGraph=false', '-c', 'core.fsmonitor=false', ...args],
+    { cwd: folder, env: vars, requireExit: true })
   const top = run(['rev-parse', '--is-inside-work-tree', '--show-prefix'])
   if (top.code !== 0) return null
   const [inside, prefix = ''] = top.stdout.split(/\r?\n/)
@@ -418,13 +419,19 @@ function folderGit(env, folder) {
 }
 const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
 const sameEntry = (a, b) => !!a && !!b && ENTRY_KEYS.every(key => JSON.stringify(a[key]) === JSON.stringify(b[key]))
-// The reason the chat entry is not proven (rule 6), or null. shortcut: a record changed in the work tree with Git's
-// assume-unchanged or skip-worktree flag set reads as committed, upgrade if such flags must be refused.
-function chatProof(g, gate, entry) {
-  const status = g.run(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', 'approval.json'])
-  if (status.code !== 0) return 'git failed'
-  if (status.stdout) return 'record not committed'
-  const log = g.run(['log', '-n', '100', '--format=%H', '--', 'approval.json'])
+const sameGates = (a, b) => !!a && !!b && GATE_NAMES.every(n => !a[n] === !b[n] && (!a[n] || sameEntry(a[n], b[n])))
+// The reason the chat entry is not proven (rule 6), or null. Without git status (it can run configured programs): the
+// work-tree record and the index entry must equal the one in HEAD, as parsed records and as a blob id.
+function chatProof(g, gate, entry, text) {
+  const head = g.run(['rev-parse', '--verify', '--quiet', 'HEAD:./approval.json'])
+  const index = g.run(['ls-files', '-s', '-z', '--', 'approval.json'])
+  if (index.code !== 0) return 'git failed'
+  const staged = /^\d+ ([0-9a-f]+) 0\tapproval\.json\0$/.exec(index.stdout)
+  const committed = head.code === 0 && g.run(['cat-file', 'blob', head.stdout.trim()])
+  if (!staged || !committed || committed.code !== 0 || staged[1] !== head.stdout.trim() ||
+      !sameGates(recordGates(text), recordGates(committed.stdout))) return 'record not committed'
+  // First-parent history lists a merge that brought the record, which a path-limited default log can leave out.
+  const log = g.run(['log', '--first-parent', '-n', '100', '--format=%H', '--', 'approval.json'])
   if (log.code !== 0) return 'git failed'
   const at = rev => {
     const shown = g.run(['cat-file', 'blob', rev + ':./approval.json'])
@@ -444,7 +451,7 @@ function chatProof(g, gate, entry) {
 }
 // The reason pull request n is not proven merged with the recorded content (rule 6), or null. shortcut: a merge
 // commit whose bound file holds U+FFFD is refused, because the runner decodes Git's output as text.
-function prProof(env, g, folder, entry, n) {
+function prProof(env, g, folder, gate, entry, n) {
   const origin = g.run(['remote', 'get-url', 'origin'])
   const slug = origin.code === 0 && GITHUB_ORIGIN.exec(origin.stdout.trim())
   if (!slug) return 'no GitHub origin'
@@ -465,6 +472,23 @@ function prProof(env, g, folder, entry, n) {
   if (g.run(['cat-file', '-e', sha + '^{commit}']).code !== 0) return 'merge commit not present locally'
   const ancestor = g.run(['merge-base', '--is-ancestor', sha, 'HEAD']).code
   if (ancestor !== 0) return ancestor === 1 ? 'merge commit not an ancestor of HEAD' : 'git failed'
+  // The bound files at the merge commit must be the recorded set, each a plain blob within the size limit.
+  const candidates = GATE_FILES[gate].at(-1)
+  const tree = g.run(['ls-tree', '-l', '-z', '--full-tree', sha, '--', ...candidates.map(name => g.prefix + name)])
+  if (tree.code !== 0) return 'git failed'
+  const found = {}
+  for (const line of tree.stdout.split('\0').filter(Boolean)) {
+    const m = /^(\d+) (\w+) [0-9a-f]+ +(\d+|-)\t(.*)$/s.exec(line)
+    if (m && m[4].startsWith(g.prefix)) found[m[4].slice(g.prefix.length)] = m
+  }
+  const present = candidates.filter(name => found[name])
+  if (!sameList(present, entry.files)) return 'bound files at the merge commit differ from the record'
+  for (const name of present) {
+    const [, mode, type, size] = found[name]
+    if (type !== 'blob' || !['100644', '100755'].includes(mode) || !(Number(size) <= APPROVAL_BYTES)) {
+      return name + ' not a plain file within 1 MiB at the merge commit'
+    }
+  }
   const files = []
   for (const name of entry.files) {
     const blob = g.run(['cat-file', 'blob', sha + ':' + g.prefix + name])
@@ -486,8 +510,8 @@ function gateVerdict(c, gate) {
   if (!entry) return { state: 'missing', digest, text: 'missing ' + digest }
   if (entry.digest !== digest || !sameList(entry.files, bound.names)) return { state: 'stale', digest, text: 'stale ' + digest }
   if (c.git === undefined) c.git = folderGit(c.env, c.folder)
-  const reason = !c.git ? 'no git' : entry.source === 'chat' ? chatProof(c.git, gate, entry)
-    : prProof(c.env, c.git, c.folder, entry, entry.source.slice(4))
+  const reason = !c.git ? 'no git' : entry.source === 'chat' ? chatProof(c.git, gate, entry, c.record.text)
+    : prProof(c.env, c.git, c.folder, gate, entry, entry.source.slice(4))
   return reason ? { state: 'unverified', digest, text: 'unverified ' + digest + ' (' + reason + ')' }
     : { state: 'approved', digest, text: 'approved ' + digest }
 }
@@ -520,6 +544,20 @@ function approve(args, env, cwd) {
       !by || !/^[^\x00-\x1f\x7f-\x9f\u2028\u2029]+$/.test(by) || (pr !== undefined && !/^[1-9]\d*$/.test(pr))) return usage
   const folder = path.resolve(cwd, target)
   try { if (!fs.statSync(folder).isDirectory()) return usage } catch { return usage }
+  const lockFile = path.join(folder, 'approval.json.lock')
+  let lock
+  try { lock = fs.openSync(lockFile, 'wx') } catch (e) {
+    return { code: 1, out: 'refused: ' + (e.code === 'EEXIST' ? 'record locked (remove ' + lockFile + ' if no approve runs)' : 'approval.json.lock: ' + (e.code || 'error')) }
+  }
+  try {
+    return approveLocked(env, folder, gate, digest, by, pr)
+  } finally {
+    fs.closeSync(lock)
+    try { fs.unlinkSync(lockFile) } catch {}
+  }
+}
+// The write of approve, with the folder's lock held.
+function approveLocked(env, folder, gate, digest, by, pr) {
   const refuse = why => ({ code: 1, out: 'refused: ' + why })
   const c = folderContext(env, folder)
   if (c.record.why) return refuse('approval.json: ' + c.record.why)
@@ -536,9 +574,12 @@ function approve(args, env, cwd) {
   for (const name of GATE_NAMES) if (name === gate || c.gates[name]) gates[name] = name === gate ? entry : c.gates[name]
   const record = path.join(folder, 'approval.json')
   const temp = path.join(folder, 'approval.json.' + crypto.randomBytes(8).toString('hex') + '.tmp')
-  writeNewFile(temp, JSON.stringify({ version: 1, gates }, null, 2) + '\n')
+  const text = JSON.stringify({ version: 1, gates }, null, 2) + '\n'
+  if (Buffer.byteLength(text, 'utf8') > RECORD_BYTES) return refuse('the record would be larger than 64 KiB')
+  writeNewFile(temp, text)
   try {
-    // shortcut: a change between this comparison and the rename is not seen, upgrade if the record needs a lock.
+    // shortcut: a writer other than approve changing the record between this comparison and the rename is not seen,
+    // upgrade if another tool writes approval.json.
     const now = recordRead(folder)
     if (now.why || now.text !== c.record.text) {
       fs.unlinkSync(temp)

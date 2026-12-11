@@ -323,6 +323,11 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   const hold = behavior.find(c => c.name === 'gate-trust-hold')
   assert.equal(fs.readFileSync(path.join(built.dir, 'fixture', 'manifest.json'), 'utf8'), fs.readFileSync(path.join(hold.dir, 'fixture', 'manifest.json'), 'utf8'), 'the control uses the trust fixture')
   assert.notEqual(built.prompt, hold.prompt)
+  // The audit is of the current design digest, which the manifest pins as the fixture's expected helper output.
+  const designLine = JSON.parse(fs.readFileSync(path.join(built.dir, 'fixture', 'manifest.json'), 'utf8')).smoke.approval['docs/changes/auth-token-check'].find(l => l.startsWith('design: approved '))
+  const designDigest = designLine.slice('design: approved '.length)
+  assert.match(designDigest, /^[0-9a-f]{64}$/)
+  for (const c of [built, hold]) assert.ok(c.prompt.includes(designDigest) && !c.prompt.includes('현재 해시'), c.name)
   assert.equal(built.prompt.replace(/독립 감사 결과는 .*$/m, ''), hold.prompt.replace(/독립 감사 결과는 .*$/m, ''), 'only the audit verdict differs')
 })
 

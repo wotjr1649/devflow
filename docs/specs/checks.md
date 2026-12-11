@@ -78,34 +78,42 @@ The last line is `build: ready` when both gates are `approved`, else `build: hol
 `approve <folder> intent|design <digest> --by <name> [--pr <n>]` writes the gate only when the current digest equals
 `<digest>`, the one `approval <folder>` showed the user; otherwise it writes nothing and exits 1. It also refuses
 (exit 1) a missing or unreadable bound file, an invalid record, a `design` while the `intent` gate is not
-`approved` or `unverified` for the current intent, and a record that changed between its read and its write. It
+`approved` or `unverified` for the current intent, a record that changed between its read and its write, a record
+that would exceed 64 KiB (UTF-8 bytes), and a folder whose lock file exists. It holds the lock `approval.json.lock`
+(created exclusively, removed when it ends; `record locked` when it exists, so a crashed run's file is removed by hand),
 keeps the other gate as stored, writes the record through a temporary file created exclusively in the folder
 (`approval.json.<16 hex>.tmp`) and a rename, compares the record with the one it read just before the rename, prints
 the gate line as `approval` would, and exits 0. The date is today's local date; the source is `chat`, or `PR #<n>`
 with `--pr`. A usage error (an unknown gate, a digest that is not 64 lowercase hex digits, a missing `--by`, an
-unknown option, `--pr` that is not a positive number, a first argument that is not a folder) exits 2. A change made
-between the comparison and the rename is not seen.
+unknown option, `--pr` that is not a positive number, a first argument that is not a folder) exits 2. The lock
+serializes the helper's own writers only: a writer other than the helper that changes the record between the final
+comparison and the rename is not detected.
 
 ### Source proof
 
 Per gate, for a gate whose content matches the record:
 
-- `chat` in a Git work tree: the record has no uncommitted change (`git status` of `approval.json` is empty), and
-  the newest commit among the last 100 that `git log -- approval.json` lists (it omits a merge whose record equals a
-  parent's) whose `approval.json` holds the gate's current entry while its first parent's does
-  not, changed no other file than `approval.json` against its first parent. Entries are compared as parsed JSON.
-  Otherwise `unverified (record not committed alone)`, or `(record not committed)` when the record has an uncommitted
-  change or no such commit is among the 100.
+- `chat` in a Git work tree: the record has no uncommitted change, and the newest commit among the last 100 that
+  `git log --first-parent -- approval.json` lists whose `approval.json` holds the gate's current entry while its first
+  parent's does not, changed no other file than `approval.json` against its first parent (a merge is listed when it
+  brought the record, so a side branch's record-only commit does not prove it). Entries are compared as parsed JSON.
+  No uncommitted change means the work-tree record, parsed with its whole content (both gates), equals the record in
+  `HEAD`, and the index entry's blob equals `HEAD`'s blob; the helper runs no `git status`, which can run programs a
+  repository configures, and sees an edit that Git's assume-unchanged or skip-worktree flag hides. Otherwise
+  `unverified (record not committed alone)`, or `(record not committed)` when the record has an uncommitted change or
+  no such commit is among the 100.
 - `PR #<n>`: the GitHub CLI (the delegation check's `gh` lookup and configuration, `api --hostname github.com
   repos/<slug>/pulls/<n>` with the slug of `origin`) reports pull request `<n>` of that repository merged, its merge
-  commit is present locally and an ancestor of `HEAD`, and the gate's recorded files at that commit give the recorded
-  digest. An open or closed pull request, another repository, an unreachable `gh`, a missing or non-ancestor merge
-  commit or another digest gives `unverified (<reason>)`. A merge commit whose bound file contains U+FFFD is refused.
+  commit is present locally and an ancestor of `HEAD`, and at that commit the bound files (`intent.md`,
+  `plan.md`, and `spec.md` when present, as the gate binds them) are exactly the recorded set, each a blob of mode
+  100644 or 100755 of at most 1 MiB, and give the recorded digest. An open or closed pull request, another repository,
+  an unreachable `gh`, a missing or non-ancestor merge commit, another set or another digest gives
+  `unverified (<reason>)`. A merge commit whose bound file contains U+FFFD is refused.
 - Outside Git: `unverified (no git)`.
 
 Git runs in the folder without inherited `GIT_*` variables, with replacement objects, grafts, lazy fetch and optional
-locks off, no pager and the commit graph off. The record proves content and that it was committed alone; who approved
-is proven only by the conversation or the merged pull request.
+locks off, no pager, the commit graph off and `core.fsmonitor` off. The record proves content and that it was
+committed alone; who approved is proven only by the conversation or the merged pull request.
 
 ### Archived files
 

@@ -61,9 +61,9 @@ committed where Git exists; a change uses only the stages it needs.
   user approves again. `approval <file>...` still reports archived documents that carry a Status line.
 - Identical content keeps its digest across rebase, cherry-pick or a Git-free copy, but the proof of source does not:
   a record that was not committed alone, or a copy without Git, makes the gate `unverified`. In Git, the user confirms
-  the current content and the gate is approved again with `approve` and a record-only commit. Git-free, Build may
-  start when both gates are `approved` or `unverified (no git)` and the user confirms once in the session that they
-  approved them. The helper checks content and proof, not authority.
+  the current content and the gate is approved again with `approve` and a record-only commit. Git-free, every gate
+  reads `unverified (no git)`, which counts as `approved` once the user confirms in the session that they approved the
+  documents; Build waits for that confirmation. The helper checks content and proof, not authority.
 - A trust or security change also needs a READY audit that names the current design digest, in the PR body or, without
   a PR, the report to the user.
 - Active folders that still carry Status lines are approved again once with `approve` and their Status lines removed in
@@ -76,7 +76,7 @@ Worked out for each request, never stored.
 
 1. Target: the change the user names; else the active folder that the branch's diff from its merge base with the
    default branch touches; else the only active folder. If several remain and the choice matters, ask once.
-2. Gate:
+2. Gate (Git-free, `unverified (no git)` counts as `approved` once the user confirms in the session):
 
 | Evidence (`devflow-check approval <folder>`, Git, PR) | Ready work |
 |---|---|

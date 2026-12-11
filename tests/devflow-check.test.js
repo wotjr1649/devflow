@@ -1883,8 +1883,98 @@ test('approving the unverified design again and committing the record alone rest
   assert.deepEqual([v.code, v.build], [0, 'ready'])
 })
 
+test('approval runs no program a repository configures: no git status, no fsmonitor (chat proof)', () => {
+  const f = change()
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  const marker = path.join(tmp(), 'ran')
+  const script = path.join(tmp(), 'fsmonitor.sh').split(path.sep).join('/')
+  fs.writeFileSync(script, '#!/bin/sh\necho ran > "' + marker.split(path.sep).join('/') + '"\n')
+  git(f.root, 'config', 'core.fsmonitor', 'sh ' + script)
+  // The control: Git itself runs the configured program for a status.
+  git(f.root, 'status', '--porcelain')
+  assert.ok(fs.existsSync(marker), 'the fsmonitor program did not run for git status')
+  fs.unlinkSync(marker)
+  assert.match(verdicts(f).intent, /^approved /)
+  assert.equal(helper(f, 'approve', f.folder, 'design', shown(f, 'design'), '--by', 'owner').code, 0)
+  assert.ok(!fs.existsSync(marker), 'approval ran a repository-configured program')
+})
+
+test('a record edited after its commit is not committed, even when Git is told to ignore the change', () => {
+  const flags = [['assume-unchanged'], ['skip-worktree']]
+  for (const [flag] of flags) {
+    const f = change()
+    assert.equal(accept(f, 'intent').code, 0)
+    commitRecord(f)
+    git(f.root, 'update-index', '--' + flag, recordPath(f))
+    assert.equal(accept(f, 'design').code, 0)
+    assert.equal(git(f.root, 'status', '--porcelain', '-uall'), '', flag + ' hides the edit from git status')
+    const v = verdicts(f)
+    assert.match(v.intent, /^unverified [0-9a-f]{64} \(record not committed\)$/, flag)
+    assert.match(v.design, /^unverified [0-9a-f]{64} \(record not committed\)$/, flag)
+  }
+  // Staged but not committed, with the work tree back at the committed text: the index differs from HEAD.
+  const g = change()
+  assert.equal(accept(g, 'intent').code, 0)
+  commitRecord(g)
+  const committed = fs.readFileSync(recordPath(g), 'utf8')
+  assert.equal(accept(g, 'design').code, 0)
+  git(g.root, 'add', recordPath(g))
+  fs.writeFileSync(recordPath(g), committed)
+  assert.match(verdicts(g).intent, /^unverified [0-9a-f]{64} \(record not committed\)$/)
+  // A CRLF checkout of the committed record still matches it as parsed JSON.
+  fs.writeFileSync(recordPath(g), committed.replace(/\n/g, '\r\n'))
+  git(g.root, 'reset', '-q', '--', recordPath(g))
+  assert.match(verdicts(g).intent, /^approved /)
+})
+
+test('a merge that brought other files is not proven by a record-only commit on its side branch', () => {
+  const f = change()
+  git(f.root, 'checkout', '-q', '-b', 'side')
+  fs.writeFileSync(path.join(f.root, 'side.txt'), 'side work\n')
+  git(f.root, 'add', '.')
+  git(f.root, 'commit', '-qm', 'side work')
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  git(f.root, 'checkout', '-q', 'main')
+  fs.writeFileSync(path.join(f.root, 'main.txt'), 'main work\n')
+  git(f.root, 'add', '.')
+  git(f.root, 'commit', '-qm', 'main work')
+  git(f.root, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side')
+  assert.equal(git(f.root, 'log', '--first-parent', '--format=%s', '--', recordPath(f)), 'merge side')
+  const v = verdicts(f)
+  assert.match(v.intent, /^unverified [0-9a-f]{64} \(record not committed alone\)$/)
+  assert.deepEqual([v.code, v.build], [1, 'hold'])
+})
+
+test('approve refuses while the record is locked and keeps the lock and the record', () => {
+  const f = change()
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  const bytes = fs.readFileSync(recordPath(f), 'utf8')
+  const lock = recordPath(f) + '.lock'
+  fs.writeFileSync(lock, '')
+  const r = helper(f, 'approve', f.folder, 'design', shown(f, 'design'), '--by', 'owner')
+  assert.equal(r.code, 1, r.out)
+  assert.match(r.out, /record locked/)
+  assert.equal(fs.readFileSync(recordPath(f), 'utf8'), bytes)
+  assert.ok(fs.existsSync(lock))
+  fs.unlinkSync(lock)
+  assert.equal(helper(f, 'approve', f.folder, 'design', shown(f, 'design'), '--by', 'owner').code, 0)
+  assert.ok(!fs.existsSync(lock))
+})
+
+test('approve refuses a record larger than 64 KiB and leaves the folder as it was', () => {
+  const f = change()
+  const r = helper(f, 'approve', f.folder, 'intent', shown(f, 'intent'), '--by', '\uAC00'.repeat(25000))
+  assert.equal(r.code, 1, r.out)
+  assert.deepEqual(listing(f), ['intent.md', 'plan.md'])
+  // 21000 characters are 63000 bytes: under the limit, so it is written and read back.
+  assert.equal(helper(f, 'approve', f.folder, 'intent', shown(f, 'intent'), '--by', '\uAC00'.repeat(21000)).code, 0)
+})
+
 // Pull request 5 of github.com/example/project as the fake gh reports it; no real gh or network is used.
-function pullRequest({ pick = s => s.merge, merged = true, repo = 'example/project', fail = false, origin, anyRepo = false } = {}) {
+function pullRequest({ pick = s => s.merge, merged = true, repo = 'example/project', fail = false, origin, anyRepo = false, variant } = {}) {
   const f = fixture()
   f.folder = path.join(f.root, 'docs', 'changes', 'x')
   fs.mkdirSync(f.folder, { recursive: true })
@@ -1894,12 +1984,30 @@ function pullRequest({ pick = s => s.merge, merged = true, repo = 'example/proje
   const old = commit('old documents')
   write(INTENT)
   const merge = commit('merge commit')
+  // A commit whose tree holds a spec.md, or a plan.md that is a link entry (mode 120000), then the plain state again.
+  let special
+  if (variant === 'spec') {
+    edit(f, 'spec.md', SPEC)
+    special = commit('with a spec')
+    fs.unlinkSync(path.join(f.folder, 'spec.md'))
+    commit('without a spec')
+  } else if (variant === 'link') {
+    const blob = path.join(tmp(), 'blob')
+    fs.writeFileSync(blob, PLAN)
+    const id = git(f.root, 'hash-object', '-w', blob)
+    const entry = mode => git(f.root, 'update-index', '--add', '--cacheinfo', mode + ',' + id + ',docs/changes/x/plan.md')
+    entry('120000')
+    git(f.root, 'commit', '-qm', 'plan.md as a link')
+    special = git(f.root, 'rev-parse', 'HEAD')
+    entry('100644')
+    git(f.root, 'commit', '-qm', 'plan.md as a file')
+  }
   git(f.root, 'checkout', '-q', '-b', 'side')
   git(f.root, 'commit', '-q', '--allow-empty', '-m', 'side')
   const side = git(f.root, 'rev-parse', 'HEAD')
   git(f.root, 'checkout', '-q', 'main')
   if (origin) git(f.root, 'remote', 'set-url', 'origin', origin)
-  const sha = pick({ old, merge, side })
+  const sha = pick({ old, merge, side, special })
   const ghCalls = []
   f.env = { vars: f.vars, run(cmd, args, opts) {
     if (cmd === 'git') return check.realEnv.run(cmd, args, opts)
@@ -1941,6 +2049,13 @@ test('a PR source is approved only when the fake gh reports it merged with the s
     assert.match(w.intent, /^unverified [0-9a-f]{64} \(.+\)$/, name)
     assert.match(w.design, /^unverified [0-9a-f]{64} \(.+\)$/, name)
     assert.deepEqual([w.code, w.build], [1, 'hold'], name)
+  }
+  // The bound set at the merge commit decides before any hashing: the intent gate binds intent.md alone.
+  for (const variant of ['spec', 'link']) {
+    const w = verdicts(pullRequest({ variant, pick: s => s.special }))
+    assert.match(w.intent, /^approved /, variant)
+    assert.match(w.design, /^unverified [0-9a-f]{64} \(.+\)$/, variant)
+    assert.deepEqual([w.code, w.build], [1, 'hold'], variant)
   }
 })
 

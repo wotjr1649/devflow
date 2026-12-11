@@ -13,8 +13,9 @@ description: "Guides a consequential software change, Git or not, through approv
 
 ## Approval
 
-No Status lines. Only the user approves: `approval <folder>` prints each gate's digest and state; after approval run
-`approve` with that digest and commit `approval.json` alone. Build needs `build: ready`; Git-free, see the Build stage.
+No Status lines. Only the user approves: `approval <folder>` prints gate digests and states; after approval run
+`approve` with that digest and commit `approval.json` alone. Git-free, `unverified (no git)` is `approved`
+once the user confirms in the session.
 
 ## Stage
 

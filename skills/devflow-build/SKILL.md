@@ -11,9 +11,9 @@ Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rul
 Reads: a small change's agreed request, scope and checks, which need no documents; or a consequential change's
 documents and whole plan. For those, run `approval <folder>` first: Build starts on `build: ready`, else return to
 Design. In Git, approve an `unverified` gate again with `approve` and a record-only commit once the user confirms the
-current content. Git-free, hold until the user confirms once that they approved the documents; then both gates
-`approved` or `unverified (no git)` start Build. A trust or security change also needs a READY audit of the design
-digest.
+current content. Git-free, every gate reads `unverified (no git)`, which counts as `approved` once the user
+confirms in the session that they approved the documents; until then hold. A trust or security change also needs a
+READY audit of the design digest.
 Leaves: commits on a branch and check evidence for the PR body.
 
 ## Build

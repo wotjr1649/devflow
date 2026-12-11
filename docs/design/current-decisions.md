@@ -261,7 +261,8 @@ project, the host or an administrator. A practice missing here has not been comp
 adopts it.
 
 - Behavior evals in CI on every instruction or skill change: each run costs model calls, so the eval stays a manual
-  step chosen per change and approved with its cost ([eval](../specs/eval.md#paid-runs)).
+  step chosen per change by the [trigger table](../specs/eval.md#when-to-run) and approved with its cost
+  ([eval](../specs/eval.md#paid-runs)).
 - Blocking test-file edits during fixes: it depends on each project's test layout, and review already flags weakened or
   removed checks.
 - Plan mode as the start of Build: a host feature ([host facts](../research/host-facts.md) record it for Claude Code

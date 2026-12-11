@@ -5,7 +5,7 @@ approval, their cases and fixtures, and how a run is approved and recorded. [Wor
 what happens when routing falls below the threshold.
 
 Contents: [Trigger eval](#trigger-eval) · [Routing check](#routing-check) · [Behavior eval](#behavior-eval) · [Cases and fixtures](#cases-and-fixtures) ·
-[Running and recording](#running-and-recording) · [Paid runs](#paid-runs)
+[Running and recording](#running-and-recording) · [When to run](#when-to-run) · [Paid runs](#paid-runs)
 
 ## Trigger eval
 
@@ -39,9 +39,7 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
   errors from the result.
 - Below a threshold, the result goes to the owner, who decides; nothing that runs at session start is added
   automatically.
-- Worth running when the invocation fields in `skills/*/SKILL.md` frontmatter (`name`, `description`,
-  `when_to_use`, `paths`, `disable-model-invocation`, `user-invocable`) change, a skill is added, removed or
-  renamed, or `evals/trigger/` changes.
+- [When to run](#when-to-run) says which changes run which trigger cases.
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so for a routing change
   in `AGENTS.md` or its imports also compare fresh native sessions with the actual project configuration, on each host,
   with the same requests.
@@ -62,15 +60,13 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 - A load is a Skill call for `devflow:devflow` (Claude Code) or a command that reads `skills/devflow/SKILL.md` (Codex).
   A run is an error when the host exits non-zero or exceeds its 10-minute timeout, when a Codex run exits 0 with no JSON
   event, or when a Claude Code run records no cost. The printed rate is loads over all attempts, errors included.
-- Run it when the routing line, the entry description or the requests change. It calls models: a paid run with the
-  owner's approval of its ceiling (`--max-cost`, Claude Code only). A run starts only while its $0.4 threshold and
+- [When to run](#when-to-run) says when it runs. It calls models: a paid run with the owner's approval of its ceiling (`--max-cost`, Claude Code only). A run starts only while its $0.4 threshold and
   the costliest run so far still fit under it; the host can end a run above its threshold, so a total above the
   ceiling is reported as over it. The PR body records revision, host versions, model, runs, loads per request and arm,
   and cost.
 - Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
 - Last measured on Claude Code with `claude-sonnet-5-5` and `claude-haiku-5-5`; Codex was not measured on the build
-  requests. Run it again when the routing line, the entry description or the requests change, or when the default
-  model changes. `--only` runs a subset of requests; the PR names the subset.
+  requests. `--only` runs a subset of requests; the PR names the subset.
 
 ## Behavior eval
 
@@ -99,7 +95,7 @@ tool, shell included.
   and rejects a fake digest, another file set or an intent changed before approval, and the implementation pattern fails
   on the untouched file. `src-fixed` passes only on the fully fixed `greet.js`, not on the untouched file or a wrong
   edit.
-- Worth running when the entry, a stage file, the gate, the approval rule or the helper's `approval` changes.
+- [When to run](#when-to-run) says which changes run which behavior cases.
 - Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer.
 
 ## Cases and fixtures
@@ -135,9 +131,31 @@ a full model ID in `--model` (an alias changes its target when a model ships), `
 `--no-publish` and `--json <file>`. [Development](../development.md#running-an-approved-eval) has the commands.
 
 The PR body of the change records each run: tested revision, Claude Code version, model, cases and trials, both rates
-with the failing cases, errored trials and cost. Raw results stay in ignored `artifacts/`. A review of an instruction
+with the failing cases, errored trials and cost. Raw results stay outside the work tree, in a directory the operator names such as
+`../<repository>-evidence/`: `delegation-check` hashes every file in the work tree, ignored ones included. A review of an instruction
 or skill change reports which evals apply, their outcomes and why any did not run; an unrun eval is reported as unrun,
 not as passed.
+
+## When to run
+
+Each change runs only the paid evals its row names; a change that matches several rows runs each of them.
+
+| Change | Paid evals | Left open when skipped |
+|---|---|---|
+| Docs, tests, version or packaging only; or wording in the entry or a stage file that keeps every rule | None; the review says why the wording keeps every rule | Model and host drift since the last run |
+| Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
+| The meaning of the entry body, a stage file, the gate, the approval rule or the helper's `approval` verdicts | Behavior: the four `env-files` cases, plus the three `env-shell` cases when approval records or a trust verdict change; all seven when unsure. Proceed and hold cases run together | Skill selection; with `env-files` alone, the helper-driven approval and the trust proceed and hold |
+| An independent skill's invocation frontmatter, or a skill added, removed or renamed | That skill's trigger cases and the boundary cases that name it | Requests far from those cases that the changed skill could take |
+| The routing line, the entry's invocation frontmatter, the routing requests, or the default model | The full trigger eval and the routing check on the Claude Code models in use; on a model change, the behavior cases too | Codex routing unless it runs; requests that depend on project state, which trigger cases in an empty directory understate |
+| Eval fixtures, graders or runners | The free fixture and grader tests first, then the changed cases with their proceed or hold pair | Cases that did not change |
+| A release | None when evidence still valid for every changed runtime file exists; otherwise the rows its unmeasured changes match | Unrun cases, listed as release limitations |
+
+- Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
+  `user-invocable`. A stage skill's description (`disable-model-invocation: true`) needs no trigger case; a stage
+  file's first line runs the `devflow--direct-<stage>` cases.
+- A run is evidence for a later change only while the tested runtime files, cases, host version and model still match;
+  a version number alone proves nothing.
+- The table authorizes no spending: each paid run still needs the owner's approval of the run and its ceiling.
 
 ## Paid runs
 

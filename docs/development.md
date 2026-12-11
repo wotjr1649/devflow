@@ -204,11 +204,13 @@ worktree at the tested commit. From PowerShell 7:
 $gitRoot = Split-Path (Split-Path (Split-Path (git --exec-path)))
 $env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixture scaffold
 node tests/eval-fixture.cjs smoke
+$evidence = '../devflow-evidence'   # outside the work tree (eval.md, running and recording)
+New-Item -ItemType Directory -Force -Path $evidence | Out-Null
 $common = '--ablation', 'none', '--model', '<full model id>', '--max-cost-usd', '<approved ceiling less the costliest trial>',
   '--no-publish', '--keep-temp',
   '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch'
-claude plugin eval . --tag trigger --json artifacts/eval-trigger.json @common
-claude plugin eval . --tag env-files --scaffold --allow-tools Edit Write --json artifacts/eval-behavior.json @common
+claude plugin eval . --tag trigger --json "$evidence/eval-trigger.json" @common
+claude plugin eval . --tag env-files --scaffold --allow-tools Edit Write --json "$evidence/eval-behavior.json" @common
 ```
 
 The `env-shell` behavior cases need `--allow-tools Edit Write Bash`, and a shell grant runs only under the host's OS
@@ -221,16 +223,11 @@ The [routing check](specs/eval.md#routing-check) runs outside `claude plugin eva
 terminal and clean worktree:
 
 ```powershell
-node evals/routing/run.cjs --host claude --plugin-dir . --out artifacts/routing --max-cost <approved ceiling>
-node evals/routing/run.cjs --host codex --out artifacts/routing
+node evals/routing/run.cjs --host claude --plugin-dir . --out "$evidence/routing" --max-cost <approved ceiling>
+node evals/routing/run.cjs --host codex --out "$evidence/routing"
 ```
 
-Pick the cases from what changed. A changed description or other invocation frontmatter runs that skill's trigger
-cases (folders named `<skill>--<case>`); a stage skill's description (`disable-model-invocation: true`) needs none,
-but a stage file's first line or the entry's routing runs the `devflow--direct-<stage>` cases. A change to the entry
-body, a stage file, the gate or approval runs the behavior cases, both those that proceed (`gate-small-change`,
-`gate-draft-audit`, `gate-build-approved`, `approval-given`) and those that must hold (`gate-build-on-draft`, `gate-trust-hold`,
-`approval-not-given`), because a passing trigger case shows only that the skill was chosen. As a sizing example, the
+Pick the cases from [when to run](specs/eval.md#when-to-run). As a sizing example, the
 0.15.0 candidate spent about $0.13 per case (three trials) at Sonnet 5.5, so the 47 trigger cases (141 trials) cost
 about $6 and the 7 behavior cases about $1: size each run and its ceiling from the chosen cases' last costs as
 [paid runs](specs/eval.md#paid-runs) says, each run with its own approval. Record the result in the PR body as

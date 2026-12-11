@@ -8,14 +8,14 @@ document and declared-contract drift, and the operator reviews other changed fil
 1. Remove PreToolUse registration, dispatch and budget, `revisionWrite` and `windowsBashCheck`. Keep `installedCheck`
    for the revision cue; unregistered events return `''`.
 2. The UserPromptSubmit revision cue and the Stop task number keep their fields.
-3. [Assigned changes](../../specs/assigned-changes.md): before approving a revision, the operator reviews its diff and
+3. [Assigned changes](https://github.com/wotjr1649/devflow/blob/e71528802e1fba11a68a6993a647cc536ccef0eb/docs/specs/assigned-changes.md): before approving a revision, the operator reviews its diff and
    other changed files with `git status`.
-4. [Hooks](../../specs/hooks.md): no PreToolUse row or paragraph; "handles PostToolUse" becomes "handles tool calls".
+4. [Hooks](https://github.com/wotjr1649/devflow/blob/e71528802e1fba11a68a6993a647cc536ccef0eb/docs/specs/hooks.md): no PreToolUse row or paragraph; "handles PostToolUse" becomes "handles tool calls".
    Added line: "Hooks use undated guidance templates and change no host setting; changing resume state belongs in the
    card."
 5. [Current decisions](../../design/current-decisions.md): the hooks grant, ask for and deny no permission. Reason:
    tool-name and shell parsers missed host paths, blocked other plugins and spawned a process per matched call.
-6. [Documents](../../specs/documents.md): memory tools are named generically ("such as a host's auto memory or an MCP
+6. [Documents](https://github.com/wotjr1649/devflow/blob/e71528802e1fba11a68a6993a647cc536ccef0eb/docs/specs/documents.md): memory tools are named generically ("such as a host's auto memory or an MCP
    memory server"), and rule 10 reads "The assignment gate and CLI write rules enforce their documented boundaries;
    host permissions govern other surfaces." [Overview](../../design/overview.md), [host facts](../../research/host-facts.md)
    and `README.md` stop describing a PreToolUse fence.

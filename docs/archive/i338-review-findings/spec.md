@@ -47,7 +47,7 @@ The Stop hook keeps ignoring `stop_hook_active`. A sentence under the hook table
 
 > Stop does not read `stop_hook_active`: the ledger's per-task continue count bounds the continuation whatever the
 > host sends, so a host that sets or omits the flag cannot extend it; reopening a task clears the count
-> ([ledger](../../specs/ledger.md#ledger-keys)).
+> ([ledger](https://github.com/wotjr1649/devflow/blob/e71528802e1fba11a68a6993a647cc536ccef0eb/docs/specs/ledger.md#ledger-keys)).
 
 `tests/devflow-hook.test.js` runs the continuation sequence with `stop_hook_active: true`: two blocks, then a stop that
 passes, and a continue count of 2.

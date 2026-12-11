@@ -29,11 +29,13 @@ committed where Git exists; a change uses only the stages it needs.
 | Build | commits on a branch and check evidence |
 | Test | independent review evidence and the handling of each finding |
 | Deploy | the PR body, a merge commit, the archived change folder; for a deployment, its artifact and health evidence |
-| Maintain | a diagnosis and a new draft intent, or a recorded lesson |
+| Maintain | a diagnosis and a fix sized by Plan, or a recorded lesson |
 
 - A small change (named files and checks, no shared contract) has no documents: the request, the diff, the check
   evidence and the PR, or without a PR the report to the user, carry it.
-- A consequential change (shared contract, architecture, several components, trust or security) has a change folder
+- A consequential change (shared contract, architecture, several components, trust or security: authentication,
+  authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules) has a
+  change folder
   `docs/changes/<id>/`, `<id>` a lowercase kebab slug unused by any active folder or, without its `YYYY-MM-DD-` or
   `i<n>-` prefix, any archived one, holding `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
   Design templates in
@@ -56,17 +58,27 @@ committed where Git exists; a change uses only the stages it needs.
   leaves the design gate stale.
 - Only the user approves. The agent shows the digest from `devflow-check approval <folder>`; after the user approves
   that content in the conversation, it runs `approve` with that digest and commits `approval.json` alone. The
-  helper records only the digest it was shown, or a merged PR it confirms.
+  helper records only the digest it was shown, or a merged PR it confirms. Plan records nothing; Design, or Plan's
+  exit, runs this procedure for the `intent` gate.
+- When the intent has no open question and `plan.md` (and `spec.md` when contracts change) are drafted, the agent may
+  show the `intent` and `design` digests together: one approval of that content approves both, `approve` runs for
+  `intent` and then `design`, and one record-only commit follows. Otherwise the `intent` gate is asked first.
+- Approving again after an edit is one question for every stale gate. In Git the agent shows the diff of the bound
+  documents since the commit that recorded the approval; when no approved copy can be read (Git-free, or that commit
+  is not in history) it says so and shows the current bound set. It never presents another text as the approved one.
 - `devflow-check approval <folder>` reports each gate as `approved`, `missing`, `stale`, `unverified` or `invalid`, then
   `build: ready` only when both gates are `approved`. Anything else holds dependent work and affected audits until the
   user approves again. `approval <file>...` still reports archived documents that carry a Status line.
 - Identical content keeps its digest across rebase, cherry-pick or a Git-free copy, but the proof of source does not:
   a record that was not committed alone, or a copy without Git, makes the gate `unverified`. In Git, the user confirms
   the current content and the gate is approved again with `approve` and a record-only commit. Git-free, every gate
-  reads `unverified (no git)`, which counts as `approved` once the user confirms in the session that they approved the
-  documents; Build waits for that confirmation. The helper checks content and proof, not authority.
+  reads `unverified (no git)`, which counts as `approved` once the user approved its digest in a conversation; that
+  approval turn is the confirmation. A later session takes a matching record as that approval only for a folder kept
+  in the user's own working copy, and confirms once with the user a folder or record copied, downloaded or received
+  from elsewhere, or of unknown origin; Build waits for that. The helper checks content and proof, not authority.
 - A trust or security change also needs a READY audit that names the current design digest, in the PR body or, without
-  a PR, the report to the user.
+  a PR, the report to the user. The audit runs on the drafts before the design question, which shows the verdict with
+  the digest; a HOLD is fixed and re-audited before the user is asked.
 - Active folders that still carry Status lines are approved again once with `approve` and their Status lines removed in
   the same change. Archived folders keep theirs.
 - Design approval, review of an implementation and permission to integrate are separate.
@@ -77,15 +89,17 @@ Worked out for each request, never stored.
 
 1. Target: the change the user names; else the active folder that the branch's diff from its merge base with the
    default branch touches; else the only active folder. If several remain and the choice matters, ask once.
-2. Gate (Git-free, `unverified (no git)` counts as `approved` once the user confirms in the session):
+2. Gate (Git-free, `unverified (no git)` counts as `approved` as [Approval](#approval) says), read top to bottom; the
+   first matching row wins:
 
 | Evidence (`devflow-check approval <folder>`, Git, PR) | Ready work |
 |---|---|
+| Incident or regression signal | Maintain, ending in a diagnosis and then Plan |
 | No intent, or the `intent` gate not `approved` | Plan |
 | `intent` approved; `design` gate not `approved` (spec when needed, plan) | Design |
 | `build: ready` (and, for trust or security, a READY audit of the current design digest); criteria not all met | Build, then Test on the diff |
 | A PR open for the change | Test (independent review) or Deploy readiness |
-| Incident or regression signal | Maintain, ending in a new intent |
+| Every criterion met, no open PR, the folder not archived | Deploy, to archive it |
 
 3. The gate binds only implementation and integration of a consequential change. A small change proceeds on the
    agreed request, scope and checks. Drafting documents and read-only audits and reviews work on drafts.
@@ -101,7 +115,8 @@ Worked out for each request, never stored.
 - The evidence record is the PR body, or without a PR the report to the user. Per check: command, scope, revision (head
   SHA or file hashes), exit status and the conditions it depends on. Per review: reviewer, scope, the reviewed
   revision (head SHA, or the reviewed file set with content hashes without Git), findings and their handling. A review
-  goes stale when the reviewed files or scope change. Raw logs stay in ignored `artifacts/`; devflow's own eval results
+  goes stale when the reviewed files or scope change, except by commits that only merge the default branch with the
+  same diff, change only `approval.json` inside a change folder, or rename a change folder's files unchanged. Raw logs stay in ignored `artifacts/`; devflow's own eval results
   stay outside the work tree ([eval](eval.md#running-and-recording)).
 - Evidence that is incomplete, of unknown form, or whose command, assertions, inputs or conditions changed is not
   reused. A check proves only the criteria it exercises; a new regression assertion must detect the original defect.
@@ -111,7 +126,8 @@ Worked out for each request, never stored.
 
 The devflow workflow (entry skill, stage skills, helper) stores no work state. It writes no progress, next action,
 stage or session record, and determines stage and status only from the documents, the working tree, Git and the PR. A
-status or continue request is answered from those. The independent skills write only on the user's request
+status or continue request is answered from those; continuing Build first reads the work tree's status and the branch
+diff and keeps existing edits. The independent skills write only on the user's request
 ([skills](skills.md#skill-layout)); the workflow never reads what they write. devflow names no memory tool and
 requires none. Records written by earlier versions stay where they are; nothing migrates or reads them.
 
@@ -147,7 +163,9 @@ below the [eval](eval.md) threshold goes to the owner for a decision; nothing is
   Build; a wrong plan or broken design assumption to Design; changed intent or criteria to Plan. The user is asked only
   for decisions only they can make, because each question costs a turn.
 - Maintain diagnoses a signal tied to the affected revision or artifact, separates observation from diagnosis and ends
-  in a new intent for approval; a repeated event reuses its intent. The project supplies monitoring, deployment,
+  in Plan, which sizes the fix: a small fix proceeds as a small change, a consequential one starts a draft intent
+  linking the signal; a repeated event reuses its intent.
+- A change the user abandons is archived as it stands, with the reason in the PR body or the report. The project supplies monitoring, deployment,
   credentials and rollback.
 - A lesson goes where it can be enforced: a test, else the owning spec or project instruction, AGENTS.md Gotchas for a
   repeated repository-wide lesson, the user's global instructions (proposed only) for a personal preference.

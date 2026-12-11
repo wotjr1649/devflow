@@ -7,6 +7,7 @@ disable-model-invocation: true
 # Deploy
 
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the PR, its body, CI on the current head, the base and other open PRs.
 Leaves: a PR body with summary, check and review evidence and `Refs #<n>` (no closing keyword); a merge commit; the
@@ -17,7 +18,7 @@ archived change folder.
 Readiness is read-only; merging needs the user's permission to integrate. Hold unless all hold:
 - [ ] Required checks passed on the current head; missing, cancelled, skipped or other-commit runs are not passes.
 - [ ] An independent review of the current head, or of a head whose later commits only merge the default branch with
-  the same diff.
+  the same diff, change only a change folder's `approval.json`, or move a change folder unchanged.
 - [ ] Findings handled; criteria met by recorded evidence; the PR body names the reviewed SHA.
 - [ ] The last implementing PR archived its change folder and moved settled contracts to `docs/specs/`.
 - [ ] When other PRs must stay untouched: fetch the exact heads into a complete clone and run
@@ -26,7 +27,8 @@ Readiness is read-only; merging needs the user's permission to integrate. Hold u
 ## Archive
 
 The last implementing PR, before it merges, moves `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/`, dated by
-that commit, and settled contracts to `docs/specs/`. A merged PR completes the change only when every criterion is met.
+that commit, and settled contracts to `docs/specs/`. A merged PR completes the change only when every criterion is met. An abandoned change is archived as it stands, with
+the reason in the PR body or the report.
 
 ## Merge
 

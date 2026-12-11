@@ -120,8 +120,9 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
 
 - The required checks of the latest PR run for the current head pass. A missing, cancelled or skipped run, a run on
   another commit, or one of the same name from another source is not a pass.
-- The PR head is the SHA that got independent review, or a later SHA that adds only main merges with the same diff.
-  The PR body records the reviewed SHA and, when only main merges were added, that SHA too.
+- The PR head is the SHA that got independent review, or a later SHA whose added commits only merge main with the same
+  diff, change only `approval.json` inside a change folder, or rename a change folder's files unchanged. The PR body
+  records the reviewed SHA and, when such commits were added, the head SHA too.
 - The PR body holds a public summary, check and review evidence and `Refs #<n>`. PR text, commits and merge commit
   messages hold no Issue-closing keyword.
 - Merge commits only, to keep reviewed SHAs; no squash or rebase, and no enforced linear history. Update a stale

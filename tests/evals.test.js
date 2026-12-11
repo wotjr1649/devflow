@@ -448,6 +448,26 @@ const selectionProblems = (evalSpec, dev) => {
   }
   return problems
 }
+test('behavior evals run per release and per default model change, not per PR (#444)', () => {
+  const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
+  const evalSpec = read('docs/specs/eval.md')
+  const table = evalSpec.slice(evalSpec.indexOf('## When to run'), evalSpec.indexOf('## Paid runs'))
+  const rows = table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change '))
+  const ok = rows => {
+    const meaning = rows.find(r => r.startsWith('| The meaning of the entry body'))
+    const release = rows.find(r => r.startsWith('| A release'))
+    return !!meaning && meaning.includes("an independent skill's body") && /\| None per PR; the PR body names the gate or skill behavior that changed/.test(meaning) &&
+      !!release && /Behavior: the cases the host can run, proceed and hold together/.test(release) && release.includes('`env-shell`') &&
+      rows.some(r => /the default model \| [^|]*on a model change, the behavior cases too/.test(r)) &&
+      !rows.some(r => !r.startsWith('| A release') && !r.startsWith('| The routing line') && !r.startsWith('| Eval cases') && /\| Behavior:/.test(r))
+  }
+  assert.ok(ok(rows))
+  assert.ok(!ok(rows.map(r => r.replace(/\| None per PR;[^|]*\|/, '| Behavior: all seven cases |'))), 'counterexample: behavior per PR')
+  const cd = read('docs/design/current-decisions.md')
+  assert.doesNotMatch(cd, /not adopted as a standing rule/)
+  assert.match(cd, /Behavior cases run per release and per default model change, not per PR/)
+})
+
 test('paid eval selection lives in one table and raw results stay outside the work tree', () => {
   const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
   const evalSpec = read('docs/specs/eval.md')

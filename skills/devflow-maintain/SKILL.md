@@ -7,9 +7,10 @@ disable-model-invocation: true
 # Maintain
 
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the signal, the affected revision or artifact, its intent, checks and owning contracts.
-Leaves: a diagnosis in the report and a new draft intent, or a lesson where it belongs.
+Leaves: a diagnosis in the report and a fix sized by Plan, or a lesson where it belongs.
 
 ## Diagnose
 
@@ -20,11 +21,11 @@ Leaves: a diagnosis in the report and a new draft intent, or a lesson where it b
 
 ## Follow up
 
-- A repeated event reuses its intent; a new one starts Plan with a draft intent linking the signal, and keeps a
-  regression check when the defect can be tested.
+- A repeated event reuses its intent; a new one goes to Plan, which sizes the fix: a small change, or a draft intent
+  linking the signal. Keep a regression check when the defect can be tested.
 - A lesson goes where it can be enforced: a test first, else the owning spec or project instruction.
 
 ## Exit
 
 - [ ] Signal diagnosed with cited evidence.
-- [ ] A draft intent for the user, or the lesson recorded.
+- [ ] The fix sized by Plan, or the lesson recorded.

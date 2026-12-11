@@ -49,10 +49,13 @@ test('every eval case has tags and every grader has a type', () => {
   for (const [kind, cases] of [['trigger', trigger], ['behavior', behavior]])
     for (const c of cases) {
       assert.ok(c.fm, `${c.name} has no frontmatter`)
+      // claude plugin eval ends frontmatter at the first ---, even inside a quoted value, and drops the whole case.
+      assert.ok(!c.fm.includes('---'), `${c.name} has --- inside its frontmatter`)
       assert.equal(c.tags[0], kind, `${c.name} first tag`)
       if (kind === 'trigger') assert.ok(['should', 'should-not'].includes(c.tags[1]), `${c.name} second tag`)
       for (const g of c.graders) {
         assert.ok(g.fm, `${c.name}/${g.file} has no frontmatter`)
+        assert.ok(!g.fm.includes('---'), `${c.name}/${g.file} has --- inside its frontmatter`)
         assert.ok(field(g.fm, 'type'), `${c.name}/${g.file} has no type`)
       }
     }

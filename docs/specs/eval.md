@@ -5,7 +5,7 @@ approval, their cases and fixtures, and how a run is approved and recorded. [Wor
 what happens when routing falls below the threshold.
 
 Contents: [Trigger eval](#trigger-eval) · [Routing check](#routing-check) · [Behavior eval](#behavior-eval) · [Cases and fixtures](#cases-and-fixtures) ·
-[Running and recording](#running-and-recording) · [When to run](#when-to-run) · [Paid runs](#paid-runs)
+[Running and recording](#running-and-recording) · [Models](#models) · [When to run](#when-to-run) · [Paid runs](#paid-runs)
 
 ## Trigger eval
 
@@ -65,8 +65,8 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
   ceiling is reported as over it. The PR body records revision, host versions, model, runs, loads per request and arm,
   and cost.
 - Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
-- Last measured on Claude Code with `claude-sonnet-5-5` and `claude-haiku-5-5`; Codex was not measured on the build
-  requests. `--only` runs a subset of requests; the PR names the subset.
+- [Models](#models) holds the last measurement per model. `--only` runs a subset of requests; the PR names the
+  subset.
 
 ## Behavior eval
 
@@ -143,6 +143,20 @@ with the failing cases, errored trials and cost. Raw results stay outside the wo
 or skill change reports which evals apply, their outcomes and why any did not run; an unrun eval is reported as unrun,
 not as passed.
 
+## Models
+
+Each row is a host, role and model devflow supports, with what was last measured on it; a later measurement updates
+its row, and a model with none says so.
+
+| Host and role | Model | Status | Last measured |
+|---|---|---|---|
+| Claude Code, main session | `claude-opus-5-5` | Supported | Routing at low effort: 90% of the boundary requests (#427, 2026-12-11) |
+| Claude Code, main session | `claude-sonnet-5-5` | Supported; the behavior cases run on it | Routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
+| Claude Code, main session | `claude-haiku-5-5` | Supported when the session starts with `/devflow` | Routing: 27% of all requests, 7% of the boundary ones (#427, 2026-12-11) |
+| Claude Code, delegate | `claude-haiku-5-5` | Supported through the [delegation brief](../../skills/devflow/references/delegation.md) | Brief compliance in a local pilot outside `evals/`: 21 trials, no read-only, file-scope or test violation; with a check it had not verified, 2 of 3 reported `DONE` and named the check as unverified (#427, 2026-12-12) |
+| Claude Code, delegate | `claude-sonnet-5-5`, `claude-opus-5-5` | Supported through the delegation brief | Unmeasured |
+| Codex, main session and delegate | `gpt-6.1-sol` | Supported | Unmeasured for routing and behavior; delegate role checks in [host facts](../research/host-facts.md) |
+
 ## When to run
 
 Each change runs only the paid evals its row names; a change that matches several rows runs each of them.
@@ -153,9 +167,9 @@ Each change runs only the paid evals its row names; a change that matches severa
 | Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
 | The meaning of the entry body, a stage file, an independent skill's body, the gate, the approval rule or the helper's `approval` output or verdicts | None per PR; the PR body names the gate or skill behavior that changed and how the review checked it | Model compliance until the next release run |
 | An independent skill's invocation frontmatter, or a skill added, removed or renamed | That skill's trigger cases and the boundary cases that name it | Requests far from those cases that the changed skill could take |
-| The routing line, the entry's invocation frontmatter, the routing requests, or the default model | The full trigger eval and the routing check on the Claude Code models in use; on a model change, the behavior cases too | Codex routing unless it runs; requests that depend on project state, which trigger cases in an empty directory understate |
+| The routing line, the entry's invocation frontmatter, the routing requests, or a main-session model added to or replaced in [Models](#models) | The full trigger eval and the routing check on the Claude Code main-session models in Models | Codex routing unless it runs; requests that depend on project state, which trigger cases in an empty directory understate; the behavior cases on a new model until a release runs them |
 | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
-| A release | Behavior: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when evidence still valid for every changed runtime file exists, else the other rows its unmeasured changes match | Unrun cases, such as `env-shell` cases a host cannot run (they need an OS sandbox), listed as release limitations |
+| A release | Behavior on `claude-sonnet-5-5`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when evidence still valid for every changed runtime file exists, else the other rows its unmeasured changes match | Unrun cases, such as `env-shell` cases a host cannot run (they need an OS sandbox), listed as release limitations |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
   `user-invocable`. A stage skill's description (`disable-model-invocation: true`) needs no trigger case; a stage

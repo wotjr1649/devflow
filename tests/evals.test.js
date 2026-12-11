@@ -457,7 +457,7 @@ const selectionProblems = (evalSpec, dev) => {
   if (!/`--output-dir <dir>`/.test(evalSpec)) problems.push('eval.md: names --output-dir')
   return problems
 }
-test('behavior evals run per release and per default model change, not per PR (#444)', () => {
+test('behavior evals run per release, not per PR or per model change (#444, #427)', () => {
   const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
   const evalSpec = read('docs/specs/eval.md')
   const table = evalSpec.slice(evalSpec.indexOf('## When to run'), evalSpec.indexOf('## Paid runs'))
@@ -466,15 +466,15 @@ test('behavior evals run per release and per default model change, not per PR (#
     const meaning = rows.find(r => r.startsWith('| The meaning of the entry body'))
     const release = rows.find(r => r.startsWith('| A release'))
     return !!meaning && meaning.includes("an independent skill's body") && /\| None per PR; the PR body names the gate or skill behavior that changed/.test(meaning) &&
-      !!release && /Behavior: the cases the host can run, proceed and hold together/.test(release) && release.includes('`env-shell`') &&
-      rows.some(r => /the default model \| [^|]*on a model change, the behavior cases too/.test(r)) &&
-      !rows.some(r => !r.startsWith('| A release') && !r.startsWith('| The routing line') && !r.startsWith('| Eval cases') && /\| Behavior:/.test(r))
+      !!release && /Behavior on `[^`]+`: the cases the host can run, proceed and hold together/.test(release) && release.includes('`env-shell`') &&
+      rows.some(r => r.startsWith('| The routing line') && r.includes('[Models](#models)') && !/behavior cases too/.test(r)) &&
+      !rows.some(r => !r.startsWith('| A release') && !r.startsWith('| The routing line') && !r.startsWith('| Eval cases') && /\| Behavior( on [^:|]*)?:/.test(r))
   }
   assert.ok(ok(rows))
   assert.ok(!ok(rows.map(r => r.replace(/\| None per PR;[^|]*\|/, '| Behavior: all seven cases |'))), 'counterexample: behavior per PR')
   const cd = read('docs/design/current-decisions.md')
   assert.doesNotMatch(cd, /not adopted as a standing rule/)
-  assert.match(cd, /Behavior cases run per release and per default model change, not per PR/)
+  assert.match(cd, /Behavior cases run per release, not per PR or per model change/)
 })
 
 test('paid eval selection lives in one table and raw results stay outside the work tree', () => {
@@ -529,4 +529,54 @@ test('the target pair differs only in the branch, and its graders tell the marke
   // Reading the other folder is allowed: runs read both to compare or to describe the candidates (owner, 2026-12-11).
   for (const c of [go, ask]) assert.ok(!c.graders.some(g => field(g.fm, 'tool') === 'Read' && isQuiet(g)), c.name + ' bans no Read')
   for (const c of [go, ask]) for (const t of ['Grep', 'Edit', 'Write']) assert.ok(c.graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), c.name + ' bans ' + t)
+})
+
+const sectionOf = (text, heading) => {
+  const start = text.indexOf(`\n## ${heading}\n`)
+  if (start < 0) return null
+  const rest = text.slice(start + 1)
+  const end = rest.indexOf('\n## ', 1)
+  return end < 0 ? rest : rest.slice(0, end)
+}
+const tableRows = text => text.split('\n').filter(l => l.startsWith('|') && !/^\|\s*-/.test(l)).slice(1)
+  .map(l => l.slice(1, -1).split('|').map(c => c.trim()))
+const MODEL_IDS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'gpt-6.1-sol']
+const modelProblems = (spec, readme) => {
+  const models = sectionOf(spec, 'Models')
+  if (!models) return ['eval.md has no Models section']
+  const problems = []
+  const rows = tableRows(models)
+  for (const id of MODEL_IDS) if (!rows.some(r => (r[1] || '').includes('`' + id + '`'))) problems.push(`Models lists no ${id}`)
+  for (const r of rows) if (r.length !== 4 || r.some(c => !c)) problems.push(`Models row with an empty cell: ${r.join(' | ')}`)
+  const when = tableRows(sectionOf(spec, 'When to run') || '')
+  const routing = when.find(r => r[0].startsWith('The routing line'))
+  if (!routing || !routing[0].includes('[Models](#models)') || /behavior cases too/.test(routing[1])) {
+    problems.push('the routing row does not name Models, or still reruns the behavior cases on a model change')
+  }
+  const release = when.find(r => r[0] === 'A release')
+  const behaviorModel = release && (release[1].match(/^Behavior on `([^`]+)`/) || [])[1]
+  if (!behaviorModel) problems.push('the release row names no behavior model')
+  else if (!rows.some(r => r[1].includes('`' + behaviorModel + '`') && /behavior cases run on it/.test(r[2]))) {
+    problems.push(`Models does not mark ${behaviorModel} as the behavior model`)
+  }
+  const bullet = (readme.match(/^- Models:[\s\S]*?(?=\n- |\n\n)/m) || [''])[0]
+  if (!bullet.includes('docs/specs/eval.md#models') || /\d%/.test(bullet)) {
+    problems.push('the README Models bullet does not link eval.md#models, or restates its figures')
+  }
+  return problems
+}
+
+test('eval.md names the supported models and when each is measured (#427)', () => {
+  const spec = fs.readFileSync(path.join(root, 'docs/specs/eval.md'), 'utf8').replace(/\r\n/g, '\n')
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8').replace(/\r\n/g, '\n')
+  assert.deepEqual(modelProblems(spec, readme), [])
+  const routingRow = spec.split('\n').find(l => l.startsWith('| The routing line'))
+  const cases = {
+    noCodex: [spec.replace(/`gpt-6\.1-sol`/g, '`other`'), readme],
+    emptyCell: [spec.replace('| Supported; the behavior cases run on it |', '|  |'), readme],
+    behaviorRerun: [spec.replace(routingRow, routingRow.replace('Models | ', 'Models; on a model change, the behavior cases too | ')), readme],
+    unlistedBehaviorModel: [spec.replace('Behavior on `claude-sonnet-5-5`', 'Behavior on `claude-other`'), readme],
+    readmeFigures: [spec, readme.replace('[eval contract](docs/specs/eval.md#models)', 'eval contract (92.5%)')],
+  }
+  for (const [name, [s, r]] of Object.entries(cases)) assert.notDeepEqual(modelProblems(s, r), [], name)
 })

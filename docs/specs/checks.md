@@ -96,9 +96,12 @@ Per gate, for a gate whose content matches the record:
 - `chat` in a Git work tree: the record has no uncommitted change, and the newest commit among the last 100 that
   `git log --first-parent -- approval.json` lists whose `approval.json` holds the gate's current entry while its first
   parent's does not, changed no other file than `approval.json` against its first parent (a merge is listed when it
-  brought the record, so a side branch's record-only commit does not prove it). Entries are compared as parsed JSON.
+  brought the record; one that brought only the record is record-only). Entries are compared as parsed JSON.
   When that commit moved the record unchanged from another path (an exact rename, as archiving the folder does), the
-  search continues from its first parent at the old path. Paths are compared from the repository root whatever
+  search continues from its first parent at the old path. Otherwise, when it is a merge with exactly two parents whose
+  second parent's record at the same path holds the same entry, the search continues from that second parent at the
+  same path, so a side branch's record-only commit proves a merge that also brought its work. An octopus merge, or a
+  merge whose entry differs from its second parent's, proves nothing. At most 10 such hops. Paths are compared from the repository root whatever
   `diff.relative` says, and a submodule change counts whatever `diff.ignoreSubmodules` says.
   No uncommitted change means the work-tree record, parsed with its whole content (both gates), equals the record in
   `HEAD`, and the index entry's blob equals `HEAD`'s blob; the helper runs no `git status`, which can run programs a
@@ -165,9 +168,12 @@ records, within the limits it prints.
   group or other permissions.
 - Before writing, it removes manifests older than 7 days in that directory that carry its writer mark and shape for
   that directory; any other file stays.
-- When the local part cannot be recorded it prints `UNVERIFIED local <reason>`; when the remote part cannot (no
-  GitHub origin, no usable `gh`, a failed request) `UNVERIFIED remote <reason>`. Neither writes a manifest or gives a
-  token. A `hint:` line follows when a sandbox's access or network denial is the likely cause.
+- Without a GitHub origin (Git reports no `origin` remote, or its URL is not a `github.com` repository) the check is
+  local-only: the manifest marks the remote part not applicable, no `gh` runs, and the token and `limits:` line print
+  as usual.
+- When the local part cannot be recorded it prints `UNVERIFIED local <reason>`; when the remote part of a GitHub
+  origin cannot (no usable `gh`, a failed request), or `origin` cannot be read for another reason,
+  `UNVERIFIED remote <reason>`. Neither writes a manifest or gives a token. A `hint:` line follows when a sandbox's access or network denial is the likely cause.
 - It exits 0 in all these cases.
 
 `delegation-check after <token> [--state-dir <absolute-directory>]`, run after the agent's final result:
@@ -179,7 +185,8 @@ records, within the limits it prints.
   directory inside the recorded root or caller path, without a nested checkout).
 - Output: `local: unchanged` or `local: changed` followed by `changed: <tree|git|hooks|config> <path>` lines; then
   `remote: unchanged`, `remote: changed <heads|tags|issues|issueComments|pullComments> <ids>`,
-  `remote: unverified <reason>` or `remote: skipped (local change)` (when a Git, config or hooks path changed); an
+  `remote: unverified <reason>`, `remote: skipped (local change)` (when a Git, config or hooks path changed) or, for a
+  local-only manifest, `remote: not applicable (no GitHub origin)`; an
   optional `hint:` line; and a final verdict line: `UNCHANGED`, `LOCAL_CHANGE` (any local change), `REMOTE_CHANGE` or
   `UNVERIFIED remote`.
 - A completed run deletes the manifest. When the local comparison cannot finish it prints

@@ -70,7 +70,8 @@ committed where Git exists; a change uses only the stages it needs.
   `build: ready` only when both gates are `approved`. Anything else holds dependent work and affected audits until the
   user approves again. `approval <file>...` still reports archived documents that carry a Status line.
 - Identical content keeps its digest across rebase, cherry-pick or a Git-free copy, but the proof of source does not:
-  a record that was not committed alone, or a copy without Git, makes the gate `unverified`. In Git, the user confirms
+  a record that was not committed alone, or a copy without Git, makes the gate `unverified`; a two-parent merge that
+  brings a side branch's record-only commit unchanged keeps the proof ([checks](checks.md#source-proof)). In Git, the user confirms
   the current content and the gate is approved again with `approve` and a record-only commit. Git-free, every gate
   reads `unverified (no git)`, which counts as `approved` once the user approved its digest in a conversation; that
   approval turn is the confirmation. A later session takes a matching record as that approval only for a folder kept

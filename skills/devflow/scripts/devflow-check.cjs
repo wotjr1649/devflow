@@ -459,7 +459,8 @@ function chatProof(g, gate, entry, text) {
   if (!staged || !committed || committed.code !== 0 || staged[1] !== head.stdout.trim() ||
       !sameGates(recordGates(text), recordGates(committed.stdout))) return 'record not committed'
   // First-parent history lists a merge that brought the record, which a path-limited default log can leave out. A
-  // commit that only moved the record unchanged, as archiving the folder does, hands the search to the old path.
+  // commit that only moved the record unchanged, as archiving the folder does, hands the search to the old path; a merge
+  // that brought the record unchanged hands it to the merge's second parent.
   let file = g.prefix + 'approval.json'
   let from = 'HEAD'
   for (let hop = 0; hop < 10; hop++) {
@@ -487,6 +488,15 @@ function chatProof(g, gate, entry, text) {
       if (renames.code !== 0) return 'git failed'
       for (const [old, now] of exactRenames(renames.stdout)) {
         if (now === file && sameEntry(at(commit + '^1', old), entry)) moved = { file: old, from: commit + '^1' }
+      }
+      // A two-parent merge that brought the record unchanged from its second parent: the proof is on that side (#444).
+      // An octopus merge, or one whose entry differs from its second parent's, proves nothing.
+      if (!moved) {
+        const parents = g.run(['rev-list', '--no-walk', '--parents', commit])
+        if (parents.code !== 0) return 'git failed'
+        if (parents.stdout.trim().split(/\s+/).length === 3 && sameEntry(at(commit + '^2'), entry)) {
+          moved = { file, from: commit + '^2' }
+        }
       }
       if (!moved) return 'record not committed alone'
       break
@@ -811,17 +821,20 @@ const MANIFEST_NAME = /^[0-9a-f]{16}\.json$/
 const MANIFEST_WRITER = 'devflow-check delegation-check before'
 const MANIFEST_DAYS = 7
 const MANIFEST_BYTES = 64 * 1024 * 1024
+// The remote part of a before run without a GitHub origin: no gh runs, and after reports it not applicable (#444).
+const localOnly = remote => !!remote && typeof remote === 'object' && JSON.stringify(remote) === JSON.stringify({ notApplicable: 'no GitHub origin' })
 function delegationManifest(value, stateDir) {
   const strings = (...xs) => xs.every(x => typeof x === 'string')
   const object = x => !!x && typeof x === 'object' && !Array.isArray(x)
   const arrays = (...xs) => xs.every(Array.isArray)
   // The whole shape before writes, so a record that only resembles a manifest stays.
   const remote = value?.remote
-  return object(value) && value.version === 1 && value.writer === MANIFEST_WRITER && strings(value.root, value.caller?.path, remote?.slug, remote?.since, remote?.gh?.path) &&
-    arrays(value.caller.links, value.roots, value.rootChains, value.configs, value.entries) &&
-    value.rootChains.length === value.roots.length && remote.gh.hash !== undefined &&
+  const githubRemote = strings(remote?.slug, remote?.since, remote?.gh?.path) && remote.gh.hash !== undefined &&
     object(remote.ghconfig) && arrays(remote.ghconfig.chains, remote.ghconfig.roots) && remote.ghconfig.entries !== undefined &&
-    object(remote.baseline) && Object.keys(remote.baseline).length > 0 && Object.values(remote.baseline).every(Array.isArray) &&
+    object(remote.baseline) && Object.keys(remote.baseline).length > 0 && Object.values(remote.baseline).every(Array.isArray)
+  return object(value) && value.version === 1 && value.writer === MANIFEST_WRITER && strings(value.root, value.caller?.path) &&
+    arrays(value.caller.links, value.roots, value.rootChains, value.configs, value.entries) &&
+    value.rootChains.length === value.roots.length && (githubRemote || localOnly(remote)) &&
     value.stateDir === stateDir
 }
 function delegationSweep(dir, stateDir) {
@@ -1194,9 +1207,11 @@ function delegationBefore(env, cwd, supplied) {
     let remote
     try {
       const origin = safeEnv.run('git', ['remote', 'get-url', 'origin'], { cwd: root })
+      // Only Git's no-such-remote answer (exit 2) or a non-GitHub URL makes the check local-only (#444).
+      if (origin.code !== 0 && origin.code !== 2) delegationFail('origin unreadable')
       const slug = origin.code === 0 && GITHUB_ORIGIN.exec(origin.stdout.trim())
-      if (!slug) delegationFail('no GitHub origin')
-      remote = delegationRemoteBefore((...args) => env.run(...args), env.vars || process.env, root, slug[1])
+      remote = slug ? delegationRemoteBefore((...args) => env.run(...args), env.vars || process.env, root, slug[1])
+        : { notApplicable: 'no GitHub origin' }
     } catch (e) {
       return { code: 0, out: `UNVERIFIED remote ${delegationEscape(delegationReason(e))}${delegationHint(e)}` }
     }
@@ -1241,8 +1256,9 @@ function delegationAfter(cwd, token, remoteRun, supplied, vars = process.env) {
     }
     const finish = changes => {
       const blocked = changes.some(change => /^changed: (?:git|config|hooks) /.test(change))
-      const remote = blocked ? { lines: ['remote: skipped (local change)'], status: 'LOCAL_CHANGE' }
-        : delegationRemoteAfter(remoteRun, manifest, vars)
+      const remote = localOnly(manifest.remote) ? { lines: ['remote: not applicable (no GitHub origin)'], status: 'UNCHANGED' }
+        : blocked ? { lines: ['remote: skipped (local change)'], status: 'LOCAL_CHANGE' }
+          : delegationRemoteAfter(remoteRun, manifest, vars)
       delegationLocal(file)
       fs.unlinkSync(file)
       return { code: 0, out: [changes.length ? 'local: changed' : 'local: unchanged', ...changes,

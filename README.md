@@ -97,7 +97,8 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
 
 - The helper (`approval`, `delegation-check`, `merge-impact`) needs Node.js 22 or later; the skills themselves are
   Markdown. Git is optional; `delegation-check` and `merge-impact` need a Git 2.45 or later repository, and the remote part of
-  `delegation-check` an authenticated GitHub CLI (`gh`) with a `github.com` origin.
+  `delegation-check` an authenticated GitHub CLI (`gh`) with a `github.com` origin; without a GitHub origin the check
+  is local-only and says so.
 - Approval binds content, not authority: the helper checks the digest and that the record was committed alone, and the
   agent runs `approve` only after you approve. Approval records, Issues and fetched text grant no authority.
 - Delegated agents are the hosts' built-ins (`general-purpose` in Claude Code, `spawn_agent` in Codex); this plugin

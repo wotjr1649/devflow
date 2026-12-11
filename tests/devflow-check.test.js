@@ -412,6 +412,21 @@ test('manifests devflow wrote for a state directory expire after 7 days when bef
     assert.equal(fs.existsSync(file(stale)), false, 'the stale manifest is removed')
     assert.equal(fs.existsSync(file(fresh)), true, 'a manifest younger than 7 days stays')
   }
+  // A local-only manifest (no GitHub origin) expires the same way; one without the writer mark stays (#444).
+  const local = fixture()
+  local.git('remote', 'remove', 'origin')
+  const old = tokenOf(command(local.env, local.root, 'before').out)
+  const young = tokenOf(command(local.env, local.root, 'before').out)
+  assert.ok(old && young)
+  const file = token => path.join(manifestDir, token.split('.')[0] + '.json')
+  const lookalike = path.join(manifestDir, 'f123456789abcdef.json')
+  fs.writeFileSync(lookalike, JSON.stringify((({ writer, ...rest }) => rest)(JSON.parse(fs.readFileSync(file(young), 'utf8')))))
+  for (const p of [file(old), lookalike]) fs.utimesSync(p, age, age)
+  assert.ok(tokenOf(command(local.env, local.root, 'before').out))
+  assert.equal(fs.existsSync(file(old)), false, 'the stale local-only manifest is removed')
+  assert.equal(fs.existsSync(file(young)), true, 'a younger local-only manifest stays')
+  assert.equal(fs.existsSync(lookalike), true, 'a look-alike without the writer mark stays')
+  fs.unlinkSync(lookalike)
 })
 
 test('a rejected state directory and files that are not its manifests stay untouched, whatever their names (#326)', () => {
@@ -1255,11 +1270,35 @@ test('a file error before delegation names its path', t => {
   assert.match(out, /^UNVERIFIED local EIO .*[\\/]\.git$/)
 })
 
-test('remote refuses missing origin and malformed records', () => {
-  const noOrigin = fixture()
-  noOrigin.git('remote', 'remove', 'origin')
-  assert.match(command(noOrigin.env, noOrigin.root, 'before').out, /^UNVERIFIED remote no GitHub origin$/)
-  assert.equal(noOrigin.remote.calls.length, 0)
+test('without a GitHub origin before gives a local-only token and after checks only the local part (#444)', () => {
+  for (const setup of [f => f.git('remote', 'remove', 'origin'), f => f.git('remote', 'set-url', 'origin', 'https://example.com/x.git')]) {
+    const f = fixture()
+    setup(f)
+    const token = before(f)
+    assert.deepEqual(JSON.parse(fs.readFileSync(manifest(token), 'utf8')).remote, { notApplicable: 'no GitHub origin' })
+    assert.equal(after(f, token), 'local: unchanged\nremote: not applicable (no GitHub origin)\nUNCHANGED')
+    const again = before(f)
+    fs.writeFileSync(path.join(f.root, 'tracked'), 'changed\n')
+    const out = after(f, again)
+    assert.match(out, /^local: changed\n/)
+    assert.match(out, /\nremote: not applicable \(no GitHub origin\)\nLOCAL_CHANGE$/)
+    assert.equal(f.remote.calls.length, 0, 'no gh runs without a GitHub origin')
+  }
+})
+
+test('an origin that cannot be read for another reason gives UNVERIFIED remote and no token (#444)', () => {
+  const f = fixture()
+  const env = { vars: f.env.vars, run(cmd, args, opts) {
+    if (cmd === 'git' && args.includes('get-url')) return { code: 128, stdout: '', stderr: 'fatal: bad config line 1' }
+    return f.env.run(cmd, args, opts)
+  } }
+  const out = command(env, f.root, 'before').out
+  assert.match(out, /^UNVERIFIED remote origin unreadable$/)
+  assert.doesNotMatch(out, /^token /m)
+  assert.equal(f.remote.calls.length, 0)
+})
+
+test('remote refuses malformed records', () => {
   const malformed = fixture()
   malformed.remote.issueComments = ['1\tnot-a-date\treviewer']
   assert.match(command(malformed.env, malformed.root, 'before').out, /^UNVERIFIED remote /)
@@ -1646,7 +1685,7 @@ test('an oversized worktree back link proves no primary checkout', () => {
   fs.mkdirSync(stateDir, { mode: 0o700 })
   const env = { ...check.realEnv, vars: cleanEnv }
   const r = check.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, wt)
-  assert.match(r.out, /^UNVERIFIED remote no GitHub origin/, r.out)
+  assert.match(r.out, /^token [0-9a-f]{16}\.[0-9a-f]{64}$/m, r.out)
 })
 
 test('a state directory beside a separate Git directory named .git is not taken for a primary checkout', () => {
@@ -1658,7 +1697,7 @@ test('a state directory beside a separate Git directory named .git is not taken 
   git(base, 'init', '-q', '--separate-git-dir', path.join(base, 'metadata', '.git'), checkout)
   const env = { ...check.realEnv, vars: cleanEnv }
   const r = check.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, checkout)
-  assert.match(r.out, /^UNVERIFIED remote no GitHub origin/, r.out)
+  assert.match(r.out, /^token [0-9a-f]{16}\.[0-9a-f]{64}$/m, r.out)
 })
 
 // From the retired main-tree tests (#43): the back link is read only as a bounded regular file, so a FIFO cannot block.
@@ -1674,5 +1713,6 @@ test('a FIFO in place of a worktree back link cannot hold delegation-check befor
     { cwd: wt, encoding: 'utf8', env: cleanEnv, windowsHide: true, timeout: 8000 })
   assert.equal(r.signal, null, 'delegation-check did not return before the timeout')
   assert.equal(r.status, 0, r.stderr)
-  assert.match(r.stdout, /^UNVERIFIED /)
+  // Without an origin, a before that gets past the local part now prints a local-only token (#444).
+  assert.match(r.stdout, /^(?:UNVERIFIED |token [0-9a-f]{16}\.)/)
 })

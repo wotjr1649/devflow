@@ -36,4 +36,4 @@ Archived change folders sort by date and their relative links resolve ([intent](
 
 ## Preservation
 
-Archived documents keep their content and `approval <file>` results; active folder names do not change.
+Archived documents keep their content, except the four link targets of rule 5, and their `approval <file>` results; active folder names do not change.

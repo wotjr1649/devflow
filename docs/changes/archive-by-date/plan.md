@@ -28,7 +28,7 @@ None beyond the test suite.
 
 - `node --test --test-timeout=120000 tests/*.test.js`: exit 0.
 - `node tests/devflow-token-budget.cjs`: exit 0.
-- `git diff -M --stat origin/main` for the move commit: renames only.
+- `git diff -M --stat <move>^ <move>`: renames only; `git diff <links>^ <links>`: four link targets only.
 
 ## CI
 

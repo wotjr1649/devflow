@@ -416,7 +416,12 @@ function folderGit(env, folder) {
     { cwd: folder, env: vars, requireExit: true })
   const top = run(['rev-parse', '--is-inside-work-tree', '--show-prefix'])
   // Only a folder with no repository on disk is Git-free; a Git that fails to run or read one proves nothing.
-  if (top.code !== 0) return noGitRepositoryOnDisk(folder) ? null : 'git failed'
+  if (top.code !== 0) {
+    // Git runs in the folder's real directory, so a link to a folder inside a repository must not read as Git-free.
+    let gitFree = false
+    try { gitFree = noGitRepositoryOnDisk(folder) && noGitRepositoryOnDisk(fs.realpathSync.native(folder)) } catch {}
+    return gitFree ? null : 'git failed'
+  }
   const [inside, prefix = ''] = top.stdout.split(/\r?\n/)
   return inside === 'true' ? { run, vars, prefix } : 'not in a work tree'
 }

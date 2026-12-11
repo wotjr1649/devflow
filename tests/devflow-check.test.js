@@ -1276,7 +1276,7 @@ test('without a GitHub origin before gives a local-only token and after checks o
     url('https://example.com/team/github-mirror.git'), url('ssh://git@gitlab.com/team/github-mirror.git'),
     url('git@gitlab.com:team/github-mirror.git'), url('https://github.com@example.com/github-mirror.git'),
     url('https://oauth2:x@gitlab.com/team/github-mirror.git'), url('ssh://git@[2001:db8::1]:22/x.git'),
-    url('https://example.com/%40github.com/x.git'), url('file:///C:/github.com/repo'), url('C:/github.com/repo'),
+    url('file:///C:/github.com/repo'), url('C:/github.com/repo'),
     url('../github.com:repo')]) {
     const f = fixture()
     setup(f)
@@ -1312,6 +1312,14 @@ test('an origin URL that is a GitHub host without a readable slug, or not in a p
     ['https://example.com?next=@github.com', 'unsupported origin URL'],
     ['ftp://example.com/x.git', 'unsupported origin URL'],
     ['.git@github.com:owner/repo.git', 'unsupported GitHub origin'],
+    // Git's helper form, and path text Git or ssh can read as the host.
+    ['https::https://github.com/owner/repo.git', 'unsupported origin URL'],
+    ['example.com::https://github.com/owner/repo.git', 'unsupported origin URL'],
+    ['x::https://github.com/owner/repo.git', 'unsupported origin URL'],
+    ['ssh://example.com/[git@github.com]/repo.git', 'unsupported origin URL'],
+    ['ssh://example.com/%5Bgit@github.com%5D/repo.git', 'unsupported origin URL'],
+    ['git@example.com:[git@github.com]:repo.git', 'unsupported origin URL'],
+    ['https://example.com/%40github.com/x.git', 'unsupported origin URL'],
   ]
   for (const [url, reason] of cases) {
     const f = fixture()

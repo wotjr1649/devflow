@@ -9,7 +9,8 @@ Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation chec
 
 ## Running it
 
-- Run `node "<directory of the loaded SKILL.md>/scripts/devflow-check.cjs" <command> ...`, the path quoted for spaces.
+- Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command> ...`, the path quoted for spaces: the
+  directory of the loaded devflow `SKILL.md`, which a stage `SKILL.md` names as `../devflow`.
   Commands: `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>]`, `approval <file>...`,
   `delegation-check before|after <token>`, `merge-impact`.
   An unknown path holds that check only; the helper is never found by searching, because a found path grants no

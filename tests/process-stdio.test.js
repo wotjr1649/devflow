@@ -141,8 +141,9 @@ test('retried Windows Git still excludes a working-directory executable', {
 test('a direct command timeout ends a child that handles SIGTERM', () => {
   const signal = path.join(tmpdir('stdio-timeout-'), 'sigterm')
   const script = "process.on('SIGTERM', () => require('node:fs').writeFileSync(process.argv[1], 'caught'));" +
-    "console.log(process.pid); setTimeout(() => {}, 3000)"
-  const result = realEnv.run(process.execPath, ['-e', script, signal], { timeout: 1500, requireExit: true })
+    "console.log(process.pid); setTimeout(() => {}, 15000)"
+  // The timeout leaves a loaded machine time to start Node and print the pid before the kill.
+  const result = realEnv.run(process.execPath, ['-e', script, signal], { timeout: 5000, requireExit: true })
   assert.equal(result.code, 'ETIMEDOUT')
   assert.match(result.stdout.trim(), /^\d+$/)
   assert.equal(fs.existsSync(signal), false)

@@ -25,7 +25,8 @@ results and drafts made `before` take about 25 s and wrote manifests of about 15
 ## Affected users and systems
 
 Maintainers of this repository and the reviewers who check eval evidence; `docs/specs/eval.md`,
-`docs/development.md`, `docs/design/current-decisions.md` where it points at the eval rules. Projects that use devflow
+`docs/development.md`, `docs/design/current-decisions.md` where it points at the eval rules, and the raw-log rule in
+`docs/specs/workflow.md`, which points devflow's own eval results to the eval contract. Projects that use devflow
 are not affected: `repository.md`'s `artifacts/` convention for project evidence stays as it is.
 
 ## Constraints
@@ -54,7 +55,7 @@ None.
   "worth running" lists; a check in `tests/` fails if `development.md` restates the selection.
 - The table has a row for: docs, tests or version only; helper internals with unchanged output and verdicts; entry
   body, stage file, gate or approval meaning; an independent skill's invocation frontmatter; the routing line, the
-  entry description or the default model; fixtures, graders or runners; a release. Each row names the paid evals it
+  entry description or the default model; eval cases or runners; a release. Each row names the paid evals it
   runs and what a skipped run leaves open.
 - `eval.md` and `development.md` name no `artifacts/` path for raw eval results; their commands write to a
   directory outside the work tree.
@@ -62,7 +63,7 @@ None.
 
 ## Scope, exclusions, dependencies and permissions
 
-In scope: `docs/specs/eval.md`, `docs/development.md`, `docs/design/current-decisions.md` links, a test that keeps the
-selection in one place. Out of scope: running any eval, CI changes, the delegation-check snapshot code, and the
+In scope: `docs/specs/eval.md`, `docs/development.md`, `docs/design/current-decisions.md` links, a pointer in
+`docs/specs/workflow.md`'s raw-log rule, a test that keeps the selection in one place. Out of scope: running any eval, CI changes, the delegation-check snapshot code, and the
 `artifacts/` convention for projects in `repository.md`. Merging follows the owner's approval of the intent and design
 and the repository's review and CI rules.

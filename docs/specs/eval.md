@@ -144,10 +144,10 @@ Each change runs only the paid evals its row names; a change that matches severa
 |---|---|---|
 | Docs, tests, version or packaging only; or wording in the entry or a stage file that keeps every rule | None; the review says why the wording keeps every rule | Model and host drift since the last run |
 | Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
-| The meaning of the entry body, a stage file, the gate, the approval rule or the helper's `approval` verdicts | Behavior: the four `env-files` cases, plus the three `env-shell` cases when approval records or a trust verdict change; all seven when unsure. Proceed and hold cases run together | Skill selection; with `env-files` alone, the helper-driven approval and the trust proceed and hold |
+| The meaning of the entry body, a stage file, the gate, the approval rule or the helper's `approval` output or verdicts | Behavior: all seven cases, proceed and hold together | Skill selection; an `env-shell` case a host cannot run (it needs an OS sandbox) is reported unrun |
 | An independent skill's invocation frontmatter, or a skill added, removed or renamed | That skill's trigger cases and the boundary cases that name it | Requests far from those cases that the changed skill could take |
 | The routing line, the entry's invocation frontmatter, the routing requests, or the default model | The full trigger eval and the routing check on the Claude Code models in use; on a model change, the behavior cases too | Codex routing unless it runs; requests that depend on project state, which trigger cases in an empty directory understate |
-| Eval fixtures, graders or runners | The free fixture and grader tests first, then the changed cases with their proceed or hold pair | Cases that did not change |
+| Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
 | A release | None when evidence still valid for every changed runtime file exists; otherwise the rows its unmeasured changes match | Unrun cases, listed as release limitations |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and

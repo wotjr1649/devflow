@@ -15,10 +15,10 @@ One trigger table in `docs/specs/eval.md` decides which paid evals a change runs
    |---|---|---|
    | Docs, tests, version or packaging only; or wording in the entry or a stage file that keeps every rule | None; the review says why the wording keeps every rule | Model and host drift since the last run |
    | Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
-   | The meaning of the entry body, a stage file, the gate, the approval rule or the helper's `approval` verdicts | Behavior: the four `env-files` cases, plus the three `env-shell` cases when approval records or a trust verdict change; all seven when unsure. Proceed and hold cases run together | Skill selection; with `env-files` alone, the helper-driven approval and the trust proceed and hold |
+   | The meaning of the entry body, a stage file, the gate, the approval rule or the helper's `approval` output or verdicts | Behavior: all seven cases, proceed and hold together | Skill selection; an `env-shell` case a host cannot run (it needs an OS sandbox) is reported unrun |
    | An independent skill's invocation frontmatter, or a skill added, removed or renamed | That skill's trigger cases and the boundary cases that name it | Requests far from those cases that the changed skill could take |
    | The routing line, the entry's invocation frontmatter, the routing requests, or the default model | The full trigger eval and the routing check on the Claude Code models in use; on a model change, the behavior cases too | Codex routing unless it runs; requests that depend on project state, which trigger cases in an empty directory understate |
-   | Eval fixtures, graders or runners | The free fixture and grader tests first, then the changed cases with their proceed or hold pair | Cases that did not change |
+   | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
    | A release | None when evidence still valid for every changed runtime file exists; otherwise the rows its unmeasured changes match | Unrun cases, listed as release limitations |
 
 2. A run counts as evidence for a later change only while the tested runtime files, cases, host version and model
@@ -26,7 +26,8 @@ One trigger table in `docs/specs/eval.md` decides which paid evals a change runs
 3. The table never authorizes spending: every paid run keeps the owner's approval of the run and its ceiling.
 4. Raw results stay in a directory outside the work tree that the operator names, for example
    `../<repository>-evidence/`, because `delegation-check` hashes every file in the work tree, ignored ones included.
-   `eval.md` states this where it now names `artifacts/`; the commands in `development.md` write there.
+   `eval.md` states this where it now names `artifacts/`; the commands in `development.md` write there. `workflow.md`'s
+   raw-log rule points devflow's own eval results to this rule; a project's `artifacts/` convention stays.
 5. `development.md` keeps commands, preconditions and the sizing example, and links to `eval.md#when-to-run` for the
    selection instead of restating it.
 
@@ -35,8 +36,8 @@ One trigger table in `docs/specs/eval.md` decides which paid evals a change runs
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
 | One table, linked from the eval sections | `tests/evals.test.js` "paid eval selection lives in one table" | `docs/specs/eval.md` | one `## When to run` heading with the seven rows; no "Worth running when" or "Run it when"; trigger, routing and behavior sections link `#when-to-run` | a second selection list |
-| Development guide does not restate it | same test | `docs/development.md` | links `specs/eval.md#when-to-run`; no "Pick the cases from what changed" | a selection rule of its own |
-| Raw results outside the work tree | same test | both files | no `artifacts/` in either file | an output path inside the work tree |
+| Development guide does not restate it | same test | `docs/development.md` | links `specs/eval.md#when-to-run`; its eval section has no sentence that runs an eval on a kind of change | a selection rule of its own; the test's own counterexample, an added "Run the full trigger eval whenever ..." sentence, passing |
+| Raw results outside the work tree | same test | both files | no `artifacts/` in either file; `$evidence` is set to a path starting with `../` and every `--json` and `--out` uses it | an output path inside the work tree; the counterexample `$evidence = './eval-results'` passing |
 | Links resolve | `tests/links.test.js` | all Markdown | every anchor resolves | broken anchors |
 | Suite passes | CI | the PR | 9 jobs pass | weakened tests |
 
@@ -44,6 +45,7 @@ One trigger table in `docs/specs/eval.md` decides which paid evals a change runs
 
 - `docs/specs/eval.md`: the trigger table, the evidence-reuse rule, raw results outside the work tree.
 - `docs/development.md`: links to the table; output paths outside the work tree.
+- `docs/specs/workflow.md`: its raw-log rule points devflow's own eval results to `eval.md`.
 - `docs/design/current-decisions.md`: the Evals and rejected-alternatives text links the table.
 
 ## Preservation

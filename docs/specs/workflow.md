@@ -99,7 +99,8 @@ Worked out for each request, never stored.
 - The evidence record is the PR body, or without a PR the report to the user. Per check: command, scope, revision (head
   SHA or file hashes), exit status and the conditions it depends on. Per review: reviewer, scope, the reviewed
   revision (head SHA, or the reviewed file set with content hashes without Git), findings and their handling. A review
-  goes stale when the reviewed files or scope change. Raw logs stay in ignored `artifacts/`.
+  goes stale when the reviewed files or scope change. Raw logs stay in ignored `artifacts/`; devflow's own eval results
+  stay outside the work tree ([eval](eval.md#running-and-recording)).
 - Evidence that is incomplete, of unknown form, or whose command, assertions, inputs or conditions changed is not
   reused. A check proves only the criteria it exercises; a new regression assertion must detect the original defect.
 - A PR body records evidence, never a current position or next action.

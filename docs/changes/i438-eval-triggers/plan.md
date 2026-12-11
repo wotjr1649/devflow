@@ -10,7 +10,8 @@ Put the [spec](spec.md)'s trigger table and raw-result rule into the eval contra
    with links; replace "Raw results stay in ignored `artifacts/`" with rule 4.
 2. `docs/development.md`: `$evidence` in the eval and routing commands; replace the "Pick the cases" paragraph with a
    link and the sizing example.
-3. `docs/design/current-decisions.md`: point the Evals choice at `eval.md#when-to-run`.
+3. `docs/specs/workflow.md`: the raw-log rule points devflow's own eval results to `eval.md#running-and-recording`.
+   `docs/design/current-decisions.md`: point the Evals choice and the rejected alternative at `eval.md#when-to-run`.
 4. `tests/evals.test.js`: the test named in the spec.
 
 ## Git

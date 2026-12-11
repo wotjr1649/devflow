@@ -419,6 +419,20 @@ function folderGit(env, folder) {
   return inside === 'true' ? { run, vars, prefix } : null
 }
 const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
+// Exact renames in `git diff --name-status -z` output as [old, new] pairs: a rename or copy entry has two paths, any
+// other entry one, so a path that reads like a status is never taken for one.
+function exactRenames(out) {
+  const fields = out.split('\0')
+  const pairs = []
+  for (let i = 0; i < fields.length && fields[i];) {
+    const status = fields[i]
+    if (/^[RC]\d*$/.test(status)) {
+      if (status === 'R100') pairs.push([fields[i + 1], fields[i + 2]])
+      i += 3
+    } else i += 2
+  }
+  return pairs
+}
 const sameEntry = (a, b) => !!a && !!b && ENTRY_KEYS.every(key => JSON.stringify(a[key]) === JSON.stringify(b[key]))
 const sameGates = (a, b) => !!a && !!b && GATE_NAMES.every(n => !a[n] === !b[n] && (!a[n] || sameEntry(a[n], b[n])))
 // The reason the chat entry is not proven (rule 6), or null. Without git status (it can run configured programs): the
@@ -457,11 +471,8 @@ function chatProof(g, gate, entry, text) {
       // An exact rename of the record into this path: its proof is where it came from.
       const renames = g.run(['diff', '--name-status', '-z', '-M100%', '--no-ext-diff', commit + '^1', commit])
       if (renames.code !== 0) return 'git failed'
-      const fields = renames.stdout.split('\0')
-      for (let i = 0; i < fields.length - 2; i++) {
-        if (/^R100$/.test(fields[i]) && fields[i + 2] === file && sameEntry(at(commit + '^1', fields[i + 1]), entry)) {
-          moved = { file: fields[i + 1], from: commit + '^1' }
-        }
+      for (const [old, now] of exactRenames(renames.stdout)) {
+        if (now === file && sameEntry(at(commit + '^1', old), entry)) moved = { file: old, from: commit + '^1' }
       }
       if (!moved) return 'record not committed alone'
       break
@@ -495,16 +506,14 @@ function prProof(env, g, folder, gate, entry, n) {
   const ancestor = g.run(['merge-base', '--is-ancestor', sha, 'HEAD']).code
   if (ancestor !== 0) return ancestor === 1 ? 'merge commit not an ancestor of HEAD' : 'git failed'
   // The bound files at the merge commit must be the recorded set, each a plain blob within the size limit.
-  // A bound file moved unchanged since then, as archiving the folder does, is looked up where it was.
+  // A folder moved since then, as archiving does, is read where it was: the folder intent.md came from by an exact
+  // rename, for every bound file, so the set at the merge commit is the whole folder's.
   const candidates = GATE_FILES[gate].at(-1)
   const renames = g.run(['diff', '--name-status', '-z', '-M100%', '--no-ext-diff', sha, 'HEAD'])
   if (renames.code !== 0) return 'git failed'
-  const moves = renames.stdout.split('\0')
-  const then = Object.fromEntries(candidates.map(name => [name, g.prefix + name]))
-  for (let i = 0; i < moves.length - 2; i++) {
-    const name = candidates.find(n => moves[i + 2] === g.prefix + n)
-    if (/^R100$/.test(moves[i]) && name) then[name] = moves[i + 1]
-  }
+  const intentMove = exactRenames(renames.stdout).find(([, now]) => now === g.prefix + 'intent.md')
+  const prefixThen = intentMove ? intentMove[0].slice(0, -'intent.md'.length) : g.prefix
+  const then = Object.fromEntries(candidates.map(name => [name, prefixThen + name]))
   const tree = g.run(['ls-tree', '-l', '-z', '--full-tree', sha, '--', ...candidates.map(name => then[name])])
   if (tree.code !== 0) return 'git failed'
   const found = {}
@@ -1387,4 +1396,4 @@ if (require.main === module) {
 }
 
 // The path guards are exported for their unit tests and scripts/devflow-stage.
-module.exports = { main, realEnv, isNetwork, walkLocalPath, strictLocalPath, hashFileInfo, differs }
+module.exports = { main, realEnv, isNetwork, walkLocalPath, strictLocalPath, hashFileInfo, differs, exactRenames }

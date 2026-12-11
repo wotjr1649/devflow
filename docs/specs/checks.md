@@ -109,7 +109,7 @@ Per gate, for a gate whose content matches the record:
 - `PR #<n>`: the GitHub CLI (the delegation check's `gh` lookup and configuration, `api --hostname github.com
   repos/<slug>/pulls/<n>` with the slug of `origin`) reports pull request `<n>` of that repository merged, its merge
   commit is present locally and an ancestor of `HEAD`, and at that commit the bound files (`intent.md`,
-  at the path they had there when an exact rename has moved them since,
+  read in the folder that `intent.md` was renamed from exactly when the folder moved since,
   `plan.md`, and `spec.md` when present, as the gate binds them) are exactly the recorded set, each a blob of mode
   100644 or 100755 of at most 1 MiB, and give the recorded digest. An open or closed pull request, another repository,
   an unreachable `gh`, a missing or non-ancestor merge commit, another set or another digest gives

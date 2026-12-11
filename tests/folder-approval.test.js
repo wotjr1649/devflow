@@ -583,6 +583,20 @@ test('archiving the folder keeps chat and PR proof, but not a record changed in 
   assert.deepEqual([v.code, v.build], [1, 'hold'])
 })
 
+test('the rename reader takes a status only where an entry starts, and only exact renames', () => {
+  assert.deepEqual(check.exactRenames('A\0R100\0M\0docs/x/intent.md\0'), [])
+  assert.deepEqual(check.exactRenames('C100\0a\0b\0M\0R100\0'), [])
+  assert.deepEqual(check.exactRenames('R087\0a\0b\0R100\0c\0d\0M\0e\0'), [['c', 'd']])
+  assert.deepEqual(check.exactRenames(''), [])
+})
+
+test('after an archive move the PR proof still sees a spec that the merge commit held', () => {
+  const w = verdicts(archive(pullRequest({ variant: 'spec', pick: s => s.special })))
+  assert.match(w.intent, /^approved /)
+  assert.match(w.design, /^unverified [0-9a-f]{64} \(bound files at the merge commit differ from the record\)$/)
+  assert.deepEqual([w.code, w.build], [1, 'hold'])
+})
+
 test('a diff.relative setting does not change which file a record commit changed', () => {
   const f = change()
   git(f.root, 'config', 'diff.relative', 'true')

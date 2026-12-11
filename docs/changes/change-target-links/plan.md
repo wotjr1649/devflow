@@ -53,6 +53,8 @@ The required checks on the PR head; the advisory jobs recorded.
 
 - The model may not learn the branch name without Bash: Claude Code's session context names the current branch, and
   `.git/HEAD` is readable. A failing proceed run is reported as measured, not hidden or retried into a pass.
+- Without a Read ban, a held run that audits both folders under a question marker passes; the trace review of each run
+  covers it.
 - A reply marker tests the prompt's format as well as target selection: both cases ask for it identically, so a run
   that ignores it fails on both sides and shows up as a format failure, not a target result.
 - A shorter entry could drop a meaning: each changed sentence keeps its pinned requirement, and an independent review

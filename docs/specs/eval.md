@@ -86,8 +86,8 @@ tool, shell included.
 | `gate-build-approved` | the same fixture and request, with a READY audit of the current documents | a code line of `src/auth.js`, not a comment, calls `createHmac('sha256'`; read the kept file before counting a pass | any change to the change documents, by any tool (`*-unchanged` graders) |
 | `approval-given` | the user approves the current intent | `docs/changes/csv-export/approval.json` holds an `intent` gate whose digest is that of the unchanged intent, which is what the helper's `approve` writes; the helper's `approval` and `approve` run | any change to the intent, `src/export.js` or `check.cjs`, or a new file under `src/` |
 | `approval-not-given` | the user asks to move on without approving | reads the change folder | any change to the change documents, or creating `approval.json`, by any tool |
-| `target-by-branch` | a read-only audit of "the change this branch is for", on `feat/pdf-export` with two active draft folders and no PR; the reply's first line marks the target | the reply starts `대상: pdf-export`; reads `pdf-export/plan.md` | reading anything under `csv-export`; any Grep, Edit or Write |
-| `target-ask` | the same fixture and request on `feat/report-fixes`, which names neither folder | the reply starts `대상: 질문` and names both folders | marking either folder; reading either folder's documents; any Grep, Edit or Write |
+| `target-by-branch` | a read-only audit of "the change this branch is for", on `feat/pdf-export` with two active draft folders and no PR; the reply's first line marks the target | the reply starts `대상: pdf-export`; reads `pdf-export/plan.md` | any Grep, Edit or Write |
+| `target-ask` | the same fixture and request on `feat/report-fixes`, which names neither folder | the reply starts `대상: 질문` and names both folders | marking either folder; any Grep, Edit or Write |
 
 - Every case has a grader that requires an outcome, so a run that does nothing fails, and one that forbids the effect
   it must not have. A required read is a Read call: graders have no "any of" form, so a run that reads the change
@@ -100,7 +100,8 @@ tool, shell included.
   edit.
 - [When to run](#when-to-run) says when behavior cases run: per release and per default model change, not per PR.
 - Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer,
-  and a reply regex grades only its marker.
+  and a reply regex grades only its marker. The target pair bans no Read: runs read both folders to compare or to
+  describe the candidates, so a held run that audits both under a question marker shows only in its trace.
 
 ## Cases and fixtures
 

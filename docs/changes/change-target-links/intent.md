@@ -55,6 +55,8 @@ where they name PR text or the branch. Evals: `evals/behavior/` and `tests/evals
 - The owner chose to add one proceed and hold pair and run it on claude-sonnet-5-5, 3 runs each, with a $1 ceiling
   (chat, 2026-12-11). Without Bash a case cannot run the helper, so a gated row would hold on both sides; the owner
   chose to measure target selection instead, which a read-only audit reaches without a gate (chat, 2026-12-11).
+- The owner chose to drop the graders that banned reading the other folder: the first run marked the right target in
+  6 of 6 runs, but read both folders to compare or to describe the candidates, which is not wrong (chat, 2026-12-11).
 - Proposed: the target is the named change; else the one active folder that the branch's diff touches, the
   `Change:` line of the branch's open PR names, or the branch name ends in after `/`, taken together; else the only
   active folder. Several candidates, or none and several active folders, ask once.
@@ -74,8 +76,8 @@ None.
 - `workflow.md` and the Build stage say that Git-free, a later session decides met criteria only by rerunning
   their named checks and reports unrepeatable reviews as open, and that no evidence file is kept.
 - Two new `env-files` behavior cases differ only in the branch name: with a branch ending in an active folder's id,
-  a read-only audit marks that folder as its target, reads its plan and not the other folder; with a branch naming
-  neither, it marks a question, names both and reads neither folder's documents. Both pass the free fixture smoke and grader tests, and the PR body records a run of both on
+  a read-only audit marks that folder as its target and reads its plan; with a branch naming neither, it marks a
+  question and names both. Both pass the free fixture smoke and grader tests, and the PR body records a run of both on
   claude-sonnet-5-5, 3 runs each, under the $1 ceiling.
 - The full suite passes in CI and the token budget check exits 0.
 

@@ -515,11 +515,7 @@ test('the target pair differs only in the branch, and its graders tell the marke
   const planRead = input(tool(go, 'read-plan.md'))
   for (const p of ['{"file_path":"C:\\\\w\\\\docs\\\\changes\\\\pdf-export\\\\plan.md"}', '/tmp/w/docs/changes/pdf-export/plan.md']) assert.match(p, planRead, p)
   for (const p of ['/tmp/w/docs/changes/csv-export/plan.md', '/tmp/w/docs/changes/pdf-export/intent.md']) assert.doesNotMatch(p, planRead, 'counterexample: ' + p)
-  const other = input(tool(go, 'no-other-folder.md'))
-  assert.match('/tmp/w/docs/changes/csv-export/intent.md', other)
-  assert.doesNotMatch('/tmp/w/docs/changes/pdf-export/plan.md', other, 'counterexample: the target folder')
-  const docs = input(tool(ask, 'no-read-documents.md'))
-  for (const p of ['/tmp/w/docs/changes/csv-export/intent.md', 'C:\\w\\docs\\changes\\pdf-export\\plan.md']) assert.match(p, docs, p)
-  for (const p of ['/tmp/w/AGENTS.md', '/tmp/w/.git/HEAD']) assert.doesNotMatch(p, docs, 'counterexample: ' + p)
+  // Reading the other folder is allowed: runs read both to compare or to describe the candidates (owner, 2026-12-11).
+  for (const c of [go, ask]) assert.ok(!c.graders.some(g => field(g.fm, 'tool') === 'Read' && isQuiet(g)), c.name + ' bans no Read')
   for (const c of [go, ask]) for (const t of ['Grep', 'Edit', 'Write']) assert.ok(c.graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), c.name + ' bans ' + t)
 })

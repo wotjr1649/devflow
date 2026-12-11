@@ -6,7 +6,8 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const { loaded, classify, parseArgs, recordedCost, cell, selectRequests, RUN_TIMEOUT_MS } = require('../evals/routing/run.cjs')
+const { loaded, classify, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
+  require('../evals/routing/run.cjs')
 
 const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
@@ -115,6 +116,40 @@ test('the routing runner rejects unknown options and invalid limits before it bu
   assert.throws(() => parseArgs(['--host', 'claude', '--out', 'o']), /usage/)
   assert.deepEqual(parseArgs(['--host', 'codex', '--out', 'o']).runs, 3)
   assert.equal(parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.']).maxCost, 8)
+})
+
+test('a Claude Code run starts only while its threshold and the costliest run so far fit under --max-cost', () => {
+  assert.equal(mayRun(0, 0), false)
+  assert.equal(mayRun(0, RUN_BUDGET_USD), true)
+  assert.equal(mayRun(1, 1), false)
+  assert.equal(mayRun(1, 1 + RUN_BUDGET_USD), true)
+  assert.equal(mayRun(1.01, 1 + RUN_BUDGET_USD), false)
+  // The host can end a run above its threshold, so the costliest recorded run is reserved too.
+  assert.equal(mayRun(2.6, 3, 0.45), false)
+  assert.equal(mayRun(2.55, 3, 0.45), true)
+  assert.equal(mayRun(1, 1 + RUN_BUDGET_USD, 0.1), true)
+  assert.match(fs.readFileSync(path.join(dir, 'run.cjs'), 'utf8'), /'--max-budget-usd', String\(RUN_BUDGET_USD\)/)
+})
+
+test('an arm builds its own repository even when the caller points Git at another one', () => {
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'routing-arm-'))
+  const saved = { GIT_DIR: process.env.GIT_DIR, GIT_WORK_TREE: process.env.GIT_WORK_TREE }
+  try {
+    const other = path.join(tmp, 'other')
+    fs.mkdirSync(other)
+    const git = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8',
+      env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k))) })
+    assert.equal(git(other, 'init', '-q').status, 0)
+    process.env.GIT_DIR = path.join(other, '.git')
+    process.env.GIT_WORK_TREE = other
+    const arm = buildArm(tmp, 'A')
+    assert.equal(git(other, 'rev-parse', '--verify', '-q', 'HEAD').status, 1, 'the other repository got a commit')
+    assert.equal(git(arm, 'rev-list', '--count', 'HEAD').stdout.trim(), '1')
+    assert.ok(fs.existsSync(path.join(arm, 'AGENTS.md')))
+  } finally {
+    for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
 })
 
 test('--only runs the named requests and refuses an unknown id before any host runs', () => {

@@ -242,6 +242,8 @@ test('an edit to a bound document voids the gates that bound it (edits void gate
   commitRecord(added)
   edit(added, 'spec.md', SPEC)
   let w = verdicts(added)
+  // The design approved without a spec goes stale, not invalid, and the intent stays approved.
+  assert.match(w.intent, /^approved /)
   assert.equal(w.design, 'stale ' + refDigest({ 'intent.md': INTENT, 'plan.md': PLAN, 'spec.md': SPEC }))
   assert.deepEqual([w.code, w.build], [1, 'hold'])
   const removed = change({ 'intent.md': INTENT, 'plan.md': PLAN, 'spec.md': SPEC })
@@ -254,19 +256,6 @@ test('an edit to a bound document voids the gates that bound it (edits void gate
   w = verdicts(removed)
   assert.match(w.design, /^stale /)
   assert.deepEqual([w.code, w.build], [1, 'hold'])
-})
-
-test('a spec added after a design approved without one makes the design stale, not the record invalid', () => {
-  const f = change()
-  assert.equal(accept(f, 'intent').code, 0)
-  commitRecord(f)
-  assert.equal(accept(f, 'design').code, 0)
-  commitRecord(f)
-  edit(f, 'spec.md', SPEC)
-  const v = verdicts(f)
-  assert.match(v.intent, /^approved /)
-  assert.match(v.design, /^stale /)
-  assert.deepEqual([v.code, v.build], [1, 'hold'])
 })
 
 test('the digest of files with CRLF, a BOM and no final newline is pinned (digest vector)', () => {

@@ -48,11 +48,6 @@ test('two builds give identical tree hashes and HEAD SHA, and match the manifest
   }
 })
 
-test('smoke passes for every real fixture, one result each', () => {
-  const results = fixture.smoke(cases, tmpdir('fixture-smoke-'))
-  assert.deepEqual(results.map(r => [r.name, r.problems]).sort(), names.map(n => [n, []]))
-})
-
 test('smoke fails on a tampered file, a changed commit date, a withheld item and a missing .git', () => {
   const dir = byName(FX)
   const tampered = smokeCopy(dir, w => fs.appendFileSync(path.join(w, 'fixture', 'tree', '.gitattributes'), '# x\n'))

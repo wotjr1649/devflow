@@ -8,7 +8,8 @@ Implement [the spec](spec.md).
 
 ## Files and order
 
-1. `git mv docs/changes/archive/* docs/archive/` in one commit with no other change.
+1. `git mv docs/changes/archive/* docs/archive/` in one commit with no other change; then one commit changing only the
+   four link targets (spec rule 5); confirm each URL's file and heading exist at e71528802e1f with `git show`.
 2. `tests/links.test.js`: drop the archive exclusion. `tests/skills.test.js`, `tests/devflow-token-budget.cjs`,
    `tests/devflow-check.test.js`: archive paths and exclusions to `docs/archive/`; pin rule text.
 3. `docs/specs/workflow.md`, `docs/specs/packaging.md`, `docs/design/current-decisions.md`, Deploy stage file.
@@ -35,8 +36,8 @@ The four required checks on the PR head.
 
 ## Risks
 
-A link in an archived document that pointed into another active folder stays broken; the links test names it and the
-PR records it. Undo: revert the merge commit.
+A later move or removal of a spec breaks archived links again; the links test reports it, and the fix is the same
+immutable URL. Undo: revert the merge commit.
 
 ## Dependencies
 
@@ -48,11 +49,14 @@ None.
 
 ## Decided
 
-Owner, 2026-12-11: `YYYY-MM-DD-<id>` names; the intent's proposed `docs/archive/` location approved with it.
+Owner, 2026-12-11: `YYYY-MM-DD-<id>` names; the intent's proposed `docs/archive/` location approved with it; links to
+specs removed in #407 become immutable URLs.
 
 ## Rejected alternatives
 
 - Rewriting links on every move: an error-prone step the equal-depth location avoids.
 - `i<n>-<id>`: needs an Issue and sorts by number, not time.
+- An exception list in the links test: keeps four dead links a reader cannot follow.
+- Linking the successor specs: they state different rules than the change modified.
 
 Results go to the PR body or the report, never here.

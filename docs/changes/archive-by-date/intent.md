@@ -1,6 +1,6 @@
 # Intent: Name archived change folders by date and keep their links working
 
-Status: approved 2026-12-11 by owner (chat); sha256 3cb3949fa9294de2a60971c9827005fd76e459ab28f65a33358d4ba1345bed46
+Status: draft
 
 Issue: #422
 
@@ -29,7 +29,9 @@ archived path, and projects that adopt devflow.
 ## Constraints
 
 - Active folders keep their bare slug; numbering active folders collides across parallel branches.
-- Archived documents are not edited, only moved; their approval results stay the same.
+- Archived documents are only moved, except four links in `i338-review-findings/spec.md` and
+  `i375-revision-fence-scope/spec.md` to specs removed in #407; neither file has a Status line, and every approval
+  result stays the same.
 - Token budgets of the stage files hold.
 
 ## Decisions
@@ -37,6 +39,8 @@ archived path, and projects that adopt devflow.
 - 2026-12-11, owner: archive names are `YYYY-MM-DD-<id>`, the OpenSpec convention, because they sort by time and need
   no Issue.
 - Proposed: the archive moves to `docs/archive/`, because equal depth keeps links valid with no rewriting step.
+- 2026-12-11, owner: those four links become immutable GitHub URLs at e71528802e1f, the last commit holding the
+  removed specs, because they record what the change modified and a successor spec would say something else.
 - Proposed: links in archived documents that point into another active change folder are not repaired.
 
 ## Open questions
@@ -46,8 +50,8 @@ None.
 ## Acceptance criteria
 
 - `tests/links.test.js` checks every Markdown file under `docs/archive/` and passes.
-- `docs/changes/archive/` no longer exists; each former folder is under `docs/archive/` with the same files and
-  content (`git diff -M --stat` shows renames only).
+- `docs/changes/archive/` no longer exists; each former folder is under `docs/archive/` with the same files; the move
+  commit shows renames only, and a separate commit changes only the four links.
 - The Deploy stage file and `workflow.md` name `docs/archive/YYYY-MM-DD-<id>/`, and `workflow.md` judges slug
   uniqueness without the prefix; `tests/skills.test.js` pins both.
 - `node tests/devflow-token-budget.cjs` and the whole test suite pass.
@@ -55,4 +59,4 @@ None.
 ## Scope, exclusions, dependencies and permissions
 
 In scope: the move, the rule, the tests and the documents above. Out of scope: renaming existing archived folders,
-rewriting links, the approval record change. No external effect.
+rewriting other links, the approval record change. No external effect.

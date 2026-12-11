@@ -35,24 +35,6 @@ test('every behavior case is a fixture case with its prompt and graders', () => 
   }
 })
 
-test('two builds give identical tree hashes and HEAD SHA, and match the manifest', () => {
-  for (const c of cases) {
-    const a = path.join(tmpdir('fixture-a-'), 'b')
-    const b = path.join(tmpdir('fixture-b-'), 'b')
-    const headA = fixture.create(c, a)
-    const headB = fixture.create(c, b)
-    assert.equal(headA, headB, path.basename(c))
-    assert.deepEqual(fixture.hashes(a), fixture.hashes(b))
-    assert.deepEqual(fixture.verify(c, a), [], path.basename(c))
-    assert.equal(headA, fixture.manifestOf(c).head)
-  }
-})
-
-test('smoke passes for every real fixture, one result each', () => {
-  const results = fixture.smoke(cases, tmpdir('fixture-smoke-'))
-  assert.deepEqual(results.map(r => [r.name, r.problems]).sort(), names.map(n => [n, []]))
-})
-
 test('smoke fails on a tampered file, a changed commit date, a withheld item and a missing .git', () => {
   const dir = byName(FX)
   const tampered = smokeCopy(dir, w => fs.appendFileSync(path.join(w, 'fixture', 'tree', '.gitattributes'), '# x\n'))

@@ -533,6 +533,67 @@ test('a PR source is approved only when the fake gh reports it merged with the s
   }
 })
 
+// Archiving moves the folder before the last implementing PR merges; the proof follows an exact move.
+const archive = f => {
+  const to = path.join(f.root, 'docs', 'changes', 'archive', 'x')
+  fs.mkdirSync(path.dirname(to), { recursive: true })
+  fs.renameSync(f.folder, to)
+  git(f.root, 'add', '-A')
+  git(f.root, 'commit', '-qm', 'archive')
+  return { ...f, folder: to }
+}
+
+test('archiving the folder keeps chat and PR proof, but not a record changed in the move', () => {
+  const f = change()
+  for (const gate of ['intent', 'design']) {
+    assert.equal(accept(f, gate).code, 0)
+    commitRecord(f)
+  }
+  let v = verdicts(archive(f))
+  assert.match(v.intent, /^approved /)
+  assert.deepEqual([v.code, v.build], [0, 'ready'])
+  const pr = verdicts(archive(pullRequest()))
+  assert.deepEqual([pr.code, pr.build], [0, 'ready'])
+  // The same gates written differently: not an exact move, so the move commit is not record-only.
+  const g = change()
+  for (const gate of ['intent', 'design']) {
+    assert.equal(accept(g, gate).code, 0)
+    commitRecord(g)
+  }
+  const moved = archive({ ...g, folder: g.folder })
+  const record = path.join(moved.folder, 'approval.json')
+  fs.writeFileSync(record, JSON.stringify(JSON.parse(fs.readFileSync(record, 'utf8'))) + '\n')
+  git(g.root, 'commit', '-qam', 'rewrite')
+  v = verdicts(moved)
+  assert.match(v.intent, /^approved /, 'a later rewrite of the same gates is not the first appearance')
+  const h = change()
+  for (const gate of ['intent', 'design']) {
+    assert.equal(accept(h, gate).code, 0)
+    commitRecord(h)
+  }
+  const to = path.join(h.root, 'docs', 'changes', 'archive', 'x')
+  fs.mkdirSync(path.dirname(to), { recursive: true })
+  fs.renameSync(h.folder, to)
+  const rec = path.join(to, 'approval.json')
+  fs.writeFileSync(rec, JSON.stringify(JSON.parse(fs.readFileSync(rec, 'utf8'))) + '\n')
+  git(h.root, 'add', '-A')
+  git(h.root, 'commit', '-qm', 'archive and rewrite')
+  v = verdicts({ ...h, folder: to })
+  assert.equal(v.intent, 'unverified ' + refDigest({ 'intent.md': INTENT }) + ' (record not committed alone)')
+  assert.deepEqual([v.code, v.build], [1, 'hold'])
+})
+
+test('a diff.relative setting does not change which file a record commit changed', () => {
+  const f = change()
+  git(f.root, 'config', 'diff.relative', 'true')
+  for (const gate of ['intent', 'design']) {
+    assert.equal(accept(f, gate).code, 0)
+    commitRecord(f)
+  }
+  const v = verdicts(f)
+  assert.deepEqual([v.code, v.build], [0, 'ready'])
+})
+
 test('outside Git both gates are unverified and approve design is allowed', () => {
   const dir = tmp()
   fs.writeFileSync(path.join(dir, 'intent.md'), INTENT)

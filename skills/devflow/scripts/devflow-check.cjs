@@ -411,7 +411,7 @@ function folderGit(env, folder) {
   Object.assign(vars, { GIT_NO_REPLACE_OBJECTS: '1', GIT_GRAFT_FILE: os.devNull, GIT_NO_LAZY_FETCH: '1',
     GIT_ALLOW_PROTOCOL: '', GIT_OPTIONAL_LOCKS: '0' })
   const run = args => env.run('git', ['--no-pager', '-c', 'core.commitGraph=false', '-c', 'core.fsmonitor=false',
-    '-c', 'log.showSignature=false', ...args],
+    '-c', 'log.showSignature=false', '-c', 'diff.relative=false', ...args],
     { cwd: folder, env: vars, requireExit: true })
   const top = run(['rev-parse', '--is-inside-work-tree', '--show-prefix'])
   if (top.code !== 0) return null
@@ -431,22 +431,43 @@ function chatProof(g, gate, entry, text) {
   const committed = head.code === 0 && g.run(['cat-file', 'blob', head.stdout.trim()])
   if (!staged || !committed || committed.code !== 0 || staged[1] !== head.stdout.trim() ||
       !sameGates(recordGates(text), recordGates(committed.stdout))) return 'record not committed'
-  // First-parent history lists a merge that brought the record, which a path-limited default log can leave out.
-  const log = g.run(['log', '--no-show-signature', '--first-parent', '-n', '100', '--format=%H', '--', 'approval.json'])
-  if (log.code !== 0) return 'git failed'
-  const at = rev => {
-    const shown = g.run(['cat-file', 'blob', rev + ':./approval.json'])
-    return shown.code === 0 ? recordGates(shown.stdout)?.[gate] : undefined
-  }
-  for (const commit of log.stdout.split(/\r?\n/).filter(Boolean)) {
-    if (!COMMIT_ID.test(commit) || !sameEntry(at(commit), entry) || sameEntry(at(commit + '^1'), entry)) continue
-    const parent = g.run(['rev-parse', '--verify', '--quiet', commit + '^1^{commit}']).code === 0
-    const changed = parent
-      ? g.run(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', commit + '^1', commit])
-      : g.run(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--root', commit])
-    if (changed.code !== 0) return 'git failed'
-    const names = changed.stdout.split('\0').filter(Boolean)
-    return names.length === 1 && names[0] === g.prefix + 'approval.json' ? null : 'record not committed alone'
+  // First-parent history lists a merge that brought the record, which a path-limited default log can leave out. A
+  // commit that only moved the record unchanged, as archiving the folder does, hands the search to the old path.
+  let file = g.prefix + 'approval.json'
+  let from = 'HEAD'
+  for (let hop = 0; hop < 10; hop++) {
+    const log = g.run(['log', '--no-show-signature', '--first-parent', '-n', '100', '--format=%H', from, '--',
+      ':(top,literal)' + file])
+    if (log.code !== 0) return 'git failed'
+    const at = (rev, p = file) => {
+      const shown = g.run(['cat-file', 'blob', rev + ':' + p])
+      return shown.code === 0 ? recordGates(shown.stdout)?.[gate] : undefined
+    }
+    let moved = null
+    for (const commit of log.stdout.split(/\r?\n/).filter(Boolean)) {
+      if (!COMMIT_ID.test(commit) || !sameEntry(at(commit), entry) || sameEntry(at(commit + '^1'), entry)) continue
+      const parent = g.run(['rev-parse', '--verify', '--quiet', commit + '^1^{commit}']).code === 0
+      const changed = parent
+        ? g.run(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', commit + '^1', commit])
+        : g.run(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--root', commit])
+      if (changed.code !== 0) return 'git failed'
+      const names = changed.stdout.split('\0').filter(Boolean)
+      if (names.length === 1 && names[0] === file) return null
+      if (!parent) return 'record not committed alone'
+      // An exact rename of the record into this path: its proof is where it came from.
+      const renames = g.run(['diff', '--name-status', '-z', '-M100%', '--no-ext-diff', commit + '^1', commit])
+      if (renames.code !== 0) return 'git failed'
+      const fields = renames.stdout.split('\0')
+      for (let i = 0; i < fields.length - 2; i++) {
+        if (/^R100$/.test(fields[i]) && fields[i + 2] === file && sameEntry(at(commit + '^1', fields[i + 1]), entry)) {
+          moved = { file: fields[i + 1], from: commit + '^1' }
+        }
+      }
+      if (!moved) return 'record not committed alone'
+      break
+    }
+    if (!moved) return 'record not committed'
+    ;({ file, from } = moved)
   }
   return 'record not committed'
 }
@@ -474,13 +495,23 @@ function prProof(env, g, folder, gate, entry, n) {
   const ancestor = g.run(['merge-base', '--is-ancestor', sha, 'HEAD']).code
   if (ancestor !== 0) return ancestor === 1 ? 'merge commit not an ancestor of HEAD' : 'git failed'
   // The bound files at the merge commit must be the recorded set, each a plain blob within the size limit.
+  // A bound file moved unchanged since then, as archiving the folder does, is looked up where it was.
   const candidates = GATE_FILES[gate].at(-1)
-  const tree = g.run(['ls-tree', '-l', '-z', '--full-tree', sha, '--', ...candidates.map(name => g.prefix + name)])
+  const renames = g.run(['diff', '--name-status', '-z', '-M100%', '--no-ext-diff', sha, 'HEAD'])
+  if (renames.code !== 0) return 'git failed'
+  const moves = renames.stdout.split('\0')
+  const then = Object.fromEntries(candidates.map(name => [name, g.prefix + name]))
+  for (let i = 0; i < moves.length - 2; i++) {
+    const name = candidates.find(n => moves[i + 2] === g.prefix + n)
+    if (/^R100$/.test(moves[i]) && name) then[name] = moves[i + 1]
+  }
+  const tree = g.run(['ls-tree', '-l', '-z', '--full-tree', sha, '--', ...candidates.map(name => then[name])])
   if (tree.code !== 0) return 'git failed'
   const found = {}
   for (const line of tree.stdout.split('\0').filter(Boolean)) {
     const m = /^(\d+) (\w+) [0-9a-f]+ +(\d+|-)\t(.*)$/s.exec(line)
-    if (m && m[4].startsWith(g.prefix)) found[m[4].slice(g.prefix.length)] = m
+    const name = m && candidates.find(n => then[n] === m[4])
+    if (name) found[name] = m
   }
   const present = candidates.filter(name => found[name])
   if (!sameList(present, entry.files)) return 'bound files at the merge commit differ from the record'
@@ -492,7 +523,7 @@ function prProof(env, g, folder, gate, entry, n) {
   }
   const files = []
   for (const name of entry.files) {
-    const blob = g.run(['cat-file', 'blob', sha + ':' + g.prefix + name])
+    const blob = g.run(['cat-file', 'blob', sha + ':' + then[name]])
     if (blob.code !== 0) return name + ' missing at the merge commit'
     if (blob.stdout.includes('\uFFFD')) return name + ' not valid UTF-8 at the merge commit'
     files.push([name, blob.stdout])

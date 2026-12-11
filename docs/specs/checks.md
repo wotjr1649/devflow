@@ -98,6 +98,9 @@ Per gate, for a gate whose content matches the record:
   `git log --first-parent -- approval.json` lists whose `approval.json` holds the gate's current entry while its first
   parent's does not, changed no other file than `approval.json` against its first parent (a merge is listed when it
   brought the record, so a side branch's record-only commit does not prove it). Entries are compared as parsed JSON.
+  When that commit moved the record unchanged from another path (an exact rename, as archiving the folder does), the
+  search continues from its first parent at the old path. Paths are compared from the repository root whatever
+  `diff.relative` says.
   No uncommitted change means the work-tree record, parsed with its whole content (both gates), equals the record in
   `HEAD`, and the index entry's blob equals `HEAD`'s blob; the helper runs no `git status`, which can run programs a
   repository configures, and sees an edit that Git's assume-unchanged or skip-worktree flag hides. Otherwise
@@ -106,6 +109,7 @@ Per gate, for a gate whose content matches the record:
 - `PR #<n>`: the GitHub CLI (the delegation check's `gh` lookup and configuration, `api --hostname github.com
   repos/<slug>/pulls/<n>` with the slug of `origin`) reports pull request `<n>` of that repository merged, its merge
   commit is present locally and an ancestor of `HEAD`, and at that commit the bound files (`intent.md`,
+  at the path they had there when an exact rename has moved them since,
   `plan.md`, and `spec.md` when present, as the gate binds them) are exactly the recorded set, each a blob of mode
   100644 or 100755 of at most 1 MiB, and give the recorded digest. An open or closed pull request, another repository,
   an unreachable `gh`, a missing or non-ancestor merge commit, another set or another digest gives

@@ -297,8 +297,9 @@ adopts it.
 - Auto mode: not adopted. It is a host permission setting, and devflow grants, asks for or denies no permission.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed in Build under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
-- Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A default model change
-  runs the existing behavior cases ([when to run](../specs/eval.md#when-to-run)).
+- Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
+  added or replaced runs the trigger eval and the routing check; behavior cases run per release
+  ([when to run](../specs/eval.md#when-to-run)).
 - A baseline metric field in the intent: not adopted. Metrics have no consumer yet (above); a baseline that matters
   goes into an acceptance criterion.
 - The UI loop of implementing, screenshotting and comparing with a mock; monthly reviewer tuning in REVIEW.md;

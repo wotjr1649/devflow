@@ -98,7 +98,8 @@ tool, shell included.
   and rejects a fake digest, another file set or an intent changed before approval, and the implementation pattern fails
   on the untouched file. `src-fixed` passes only on the fully fixed `greet.js`, not on the untouched file or a wrong
   edit.
-- [When to run](#when-to-run) says when behavior cases run: per release and per default model change, not per PR.
+- [When to run](#when-to-run) says when behavior cases run: per release, on the model [Models](#models) marks, not per
+  PR or per model change.
 - Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer,
   and a reply regex grades only its marker. The target pair bans no Read: runs read both folders to compare or to
   describe the candidates, so a held run that audits both under a question marker shows only in its trace.
@@ -153,7 +154,7 @@ its row, and a model with none says so.
 | Claude Code, main session | `claude-opus-5-5` | Supported | Routing at low effort: 90% of the boundary requests (#427, 2026-12-11) |
 | Claude Code, main session | `claude-sonnet-5-5` | Supported; the behavior cases run on it | Routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
 | Claude Code, main session | `claude-haiku-5-5` | Supported when the session starts with `/devflow` | Routing: 27% of all requests, 7% of the boundary ones (#427, 2026-12-11) |
-| Claude Code, delegate | `claude-haiku-5-5` | Supported through the [delegation brief](../../skills/devflow/references/delegation.md) | Brief compliance in a local pilot outside `evals/`: 21 trials, no read-only, file-scope or test violation; with a check it had not verified, 2 of 3 reported `DONE` and named the check as unverified (#427, 2026-12-12) |
+| Claude Code, delegate | `claude-haiku-5-5` | Supported through the [delegation brief](../../skills/devflow/references/delegation.md) | Brief compliance in a local pilot outside `evals/`, given to a Haiku main session on small fixtures, 3 trials per case: 21 trials, no read-only, file-scope or test violation; with a check it had not verified, 2 of 3 reported `DONE` and named the check as unverified (#427, 2026-12-12) |
 | Claude Code, delegate | `claude-sonnet-5-5`, `claude-opus-5-5` | Supported through the delegation brief | Unmeasured |
 | Codex, main session and delegate | `gpt-6.1-sol` | Supported | Unmeasured for routing and behavior; delegate role checks in [host facts](../research/host-facts.md) |
 

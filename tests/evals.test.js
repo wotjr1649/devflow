@@ -475,6 +475,7 @@ test('behavior evals run per release, not per PR or per model change (#444, #427
   const cd = read('docs/design/current-decisions.md')
   assert.doesNotMatch(cd, /not adopted as a standing rule/)
   assert.match(cd, /Behavior cases run per release, not per PR or per model change/)
+  assert.doesNotMatch(cd, /default model change/)
 })
 
 test('paid eval selection lives in one table and raw results stay outside the work tree', () => {
@@ -559,6 +560,7 @@ const modelProblems = (spec, readme) => {
   else if (!rows.some(r => r[1].includes('`' + behaviorModel + '`') && /behavior cases run on it/.test(r[2]))) {
     problems.push(`Models does not mark ${behaviorModel} as the behavior model`)
   }
+  if (/default model change/.test(spec)) problems.push('eval.md still reruns behavior cases on a default model change')
   const bullet = (readme.match(/^- Models:[\s\S]*?(?=\n- |\n\n)/m) || [''])[0]
   if (!bullet.includes('docs/specs/eval.md#models') || /\d%/.test(bullet)) {
     problems.push('the README Models bullet does not link eval.md#models, or restates its figures')
@@ -573,7 +575,8 @@ test('eval.md names the supported models and when each is measured (#427)', () =
   const routingRow = spec.split('\n').find(l => l.startsWith('| The routing line'))
   const cases = {
     noCodex: [spec.replace(/`gpt-6\.1-sol`/g, '`other`'), readme],
-    emptyCell: [spec.replace('| Supported; the behavior cases run on it |', '|  |'), readme],
+    emptyCell: [spec.replace(/(\| `gpt-6\.1-sol` \| Supported \|)[^|\n]*\|/, '$1  |'), readme],
+    oldBehaviorBullet: [spec.replace('not per\n  PR or per model change', 'not per PR, and per default model change'), readme],
     behaviorRerun: [spec.replace(routingRow, routingRow.replace('Models | ', 'Models; on a model change, the behavior cases too | ')), readme],
     unlistedBehaviorModel: [spec.replace('Behavior on `claude-sonnet-5-5`', 'Behavior on `claude-other`'), readme],
     readmeFigures: [spec, readme.replace('[eval contract](docs/specs/eval.md#models)', 'eval contract (92.5%)')],

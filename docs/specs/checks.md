@@ -169,12 +169,14 @@ records, within the limits it prints.
   group or other permissions.
 - Before writing, it removes manifests older than 7 days in that directory that carry its writer mark and shape for
   that directory; any other file stays.
-- Without a GitHub origin (Git reports no `origin` remote, or no reading of the URL's host part names `github.com`
-  or a subdomain: with or without percent-decoding, cut or not at a backslash, query or fragment, after the last `@`;
-  the repository path never counts) the check is local-only; a GitHub-host URL in a form the helper does
-  not read, such as one with a port, gives `UNVERIFIED remote unsupported GitHub origin`, and an SSH host alias for
-  GitHub is not recognized. Local-only: the manifest marks the remote part not applicable, no `gh` runs, and the token
-  and `limits:` line print as usual.
+- Without a GitHub origin the check is local-only: Git reports no `origin` remote; the URL is a local path as Git
+  decides it (no colon, a slash before the first colon, a drive letter) or `file://`; or it is a plain
+  `scheme://[user@]host[:port][/path]` (HTTP(S), SSH, Git) or `[user@]host:path` whose user and host hold no escape,
+  query, fragment or backslash (a bracketed IPv6 host aside), and whose host is not `github.com` or a subdomain. A plain URL with a GitHub
+  host but no readable slug, such as one with a port, gives `UNVERIFIED remote unsupported GitHub origin`; any other
+  form, which Git, curl and URL parsers could read as different hosts, `UNVERIFIED remote unsupported origin URL`. An
+  SSH host alias for GitHub is not recognized. Local-only: the manifest marks the remote part not applicable, no `gh`
+  runs, and the token and `limits:` line print as usual.
 - When the local part cannot be recorded it prints `UNVERIFIED local <reason>`; when the remote part of a GitHub
   origin cannot (no usable `gh`, a failed request), or `origin` cannot be read for another reason,
   `UNVERIFIED remote <reason>`. Neither writes a manifest or gives a token. A `hint:` line follows when a sandbox's

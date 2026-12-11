@@ -827,27 +827,20 @@ const MANIFEST_NAME = /^[0-9a-f]{16}\.json$/
 const MANIFEST_WRITER = 'devflow-check delegation-check before'
 const MANIFEST_DAYS = 7
 const MANIFEST_BYTES = 64 * 1024 * 1024
-// Whether some reading of a remote URL's host part names a GitHub host. Git, curl and URL parsers cut and decode an
-// authority differently (a backslash, a query, percent-encoding), so every reading counts; the repository path never
-// does. A scheme URL's authority ends at the first slash, or for HTTP(S) at a query or fragment too; a scp-like
-// [user@]host:path has no slash before its colon, and a one-letter host is a Windows drive.
-const GITHUB_HOST = /(?:^|[^a-z0-9-])github\.com(?:$|[^a-z0-9-])/
-function namesGitHubHost(url) {
-  const scheme = /^([a-z][a-z0-9+.-]*):\/\/([^/]*)/i.exec(url)
-  let parts
-  if (scheme) {
-    parts = [scheme[2]]
-    if (/^https?$/i.test(scheme[1])) parts = [scheme[2].split(/[?#]/)[0], scheme[2].split(/[?#\\]/)[0]]
-  } else {
-    const colon = url.indexOf(':')
-    if (colon < 2 || url.slice(0, colon).includes('/')) return false
-    parts = [url.slice(0, colon)]
-  }
-  return parts.some(part => {
-    let decoded = part
-    try { decoded = decodeURIComponent(part) } catch {}
-    return [part, decoded].some(text => GITHUB_HOST.test(text.slice(text.lastIndexOf('@') + 1).toLowerCase()))
-  })
+// How before reads an origin URL that is not a GitHub slug (#444). A local path or file:// URL has no network host. A
+// plain scheme://[user@]host[:port][/path] or scp-like [user@]host:path, whose user and host hold no escape, query,
+// backslash or bracket form, is read the same way by Git, curl and URL parsers, so its host decides. Any other form
+// could be read as another host, GitHub included, so it is refused.
+// Git's own test (connect.c url_is_local_not_ssh): no colon, a slash before the first colon, or a drive letter.
+const localOrigin = url => /^file:\/\//i.test(url) || !url.includes(':') || /^[a-z]:/i.test(url) ||
+  url.includes('/') && url.indexOf('/') < url.indexOf(':')
+const PLAIN_ORIGIN = /^(?:(?:https?|ssh|git|git\+ssh|ssh\+git):\/\/(?:[\w.~:-]+@)?([a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d+)?(?:\/\S*)?|(?:[\w.~-]+@)?([a-z0-9.-]{2,}):(?!\/\/)\S*)$/i
+function originKind(url) {
+  if (localOrigin(url)) return 'local'
+  const m = PLAIN_ORIGIN.exec(url)
+  if (!m) return 'unsupported'
+  const host = (m[1] || m[2]).toLowerCase().replace(/\.$/, '')
+  return host === 'github.com' || host.endsWith('.github.com') ? 'github' : 'other'
 }
 // The remote part of a before run without a GitHub origin: no gh runs, and after reports it not applicable (#444).
 const localOnly = remote => !!remote && typeof remote === 'object' && JSON.stringify(remote) === JSON.stringify({ notApplicable: 'no GitHub origin' })
@@ -1240,9 +1233,9 @@ function delegationBefore(env, cwd, supplied) {
       const url = origin.code === 0 ? origin.stdout.trim() : null
       if (url === '') delegationFail('origin unreadable')
       const slug = url !== null && GITHUB_ORIGIN.exec(url)
-      // A URL that may name a GitHub host in a form the helper does not read (a port, say) stays unverified, never
-      // local-only.
-      if (!slug && url !== null && namesGitHubHost(url)) delegationFail('unsupported GitHub origin')
+      const kind = slug || url === null ? null : originKind(url)
+      if (kind === 'github') delegationFail('unsupported GitHub origin')
+      if (kind === 'unsupported') delegationFail('unsupported origin URL')
       remote = slug ? delegationRemoteBefore((...args) => env.run(...args), env.vars || process.env, root, slug[1])
         : { notApplicable: 'no GitHub origin' }
     } catch (e) {

@@ -1274,8 +1274,10 @@ test('without a GitHub origin before gives a local-only token and after checks o
   const url = u => f => f.git('remote', 'set-url', 'origin', u)
   for (const setup of [f => f.git('remote', 'remove', 'origin'), url('https://example.com/x.git'),
     url('https://example.com/team/github-mirror.git'), url('ssh://git@gitlab.com/team/github-mirror.git'),
-    url('git@gitlab.com:team/github-mirror.git'), url('https://example.com?next=@github.com'),
-    url('https://github.com@example.com/github-mirror.git'), url('file:///C:/github.com/repo'), url('C:/github.com/repo')]) {
+    url('git@gitlab.com:team/github-mirror.git'), url('https://github.com@example.com/github-mirror.git'),
+    url('https://oauth2:x@gitlab.com/team/github-mirror.git'), url('ssh://git@[2001:db8::1]:22/x.git'),
+    url('https://example.com/%40github.com/x.git'), url('file:///C:/github.com/repo'), url('C:/github.com/repo'),
+    url('../github.com:repo')]) {
     const f = fixture()
     setup(f)
     const token = before(f)
@@ -1290,15 +1292,31 @@ test('without a GitHub origin before gives a local-only token and after checks o
   }
 })
 
-test('a GitHub origin the helper cannot read a slug from stays UNVERIFIED remote, never local-only (#444)', () => {
-  for (const url of ['ssh://git@github.com:22/example/project.git', 'https://github.com:443/example/project.git',
-    'git@ssh.github.com:example/project.git', 'https://GitHub.com/example/project/', 'https://github.com?x=1',
-    'https://github.com#section', 'https://example.com\\@github.com/owner/repo.git', 'ssh://git@%67ithub.com/owner/repo.git',
-    '[git@github.com:22]:owner/repo.git', 'ssh://example.com?@github.com/owner/repo.git']) {
+test('an origin URL that is a GitHub host without a readable slug, or not in a plain form, gives no token (#444)', () => {
+  const cases = [
+    ['ssh://git@github.com:22/example/project.git', 'unsupported GitHub origin'],
+    ['https://github.com:443/example/project.git', 'unsupported GitHub origin'],
+    ['git@ssh.github.com:example/project.git', 'unsupported GitHub origin'],
+    ['https://GitHub.com/example/project/', 'unsupported GitHub origin'],
+    ['https://github.com./example/project.git', 'unsupported GitHub origin'],
+    ['https://oauth2:x@github.com:443/example/project.git', 'unsupported GitHub origin'],
+    // Forms that Git, curl and URL parsers can read as different hosts.
+    ['https://github.com?x=1', 'unsupported origin URL'],
+    ['https://github.com#section', 'unsupported origin URL'],
+    ['https://example.com\\@github.com/owner/repo.git', 'unsupported origin URL'],
+    ['ssh://git@%67ithub.com/owner/repo.git', 'unsupported origin URL'],
+    ['ssh://u%zz@%67ithub.com/owner/repo.git', 'unsupported origin URL'],
+    ['ssh://example.com%2f@github.com/owner/repo.git', 'unsupported origin URL'],
+    ['[git@github.com:22]:owner/repo.git', 'unsupported origin URL'],
+    ['ssh://example.com?@github.com/owner/repo.git', 'unsupported origin URL'],
+    ['https://example.com?next=@github.com', 'unsupported origin URL'],
+    ['ftp://example.com/x.git', 'unsupported origin URL'],
+    ['.git@github.com:owner/repo.git', 'unsupported GitHub origin'],
+  ]
+  for (const [url, reason] of cases) {
     const f = fixture()
     f.git('remote', 'set-url', 'origin', url)
-    const out = command(f.env, f.root, 'before').out
-    assert.equal(out, 'UNVERIFIED remote unsupported GitHub origin', url)
+    assert.equal(command(f.env, f.root, 'before').out, 'UNVERIFIED remote ' + reason, url)
     assert.equal(f.remote.calls.length, 0)
   }
 })

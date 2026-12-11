@@ -40,10 +40,11 @@ documents, Git and the pull request on every request; nothing is stored between 
 directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
 skill on its own.
 
-A long session costs more than devflow's own text: in one measured change cycle, the skills were about 0.5% of the
-context each model call re-read. Start a new session for each change, or at a stage boundary of a long one; the stage
-comes back from the documents, Git and the pull request. Size each review to the change's risk: the lowest model tier
-that suffices for a small or documentation change, and a stronger independent reviewer for trust, security or design.
+A long session costs more than devflow's own text: in one measured change cycle, the devflow entry and one stage file
+were about 0.5% of the context each model call re-read. Start a new session for each change, or at a stage boundary of
+a long one; the stage comes back from the documents, Git and the pull request. Every change keeps the independent
+review the [repository contract](docs/specs/repository.md) requires; size its model tier and effort to the change's
+risk, with a higher tier for trust, security or design changes.
 
 | Start here | Example request | First outcome |
 | --- | --- | --- |

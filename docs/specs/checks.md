@@ -97,12 +97,13 @@ Per gate, for a gate whose content matches the record:
   `git log --first-parent -- approval.json` lists whose `approval.json` holds the gate's current entry while its first
   parent's does not, changed no other file than `approval.json` against its first parent (a merge is listed when it
   brought the record; one that brought only the record is record-only). Entries are compared as parsed JSON.
+  A commit without a visible parent proves only when its commit object names none: a shallow boundary does not.
   When that commit moved the record unchanged from another path (an exact rename, as archiving the folder does), the
   search continues from its first parent at the old path. Otherwise, when it is a merge with exactly two parents whose
   second parent's record at the same path holds the same entry, the search continues from that second parent at the
   same path, so a side branch's record-only commit proves a merge that also brought its work. An octopus merge, or a
-  merge whose entry differs from its second parent's, proves nothing. At most 10 such hops. Paths are compared from the repository root whatever
-  `diff.relative` says, and a submodule change counts whatever `diff.ignoreSubmodules` says.
+  merge whose entry differs from its second parent's, proves nothing. At most 10 such hops. Paths are compared from the
+  repository root whatever `diff.relative` says, and a submodule change counts whatever `diff.ignoreSubmodules` says.
   No uncommitted change means the work-tree record, parsed with its whole content (both gates), equals the record in
   `HEAD`, and the index entry's blob equals `HEAD`'s blob; the helper runs no `git status`, which can run programs a
   repository configures, and sees an edit that Git's assume-unchanged or skip-worktree flag hides. Otherwise
@@ -168,8 +169,9 @@ records, within the limits it prints.
   group or other permissions.
 - Before writing, it removes manifests older than 7 days in that directory that carry its writer mark and shape for
   that directory; any other file stays.
-- Without a GitHub origin (Git reports no `origin` remote, or its URL is not a `github.com` repository) the check is
-  local-only: the manifest marks the remote part not applicable, no `gh` runs, and the token and `limits:` line print
+- Without a GitHub origin (Git reports no `origin` remote, or its URL does not name GitHub) the check is local-only; a
+  URL that names GitHub in a form the helper does not read, such as one with a port, gives
+  `UNVERIFIED remote unsupported GitHub origin`, and an SSH host alias for GitHub is not recognized. Local-only: the manifest marks the remote part not applicable, no `gh` runs, and the token and `limits:` line print
   as usual.
 - When the local part cannot be recorded it prints `UNVERIFIED local <reason>`; when the remote part of a GitHub
   origin cannot (no usable `gh`, a failed request), or `origin` cannot be read for another reason,

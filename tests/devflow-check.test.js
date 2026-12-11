@@ -1286,6 +1286,16 @@ test('without a GitHub origin before gives a local-only token and after checks o
   }
 })
 
+test('a GitHub origin the helper cannot read a slug from stays UNVERIFIED remote, never local-only (#444)', () => {
+  for (const url of ['ssh://git@github.com:22/example/project.git', 'https://github.com:443/example/project.git']) {
+    const f = fixture()
+    f.git('remote', 'set-url', 'origin', url)
+    const out = command(f.env, f.root, 'before').out
+    assert.equal(out, 'UNVERIFIED remote unsupported GitHub origin', url)
+    assert.equal(f.remote.calls.length, 0)
+  }
+})
+
 test('an origin that cannot be read for another reason gives UNVERIFIED remote and no token (#444)', () => {
   const f = fixture()
   const env = { vars: f.env.vars, run(cmd, args, opts) {

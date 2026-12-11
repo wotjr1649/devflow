@@ -475,6 +475,12 @@ function chatProof(g, gate, entry, text) {
     for (const commit of log.stdout.split(/\r?\n/).filter(Boolean)) {
       if (!COMMIT_ID.test(commit) || !sameEntry(at(commit), entry) || sameEntry(at(commit + '^1'), entry)) continue
       const parent = g.run(['rev-parse', '--verify', '--quiet', commit + '^1^{commit}']).code === 0
+      if (!parent) {
+        // A shallow boundary hides parents its commit object still names; only an object without parents is a root.
+        const raw = g.run(['cat-file', 'commit', commit])
+        if (raw.code !== 0) return 'git failed'
+        if (/^parent /m.test(raw.stdout.split(/\r?\n\r?\n/)[0])) return 'record not committed alone'
+      }
       const changed = parent
         ? g.run(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=none', commit + '^1', commit])
         : g.run(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--ignore-submodules=none', '--root',
@@ -1209,7 +1215,11 @@ function delegationBefore(env, cwd, supplied) {
       const origin = safeEnv.run('git', ['remote', 'get-url', 'origin'], { cwd: root })
       // Only Git's no-such-remote answer (exit 2) or a non-GitHub URL makes the check local-only (#444).
       if (origin.code !== 0 && origin.code !== 2) delegationFail('origin unreadable')
-      const slug = origin.code === 0 && GITHUB_ORIGIN.exec(origin.stdout.trim())
+      const url = origin.code === 0 ? origin.stdout.trim() : null
+      if (url === '') delegationFail('origin unreadable')
+      const slug = url !== null && GITHUB_ORIGIN.exec(url)
+      // A URL that names GitHub in a form the helper does not read (a port, say) stays unverified, never local-only.
+      if (!slug && /github/i.test(url || '')) delegationFail('unsupported GitHub origin')
       remote = slug ? delegationRemoteBefore((...args) => env.run(...args), env.vars || process.env, root, slug[1])
         : { notApplicable: 'no GitHub origin' }
     } catch (e) {

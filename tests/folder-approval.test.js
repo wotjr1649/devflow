@@ -445,6 +445,30 @@ test('a merge that changed the entry, an octopus merge, or a side commit that bu
   assert.deepEqual([v.code, v.build], [1, 'hold'])
 })
 
+test('a shallow boundary is not taken for a root commit: a record it holds alone proves nothing (#444)', () => {
+  const root = tmp()
+  git(root, 'init', '-q')
+  fs.writeFileSync(path.join(root, 'other.txt'), 'other\n')
+  git(root, 'add', '.')
+  git(root, 'commit', '-qm', 'root')
+  const f = { root, folder: path.join(root, 'docs', 'changes', 'x'), env: check.realEnv }
+  fs.mkdirSync(f.folder, { recursive: true })
+  fs.writeFileSync(path.join(f.folder, 'intent.md'), INTENT)
+  assert.equal(accept(f, 'intent').code, 0)
+  // The real history commits the record with another change: other.txt removed, so the tree holds only the record.
+  git(root, 'rm', '-q', 'other.txt')
+  git(root, 'add', recordPath(f))
+  git(root, 'commit', '-qm', 'record with another change')
+  git(root, 'add', '.')
+  git(root, 'commit', '-qm', 'documents')
+  assert.match(verdicts(f).intent, /^unverified [0-9a-f]{64} \(record not committed alone\)$/, 'the full history')
+  const clone = path.join(tmp(), 'clone')
+  git(root, 'clone', '-q', '--depth', '2', 'file://' + (process.platform === 'win32' ? '/' : '') + root.replaceAll('\\', '/'), clone)
+  assert.equal(git(clone, 'rev-parse', '--is-shallow-repository'), 'true')
+  const shallow = { root: clone, folder: path.join(clone, 'docs', 'changes', 'x'), env: check.realEnv }
+  assert.match(verdicts(shallow).intent, /^unverified [0-9a-f]{64} \(record not committed alone\)$/, 'the shallow clone')
+})
+
 test('a merge that brought only the record stays record-only, and a side-branch archive move stays proven (#444)', () => {
   const f = change()
   git(f.root, 'checkout', '-q', '-b', 'side')

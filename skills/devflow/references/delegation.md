@@ -6,10 +6,9 @@ Spawn a fresh agent (Claude Code `general-purpose`; Codex `spawn_agent` with `fo
 brief:
 - Goal and role (implementer, reviewer, explorer).
 - Constraints: scope, authority, what not to touch. Delegates never publish, push, write Issues or PRs, or delegate.
-- Files to read; for an implementer, the only files it may edit.
-- Checks and their expected result.
-- Report: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (a check still fails) or `NEEDS_DECISION` (out of scope), with
-  attempts, executed checks and limits.
+- Files to read and checks with their expected result; for an implementer, the only files it may edit.
+- Report: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (a check fails) or `NEEDS_DECISION` (out of scope), with attempts,
+  checks run and limits.
 
 A reviewer gets no expected verdict and only reads. An implementer never weakens tests, stops when checks pass, and
 makes at most two fixes after the first failure. Pick the lowest sufficient model tier and effort; escalate one

@@ -18,7 +18,7 @@ Leaves: `spec.md` when contracts change and `plan.md`, from [spec](assets/spec.m
   why not. For a material choice, compare viable alternatives with trade-offs and a recommendation.
 - Spec: rules, a criterion-to-assertion table (input, expected effect, what must not happen), contracts changed,
   preservation. One fact in one place.
-- Plan: files and order, interfaces, commands with expected assertions, risks and undo. No code bodies, no results.
+- Plan: files and order, interfaces, commands with expected assertions, risks and undo. No code bodies.
 - Reconcile intent, spec and plan with owning specs; tell a proposed contract change from a contradiction. Map each
   criterion to a task and assertion.
 - Committed documents hold only publishable text: no secrets, local absolute paths, raw logs or private content. Check

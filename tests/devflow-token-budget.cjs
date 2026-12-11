@@ -4,7 +4,7 @@ const path = require('node:path')
 const { get_encoding } = require('tiktoken')
 
 const skills = path.join(__dirname, '..', 'skills')
-// Caps of docs/specs/skills.md (Budgets) and spec rule 7 of docs/changes/archive/i407-workflow-redesign/spec.md, counted whole with
+// Caps of docs/specs/skills.md (Budgets) and spec rule 7 of docs/archive/i407-workflow-redesign/spec.md, counted whole with
 // frontmatter, LF line endings, limits inclusive.
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
@@ -68,7 +68,7 @@ try {
   const tracked = require('node:child_process').spawnSync('git', ['ls-files', '-z', 'docs/specs', 'docs/changes'],
     { cwd: path.join(__dirname, '..'), encoding: 'utf8' })
   if (tracked.status !== 0) fail(`git ls-files failed: ${tracked.stderr}`)
-  const documents = tracked.stdout.split('\0').filter(f => f.endsWith('.md') && !f.startsWith('docs/changes/archive/'))
+  const documents = tracked.stdout.split('\0').filter(f => f.endsWith('.md'))
     .map(f => path.join(__dirname, '..', f)).concat(INDEPENDENT.map(name => path.join(skills, name, 'SKILL.md')))
   if (documents.length < 10) fail(`only ${documents.length} documents found to check`)
   if (!over(count('x '.repeat(DOCUMENT_LIMIT)), DOCUMENT_LIMIT - 1)) fail('self-check: the document limit is not enforced')

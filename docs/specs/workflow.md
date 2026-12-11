@@ -34,8 +34,9 @@ committed where Git exists; a change uses only the stages it needs.
 - A small change (named files and checks, no shared contract) has no documents: the request, the diff, the check
   evidence and the PR, or without a PR the report to the user, carry it.
 - A consequential change (shared contract, architecture, several components, trust or security) has a change folder
-  `docs/changes/<id>/`, `<id>` a lowercase kebab slug unused by any active or archived folder, holding `intent.md`,
-  `plan.md`, and `spec.md` when contracts change, from the Design templates in
+  `docs/changes/<id>/`, `<id>` a lowercase kebab slug unused by any active folder or, without its `YYYY-MM-DD-` or
+  `i<n>-` prefix, any archived one, holding `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
+  Design templates in
   [`skills/devflow-design/assets/`](../../skills/devflow-design/assets/). A project that keeps these documents elsewhere
   names the place in its AGENTS.md or CLAUDE.md.
 - The intent's acceptance criteria are agreed before Build and change only through re-approval.
@@ -89,8 +90,9 @@ Worked out for each request, never stored.
 3. The gate binds only implementation and integration of a consequential change. A small change proceeds on the
    agreed request, scope and checks. Drafting documents and read-only audits and reviews work on drafts.
 4. A merged PR completes the change only when every acceptance criterion is met; the last implementing PR moves the
-   folder to `docs/changes/archive/<id>/` and settled contracts to `docs/specs/` before it merges. The archive is
-   history: its links are not maintained.
+   folder to `docs/archive/YYYY-MM-DD-<id>/`, dated by the moving commit, and settled contracts to `docs/specs/` before
+   it merges. Archived documents are history and are not edited; at the same depth as active folders, their relative
+   links keep resolving, and the links test checks them.
 
 ## Issues, pull requests and evidence
 

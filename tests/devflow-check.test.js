@@ -2,7 +2,7 @@
 // The helper skills/devflow/scripts/devflow-check.cjs: delegation-check, merge-impact and file approval; folder approval
 // is in folder-approval.test.js.
 // The delegation-check and merge-impact scenarios were run against the retired state tool before the switch
-// (docs/changes/archive/i407-workflow-redesign/spec.md, rule 8). Scenarios changed by decoupling are marked where they stand:
+// (docs/archive/i407-workflow-redesign/spec.md, rule 8). Scenarios changed by decoupling are marked where they stand:
 // the helper reads no profile file and watches no work record.
 const test = require('node:test')
 const assert = require('node:assert/strict')
@@ -1566,7 +1566,7 @@ test('approval of several files prints one line each and fails when one is stale
 })
 
 test('the i407 design documents are approved', () => {
-  const dir = path.join(__dirname, '../docs/changes/archive/i407-workflow-redesign')
+  const dir = path.join(__dirname, '../docs/archive/i407-workflow-redesign')
   const files = ['intent.md', 'spec.md', 'plan.md'].map(name => path.join(dir, name))
   assert.deepEqual(approval(...files), { code: 0, out: files.map(f => `${f}: approved`).join('\n') })
 })
@@ -1611,7 +1611,7 @@ test('a Status line that ends the file keeps the newline before it in the hash',
 })
 
 test('an archived intent still reports approved with approval <file> (archived files)', () => {
-  const archived = path.join(__dirname, '../docs/changes/archive/i407-workflow-redesign/intent.md')
+  const archived = path.join(__dirname, '../docs/archive/i407-workflow-redesign/intent.md')
   assert.deepEqual(approval(archived), { code: 0, out: archived + ': approved' })
 })
 

@@ -19,19 +19,20 @@ Readiness is read-only; merging needs the user's permission to integrate. Hold u
 - [ ] An independent review of the current head, or of a head whose later commits only merge the default branch with
   the same diff.
 - [ ] Findings handled; criteria met by recorded evidence; the PR body names the reviewed SHA.
+- [ ] The last implementing PR archived its change folder.
 - [ ] When other PRs must stay untouched: fetch the exact heads into a complete clone and run
   `merge-impact <base-sha> <candidate-sha> <protected-sha>...`; `hold` blocks.
+
+## Archive
+
+The last implementing PR, before it merges, moves `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/`, dated by
+that commit, and settled contracts to `docs/specs/`. A merged PR completes the change only when every criterion is met.
 
 ## Merge
 
 Re-read base, head, rules and checks, then merge with the reviewed head as expected head:
 `gh pr merge <n> --merge --match-head-commit <sha>`. Never push to the default branch. Afterwards confirm the main SHA
 and its CI. Update a stale branch by merging the default branch into it.
-
-## Archive
-
-The last implementing PR, before it merges, moves `docs/changes/<id>/` to `docs/changes/archive/<id>/` and settled
-contracts to `docs/specs/`. A merged PR completes the change only when every criterion is met.
 
 ## Deployment and cleanup
 

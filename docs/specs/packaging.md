@@ -17,7 +17,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | `scripts/` | `verify.sh` (the one gate command), `build-plugin-package.cjs` and other development tools |
 | `tests/`, `evals/` | the test suite and eval cases |
 | `docs/specs/`, `docs/design/`, `docs/research/` | contracts, design decisions, sourced host facts |
-| `docs/changes/<id>/`, `docs/changes/archive/<id>/` | active and finished change documents |
+| `docs/changes/<id>/`, `docs/archive/YYYY-MM-DD-<id>/` | active and finished change documents |
 | `distribution/README.md` | the README shipped in the package |
 
 The plugin ships no hooks, no agent definitions and no session state tool. Private material stays in ignored

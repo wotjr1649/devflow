@@ -195,6 +195,19 @@ const gateOk = text => {
   const rows = gateRows(text)
   return rows.length === GATE.length && GATE.every(([evidence, stage], i) => rows[i][0].includes(evidence) && rows[i][1].startsWith(stage))
 }
+test('archive: Deploy archives into docs/archive/YYYY-MM-DD-<id>/ before it merges (#422)', () => {
+  const ok = (deploy, wf) => deploy.indexOf('## Archive') > 0 && deploy.indexOf('## Archive') < deploy.indexOf('## Merge') &&
+    /docs\/archive\/YYYY-MM-DD-<id>\//.test(deploy) && /archived its change folder/.test(section(deploy, '## Readiness')) &&
+    /docs\/archive\/YYYY-MM-DD-<id>\//.test(wf) && /without its `YYYY-MM-DD-` or\s+`i<n>-` prefix/.test(wf) &&
+    ![deploy, wf].some(t => t.includes('docs/changes/archive/'))
+  const deploy = read(stageFile('deploy'))
+  const wf = read('docs/specs/workflow.md')
+  assert.ok(ok(deploy, wf))
+  const mergeFirst = deploy.replace('## Archive', '## Archivx').replace('## Merge', '## Archive').replace('## Archivx', '## Merge')
+  assert.ok(!ok(mergeFirst, wf), 'counterexample: Merge before Archive')
+  assert.ok(!ok(deploy, wf.replace('docs/archive/YYYY-MM-DD-<id>/', 'docs/changes/archive/<id>/')), 'counterexample: old path')
+})
+
 test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Build, Test or Deploy, and Maintain', () => {
   const entry = read(ENTRY)
   assert.ok(gateOk(section(entry, '## Stage')), 'entry gate table')

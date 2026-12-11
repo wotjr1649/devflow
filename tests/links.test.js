@@ -62,9 +62,9 @@ function links(file) {
   return found
 }
 
-// Archived change folders are history: they keep the links they had when they were approved.
+// Archived change folders sit at the depth of active ones, so their links are checked too (#422).
 const tracked = execFileSync('git', ['ls-files', '-z', '--', '*.md'], { cwd: root, encoding: 'utf8' })
-  .split('\0').filter(Boolean).filter(f => !f.startsWith('docs/changes/archive/'))
+  .split('\0').filter(Boolean)
 
 test('GitHub heading anchors follow the observed slugs', () => {
   // Observed on github.com for headings in this repository (2026-11-01).

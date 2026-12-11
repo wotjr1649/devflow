@@ -1,6 +1,6 @@
 # Plan: Name archived change folders by date and keep their links working
 
-Status: draft
+Status: approved 2026-12-11 by owner (chat); sha256 66e885d9c18e5b60d5a9a8c869330b66fd11a68bc2ac4e84470f0335437db050
 
 ## Goal
 

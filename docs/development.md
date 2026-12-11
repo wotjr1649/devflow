@@ -423,17 +423,8 @@ Running a development build per this guide is not an update of the everyday chan
 
 ### Build the distribution package
 
-From the source repository root, run `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>`.
-It prints a reproducible parentless Git commit that names the source SHA. Its `plugin/` tree contains both host manifests,
-tracked skills (helper, templates and `agents/openai.yaml` included), and the distribution README and license files. Source-document links
-in the packaged credits point to the exact source commit. Tests, Git hooks and development tools stay in the source
-checkout.
-
-Rebuild from the same source SHA and verify the package paths and object hashes. After release approval,
-fetch that exact package commit from the local source into a separate distribution checkout. Publish `package-v0.y.z`
-from that checkout, keeping the source repository's pre-push gate intact. It is the release's only tag; its commit
-message names the source commit.
-
-Pin both marketplace entries to the distribution HTTPS URL, `source: "git-subdir"`, `path: "./plugin"` and the package
-tag. Keeping Git metadata outside the installed plugin keeps the installed files to the package tree.
-Earlier releases can still point to their source tag using a root `url` source.
+Build, verify and publish the package as [package](specs/packaging.md#package) and
+[release and rollback](specs/packaging.md#release-and-rollback) say. The package commit has no parent, so fetch it
+from the local source into a separate distribution checkout and publish its tag there. Before publishing, rebuild
+from the same source SHA and compare the package paths and object hashes. Earlier releases can still point
+to their source tag with a root `url` source.

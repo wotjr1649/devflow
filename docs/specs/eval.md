@@ -33,8 +33,8 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 | Independent skills | `decision-interview--*` (5 should, 3 should-not), `write-prompts--*` (4, 5), `agent-instruction-design--*` (3, 2) | the named skill fires or stays quiet; boundary cases also assert which sibling fires, and the handoff case expects `devflow` |
 
 - A run passes at a should-trigger rate of 80% or more and a false-positive rate of 10% or less. The should-trigger
-  rate is the share of trial results that passed over every Skill grader that must fire (31 graders); the
-  false-positive rate is the share that failed over every zero-call Skill grader (43 graders). An errored trial or one without its trace counts as a
+  rate is the share of trial results that passed over every Skill grader that must fire; the
+  false-positive rate is the share that failed over every zero-call Skill grader. An errored trial or one without its trace counts as a
   failure on its rate, never as excluded: the host scores a zero-call grader of an errored trial as a pass, so read the
   errors from the result.
 - Below a threshold, the result goes to the owner, who decides; nothing that runs at session start is added

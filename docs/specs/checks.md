@@ -20,9 +20,8 @@ Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation chec
 - Exit 0 writes the output to stdout; any other exit writes it to stderr. Exit 2 is a usage error (an unknown command
   prints the usage). An unexpected exception prints `failed: <message>` and exits 1.
 - On Windows it sets `NoDefaultCurrentDirectoryInExePath`, so a checkout cannot supply `git.exe` or `gh.exe`.
-- The two safety checks keep the verdicts, refusals and output of the state tool they replace, except for the removed
-  coupling: a missing profile no longer refuses, and no work record is read or watched. A snapshot is evidence for one
-  delegation, never memory.
+- The two safety checks read no project profile and no work record. A snapshot is evidence for one delegation, never
+  memory.
 
 ## Approval
 

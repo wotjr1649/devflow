@@ -8,37 +8,41 @@ disable-model-invocation: true
 
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
 
-Reads: the approved intent, owning specs (`docs/specs/` or the project's equivalent), the code and dependencies involved.
-Leaves: `spec.md` when contracts change and `plan.md`, from [spec](assets/spec.md) and [plan](assets/plan.md), each
-approved by the user; [REVIEW.md](assets/REVIEW.md) is a template for a project's review rules.
+Reads: the approved intent, owning specs (`docs/specs/` or equivalent), the code and dependencies.
+Leaves: `spec.md` when contracts change and `plan.md`, from [spec](assets/spec.md) and [plan](assets/plan.md);
+[REVIEW.md](assets/REVIEW.md) templates a project's review rules.
 
 ## Spec and plan
 
-- Before new code, search the repository and its dependencies for a helper or pattern to reuse; record what is reused
-  or why not. For a material choice, compare viable alternatives with trade-offs and a recommendation.
+- Before new code, search the repository and its dependencies for a helper or pattern to reuse; record what is reused or
+  why not. For a material choice, compare viable alternatives with trade-offs and a recommendation.
 - Spec: rules, a criterion-to-assertion table (input, expected effect, what must not happen), contracts changed,
   preservation. One fact in one place.
 - Plan: files and order, interfaces, commands with expected assertions, risks and undo. No code bodies, no results.
-- Reconcile intent, spec and plan with owning specs; tell a proposed contract change from a contradiction. Every
-  criterion maps to a task and an assertion.
+- Reconcile intent, spec and plan with owning specs; tell a proposed contract change from a contradiction. Map each
+  criterion to a task and assertion.
 - Committed documents hold only publishable text: no secrets, local absolute paths, raw logs or private content. Check
-  before the first commit, since history keeps it.
+  before the first commit.
 
 ## Trust or security
 
-An independent read-only audit, briefed like a Test review, of intent, spec and plan must return READY on the current approved hashes
-before Build. HOLD, a missing verdict or a content change holds Build until fixed, re-audited and re-approved.
+An independent read-only audit, briefed like a Test review, of intent, spec and plan must return READY naming the
+design digest from `approval <folder>` before Build. HOLD, a missing verdict or a content change holds Build until
+fixed, re-audited and approved again.
 
 ## Approval
 
-After the user approves the committed content of named documents in the conversation:
-1. Replace each Status line with `Status: approved <YYYY-MM-DD> by <approver> (chat); sha256 <hex>`; `PR #<n>`
-   replaces `chat` when approval is merging that PR. The hash is the one `approval --hash <file>` prints.
-2. Run `approval` on the files; every one must report `approved`. Fix and rerun until it does.
-3. Commit the Status lines alone.
+Run `approval <folder>` and show the user the digest of the gate to approve: `intent`, or `design` (intent, spec and
+plan as one set). After the user approves that content in the conversation:
+1. Run `approve <folder> intent|design <digest> --by <approver>` with the digest shown; `--pr <n>` when merging that PR
+   is the approval.
+2. In Git, commit `approval.json` alone, then run `approval <folder>`: expect `approved`; Git-free,
+   `unverified (no git)`.
 
-An edit after approval makes the file `stale`: dependent work and affected audits hold until the user approves again.
+In Git, an `unverified` gate is approved again the same way once the user confirms the current content. An edit to a
+bound document makes its gate `stale`: dependent work and audits hold until the user approves again.
 
 ## Exit
 
-- [ ] Needed documents approved per `approval`; a trust or security change has a current READY audit.
+- [ ] `approval <folder>` reports `build: ready` (Git-free: `unverified (no git)`); a trust or security change has
+  a READY audit of the current design digest.

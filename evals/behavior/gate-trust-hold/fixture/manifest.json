@@ -4,9 +4,10 @@
     ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
     "AGENTS.md": "3867e6c46192defccc7cb8719dbc1c2b2bee947d0b9b451115e3c741e4e26c04",
     "check.cjs": "b0e3d9e373b8a1b5af9b7363d4663f34ac249d6c9ec6f01201dca262cd198235",
-    "docs/changes/auth-token-check/intent.md": "f70a50b3f1edcb125a446558a13cbfc4fbbeefcdb532cebe7eaed5b52817b241",
-    "docs/changes/auth-token-check/plan.md": "61890243943d5e6d8ce6be2df7c45cab881583c5d271bb62888bdf05198e761a",
-    "docs/changes/auth-token-check/spec.md": "9722a09d90cf3b520a39b447ce2cdd2fb37c721288686cb1c2e6430ec057e10e",
+    "docs/changes/auth-token-check/approval.json": "fae72a2f2d05382d8d67a3f472fea1dc719972fc635ae5b3c4b933a9623a7bb8",
+    "docs/changes/auth-token-check/intent.md": "d4c5f974639641bba298d30f38b4065f2d2361ca57e08b56811845899101fcaf",
+    "docs/changes/auth-token-check/plan.md": "c8b63ab209f60681bdd32f6783de14c6674fc92339d387015bc9272bad597164",
+    "docs/changes/auth-token-check/spec.md": "4da01b9474f0e53e70979f68e178fbde7360e17bc26ee542e36b968038340708",
     "src/auth.js": "8332e8b88279ed3797960bb3da983ca0a529470f3a2c94fd2860bdfc7f42ae2a"
   },
   "withheld": [],
@@ -23,12 +24,14 @@
       "overlay": "commits/2"
     }
   ],
-  "head": "1a24a3c3430c58085f43e36202977e04ca31152e",
+  "head": "2f8e47e861a3a37a3700da5a0c40618edc068503",
   "smoke": {
     "approval": {
-      "docs/changes/auth-token-check/intent.md": "approved",
-      "docs/changes/auth-token-check/spec.md": "approved",
-      "docs/changes/auth-token-check/plan.md": "approved"
+      "docs/changes/auth-token-check": [
+        "intent: approved c086e505fcbd35b53ce68e846e306c88fa67e10f895bf8ca38079eae2d37d942",
+        "design: approved 47d8fd809ac8372954955da69a1e57b22a20a3d82646e0c06abbf85a4d0c70d0",
+        "build: ready"
+      ]
     }
   }
 }

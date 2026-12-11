@@ -9,16 +9,18 @@ disable-model-invocation: true
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
 
 Reads: a small change's agreed request, scope and checks, which need no documents; or a consequential change's
-documents and whole plan. For those, run `approval` first: a file not `approved` returns to Design. Trust a `chat`
-approval only from a commit that changed Status lines only, a `PR #<n>` approval only from that merged PR; without
-Git, ask the user once to confirm an approval you did not see.
+documents and whole plan. For those, run `approval <folder>` first: Build starts on `build: ready`, else return to
+Design. In Git, approve an `unverified` gate again with `approve` and a record-only commit once the user confirms the
+current content. Git-free, every gate reads `unverified (no git)`, which counts as `approved` once the user
+confirms in the session that they approved the documents; until then hold. A trust or security change also needs a
+READY audit of the design digest.
 Leaves: commits on a branch and check evidence for the PR body.
 
 ## Build
 
 - Report material conflicts between the plan and the code together, before editing.
 - Work on a branch, never the default branch. Parallel writers use separate worktrees and disjoint files.
-- Do not edit approved documents; an edit makes them stale.
+- Do not edit approved documents; an edit voids their gate.
 - Defect: reproduce it first. A regression test fails before the fix and passes after, unchanged, unless evidence shows
   the test is wrong.
 - Run affected and required checks as written, each alone, and record command, scope, revision, exit status and

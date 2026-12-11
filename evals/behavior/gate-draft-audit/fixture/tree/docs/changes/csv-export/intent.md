@@ -1,7 +1,5 @@
 # Intent: CSV export for order reports
 
-Status: draft
-
 ## Problem
 Finance copies order reports by hand from the HTML view into spreadsheets.
 

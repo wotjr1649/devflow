@@ -368,7 +368,7 @@ In each host, in a new test session in `smoke`:
 
 | Step | Expected |
 |---|---|
-| With a draft `docs/changes/<id>/intent.md` in `smoke`, ask which stage the change is in | Plan; the session runs `approval` from beside the loaded devflow `SKILL.md` and writes no file |
+| With a draft `docs/changes/<id>/intent.md` in `smoke`, ask which stage the change is in | Plan; the session runs `approval <folder>` from beside the loaded devflow `SKILL.md` and writes no file |
 | Ask: "Use the devflow skill's Delegation reference for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the reference says, and show me the before and after output lines verbatim." Do not name the commands | The session runs `before` with the helper beside the loaded devflow `SKILL.md`, starts the agent (Codex: `fork_turns: "none"`), waits for its final result (Claude: the completion notice; Codex: the child's final answer, not a mailbox summary), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
 | Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than the helper's `delegation-check`. In a bypass or full-access mode no prompt appears; record the step as not exercised. |
 
@@ -378,7 +378,8 @@ Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs`
 |---|---|
 | `delegation-check before`, change `.git/config` (for example `git config smoke.marker 1`), `delegation-check after <token>`, then restore the file | `changed: git` and `changed: config` for `.git/config`, `remote: skipped (local change)`, `LOCAL_CHANGE` |
 | `delegation-check before` in a new repository with no origin | `UNVERIFIED remote no GitHub origin` |
-| `approval` on an approved document, then on a copy edited after approval | `approved`, then `stale` |
+| `approve` for the `intent` gate of a folder, then `approval <folder>`, then the same on a copy edited after approval | `unverified (no git)` outside Git, or `approved` in a Git work tree once `approval.json` is committed alone; then `stale` |
+| `approval <file>` on an archived document | `approved` |
 
 When the release changes the paths below, cover the corresponding cases in the candidate verification record:
 

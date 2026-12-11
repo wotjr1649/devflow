@@ -1,7 +1,5 @@
 # Plan: <title>
 
-Status: draft
-
 ## Goal
 <The outcome in one sentence, with a link to the spec.>
 

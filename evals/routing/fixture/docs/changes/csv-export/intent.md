@@ -1,7 +1,5 @@
 # CSV export for large datasets
 
-Status: draft
-
 ## Problem
 
 Users export up to 2 million records; `toCsv` builds one string in memory and fails on large exports.

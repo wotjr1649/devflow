@@ -1,7 +1,5 @@
 # CSV export plan
 
-Status: draft
-
 ## Steps
 
 1. Extract a `CsvWriter` class from `toCsv` (done in the working notes, not yet committed).

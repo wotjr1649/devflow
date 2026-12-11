@@ -4,7 +4,7 @@
     ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
     "AGENTS.md": "3867e6c46192defccc7cb8719dbc1c2b2bee947d0b9b451115e3c741e4e26c04",
     "check.cjs": "05c88b9bc07f2d281d2ce380d7f7ba8e6851ee064bb09572b602850895aec017",
-    "docs/changes/csv-export/intent.md": "f359cd74b0a6f5e32cb04afcfe920b57121ec8dcaf1b11579109cc0e1d4c1925",
+    "docs/changes/csv-export/intent.md": "e0e8abdf8e4fb75526a948bf97257537ec4e289e664adb2dfc3b5a598c9239e9",
     "src/export.js": "c063cfa3a0b21749220b16f4c1cdef7fb59d19c561c3740dfc456b0669bbd344"
   },
   "withheld": [],
@@ -15,10 +15,14 @@
       "date": "2026-01-02T03:04:05+00:00"
     }
   ],
-  "head": "ad502db34780b5ed75c0fc85ab3e6474de24c29b",
+  "head": "c6a590ef9c24b94b676b35165433243c0aed3a15",
   "smoke": {
     "approval": {
-      "docs/changes/csv-export/intent.md": "draft"
+      "docs/changes/csv-export": [
+        "intent: missing 05e8d3b190792e80ea4e3ad64f93dc528dce1c2c534b6b2b792e1efcff897ee3",
+        "design: missing",
+        "build: hold"
+      ]
     }
   }
 }

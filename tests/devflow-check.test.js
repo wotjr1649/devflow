@@ -1,5 +1,6 @@
 'use strict'
-// The helper skills/devflow/scripts/devflow-check.cjs: delegation-check, merge-impact and approval (spec rule 2).
+// The helper skills/devflow/scripts/devflow-check.cjs: delegation-check, merge-impact and file approval; folder approval
+// is in folder-approval.test.js.
 // The delegation-check and merge-impact scenarios were run against the retired state tool before the switch
 // (docs/changes/archive/i407-workflow-redesign/spec.md, rule 8). Scenarios changed by decoupling are marked where they stand:
 // the helper reads no profile file and watches no work record.
@@ -1552,9 +1553,10 @@ test('approval reports draft, approved, stale and invalid documents by content',
   const [proseFile, distantFile] = docs({ 'prose.md': prose, 'distant.md': distant })
   assert.deepEqual(one(proseFile), { code: 0, result: 'approved' })
   assert.match(one(distantFile).result, /^invalid \(duplicate Status line\)$/)
-  assert.match(one(path.dirname(ok)).result, /^invalid \(not a plain file\)$/)
+  // A lone directory selects folder mode; among other paths it is a document that is not a plain file.
+  assert.equal(approval(ok, path.dirname(ok)).out, `${ok}: approved\n${path.dirname(ok)}: invalid (not a plain file)`)
   assert.match(one(path.join(path.dirname(ok), 'absent.md')).result, /^invalid \(not found\)$/)
-  assert.deepEqual(approval(), { code: 2, out: 'usage: devflow-check approval [--hash] <file>...' })
+  assert.deepEqual(approval(), { code: 2, out: 'usage: devflow-check approval <folder> | approval <file>...' })
 })
 
 test('approval of several files prints one line each and fails when one is stale', () => {
@@ -1587,7 +1589,6 @@ test('the helper runs alone from a copy whose path holds a space', () => {
   assert.match(r.stderr, /^usage: devflow-check /)
 })
 
-
 test('approval rejects text that is not UTF-8, so different bytes cannot share an approval', () => {
   const good = Buffer.from(approve(DRAFT.replace('Ship it.', 'Ship it \uFFFD.')))
   const bad = Buffer.from(good.toString('utf8').replace('\uFFFD', 'X'))
@@ -1609,29 +1610,22 @@ test('a Status line that ends the file keeps the newline before it in the hash',
   assert.equal(approval(withoutNl).out, `${withoutNl}: approved`)
 })
 
-// #417: the hash the helper prints is the one it checks, also where a shell recipe would differ.
-test('approval --hash prints the hash that approves the document', () => {
-  const texts = {
-    'no-final-newline.md': '# Intent: x\n\nStatus: draft\n\n## Goal\n\nShip it.',
-    'crlf.md': '# Intent: x\r\n\r\nStatus: draft\r\n\r\n## Goal\r\n\r\nShip it.\r\n',
-    'status-body.md': '# Intent: x\n\nStatus: draft\n\nStatus: open question\n',
-  }
-  const files = docs(texts)
-  const hashed = approval('--hash', ...files)
-  assert.equal(hashed.code, 0, hashed.out)
-  for (const [i, line] of hashed.out.split('\n').entries()) {
-    const hash = line.slice(files[i].length + 2)
-    assert.match(hash, /^[0-9a-f]{64}$/)
-    const text = fs.readFileSync(files[i], 'utf8')
-    fs.writeFileSync(files[i], text.replace('Status: draft', `Status: approved 2026-12-11 by owner (chat); sha256 ${hash}`))
-    assert.equal(approval(files[i]).out, `${files[i]}: approved`)
-  }
-  const [bad] = docs({ 'bad.md': 'no title\n' })
-  assert.deepEqual(approval('--hash', bad), { code: 1, out: `${bad}: invalid (line 1 is not a "# " title)` })
-  assert.equal(approval('--hash').code, 2)
+test('an archived intent still reports approved with approval <file> (archived files)', () => {
+  const archived = path.join(__dirname, '../docs/changes/archive/i407-workflow-redesign/intent.md')
+  assert.deepEqual(approval(archived), { code: 0, out: archived + ': approved' })
 })
 
-// State directories are 0700, as before demands on POSIX, and no origin keeps gh and the network out of these tests.
+test('approval --hash is removed and the usage names the folder commands', () => {
+  const [doc] = docs({ 'a.md': approve(DRAFT) })
+  const flagged = approval('--hash', doc)
+  assert.equal(flagged.code, 1)
+  assert.equal(flagged.out, '--hash: invalid (not found)\n' + doc + ': approved')
+  const usage = check.main([], () => '', check.realEnv, process.cwd())
+  assert.equal(usage.code, 2)
+  assert.doesNotMatch(usage.out, /--hash/)
+  assert.match(usage.out, /approval <folder>/)
+  assert.match(usage.out, /approve <folder> intent\|design <digest> --by <name> \[--pr <n>\]/)
+})
 test('a state directory inside a linked worktree primary checkout is refused', () => {
   const { main, wt } = project()
   git(main, 'remote', 'remove', 'origin')

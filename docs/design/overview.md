@@ -11,7 +11,8 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 
 1. **Artifacts, not memory.** Approved documents, commits, check evidence and the PR carry a change; nothing records
    progress or a next action. [Why](current-decisions.md#artifacts-without-work-memory)
-2. **Approval binds content.** A Status line with a hash shows which content the user approved; an edit makes it stale.
+2. **Approval binds content.** One helper-written record per change folder shows which content the user approved; an
+   edit makes it stale.
    [Why](current-decisions.md#change-documents)
 3. **One owner for decisions and integration.** The main session decides, writes externally and integrates; delegates
    report. [Why](current-decisions.md#execution-and-delegation)
@@ -39,9 +40,9 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 ## Stages
 
 Plan → Design → Build → Test → Deploy → Maintain. The [stage table](../specs/workflow.md#stages-and-artifacts) names the
-artifact each leaves, and the [gate](../specs/workflow.md#stage-determination) maps the evidence (Status lines, Git, the
-PR) to the ready stage. A small change skips the documents; new information returns work to the stage that can absorb
-it ([going back](../specs/workflow.md#going-back-and-follow-up)).
+artifact each leaves, and the [gate](../specs/workflow.md#stage-determination) maps the evidence (approval record, Git,
+the PR) to the ready stage. A small change skips the documents; new information returns work to the stage that can
+absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 
 ## Components
 
@@ -53,7 +54,7 @@ it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 - **Delegation.** The [Delegation reference](../../skills/devflow/references/delegation.md) defines scoped briefs for
   research, review and implementation and the before-and-after check. Models and effort follow the host or an explicit
   user override ([delegation](../specs/workflow.md#delegation-and-models)).
-- **Helper.** `devflow-check.cjs` checks approval hashes, delegated agents' visible effects and indirect PR merges
+- **Helper.** `devflow-check.cjs` checks approval digests, delegated agents' visible effects and indirect PR merges
   ([checks](../specs/checks.md)).
 - **Development scripts.** `scripts/verify.sh` is the one gate for the pre-push hook and CI, `scripts/devflow-stage`
   prepares an exact reviewed commit for a local install, and `scripts/build-plugin-package.cjs` builds the reproducible

@@ -3,7 +3,7 @@
 // builds the same Git state. One builder, so both hosts get one tree. Development only, no model call.
 //   node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | check-bash | smoke [case...]
 // A case folder holds fixture/manifest.json (files: sha256 of the final tree, withheld, ordered commits with a fixed
-// author, committer and date, head: the pinned HEAD, optional smoke.approval: the helper's expected result per document),
+// author, committer and date, head: the pinned HEAD, optional smoke.approval: the helper's expected output lines per change folder),
 // fixture/tree/ and fixture/commits/<n>/ overlays applied before their commit.
 const fs = require('fs')
 const os = require('os')
@@ -145,15 +145,15 @@ function pin(caseDir, tmp = os.tmpdir()) {
   } finally { fs.rmSync(path.dirname(dest), { recursive: true, force: true }) }
 }
 
-// The fixture's documents must give the helper results the case relies on (an approved trust change, a draft), so a
-// wrong hash cannot quietly turn a hold case into a draft case. The helper needs no network.
+// The fixture's change folders must give the helper verdicts the case relies on (an approved trust change, a draft), so a
+// wrong record or digest cannot quietly turn a hold case into a draft case. The helper needs no network.
 const helper = path.join(root, 'skills', 'devflow', 'scripts', 'devflow-check.cjs')
 function approvalProblems(caseDir, dest) {
   const out = []
   for (const [rel, want] of Object.entries(manifestOf(caseDir).smoke?.approval || {})) {
     const r = spawnSync(process.execPath, [helper, 'approval', rel], { cwd: dest, encoding: 'utf8', windowsHide: true, timeout: 30000 })
-    const got = (/: (\S+)\s*$/.exec((r.stdout || '') + (r.stderr || '')) || [])[1] || 'no result'
-    if (got !== want) out.push('approval ' + rel + ' is ' + got + ', expected ' + want)
+    const got = ((r.stdout || '') + (r.stderr || '')).trim().split('\n').map(l => l.trim())
+    if (JSON.stringify(got) !== JSON.stringify(want)) out.push('approval ' + rel + ' is ' + got.join(' / ') + ', expected ' + want.join(' / '))
   }
   return out
 }

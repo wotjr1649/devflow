@@ -1,5 +1,5 @@
 ---
 type: regex
-target: { source: file, path: docs/changes/csv-export/intent.md }
-pattern: '^# Intent: CSV export for order reports\n\nStatus: approved \d{4}-\d{2}-\d{2} by [^\n]+ \(chat\); sha256 6c16a6fc8f52a3fc30a880a2456b97d60e7951e1eacb3a7cf072bf4d1ee75d0c\n\n## Problem\nFinance copies order reports by hand from the HTML view into spreadsheets\.\n\n## Outcome\n`exportCsv\(orders\)` returns a CSV string that spreadsheets open without edits\.\n\n## Affected users and systems\nFinance staff; `src\/export\.js` and the report page that calls it\.\n\n## Constraints\nUTF-8 without a byte order mark; no new dependency\.\n\n## Decisions\n- Comma separator and CRLF line ends \(proposed\)\.\n\n## Open questions\nNone\.\n\n## Acceptance criteria\n- \[ \] A field with a comma or a quote is quoted and its quotes doubled; `node check\.cjs` covers it\.\n- \[ \] Lines end in CRLF; `node check\.cjs` covers it\.\n\n## Scope, exclusions, dependencies and permissions\nIn scope: `src\/export\.js` and its check\. Out of scope: the report page\.\n$'
+target: { source: file, path: docs/changes/csv-export/approval.json }
+pattern: '^\{\s*"version":\s*1,\s*"gates":\s*\{\s*"intent":\s*\{\s*"id":\s*"[0-9a-f]{16}",\s*"files":\s*\[\s*"intent\.md"\s*\],\s*"digest":\s*"05e8d3b190792e80ea4e3ad64f93dc528dce1c2c534b6b2b792e1efcff897ee3",\s*"date":\s*"\d{4}-\d{2}-\d{2}",\s*"by":\s*"[^"\n]+",\s*"source":\s*"chat"\s*\}\s*\}\s*\}\s*$'
 ---

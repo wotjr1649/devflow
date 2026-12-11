@@ -298,20 +298,26 @@ const GITHUB_ORIGIN = /^(?:https?:\/\/github\.com\/|(?:ssh|git):\/\/(?:git@)?git
 const APPROVAL_BYTES = 1 << 20
 const APPROVED = /^Status: approved (\d{4}-\d{2}-\d{2}) by (.+) \((chat|PR #[1-9]\d*)\); sha256 ([0-9a-f]{64})$/
 // The parsed document: an invalid result, or its approved match (null for draft) and its content hash.
-function approvalRead(file) {
-  let text
+// A plain local file of at most limit bytes as UTF-8 text with its BOM kept: { text } or { why }.
+function readText(file, limit, limitName) {
+  let bytes
   try {
     const local = strictLocalPath(file)
-    if (!local.ok || local.absent) return `invalid (${local.absent ? 'not found' : 'not a local path'})`
-    text = boundedRead(file, APPROVAL_BYTES, true)
+    if (!local.ok || local.absent) return { why: local.absent ? 'not found' : 'not a local path' }
+    bytes = boundedRead(file, limit, true)
   } catch (e) {
-    return `invalid (${e.why === 'size' ? 'larger than 1 MiB' : e.why ? 'not a plain file' : e.code || 'unreadable'})`
+    return { why: e.why === 'size' ? `larger than ${limitName}` : e.why ? 'not a plain file' : e.code || 'unreadable' }
   }
   try {
-    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(text)
+    return { text: new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) }
   } catch {
-    return 'invalid (not UTF-8)'
+    return { why: 'not UTF-8' }
   }
+}
+function approvalRead(file) {
+  const read = readText(file, APPROVAL_BYTES, '1 MiB')
+  if (read.why) return `invalid (${read.why})`
+  const text = read.text
   const lines = text.replace(/\r\n/g, '\n').split('\n')
   if (!/^\uFEFF?# /.test(lines[0])) return 'invalid (line 1 is not a "# " title)'
   const next = from => { let i = from; while (i < lines.length && !lines[i].trim()) i++; return i }
@@ -330,14 +336,324 @@ function approvalOf(file) {
   if (typeof r === 'string') return r
   return !r.approved ? 'draft' : r.hash === r.approved[4] ? 'approved' : 'stale'
 }
-function approval(files) {
-  const hashing = files[0] === '--hash'
-  if (hashing) files = files.slice(1)
-  if (!files.length) return { code: 2, out: 'usage: devflow-check approval [--hash] <file>...' }
-  if (hashing) {
-    const hashes = files.map(file => [file, approvalRead(file)])
-    return { code: hashes.every(([, r]) => typeof r !== 'string') ? 0 : 1,
-      out: hashes.map(([file, r]) => `${file}: ${typeof r === 'string' ? r : r.hash}`).join('\n') }
+// Folder approval (spec rules 1-6 of docs/changes/folder-approval; contract: docs/specs/checks.md).
+const RECORD_BYTES = 64 * 1024
+const GATE_NAMES = ['intent', 'design']
+const GATE_FILES = { intent: [['intent.md']], design: [['intent.md', 'plan.md'], ['intent.md', 'plan.md', 'spec.md']] }
+const ENTRY_KEYS = ['id', 'files', 'digest', 'date', 'by', 'source']
+const plainObject = x => !!x && typeof x === 'object' && !Array.isArray(x)
+const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
+// An entry with exactly the recorded fields, or null.
+function recordEntry(gate, e) {
+  const ok = plainObject(e) && sameList(Object.keys(e).sort(), [...ENTRY_KEYS].sort()) &&
+    typeof e.id === 'string' && /^[0-9a-f]{16}$/.test(e.id) &&
+    Array.isArray(e.files) && e.files.every(n => typeof n === 'string') && GATE_FILES[gate].some(names => sameList(names, e.files)) &&
+    typeof e.digest === 'string' && /^[0-9a-f]{64}$/.test(e.digest) &&
+    typeof e.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(e.date) &&
+    typeof e.by === 'string' && /^[^\x00-\x1f\x7f-\x9f\u2028\u2029]+$/.test(e.by) &&
+    typeof e.source === 'string' && /^(?:chat|PR #[1-9]\d*)$/.test(e.source)
+  return ok ? e : null
+}
+// The gates of a record text, or null when its shape is not the record of rule 1.
+function recordGates(text) {
+  let value
+  try { value = JSON.parse(text) } catch { return null }
+  if (!plainObject(value) || !sameList(Object.keys(value).sort(), ['gates', 'version']) || value.version !== 1 || !plainObject(value.gates)) return null
+  const gates = {}
+  for (const [gate, entry] of Object.entries(value.gates)) {
+    if (!GATE_NAMES.includes(gate) || !recordEntry(gate, entry)) return null
+    gates[gate] = entry
+  }
+  return gates
+}
+// { text: null } when the folder holds no record; { why } when it is unusable; else { text, gates }.
+function recordRead(folder) {
+  const file = path.join(folder, 'approval.json')
+  let st
+  try { st = fs.lstatSync(file) } catch (e) {
+    return e.code === 'ENOENT' ? { text: null, gates: {} } : { why: e.code || 'unreadable' }
+  }
+  if (st.isSymbolicLink()) return { why: 'not a plain file' }
+  const read = readText(file, RECORD_BYTES, '64 KiB')
+  if (read.why) return read
+  const gates = recordGates(read.text)
+  return gates ? { text: read.text, gates } : { why: 'not a valid approval record' }
+}
+// Rule 3: the digest of [name, text] pairs given in byte order of the name.
+function gateDigest(files) {
+  const hash = crypto.createHash('sha256')
+  for (const [name, text] of files) {
+    const content = Buffer.from(text.replace(/\r\n/g, '\n'), 'utf8')
+    hash.update(Buffer.concat([Buffer.from(name + '\n' + content.length + '\n'), content]))
+  }
+  return hash.digest('hex')
+}
+// Rule 2: { names, files } of the gate's bound files as now on disk, or { why }.
+function boundFiles(folder, gate) {
+  let names = GATE_FILES[gate].at(-1)
+  try { fs.lstatSync(path.join(folder, 'spec.md')) } catch (e) {
+    if (e.code !== 'ENOENT') return { why: 'spec.md: ' + (e.code || 'unreadable') }
+    names = GATE_FILES[gate][0]
+  }
+  const files = []
+  for (const name of names) {
+    const read = readText(path.join(folder, name), APPROVAL_BYTES, '1 MiB')
+    if (read.why) return { why: name + ': ' + read.why, absent: read.why === 'not found' }
+    files.push([name, read.text])
+  }
+  return { names, files }
+}
+
+// Git for source proof: the safe environment of merge-impact (no inherited GIT_* settings, no replacement history, no
+// lazy fetch, no pager), run in the folder. null outside a work tree.
+function folderGit(env, folder) {
+  const vars = Object.fromEntries(Object.entries(env.vars || process.env).filter(([key]) => !/^GIT_/i.test(key)))
+  Object.assign(vars, { GIT_NO_REPLACE_OBJECTS: '1', GIT_GRAFT_FILE: os.devNull, GIT_NO_LAZY_FETCH: '1',
+    GIT_ALLOW_PROTOCOL: '', GIT_OPTIONAL_LOCKS: '0' })
+  const run = args => env.run('git', ['--no-pager', '-c', 'core.commitGraph=false', '-c', 'core.fsmonitor=false',
+    '-c', 'log.showSignature=false', '-c', 'diff.relative=false',
+    '-c', 'diff.ignoreSubmodules=none', ...args],
+    { cwd: folder, env: vars, requireExit: true })
+  const top = run(['rev-parse', '--is-inside-work-tree', '--show-prefix'])
+  if (top.code !== 0) return null
+  const [inside, prefix = ''] = top.stdout.split(/\r?\n/)
+  return inside === 'true' ? { run, vars, prefix } : null
+}
+const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
+// The folder prefix that held the folder now at prefix: where its intent.md came from by an exact rename from a file
+// also named intent.md, else prefix itself.
+function folderBefore(out, prefix) {
+  const move = exactRenames(out).find(([old, now]) => now === prefix + 'intent.md' && path.posix.basename(old) === 'intent.md')
+  return move ? move[0].slice(0, -'intent.md'.length) : prefix
+}
+// Exact renames in `git diff --name-status -z` output as [old, new] pairs: a rename or copy entry has two paths, any
+// other entry one, so a path that reads like a status is never taken for one.
+function exactRenames(out) {
+  const fields = out.split('\0')
+  const pairs = []
+  for (let i = 0; i < fields.length && fields[i];) {
+    const status = fields[i]
+    if (/^[RC]\d*$/.test(status)) {
+      if (status === 'R100') pairs.push([fields[i + 1], fields[i + 2]])
+      i += 3
+    } else i += 2
+  }
+  return pairs
+}
+const sameEntry = (a, b) => !!a && !!b && ENTRY_KEYS.every(key => JSON.stringify(a[key]) === JSON.stringify(b[key]))
+const sameGates = (a, b) => !!a && !!b && GATE_NAMES.every(n => !a[n] === !b[n] && (!a[n] || sameEntry(a[n], b[n])))
+// The reason the chat entry is not proven (rule 6), or null. Without git status (it can run configured programs): the
+// work-tree record and the index entry must equal the one in HEAD, as parsed records and as a blob id.
+function chatProof(g, gate, entry, text) {
+  const head = g.run(['rev-parse', '--verify', '--quiet', 'HEAD:./approval.json'])
+  const index = g.run(['ls-files', '-s', '-z', '--', 'approval.json'])
+  if (index.code !== 0) return 'git failed'
+  const staged = /^\d+ ([0-9a-f]+) 0\tapproval\.json\0$/.exec(index.stdout)
+  const committed = head.code === 0 && g.run(['cat-file', 'blob', head.stdout.trim()])
+  if (!staged || !committed || committed.code !== 0 || staged[1] !== head.stdout.trim() ||
+      !sameGates(recordGates(text), recordGates(committed.stdout))) return 'record not committed'
+  // First-parent history lists a merge that brought the record, which a path-limited default log can leave out. A
+  // commit that only moved the record unchanged, as archiving the folder does, hands the search to the old path.
+  let file = g.prefix + 'approval.json'
+  let from = 'HEAD'
+  for (let hop = 0; hop < 10; hop++) {
+    const log = g.run(['log', '--no-show-signature', '--first-parent', '-n', '100', '--format=%H', from, '--',
+      ':(top,literal)' + file])
+    if (log.code !== 0) return 'git failed'
+    const at = (rev, p = file) => {
+      const shown = g.run(['cat-file', 'blob', rev + ':' + p])
+      return shown.code === 0 ? recordGates(shown.stdout)?.[gate] : undefined
+    }
+    let moved = null
+    for (const commit of log.stdout.split(/\r?\n/).filter(Boolean)) {
+      if (!COMMIT_ID.test(commit) || !sameEntry(at(commit), entry) || sameEntry(at(commit + '^1'), entry)) continue
+      const parent = g.run(['rev-parse', '--verify', '--quiet', commit + '^1^{commit}']).code === 0
+      const changed = parent
+        ? g.run(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=none', commit + '^1', commit])
+        : g.run(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--ignore-submodules=none', '--root',
+          commit])
+      if (changed.code !== 0) return 'git failed'
+      const names = changed.stdout.split('\0').filter(Boolean)
+      if (names.length === 1 && names[0] === file) return null
+      if (!parent) return 'record not committed alone'
+      // An exact rename of the record into this path: its proof is where it came from.
+      const renames = g.run(['diff', '--name-status', '-z', '-M100%', '--no-ext-diff', commit + '^1', commit])
+      if (renames.code !== 0) return 'git failed'
+      for (const [old, now] of exactRenames(renames.stdout)) {
+        if (now === file && sameEntry(at(commit + '^1', old), entry)) moved = { file: old, from: commit + '^1' }
+      }
+      if (!moved) return 'record not committed alone'
+      break
+    }
+    if (!moved) return 'record not committed'
+    ;({ file, from } = moved)
+  }
+  return 'record not committed'
+}
+// The reason pull request n is not proven merged with the recorded content (rule 6), or null. shortcut: a merge
+// commit whose bound file holds U+FFFD is refused, because the runner decodes Git's output as text.
+function prProof(env, g, folder, gate, entry, n) {
+  const origin = g.run(['remote', 'get-url', 'origin'])
+  const slug = origin.code === 0 && GITHUB_ORIGIN.exec(origin.stdout.trim())
+  if (!slug) return 'no GitHub origin'
+  let fields
+  try {
+    const vars = env.vars || process.env
+    const remote = { root: folder, slug: slug[1], gh: delegationGh(vars, folder), ghconfig: delegationGhConfig(vars, folder) }
+    const jq = '[.merged, .merge_commit_sha, .base.repo.full_name] | @tsv'
+    fields = delegationGhRun((...call) => env.run(...call), remote, vars,
+      ['api', '--hostname', 'github.com', 'repos/' + slug[1] + '/pulls/' + n, '--jq', jq]).trim().split('\t')
+  } catch (e) {
+    return delegationEscape(delegationReason(e))
+  }
+  const [merged, sha = '', repo = ''] = fields
+  if (repo.toLowerCase() !== slug[1].toLowerCase()) return 'pull request of another repository'
+  if (merged !== 'true') return 'pull request not merged'
+  if (!COMMIT_ID.test(sha)) return 'no merge commit'
+  if (g.run(['cat-file', '-e', sha + '^{commit}']).code !== 0) return 'merge commit not present locally'
+  const ancestor = g.run(['merge-base', '--is-ancestor', sha, 'HEAD']).code
+  if (ancestor !== 0) return ancestor === 1 ? 'merge commit not an ancestor of HEAD' : 'git failed'
+  // The bound files at the merge commit must be the recorded set, each a plain blob within the size limit.
+  // A folder moved since then, as archiving does, is read where it was: the folder intent.md came from by an exact
+  // rename, for every bound file, so the set at the merge commit is the whole folder's.
+  const candidates = GATE_FILES[gate].at(-1)
+  const renames = g.run(['diff', '--name-status', '-z', '-M100%', '--no-ext-diff', sha, 'HEAD'])
+  if (renames.code !== 0) return 'git failed'
+  const prefixThen = folderBefore(renames.stdout, g.prefix)
+  const then = Object.fromEntries(candidates.map(name => [name, prefixThen + name]))
+  const tree = g.run(['ls-tree', '-l', '-z', '--full-tree', sha, '--', ...candidates.map(name => then[name])])
+  if (tree.code !== 0) return 'git failed'
+  const found = {}
+  for (const line of tree.stdout.split('\0').filter(Boolean)) {
+    const m = /^(\d+) (\w+) [0-9a-f]+ +(\d+|-)\t(.*)$/s.exec(line)
+    const name = m && candidates.find(n => then[n] === m[4])
+    if (name) found[name] = m
+  }
+  const present = candidates.filter(name => found[name])
+  if (!sameList(present, entry.files)) return 'bound files at the merge commit differ from the record'
+  for (const name of present) {
+    const [, mode, type, size] = found[name]
+    if (type !== 'blob' || !['100644', '100755'].includes(mode) || !(Number(size) <= APPROVAL_BYTES)) {
+      return name + ' not a plain file within 1 MiB at the merge commit'
+    }
+  }
+  const files = []
+  for (const name of entry.files) {
+    const blob = g.run(['cat-file', 'blob', sha + ':' + then[name]])
+    if (blob.code !== 0) return name + ' missing at the merge commit'
+    if (blob.stdout.includes('\uFFFD')) return name + ' not valid UTF-8 at the merge commit'
+    files.push([name, blob.stdout])
+  }
+  return gateDigest(files) === entry.digest ? null : 'content differs at the merge commit'
+}
+// One gate against the record: { state, digest, text } with text the verdict as printed after the gate name.
+function gateVerdict(c, gate) {
+  const bound = boundFiles(c.folder, gate)
+  // A bound file not written yet leaves the gate missing; one removed after approval makes it stale.
+  if (bound.absent) return c.gates[gate] ? { state: 'stale', text: 'stale (' + delegationEscape(bound.why) + ')' }
+    : { state: 'missing', text: 'missing' }
+  if (bound.why) return { state: 'invalid', text: 'invalid (' + delegationEscape(bound.why) + ')' }
+  const digest = gateDigest(bound.files)
+  const entry = c.gates[gate]
+  if (!entry) return { state: 'missing', digest, text: 'missing ' + digest }
+  if (entry.digest !== digest || !sameList(entry.files, bound.names)) return { state: 'stale', digest, text: 'stale ' + digest }
+  if (c.git === undefined) c.git = folderGit(c.env, c.folder)
+  const reason = !c.git ? 'no git' : entry.source === 'chat' ? chatProof(c.git, gate, entry, c.record.text)
+    : prProof(c.env, c.git, c.folder, gate, entry, entry.source.slice(4))
+  return reason ? { state: 'unverified', digest, text: 'unverified ' + digest + ' (' + reason + ')' }
+    : { state: 'approved', digest, text: 'approved ' + digest }
+}
+function folderContext(env, folder) {
+  const record = recordRead(folder)
+  return { env, folder, record, gates: record.gates || {} }
+}
+const gateLine = (c, gate) => c.record.why ? { state: 'invalid', text: 'invalid (approval.json: ' + c.record.why + ')' } : gateVerdict(c, gate)
+
+function approvalFolder(env, folder) {
+  const c = folderContext(env, folder)
+  const verdicts = GATE_NAMES.map(gate => [gate, gateLine(c, gate)])
+  const ready = verdicts.every(([, v]) => v.state === 'approved')
+  return { code: ready ? 0 : 1, out: [...verdicts.map(([gate, v]) => gate + ': ' + v.text), 'build: ' + (ready ? 'ready' : 'hold')].join('\n') }
+}
+
+const APPROVE_USAGE = 'usage: devflow-check approve <folder> intent|design <digest> --by <name> [--pr <n>]'
+function approve(args, env, cwd) {
+  const usage = { code: 2, out: APPROVE_USAGE }
+  const positional = []
+  let by, pr
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--by' && by === undefined && i + 1 < args.length) by = args[++i]
+    else if (args[i] === '--pr' && pr === undefined && i + 1 < args.length) pr = args[++i]
+    else if (args[i].startsWith('--')) return usage
+    else positional.push(args[i])
+  }
+  const [target, gate, digest] = positional
+  if (positional.length !== 3 || !GATE_NAMES.includes(gate) || !/^[0-9a-f]{64}$/.test(digest) ||
+      !by || !/^[^\x00-\x1f\x7f-\x9f\u2028\u2029]+$/.test(by) || (pr !== undefined && !/^[1-9]\d*$/.test(pr))) return usage
+  const folder = path.resolve(cwd, target)
+  // Checked before any stat or lock, so a network folder is never touched.
+  const local = strictLocalPath(folder)
+  if (!local.ok) return { code: 1, out: 'refused: not a local path' }
+  if (local.absent) return usage
+  try { if (!fs.statSync(folder).isDirectory()) return usage } catch { return usage }
+  const lockFile = path.join(folder, 'approval.json.lock')
+  let lock
+  try { lock = fs.openSync(lockFile, 'wx') } catch (e) {
+    return { code: 1, out: 'refused: ' + (e.code === 'EEXIST' ? 'record locked (remove ' + lockFile + ' if no approve runs)' : 'approval.json.lock: ' + (e.code || 'error')) }
+  }
+  try {
+    return approveLocked(env, folder, gate, digest, by, pr)
+  } finally {
+    fs.closeSync(lock)
+    try { fs.unlinkSync(lockFile) } catch {}
+  }
+}
+// The write of approve, with the folder's lock held.
+function approveLocked(env, folder, gate, digest, by, pr) {
+  const refuse = why => ({ code: 1, out: 'refused: ' + why })
+  const c = folderContext(env, folder)
+  if (c.record.why) return refuse('approval.json: ' + c.record.why)
+  const bound = boundFiles(folder, gate)
+  if (bound.why) return refuse(bound.why)
+  if (gateDigest(bound.files) !== digest) return refuse('the ' + gate + ' content is not the digest shown')
+  if (gate === 'design' && !['approved', 'unverified'].includes(gateVerdict(c, 'intent').state)) {
+    return refuse('the intent gate is not approved for the current intent')
+  }
+  const today = new Date()
+  const date = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+  const entry = { id: crypto.randomBytes(8).toString('hex'), files: bound.names, digest, date, by, source: pr ? 'PR #' + pr : 'chat' }
+  const gates = {}
+  for (const name of GATE_NAMES) if (name === gate || c.gates[name]) gates[name] = name === gate ? entry : c.gates[name]
+  const record = path.join(folder, 'approval.json')
+  const temp = path.join(folder, 'approval.json.' + crypto.randomBytes(8).toString('hex') + '.tmp')
+  const text = JSON.stringify({ version: 1, gates }, null, 2) + '\n'
+  if (Buffer.byteLength(text, 'utf8') > RECORD_BYTES) return refuse('the record would be larger than 64 KiB')
+  writeNewFile(temp, text)
+  try {
+    // shortcut: a writer other than approve changing the record between this comparison and the rename is not seen,
+    // upgrade if another tool writes approval.json.
+    const now = recordRead(folder)
+    if (now.why || now.text !== c.record.text) {
+      fs.unlinkSync(temp)
+      return refuse('approval.json changed while approving')
+    }
+    fs.renameSync(temp, record)
+  } catch (e) {
+    try { fs.unlinkSync(temp) } catch {}
+    return refuse('approval.json could not be written (' + (e.code || 'error') + ')')
+  }
+  const after = folderContext(env, folder)
+  return { code: 0, out: gate + ': ' + gateLine(after, gate).text }
+}
+
+function approval(files, env = realEnv, cwd = process.cwd()) {
+  if (!files.length) return { code: 2, out: 'usage: devflow-check approval <folder> | approval <file>...' }
+  if (files.length === 1) {
+    const folder = path.resolve(cwd, files[0])
+    let directory = false
+    const local = strictLocalPath(folder)
+    if (local.ok && !local.absent) try { directory = fs.statSync(folder).isDirectory() } catch {}
+    if (directory) return approvalFolder(env, folder)
   }
   const results = files.map(file => [file, approvalOf(file)])
   return { code: results.every(([, r]) => r === 'approved') ? 0 : 1, out: results.map(([f, r]) => `${f}: ${r}`).join('\n') }
@@ -1043,8 +1359,11 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
 }
 
 const USAGE = `usage: devflow-check <command>
-  approval <file>...          each document's Status: approved, draft, stale or invalid
-  approval --hash <file>...   each document's hash for its approved Status line
+  approval <folder>           each gate of a change folder: approved, missing, stale, unverified or invalid,
+                              then build: ready or hold
+  approve <folder> intent|design <digest> --by <name> [--pr <n>]
+                              record a gate the user approved, for the digest approval showed
+  approval <file>...          each archived document's Status: approved, draft, stale or invalid
   delegation-check before | delegation-check after <token>
                               compare delegation changes; after runs no git
                               both accept --state-dir <absolute-directory>
@@ -1054,7 +1373,9 @@ function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
   const [cmd, ...rest] = argv
   switch (cmd) {
     case 'approval':
-      return approval(rest)
+      return approval(rest, env, cwd)
+    case 'approve':
+      return approve(rest, env, cwd)
     case 'merge-impact':
       return mergeImpact(env, cwd, rest)
     case 'delegation-check': {
@@ -1082,4 +1403,4 @@ if (require.main === module) {
 }
 
 // The path guards are exported for their unit tests and scripts/devflow-stage.
-module.exports = { main, realEnv, isNetwork, walkLocalPath, strictLocalPath, hashFileInfo, differs }
+module.exports = { main, realEnv, isNetwork, walkLocalPath, strictLocalPath, hashFileInfo, differs, exactRenames, folderBefore }

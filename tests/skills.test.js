@@ -1,10 +1,9 @@
 'use strict'
 // The skills of docs/specs/skills.md and the workflow rules of docs/specs/workflow.md that the skill text carries: layout,
-// explicit-only stage skills, the Status rule, the stage gate, evidence fields, links, descriptions and retired terms.
+// explicit-only stage skills, the approval rule, the stage gate, evidence fields, links, descriptions and retired terms.
 // Each test ends with a counterexample the check must reject.
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
@@ -142,42 +141,53 @@ test('skill files link only what the skills spec allows, each to a file, and cit
   assert.match('see workflow.md', SPEC_NAME, 'counterexample: prose citation')
 })
 
-// Spec rule 2: the Status line the Design stage writes is one the helper reports as approved.
-const STATUS_DRAFT = 'Status: draft'
-test('the Status rule: templates start as drafts, and the line Design writes passes the helper', () => {
-  for (const name of ['intent.md', 'spec.md', 'plan.md']) {
+// Folder approval spec rule 8: documents hold no Status line; the stage files name only the helper's approve and approval.
+test('the approval rule: templates hold no Status line, and the files name approve and approval <folder>', () => {
+  for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
     const lines = read(`skills/devflow-design/assets/${name}`).split('\n')
-    assert.match(lines[0], /^# /, name)
-    assert.equal(lines.slice(1).find(l => l.trim()), STATUS_DRAFT, name)
+    assert.doesNotMatch(lines.join('\n'), /^Status: /m, name)
+    if (name !== 'REVIEW.md') assert.match(lines[0], /^# /, name)
   }
-  assert.doesNotMatch(read('skills/devflow-design/assets/REVIEW.md'), /^Status: /m)
   const entry = read(ENTRY)
-  assert.ok(entry.includes('`Status: draft` or `Status: approved <date> by <who> (chat|PR #<n>); sha256 <hex>`'))
-  assert.match(entry, /Only the user\s+approves\./)
-  assert.match(entry, /stale counts as draft/)
+  assert.match(entry, /Only the user approves: `approval <folder>` prints gate digests and states; after approval run\s+`approve` with that digest and commit `approval\.json` alone\. Git-free, `unverified \(no git\)` is `approved`\s+once the user confirms in the session\./)
   const design = read(stageFile('design'))
-  const form = /`(Status: approved <YYYY-MM-DD> by <approver> \(chat\); sha256 <hex>)`/.exec(design)
-  assert.ok(form, 'Design names the approved line')
-  assert.match(design, /Commit the Status lines alone\./)
-  // #417: Design takes the hash from the helper; a shell recipe hashed other bytes.
-  assert.match(design, /The hash is the one `approval --hash <file>` prints\./)
+  assert.match(design, /Run `approval <folder>` and show the user the digest/)
+  assert.match(design, /Run `approve <folder> intent\|design <digest> --by <approver>` with the digest shown/)
+  assert.match(design, /In Git, commit `approval\.json` alone, then run `approval <folder>`: expect `approved`; Git-free,\s+`unverified \(no git\)`/)
+  assert.match(section(design, '## Exit'), /`build: ready` \(Git-free: `unverified \(no git\)`\)/)
+  assert.match(design, /`unverified` gate is approved again the same way once the user confirms the current content/)
+  assert.match(section(design, '## Trust or security'), /READY naming the\s+design digest from `approval <folder>`/)
   assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
-  const draft = read('skills/devflow-design/assets/intent.md')
-  const hash = crypto.createHash('sha256').update(draft.replace(STATUS_DRAFT + '\n', '')).digest('hex')
-  const line = form[1].replace('<YYYY-MM-DD>', '2026-12-10').replace('<approver>', 'owner').replace('<hex>', hash)
+  const build = read(stageFile('build'))
+  assert.match(build, /run `approval <folder>` first: Build starts on `build: ready`, else return to\s+Design\./)
+  assert.match(build, /Git-free, every gate reads `unverified \(no git\)`, which counts as `approved` once the user\s+confirms in the session that they approved the documents; until then hold/)
+  assert.match(build, /approve an `unverified` gate again with `approve` and a record-only commit once the user confirms/)
+  for (const file of [...lifecycleFiles(), ...['intent', 'spec', 'plan', 'REVIEW'].map(n => `skills/devflow-design/assets/${n}.md`)]) {
+    assert.doesNotMatch(read(file), /--hash/, file)
+  }
+  // The commands the files name work on a template: a folder is missing, then unverified without Git, then stale after an edit.
   const dir = tmpdir('skills-approval-')
-  const write = (name, text) => { const p = path.join(dir, name); fs.writeFileSync(p, text); return p }
   const helper = path.join(root, 'skills/devflow/scripts/devflow-check.cjs')
-  const run = file => spawnSync(process.execPath, [helper, 'approval', file], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
-  const ok = run(write('intent.md', draft.replace(STATUS_DRAFT, line)))
-  assert.equal(ok.status, 0, ok.stderr)
-  assert.match(ok.stdout, /: approved\n$/)
-  const edited = run(write('edited.md', draft.replace(STATUS_DRAFT, line).replace('## Problem', '## Problems')))
-  assert.match(edited.stderr, /: stale\n$/, 'counterexample: an edit after approval')
+  const run = (...args) => {
+    const r = spawnSync(process.execPath, [helper, ...args], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
+    return { status: r.status, stdout: r.stdout + r.stderr }
+  }
+  fs.writeFileSync(path.join(dir, 'intent.md'), read('skills/devflow-design/assets/intent.md'))
+  const shown = run('approval', dir)
+  const digest = /^intent: missing ([0-9a-f]{64})$/m.exec(shown.stdout)?.[1]
+  assert.ok(digest, shown.stdout)
+  assert.equal(run('approve', dir, 'intent', digest, '--by', 'owner').status, 0)
+  const after = run('approval', dir)
+  assert.match(after.stdout, new RegExp(`^intent: unverified ${digest} \\(no git\\)$`, 'm'))
+  assert.match(after.stdout, /^build: hold$/m)
+  fs.appendFileSync(path.join(dir, 'intent.md'), 'edit\n')
+  assert.match(run('approval', dir).stdout, /^intent: stale [0-9a-f]{64}$/m, 'counterexample: an edit after approval')
+  assert.notEqual(run('approve', dir, 'intent', digest, '--by', 'owner').status, 0, 'counterexample: a digest the user did not see')
+  assert.throws(() => assert.doesNotMatch('Status: draft', /^Status: /m), 'counterexample: a Status line in a template')
 })
 
 // Spec rule 3: the gate table in the entry and in workflow.md, rows in stage order.
-const GATE = [['No intent, or intent not approved', 'Plan'], ['Intent approved', 'Design'], ['approved', 'Build'],
+const GATE = [['`intent` gate not', 'Plan'], ['`intent` approved', 'Design'], ['build: ready', 'Build'],
   ['PR', 'Test'], ['Incident or regression', 'Maintain']]
 const gateRows = text => unfenced(text).filter(l => /^\| /.test(l) && !/^\|[-| ]+\|$/.test(l)).slice(1)
   .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
@@ -195,7 +205,7 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   assert.match(entry, /The gate binds only building and merging a consequential change; small changes, drafts, read-only audits and\s+reviews proceed without it\./)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
   assert.match(read(stageFile('build')), /a small change's agreed request, scope and checks, which need no documents/)
-  assert.match(read(stageFile('build')), /For those, run `approval` first: a file not `approved` returns to Design\./)
+  assert.match(read(stageFile('build')), /For those, run `approval <folder>` first: Build starts on `build: ready`/)
   assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, a missing verdict or a content change holds Build/)
   assert.ok(!gateOk(section(entry, '## Stage').replace('| Maintain |', '| Plan |')), 'counterexample: a wrong stage')
 })

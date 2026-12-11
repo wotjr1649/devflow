@@ -169,13 +169,15 @@ records, within the limits it prints.
   group or other permissions.
 - Before writing, it removes manifests older than 7 days in that directory that carry its writer mark and shape for
   that directory; any other file stays.
-- Without a GitHub origin (Git reports no `origin` remote, or its URL does not name GitHub) the check is local-only; a
-  URL that names GitHub in a form the helper does not read, such as one with a port, gives
-  `UNVERIFIED remote unsupported GitHub origin`, and an SSH host alias for GitHub is not recognized. Local-only: the manifest marks the remote part not applicable, no `gh` runs, and the token and `limits:` line print
-  as usual.
+- Without a GitHub origin (Git reports no `origin` remote, or the URL's host is not `github.com` or one of its
+  subdomains, whatever the repository path says) the check is local-only; a GitHub-host URL in a form the helper does
+  not read, such as one with a port, gives `UNVERIFIED remote unsupported GitHub origin`, and an SSH host alias for
+  GitHub is not recognized. Local-only: the manifest marks the remote part not applicable, no `gh` runs, and the token
+  and `limits:` line print as usual.
 - When the local part cannot be recorded it prints `UNVERIFIED local <reason>`; when the remote part of a GitHub
   origin cannot (no usable `gh`, a failed request), or `origin` cannot be read for another reason,
-  `UNVERIFIED remote <reason>`. Neither writes a manifest or gives a token. A `hint:` line follows when a sandbox's access or network denial is the likely cause.
+  `UNVERIFIED remote <reason>`. Neither writes a manifest or gives a token. A `hint:` line follows when a sandbox's
+  access or network denial is the likely cause.
 - It exits 0 in all these cases.
 
 `delegation-check after <token> [--state-dir <absolute-directory>]`, run after the agent's final result:

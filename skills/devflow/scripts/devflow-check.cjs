@@ -827,6 +827,11 @@ const MANIFEST_NAME = /^[0-9a-f]{16}\.json$/
 const MANIFEST_WRITER = 'devflow-check delegation-check before'
 const MANIFEST_DAYS = 7
 const MANIFEST_BYTES = 64 * 1024 * 1024
+// The host of a remote URL, lowercase: scheme://[user@]host[:port]/... or scp-like [user@]host:path; '' for a local path.
+const originHost = url => {
+  const m = /^[a-z][a-z0-9+.-]*:\/\/(?:[^@/]*@)?(\[[^\]]*\]|[^:/]*)/i.exec(url) || /^(?:[^@/:\\]*@)?([^@/:\\]{2,}):/.exec(url)
+  return m ? m[1].toLowerCase().replace(/\.$/, '') : ''
+}
 // The remote part of a before run without a GitHub origin: no gh runs, and after reports it not applicable (#444).
 const localOnly = remote => !!remote && typeof remote === 'object' && JSON.stringify(remote) === JSON.stringify({ notApplicable: 'no GitHub origin' })
 function delegationManifest(value, stateDir) {
@@ -1218,8 +1223,9 @@ function delegationBefore(env, cwd, supplied) {
       const url = origin.code === 0 ? origin.stdout.trim() : null
       if (url === '') delegationFail('origin unreadable')
       const slug = url !== null && GITHUB_ORIGIN.exec(url)
-      // A URL that names GitHub in a form the helper does not read (a port, say) stays unverified, never local-only.
-      if (!slug && /github/i.test(url || '')) delegationFail('unsupported GitHub origin')
+      // A URL whose host is GitHub in a form the helper does not read (a port, say) stays unverified, never local-only.
+      const host = url === null ? '' : originHost(url)
+      if (!slug && (host === 'github.com' || host.endsWith('.github.com'))) delegationFail('unsupported GitHub origin')
       remote = slug ? delegationRemoteBefore((...args) => env.run(...args), env.vars || process.env, root, slug[1])
         : { notApplicable: 'no GitHub origin' }
     } catch (e) {

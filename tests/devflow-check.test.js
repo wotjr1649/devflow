@@ -1271,7 +1271,10 @@ test('a file error before delegation names its path', t => {
 })
 
 test('without a GitHub origin before gives a local-only token and after checks only the local part (#444)', () => {
-  for (const setup of [f => f.git('remote', 'remove', 'origin'), f => f.git('remote', 'set-url', 'origin', 'https://example.com/x.git')]) {
+  const url = u => f => f.git('remote', 'set-url', 'origin', u)
+  for (const setup of [f => f.git('remote', 'remove', 'origin'), url('https://example.com/x.git'),
+    url('https://example.com/team/github-mirror.git'), url('ssh://git@gitlab.com/team/github-mirror.git'),
+    url('git@gitlab.com:team/github-mirror.git')]) {
     const f = fixture()
     setup(f)
     const token = before(f)
@@ -1287,7 +1290,8 @@ test('without a GitHub origin before gives a local-only token and after checks o
 })
 
 test('a GitHub origin the helper cannot read a slug from stays UNVERIFIED remote, never local-only (#444)', () => {
-  for (const url of ['ssh://git@github.com:22/example/project.git', 'https://github.com:443/example/project.git']) {
+  for (const url of ['ssh://git@github.com:22/example/project.git', 'https://github.com:443/example/project.git',
+    'git@ssh.github.com:example/project.git', 'https://GitHub.com/example/project/']) {
     const f = fixture()
     f.git('remote', 'set-url', 'origin', url)
     const out = command(f.env, f.root, 'before').out

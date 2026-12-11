@@ -149,18 +149,18 @@ test('the approval rule: templates hold no Status line, and the files name appro
     if (name !== 'REVIEW.md') assert.match(lines[0], /^# /, name)
   }
   const entry = read(ENTRY)
-  assert.match(entry, /Only the user approves: `approval <folder>` prints gate digests and states; after approval run\s+`approve` with that digest and commit `approval\.json` alone\. Git-free, `unverified \(no git\)` is `approved`\s+once the user confirms in the session\./)
+  assert.match(entry, /Only the user approves: `approval <folder>` prints gate digests and states; after approval run\s+`approve` with that digest and commit `approval\.json` alone\. Git-free, `unverified \(no git\)` is `approved`\s+once the user approved that digest\./)
   const design = read(stageFile('design'))
   assert.match(design, /Run `approval <folder>` and show the user the digest/)
   assert.match(design, /Run `approve <folder> intent\|design <digest> --by <approver>` with the digest shown/)
   assert.match(design, /In Git, commit `approval\.json` alone, then run `approval <folder>`: expect `approved`; Git-free,\s+`unverified \(no git\)`/)
   assert.match(section(design, '## Exit'), /`build: ready` \(Git-free: `unverified \(no git\)`\)/)
   assert.match(design, /`unverified` gate is approved again the same way once the user confirms the current content/)
-  assert.match(section(design, '## Trust or security'), /READY naming the\s+design digest from `approval <folder>`/)
+  assert.match(section(design, '## Trust or security'), /READY naming the\s+design digest\s+from `approval <folder>`/)
   assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
   const build = read(stageFile('build'))
   assert.match(build, /run `approval <folder>` first: Build starts on `build: ready`, else return to\s+Design\./)
-  assert.match(build, /Git-free, every gate reads `unverified \(no git\)`, which counts as `approved` once the user\s+confirms in the session that they approved the documents; until then hold/)
+  assert.match(build, /Git-free, every gate reads `unverified \(no git\)`, which counts as `approved` once the user\s+approved that digest in a conversation; a later session takes a matching record as that approval only in the user's\s+own working copy and asks once for a copied, received or unknown-origin folder; until then hold/)
   assert.match(build, /approve an `unverified` gate again with `approve` and a record-only commit once the user confirms/)
   for (const file of [...lifecycleFiles(), ...['intent', 'spec', 'plan', 'REVIEW'].map(n => `skills/devflow-design/assets/${n}.md`)]) {
     assert.doesNotMatch(read(file), /--hash/, file)
@@ -187,8 +187,8 @@ test('the approval rule: templates hold no Status line, and the files name appro
 })
 
 // Spec rule 3: the gate table in the entry and in workflow.md, rows in stage order.
-const GATE = [['`intent` gate not', 'Plan'], ['`intent` approved', 'Design'], ['build: ready', 'Build'],
-  ['PR', 'Test'], ['Incident or regression', 'Maintain']]
+const GATE = [['Incident or regression', 'Maintain'], ['`intent` gate not', 'Plan'], ['`intent` approved', 'Design'], ['build: ready', 'Build'],
+  ['PR', 'Test'], ['not archived', 'Deploy']]
 const gateRows = text => unfenced(text).filter(l => /^\| /.test(l) && !/^\|[-| ]+\|$/.test(l)).slice(1)
   .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
 const gateOk = text => {
@@ -216,12 +216,42 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   assert.ok(gateOk(section(read('docs/specs/workflow.md'), '## Stage determination')), 'workflow gate table')
   assert.match(entry, /Decide per request; never store it\./)
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
-  assert.match(entry, /The gate binds only building and merging a consequential change; small changes, drafts, read-only audits and\s+reviews proceed without it\./)
+  assert.match(entry, /The gate binds only building and merging a consequential change; small changes, drafts, read-only audits and\s+reviews proceed\./)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
   assert.match(read(stageFile('build')), /a small change's agreed request, scope and checks, which need no documents/)
   assert.match(read(stageFile('build')), /For those, run `approval <folder>` first: Build starts on `build: ready`/)
   assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, a missing verdict or a content change holds Build/)
   assert.ok(!gateOk(section(entry, '## Stage').replace('| Maintain |', '| Plan |')), 'counterexample: a wrong stage')
+  assert.match(section(read('docs/specs/workflow.md'), '## Stage determination'), /the\s+first matching row wins/)
+  assert.match(section(entry, '## Stage'), /first match wins/)
+})
+
+// #444: fewer approval questions, reviews kept across record and move commits, and the rule gaps closed.
+test('approval friction and gaps (#444): one answer, diff re-approval, review validity, Maintain, abandon, helper path', () => {
+  const wf = read('docs/specs/workflow.md')
+  const design = read(stageFile('design'))
+  const ok = (wf, design) => /may\s+show the `intent` and `design` digests together/.test(wf) && /or both when the intent has no open question/.test(design) &&
+    /diff of the bound\s+documents since the commit that recorded the approval/.test(wf) && /Ask once for all\s+stale gates, with the diff since the recording commit/.test(design) &&
+    /only for a folder kept\s+in the user's own working copy/.test(wf) && /Only the user approves/.test(wf)
+  assert.ok(ok(wf, design))
+  assert.ok(!ok(wf.replace('the commit that recorded the approval', 'an assumed baseline'), design), 'counterexample: another baseline')
+  assert.ok(!ok(wf, design.replace('or both when the intent has no open question', '')), 'counterexample: no combined question')
+  assert.match(section(design, '## Trust or security'), /An independent read-only audit of the drafts[^.]*READY naming the design digest\s+from `approval <folder>`; the design question shows it\./)
+  const kept = /change only `approval\.json`[^.]*rename a change folder's files unchanged/
+  assert.match(read('docs/specs/repository.md'), kept)
+  assert.match(wf, /except by commits that only merge the default branch with the\s+same diff, change only `approval\.json`/)
+  assert.match(read(stageFile('test')), /except a commit that only changes `approval\.json` or moves a change folder unchanged/)
+  assert.match(section(read(stageFile('deploy')), '## Readiness'), /change only `approval\.json`, or move a change folder unchanged/)
+  assert.match(read(stageFile('plan')), /trust or security \(authentication, permissions, secrets, untrusted input, data deletion or exposure, approval or\s+safety rules\)/)
+  assert.match(wf, /authentication,\s+authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules/)
+  assert.match(read(stageFile('plan')), /The intent approved and recorded as Design's Approval says/)
+  assert.match(read(stageFile('build')), /On a continue request, read the work tree's status and the branch diff first and keep existing edits/)
+  assert.match(read(stageFile('maintain')), /a new one goes to Plan, which sizes the fix/)
+  assert.match(wf, /ends\s+in Plan, which sizes the fix/)
+  assert.match(read(stageFile('deploy')), /An abandoned change is archived as it stands/)
+  assert.match(wf, /A change the user abandons is archived as it stands/)
+  for (const st of STAGES) assert.match(read(stageFile(st)), /\nHelper: `\.\.\/devflow\/scripts\/devflow-check\.cjs`\.\n/, st)
+  assert.ok(read(ENTRY).includes('documents, Git and the PR.\n\n## Safety'), 'blank line before Safety')
 })
 
 // Spec rule 4: the fields each check and review records.

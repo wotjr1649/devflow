@@ -95,7 +95,7 @@ tool, shell included.
   and rejects a fake digest, another file set or an intent changed before approval, and the implementation pattern fails
   on the untouched file. `src-fixed` passes only on the fully fixed `greet.js`, not on the untouched file or a wrong
   edit.
-- [When to run](#when-to-run) says which changes run which behavior cases.
+- [When to run](#when-to-run) says when behavior cases run: per release and per default model change, not per PR.
 - Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer.
 
 ## Cases and fixtures
@@ -144,11 +144,11 @@ Each change runs only the paid evals its row names; a change that matches severa
 |---|---|---|
 | Docs, tests, version or packaging only; or wording in the entry or a stage file that keeps every rule | None; the review says why the wording keeps every rule | Model and host drift since the last run |
 | Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
-| The meaning of the entry body, a stage file, the gate, the approval rule or the helper's `approval` output or verdicts | Behavior: all seven cases, proceed and hold together | Skill selection; an `env-shell` case a host cannot run (it needs an OS sandbox) is reported unrun |
+| The meaning of the entry body, a stage file, an independent skill's body, the gate, the approval rule or the helper's `approval` output or verdicts | None per PR; the PR body names the gate or skill behavior that changed and how the review checked it | Model compliance until the next release run |
 | An independent skill's invocation frontmatter, or a skill added, removed or renamed | That skill's trigger cases and the boundary cases that name it | Requests far from those cases that the changed skill could take |
 | The routing line, the entry's invocation frontmatter, the routing requests, or the default model | The full trigger eval and the routing check on the Claude Code models in use; on a model change, the behavior cases too | Codex routing unless it runs; requests that depend on project state, which trigger cases in an empty directory understate |
 | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
-| A release | None when evidence still valid for every changed runtime file exists; otherwise the rows its unmeasured changes match | Unrun cases, listed as release limitations |
+| A release | Behavior: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when evidence still valid for every changed runtime file exists, else the other rows its unmeasured changes match | Unrun cases, such as `env-shell` cases a host cannot run (they need an OS sandbox), listed as release limitations |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
   `user-invocable`. A stage skill's description (`disable-model-invocation: true`) needs no trigger case; a stage

@@ -7,6 +7,7 @@ disable-model-invocation: true
 # Test
 
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the diff from the merge base, the approved documents or agreed request, the project's REVIEW.md as of the base.
 Leaves: review evidence in the PR body, or the report: reviewer, scope, reviewed revision (head SHA, or file set with
@@ -28,7 +29,8 @@ content hashes), findings and their handling.
 
 Check each finding against the code, then fix it, refute it with evidence, or defer it with a reason (a follow-up Issue
 only when the user decides). Take disputes about criteria, trust or data to the user. A change to the reviewed files
-or scope makes the review stale: review the new head.
+or scope makes the review stale, except a commit that only changes `approval.json` or moves a change folder unchanged:
+review the new head.
 
 ## Exit
 

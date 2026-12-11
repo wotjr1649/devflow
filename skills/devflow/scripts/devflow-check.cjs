@@ -419,6 +419,12 @@ function folderGit(env, folder) {
   return inside === 'true' ? { run, vars, prefix } : null
 }
 const COMMIT_ID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
+// The folder prefix that held the folder now at prefix: where its intent.md came from by an exact rename from a file
+// also named intent.md, else prefix itself.
+function folderBefore(out, prefix) {
+  const move = exactRenames(out).find(([old, now]) => now === prefix + 'intent.md' && path.posix.basename(old) === 'intent.md')
+  return move ? move[0].slice(0, -'intent.md'.length) : prefix
+}
 // Exact renames in `git diff --name-status -z` output as [old, new] pairs: a rename or copy entry has two paths, any
 // other entry one, so a path that reads like a status is never taken for one.
 function exactRenames(out) {
@@ -511,8 +517,7 @@ function prProof(env, g, folder, gate, entry, n) {
   const candidates = GATE_FILES[gate].at(-1)
   const renames = g.run(['diff', '--name-status', '-z', '-M100%', '--no-ext-diff', sha, 'HEAD'])
   if (renames.code !== 0) return 'git failed'
-  const intentMove = exactRenames(renames.stdout).find(([, now]) => now === g.prefix + 'intent.md')
-  const prefixThen = intentMove ? intentMove[0].slice(0, -'intent.md'.length) : g.prefix
+  const prefixThen = folderBefore(renames.stdout, g.prefix)
   const then = Object.fromEntries(candidates.map(name => [name, prefixThen + name]))
   const tree = g.run(['ls-tree', '-l', '-z', '--full-tree', sha, '--', ...candidates.map(name => then[name])])
   if (tree.code !== 0) return 'git failed'
@@ -1396,4 +1401,4 @@ if (require.main === module) {
 }
 
 // The path guards are exported for their unit tests and scripts/devflow-stage.
-module.exports = { main, realEnv, isNetwork, walkLocalPath, strictLocalPath, hashFileInfo, differs, exactRenames }
+module.exports = { main, realEnv, isNetwork, walkLocalPath, strictLocalPath, hashFileInfo, differs, exactRenames, folderBefore }

@@ -590,6 +590,14 @@ test('the rename reader takes a status only where an entry starts, and only exac
   assert.deepEqual(check.exactRenames(''), [])
 })
 
+test('the folder before a move is the one intent.md came from, only from a file named intent.md', () => {
+  assert.equal(check.folderBefore('R100\0docs/changes/x/intent.md\0docs/changes/archive/x/intent.md\0', 'docs/changes/archive/x/'),
+    'docs/changes/x/')
+  assert.equal(check.folderBefore('R100\0source/copy-intent.md\0docs/x/intent.md\0', 'docs/x/'), 'docs/x/')
+  assert.equal(check.folderBefore('R100\0intent.md\0a/intent.md\0', 'a/'), '')
+  assert.equal(check.folderBefore('R087\0b/intent.md\0a/intent.md\0', 'a/'), 'a/')
+})
+
 test('after an archive move the PR proof still sees a spec that the merge commit held', () => {
   const w = verdicts(archive(pullRequest({ variant: 'spec', pick: s => s.special })))
   assert.match(w.intent, /^approved /)

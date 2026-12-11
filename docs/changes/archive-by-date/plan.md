@@ -1,6 +1,5 @@
 # Plan: Name archived change folders by date and keep their links working
 
-Status: approved 2026-12-11 by owner (chat); sha256 66e885d9c18e5b60d5a9a8c869330b66fd11a68bc2ac4e84470f0335437db050
 
 ## Goal
 
@@ -8,17 +7,18 @@ Implement [the spec](spec.md).
 
 ## Files and order
 
-1. `git mv docs/changes/archive/* docs/archive/` in one commit with no other change; then one commit changing only the
-   four link targets (spec rule 5); confirm each URL's file and heading exist at e71528802e1f with `git show`.
+1. `git mv docs/changes/archive/* docs/archive/` and `git mv docs/changes/i438-eval-triggers
+   docs/archive/YYYY-MM-DD-i438-eval-triggers` in one commit with no other change; then one commit changing only the
+   four link targets (spec rule 7); confirm each URL's file and heading exist at e71528802e1f with `git show`.
 2. `tests/links.test.js`: drop the archive exclusion. `tests/skills.test.js`, `tests/devflow-token-budget.cjs`,
    `tests/devflow-check.test.js`: archive paths and exclusions to `docs/archive/`; pin rule text.
-3. `docs/specs/workflow.md`, `docs/specs/packaging.md`, `docs/design/current-decisions.md`, Deploy stage file.
+3. `docs/specs/workflow.md`, `docs/specs/packaging.md`, `docs/design/current-decisions.md`, Deploy stage file (new
+   path, Archive before Merge, readiness item).
 4. Archive this folder as `docs/archive/YYYY-MM-DD-archive-by-date/` in the same PR.
 
 ## Git
 
-Base `main` after the folder-approval change merges, since both edit `workflow.md` and the Deploy stage file; branch
-`change/archive-by-date`; one PR.
+Base `main`; branch `change/archive-by-date`, rebased onto main (it was never pushed); one PR.
 
 ## Inputs and conditions
 
@@ -41,7 +41,7 @@ immutable URL. Undo: revert the merge commit.
 
 ## Dependencies
 
-The folder-approval change merged first.
+None.
 
 ## Evidence links
 
@@ -50,7 +50,7 @@ None.
 ## Decided
 
 Owner, 2026-12-11: `YYYY-MM-DD-<id>` names; the intent's proposed `docs/archive/` location approved with it; links to
-specs removed in #407 become immutable URLs.
+specs removed in #407 become immutable URLs; i438 archived here and Deploy archives before merging (#444).
 
 ## Rejected alternatives
 

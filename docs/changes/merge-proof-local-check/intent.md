@@ -19,9 +19,10 @@ Issue: #444
 
 - A merge commit that brought the record proves a `chat` gate when the merged branch holds the same entry and that
   branch's history has the record-only commit; a record the merge changed, an octopus merge or a branch without
-  such a commit still reads `unverified`.
+  such a commit still reads `unverified`. Today's record-only and rename proofs are unchanged.
 - Without a GitHub origin, `before` gives a token for the local part, and `after` reports
-  `remote: not applicable (no GitHub origin)` with a verdict from the local comparison.
+  `remote: not applicable (no GitHub origin)` with a verdict from the local comparison. Expired local-only manifests
+  are swept like the others.
 
 ## Affected users and systems
 

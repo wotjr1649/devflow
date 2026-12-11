@@ -1,0 +1,5 @@
+interface:
+  display_name: "Devflow Deploy"
+  short_description: "Run the Deploy stage of devflow work"
+policy:
+  allow_implicit_invocation: false

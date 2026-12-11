@@ -1924,7 +1924,8 @@ test('approval runs no signature program a repository configures (chat proof)', 
 })
 
 for (const spelling of ['\\\\host\\share\\folder', '//host/share/folder']) {
-  test(`approve and approval refuse a network folder before touching it (${spelling})`, t => {
+  // Only Windows reads these spellings as network paths; POSIX resolves them to local ones.
+  test(`approve and approval refuse a network folder before touching it (${spelling})`, { skip: process.platform !== 'win32' && 'network spellings are Windows paths' }, t => {
     const f = change()
     for (const name of ['statSync', 'lstatSync', 'openSync', 'readdirSync']) {
       const real = fs[name]

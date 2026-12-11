@@ -391,23 +391,98 @@ test('a record edited after its commit is not committed, even when Git is told t
   assert.match(verdicts(g).intent, /^approved /)
 })
 
-test('a merge that brought other files is not proven by a record-only commit on its side branch', () => {
+// A side branch with its own work and a record-only commit, merged --no-ff into main after main moved on.
+function sideMerge({ bundle = false, afterRecord } = {}) {
   const f = change()
   git(f.root, 'checkout', '-q', '-b', 'side')
   fs.writeFileSync(path.join(f.root, 'side.txt'), 'side work\n')
   git(f.root, 'add', '.')
   git(f.root, 'commit', '-qm', 'side work')
   assert.equal(accept(f, 'intent').code, 0)
-  commitRecord(f)
+  if (bundle) fs.writeFileSync(path.join(f.root, 'side.txt'), 'side work, again\n')
+  git(f.root, 'add', '-A')
+  git(f.root, 'commit', '-qm', 'approve')
+  const g = afterRecord ? afterRecord(f) : f
   git(f.root, 'checkout', '-q', 'main')
   fs.writeFileSync(path.join(f.root, 'main.txt'), 'main work\n')
   git(f.root, 'add', '.')
   git(f.root, 'commit', '-qm', 'main work')
+  return g
+}
+test('a merge that brought other files is proven by a record-only commit on its second parent (#444)', () => {
+  const f = sideMerge()
   git(f.root, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side')
   assert.equal(git(f.root, 'log', '--first-parent', '--format=%s', '--', recordPath(f)), 'merge side')
   const v = verdicts(f)
+  assert.match(v.intent, /^approved /)
+  assert.equal(v.build, 'hold', 'build follows the design gate, still missing')
+})
+
+test('a merge that changed the entry, an octopus merge, or a side commit that bundled the record is not proven (#444)', () => {
+  const rewritten = sideMerge()
+  git(rewritten.root, 'merge', '-q', '--no-ff', '--no-commit', 'side')
+  const record = readRecord(rewritten)
+  record.gates.intent.by = 'someone else'
+  fs.writeFileSync(recordPath(rewritten), JSON.stringify(record, null, 2) + '\n')
+  git(rewritten.root, 'add', '-A')
+  git(rewritten.root, 'commit', '-qm', 'merge side, record rewritten')
+  assert.match(verdicts(rewritten).intent, /^unverified [0-9a-f]{64} \(record not committed alone\)$/)
+
+  const octopus = sideMerge()
+  git(octopus.root, 'checkout', '-q', '-b', 'third', 'main~1')
+  fs.writeFileSync(path.join(octopus.root, 'third.txt'), 'third work\n')
+  git(octopus.root, 'add', '.')
+  git(octopus.root, 'commit', '-qm', 'third work')
+  git(octopus.root, 'checkout', '-q', 'main')
+  git(octopus.root, 'merge', '-q', '--no-ff', '-m', 'octopus', 'side', 'third')
+  assert.equal(git(octopus.root, 'rev-list', '--parents', '-n', '1', 'HEAD').split(' ').length, 4)
+  assert.match(verdicts(octopus).intent, /^unverified [0-9a-f]{64} \(record not committed alone\)$/)
+
+  const bundled = sideMerge({ bundle: true })
+  git(bundled.root, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side')
+  const v = verdicts(bundled)
   assert.match(v.intent, /^unverified [0-9a-f]{64} \(record not committed alone\)$/)
   assert.deepEqual([v.code, v.build], [1, 'hold'])
+})
+
+test('a shallow boundary is not taken for a root commit: a record it holds alone proves nothing (#444)', () => {
+  const root = tmp()
+  git(root, 'init', '-q')
+  fs.writeFileSync(path.join(root, 'other.txt'), 'other\n')
+  git(root, 'add', '.')
+  git(root, 'commit', '-qm', 'root')
+  const f = { root, folder: path.join(root, 'docs', 'changes', 'x'), env: check.realEnv }
+  fs.mkdirSync(f.folder, { recursive: true })
+  fs.writeFileSync(path.join(f.folder, 'intent.md'), INTENT)
+  assert.equal(accept(f, 'intent').code, 0)
+  // The real history commits the record with another change: other.txt removed, so the tree holds only the record.
+  git(root, 'rm', '-q', 'other.txt')
+  git(root, 'add', recordPath(f))
+  git(root, 'commit', '-qm', 'record with another change')
+  git(root, 'add', '.')
+  git(root, 'commit', '-qm', 'documents')
+  assert.match(verdicts(f).intent, /^unverified [0-9a-f]{64} \(record not committed alone\)$/, 'the full history')
+  const clone = path.join(tmp(), 'clone')
+  git(root, 'clone', '-q', '--depth', '2', 'file://' + (process.platform === 'win32' ? '/' : '') + root.replaceAll('\\', '/'), clone)
+  assert.equal(git(clone, 'rev-parse', '--is-shallow-repository'), 'true')
+  const shallow = { root: clone, folder: path.join(clone, 'docs', 'changes', 'x'), env: check.realEnv }
+  assert.match(verdicts(shallow).intent, /^unverified [0-9a-f]{64} \(record not committed alone\)$/, 'the shallow clone')
+})
+
+test('a merge that brought only the record stays record-only, and a side-branch archive move stays proven (#444)', () => {
+  const f = change()
+  git(f.root, 'checkout', '-q', '-b', 'side')
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  git(f.root, 'checkout', '-q', 'main')
+  git(f.root, 'merge', '-q', '--no-ff', '-m', 'merge record', 'side')
+  assert.equal(git(f.root, 'diff', '--name-only', 'HEAD^1', 'HEAD'), 'docs/changes/x/approval.json')
+  assert.match(verdicts(f).intent, /^approved /)
+
+  const moved = sideMerge({ afterRecord: g => archive(g) })
+  git(moved.root, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side')
+  assert.ok(fs.existsSync(path.join(moved.folder, 'approval.json')))
+  assert.match(verdicts(moved).intent, /^approved /)
 })
 
 test('approve refuses while the record is locked and keeps the lock and the record', () => {

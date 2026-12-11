@@ -459,7 +459,8 @@ function chatProof(g, gate, entry, text) {
   if (!staged || !committed || committed.code !== 0 || staged[1] !== head.stdout.trim() ||
       !sameGates(recordGates(text), recordGates(committed.stdout))) return 'record not committed'
   // First-parent history lists a merge that brought the record, which a path-limited default log can leave out. A
-  // commit that only moved the record unchanged, as archiving the folder does, hands the search to the old path.
+  // commit that only moved the record unchanged, as archiving the folder does, hands the search to the old path; a merge
+  // that brought the record unchanged hands it to the merge's second parent.
   let file = g.prefix + 'approval.json'
   let from = 'HEAD'
   for (let hop = 0; hop < 10; hop++) {
@@ -474,6 +475,12 @@ function chatProof(g, gate, entry, text) {
     for (const commit of log.stdout.split(/\r?\n/).filter(Boolean)) {
       if (!COMMIT_ID.test(commit) || !sameEntry(at(commit), entry) || sameEntry(at(commit + '^1'), entry)) continue
       const parent = g.run(['rev-parse', '--verify', '--quiet', commit + '^1^{commit}']).code === 0
+      if (!parent) {
+        // A shallow boundary hides parents its commit object still names; only an object without parents is a root.
+        const raw = g.run(['cat-file', 'commit', commit])
+        if (raw.code !== 0) return 'git failed'
+        if (/^parent /m.test(raw.stdout.split(/\r?\n\r?\n/)[0])) return 'record not committed alone'
+      }
       const changed = parent
         ? g.run(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=none', commit + '^1', commit])
         : g.run(['diff-tree', '--no-commit-id', '--name-only', '-r', '-z', '--no-renames', '--ignore-submodules=none', '--root',
@@ -487,6 +494,15 @@ function chatProof(g, gate, entry, text) {
       if (renames.code !== 0) return 'git failed'
       for (const [old, now] of exactRenames(renames.stdout)) {
         if (now === file && sameEntry(at(commit + '^1', old), entry)) moved = { file: old, from: commit + '^1' }
+      }
+      // A two-parent merge that brought the record unchanged from its second parent: the proof is on that side (#444).
+      // An octopus merge, or one whose entry differs from its second parent's, proves nothing.
+      if (!moved) {
+        const parents = g.run(['rev-list', '--no-walk', '--parents', commit])
+        if (parents.code !== 0) return 'git failed'
+        if (parents.stdout.trim().split(/\s+/).length === 3 && sameEntry(at(commit + '^2'), entry)) {
+          moved = { file, from: commit + '^2' }
+        }
       }
       if (!moved) return 'record not committed alone'
       break
@@ -811,17 +827,37 @@ const MANIFEST_NAME = /^[0-9a-f]{16}\.json$/
 const MANIFEST_WRITER = 'devflow-check delegation-check before'
 const MANIFEST_DAYS = 7
 const MANIFEST_BYTES = 64 * 1024 * 1024
+// How before reads an origin URL that is not a GitHub slug (#444). Git's <transport>::<address> helper form is refused
+// first, as Git detects it first. A local path or file:// URL has no network host. A plain
+// scheme://[user@]host[:port][/path] or scp-like [user@]host:path, whose user and host hold no escape, query or
+// backslash and whose path holds no %, @, bracket or backslash, is read the same way by Git, curl, URL parsers and
+// ssh, so its host decides. Any other form could be read as another host, GitHub included, so it is refused.
+// Git's own test (connect.c url_is_local_not_ssh): no colon, a slash before the first colon, or a drive letter.
+const localOrigin = url => /^file:\/\//i.test(url) || !url.includes(':') || /^[a-z]:/i.test(url) ||
+  url.includes('/') && url.indexOf('/') < url.indexOf(':')
+const PLAIN_ORIGIN = /^(?:(?:https?|ssh|git|git\+ssh|ssh\+git):\/\/(?:[\w.~:-]+@)?([a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d+)?(?:\/[^\s[\]@\\%]*)?|(?:[\w.~-]+@)?([a-z0-9.-]{2,}):(?!\/\/|:)[^\s[\]@\\%]*)$/i
+function originKind(url) {
+  if (/^[a-z][a-z0-9+.-]*::/i.test(url)) return 'unsupported'
+  if (localOrigin(url)) return 'local'
+  const m = PLAIN_ORIGIN.exec(url)
+  if (!m) return 'unsupported'
+  const host = (m[1] || m[2]).toLowerCase().replace(/\.$/, '')
+  return host === 'github.com' || host.endsWith('.github.com') ? 'github' : 'other'
+}
+// The remote part of a before run without a GitHub origin: no gh runs, and after reports it not applicable (#444).
+const localOnly = remote => !!remote && typeof remote === 'object' && JSON.stringify(remote) === JSON.stringify({ notApplicable: 'no GitHub origin' })
 function delegationManifest(value, stateDir) {
   const strings = (...xs) => xs.every(x => typeof x === 'string')
   const object = x => !!x && typeof x === 'object' && !Array.isArray(x)
   const arrays = (...xs) => xs.every(Array.isArray)
   // The whole shape before writes, so a record that only resembles a manifest stays.
   const remote = value?.remote
-  return object(value) && value.version === 1 && value.writer === MANIFEST_WRITER && strings(value.root, value.caller?.path, remote?.slug, remote?.since, remote?.gh?.path) &&
-    arrays(value.caller.links, value.roots, value.rootChains, value.configs, value.entries) &&
-    value.rootChains.length === value.roots.length && remote.gh.hash !== undefined &&
+  const githubRemote = strings(remote?.slug, remote?.since, remote?.gh?.path) && remote.gh.hash !== undefined &&
     object(remote.ghconfig) && arrays(remote.ghconfig.chains, remote.ghconfig.roots) && remote.ghconfig.entries !== undefined &&
-    object(remote.baseline) && Object.keys(remote.baseline).length > 0 && Object.values(remote.baseline).every(Array.isArray) &&
+    object(remote.baseline) && Object.keys(remote.baseline).length > 0 && Object.values(remote.baseline).every(Array.isArray)
+  return object(value) && value.version === 1 && value.writer === MANIFEST_WRITER && strings(value.root, value.caller?.path) &&
+    arrays(value.caller.links, value.roots, value.rootChains, value.configs, value.entries) &&
+    value.rootChains.length === value.roots.length && (githubRemote || localOnly(remote)) &&
     value.stateDir === stateDir
 }
 function delegationSweep(dir, stateDir) {
@@ -1194,9 +1230,16 @@ function delegationBefore(env, cwd, supplied) {
     let remote
     try {
       const origin = safeEnv.run('git', ['remote', 'get-url', 'origin'], { cwd: root })
-      const slug = origin.code === 0 && GITHUB_ORIGIN.exec(origin.stdout.trim())
-      if (!slug) delegationFail('no GitHub origin')
-      remote = delegationRemoteBefore((...args) => env.run(...args), env.vars || process.env, root, slug[1])
+      // Only Git's no-such-remote answer (exit 2) or a non-GitHub URL makes the check local-only (#444).
+      if (origin.code !== 0 && origin.code !== 2) delegationFail('origin unreadable')
+      const url = origin.code === 0 ? origin.stdout.trim() : null
+      if (url === '') delegationFail('origin unreadable')
+      const slug = url !== null && GITHUB_ORIGIN.exec(url)
+      const kind = slug || url === null ? null : originKind(url)
+      if (kind === 'github') delegationFail('unsupported GitHub origin')
+      if (kind === 'unsupported') delegationFail('unsupported origin URL')
+      remote = slug ? delegationRemoteBefore((...args) => env.run(...args), env.vars || process.env, root, slug[1])
+        : { notApplicable: 'no GitHub origin' }
     } catch (e) {
       return { code: 0, out: `UNVERIFIED remote ${delegationEscape(delegationReason(e))}${delegationHint(e)}` }
     }
@@ -1241,8 +1284,9 @@ function delegationAfter(cwd, token, remoteRun, supplied, vars = process.env) {
     }
     const finish = changes => {
       const blocked = changes.some(change => /^changed: (?:git|config|hooks) /.test(change))
-      const remote = blocked ? { lines: ['remote: skipped (local change)'], status: 'LOCAL_CHANGE' }
-        : delegationRemoteAfter(remoteRun, manifest, vars)
+      const remote = localOnly(manifest.remote) ? { lines: ['remote: not applicable (no GitHub origin)'], status: 'UNCHANGED' }
+        : blocked ? { lines: ['remote: skipped (local change)'], status: 'LOCAL_CHANGE' }
+          : delegationRemoteAfter(remoteRun, manifest, vars)
       delegationLocal(file)
       fs.unlinkSync(file)
       return { code: 0, out: [changes.length ? 'local: changed' : 'local: unchanged', ...changes,

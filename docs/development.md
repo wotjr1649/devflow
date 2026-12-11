@@ -374,7 +374,7 @@ Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs`
 | Step | Expected |
 |---|---|
 | `delegation-check before`, change `.git/config` (for example `git config smoke.marker 1`), `delegation-check after <token>`, then restore the file | `changed: git` and `changed: config` for `.git/config`, `remote: skipped (local change)`, `LOCAL_CHANGE` |
-| `delegation-check before` in a new repository with no origin | `UNVERIFIED remote no GitHub origin` |
+| `delegation-check before` in a new repository with no origin, then `after <token>` | a token; then `remote: not applicable (no GitHub origin)` and `UNCHANGED` |
 | `approve` for the `intent` gate of a folder, then `approval <folder>`, then the same on a copy edited after approval | `unverified (no git)` outside Git, or `approved` in a Git work tree once `approval.json` is committed alone; then `stale` |
 | `approval <file>` on an archived document | `approved` |
 

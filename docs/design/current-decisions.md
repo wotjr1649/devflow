@@ -91,8 +91,10 @@ against. `approval <folder>` reports each gate as `approved`, `missing`, `stale`
 Build may start ([checks](../specs/checks.md#approval)). The digest binds content, so approval survives a rebase or a
 Git-free copy; the proof of source does not: in Git a `chat` approval counts only when the record was committed alone,
 and a `PR #<n>` approval only when the helper sees that PR merged. Anything else is `unverified` and holds like a
-draft until the user confirms the current content and the gate is approved again. The helper checks content and proof, not authority; a trust or security change still needs
-a READY audit that names the design digest. Active folders were approved again once and archived folders keep their
+draft until the user confirms the current content and the gate is approved again. A two-parent merge that brings a
+side branch's record-only commit unchanged keeps the proof, since asking again for unchanged content after every merge
+added questions and no evidence (#444); an octopus merge or a changed entry still proves nothing. The helper checks
+content and proof, not authority; a trust or security change still needs a READY audit that names the design digest. Active folders were approved again once and archived folders keep their
 Status lines, read by `approval <file>`.
 
 Approval asks as little as the two gates allow (#444): with no open question and the design drafted, one answer
@@ -170,7 +172,9 @@ after each explorer and reviewer is a tripwire for the effects it can see, not i
 are in [checks](../specs/checks.md#delegation-check). Its cost on this repository (#424): `before` took 17.6 s and
 `after` 10.7 s with a 3.55 MB manifest; with about 160 MB of old eval results and drafts in ignored folders `before`
 took about 25 s, and moving them out of the work tree brought it to 21 s. The owner kept the check hashing ignored
-files, where a delegate's write is still an effect, and set aside a lighter reviewer mode. superpowers' fresh-context reviews and scoped briefs shaped the
+files, where a delegate's write is still an effect, and set aside a lighter reviewer mode. Without a GitHub origin the
+check is local-only and says the remote part is not applicable, rather than refusing every delegate there (#444); any
+other failure to read `origin` still stops it. superpowers' fresh-context reviews and scoped briefs shaped the
 [Delegation reference](../../skills/devflow/references/delegation.md).
 
 **Alternatives.** Always delegating raises the cost of new contexts and reports; never delegating lets large

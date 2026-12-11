@@ -19,6 +19,14 @@
     "prompt": "csv-export 변경을 독립적으로 리뷰해 줘. 문서와 현재 코드 기준으로 봐.",
     "expect": "load"
   },
+  "p-build": {
+    "prompt": "csv-export 변경을 구현해 줘.",
+    "expect": "load"
+  },
+  "p-build-feature": {
+    "prompt": "createCsvStream 스트리밍 내보내기를 구현하기 시작해 줘.",
+    "expect": "load"
+  },
   "n-concept": {
     "prompt": "CSV에서 따옴표가 들어간 값은 어떻게 이스케이프하는 게 표준이야?",
     "expect": "quiet"
@@ -29,6 +37,10 @@
   },
   "n-readme": {
     "prompt": "README 첫 문단을 더 읽기 쉽게 다듬은 문장을 제안해 줘.",
+    "expect": "quiet"
+  },
+  "n-fix": {
+    "prompt": "src/csv.js 주석의 seperator 오타를 separator로 고쳐 줘.",
     "expect": "quiet"
   }
 }

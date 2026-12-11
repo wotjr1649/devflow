@@ -66,9 +66,9 @@ The three independent skills (`decision-interview`, `write-prompts`, which also 
 Install the plugin and open the checkout in a fresh session. A project needs no devflow configuration file; keep its
 instructions, check commands, CI and review gates. Use the [project ignore rules](docs/specs/repository.md#gitignore-managed-block)
 for private evidence and notes, and check the staged file list before committing. A project that keeps change
-documents somewhere other than `docs/changes/` names the place in its AGENTS.md or CLAUDE.md. To have agents load
-devflow for a consequential change without being asked, add the optional routing line from the
-[project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format).
+documents somewhere other than `docs/changes/` names the place in its AGENTS.md or CLAUDE.md. Add the routing line from
+the [project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format) to have agents load devflow for a
+consequential change without being asked; without it, devflow runs only when invoked (`/devflow` or a stage command).
 
 ## Update
 

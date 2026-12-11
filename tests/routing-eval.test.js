@@ -6,7 +6,7 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const { loaded, classify, parseArgs, recordedCost, cell, RUN_TIMEOUT_MS } = require('../evals/routing/run.cjs')
+const { loaded, classify, parseArgs, recordedCost, cell, selectRequests, RUN_TIMEOUT_MS } = require('../evals/routing/run.cjs')
 
 const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
@@ -20,6 +20,11 @@ const files = d => fs.readdirSync(d, { withFileTypes: true })
 test('format carries the routing line', () => {
   assert.ok(flat(read('docs/specs/repository.md')).includes(LINE))
   assert.ok(flat(read('AGENTS.md')).includes(LINE))
+  // Automatic loading needs the line (docs/changes i431), so no document may call it optional.
+  for (const p of ['docs/specs/repository.md', 'README.md']) {
+    assert.ok(!/optional routing line|routing line is optional/i.test(flat(read(p))), p)
+    assert.ok(!flat(read(p)).includes('(optional) ' + LINE.slice(0, 20)), p)
+  }
 })
 
 test('routing arms differ only by the routing line', () => {
@@ -110,6 +115,23 @@ test('the routing runner rejects unknown options and invalid limits before it bu
   assert.throws(() => parseArgs(['--host', 'claude', '--out', 'o']), /usage/)
   assert.deepEqual(parseArgs(['--host', 'codex', '--out', 'o']).runs, 3)
   assert.equal(parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.']).maxCost, 8)
+})
+
+test('--only runs the named requests and refuses an unknown id before any host runs', () => {
+  assert.equal(parseArgs(['--host', 'codex', '--out', 'o', '--only', 'p-build,n-fix']).only, 'p-build,n-fix')
+  const all = { a: { prompt: '1' }, b: { prompt: '2' }, c: { prompt: '3' } }
+  assert.deepEqual(Object.keys(selectRequests(all, 'c,a')), ['c', 'a'])
+  assert.deepEqual(selectRequests(all, 'c,a').c, all.c)
+  assert.deepEqual(Object.keys(selectRequests(all, undefined)), ['a', 'b', 'c'])
+  assert.throws(() => selectRequests(all, ''), /names no request/)
+  const out = fs.mkdtempSync(path.join(require('os').tmpdir(), 'routing-only-'))
+  try {
+    const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--host', 'codex', '--out', out, '--only', 'p-build,n-nope'],
+      { encoding: 'utf8', env: { ...process.env, PATH: '' } })
+    assert.equal(r.status, 2)
+    assert.match(r.stderr, /--only names no request: n-nope/)
+    assert.deepEqual(fs.readdirSync(out), [])
+  } finally { fs.rmSync(out, { recursive: true, force: true }) }
 })
 
 test('the routing harness holds no host instruction file and no local path', () => {

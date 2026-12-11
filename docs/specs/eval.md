@@ -66,6 +66,9 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
   owner's approval of its ceiling (`--max-cost`, Claude Code only). The PR body records revision, host versions,
   model, runs, loads per request and arm, and cost.
 - Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
+- Last measured on Claude Code with `claude-sonnet-5-5` and `claude-haiku-5-5`; Codex was not measured on the build
+  requests. Run it again when the routing line, the entry description or the requests change, or when the default
+  model changes. `--only` runs a subset of requests; the PR names the subset.
 
 ## Behavior eval
 

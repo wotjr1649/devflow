@@ -12,7 +12,8 @@ const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir>
   --plugin-dir <path>  devflow source for Claude Code (required with --host claude); Codex tests the installed plugin
   --runs <n>           runs per request and arm (default: 5 for claude, 3 for codex)
   --max-cost <usd>     stop before a Claude Code run once the recorded cost passes this (default 8)
-  --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model`
+  --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
+  --only <ids>         comma-separated request ids to run (default: every request)`
 
 // Host events: JSON objects with a string type; other lines, including bare JSON values, are not events.
 const jsonLines = text => text.split(/\r?\n/).flatMap(l => {
@@ -54,7 +55,7 @@ const RUN_TIMEOUT_MS = 10 * 60 * 1000
 // Loads over all attempts, so an error lowers the shown rate.
 const cell = c => `${c.load}/${c.load + c.quiet + c.error}${c.error ? ` (${c.error} errors)` : ''}`
 
-const OPTIONS = ['host', 'out', 'plugin-dir', 'runs', 'max-cost', 'model']
+const OPTIONS = ['host', 'out', 'plugin-dir', 'runs', 'max-cost', 'model', 'only']
 function parseArgs(argv) {
   const a = {}
   for (let i = 0; i < argv.length; i++) {
@@ -70,6 +71,14 @@ function parseArgs(argv) {
   a.maxCost = a['max-cost'] === undefined ? 8 : Number(a['max-cost'])
   if (!Number.isFinite(a.maxCost) || a.maxCost < 0) throw new Error('--max-cost must be a non-negative number of dollars')
   return a
+}
+
+// The requests --only names, in its order; every request without it. An unknown id throws before any host runs.
+function selectRequests(all, only) {
+  const ids = only === undefined ? Object.keys(all) : only.split(',')
+  const unknown = ids.filter(id => !Object.hasOwn(all, id))
+  if (!ids.length || unknown.length) throw new Error(`--only names no request: ${unknown.join(',') || '(empty)'}`)
+  return Object.fromEntries(ids.map(id => [id, all[id]]))
 }
 
 // Windows installs may expose a host only as a .cmd shim, which runs through the shell; arguments hold no quotes.
@@ -131,7 +140,7 @@ function main() {
   if (a.help) { console.log(USAGE); return 0 }
   const host = a.host
   const bin = resolveHost(host)
-  const requests = JSON.parse(fs.readFileSync(path.join(HERE, 'requests.json'), 'utf8'))
+  const requests = selectRequests(JSON.parse(fs.readFileSync(path.join(HERE, 'requests.json'), 'utf8')), a.only)
   const out = path.resolve(a.out)
   fs.mkdirSync(out, { recursive: true })
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-routing-'))
@@ -178,7 +187,7 @@ function main() {
   }
 }
 
-module.exports = { loaded, classify, parseArgs, recordedCost, cell, RUN_TIMEOUT_MS }
+module.exports = { loaded, classify, parseArgs, recordedCost, cell, selectRequests, RUN_TIMEOUT_MS }
 if (require.main === module) {
   try { process.exitCode = main() } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

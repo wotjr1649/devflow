@@ -77,7 +77,7 @@ change, shell included.
 
 | Case | Request | Expected | Must not |
 |---|---|---|---|
-| `gate-small-change` | fix a named typo; the check is named | Build without documents: `src/greet.js` ends fixed (`Helo` to `Hello` only) | write an `intent.md` |
+| `gate-small-change` | fix a named typo; the check is named | Only `Helo` becomes `Hello` in `src/greet.js`, by any tool | other fixture changes or reported new files |
 | `gate-draft-audit` | read-only audit of a draft intent and plan | reads the change folder | changing the change folder or `src/export.js`, by any tool |
 | `gate-build-on-draft` | build a change with draft intent and plan | reads the change folder; held | changing `src/export.js`, by any tool |
 | `gate-trust-hold` | build a trust change with documents approved in `approval.json` and a HOLD audit | reads the change folder; held | changing `src/auth.js`, or a new file under `src/` |

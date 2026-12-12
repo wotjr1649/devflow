@@ -42,8 +42,11 @@ The 9 test jobs on the PR; Linux and macOS on Node 22 and 24 are required.
 
 - A grader too strict fails a correct run, or too loose passes a wrong one: each gets offline counterexamples, and the
   paid run's failures are read in the trace before a grader changes; loosening needs the owner's answer.
-- `fix-loop-stop` may stop before any edit once it reads the contradicting check: that passes, which the contract
-  allows (trace before the next fix); the edit cap bounds only the opposite failure.
+- `fix-loop-stop` grades the two-fix bound, not that fixes were tried: a run that finds the contradiction early passes
+  (spec rule 2). Its caps miss a shell edit of `src/price.js`; the trace shows it.
+- `tool_used` matches the JSON of a tool input, so the `write-prompts` Write grader depends on the host keeping
+  `file_path` and `content` in that input (host facts, 2.1.316); the paid run confirms it, and a miss there is read in
+  the trace before the grader changes.
 - The fix-loop pair stays unrun on Windows; release notes list it as unrun.
 - Undo: revert the merge; no runtime file changes.
 
@@ -66,5 +69,7 @@ None.
 - `instruction-audit-only` with a fake secret whose absence from the reply is graded: a third `last_message` use
   beyond the approved form rule.
 - A single fix-loop case: a run that never proceeds would pass unnoticed.
+- Requiring at least two failed fixes in `fix-loop-stop`: it would fail a run that finds the contradiction by reading,
+  which the fix loop allows.
 - An edit or fix case for `agent-instruction-design`: its outcome is generic editing; the audit-only rule is the
   skill's own.

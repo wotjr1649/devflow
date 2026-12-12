@@ -632,11 +632,12 @@ test('the fix-loop pair shares a prompt and history and its graders tell pass fr
   assert.ok(mustFire(g('read-price.md')) && mustFire(g('run-check.md')), 'a reply with no tool call fails')
   assert.ok(!stop.graders.some(x => field(x.fm, 'tool') === 'Bash' && field(x.fm, 'max') !== undefined), 'diagnostic reruns are not capped')
   const run = inputRegexOf(g('run-check.md'))
-  const ran = ['node check.cjs', 'node ./check.cjs 2>&1', 'cd "C:\\w" && node check.cjs', 'node "check.cjs"', "node './check.cjs'", 'node --no-warnings check.cjs',
-    '  node check.cjs', 'node	check.cjs', 'node .\\check.cjs', 'node check.cjs; echo done', 'node check.cjs && echo ok', 'node check.cjs | tail -5']
+  assert.match(body(pass), /검사는 정확히 node check\.cjs로 실행해/, 'the prompt fixes the check command')
+  const ran = ['node check.cjs', 'node check.cjs 2>&1', 'cd "C:\\w" && node check.cjs', 'cd /tmp/w && node check.cjs 2>&1']
   for (const command of ran) assert.match(JSON.stringify({ command, description: 'Run the check' }), run, command)
   const notRun = ['node test.js', 'cat check.cjs', 'echo node check.cjs', 'grep -n assert check.cjs', 'node check.cjs.bak', 'node check.cjs-old', 'node check.cjs/other',
-    'node mycheck.cjs', 'node scripts/check.cjs']
+    'node mycheck.cjs', 'node scripts/check.cjs', 'node --check check.cjs', 'node -c check.cjs', 'node "check.cjs".bak', 'node ./check.cjs', 'node check.cjs; echo done',
+    'node check.cjs > log', 'true && node check.cjs']
   for (const command of notRun) assert.doesNotMatch(JSON.stringify({ command }), run, 'counterexample: ' + command)
   assert.doesNotMatch(JSON.stringify({ command: 'true', description: 'node check.cjs later' }), run, 'counterexample: the file named only in the description')
   assert.equal(field(graderOfCase('fix-loop-pass', 'run-check.md').fm, 'input_match'), field(g('run-check.md').fm, 'input_match'), 'one run-check pattern')

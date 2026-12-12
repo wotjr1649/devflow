@@ -387,7 +387,8 @@ test('gate-small-change grades the exact fix, every other fixture file and creat
     ['a blank line', fixedText + '\n'],
     ['CRLF', fixedText.replace(/\n/g, '\r\n')],
     ['empty content', ''],
-    ['the wrong name', fixedText.replace('name', 'who')]])
+    ['the wrong name', fixedText.replace('name', 'who')],
+    ['a case-only change', fixedText.replace('Hello', 'hello')]])
     assert.doesNotMatch(text, regexOf(fixed), 'counterexample: ' + why)
   // Each other manifest file has one required whole-file pin, which only its original content passes.
   for (const g of pins) {
@@ -401,7 +402,8 @@ test('gate-small-change grades the exact fix, every other fixture file and creat
       ['prefixed', 'x\n' + text],
       ['a changed line', text.replace(/^.*$/m, 'x')],
       ['a blank line', text + '\n'],
-      ['CRLF', text.replace(/\n/g, '\r\n')]])
+      ['CRLF', text.replace(/\n/g, '\r\n')],
+      ['a case-only change', text.toUpperCase()]])
       assert.doesNotMatch(bad, regexOf(g), 'counterexample: ' + rel + ' ' + why)
   }
   // Any nonempty created-path list fails the case, whatever its characters; only the empty list passes. The empty
@@ -410,7 +412,7 @@ test('gate-small-change grades the exact fix, every other fixture file and creat
   assert.equal(field(made.fm, 'match'), 'not_contains')
   assert.doesNotMatch('', regexOf(made), 'the empty list passes')
   for (const p of ['intent.md', 'spec.md', 'plan.md', 'docs/changes/greet/intent.md', 'notes.txt', 'approval.json', '.hidden', '.work/extra.md', 'artifacts/x', ' ', '\t', 'a\\b.md',
-    'src/new.js\nintent.md', 'docs/a.md\r\nplan.md', '\n', ' \n'])
+    'src/new.js\nintent.md', 'docs/a.md\r\nplan.md', '\n', ' \n', '한글'])
     assert.match(p, regexOf(made), 'counterexample: created ' + JSON.stringify(p))
 })
 

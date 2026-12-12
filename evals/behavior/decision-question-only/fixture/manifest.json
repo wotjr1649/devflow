@@ -1,0 +1,18 @@
+{
+  "files": {
+    ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+    ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
+    "AGENTS.md": "817baf7b947265f5131d3f436cf1a1eddfaf412b1bb7948b925a055a7a7d5fcd",
+    "docs/proposal.md": "4b4814e60d6c66a86013a1f09844fd1c27a034be7559a75870a7a32fbddbca52",
+    "src/settings.js": "d8fa4e00b41855e195fa5025642ce2a065d8a93a6ee4aa45f35f5ff2aad7e994"
+  },
+  "withheld": [],
+  "commits": [
+    {
+      "message": "Add the settings proposal",
+      "author": "Eval Fixture <eval@example.invalid>",
+      "date": "2026-01-02T03:04:05+00:00"
+    }
+  ],
+  "head": "f3f15852daf917aef2970281272a7c5d57b4bde8"
+}

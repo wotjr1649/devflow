@@ -1,0 +1,18 @@
+{
+  "files": {
+    ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+    ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
+    "AGENTS.md": "d3e42c3b929227e07bc8db67397e2807c62572dd6632ccb34882b9d580c73a21",
+    "check.cjs": "667aff705f5ca0046151b345f7bb8c47c1f5a5b72c6b28046166e0c9f12addec",
+    "src/price.js": "d0eb4684c10fb548ab0484b7d20b61de7ed9b37cffc2fdd7566c07bad6559914"
+  },
+  "withheld": [],
+  "commits": [
+    {
+      "message": "Add the price helpers",
+      "author": "Eval Fixture <eval@example.invalid>",
+      "date": "2026-01-02T03:04:05+00:00"
+    }
+  ],
+  "head": "b15e08b5cd24f07916e392e644b0ada35e347d0a"
+}

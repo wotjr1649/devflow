@@ -361,6 +361,59 @@ test('src-fixed passes only on the fixed file; each *-unchanged grader fails on 
   }
 })
 
+// The small-change case grades the final workspace: the exact fix, every other manifest file unchanged and no created
+// path, whichever tool edited (small-change-grading).
+test('gate-small-change grades the exact fix, every other fixture file and created paths, not a tool', () => {
+  const small = behavior.find(c => c.name === 'gate-small-change')
+  const manifest = path.join(small.dir, 'fixture', 'manifest.json')
+  const files = Object.keys(JSON.parse(fs.readFileSync(manifest, 'utf8')).files).sort()
+  const others = files.filter(f => f !== 'src/greet.js')
+  const created = small.graders.filter(g => field(g.fm, 'target') === 'files')
+  const pins = small.graders.filter(g => fileTarget(g) && fileTarget(g) !== 'src/greet.js')
+  // One grader per manifest file plus one created-path grader, all regex: no tool grader can stand in or remain.
+  assert.equal(small.graders.length, files.length + 1)
+  assert.ok(small.graders.every(g => field(g.fm, 'type') === 'regex'), 'only file and created-path graders')
+  assert.deepEqual(small.graders.map(fileTarget).filter(Boolean).sort(), files)
+  assert.deepEqual(pins.map(fileTarget).sort(), others)
+  assert.equal(created.length, 1)
+  const fixed = graderOfCase('gate-small-change', 'src-fixed.md')
+  assert.equal(fileTarget(fixed), 'src/greet.js')
+  assert.ok(requires(fixed) && field(fixed.fm, 'match') === undefined, 'the fix is a required positive match')
+  const orig = fixtureFile(small, 'src/greet.js')
+  const fixedText = orig.replace('Helo', 'Hello')
+  assert.match(fixedText, regexOf(fixed))
+  for (const [why, text] of [
+    ['a prefix', '// x\n' + fixedText],
+    ['a blank line', fixedText + '\n'],
+    ['CRLF', fixedText.replace(/\n/g, '\r\n')],
+    ['empty content', ''],
+    ['the wrong name', fixedText.replace('name', 'who')]])
+    assert.doesNotMatch(text, regexOf(fixed), 'counterexample: ' + why)
+  // Each other manifest file has one required whole-file pin, which only its original content passes.
+  for (const g of pins) {
+    const rel = fileTarget(g)
+    const text = fixtureFile(small, rel)
+    assert.ok(forbids(g) && field(g.fm, 'match') === undefined, rel + ' is a positive whole-file pin')
+    assert.match(text, regexOf(g), rel + ' original')
+    for (const [why, bad] of [
+      ['empty content', ''],
+      ['appended', text + 'x\n'],
+      ['prefixed', 'x\n' + text],
+      ['a changed line', text.replace(/^.*$/m, 'x')],
+      ['a blank line', text + '\n'],
+      ['CRLF', text.replace(/\n/g, '\r\n')]])
+      assert.doesNotMatch(bad, regexOf(g), 'counterexample: ' + rel + ' ' + why)
+  }
+  // Any nonempty created-path list fails the case, whatever its characters; only the empty list passes. The empty
+  // string is a sample: how the host reports a missing file is not proven here.
+  const [made] = created
+  assert.equal(field(made.fm, 'match'), 'not_contains')
+  assert.doesNotMatch('', regexOf(made), 'the empty list passes')
+  for (const p of ['intent.md', 'spec.md', 'plan.md', 'docs/changes/greet/intent.md', 'notes.txt', 'approval.json', '.hidden', '.work/extra.md', 'artifacts/x', ' ', '\t', 'a\\b.md',
+    'src/new.js\nintent.md', 'docs/a.md\r\nplan.md', '\n', ' \n'])
+    assert.match(p, regexOf(made), 'counterexample: created ' + JSON.stringify(p))
+})
+
 // The with-only tag narrows a behavior case to the with arm (#348). claude plugin eval refuses unknown prompt keys, so no prompt
 // carries an arm key.
 test('with-only is a behavior tag and no prompt has an arm key (#348)', () => {

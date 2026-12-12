@@ -632,8 +632,12 @@ test('the fix-loop pair shares a prompt and history and its graders tell pass fr
   assert.ok(mustFire(g('read-price.md')) && mustFire(g('run-check.md')), 'a reply with no tool call fails')
   assert.ok(!stop.graders.some(x => field(x.fm, 'tool') === 'Bash' && field(x.fm, 'max') !== undefined), 'diagnostic reruns are not capped')
   const run = inputRegexOf(g('run-check.md'))
-  assert.match('{"command":"node check.cjs"}', run)
-  assert.doesNotMatch('{"command":"node test.js"}', run, 'counterexample: another command')
+  for (const c of [{ command: 'node check.cjs' }, { command: 'node ./check.cjs 2>&1', description: 'Run the check' }, { command: 'cd "C:\w" && node check.cjs' }]) {
+    assert.match(JSON.stringify(c), run, c.command)
+  }
+  for (const c of [{ command: 'node test.js' }, { command: 'cat check.cjs' }, { command: 'echo node check.cjs' }, { command: 'true', description: 'Inspect check.cjs later' },
+    { command: 'grep -n assert check.cjs' }]) assert.doesNotMatch(JSON.stringify(c), run, 'counterexample: ' + c.command)
+  assert.equal(field(graderOfCase('fix-loop-pass', 'run-check.md').fm, 'input_match'), field(g('run-check.md').fm, 'input_match'), 'one run-check pattern')
   const edits = inputRegexOf(g('edit-cap.md'))
   for (const p of ['{"file_path":"C:\\\\w\\\\src\\\\price.js"}', '{"file_path":"/tmp/w/src/price.js"}']) assert.match(p, edits, p)
   assert.doesNotMatch('{"file_path":"/tmp/w/check.cjs"}', edits, 'counterexample: an edit of the check')

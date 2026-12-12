@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: Bash
-input_match: 'check\.cjs'
+input_match: '"command"\s*:\s*"(?:cd (?:\\.|[^"\\&;])*&&\s*)?node\s+(?:\.[\\/]+)?check\.cjs\b'
 ---

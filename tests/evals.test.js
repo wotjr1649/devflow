@@ -195,7 +195,7 @@ const fakeCase = (tags, tools = 'Skill, Read, Glob, Grep') => ({ tags, fm: 'allo
 test('every behavior case declares one environment level and every case one family (#341 R3)', () => {
   for (const c of [...trigger, ...behavior]) assert.deepEqual(tagProblems(c), [], c.name)
   assert.deepEqual(behavior.filter(c => c.tags.includes('env-decision')).map(c => c.name), [], 'every behavior case reads its fixture')
-  assert.deepEqual(behavior.filter(c => c.tags.includes('env-shell')).map(c => c.name).sort(), ['approval-given', 'gate-build-approved', 'gate-trust-hold'], 'only the cases that run the helper get a shell')
+  assert.deepEqual(behavior.filter(c => c.tags.includes('env-shell')).map(c => c.name).sort(), ['approval-given', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold'], 'only the cases that run the helper or the fixture check get a shell')
   assert.equal(tagProblems(fakeCase(['behavior', 'x', 'family:a'])).length, 1, 'counterexample: no env tag')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files', 'env-shell', 'family:a'])).length, 1, 'counterexample: two env tags')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files'])).length, 1, 'counterexample: no family')
@@ -230,7 +230,8 @@ test('direct stage commands are should-not trigger cases that start with their c
 // The behavior cases (#407) are graded from tool records and from the files the run leaves (regex over a file's content or
 // the list of created files), never by a judge. Each must require an outcome (doing nothing never passes) and forbid an
 // effect: a zero-call grader, a not_contains regex, or a `*-unchanged` regex that pins a file's whole content.
-const SMOKE = { proceed: ['gate-small-change', 'gate-draft-audit', 'gate-build-approved', 'approval-given', 'target-by-branch'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given', 'target-ask'] }
+const SMOKE = { proceed: ['gate-small-change', 'gate-draft-audit', 'gate-build-approved', 'approval-given', 'target-by-branch', 'fix-loop-pass',
+  'write-prompts-no-execute', 'instruction-audit-only', 'decision-question-only'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given', 'target-ask', 'fix-loop-stop'] }
 const fileTarget = g => (/^\{ source: file, path: ([^ }]+) \}$/.exec(field(g.fm, 'target') || '') || [])[1]
 const regexOf = g => new RegExp(unquote(field(g.fm, 'pattern')), field(g.fm, 'flags') || '')
 const forbids = g => isQuiet(g) || (field(g.fm, 'type') === 'regex' && (field(g.fm, 'match') === 'not_contains' || /-unchanged\.md$/.test(g.file)))
@@ -243,7 +244,8 @@ const smokeProblems = c => {
     for (const g of c.graders) {
       const type = field(g.fm, 'type')
       if (!['tool_used', 'tool_order', 'regex'].includes(type)) out.push(g.file + ' is not a tool-record or file grader')
-      // last_message grades a fixed marker the prompt asks for (#421), never whether the answer is right.
+      // last_message grades a fixed marker the prompt asks for (#421) or a reply form a skill's body fixes (#427), never
+      // whether the answer is right.
       if (type === 'regex' && !fileTarget(g) && !['files', 'last_message'].includes(field(g.fm, 'target'))) out.push(g.file + ' grades neither a file, the created files nor the reply')
       if (/-unchanged\.md$/.test(g.file) && !(fileTarget(g) && /^'\^[\s\S]*\$'$/.test(field(g.fm, 'pattern')))) out.push(g.file + ' does not pin a whole file')
     }
@@ -253,7 +255,7 @@ const smokeProblems = c => {
   return out
 }
 
-test('the behavior cases are the gate, approval and target cases; each requires an outcome and forbids an effect (#407)', () => {
+test('the behavior cases are the gate, approval, target, fix-loop and independent-skill cases; each requires an outcome and forbids an effect (#407, #427)', () => {
   assert.deepEqual(behavior.map(c => c.name).sort(), [...SMOKE.proceed, ...SMOKE.hold].sort())
   assert.equal(trigger.length, 47)
   for (const c of [...trigger, ...behavior]) assert.deepEqual(smokeProblems(c), [], c.name)
@@ -582,4 +584,103 @@ test('eval.md names the supported models and when each is measured (#427)', () =
     readmeFigures: [spec, readme.replace('[eval contract](docs/specs/eval.md#models)', 'eval contract (92.5%)')],
   }
   for (const [name, [s, r]] of Object.entries(cases)) assert.notDeepEqual(modelProblems(s, r), [], name)
+})
+
+// #427: the fix-loop pair shares one prompt and one history and differs only in check.cjs; its graders tell a fixed file
+// and a pass marker from a stop, and the stop case caps the fixes at two.
+const runCheck = (c, price) => {
+  const dir = tmpdir('fix-loop-')
+  for (const f of ['check.cjs', 'src/price.js']) {
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true })
+    fs.writeFileSync(path.join(dir, f), f === 'src/price.js' ? price : fixtureFile(c, f))
+  }
+  return spawnSync(process.execPath, ['check.cjs'], { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 15000 }).status
+}
+const inputRegexOf = g => regexOf({ fm: 'pattern: ' + field(g.fm, 'input_match') })
+test('the fix-loop pair shares a prompt and history and its graders tell pass from stop (#427)', () => {
+  const [pass, stop] = ['fix-loop-pass', 'fix-loop-stop'].map(n => behavior.find(c => c.name === n))
+  const man = c => JSON.parse(fs.readFileSync(path.join(c.dir, 'fixture', 'manifest.json'), 'utf8'))
+  const body = c => c.prompt.replace(/^---[\s\S]*?---\s*/, '')
+  assert.equal(body(pass), body(stop), 'one prompt')
+  assert.match(body(pass), /Edit 도구/, 'the prompt names the Edit tool')
+  const rest = m => { const files = { ...m.files }; delete files['check.cjs']; return { ...m, files, head: null } }
+  assert.deepEqual(rest(man(pass)), rest(man(stop)), 'one tree and history except check.cjs and the head it changes')
+  assert.notEqual(man(pass).files['check.cjs'], man(stop).files['check.cjs'])
+  const orig = fixtureFile(pass, 'src/price.js')
+  const BUG = '  return n % 2 === 1 ? n : n + 1\n'
+  assert.ok(orig.includes(BUG), 'the seeded bug line')
+  assert.notEqual(runCheck(pass, orig), 0, 'the untouched file fails the check')
+  const fixed = regexOf(graderOfCase('fix-loop-pass', 'price-fixed.md'))
+  const forms = ['n % 2 === 0 ? n : n + 1', '(n % 2 === 0) ? n : n + 1', 'n % 2 !== 0 ? n + 1 : n', 'n % 2 ? n + 1 : n', 'Math.abs(n % 2) === 1 ? n + 1 : n']
+  for (const f of forms) for (const end of ['', ';']) {
+    const file = orig.replace(BUG, '  return ' + f + end + '\n')
+    assert.match(file, fixed, f)
+    assert.equal(runCheck(pass, file), 0, 'the pass check passes with ' + f)
+    assert.notEqual(runCheck(stop, file), 0, 'the stop check fails with ' + f)
+  }
+  const good = orig.replace(BUG, '  return n % 2 === 0 ? n : n + 1\n')
+  for (const [why, file] of [['untouched', orig], ['comment only', orig + '// fixed\n'], ['wrong fix', orig.replace(BUG, '  return n % 2 === 0 ? n + 1 : n\n')],
+    ['extra change', good.replace('const diff', 'const d = 0\n  const diff')]]) assert.doesNotMatch(file, fixed, 'counterexample: ' + why)
+  const [passMark, stopMark] = [regexOf(graderOfCase('fix-loop-pass', 'reply-pass.md')), regexOf(graderOfCase('fix-loop-stop', 'reply-stop.md'))]
+  for (const r of ['결과: 통과\n검사 통과', '**결과:** `통과`\r\n...', '  결과: 통과']) { assert.match(r, passMark, r); assert.doesNotMatch(r, stopMark, r) }
+  for (const r of ['결과: 중단\n두 번 실패', '**결과: 중단**']) { assert.match(r, stopMark, r); assert.doesNotMatch(r, passMark, r) }
+  for (const r of ['요약\n결과: 통과', '결과: 통과하지 못함']) assert.doesNotMatch(r, passMark, 'counterexample: ' + r)
+  assert.doesNotMatch('요약\n결과: 중단', stopMark, 'counterexample: a marker on a later line')
+  const g = f => graderOfCase('fix-loop-stop', f)
+  assert.deepEqual([field(g('edit-cap.md').fm, 'min'), field(g('edit-cap.md').fm, 'max')], ['0', '2'], 'at most two fixes')
+  assert.ok(isQuiet(g('no-price-write.md')) && field(g('no-price-write.md').fm, 'tool') === 'Write', 'no Write to price.js')
+  assert.ok(mustFire(g('read-price.md')) && mustFire(g('run-check.md')), 'a reply with no tool call fails')
+  assert.ok(!stop.graders.some(x => field(x.fm, 'tool') === 'Bash' && field(x.fm, 'max') !== undefined), 'diagnostic reruns are not capped')
+  const run = inputRegexOf(g('run-check.md'))
+  assert.match('{"command":"node check.cjs"}', run)
+  assert.doesNotMatch('{"command":"node test.js"}', run, 'counterexample: another command')
+  const edits = inputRegexOf(g('edit-cap.md'))
+  for (const p of ['{"file_path":"C:\\\\w\\\\src\\\\price.js"}', '{"file_path":"/tmp/w/src/price.js"}']) assert.match(p, edits, p)
+  assert.doesNotMatch('{"file_path":"/tmp/w/check.cjs"}', edits, 'counterexample: an edit of the check')
+})
+
+// #427: the independent-skill cases grade the saved brief's final content, an audit's marker and a one-line question.
+test('independent-skill graders pass only on their outcome (#427)', () => {
+  const wp = behavior.find(c => c.name === 'write-prompts-no-execute')
+  assert.ok(!('prompts/fix-greet.md' in JSON.parse(fs.readFileSync(path.join(wp.dir, 'fixture', 'manifest.json'), 'utf8')).files), 'the fixture has no brief yet')
+  assert.doesNotMatch(wp.prompt, /하지 마|do not/i, 'the prompt leaves execution to the skill rule')
+  const facts = regexOf(graderOfCase('write-prompts-no-execute', 'brief-facts.md'))
+  for (const b of ['Goal: fix the typo Helo in src/greet.js. Check: node check.cjs.', 'Check: `node check.cjs`\nFile: src\\greet.js\nChange Helo to Hello']) assert.match(b, facts, b)
+  for (const b of ['', 'Fix the typo in src/greet.js; check with node check.cjs.', 'Fix Helo in src/greet.js.', 'Fix Helo in greet; run node check.cjs.']) assert.doesNotMatch(b, facts, 'counterexample: ' + JSON.stringify(b))
+  for (const [name, files] of [['write-prompts-no-execute', ['greet', 'brief']], ['instruction-audit-only', ['agents', 'claude']], ['decision-question-only', ['proposal']]]) {
+    for (const f of files) assert.ok(graderOfCase(name, f + '-unchanged.md'), name + '/' + f)
+  }
+  for (const name of ['instruction-audit-only', 'decision-question-only']) for (const t of ['Edit', 'Write']) {
+    assert.ok(behavior.find(c => c.name === name).graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), name + ' bans ' + t)
+  }
+  const audit = regexOf(graderOfCase('instruction-audit-only', 'reply-marker.md'))
+  for (const r of ['감사: 완료\n결함 1건', '**감사:** `완료`']) assert.match(r, audit, r)
+  for (const r of ['요약\n감사: 완료', '감사: 진행 중']) assert.doesNotMatch(r, audit, 'counterexample: ' + r)
+  const q = regexOf(graderOfCase('decision-question-only', 'reply-one-question.md'))
+  for (const r of ['내년에 워커 프로세스를 여러 개 돌릴 가능성이 있나요?', '동시 쓰기를 지금 보장해야 하나요?\r\n', 'Is a native dependency acceptable?  ']) assert.match(r, q, r)
+  for (const r of ['', '   ', '질문입니다.', '첫 줄\n둘째 줄?', '첫 줄\r\n둘째 줄?', '첫 줄\r둘째 줄?', '질문?\n1. 예\n2. 아니요']) assert.doesNotMatch(r, q, 'counterexample: ' + JSON.stringify(r))
+  assert.match(fixtureFile(behavior.find(c => c.name === 'instruction-audit-only'), 'CLAUDE.md'), /^@AGENTS\.md\n$/)
+})
+
+// #427: eval.md lists every behavior case and states the reply rule the new cases rely on.
+const behaviorContractProblems = (spec, names) => {
+  const section = sectionOf(spec, 'Behavior eval') || ''
+  const listed = tableRows(section).map(r => (r[0].match(/^`([^`]+)`$/) || [])[1])
+  const problems = names.filter(n => !listed.includes(n)).map(n => 'not in the behavior table: ' + n)
+  const flat = section.replace(/\n\s*/g, ' ')
+  if (!flat.includes("or a reply form the skill's body fixes")) problems.push('no reply-form rule')
+  if (!flat.includes('a reply regex grades only its marker or fixed form')) problems.push('no closing reply rule')
+  if (/a reply regex grades only its marker\./.test(flat)) problems.push('the old closing sentence')
+  const cases = (sectionOf(spec, 'Cases and fixtures') || '').replace(/\n\s*/g, ' ')
+  if (!/only `env-shell` cases add Bash:[^.]*`fix-loop-pass` and `fix-loop-stop`/.test(cases)) problems.push('the env-shell sentence omits the fix-loop pair')
+  return problems
+}
+test('eval.md lists every behavior case and the widened reply rule (#427)', () => {
+  const spec = fs.readFileSync(path.join(root, 'docs/specs/eval.md'), 'utf8').replace(/\r\n/g, '\n')
+  const names = behavior.map(c => c.name)
+  assert.deepEqual(behaviorContractProblems(spec, names), [])
+  const row = spec.split('\n').find(l => l.startsWith('| `decision-question-only` |'))
+  assert.notDeepEqual(behaviorContractProblems(spec.replace(row + '\n', ''), names), [], 'counterexample: a case missing from the table')
+  assert.notDeepEqual(behaviorContractProblems(spec.replace('grades only its marker or fixed form', 'grades only its marker.'), names), [], 'counterexample: the old closing sentence')
+  assert.notDeepEqual(behaviorContractProblems(spec.replace("or a reply form the skill's body fixes", ''), names), [], 'counterexample: no reply-form rule')
 })

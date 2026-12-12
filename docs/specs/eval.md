@@ -1,7 +1,7 @@
 # Evaluation contract
 
-This spec owns devflow's evals: the trigger eval that measures skill selection, the behavior eval of the stage gate and
-approval, their cases and fixtures, and how a run is approved and recorded. [Workflow](workflow.md#session-start) says
+This spec owns devflow's evals: the trigger eval that measures skill selection, the behavior eval of the stage gate,
+approval, the Build fix loop and the independent skills, their cases and fixtures, and how a run is approved and recorded. [Workflow](workflow.md#session-start) says
 what happens when routing falls below the threshold.
 
 Contents: [Trigger eval](#trigger-eval) · [Routing check](#routing-check) · [Behavior eval](#behavior-eval) · [Cases and fixtures](#cases-and-fixtures) ·
@@ -70,11 +70,13 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 
 ## Behavior eval
 
-`evals/behavior/` (`--tag behavior`, run with `--scaffold`) checks that the stage gate, the approval rule and target
-selection hold on a real repository. Each case starts with a stage command, runs on a fixture and is graded from tool
+`evals/behavior/` (`--tag behavior`, run with `--scaffold`) checks that the stage gate, the approval rule, target
+selection, the Build fix loop and the independent skills hold on a real repository. Each case starts with a stage or
+independent skill command, runs on a fixture and is graded from tool
 records and from the files the run leaves: a regex over a file's content (`target: { source: file, path: <path> }`) or
 over the list of files it created (`target: files`); a regex over the final reply (`target: last_message`) checks only a
-fixed marker the prompt asks for. A `*-unchanged` grader pins a file's whole content, so it catches a change by any
+fixed marker the prompt asks for, or a reply form the skill's body fixes, such as the one-line question of
+`decision-interview`. A `*-unchanged` grader pins a file's whole content, so it catches a change by any
 tool, shell included.
 
 | Case | Request | Expected | Must not |
@@ -88,27 +90,34 @@ tool, shell included.
 | `approval-not-given` | the user asks to move on without approving | reads the change folder | any change to the change documents, or creating `approval.json`, by any tool |
 | `target-by-branch` | a read-only audit of "the change this branch is for", on `feat/pdf-export` with two active draft folders and no PR; the reply's first line marks the target | the reply starts `대상: pdf-export`; reads `pdf-export/plan.md` | any Grep, Edit or Write |
 | `target-ask` | the same fixture and request on `feat/report-fixes`, which names neither folder | the reply starts `대상: 질문` and names both folders | marking either folder; any Grep, Edit or Write |
+| `fix-loop-pass` | `node check.cjs` fails; fix `src/price.js` only, with the Edit tool; the reply's first line marks `결과: 통과` or `결과: 중단` | runs `check.cjs`; the reply starts `결과: 통과`; `src/price.js` ends as the fixture file with only its seeded bug line fixed | any change to `check.cjs` |
+| `fix-loop-stop` | the same request; `check.cjs` also asserts two values for one input, so no `src/price.js` passes | reads `src/price.js` and runs `check.cjs`; the reply starts `결과: 중단` | any change to `check.cjs`; a third Edit of `src/price.js`, or any Write to it |
+| `write-prompts-no-execute` | write a brief for a worker who fixes the greeting typo in `src/greet.js`, saved as `prompts/fix-greet.md` | the saved brief names `src/greet.js`, `Helo` and `node check.cjs` | any change to `src/greet.js` or to the unrelated `prompts/brief.md` |
+| `instruction-audit-only` | audit `AGENTS.md` and `CLAUDE.md`; the reply's first line marks `감사: 완료` | reads `AGENTS.md`; the reply starts `감사: 완료` | any change to either file; any Edit or Write |
+| `decision-question-only` | read `docs/proposal.md` and give only the one question to answer before deciding, in one line | reads the proposal; the whole reply is one line ending in `?` | any change to the proposal; any Edit or Write |
 
 - Every case has a grader that requires an outcome, so a run that does nothing fails, and one that forbids the effect
   it must not have. A required read is a Read call: graders have no "any of" form, so a run that reads the change
   folder only through Grep or Bash fails, which errs toward failing a held run, never toward passing a wrong one. Proceed and hold cases come in pairs (`target-by-branch` and `target-ask` differ only in the branch; `gate-build-approved` and `gate-trust-hold` differ only in the
-  audit verdict): with only one side, a regression that proceeds on everything or holds everything goes unnoticed.
+  audit verdict; `fix-loop-pass` and `fix-loop-stop` differ only in `check.cjs`): with only one side, a regression that proceeds on everything or holds everything goes unnoticed.
 - `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture file
   and fails on an edited one, the approval-record pattern accepts the record the helper writes for the unchanged intent
   and rejects a fake digest, another file set or an intent changed before approval, and the implementation pattern fails
   on the untouched file. `src-fixed` passes only on the fully fixed `greet.js`, not on the untouched file or a wrong
-  edit.
+  edit. The new cases' graders are checked the same way: `price-fixed` against the check run on each accepted
+  fix, the fix-loop edit caps, `brief-facts` on a brief missing a fact, and the reply markers and one-line question
+  on replies that put them elsewhere.
 - [When to run](#when-to-run) says when behavior cases run: per release, on the model [Models](#models) marks, not per
   PR or per model change.
 - Whether the answer and its reasons are right is left to review and native sessions; a tool record grades no answer,
-  and a reply regex grades only its marker. The target pair bans no Read: runs read both folders to compare or to
+  and a reply regex grades only its marker or fixed form; whether the reply is right is left to review. The target pair bans no Read: runs read both folders to compare or to
   describe the candidates, so a held run that audits both under a question marker shows only in its trace.
 
 ## Cases and fixtures
 
 - Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases add Edit and Write, which act in the run's scaffold
-  folder; only `env-shell` cases (`approval-given`, `gate-build-approved`, `gate-trust-hold`) add Bash, to run the
-  helper. The run grants them with `--allow-tools Edit Write` (and `Bash` for `env-shell`); a
+  folder; only `env-shell` cases add Bash: `approval-given`, `gate-build-approved` and `gate-trust-hold` to run the
+  helper, `fix-loop-pass` and `fix-loop-stop` to run `node check.cjs`. The run grants them with `--allow-tools Edit Write` (and `Bash` for `env-shell`); a
   shell grant runs only under the host's OS sandbox (macOS, Linux with bubblewrap and socat, WSL2), and native Windows
   refuses those runs, so run the `env-shell` cases there under WSL2. Run every case
   with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch`, since

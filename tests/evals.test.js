@@ -633,11 +633,19 @@ test('the fix-loop pair shares a prompt and history and its graders tell pass fr
   assert.ok(!stop.graders.some(x => field(x.fm, 'tool') === 'Bash' && field(x.fm, 'max') !== undefined), 'diagnostic reruns are not capped')
   const run = inputRegexOf(g('run-check.md'))
   assert.match(body(pass), /검사는 정확히 node check\.cjs로 실행해/, 'the prompt fixes the check command')
-  const ran = ['node check.cjs', 'node check.cjs 2>&1', 'cd "C:\\w" && node check.cjs', 'cd /tmp/w && node check.cjs 2>&1']
+  const ran = ['node check.cjs', 'node check.cjs 2>&1', 'cd "C:\\w" && node check.cjs', 'cd /tmp/w && node check.cjs 2>&1',
+    'cd . && node check.cjs', "cd '/tmp/a;b' && node check.cjs", 'cd "/tmp/a&b" && node check.cjs', 'cd "/tmp/my dir" && node check.cjs',
+    "cd '/tmp/my dir' && node check.cjs 2>&1", 'cd "C:\\Program Files\\w" && node check.cjs']
   for (const command of ran) assert.match(JSON.stringify({ command, description: 'Run the check' }), run, command)
   const notRun = ['node test.js', 'cat check.cjs', 'echo node check.cjs', 'grep -n assert check.cjs', 'node check.cjs.bak', 'node check.cjs-old', 'node check.cjs/other',
     'node mycheck.cjs', 'node scripts/check.cjs', 'node --check check.cjs', 'node -c check.cjs', 'node "check.cjs".bak', 'node ./check.cjs', 'node check.cjs; echo done',
-    'node check.cjs > log', 'true && node check.cjs']
+    'node check.cjs > log', 'true && node check.cjs',
+    // the cd prefix is one directory operand (#427 review): a comment, a newline, extra operands or a substitution is not one
+    'cd . # skip && node check.cjs', 'cd .\necho x && node check.cjs', 'cd .\n&& node check.cjs', 'cd . \n && node check.cjs',
+    'cd a b && node check.cjs', 'cd a b c && node check.cjs', 'cd "a" "b" && node check.cjs', 'cd "a"b && node check.cjs',
+    'cd  && node check.cjs', 'cd && node check.cjs', 'cd a; echo x && node check.cjs', 'cd a&b && node check.cjs', 'cd a|b && node check.cjs',
+    'cd a>b && node check.cjs', 'cd $(echo x) && node check.cjs', 'cd "$(echo x)" && node check.cjs', 'cd `x` && node check.cjs',
+    'cd "a && node check.cjs', "cd 'a && node check.cjs", 'cd "a\' && node check.cjs', "cd 'a\" && node check.cjs", 'cd "C:\\" && node check.cjs']
   for (const command of notRun) assert.doesNotMatch(JSON.stringify({ command }), run, 'counterexample: ' + command)
   assert.doesNotMatch(JSON.stringify({ command: 'true', description: 'node check.cjs later' }), run, 'counterexample: the file named only in the description')
   assert.equal(field(graderOfCase('fix-loop-pass', 'run-check.md').fm, 'input_match'), field(g('run-check.md').fm, 'input_match'), 'one run-check pattern')

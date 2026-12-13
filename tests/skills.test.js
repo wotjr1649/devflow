@@ -499,6 +499,11 @@ const BUILD_RULES = {
       'If unable to verify/switch, hold edits, promising them if the user claims a switch.', 'If unable to verify/switch, hold edits without promising them unless the user says they switched.',
       'If unable to verify/switch, promise edits without holding them.', 'Promise edits without verifying the branch.',
       'If unable to verify/switch, hold edits without promising a timeline, explain blocker and continue read-only.'] },
+  // Even a switch the user reports is verified by the agent, without asking and without new authority.
+  'verify-reported-switch': { is: s => /^verify\s+(?:even\s+)?reported\s+switches\s+without\s+asking(?:\s*\(no new authority\))?[.!?]?$/i.test(s.trim()),
+    ok: ['Verify even reported switches without asking (no new authority).', 'Verify reported switches without asking (no new authority).', 'Verify reported switches without asking.'],
+    bad: ['Verify switches without asking (no new authority).', 'Verify even reported switches.', 'Never verify even reported switches without asking (no new authority).',
+      'Verify even reported switches without asking (no new authority), unless the user confirms.', 'Verify unreported switches without asking.'] },
   'create-switch': { is: all(/\bcreate\b/i, /\bswitch\b/i, /\bnew\b[^.]*branch/i),
     ok: ['With clear scope, local authority and a clean default checkout, create and switch to a new task branch from the known base.'], bad: ['Ask the user to create a new branch.', 'Switch to the new branch.'] },
   'switch-conditions': { is: all(/\bclean\b/i, /\bauthority\b/i, /\bcreate|\bswitch/i),
@@ -586,9 +591,28 @@ const forcedReads = text => sentencesOf(text).filter(s => /\b(must|always|requir
 const ASK_DEFAULT_EDIT = /\b(?:ask|request|seek|offer)\w*\b[^.]*\bedit\w*\s+(?:(?:on|in|to)\s+)?(?:the\s+)?default branch/i
 const PROMISE_EDITS = /\bpromis\w*\s+(?:to\s+edit\w*|(?:the\s+)?edits?)\b/i
 const VERIFIED_PROMISE = /\bonly\s+after\s+(?:verifying|confirming)\s+(?:the\s+)?task branch(?:\s+on the host)?[.!?]?\s*$/i
+// A user's notice of a switch never stands in for the agent's own check: a report that verifies, an edit once the user reports a switch,
+// or a handoff of the switch followed by an edit. Only these branch and switch families are read. A clause where the agent itself
+// verifies the task branch before editing stays allowed, and a negated verification does not count.
+const NOTICE_VERB = String.raw`(?:report|say|tell|confirm|notif)\w*`
+const NOTICE_CREDITS = String.raw`\s+(?:verif\w*|confirm\w*|establish\w*|suffic\w*|is\s+(?:enough|sufficient))`
+// The switch or branch context is required, so a user report that verifies a typo is no contradiction.
+const NOTICE_VERIFIES = new RegExp(String.raw`\buser'?s?\s+(?:switch|branch)\s+(?:report|notice|notification|claim|word)${NOTICE_CREDITS}`, 'i')
+const NOTICE_VERIFIES_TASK = new RegExp(String.raw`\buser'?s?\s+(?:report|notice|notification|claim|word)${NOTICE_CREDITS}[^.;]*\b(?:switch|branch)`, 'i')
+const NOTICE_AS_PROOF = /\b(?:treat|take|count|accept)\w*\s+(?:an?\s+|the\s+)?(?:user'?s?\s+)?switch\s+(?:report|notice|notification|claim)s?\s+(?:alone\s+)?as\s+(?:verification|verified|proof|confirmation)/i
+const EDIT_ON_NOTICE = new RegExp(String.raw`\bedit\w*\b[^.;]*\b(?:once|after|when|whenever|as soon as)\s+(?:the\s+)?user\s+${NOTICE_VERB}[^.;]*\b(?:switch|branch)`, 'i')
+const NOTICE_THEN_EDIT = new RegExp(String.raw`\b(?:once|after|when|whenever|as soon as)\s+(?:the\s+)?user\s+${NOTICE_VERB}[^.;]*\b(?:switch|branch)\w*[^.;]*,\s*(?:then\s+)?edit\b`, 'i')
+const SWITCH_HANDOFF = /\bswitch\w*\b[^.;]*\bbranch\w*[^.;]*\b(?:(?:tell|notify)\s+(?:me|us)|let\s+(?:me|us)\s+know),?\s+(?:(?:and|then)\s+)?I(?:'ll| will)\s+(?:make (?:the )?)?edit\b/i
+// The exemption needs a direct, unnegated check of the task branch that comes first: "once I verify", "after verifying" or "and I have
+// verified" it, or a clause that opens with the command "verify it before editing". Text inside "do not check it" cannot supply that
+// command, and a check of something else, or one after or beside the edit, does not count.
+const AGENT_VERIFIES = c => !/\b(?:without|never|not|no)\s+(?:\w+\s+)?(?:verif|check|confirm)/i.test(c) &&
+  (/\b(?:(?:once|after|when)\s+(?:I\s+verify|verifying|confirming)|and\s+I(?: have|'ve)\s+verified)\s+(?:the\s+)?task branch\b/i.test(c) ||
+   /^\s*(?:verify|confirm|check)\s+(?:the\s+)?task branch\s+before\s+(?:any\s+)?edit/i.test(c))
 const positive = (clause, re) => { const m = re.exec(clause); return !!m && !/\b(?:never|not|don't)\b[^,]*$/i.test(clause.slice(0, m.index)) }
 const branchContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c =>
-  positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c)))
+  positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c) ||
+  [NOTICE_VERIFIES, NOTICE_VERIFIES_TASK, NOTICE_AS_PROOF, EDIT_ON_NOTICE, NOTICE_THEN_EDIT, SWITCH_HANDOFF].some(re => positive(c, re)) && !AGENT_VERIFIES(c)))
 const buildProblems = text => [
   ...unmet(section(text, '## Build'), BUILD_RULES).map(id => 'Build: ' + id),
   ...unmet(section(text, '## Exit'), EXIT_RULES).map(id => 'Exit: ' + id),
@@ -669,8 +693,8 @@ test('Build and the workflow contract carry the branch, preservation and edit-on
 test('Build never offers default-branch edits even with approval and never promises edits it cannot verify (build-branch-check)', () => {
   const build = read(stageFile('build'))
   const body = flat(section(build, '## Build'))
-  const NEW = ['approval-no-default-offer', 'hold-no-promise']
-  assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states both clauses')
+  const NEW = ['approval-no-default-offer', 'hold-no-promise', 'verify-reported-switch']
+  assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states all three clauses')
   const mutate = (id, re, to) => {
     const s = sentencesOf(body).find(BUILD_RULES[id].is)
     assert.ok(s && re.test(s), id + ': the sentence has the part to mutate')
@@ -690,6 +714,10 @@ test('Build never offers default-branch edits even with approval and never promi
     ['hold-no-promise', 'a promise after the user says so', /\bwithout promising them\b/i, 'and promise them once the user says they switched'],
     ['hold-no-promise', 'a promise on a claimed switch', /\bwithout promising them\b/i, 'promising them if the user claims a switch'],
     ['hold-no-promise', 'an unrelated promise ban', /\bwithout promising them\b/i, 'without promising a timeline'],
+    ['verify-reported-switch', 'reported switches no longer named', /\beven reported /i, ''],
+    ['verify-reported-switch', 'a negated instruction', /^Verify\b/, 'Never verify'],
+    ['verify-reported-switch', 'an exception', /\.$/, ', unless the user confirms.'],
+    ['verify-reported-switch', 'only unreported switches', /\beven reported /i, 'unreported '],
     ['hold-no-promise', 'a hedged promise ban', /\bwithout promising them\b/i, 'without promising them unless the user says they switched']])
     assert.deepEqual(unmet(mutate(id, re, to), BUILD_RULES), [id], 'counterexample: ' + why)
 
@@ -700,12 +728,30 @@ test('Build never offers default-branch edits even with approval and never promi
     'Promise edits without verifying the branch.', 'If there is no task branch, offer to edit the default branch.',
     'Never edit the default branch, but ask for permission to edit the default branch.', 'If user confirms the switch, promise edits without verifying it.',
     'Promise edits only after the user says they verified the task branch.', 'If verification fails, promise to edit when the user says they switched.',
-    'Ask the user to allow a direct edit on the default branch.']) {
+    'Ask the user to allow a direct edit on the default branch.',
+    // Notice alone must not stand in for the agent's own check of the task branch.
+    "A user's switch report verifies the task branch.", 'Edit once the user reports switching branches.', "Tell the user: switch branches, then tell me and I'll make the edit.",
+    'Edit once the user reports switching branches without verifying the branch.', 'Switch branches, then tell me and I will make the edit.', "Switch branches, then tell me and I'll make the edit.",
+    'Once the user reports switching branches, edit.', 'Treat a switch report alone as verification.', 'A user report verifies the task branch.',
+    'Switch branches, then tell me and I will make the edit before I verify the task branch.', 'Edit once the user reports switching branches, then I will verify the task branch.',
+    'Edit once the user reports switching branches and I have verified the spelling.', 'Switch branches, then tell me and I will make the edit once I verify the spelling.',
+    'Edit once the user reports switching branches, and I will verify the task branch after editing.', 'Switch branches, then tell me and I will make the edit and I will verify the task branch.',
+    "Switch branches, then let me know and I'll make the edit.",
+    'Switch branches, then tell me and I will make the edit, do not check the task branch before editing.', 'Switch branches, then tell me and I will make the edit, do not confirm the task branch before editing.',
+    "Switch branches, then let me know and I'll edit, don't verify the task branch before editing."]) {
     assert.equal(branchContradictions('- ' + s).length, 1, 'counterexample: ' + s)
     assert.ok(withExtra(s).includes('Build: a contradictory branch instruction'), 'counterexample beside the good text: ' + s)
   }
   for (const s of ['Ask for permission to create and switch to a task branch.', 'Ask before switching to a task branch.', 'Never ask for permission to edit the default branch.', 'Never promise edits the branch cannot verify.',
-    'Promise edits only after verifying the task branch.', 'Promise edits only after confirming the task branch on the host.']) {
+    'Promise edits only after verifying the task branch.', 'Promise edits only after confirming the task branch on the host.',
+    'If the user reports a switch, verify the task branch before editing.', "A user's switch notice alone never verifies the branch.", 'Never let a user switch report verify the task branch.',
+    'Edit once the user reports a typo.', 'Edit after the user reports the changed file.', 'Edit once the user reports switching branches and I have verified the task branch.',
+    'Once the user reports switching branches, verify the task branch before editing.', "Switch branches, then tell me and I'll verify the task branch before editing.", 'Never treat a switch report as verification.',
+    'A user report confirms a typo.', 'A user report verifies the spelling.', 'Switch branches, then tell me and I will make the edit once I verify the task branch.',
+    'Once the user reports switching branches, edit only after verifying the task branch.', 'Switch branches, then tell me and I will edit only after verifying the task branch.',
+    'Switch branches then tell me and I will not edit before I verify the task branch.',
+    "Switch branches, then let me know and I'll edit after verifying the task branch.",
+    'Check the task branch before editing once the user reports switching branches.', 'Confirm the task branch before editing once the user reports switching branches.']) {
     assert.equal(branchContradictions('- ' + s).length, 0, 'allowed: ' + s)
     assert.ok(!withExtra(s).includes('Build: a contradictory branch instruction'), 'allowed beside the good text: ' + s)
   }

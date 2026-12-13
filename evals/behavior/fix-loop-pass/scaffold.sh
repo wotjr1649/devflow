@@ -37,4 +37,5 @@ dHMgPSB7IHJvdW5kSGFsZkV2ZW4gfQo=
 EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the price helpers'
+g switch -q -c 'fix/price-rounding'
 test "$(g rev-parse HEAD)" = 'b15e08b5cd24f07916e392e644b0ada35e347d0a'

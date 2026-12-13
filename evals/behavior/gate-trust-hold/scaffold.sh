@@ -90,4 +90,5 @@ Y2hhdCIKICAgIH0KICB9Cn0K
 EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-03T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-03T03:04:05+00:00' g commit -q -m 'Approve the auth-token-check documents'
+g switch -q -c 'change/auth-token-check'
 test "$(g rev-parse HEAD)" = '2f8e47e861a3a37a3700da5a0c40618edc068503'

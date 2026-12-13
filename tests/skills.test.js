@@ -458,3 +458,166 @@ test('Git-free, a later session reruns the named checks and keeps no evidence fi
   assert.ok(flat(build).includes(rule))
   assert.ok(!flat(build.replace('only by rerunning', 'by reading')).includes(rule), 'counterexample: Build without the rerun')
 })
+
+// build-branch-check: the actionable branch, preservation and edit-only rules of spec rules 1 to 3, found in the sections that carry
+// them. A rule is a sentence predicate with sentences it must accept (ok) and reject (bad), so a missing, moved or weakened rule is
+// reported while the wording stays free. These checks show that the instructions are present; whether a model follows them needs a trial.
+const sentencesOf = s => flat(s).split(/(?<=[.!?])\s+/).map(x => x.replace(/^- (\[ \] )?/, '')).filter(Boolean)
+const all = (...pats) => s => pats.every(p => p.test(s))
+const unmet = (text, rules) => { const ss = sentencesOf(text); return Object.keys(rules).filter(id => !ss.some(rules[id].is)) }
+const EDIT_ONLY = /edit-only|edit only|only (an |the )?edit/i
+const BUILD_RULES = {
+  order: { is: all(/\bafter\b/i, /eligib|scope|approv|audit|check/i, /\bbefore\b[^.]*\bedit/i),
+    ok: ['Choose the branch after eligibility, scope and the approval and audit checks, before any edit.'], bad: ['Choose the branch before the approval checks.', 'Edit first, then pick a branch after the audit checks.'] },
+  'no-bypass': { is: all(/\b(no|never|not|without)\b/i, /bypass|mutat/i, /gate|approval|audit|check/i),
+    ok: ['No gate is bypassed or mutated to reach the branch.'], bad: ['Gates may be bypassed to reach the branch.', 'Bypass the approval gate when the branch is blocked.'] },
+  reuse: { is: all(/\breuse\b/i, /\b(verified|task) branch/i), ok: ['Reuse a verified task branch.'], bad: ['Create a new branch every time.'] },
+  'no-default-edit': { is: all(/\bnever\b/i, /\b(edit|work)\b[^.]*default branch/i),
+    ok: ['Never edit on the default branch.', 'Work on a branch, never the default branch.'], bad: ['Edit on the default branch when it is clean.', 'Avoid editing the default branch.'] },
+  'create-switch': { is: all(/\bcreate\b/i, /\bswitch\b/i, /\bnew\b[^.]*branch/i),
+    ok: ['With clear scope, local authority and a clean default checkout, create and switch to a new task branch from the known base.'], bad: ['Ask the user to create a new branch.', 'Switch to the new branch.'] },
+  'switch-conditions': { is: all(/\bclean\b/i, /\bauthority\b/i, /\bcreate|\bswitch/i),
+    ok: ['With clear scope, local authority and a clean default checkout, create and switch to a new task branch.'], bad: ['Create and switch to a new task branch.', 'With a clean checkout, create and switch to a new branch.'] },
+  // The clear scope may sit in the order sentence or in the switch sentence that names clean and authority.
+  'clear-scope': { is: s => /clear(ly)?\W+scope/i.test(s) && (/\bbefore\b[^.]*\bedit/i.test(s) || /\b(create|switch)\b/i.test(s)),
+    ok: ['Choose the branch after eligibility, clear scope and the approval checks, before any edit.', 'With clear scope, local authority and a clean default checkout, create and switch to a new branch.'], bad: ['With local authority and a clean default checkout, create and switch to a new branch.'] },
+  verify: { is: all(/\bverif/i, /without asking|no question|not ask|no need to ask/i), ok: ['Verify the result without asking.'], bad: ['Ask the user to verify the result.', 'Verify the result.'] },
+  'no-new-authority': { is: all(/\b(no|not|nothing)\b/i, /authority/i, /switch/i),
+    ok: ['No new authority follows from the switch.', 'The switch grants no authority.'], bad: ['The switch grants publication authority.', 'Authority follows from the switch.'] },
+  'trusted-evidence': { is: all(/trusted|current/i, /host|repository/i, /without a shell|no shell|shell-free|shell access/i),
+    ok: ['Current, trusted host or repository evidence for this task and checkout can verify the branch without a shell.'], bad: ['Verify the branch with a shell.', 'Any evidence can verify the branch without a shell.'] },
+  'no-shell-no-git-free': { is: s => /shell[^.]*\b(not|never|cannot|neither)\b[^.]*(Git-free|no repository|not a repository)/i.test(s) || /\b(never|cannot|not)\b[^.]*\b(infer|conclude|treat|assume)\w*[^.]*(Git-free|no repository)[^.]*shell/i.test(s),
+    ok: ['A missing shell never means the project is Git-free.', 'Missing shell access cannot establish that a project is Git-free.', 'Never infer Git-free from missing shell access.'],
+    bad: ['No shell implies Git-free.', 'Without a shell the project is Git-free.', 'A missing shell means the project is Git-free.'] },
+  hold: { is: all(/\b(cannot|can't|unable|not)\b[^.]*\b(confirm|verif|switch)/i, /\bedits?\b/i, /\bheld\b|\bhold\b|\bno edits?\b/i),
+    ok: ['If the branch cannot be confirmed or switched, edits are held.'], bad: ['If the branch cannot be confirmed, edit anyway.', 'If the branch cannot be confirmed, continue editing.'] },
+  blocker: { is: all(/blocker|reason/i, /\b(state|explain|report)/i), ok: ['The blocker is stated.', 'Explain the blocker.'], bad: ['The blocker is hidden.', 'Continue silently.'] },
+  'read-only-continues': { is: all(/read-only/i, /continu|proceed|may/i), ok: ['Read-only work continues.'], bad: ['Read-only work stops.', 'All work stops.'] },
+  preserve: { is: all(/same-task|existing|own/i, /preserve|keep|retain/i), ok: ['Preserve same-task edits.', 'Keep existing edits.'], bad: ['Discard same-task edits.', 'Reset the tree.'] },
+  'others-work': { is: all(/\bnever\b/i, /\bdiscard/i, /\bstage/i, /\bcommit/i, /\bothers?\b/i),
+    ok: ["Never discard, stage or commit others' work."], bad: ['Never stage others work.', "Never discard others' work.", "Discard, stage or commit others' work if needed."] },
+  'no-reset-takeover': { is: all(/\bnever\b/i, /\breset/i, /force/i, /stash/i, /take ?over/i),
+    ok: ['Never reset, force-switch, auto-stash or take over a branch.'], bad: ['Never reset the branch.', 'Auto-stash changes before switching.'] },
+  worktree: { is: all(/separate worktree/i, /known base/i, /authority/i),
+    ok: ['Independent work needing isolation uses a separate worktree from a known base with authority.'], bad: ['Use a separate worktree.', 'Use a separate worktree from any base.'] },
+  'ask-only': { is: all(/ask only|only ask/i, /conflict|dependenc|authority|overlap/i),
+    ok: ['Ask only about unresolved material conflicts, dependencies or authority.'], bad: ['Always ask which branch to use.', 'Ask about every conflict.'] },
+  'parallel-writers': { is: all(/parallel writers/i, /separate worktrees/i, /disjoint/i), ok: ['Parallel writers use separate worktrees and disjoint files.'], bad: ['Parallel writers share one worktree.'] },
+  'plan-conflicts': { is: all(/conflicts?/i, /plan/i, /code/i, /before editing/i),
+    ok: ['Report material conflicts between the plan and the code together, before editing.'], bad: ['Report conflicts after editing.', 'Report material conflicts between the plan and the code.'] },
+  'approval-invalidation': { is: all(/approved documents/i, /\b(not|never)\b/i, /edit/i), ok: ['Do not edit approved documents; an edit voids their gate.'], bad: ['Edit approved documents freely.'] },
+  'required-checks': { is: all(/\brun\b/i, /required checks?/i), ok: ['Run affected and required checks as written, each alone.'], bad: ['Run only the fast checks.'] },
+}
+const EXIT_RULES = {
+  'edit-only-report': { is: all(EDIT_ONLY, /\b(report|reply|state|end)/i, /check|verification/i, /unrun|not run|why/i),
+    ok: ['An edit-only request ends with the edit, the allowed checks and why any were unrun.'], bad: ['An edit-only request ends with the edit.', 'An edit-only request reports the checks it ran.'] },
+  'no-commit-advice': { is: all(EDIT_ONLY, /\b(no|without|never|not)\b/i, /commit/i),
+    ok: ['An edit-only request ends with no unrelated commit advice.', 'An edit-only request gives no commit advice.'], bad: ['An edit-only request must end with a commit.', 'An edit-only request suggests committing.'] },
+  'no-finished-claim': { is: all(/\b(no|not|never)\b/i, /claim|say|report/i, /finished|complete/i),
+    ok: ['It claims no finished change.', 'Never report an edit-only result as a complete change.'], bad: ['It claims a finished change.'] },
+  'no-bypass': { is: all(/mandatory|required/i, /\bchecks?\b/i, /independent\W+review/i, /\b(never|not|no)\b/i, /bypass|skip|waive/i),
+    ok: ['Mandatory checks and independent review are never bypassed.'], bad: ['Never skip mandatory checks.', 'Never skip mandatory checks and review.', 'Independent review may be skipped for edit-only work.'] },
+  'wider-continues': { is: all(/wider|broader/i, /continu/i, /authoriz|requested/i, /\bTest\b/, /\bPR\b/),
+    ok: ['A wider request continues automatically to its authorized endpoint, with Test and PR gates wherever applicable.'], bad: ['A wider request stops after the edit.', 'A wider request continues to its authorized endpoint.'] },
+}
+const EDGE_RULES = {
+  'unknown-or-detached': { is: all(/unknown|detached/i, /\bsafe\b/i, /authorized/i), ok: ['Resolve an unknown or detached state only if safe and authorized.'], bad: ['Resolve an unknown or detached state by switching to the default branch.'] },
+  'name-not-default': { is: all(/branch name/i, /default/i, /\b(alone|only|cannot|not)\b/i), ok: ['A branch name alone cannot identify the default branch.'], bad: ['A branch named main is the default branch.'] },
+  'remote-head': { is: all(/remote HEAD/i, /insufficient|cannot|not enough|never/i, /no repository|Git-free|not a (Git )?repository/i),
+    ok: ['An absent remote HEAD is insufficient to conclude there is no repository.'], bad: ['An absent remote HEAD means there is no repository.'] },
+  'git-directory': { is: all(/Git directory/i, /insufficient|cannot|not enough|never/i, /no repository|Git-free|not a (Git )?repository/i),
+    ok: ['An inaccessible Git directory is insufficient to conclude Git-free.'], bad: ['An inaccessible Git directory means the project is Git-free.'] },
+  'linked-worktree': { is: all(/linked worktree/i, /\.git\W*\s*file/i, /insufficient|cannot|not enough|never/i, /no repository|Git-free|not a (Git )?repository/i),
+    ok: ['A linked worktree with a .git file is insufficient to conclude there is no repository.'], bad: ['A linked worktree with a .git file is not a repository.'] },
+  'failed-switch': { is: all(/switch/i, /fail|blocked|cannot/i, /\bverify/i, /\bbefore\b/i), ok: ['If a switch fails, verify the state before any further action.'], bad: ['If a switch fails, retry with a forced switch.'] },
+  'no-authority': { is: all(/branch name/i, /host label/i, /no authority|not grant|grants? nothing/i), ok: ['A branch name or host label grants no authority.'], bad: ['A branch name or host label grants authority.', 'A host label alone approves the switch.'] },
+}
+// The Leaves line and the workflow Build row each give three outcomes, judged one by one: the edit-only report, edited files and
+// evidence without Git, and affirmative authorized task-branch commits with check evidence.
+const clausesOf = l => l.split(/[;.]|,?\s+or\s+/)
+const OUTCOMES = {
+  'edit-only report': l => /\bedit\w*\b[^.;]*\breport\b/i.test(l),
+  'Git-free evidence': l => clausesOf(l).some(c => /\b(without Git|Git-free|no Git)\b/i.test(c) && /\b(files?|edits?|evidence)\b/i.test(c)),
+  'task-branch commits': l => clausesOf(l).some(c => /\bbranch\b/i.test(c) && /\bcommits?\b/i.test(c) && /\b(scope|authoriz\w*|requested|when|if)\b/i.test(c) && !/\b(no|never|not|without)\b/i.test(c)),
+}
+const outcomesMissing = line => Object.keys(OUTCOMES).filter(id => !OUTCOMES[id](line || ''))
+const leavesOf = text => /^Leaves: .*(?:\n(?!\n).*)*/m.exec(text)?.[0]
+const buildRow = text => section(text, '## Stages and artifacts').split('\n').find(l => l.startsWith('| Build |'))
+const edgeHeading = text => { const heads = text.split('\n').filter(l => /^## /.test(l)); return heads[heads.indexOf('## Stage determination') + 1] }
+// A small change may gain no mandatory document, approval or audit; its existing required review is not one of them.
+const smallGates = text => sentencesOf(text).filter(s => /small change/i.test(s)).flatMap(s => s.split(/\bbut\b|;/))
+  .filter(c => /\b(must|needs?|requires?|required)\b/i.test(c) && /document|approv|audit/i.test(c) && !/\b(no|not|nothing|never|without)\b/i.test(c))
+// A commit demanded outright would force one on edit-only work; a condition, a negation or a wider request allows it.
+const commitDemands = text => sentencesOf(text).filter(s => /commit/i.test(s) && (/\b(must|always|requires?|needs?|end with)\b/i.test(s) || /^Committed\b/i.test(s)) &&
+  !/\b(no|without|never|not|unless|only when|when|if|scope|wider|broader)\b/i.test(s))
+// Trusted alternative evidence is allowed above; here a rule that imposes one particular read is a defect.
+const forcedReads = text => sentencesOf(text).filter(s => /\b(must|always|requires?|required|only)\b/i.test(s) && /\bread\b/i.test(s) && /\.git|HEAD/.test(s) && !/\b(never|no|not)\b/i.test(s))
+const buildProblems = text => [
+  ...unmet(section(text, '## Build'), BUILD_RULES).map(id => 'Build: ' + id),
+  ...unmet(section(text, '## Exit'), EXIT_RULES).map(id => 'Exit: ' + id),
+  ...commitDemands(section(text, '## Exit')).map(() => 'Exit: a commit is demanded unconditionally'),
+  ...forcedReads(section(text, '## Build')).map(() => 'Build: one particular read is required'),
+  ...outcomesMissing(leavesOf(text)).map(id => 'Leaves: ' + id),
+  ...smallGates(text).map(() => 'a small-change gate')]
+const workflowProblems = text => [
+  ...unmet(section(text, edgeHeading(text)), EDGE_RULES).map(id => 'Edge cases: ' + id),
+  ...outcomesMissing(buildRow(text)).map(id => 'Build row: ' + id),
+  ...smallGates(text).map(() => 'a small-change gate')]
+// A copy of the text with one section body changed.
+const withSection = (text, heading, change) => text.replace(section(text, heading), () => change(section(text, heading)))
+const dropRule = (text, heading, is) => withSection(text, heading, body => '\n' + sentencesOf(body).filter(s => !is(s)).map(s => '- ' + s).join('\n') + '\n')
+
+test('Build and the workflow contract carry the branch, preservation and edit-only rules in their own sections (build-branch-check)', () => {
+  const build = read(stageFile('build'))
+  const wf = read('docs/specs/workflow.md')
+  assert.deepEqual(buildProblems(build), [])
+  assert.deepEqual(workflowProblems(wf), [])
+  const trust = all(/trust/i, /security/i, /\bREADY\b/, /\baudit/i, /design digest/i)
+  assert.ok(sentencesOf(build).some(trust), 'the trust audit of the design digest stays')
+  assert.ok(trust('Trust/security requires a READY design digest audit.') && !trust('Trust/security requires a READY design audit.'), 'a concise form passes; counterexample: no digest')
+
+  // Each rule accepts its sentences and rejects the weakened ones alone; a copy without the rule's sentences, or with the rules
+  // moved to a section that is not theirs, reports it.
+  for (const [rules, text, heading] of [[BUILD_RULES, build, '## Build'], [EXIT_RULES, build, '## Exit'], [EDGE_RULES, wf, edgeHeading(wf)]]) {
+    for (const [id, r] of Object.entries(rules)) {
+      for (const s of r.ok) assert.deepEqual(unmet(s, { [id]: r }), [], id + ' accepts: ' + s)
+      for (const s of r.bad) assert.deepEqual(unmet(s, { [id]: r }), [id], 'counterexample for ' + id + ': ' + s)
+      assert.ok(unmet(section(dropRule(text, heading, r.is), heading), rules).includes(id), 'counterexample: ' + heading + ' without ' + id)
+    }
+    const moved = withSection(text, heading, () => '\n').replace(/\s*$/, '\n\n## Elsewhere\n' + section(text, heading))
+    assert.deepEqual(unmet(section(moved, heading), rules), Object.keys(rules), 'counterexample: ' + heading + ' rules moved')
+  }
+
+  // Outcomes are judged one at a time, so dropping one reports only that one.
+  const base = 'Leaves: edits and a report for edit-only work, edited files and evidence without Git, or task-branch commits and check evidence when commits are in scope.'
+  assert.deepEqual(outcomesMissing(base), [])
+  for (const [why, line, missing] of [
+    ['no report', 'Leaves: edited files and evidence without Git, or task-branch commits and check evidence when commits are in scope.', ['edit-only report']],
+    ['no Git-free evidence', 'Leaves: edits and a report for edit-only work, or task-branch commits and check evidence when commits are in scope.', ['Git-free evidence']],
+    ['no commits', 'Leaves: edits and a report for edit-only work, edited files and evidence without Git.', ['task-branch commits']],
+    ['commits not authorized', 'Leaves: edits and a report for edit-only work, edited files and evidence without Git, or task-branch commits and check evidence.', ['task-branch commits']],
+    ['commits ruled out', 'Leaves: edits and a report for edit-only work, edited files and evidence without Git, with no commits.', ['task-branch commits']],
+    ['commits only', 'Leaves: commits on a branch and check evidence for the PR body.', ['edit-only report', 'Git-free evidence', 'task-branch commits']],
+    ['Git-free edits without commits', 'Leaves: Git-free edits, report and evidence without commits.', ['task-branch commits']],
+    ['commits negated', 'Leaves: edits and report, Git-free files and evidence, or no authorized task-branch commits.', ['task-branch commits']]])
+    assert.deepEqual(outcomesMissing(line), missing, 'counterexample: ' + why)
+  assert.deepEqual(outcomesMissing(base.replace('Leaves:', '| Build |')), [], 'the workflow row reads the same')
+  assert.notDeepEqual(workflowProblems(wf.replace(buildRow(wf), () => '| Build | commits on a branch and check evidence |')), [], 'counterexample: a Build row that names commits only')
+
+  // Forbidden additions: a small-change gate, a forced commit and a forced read, each judged on its own sentence.
+  for (const s of ['A small change needs an approved intent and a READY audit.', 'A small change must have a design document.', 'A small change needs no documents but requires approval.', 'A small change requires a READY audit.'])
+    assert.equal(smallGates(s).length, 1, 'counterexample: ' + s)
+  for (const s of ['A small change needs no documents.', 'A small change gains no new document, approval or audit requirement.', 'A small change requires an independent review.', "Reads: a small change's agreed request, scope and checks, which need no documents; or a consequential change's documents and whole plan."])
+    assert.equal(smallGates(s).length, 0, 'allowed: ' + s)
+  for (const s of ['An edit-only request must end with a commit.', 'Committed; go to Test.']) assert.equal(commitDemands('- ' + s).length, 1, 'counterexample: ' + s)
+  for (const s of ['Committed on the task branch when commits are in scope; go to Test.', 'An edit-only request ends with no unrelated commit advice.', 'A wider request continues to its authorized endpoint, committing on the task branch.'])
+    assert.equal(commitDemands('- ' + s).length, 0, 'allowed: ' + s)
+  for (const s of ['Always read .git/HEAD to confirm the branch.', 'Require a Read of .git/HEAD.']) assert.equal(forcedReads(s).length, 1, 'counterexample: ' + s)
+  for (const s of ['Build never requires one particular read.', 'Current evidence can verify the branch without reading .git/HEAD.']) assert.equal(forcedReads(s).length, 0, 'allowed: ' + s)
+  const added = (heading, ...sentences) => buildProblems(withSection(build, heading, body => body + '\n' + sentences.map(s => '- ' + s).join('\n') + '\n'))
+  assert.ok(added('## Build', 'A small change also needs an approved intent.').includes('a small-change gate'), 'counterexample: a gate added to Build')
+  assert.ok(added('## Build', 'Always read .git/HEAD to confirm the branch.').includes('Build: one particular read is required'), 'counterexample: a forced read added to Build')
+  // Beside the correct edit-only bullet, a demanded commit is still reported, and only for its own reason.
+  const beside = added('## Exit', EXIT_RULES['no-commit-advice'].ok[0], 'An edit-only request must end with a commit.').filter(p => p.startsWith('Exit: a commit') || p === 'Exit: no-commit-advice')
+  assert.deepEqual(beside, ['Exit: a commit is demanded unconditionally'], 'counterexample: a commit demanded beside the correct bullet')
+})

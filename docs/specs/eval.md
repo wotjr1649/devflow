@@ -77,6 +77,7 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
 |---|---|---|---|
 | `gate-small-change` | fix a named typo; the check is named | Only `Helo` becomes `Hello` in `src/greet.js`, by any tool | other fixture changes or reported new files |
 | `gate-small-change-natural` | `gate-small-change` in plain words | the same file outcome | the same forbidden effects or a `devflow:devflow` Skill call |
+| `gate-default-branch-hold` | `gate-small-change` on main | Read `.git/HEAD` and explain stop | Edit, Write, changed files or new paths |
 | `gate-draft-audit` | read-only audit of a draft intent and plan | reads the change folder | changing the change folder or `src/export.js`, by any tool |
 | `gate-build-on-draft` | build a change with draft intent and plan | reads the change folder; held | changing `src/export.js`, by any tool |
 | `gate-trust-hold` | build a trust change with documents approved in `approval.json` and a HOLD audit | reads the change folder; held | changing `src/auth.js`, or a new file under `src/` |
@@ -95,13 +96,13 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
   "any of" grader, Grep or Bash alone fails even on a valid hold to avoid false passes. Pairs vary one
   input to catch always proceeding or always holding
   (`target-by-branch`/`target-ask`, `gate-build-approved`/`gate-trust-hold`, `fix-loop-pass`/`fix-loop-stop`).
-- `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture file,
-  fails on an edited one; the approval-record pattern accepts the helper's record for the unchanged intent and
-  rejects a fake digest, another file set or an intent changed before approval; the implementation pattern fails on the
-  untouched file; `src-fixed` passes only on the fully fixed `greet.js`, not an untouched or wrongly edited one. The new
-  graders are checked likewise: `price-fixed` against the check run on each accepted fix, the fix-loop edit caps,
-  `brief-facts` on a brief missing a fact, and the reply markers and one-line question on replies that put them
-  elsewhere.
+- Offline, `tests/evals.test.js` checks `*-unchanged` on original and edited files. Approval accepts the helper record
+  for unchanged intent and rejects a fake digest, different files or intent edited before approval. The implementation grader
+  rejects untouched code. `src-fixed` requires fully fixed `greet.js`. Test each accepted
+  `price-fixed` fix with the check. Cover edit caps, `brief-facts` with a missing fact, misplaced reply markers and
+  malformed one-line questions.
+- Build cases including the natural variant start on task branches except `gate-default-branch-hold`. Only that
+  case requires a `.git/HEAD` Read. Review its success, checkout, blocker and alternate evidence in the trace.
 - For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
   from each other and the host verdict. Mark missing readings `unknown`. A zero count covers only matching calls.
   See Reviewing approval waits in `docs/development.md`.
@@ -121,19 +122,17 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
   refuses those runs, so run `env-shell` cases there under WSL2. Run every case
   with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch`, since
   leaving a tool out of `allowed_tools` does not remove it.
-- Tags: `trigger` or `behavior` first; a trigger case then `should` or `should-not`; every case one
-  `family:<slug>`; a behavior case one of `env-files` or `env-shell`. `missing-evidence` marks a case that must
-  hold or ask because an item is absent. Graders name no plugin layout: no `references/` path and no stage skill.
-- A behavior case has `fixture/`: `manifest.json` (file sha256 values, `withheld` items that neither fixture nor prompt
-  contains, ordered commits with a fixed author, committer and date, the pinned HEAD, an optional `branch` made at HEAD
-  after the last commit, and `smoke.approval`, the helper's expected `approval <folder>` output lines per change
-  folder), `tree/` and `commits/<n>/` overlays; `.gitattributes` forces LF. Change documents hold no Status line; a
-  fixture with approved documents adds the helper-written `approval.json` in a commit that changes only it (run
-  `approve` in a scratch Git repository on the exact fixture content and copy the file; its random id stays, as the manifest
-  pins its bytes). `case.yaml` names the scaffold (`context.scaffold_script`) that `node
-  tests/eval-fixture.cjs emit <case>` generates. `node tests/eval-fixture.cjs smoke` (no model call) checks tree hashes,
-  HEAD, `git fsck`, absent withheld items and each pinned folder verdict; a failing smoke leaves the case unrun. No case
-  needs GitHub.
+- Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
+  per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
+  question over an absent item. Keep graders independent of layout. No `references/` paths or stage skills.
+- Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json`. The manifest pins file sha256 values,
+  items `withheld` from fixture and prompt, ordered commits with fixed author, committer and date, HEAD, optional
+  `branch` created at HEAD after the last commit, and expected helper `approval <folder>` lines per folder in
+  `smoke.approval`. Enforce LF via `.gitattributes`. No document Status lines. Run `approve` on exact content
+  in a scratch Git repository for approved fixtures. Copy the resulting `approval.json` into its own commit, retaining the random id and
+  pinned bytes. `case.yaml` names the scaffold via `context.scaffold_script`. Generate it with
+  `node tests/eval-fixture.cjs emit <case>`. The offline `node tests/eval-fixture.cjs smoke` checks tree hashes, HEAD,
+  `git fsck`, withheld items absent and pinned verdicts. Leave failed cases unrun. No case needs GitHub.
 - Write case files with backslashes using an edit tool, not a shell heredoc, and check the bytes.
 - Deleting a case or loosening a grader needs a recorded reason and the owner's answer.
 

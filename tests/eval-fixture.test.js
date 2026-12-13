@@ -25,6 +25,8 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
     const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: work, encoding: 'utf8', windowsHide: true }).stdout.trim()
     assert.equal(head, fixture.manifestOf(c).head, 'the scaffold and the builder make one tree')
     assert.deepEqual(fixture.hashes(work), fixture.manifestOf(c).files)
+    // The scaffold ends on the manifest branch, or main when there is none: the branch the agent starts on.
+    assert.equal(gitHere(work, 'symbolic-ref', '--short', 'HEAD').stdout.trim(), fixture.manifestOf(c).branch || 'main', path.basename(c) + ' starts on its branch')
   }
 })
 
@@ -172,10 +174,13 @@ test('a manifest branch leaves the builder and the scaffold on that branch at th
   assert.deepEqual(fixture.verify(dir, a), [])
   gitHere(a, 'switch', '-q', 'main')
   assert.ok(fixture.verify(dir, a).some(p => /^branch is main, expected feat\/some-change$/.test(p)), 'counterexample: another branch')
+  // FX may start on a task branch, so the off-main counterexample uses a disposable copy with its branch removed.
+  const branchless = copyCase(byName(FX), path.join(tmpdir('fixture-branchless-'), FX))
+  writeManifest(branchless, m => { delete m.branch })
   const plain = path.join(tmpdir('fixture-branch-plain-'), 'b')
-  fixture.create(byName(FX), plain)
+  fixture.create(branchless, plain)
   gitHere(plain, 'switch', '-q', '-c', 'other')
-  assert.ok(fixture.verify(byName(FX), plain).some(p => /^branch is other, expected main$/.test(p)), 'counterexample: off main without a branch')
+  assert.ok(fixture.verify(branchless, plain).some(p => /^branch is other, expected main$/.test(p)), 'counterexample: off main without a branch')
   if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
   const script = path.join(tmpdir('fixture-branch-script-'), 'scaffold.sh')
   fs.writeFileSync(script, fixture.emitScaffold(dir))

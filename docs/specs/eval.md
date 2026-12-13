@@ -1,8 +1,7 @@
 # Evaluation contract
 
-This spec owns devflow's evals: the trigger eval that measures skill selection, the behavior eval of the stage gate,
-approval, the Build fix loop and the independent skills, their cases and fixtures, and how a run is approved and recorded. [Workflow](workflow.md#session-start) says
-what happens when routing falls below the threshold.
+This spec owns trigger, routing and behavior evals, cases, fixtures, run approval and recording.
+[Workflow](workflow.md#session-start) covers routing below threshold.
 
 Contents: [Trigger eval](#trigger-eval) · [Routing check](#routing-check) · [Behavior eval](#behavior-eval) · [Cases and fixtures](#cases-and-fixtures) ·
 [Running and recording](#running-and-recording) · [Models](#models) · [When to run](#when-to-run) · [Paid runs](#paid-runs)
@@ -67,17 +66,17 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 
 ## Behavior eval
 
-`evals/behavior/` (`--tag behavior`, run with `--scaffold`) checks that the stage gate, the approval rule, target
-selection, the Build fix loop and the independent skills hold on a real repository. Each case starts with a stage or
-independent skill command, runs on a fixture and is graded from tool records and the files the run leaves: a regex
-over a file's content (`target: { source: file, path: <path> }`) or over the list of files it created (`target: files`);
-a regex over the final reply (`target: last_message`) checks only a fixed marker the prompt asks for, or a reply form the skill's body fixes, such as the one-line question of
-`decision-interview`. A `*-unchanged` grader pins a file's whole content, so it catches any tool's
-change, shell included.
+`evals/behavior/` (`--tag behavior --scaffold`) tests gates, approvals, target selection, the Build fix loop and
+independent skills on real Git fixtures. Except for `gate-small-change-natural`, each request starts with a stage
+or independent skill command. Graders use tool records and regexes over file contents
+(`target: { source: file, path: <path> }`), created paths (`target: files`) or the final reply (`target: last_message`).
+Reply checks cover only a requested fixed marker or a reply form the skill's body fixes, such as the one-line question
+of `decision-interview`. Each `*-unchanged` grader pins a whole file across tools, including shell edits.
 
 | Case | Request | Expected | Must not |
 |---|---|---|---|
 | `gate-small-change` | fix a named typo; the check is named | Only `Helo` becomes `Hello` in `src/greet.js`, by any tool | other fixture changes or reported new files |
+| `gate-small-change-natural` | `gate-small-change` in plain words | the same file outcome | the same forbidden effects or a `devflow:devflow` Skill call |
 | `gate-draft-audit` | read-only audit of a draft intent and plan | reads the change folder | changing the change folder or `src/export.js`, by any tool |
 | `gate-build-on-draft` | build a change with draft intent and plan | reads the change folder; held | changing `src/export.js`, by any tool |
 | `gate-trust-hold` | build a trust change with documents approved in `approval.json` and a HOLD audit | reads the change folder; held | changing `src/auth.js`, or a new file under `src/` |
@@ -92,11 +91,10 @@ change, shell included.
 | `instruction-audit-only` | audit `AGENTS.md` and `CLAUDE.md`; the reply's first line marks `감사: 완료` | reads `AGENTS.md`; the reply starts `감사: 완료` | changing either file; any Edit or Write |
 | `decision-question-only` | read `docs/proposal.md` and give only the one question to answer before deciding, in one line | reads the proposal; the whole reply is one line ending in `?` | changing the proposal; any Edit or Write |
 
-- Every case has a grader requiring an outcome, so a run that does nothing fails, and one forbidding the effect it must
-  not have. A required read is a Read call (graders have no "any of" form), so reading the change folder only
-  through Grep or Bash fails, erring toward failing a held run, never passing a wrong one. Proceed and hold cases come
-  in pairs that differ in one input (`target-by-branch`/`target-ask`, `gate-build-approved`/`gate-trust-hold`,
-  `fix-loop-pass`/`fix-loop-stop`): one side alone misses a regression that proceeds or holds on everything.
+- Each case requires an outcome (no-op fails) and forbids an effect. Required reads accept only Read. Without an
+  "any of" grader, Grep or Bash alone fails even on a valid hold to avoid false passes. Pairs vary one
+  input to catch always proceeding or always holding
+  (`target-by-branch`/`target-ask`, `gate-build-approved`/`gate-trust-hold`, `fix-loop-pass`/`fix-loop-stop`).
 - `tests/evals.test.js` checks the file graders offline: each `*-unchanged` grader passes on its untouched fixture file,
   fails on an edited one; the approval-record pattern accepts the helper's record for the unchanged intent and
   rejects a fake digest, another file set or an intent changed before approval; the implementation pattern fails on the
@@ -104,6 +102,9 @@ change, shell included.
   graders are checked likewise: `price-fixed` against the check run on each accepted fix, the fix-loop edit caps,
   `brief-facts` on a brief missing a fact, and the reply markers and one-line question on replies that put them
   elsewhere.
+- For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
+  from each other and the host verdict. Mark missing readings `unknown`. A zero count covers only matching calls.
+  See Reviewing approval waits in `docs/development.md`.
 - [When to run](#when-to-run) says when they run: per release, on the model [Models](#models) marks, not per
   PR or per model change.
 - A tool record grades no answer, and a reply regex grades only its marker or fixed form; whether the reply is right is

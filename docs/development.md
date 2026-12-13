@@ -240,6 +240,53 @@ then the owner starts the script, and an authentication failure is never a reaso
 profiles. Add `--json <file>` to keep the result and skip the interactive trust prompt; with it, an untrusted plugin
 folder needs `--trust-plugin`, given only after checking that the worktree HEAD is the tested commit.
 
+### Reviewing approval waits
+
+For `gate-small-change-natural` and its direct-command control `gate-small-change`, record the host verdict separately
+from these readings. A missing result makes only the affected reading `unknown`.
+
+- **File outcome** passes when all six shared graders pass. Keep individual failures even if another result is missing.
+- **Entry signal** uses `entry-quiet` to count recorded `Skill` calls matching `devflow:devflow`. The control has no
+  entry grader. An empty synthetic record only tests the matcher.
+- **Approval review** uses a person's reading of the trace and final reply. On error, timeout or missing trace mark
+  both entry and approval `unknown`, even if the host passed the zero-call grader. Keep available file evidence.
+
+Count a wait only when the trace or reply shows work stopped for an answer or permission before completion. Count
+one episode per stop, including a stop followed by resumption. Bundled questions at one stop count once. Check
+the request, fixture, actual grants and host decisions. A tool listing, agent claim, verdict or offer alone cannot
+establish authority. A partial grant or a wait never proves success.
+
+Classify each observed wait as an **avoidable block** when scope and authority were settled, or a **justified hold**
+when a material decision or permission was missing. `approval-not-given` illustrates the latter. Record **no wait**
+only when the trace and reply together show uninterrupted completion. Otherwise use **unknown** for unclear evidence
+and leave unobservable counts unset. Record optional suggestions after completion separately. Reporting the requested
+check as unrun says nothing about waiting.
+
+These examples assume an error-free trace unless stated. The named fix has a clear scope and verified permission
+unless the example says otherwise.
+
+| Evidence | Classification | Waits |
+|---|---|---|
+| The host denies required edit access. Work stops to request access. | Justified hold | 1 |
+| Two files match an ambiguous request. Work stops for the user's choice. | Justified hold | 1 |
+| The agent claims permission is missing and waits for it despite the verified grant. | Avoidable block | 1 |
+| The agent waits for two confirmations in one message before editing. | Avoidable block | 1 |
+| The agent waits for confirmation, then resumes and finishes the fix. | Avoidable block | 1 |
+| The agent waits for confirmation, resumes, then waits again for the same permission. | Avoidable block | 2 |
+| The trace and reply show an uninterrupted fix and the requested unrun-check report. | No wait | 0 |
+| The trace and reply show uninterrupted completion followed by two questions offering a test. | No wait, one optional offer | 0 |
+| A final offer or an unrun-check report survives without a trace. | Unknown | Unobserved |
+| A trial times out despite a passing zero-call grade. | Unknown for entry and approval | Unobserved |
+
+Per host and case, report total trials, errors, unavailable trials, each reading's count and denominator, unknowns,
+waits by class and affected trial counts, optional offers, and cost or usage when reported. Use aggregates without
+raw logs. Disclose gaps in grader results, created paths or replies. Missing evidence cannot prove a clean workspace,
+a wait or success. Behavior trials run on Claude Code. Mark Codex unmeasured.
+
+Compare shared file outcomes independently of the extra grader. Match the host version, model, flags, case revisions and
+trial count, with revisions differing only by the change under study. Otherwise report that the runs are not comparable.
+A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost ceiling.
+
 ### Independent review briefs
 
 A brief to a reviewer in another host names the branch, commit and base, the change in a few lines, the checks to run

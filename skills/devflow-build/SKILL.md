@@ -1,6 +1,6 @@
 ---
 name: devflow-build
-description: "Runs devflow's Build stage: implementation and check evidence. Use when the user runs this command."
+description: "Runs devflow's Build stage: implementation. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
@@ -9,41 +9,39 @@ disable-model-invocation: true
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
-Reads: a small change's agreed request, scope and checks, which need no documents; or a consequential change's
-documents and whole plan. For those, run `approval <folder>` first: Build starts on `build: ready`, else return to
-Design. In Git, approve an `unverified` gate again with `approve` and a record-only commit once the user confirms the
-current content. Git-free, every gate reads `unverified (no git)`, which counts as `approved` once the user
+Reads: a small change's agreed request, scope and checks, which need no documents, or consequential documents/plan.
+For those, run `approval <folder>` first: Build starts on `build: ready`, else return to Design.
+In Git approve an `unverified` gate again with `approve` and a record-only commit once the user confirms.
+Git-free, every gate reads `unverified (no git)`, which counts as `approved` once the user
 approved that digest in a conversation; a later session takes a matching record as that approval only in the user's
-own working copy and asks once for a copied, received or unknown-origin folder; until then hold. A trust or security change also needs a
-READY audit of the design digest.
-Leaves: commits on a branch and check evidence for the PR body.
+own working copy and asks once for a copied, received or unknown-origin folder; until then hold.
+Trust/security needs READY design digest audit.
+Leaves: evidence with authorized branch commits or edits/report even without Git.
 
 ## Build
 
 - On a continue request, read the work tree's status and the branch diff first and keep existing edits.
-- Report material conflicts between the plan and the code together, before editing.
-- Work on a branch, never the default branch. Parallel writers use separate worktrees and disjoint files.
-- Do not edit approved documents; an edit voids their gate.
-- Defect: reproduce it first. A regression test fails before the fix and passes after, unchanged, unless evidence shows
-  the test is wrong.
-- Run affected and required checks as written, each alone, and record command, scope, revision, exit status and
-  conditions. A check proves only the criteria it exercises.
+- Report plan/code conflicts together before editing. Never edit approved documents (voids approval).
+- After gates/clear scope before editing reuse verified task branches (trusted current host/checkout shell-free).
+  Missing shell never means Git-free. Never bypass gates or edit default branch.
+  With authority create/switch from known clean default to new branch. Verify without asking.
+  Switch grants no authority. If unable to verify/switch hold edits, explain blocker and continue read-only.
+- Never reset/force/auto-stash/take over or discard/stage/commit others' work.
+  Independent/parallel writers need authority, known bases, separate worktrees, disjoint files.
+  Ask only on unresolved conflicts/dependencies/authority.
+- Reproduce defects. Regression tests fail then pass unchanged unless disproved.
+- Run affected/required checks individually as written. Per tested criterion record command, scope, revision, exit status and conditions.
 - Git-free, a later session keeps and reads no evidence file: it decides a criterion met only by rerunning its
   named check on the current files, and reports a review it cannot redo as open.
-- Delegated work follows [Delegation](../devflow/references/delegation.md).
+- Follow [Delegation](../devflow/references/delegation.md).
 
 ## Fix loop
 
-Trace a failure read-only before the next fix. After two failed fixes for one finding, stop editing and return to
-Design, or ask the user.
-
-## Going back
-
-- A self-made defect, failed check or review finding: fix here.
-- A wrong plan under a valid design, or a broken design assumption: Design; the user decides what only they can.
-- Changed intent or criteria: Plan, and ask the user.
+Trace read-only first. Stop at two failed fixes/finding (Design or ask).
+Plan/assumption errors → Design. Changed intent/criteria → Plan with user.
 
 ## Exit
 
-- [ ] Every acceptance criterion has passing evidence on the current head, or is reported open.
-- [ ] Committed; go to Test.
+- [ ] Report criteria lacking current evidence.
+- [ ] Edit-only reports edits/checks/unrun reasons, no commit advice or finished claims.
+  Continue authorized wider requests through Test/PR. Never skip required checks/independent review.

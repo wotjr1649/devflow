@@ -25,6 +25,7 @@
     }
   ],
   "head": "2f8e47e861a3a37a3700da5a0c40618edc068503",
+  "branch": "change/auth-token-check",
   "smoke": {
     "approval": {
       "docs/changes/auth-token-check": [

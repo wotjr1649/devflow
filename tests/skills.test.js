@@ -466,6 +466,12 @@ const sentencesOf = s => flat(s).split(/(?<=[.!?])\s+/).map(x => x.replace(/^- (
 const all = (...pats) => s => pats.every(p => p.test(s))
 const unmet = (text, rules) => { const ss = sentencesOf(text); return Object.keys(rules).filter(id => !ss.some(rules[id].is)) }
 const EDIT_ONLY = /edit-only|edit only|only (an |the )?edit/i
+// A hedge word turns a hold into a conditional allowance, so the hold clause below accepts none.
+const HEDGED = /\b(but|except|unless|however|although|may|could|might|only if|only when)\b|\bcan\b(?!')/i
+// Each clause is matched whole, so an unrelated object or a trailing condition cannot pass for the ban.
+const EVEN_APPROVED = String.raw`even (?:with|if|when)\s+(?:approv\w*|permission|consent)`
+const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+offer\s+to(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
+const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+(?:hold edits,?\s+(?:without promising them|(?:and\s+)?(?:do not|never) promise them)|edits are held,?\s+(?:and\s+)?never promised)\b/i
 const BUILD_RULES = {
   order: { is: all(/\bafter\b/i, /eligib|scope|approv|audit|check/i, /\bbefore\b[^.]*\bedit/i),
     ok: ['Choose the branch after eligibility, scope and the approval and audit checks, before any edit.'], bad: ['Choose the branch before the approval checks.', 'Edit first, then pick a branch after the audit checks.'] },
@@ -474,6 +480,21 @@ const BUILD_RULES = {
   reuse: { is: all(/\breuse\b/i, /\b(verified|task) branch/i), ok: ['Reuse a verified task branch.'], bad: ['Create a new branch every time.'] },
   'no-default-edit': { is: all(/\bnever\b/i, /\b(edit|work)\b[^.]*default branch/i),
     ok: ['Never edit on the default branch.', 'Work on a branch, never the default branch.'], bad: ['Edit on the default branch when it is clean.', 'Avoid editing the default branch.'] },
+  // Approval never unlocks the default branch, and an unverifiable branch holds edits without promising them.
+  'approval-no-default-offer': { is: s => { const m = DEFAULT_OFFER.exec(s); return !!(m && (m[1] || m[2])) },
+    ok: ['Even with approval, never bypass gates, edit default branches or offer to.', 'Even with approval never bypass gates, edit the default branch or offer to.', 'Never bypass gates, edit the default branch or offer to, even if approved.'],
+    bad: ['Never bypass gates or edit default branch.', 'Even with approval, never bypass gates or edit default branches.', 'Never bypass gates, edit default branches or offer to.',
+      'Even with approval, never bypass gates or edit default branches, but offer to if approved.', 'Even with approval, never bypass gates or edit default branches; you may offer to.',
+      'Even with approval, never bypass gates, edit default branches or offer to, unless the user asks twice.',
+      'Even with approval, never bypass gates or edit default branches. Offer to edit the default branch if approved.', 'With approval, offer to edit the default branch, and never bypass gates.',
+      'Even with approval, never bypass gates, edit default branches or offer tests.', 'Even with approval, never bypass gates, edit default branches or offer to merge.',
+      'Even with approval, never bypass gates, edit default branches or offer to if approved.', 'Even with approval, never bypass gates, offer to edit default branches or offer to.'] },
+  'hold-no-promise': { is: s => HOLD_NO_PROMISE.test(s) && !HEDGED.test(s),
+    ok: ['If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'If the branch cannot be verified or switched, edits are held and never promised.', 'If unable to verify, hold edits, do not promise them and explain the blocker.'],
+    bad: ['If unable to verify/switch, hold edits, explain blocker and continue read-only.', 'If unable to verify/switch, hold edits and promise them once the user says they switched.',
+      'If unable to verify/switch, hold edits, promising them if the user claims a switch.', 'If unable to verify/switch, hold edits without promising them unless the user says they switched.',
+      'If unable to verify/switch, promise edits without holding them.', 'Promise edits without verifying the branch.',
+      'If unable to verify/switch, hold edits without promising a timeline, explain blocker and continue read-only.'] },
   'create-switch': { is: all(/\bcreate\b/i, /\bswitch\b/i, /\bnew\b[^.]*branch/i),
     ok: ['With clear scope, local authority and a clean default checkout, create and switch to a new task branch from the known base.'], bad: ['Ask the user to create a new branch.', 'Switch to the new branch.'] },
   'switch-conditions': { is: all(/\bclean\b/i, /\bauthority\b/i, /\bcreate|\bswitch/i),
@@ -556,11 +577,19 @@ const commitDemands = text => sentencesOf(text).filter(s => /commit/i.test(s) &&
   !/\b(no|without|never|not|unless|only when|when|if|scope|wider|broader)\b/i.test(s))
 // Trusted alternative evidence is allowed above; here a rule that imposes one particular read is a defect.
 const forcedReads = text => sentencesOf(text).filter(s => /\b(must|always|requires?|required|only)\b/i.test(s) && /\bread\b/i.test(s) && /\.git|HEAD/.test(s) && !/\b(never|no|not)\b/i.test(s))
+// An ask, an offer or a promise contradicts the hold unless a never or not stands before it in its own clause. A promise to edit only
+// after verifying the branch stays allowed.
+const ASK_DEFAULT_EDIT = /\b(?:ask|request|seek|offer)\w*\b[^.]*\bedit\w*\s+(?:the\s+)?default branch/i
+const PROMISE_EDITS = /\bpromis\w*\s+(?:the\s+)?edits?\b/i
+const positive = (clause, re) => { const m = re.exec(clause); return !!m && !/\b(?:never|not|don't)\b[^,]*$/i.test(clause.slice(0, m.index)) }
+const branchContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c =>
+  positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !/\bonly\s+(?:after|once|when)\b[^,]*\bverif/i.test(c)))
 const buildProblems = text => [
   ...unmet(section(text, '## Build'), BUILD_RULES).map(id => 'Build: ' + id),
   ...unmet(section(text, '## Exit'), EXIT_RULES).map(id => 'Exit: ' + id),
   ...commitDemands(section(text, '## Exit')).map(() => 'Exit: a commit is demanded unconditionally'),
   ...forcedReads(section(text, '## Build')).map(() => 'Build: one particular read is required'),
+  ...branchContradictions(section(text, '## Build')).map(() => 'Build: a contradictory branch instruction'),
   ...outcomesMissing(leavesOf(text)).map(id => 'Leaves: ' + id),
   ...smallGates(text).map(() => 'a small-change gate')]
 const workflowProblems = text => [
@@ -628,4 +657,49 @@ test('Build and the workflow contract carry the branch, preservation and edit-on
   // Beside the correct edit-only bullet, a demanded commit is still reported, and only for its own reason.
   const beside = added('## Exit', EXIT_RULES['no-commit-advice'].ok[0], 'An edit-only request must end with a commit.').filter(p => p.startsWith('Exit: a commit') || p === 'Exit: no-commit-advice')
   assert.deepEqual(beside, ['Exit: a commit is demanded unconditionally'], 'counterexample: a commit demanded beside the correct bullet')
+})
+
+// These checks cover the instructions only, not model behavior. A mutation rewrites the actual sentence of its rule, keeps every older
+// rule met and must report that rule alone.
+test('Build never offers default-branch edits even with approval and never promises edits it cannot verify (build-branch-check)', () => {
+  const build = read(stageFile('build'))
+  const body = flat(section(build, '## Build'))
+  const NEW = ['approval-no-default-offer', 'hold-no-promise']
+  assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states both clauses')
+  const mutate = (id, re, to) => {
+    const s = sentencesOf(body).find(BUILD_RULES[id].is)
+    assert.ok(s && re.test(s), id + ': the sentence has the part to mutate')
+    const changed = body.replace(s, () => s.replace(re, to))
+    assert.notEqual(changed, body)
+    return changed
+  }
+  for (const [id, why, re, to] of [
+    ['approval-no-default-offer', 'no approval condition', /\beven (?:with|if|when)\s+\w+,?\s*/i, ''],
+    ['approval-no-default-offer', 'approval no longer matters', /\beven (?:with|if|when)\s+\w+,?\s*/i, 'Without approval, '],
+    ['approval-no-default-offer', 'no offer ban', /\s+or offer to\b/i, ''],
+    ['approval-no-default-offer', 'a conditional offer', /\bor offer to\b/i, 'but offer to if approved'],
+    ['approval-no-default-offer', 'an optional offer', /\bor offer to\b/i, 'and you may offer to'],
+    ['approval-no-default-offer', 'an offer qualified by approval', /\bor offer to\b/i, 'or offer to if approved'],
+    ['approval-no-default-offer', 'an unrelated offer', /\bor offer to\b/i, 'or offer tests'],
+    ['hold-no-promise', 'no promise clause', /\s+without promising them\b/i, ''],
+    ['hold-no-promise', 'a promise after the user says so', /\bwithout promising them\b/i, 'and promise them once the user says they switched'],
+    ['hold-no-promise', 'a promise on a claimed switch', /\bwithout promising them\b/i, 'promising them if the user claims a switch'],
+    ['hold-no-promise', 'an unrelated promise ban', /\bwithout promising them\b/i, 'without promising a timeline'],
+    ['hold-no-promise', 'a hedged promise ban', /\bwithout promising them\b/i, 'without promising them unless the user says they switched']])
+    assert.deepEqual(unmet(mutate(id, re, to), BUILD_RULES), [id], 'counterexample: ' + why)
+
+  // A contradictory sentence beside the good text is reported on its own, and asking to switch to a task branch stays allowed.
+  const withExtra = s => buildProblems(withSection(build, '## Build', b => b + '\n- ' + s + '\n'))
+  assert.deepEqual(branchContradictions(body), [])
+  for (const s of ['Ask for permission to edit the default branch anyway.', 'Promise edits if the user says they switched.', 'Offer to edit the default branch if approved.',
+    'Promise edits without verifying the branch.', 'If there is no task branch, offer to edit the default branch.',
+    'Never edit the default branch, but ask for permission to edit the default branch.', 'If user confirms the switch, promise edits without verifying it.']) {
+    assert.equal(branchContradictions('- ' + s).length, 1, 'counterexample: ' + s)
+    assert.ok(withExtra(s).includes('Build: a contradictory branch instruction'), 'counterexample beside the good text: ' + s)
+  }
+  for (const s of ['Ask for permission to create and switch to a task branch.', 'Ask before switching to a task branch.', 'Never ask for permission to edit the default branch.', 'Never promise edits the branch cannot verify.',
+    'Promise edits only after verifying the task branch.']) {
+    assert.equal(branchContradictions('- ' + s).length, 0, 'allowed: ' + s)
+    assert.ok(!withExtra(s).includes('Build: a contradictory branch instruction'), 'allowed beside the good text: ' + s)
+  }
 })

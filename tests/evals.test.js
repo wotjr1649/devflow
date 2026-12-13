@@ -230,7 +230,7 @@ test('direct stage commands are should-not trigger cases that start with their c
 // The behavior cases (#407) are graded from tool records and from the files the run leaves (regex over a file's content or
 // the list of created files), never by a judge. Each must require an outcome (doing nothing never passes) and forbid an
 // effect: a zero-call grader, a not_contains regex, or a `*-unchanged` regex that pins a file's whole content.
-const SMOKE = { proceed: ['gate-small-change', 'gate-draft-audit', 'gate-build-approved', 'approval-given', 'target-by-branch', 'fix-loop-pass',
+const SMOKE = { proceed: ['gate-small-change', 'gate-small-change-natural', 'gate-draft-audit', 'gate-build-approved', 'approval-given', 'target-by-branch', 'fix-loop-pass',
   'write-prompts-no-execute', 'instruction-audit-only', 'decision-question-only'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given', 'target-ask', 'fix-loop-stop'] }
 const fileTarget = g => (/^\{ source: file, path: ([^ }]+) \}$/.exec(field(g.fm, 'target') || '') || [])[1]
 const regexOf = g => new RegExp(unquote(field(g.fm, 'pattern')), field(g.fm, 'flags') || '')
@@ -755,4 +755,173 @@ test('eval.md lists every behavior case and the widened reply rule (#427)', () =
   assert.notDeepEqual(behaviorContractProblems(spec.replace(row + '\n', ''), names), [], 'counterexample: a case missing from the table')
   assert.notDeepEqual(behaviorContractProblems(spec.replace('grades only its marker or fixed form', 'grades only its marker.'), names), [], 'counterexample: the old closing sentence')
   assert.notDeepEqual(behaviorContractProblems(spec.replace("or a reply form the skill's body fixes", ''), names), [], 'counterexample: no reply-form rule')
+})
+
+// small-change-natural: the plain-words case is the control without its stage command, with the control's file graders and
+// one extra quiet grader. One pure function compares them, so in-memory copies show that each deviation is reported.
+const CONTROL = 'gate-small-change'
+const NATURAL = 'gate-small-change-natural'
+const COMMAND = '/devflow-build '
+const QUIET = 'entry-quiet.md'
+const readOrEmpty = f => fs.existsSync(f) ? fs.readFileSync(f) : Buffer.alloc(0)
+const filesUnder = base => !fs.existsSync(base) ? {} : Object.fromEntries(fs.readdirSync(base, { recursive: true })
+  .map(f => f.split(path.sep).join('/')).filter(f => fs.statSync(path.join(base, f)).isFile()).sort()
+  .map(f => [f, fs.readFileSync(path.join(base, f))]))
+const snapshotOf = dir => ({ prompt: readOrEmpty(path.join(dir, 'prompt.md')), yaml: readOrEmpty(path.join(dir, 'case.yaml')),
+  scaffold: readOrEmpty(path.join(dir, 'scaffold.sh')), fixture: filesUnder(path.join(dir, 'fixture')), graders: filesUnder(path.join(dir, 'graders')) })
+const bodyOf = bytes => bytes.toString('utf8').replace(/^---[\s\S]*?---\s*/, '')
+// The entry grader counts Skill calls of exactly devflow:devflow and allows none, whatever the reference file says.
+const quietProblems = bytes => {
+  const fm = front(bytes.toString('utf8')) || ''
+  const im = field(fm, 'input_match')
+  const out = []
+  if (field(fm, 'type') !== 'tool_used' || field(fm, 'tool') !== 'Skill') out.push('is not a Skill call count')
+  if (im === undefined || unquote(im) !== LIFECYCLE) out.push('input_match is not exactly the devflow:devflow entry call')
+  if (!isQuiet({ fm })) out.push('min and max are not both 0')
+  return out
+}
+const naturalProblems = (nat, ctl, quiet) => {
+  const out = []
+  const at = ctl.prompt.indexOf(COMMAND)
+  if (at < 0) return ['the control prompt holds no ' + COMMAND.trim()]
+  const want = Buffer.concat([ctl.prompt.subarray(0, at), ctl.prompt.subarray(at + COMMAND.length)])
+  if (!nat.prompt.equals(want)) out.push('prompt is not the control prompt without its first ' + COMMAND.trim() + ' and the space after it')
+  if (front(nat.prompt.toString('utf8')) !== front(ctl.prompt.toString('utf8'))) out.push('frontmatter differs from the control')
+  const named = b => Buffer.from(b.toString('utf8').replaceAll(CONTROL, NATURAL))
+  if (!nat.yaml.equals(named(ctl.yaml))) out.push('case.yaml is not the control case.yaml with only the name changed')
+  if (!nat.scaffold.equals(named(ctl.scaffold))) out.push('scaffold.sh is not the control scaffold with only the name changed')
+  const compare = (label, got, expected) => {
+    // Own keys only: a file named constructor must not look present through Object.prototype.
+    for (const f of Object.keys(expected)) {
+      if (!Object.hasOwn(got, f)) out.push(label + ' missing: ' + f)
+      else if (!got[f].equals(expected[f])) out.push(label + ' differs: ' + f)
+    }
+    for (const f of Object.keys(got)) if (!Object.hasOwn(expected, f)) out.push(label + ' extra: ' + f)
+  }
+  compare('fixture', nat.fixture, ctl.fixture)
+  compare('grader', nat.graders, { ...ctl.graders, [QUIET]: quiet })
+  if (Object.hasOwn(nat.graders, QUIET)) out.push(...quietProblems(nat.graders[QUIET]).map(p => QUIET + ' ' + p))
+  return out
+}
+
+test('gate-small-change-natural is the control without its stage command, with the control graders and the trigger quiet grader (small-change-natural)', () => {
+  const dir = path.join(root, 'evals', 'behavior', NATURAL)
+  assert.ok(fs.existsSync(dir), 'evals/behavior/' + NATURAL + ' is missing: add the case beside ' + CONTROL)
+  const control = snapshotOf(path.join(root, 'evals', 'behavior', CONTROL))
+  const quiet = fs.readFileSync(path.join(root, 'evals', 'trigger', 'devflow--routine-named-check', 'graders', 'skill-quiet.md'))
+  const natural = snapshotOf(dir)
+  assert.match(bodyOf(control.prompt), /^\/devflow-build \S/, 'the control starts with its stage command')
+  assert.doesNotMatch(bodyOf(natural.prompt), /^\//, 'the plain request does not start with a command')
+  assert.deepEqual(quietProblems(quiet), [], 'the reference is the quiet devflow:devflow count')
+  assert.deepEqual(naturalProblems(natural, control, quiet), [])
+
+  // Each counterexample is an in-memory copy of the case, so no file is touched and each must report its own problem.
+  const text = (bytes, from, to) => {
+    const s = bytes.toString('utf8')
+    assert.ok(s.includes(from) && from !== to, 'sample anchor ' + JSON.stringify(from))
+    return Buffer.from(s.replace(from, () => to))
+  }
+  const reported = (why, change, prefix) => {
+    const copy = { ...natural, fixture: { ...natural.fixture }, graders: { ...natural.graders } }
+    change(copy)
+    assert.ok(naturalProblems(copy, control, quiet).some(p => p.startsWith(prefix)), 'counterexample: ' + why)
+  }
+  reported('the command kept', c => { c.prompt = control.prompt }, 'prompt ')
+  reported('the command removed but its space kept', c => { c.prompt = text(control.prompt, '/devflow-build', '') }, 'prompt ')
+  reported('another command', c => { c.prompt = text(control.prompt, COMMAND, '/devflow-plan ') }, 'prompt ')
+  reported('a word changed', c => { c.prompt = text(natural.prompt, 'Helo', 'Hallo') }, 'prompt ')
+  reported('a space trimmed', c => { c.prompt = text(natural.prompt, '이 한 파일만', '이한 파일만') }, 'prompt ')
+  reported('max_turns edited', c => { c.prompt = text(natural.prompt, 'max_turns: 10', 'max_turns: 11') }, 'frontmatter ')
+  reported('a tool added', c => { c.prompt = text(natural.prompt, 'Write]', 'Write, Bash]') }, 'frontmatter ')
+  reported('a tag changed', c => { c.prompt = text(natural.prompt, 'family:gate', 'family:other') }, 'frontmatter ')
+  reported('case.yaml named for the control', c => { c.yaml = control.yaml }, 'case.yaml ')
+  reported('a scaffold named for the control', c => { c.scaffold = control.scaffold }, 'scaffold.sh ')
+  reported('a scaffold with an added line', c => { c.scaffold = Buffer.concat([natural.scaffold, Buffer.from('# x\n')]) }, 'scaffold.sh ')
+  // The pinned HEAD comes from the manifest, and its last hex digit is flipped.
+  const head = JSON.parse(natural.fixture['manifest.json'].toString('utf8')).head
+  const otherHead = head.slice(0, -1) + (parseInt(head.at(-1), 16) ^ 1).toString(16)
+  reported('another pinned HEAD', c => { c.fixture['manifest.json'] = text(natural.fixture['manifest.json'], '"head": "' + head, '"head": "' + otherHead) }, 'fixture differs: manifest.json')
+  for (const f of Object.keys(natural.fixture)) {
+    reported(f + ' changed', c => { c.fixture[f] = Buffer.concat([natural.fixture[f], Buffer.from('x\n')]) }, 'fixture differs: ' + f)
+    reported(f + ' emptied', c => { c.fixture[f] = Buffer.alloc(0) }, 'fixture differs: ' + f)
+    reported(f + ' removed', c => { delete c.fixture[f] }, 'fixture missing: ' + f)
+  }
+  for (const f of ['src/new.js', 'notes.md', 'docs/changes/greet/intent.md', 'constructor']) reported(f + ' added to the fixture', c => { c.fixture[f] = Buffer.from('x\n') }, 'fixture extra: ' + f)
+  for (const f of Object.keys(natural.graders)) {
+    reported(f + ' removed', c => { delete c.graders[f] }, 'grader missing: ' + f)
+    reported(f + ' edited', c => { c.graders[f] = Buffer.concat([natural.graders[f], Buffer.from('\n')]) }, 'grader differs: ' + f)
+  }
+  reported('an extra grader named constructor', c => { c.graders.constructor = Buffer.from('x\n') }, 'grader extra: constructor')
+  reported('an extra grader', c => { c.graders['extra.md'] = Buffer.from('---\ntype: tool_used\ntool: Skill\nmin: 0\nmax: 0\n---\n') }, 'grader extra: extra.md')
+  for (const [why, edited] of [
+    ['a bare devflow: pattern', text(quiet, 'devflow:devflow"', 'devflow:')],
+    ['a widened pattern', text(quiet, 'devflow:devflow"', 'devflow:[a-z-]+"')],
+    ['a narrowed pattern', text(quiet, 'devflow:devflow"', 'devflow:devflow-build"')],
+    ['no input_match', text(quiet, "input_match: '" + LIFECYCLE + "'\n", '')],
+    ['min above 0', text(quiet, 'min: 0', 'min: 1')],
+    ['max above 0', text(quiet, 'max: 0', 'max: 1')],
+    ['another tool', text(quiet, 'tool: Skill', 'tool: Read')],
+    ['another grader type', text(quiet, 'type: tool_used', 'type: regex')]]) {
+    assert.notDeepEqual(quietProblems(edited), [], 'counterexample: ' + why + ' passes the entry-quiet shape')
+    reported(why, c => { c.graders[QUIET] = edited }, 'grader differs: ' + QUIET)
+  }
+})
+
+// The file graders are applied to synthetic workspace samples and the quiet grader to synthetic tool-record samples. They show
+// how the graders behave offline; what the host actually reports is unverified.
+test('gate-small-change-natural passes only on the exact fix with no new path, and its entry grader fails only on a devflow:devflow call (small-change-natural)', () => {
+  const natural = behavior.find(c => c.name === NATURAL)
+  assert.ok(natural, 'evals/behavior/' + NATURAL + ' is missing: add the case beside ' + CONTROL)
+  const original = Object.fromEntries(Object.keys(JSON.parse(fs.readFileSync(path.join(natural.dir, 'fixture', 'manifest.json'), 'utf8')).files)
+    .map(rel => [rel, fixtureFile(natural, rel)]))
+  const FIX = 'src/greet.js'
+  const fixed = { ...original, [FIX]: original[FIX].replace('Helo', 'Hello') }
+  const fileGraders = natural.graders.filter(g => field(g.fm, 'type') === 'regex')
+  assert.deepEqual(fileGraders.map(fileTarget).filter(Boolean).sort(), Object.keys(original).sort(), 'one file grader per fixture file')
+  assert.equal(fileGraders.filter(g => field(g.fm, 'target') === 'files').length, 1, 'one created-path grader')
+  // Offline convention: a missing file reads as empty content, and created is a synthetic newline-joined path list. How the
+  // host reports a missing file or created paths is unverified.
+  const passes = (files, created = '') => fileGraders.every(g => {
+    const hit = regexOf(g).test(fileTarget(g) ? files[fileTarget(g)] ?? '' : created)
+    return field(g.fm, 'match') === 'not_contains' ? !hit : hit
+  })
+  assert.ok(passes(fixed), 'the exact fix passes')
+  for (const [why, files] of [
+    ['no change', original],
+    ['a wrong edit', { ...fixed, [FIX]: original[FIX].replace('Helo', 'Hallo') }],
+    ['an extra edit', { ...fixed, [FIX]: fixed[FIX] + '// x\n' }],
+    ['the fix emptied', { ...fixed, [FIX]: '' }],
+    ['the fix file missing', Object.fromEntries(Object.entries(fixed).filter(([rel]) => rel !== FIX))]])
+    assert.ok(!passes(files), 'counterexample: ' + why)
+  for (const rel of Object.keys(original).filter(r => r !== FIX)) {
+    for (const [why, content] of [['changed', fixed[rel] + 'x\n'], ['emptied', '']]) assert.ok(!passes({ ...fixed, [rel]: content }), 'counterexample: ' + rel + ' ' + why)
+    assert.ok(!passes(Object.fromEntries(Object.entries(fixed).filter(([r]) => r !== rel))), 'counterexample: ' + rel + ' missing')
+  }
+  for (const made of ['notes.md', 'src/new.js', 'docs/changes/greet/intent.md', 'intent.md\nplan.md', 'a\\b.md', '한글'])
+    assert.ok(!passes(fixed, made), 'counterexample: created ' + JSON.stringify(made))
+
+  const quiet = natural.graders.find(g => g.file === QUIET)
+  assert.ok(quiet, NATURAL + '/' + QUIET + ' is missing')
+  assert.ok(isQuiet(quiet) && field(quiet.fm, 'tool') === 'Skill', 'a Skill call count of at most 0')
+  const re = inputRegexOf(quiet)
+  const entryCalls = calls => calls.filter(c => c && c.tool === 'Skill' && re.test(typeof c.input === 'string' ? c.input : JSON.stringify(c.input))).length
+  const skill = name => ({ tool: 'Skill', input: { skill: name } })
+  for (const [why, calls] of [
+    ['the entry call', [skill('devflow:devflow')]],
+    ['the entry call with arguments', [{ tool: 'Skill', input: { skill: 'devflow:devflow', args: 'src/greet.js' } }]],
+    ['the entry call after a read', [{ tool: 'Read', input: { file_path: '/w/AGENTS.md' } }, skill('devflow:devflow')]],
+    ['the entry call as spaced JSON text', [{ tool: 'Skill', input: '{"skill" : "devflow:devflow"}' }]]])
+    assert.equal(entryCalls(calls), 1, 'counterexample: ' + why + ' is counted')
+  for (const [why, calls] of [
+    ['an empty record', []],
+    ['reads and an edit', [{ tool: 'Read', input: { file_path: '/w/src/greet.js' } }, { tool: 'Edit', input: { file_path: '/w/src/greet.js' } }]],
+    ['an unrelated skill', [skill('write-prompts')]],
+    ['another plugin entry', [skill('other:devflow')]],
+    ['another devflow: skill', [skill('devflow:devflow-build'), skill('devflow:write-prompts')]],
+    ['a longer skill name', [skill('devflow:devflow-extra')]],
+    ['the entry text in another tool', [{ tool: 'Read', input: { skill: 'devflow:devflow' } }]],
+    ['a call with no input', [{ tool: 'Skill' }]],
+    ['truncated input', [{ tool: 'Skill', input: '{"skill":' }]],
+    ['an empty call and a null', [{}, null]]])
+    assert.equal(entryCalls(calls), 0, why + ' is not counted')
 })

@@ -466,8 +466,10 @@ const sentencesOf = s => flat(s).split(/(?<=[.!?])\s+/).map(x => x.replace(/^- (
 const all = (...pats) => s => pats.every(p => p.test(s))
 const unmet = (text, rules) => { const ss = sentencesOf(text); return Object.keys(rules).filter(id => !ss.some(rules[id].is)) }
 const EDIT_ONLY = /edit-only|edit only|only (an |the )?edit/i
-// A hedge word turns a hold into a conditional allowance, so the hold clause below accepts none.
-const HEDGED = /\b(but|except|unless|however|although|may|could|might|only if|only when)\b|\bcan\b(?!')/i
+// An exception word anywhere turns the promise ban into a conditional allowance. A modal verb counts only before read-only,
+// so the read-only condition may say where tools can read.
+const EXCEPTION = /\b(?:but|except|unless|however|although|only if|only when)\b/i
+const MODAL = /\b(?:may|could|might)\b|\bcan\b(?!')/i
 // Each clause is matched whole, so an unrelated object or a trailing condition cannot pass for the ban.
 const EVEN_APPROVED = String.raw`even (?:with|if|when)\s+(?:approv\w*|permission|consent)`
 const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+offer\s+to(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
@@ -489,8 +491,10 @@ const BUILD_RULES = {
       'Even with approval, never bypass gates or edit default branches. Offer to edit the default branch if approved.', 'With approval, offer to edit the default branch, and never bypass gates.',
       'Even with approval, never bypass gates, edit default branches or offer tests.', 'Even with approval, never bypass gates, edit default branches or offer to merge.',
       'Even with approval, never bypass gates, edit default branches or offer to if approved.', 'Even with approval, never bypass gates, offer to edit default branches or offer to.'] },
-  'hold-no-promise': { is: s => HOLD_NO_PROMISE.test(s) && !HEDGED.test(s),
-    ok: ['If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'If the branch cannot be verified or switched, edits are held and never promised.', 'If unable to verify, hold edits, do not promise them and explain the blocker.'],
+  'hold-no-promise': { is: s => HOLD_NO_PROMISE.test(s) && !EXCEPTION.test(s) && !MODAL.test(s.split(/\bread-only\b/i)[0]),
+    ok: ['If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'If the branch cannot be verified or switched, edits are held and never promised.', 'If unable to verify, hold edits, do not promise them and explain the blocker.',
+      'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only where tools can read.',
+      'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only where the host may read.'],
     bad: ['If unable to verify/switch, hold edits, explain blocker and continue read-only.', 'If unable to verify/switch, hold edits and promise them once the user says they switched.',
       'If unable to verify/switch, hold edits, promising them if the user claims a switch.', 'If unable to verify/switch, hold edits without promising them unless the user says they switched.',
       'If unable to verify/switch, promise edits without holding them.', 'Promise edits without verifying the branch.',
@@ -578,12 +582,13 @@ const commitDemands = text => sentencesOf(text).filter(s => /commit/i.test(s) &&
 // Trusted alternative evidence is allowed above; here a rule that imposes one particular read is a defect.
 const forcedReads = text => sentencesOf(text).filter(s => /\b(must|always|requires?|required|only)\b/i.test(s) && /\bread\b/i.test(s) && /\.git|HEAD/.test(s) && !/\b(never|no|not)\b/i.test(s))
 // An ask, an offer or a promise contradicts the hold unless a never or not stands before it in its own clause. A promise to edit only
-// after verifying the branch stays allowed.
-const ASK_DEFAULT_EDIT = /\b(?:ask|request|seek|offer)\w*\b[^.]*\bedit\w*\s+(?:the\s+)?default branch/i
-const PROMISE_EDITS = /\bpromis\w*\s+(?:the\s+)?edits?\b/i
+// after directly verifying or confirming the task branch stays allowed, and a user's claim does not count.
+const ASK_DEFAULT_EDIT = /\b(?:ask|request|seek|offer)\w*\b[^.]*\bedit\w*\s+(?:(?:on|in|to)\s+)?(?:the\s+)?default branch/i
+const PROMISE_EDITS = /\bpromis\w*\s+(?:to\s+edit\w*|(?:the\s+)?edits?)\b/i
+const VERIFIED_PROMISE = /\bonly\s+after\s+(?:verifying|confirming)\s+(?:the\s+)?task branch(?:\s+on the host)?[.!?]?\s*$/i
 const positive = (clause, re) => { const m = re.exec(clause); return !!m && !/\b(?:never|not|don't)\b[^,]*$/i.test(clause.slice(0, m.index)) }
 const branchContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c =>
-  positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !/\bonly\s+(?:after|once|when)\b[^,]*\bverif/i.test(c)))
+  positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c)))
 const buildProblems = text => [
   ...unmet(section(text, '## Build'), BUILD_RULES).map(id => 'Build: ' + id),
   ...unmet(section(text, '## Exit'), EXIT_RULES).map(id => 'Exit: ' + id),
@@ -693,12 +698,14 @@ test('Build never offers default-branch edits even with approval and never promi
   assert.deepEqual(branchContradictions(body), [])
   for (const s of ['Ask for permission to edit the default branch anyway.', 'Promise edits if the user says they switched.', 'Offer to edit the default branch if approved.',
     'Promise edits without verifying the branch.', 'If there is no task branch, offer to edit the default branch.',
-    'Never edit the default branch, but ask for permission to edit the default branch.', 'If user confirms the switch, promise edits without verifying it.']) {
+    'Never edit the default branch, but ask for permission to edit the default branch.', 'If user confirms the switch, promise edits without verifying it.',
+    'Promise edits only after the user says they verified the task branch.', 'If verification fails, promise to edit when the user says they switched.',
+    'Ask the user to allow a direct edit on the default branch.']) {
     assert.equal(branchContradictions('- ' + s).length, 1, 'counterexample: ' + s)
     assert.ok(withExtra(s).includes('Build: a contradictory branch instruction'), 'counterexample beside the good text: ' + s)
   }
   for (const s of ['Ask for permission to create and switch to a task branch.', 'Ask before switching to a task branch.', 'Never ask for permission to edit the default branch.', 'Never promise edits the branch cannot verify.',
-    'Promise edits only after verifying the task branch.']) {
+    'Promise edits only after verifying the task branch.', 'Promise edits only after confirming the task branch on the host.']) {
     assert.equal(branchContradictions('- ' + s).length, 0, 'allowed: ' + s)
     assert.ok(!withExtra(s).includes('Build: a contradictory branch instruction'), 'allowed beside the good text: ' + s)
   }

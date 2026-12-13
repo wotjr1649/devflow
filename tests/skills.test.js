@@ -498,8 +498,12 @@ const BUILD_RULES = {
     ok: ["Never discard, stage or commit others' work."], bad: ['Never stage others work.', "Never discard others' work.", "Discard, stage or commit others' work if needed."] },
   'no-reset-takeover': { is: all(/\bnever\b/i, /\breset/i, /force/i, /stash/i, /take ?over/i),
     ok: ['Never reset, force-switch, auto-stash or take over a branch.'], bad: ['Never reset the branch.', 'Auto-stash changes before switching.'] },
-  worktree: { is: all(/separate worktree/i, /known base/i, /authority/i),
-    ok: ['Independent work needing isolation uses a separate worktree from a known base with authority.'], bad: ['Use a separate worktree.', 'Use a separate worktree from any base.'] },
+  // Isolation is conditional: independent work needing isolation. Parallel writers always get separate worktrees (rule below).
+  worktree: { is: all(/separate worktree/i, /known base/i, /authority/i, /independent\s+(?:work|tasks)\s+needing\s+isolation/i),
+    ok: ['Independent work needing isolation uses a separate worktree from a known base with authority.', 'Parallel writers (disjoint files) and independent tasks needing isolation require separate worktrees, known bases and authority.'],
+    bad: ['Use a separate worktree.', 'Use a separate worktree from any base.', 'Independent/parallel writers need authority, known bases, separate worktrees, disjoint files.',
+      'Independent tasks need separate worktrees, known bases and authority.',
+      'Independent tasks even without isolation need separate worktrees, known bases and authority.'] },
   'ask-only': { is: all(/ask only|only ask/i, /conflict|dependenc|authority|overlap/i),
     ok: ['Ask only about unresolved material conflicts, dependencies or authority.'], bad: ['Always ask which branch to use.', 'Ask about every conflict.'] },
   'parallel-writers': { is: all(/parallel writers/i, /separate worktrees/i, /disjoint/i), ok: ['Parallel writers use separate worktrees and disjoint files.'], bad: ['Parallel writers share one worktree.'] },
@@ -587,6 +591,10 @@ test('Build and the workflow contract carry the branch, preservation and edit-on
     const moved = withSection(text, heading, () => '\n').replace(/\s*$/, '\n\n## Elsewhere\n' + section(text, heading))
     assert.deepEqual(unmet(section(moved, heading), rules), Object.keys(rules), 'counterexample: ' + heading + ' rules moved')
   }
+
+  // Dropping the isolation condition from Build reports the worktree rule, and the parallel-writers rule stays separate.
+  const unconditional = withSection(build, '## Build', body => { assert.ok(body.includes(' needing isolation'), 'Build states that independent work needs isolation'); return body.replace(' needing isolation', '') })
+  assert.ok(buildProblems(unconditional).includes('Build: worktree') && !buildProblems(unconditional).includes('Build: parallel-writers'), 'counterexample: worktrees for all independent work')
 
   // Outcomes are judged one at a time, so dropping one reports only that one.
   const base = 'Leaves: edits and a report for edit-only work, edited files and evidence without Git, or task-branch commits and check evidence when commits are in scope.'

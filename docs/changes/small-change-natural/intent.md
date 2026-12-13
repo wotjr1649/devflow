@@ -43,7 +43,8 @@ Proposed defaults, not yet decided by the owner.
 
 - Add `gate-small-change-natural` beside the unchanged control, with the control's frontmatter, named file, limits and
   request text minus the leading `/devflow-build` and its one following space.
-- Copy the control's fixture manifest, tree and pinned HEAD, and regenerate the name-bound `case.yaml` and scaffold.
+- Copy the control's fixture manifest, tree and pinned HEAD, set only the name in `case.yaml` and regenerate the
+  scaffold.
 - Reuse the control's six file and creation graders byte for byte, and add one `entry-quiet` grader with the exact
   semantics of the `devflow--routine-named-check` quiet grader.
 - Report file outcomes, the entry signal and the human review as separate readings.
@@ -58,13 +59,14 @@ None.
 
 1. The new case exists with the control's frontmatter and request text minus the stage command. An offline test
    compares them with the control and fails on a missing case, a kept command, an altered word or changed frontmatter.
-2. Its fixture manifest, tree and HEAD equal the control's. Its `case.yaml` and scaffold equal what the generator
-   emits for its own name, and `node tests/eval-fixture.cjs smoke` reports 15 fixtures ok.
+2. Its fixture manifest, tree and HEAD equal the control's. Its `case.yaml` is the control's with only the name changed
+   and passes the existing wiring check, its scaffold equals what `emit` prints for its own name, and
+   `node tests/eval-fixture.cjs smoke` reports 15 fixtures ok.
 3. Its graders are the control's six byte for byte plus one `entry-quiet` grader equal to the trigger quiet grader. An
    offline test fails on a missing, edited, broader or narrower grader.
 4. Offline samples show that the exact fix passes the file graders, and that no change, a wrong or extra edit, another
-   changed fixture file or any new path fails them. The quiet grader fails on a `devflow:devflow` call and passes on
-   none, on an unrelated skill and on empty evidence.
+   changed fixture file or any new path the host reports fails them. The quiet grader fails on a `devflow:devflow`
+   call and passes on none, on an unrelated skill and on an empty synthetic record.
 5. The control, the trigger cases and the existing tests keep their cases and assertions, and both inventories list 15
    behavior cases.
 6. `docs/specs/eval.md` lists the case, states the stage-command exception and the separate readings, and stays

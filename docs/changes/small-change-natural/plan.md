@@ -18,8 +18,8 @@ dependency, helper file or runner.
    `tests/eval-builder.test.js`, add the name to the inventory after `gate-small-change`. Run them and record the
    failing names.
 2. The case. Copy the control folder with a byte-preserving copy. In the copy remove the command and its space from
-   `prompt.md` with an edit tool, add `graders/entry-quiet.md` as a byte copy of the trigger grader, and regenerate
-   `case.yaml` and `scaffold.sh` for the new name with the POSIX redirect from
+   `prompt.md` with an edit tool, add `graders/entry-quiet.md` as a byte copy of the trigger grader, set only the name
+   in the copied `case.yaml` with an edit tool, and regenerate `scaffold.sh` alone with the POSIX redirect from
    [development](../../development.md#running-fixture-cases-with-claude-plugin-eval). Reread the bytes.
 3. Documents. Edit `docs/specs/eval.md` as the spec says, shortening only repeated wording until the token count is
    under the cap. Then add the rubric section to `docs/development.md` after the approved-eval section. Review each
@@ -41,13 +41,19 @@ Offline samples are synthetic and the host's path listing is not modeled.
 
 - `node --test --test-timeout=120000 tests/evals.test.js tests/eval-builder.test.js` after step 1 fails only in the new
   tests and the tests that read the two inventories. Any other failure is explained before step 2, not assumed away.
-  After step 2 the command exits 0.
+  After step 2 the existing behavior-table test is expected to fail, reporting the new case missing from the
+  `eval.md` table, and any other failure is explained. No exception or suppression is added. After step 3 the
+  command exits 0.
+  - `node --test --test-timeout=120000 --test-name-pattern="eval.md lists every behavior case" tests/evals.test.js`
+    shows that one failure after step 2 and exits 0 after step 3.
 - `node tests/eval-fixture.cjs check-bash` prints `ok`. `node tests/eval-fixture.cjs smoke` exits 0 with 15 `ok`
   lines and no `FAIL`, and given `gate-small-change-natural` prints that one line.
 - Static comparison, separate from the tests. Run each item from Git Bash.
   - `node tests/eval-fixture.cjs emit <case> | cmp - evals/behavior/<case>/scaffold.sh` exits 0 for each of the two
     cases, each against its own output.
   - The relative file names under both `fixture/` folders match.
+  - `caseYamlOf` and `wiringProblems` from `tests/eval-fixture.cjs`, called on the new case folder, return an object
+    that names the new case and an empty list.
   - `git diff --no-index --stat evals/behavior/gate-small-change evals/behavior/gate-small-change-natural` exits 1,
     which is expected. It lists only `prompt.md`, `case.yaml`, `scaffold.sh` and the added `graders/entry-quiet.md`,
     with `case.yaml` and `scaffold.sh` differing only on the lines that carry the name.
@@ -62,8 +68,9 @@ Offline samples are synthetic and the host's path listing is not modeled.
 - `node tests/devflow-token-budget.cjs` exits 0, so `docs/specs/eval.md` is at most 4,999 tokens. Without its
   dependency the check is unrun, and the file is not called within the cap.
 - Offline rubric review. Classify each written example in `docs/development.md` from its text with the rubric and
-  confirm that each lands in exactly one class, with the no wait and unknown boundary and the episode counts checked.
-  No model is called.
+  confirm that each lands in exactly one class, with the no wait and unknown boundary checked and episode counts taken
+  only where an example's evidence shows them. The examples include a resumed wait, one bundled message against
+  separate waits and a no wait with enough evidence. No model is called.
 - `sh scripts/verify.sh` exits 0 with zero failures.
 - `git diff --check origin/main...HEAD` exits 0, and a scan of the added lines for local absolute paths, secrets and raw
   logs finds none.

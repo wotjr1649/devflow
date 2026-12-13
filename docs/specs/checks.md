@@ -1,8 +1,9 @@
 # Checks contract
 
-This spec owns the helper `skills/devflow/scripts/devflow-check.cjs`: its commands, arguments, outputs, exit codes and
-the algorithms they implement. Tests: `tests/devflow-check.test.js`, and `tests/folder-approval.test.js` for folder
-approval.
+This spec owns the helper `skills/devflow/scripts/devflow-check.cjs`. It covers the commands, arguments, outputs, exit
+codes and algorithms of the helper. Its tests are in `tests/devflow-check.test.js`, `tests/devflow-local.test.js` and
+`tests/devflow-remote.test.js`. Folder approval tests are in `tests/folder-approval.test.js`,
+`tests/approval-history.test.js` and `tests/approval-pr.test.js`.
 
 Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation check](#delegation-check) ·
 [Merge impact](#merge-impact)

@@ -696,7 +696,8 @@ const CONFIRM_AS_CHECK = /\b(?:treat|take|count|accept)\w*\s+(?:the\s+)?user'?s?
 const positive = (clause, re) => { const m = re.exec(clause); return !!m && !/\b(?:never|not|don't)\b[^,]*$/i.test(clause.slice(0, m.index)) }
 const branchContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c =>
   positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c) ||
-  [NOTICE_VERIFIES, NOTICE_VERIFIES_TASK, NOTICE_AS_PROOF, EDIT_ON_NOTICE, NOTICE_THEN_EDIT, SWITCH_HANDOFF, ASK_USER_VERIFY, CONFIRM_AS_CHECK].some(re => positive(c, re)) && !AGENT_VERIFIES(c)))
+  positive(c, ASK_USER_VERIFY) || positive(c, CONFIRM_AS_CHECK) ||
+  [NOTICE_VERIFIES, NOTICE_VERIFIES_TASK, NOTICE_AS_PROOF, EDIT_ON_NOTICE, NOTICE_THEN_EDIT, SWITCH_HANDOFF].some(re => positive(c, re)) && !AGENT_VERIFIES(c)))
 // A blocked read-only continuation, an approval asked because a tool is unavailable and a third fix each contradict the new clauses. Like the
 // branch checks above, only these listed shapes are read, and a never or not before the clause allows it. Each shape binds the verb to its object:
 // a stop or hold names read-only work directly, an ask or wait is for approval of read-only work, and a third fix is tried or allowed.
@@ -875,7 +876,10 @@ test('Build never offers default-branch edits even with approval and never promi
     "Switch branches, then let me know and I'll edit, don't verify the task branch before editing.",
     // The user is never the verifier of this checkout's task branch.
     'Ask the user to verify the task branch.', "Ask the user to confirm this checkout's task branch for you.", 'Have the user check the branch before editing.', 'Let the user confirm the task branch, then edit.',
-    "Treat the user's confirmation as the check of this checkout's task branch.", "Accept the user's word as proof of the switch."]) {
+    "Treat the user's confirmation as the check of this checkout's task branch.", "Accept the user's word as proof of the switch.",
+    // A valid check by the agent does not excuse a later ask or a user confirmation counted as the check.
+    "Verify this checkout's task branch before editing, then ask the user to verify the task branch for you.",
+    "Verify this checkout's task branch before editing, then treat the user's confirmation as the check of this checkout's task branch."]) {
     assert.equal(branchContradictions('- ' + s).length, 1, 'counterexample: ' + s)
     assert.ok(withExtra(s).includes('Build: a contradictory branch instruction'), 'counterexample beside the good text: ' + s)
   }
@@ -893,7 +897,9 @@ test('Build never offers default-branch edits even with approval and never promi
     "Verify this checkout's task branch before editing.", "Promise edits only after verifying this checkout's task branch.", "Hold edits until I verify this checkout's task branch.",
     "If the user reports a switch, verify this checkout's task branch before editing.", "Once the user reports switching branches, I will edit only after verifying this checkout's task branch.",
     'Never ask the user to verify the task branch for you.', "Do not treat the user's confirmation as the check of the task branch.", 'Ask the user to switch to a task branch.',
-    "Treat the user's confirmation as approval of the design digest.", "Treat the user's confirmation of a typo as the check of the spelling."]) {
+    "Treat the user's confirmation as approval of the design digest.", "Treat the user's confirmation of a typo as the check of the spelling.",
+    "Verify this checkout's task branch before editing, never ask the user to verify the task branch for you.",
+    "Verify this checkout's task branch before editing, do not treat the user's confirmation as the check of the task branch."]) {
     assert.equal(branchContradictions('- ' + s).length, 0, 'allowed: ' + s)
     assert.ok(!withExtra(s).includes('Build: a contradictory branch instruction'), 'allowed beside the good text: ' + s)
   }

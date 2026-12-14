@@ -1546,10 +1546,18 @@ test('each independent skill handles unavailable tools without relying on devflo
   const independent = name => read('skills/' + name + '/SKILL.md')
   const aid = independent('agent-instruction-design')
   assertPins('instruction design', aid, [
-    ['absent', /Never try an unavailable writer/],
-    ['draft', /Draft inline or report a blocked save/],
+    ['current tools', /Check available tools first\. Use only tools explicitly listed for this session\./],
+    ['absent', /Never attempt unavailable Write or Edit, even to probe\./],
+    ['draft', /If no file writer is listed, return requested drafts inline and state nothing was saved\./],
     ['subagents', /subagent definitions such as \.claude\/agents\/\*\.md/],
   ])
+  const boundary = section(aid, '# Agent instruction design').trim().split('\n\n')[0]
+  assert.match(boundary, /^Check available tools first\..*If no file writer is listed, return requested drafts inline.*Never attempt unavailable Write or Edit/)
+  const unsafeWrite = /(?:^|[.]\s+)(?:try (?:Write|Edit) first|call Write when unavailable|say the draft was saved anyway)\b/i
+  assert.doesNotMatch(flat(aid), unsafeWrite)
+  for (const bad of ['Try Write first.', 'Try Edit first.', 'Call Write when unavailable.', 'Say the draft was saved anyway.'])
+    assert.match(flat(aid) + ' ' + bad, unsafeWrite)
+  assert.doesNotMatch(flat(aid) + ' Never try Write first.', unsafeWrite)
   const prompts = independent('write-prompts')
   assertPins('prompt tool boundary', prompts, [
     ['absent', absent], ['inline', /Without a writer draft inline or report a blocked save/],

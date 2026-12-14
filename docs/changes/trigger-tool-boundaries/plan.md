@@ -5,8 +5,11 @@ Implement the [rules](spec.md) and verify the [criteria](intent.md) without spen
 
 ## Files and order
 1. AC1–2. Extend tests/skills.test.js and tests/routing-eval.test.js with missing, conflicting and valid
-   controls. Correct the entry, Plan, independent descriptions and instruction design, AGENTS.md,
+   controls. Correct the entry, Plan, all three independent descriptions and bodies, AGENTS.md,
    docs/specs/repository.md and fixture B. Check all ten skills and implicit descriptions.
+   Assert each independent path rejects absent shell and write attempts without relying on the entry.
+   A write-prompts save request with no writer returns an inline draft or a blocked save report, never a
+   write claim or invocation. Preserve question-only output, no dispatch and all existing approvals.
 2. AC3. Use the existing Claude one-case report and result conventions in evals/serial-trigger.cjs with
    synthetic Node tests. Reuse the existing read-only policy and result checks where applicable. Accept
    supplied decoded evidence, never open model-specified paths. Test first and later stop, forbidden tools
@@ -27,7 +30,7 @@ The trigger SDK delivers events after a case, not a reliable pre-action permissi
 Run focused node --test on skills, routing and serial evidence. Show the old instructions fail new checks.
 Run node tests/devflow-token-budget.cjs, git diff --check and node --test --test-timeout=120000 tests/*.test.js.
 Require no failure or cancellation and list skips. Check approval. Verify no live model launch in offline
-tests and confirm processing stops at or before the first forbidden action.
+tests and confirm no next trial starts after a forbidden attempt.
 
 ## CI
 Record the prior PR result separately. New local commits have no CI until a later authorized push.

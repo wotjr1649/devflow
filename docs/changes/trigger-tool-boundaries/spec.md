@@ -4,7 +4,8 @@
 Meet [the owner criteria](intent.md) while keeping read-only sessions read-only.
 
 ## Rules
-1. The entry, Plan and independent instruction design must respect actual tools as well as grants. Check
+1. The entry, all stages through the entry, Plan explicitly, and each independent skill (write-prompts,
+   decision-interview and agent-instruction-design) must respect actual tools as well as grants. Check
    availability before attempting a write or shell command. Never use an absent tool to test for it. Keep
    authorization, readiness, review, read-only boundaries and reporting of unrun checks intact. Missing tools
    do not prevent permitted work or authorize a substitute write.

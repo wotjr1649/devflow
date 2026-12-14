@@ -1,12 +1,12 @@
 ---
 name: devflow-test
-description: "Runs devflow's Test stage: independent review and findings. Use when the user runs this command."
+description: "Runs devflow Test: independent review and findings. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
 # Test
 
-Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the diff from the merge base (full first, a delta only as allowed below), the approved documents or agreed request, the project's REVIEW.md as of the base.
@@ -18,10 +18,8 @@ content hashes), findings and their handling.
 - Run it in a fresh context: a new agent without the author's conversation, briefed per
   [Delegation](../devflow/references/delegation.md) with the criteria, base, head, diff, contracts and review rules as
   of the base, but no expected verdict. The reviewer only reads and reports.
-- A review in the author's context, or by an agent forked from it, is same-context: label it so; it never counts as
-  independent.
-- Check acceptance, preservation of existing behavior and checks, weakened or removed checks, and changes outside the
-  plan's files and contracts.
+- Label author-context reviews and forks same-context. Neither counts as independent.
+- Check acceptance, regressions, weakened or removed checks and edits beyond planned files or contracts.
 - The first independent review reads the full merge-base diff. A later fresh review may read a delta only if it cites an
   earlier complete review judged adequate (reviewer, scope, base, reviewed head or file hashes, evidence conditions) and
   covers every change since that revision plus affected callers and tests. A scope or contract change, a changed
@@ -34,10 +32,10 @@ content hashes), findings and their handling.
 
 ## Findings
 
-Check each finding against the code, then fix it, refute it with evidence, or defer it with a reason (a follow-up Issue
-only when the user decides). Take disputes about criteria, trust or data to the user. A change to the reviewed files
-or scope makes the review stale, except a commit that only changes a change folder's `approval.json` or moves a change folder unchanged:
-review the new head.
+Verify findings against code. Fix, refute with evidence or justify deferral. Only users decide follow-up Issues
+and disputes over criteria, trust or data. Review changed scope or files anew. Exceptions
+require proof that commits only merge the default branch with identical diff, change a change folder's `approval.json`
+or move a change folder unchanged. Record both heads. Recheck CI.
 
 On a failure read the [diagnosis](../devflow/references/diagnosis.md) reference as needed.
 

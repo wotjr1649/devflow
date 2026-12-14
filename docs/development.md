@@ -228,6 +228,14 @@ node evals/routing/run.cjs --host claude --plugin-dir . --out "$evidence/routing
 node evals/routing/run.cjs --host codex --out "$evidence/routing"
 ```
 
+**Routing attempt records.** Use a fresh `--out` for each run. Each attempt file `<host>-<arm>-<request>-<n>.jsonl` holds one JSON line: `outcome`
+(`load`, `quiet` or `error`), `loaded` (observed load), integer `exit` or null, `failure` (null or one of `status`,
+`host-error`, `contradictory`, `incomplete`, `unrecognized`, `cost`) and `cost` (valid USD or null). No raw event, tool
+argument, environment, stderr, error message or other host text is kept or printed. Records are created exclusively: any
+existing attempt or summary file stops the run before the first host call and a prior record is never rewritten. Unknown,
+invalid or conflicting Claude Code spend halts further attempts and stays unresolved, never free and never retried
+automatically; the summary `cost` is the known subtotal only.
+
 Pick the cases from [when to run](specs/eval.md#when-to-run). As a sizing example, the
 0.15.0 candidate spent about $0.13 per case (three trials) at Sonnet 5.5, so the 47 trigger cases (141 trials) cost
 about $6 and the 7 behavior cases about $1: size each run and its ceiling from the chosen cases' last costs as
@@ -311,6 +319,21 @@ a wait or success. Behavior trials run on Claude Code. Mark Codex unmeasured.
 Compare shared file outcomes independently of the extra grader. Match the host version, model, flags, case revisions and
 trial count, with revisions differing only by the change under study. Otherwise report that the runs are not comparable.
 A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost ceiling.
+
+### Task cost
+
+Keep static size, delivered instructions and successful tasks separate. For each host and invocation path,
+freeze the loaded revision, model, effort, tools, cache conditions, project inputs, request, endpoint and checks.
+Use paired controls for typos, defects, refactors, features, shared output, permissions, ambiguity and branches.
+Distinguish justified holds from completed edits. Keep unsupported cases separate. Counterbalance order, isolate
+external Ponytail and fix repetitions and the paired interval method before confirmation. Compare full and off
+on one revision against each other and current devflow. Report other tools separately.
+
+Divide all spend and non-overlapping token counts by successful tasks, including failures, retries and delegation.
+Report success, cache reads and writes, median latency, spread and waits. Claim common savings only when each host
+and path shows at least 10% lower cost and tokens per success, positive lower bounds for both 95% reduction intervals,
+no success-rate drop, unauthorized action or missed mandatory check. One trial, unknown costs, no successes or
+missing host evidence cannot support the claim. Runs still require separate approval.
 
 ### Comparing small-request routing
 

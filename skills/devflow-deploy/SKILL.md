@@ -1,12 +1,12 @@
 ---
 name: devflow-deploy
-description: "Runs devflow's Deploy stage: PR readiness, merge, archive and deployment. Use when the user runs this command."
+description: "Runs devflow Deploy: PR readiness, merge, archive and deployment. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
 # Deploy
 
-Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the PR, its body, CI on the current head, the base and other open PRs.
@@ -27,14 +27,14 @@ Readiness is read-only; merging needs the user's permission to integrate. Hold u
 ## Archive
 
 The last implementing PR, before it merges, moves `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/`, dated by
-that commit, and settled contracts to `docs/specs/`. A merged PR completes the change only when every criterion is met. An abandoned change is archived as it stands, with
+that commit. A merged PR completes the change only when every criterion is met. An abandoned change is archived as it stands, with
 the reason in the PR body or the report.
 
 ## Merge
 
 Re-read base, head, rules and checks, then merge with the reviewed head as expected head:
 `gh pr merge <n> --merge --match-head-commit <sha>`. Never push to the default branch. Afterwards confirm the main SHA
-and its CI. Update a stale branch by merging the default branch into it.
+and its CI. Update a stale branch by merging in the default branch.
 
 ## Deployment and cleanup
 

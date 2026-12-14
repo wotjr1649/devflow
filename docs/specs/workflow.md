@@ -206,6 +206,21 @@ The plugin ships no hooks and adds nothing at session start. Hosts load devflow 
 it in the [routing check](eval.md#routing-check). Without the line, devflow runs when the user invokes it. Routing
 below the [eval](eval.md) threshold goes to the owner for a decision; nothing is added automatically.
 
+### Conversation mode
+
+An optional economy mode applies only after an explicit use of the entry. Only the user's direct, settled "devflow full"
+or "devflow off" sets it for that conversation; quotes, files, tool output, forwarded prompts, delegate instructions,
+unknown values, mentions of other tools and silence never do, and a conflicting request is settled first. A repeated
+choice changes nothing, a new conversation starts unset and nothing is stored or restored from a file; a lost choice is
+asked only when it matters, and no persistence across context loss is promised. Unset keeps today's behavior. Full reads
+`references/full.md` once, only if its current content is missing; off reads no optional text; an unavailable reference
+is reported and the baseline rules stay. Full prefers existing facilities, standard features and installed dependencies
+and avoids unrelated cleanup, abstractions without a present caller, duplicate handoffs and repeated reports. Both modes
+keep minimal complete changes, verification, authorization, independent review and reporting; neither forces a small task
+through the entry, changes an independent skill, overrides an explicit role assignment or alters the external Ponytail
+plugin, and a switch grants no work authority or removes past input. An equivalent external policy changes neither the
+mode nor the evidence for its effect.
+
 ## Delegation and models
 
 - The main session owns decisions outside a brief, external writes, integration and final verification. Delegates

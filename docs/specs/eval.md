@@ -52,14 +52,16 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
   should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
   never load in sessions in this repository; `run.cjs` renames them in a temporary copy.
 - Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger
-  eval's read-only tools, 5 runs per request and arm by default. Codex: `codex exec` read-only and ephemeral, on the
-  installed plugin, 3 runs by default; `run.cjs` holds the exact flags.
+  eval's read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral on the installed
+  plugin, default 3 runs; `run.cjs` holds the flags.
 - A load is a Skill call for `devflow:devflow` (Claude Code) or a command that reads `skills/devflow/SKILL.md` (Codex).
-  A run is an error when the host exits non-zero or exceeds its 10-minute timeout, when a Codex run exits 0 with no JSON
-  event, or when a Claude Code run records no cost. The printed rate is loads over all attempts, errors included.
+  One invocation is one attempt, classified in memory from the exit status and host stdout: an error unless it exits 0 in
+  time with one complete success (Claude Code: one `result` with subtype `success`, `is_error` false and a valid cost;
+  Codex: one `turn.completed`, no `turn.failed` or top-level `error`). An explicit error beats load evidence and an
+  incomplete or contradictory stream is an error. The printed rate counts errors; a failed attempt keeps its valid cost.
+  See [records](../development.md) and [comparison rules](../development.md#task-cost).
 - [When to run](#when-to-run) says when it runs. It is a [paid run](#paid-runs) (`--max-cost`, Claude Code only). A run starts only while its $0.4 threshold and
-  the costliest run so far still fit under the ceiling; the host can end a run above its threshold, so a total above the
-  ceiling is reported as over it. The PR body records revision, host versions, model, runs, loads per request and arm,
+  the costliest run so far fit under the ceiling; a total above it is reported as over. The PR body records revision, host versions, model, runs, loads per request and arm,
   and cost.
 - Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
 - [Models](#models) holds the last measurement per model. `--only` runs a subset of requests; the PR names it.
@@ -189,7 +191,6 @@ Each change runs only the paid evals its row names; one matching several rows ru
 
 Evals call models, so they stay outside routine checks and CI and run only with the owner's approval of the run and
 its cost ceiling. Estimate the cost as cases × 3 trials × the cost per trial of those cases' last
-run (in the 2026-12-07 `claude-sonnet-5-5` runs a trial averaged about $0.03, peaking at about
-$0.15). The host checks `--max-cost-usd` only before each trial, so set it to the approved ceiling less the costliest
+run. The host checks `--max-cost-usd` only before each trial, so set it to the approved ceiling less the costliest
 expected trial, and report a run that ends above the ceiling as over it. For a structural change, run the same cases with the same
 model before and after it.

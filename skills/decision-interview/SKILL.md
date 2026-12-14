@@ -9,19 +9,19 @@ Follow live intent. Check relevant records or primary sources when missing facts
 
 Challenging a proposal means asking about its open decisions and failure cases; finding defects in a finished artifact is review, not an interview. Choose the decision that changes the outcome or action. Ask one short question with one answer field. Keep each original alternative in the user's words, including modal verbs such as “can” and conditions such as “only before launch.” A question-only request explicitly asks for only the question or a single line: output exactly one line ending with a question mark, then wait, and add options only if requested.
 
-Otherwise, asking and waiting uses the choice format. Offer two or three grounded options when outcomes are open. Include tradeoffs, a recommendation and a revisit condition when useful. Use native single-select when the session can receive an explicit user submission. In text, show the same question and number each outcome on its own line. Follow the list with a short line explicitly offering both a free-text answer and deferral. Return the question if unattended. Ask for free text when no viable options fit. A recommendation or initial focus never submits an answer.
+Otherwise, asking and waiting uses the choice format. Offer two or three grounded options when outcomes are open, with tradeoffs, a recommendation and a revisit condition when useful. Use native single-select when the session can receive an explicit user submission. In text, show the same question and number each outcome on its own line, then a short line explicitly offering both a free-text answer and deferral. Return the question if unattended. Ask for free text when no viable options fit. A recommendation or initial focus never submits an answer.
 
-Apply only an explicit user answer matching the active change, decision and presented options or scope. Cancellation, timeout, automatic closure, blank input and silence leave it open. After handoff or revision, confirm a delayed or ambiguous reply against the current question before applying it. A duplicate accepted answer adds no write or effect. Hold dependent work until the choice is clear. List open decisions in the reply before handoff or compaction. Before declaring ready, check for missing decisions, contradictions and plausible failure cases. Reopen affected decisions when new evidence conflicts.
+Apply only an explicit user answer matching the active change, decision and presented options or scope. Cancellation, timeout, automatic closure, blank input and silence leave it open. After handoff or revision, confirm a delayed or ambiguous reply against the current question before applying it. A duplicate accepted answer adds no write or effect. Hold dependent work until the choice is clear. List open decisions in the reply before handoff or compaction. Before declaring ready, check for missing decisions, contradictions and plausible failure cases; reopen affected decisions when new evidence conflicts.
 
 Keep material decisions, evidence, assumptions and blockers in the reply, or in a document the user asks for, with source, authority, status and remaining input; redact secrets. Preserve approved documents.
 
-Stop when ready, paused, blocked or canceled. State confirmed choices and the next action. An interview adds no execution authority. Continue explicitly authorized independent work while holding dependent implementation.
+Stop when ready, paused, blocked or canceled; state confirmed choices and the next action. An interview adds no execution authority; continue explicitly authorized independent work while holding dependent implementation.
 
-Example question:
+Example:
 
 ```
-Should the export ship before the schema freeze?
+Ship the export before the schema freeze?
 1. Ship now (fastest; revisit if the schema changes)
-2. Wait for the freeze (recommended: avoids a second migration)
+2. Wait (recommended: avoids a second migration)
 Answer with a number, in your own words, or defer.
 ```

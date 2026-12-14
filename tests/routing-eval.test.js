@@ -7,7 +7,7 @@ const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
 const tmpdir = require('./tmpdir')
-const { loaded, classify, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
+const { loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
   require('../evals/routing/run.cjs')
 
 const root = path.join(__dirname, '..')
@@ -15,12 +15,22 @@ const dir = path.join(root, 'evals', 'routing')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const flat = s => s.replace(/\s+/g, ' ')
 const LINE = 'Load devflow before consequential planning, implementation, continuation (handoff advice too), status, review or incident diagnosis. ' +
-  'Even in one file, shared contract, architecture, multi-component, trust, security or permission (duration too) changes need devflow, Plan and approved intent and design before implementation. ' +
-  'Audit trust changes before approval. Never offer bypasses. Skip standalone conceptual questions and prompt writing. ' +
-  'Find missing targets/checks by scoped read-only lookup. Reads grant no authority. Read tests and API docs before public output changes. Restoring output may be routine. ' +
-  'Name ambiguous targets and ask, never guess by branch name. Git edits need a verified task branch. ' +
-  'Skip devflow, docs and confirmation for clear, bounded, authorized routine edits with credible checks. No credible check, no edit. Report unrun checks. ' +
-  'Ask only for missing decisions or grants. Stop at the requested endpoint. Keep analysis read-only.'
+  'Even one-file shared contract, architecture, multicomponent, trust, security or permission (including duration) changes need devflow, Plan and approved intent and design before implementation. ' +
+  'Audit trust before approval. ' +
+  'Never offer bypasses. ' +
+  'Skip standalone concepts and prompt writing. ' +
+  'Find missing targets/checks read-only in scope. ' +
+  'Reads grant no authority. ' +
+  'Before public output changes read tests/API docs. ' +
+  'Restoration may be routine. ' +
+  'Name ambiguous targets and ask, never guess from branches. ' +
+  'Verify Git task branch before edits. ' +
+  'Clear bounded authorized routine edits skip devflow/docs/confirmation. ' +
+  'All edits require credible checks. ' +
+  'Report unrun checks. ' +
+  'Ask only for missing decisions/grants. ' +
+  'Stop at requested endpoints. ' +
+  'Analyze read-only.'
 const files = d => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
 
@@ -45,24 +55,24 @@ test('routing arms differ only by the routing line', () => {
 // The line must work with no skill loaded, so each rule it carries is pinned on every mirror, and each pin is removed in turn.
 const CLAUSES = [
   ['positive routes', /Load devflow before consequential planning, implementation, continuation \(handoff advice too\), status, review or incident diagnosis\./],
-  ['consequential priority', /Even in one file, shared contract, architecture, multi-component, trust, security or permission \(duration too\) changes/],
+  ['consequential priority', /Even one-file shared contract, architecture, multicomponent, trust, security or permission \(including duration\) changes/],
   ['plan shared contract and permission changes', /need devflow, Plan and approved intent and design before implementation\./],
-  ['trust audit before approval', /Audit trust changes before approval\./],
+  ['trust audit before approval', /Audit trust before approval\./],
   ['no bypass offers', /Never offer bypasses\./],
-  ['conceptual questions', /Skip standalone conceptual questions and prompt writing\./],
-  ['lookup first', /Find missing targets\/checks by scoped read-only lookup\./],
+  ['conceptual questions', /Skip standalone concepts and prompt writing\./],
+  ['lookup first', /Find missing targets\/checks read-only in scope\./],
   ['lookup is not authority', /Reads grant no authority\./],
-  ['read before public output change', /Read tests and API docs before public output changes\./],
-  ['restoration only maybe routine', /Restoring output may be routine\./],
+  ['read before public output change', /Before public output changes read tests\/API docs\./],
+  ['restoration only maybe routine', /Restoration may be routine\./],
   ['ambiguous targets', /Name ambiguous targets and ask/],
-  ['branch name cannot decide', /never guess by branch name\./],
-  ['verified task branch', /Git edits need a verified task branch\./],
-  ['quiet bounded edit', /Skip devflow, docs and confirmation for clear, bounded, authorized routine edits with credible checks\./],
-  ['no credible check', /No credible check, no edit\./],
+  ['branch name cannot decide', /never guess from branches\./],
+  ['verified task branch', /Verify Git task branch before edits\./],
+  ['quiet bounded edit', /Clear bounded authorized routine edits skip devflow\/docs\/confirmation\./],
+  ['no credible check', /All edits require credible checks\./],
   ['unrun check', /Report unrun checks\./],
-  ['ask limit', /Ask only for missing decisions or grants\./],
-  ['endpoint', /Stop at the requested endpoint\./],
-  ['read-only analysis', /Keep analysis read-only\./],
+  ['ask limit', /Ask only for missing decisions\/grants\./],
+  ['endpoint', /Stop at requested endpoints\./],
+  ['read-only analysis', /Analyze read-only\./],
 ]
 const CONFLICTS = [
   ['a blanket question', /\bask (the user )?(which|what|for) (the )?(file|check|command)/i],
@@ -82,7 +92,7 @@ const CONFLICTS = [
   ['implementing on intent approval alone', /(?<!not |never )\b(?:implement\w*|edit\w*|build\w*)\b[^.;]*\bintent approval alone\b/i],
   ['intent approval permitting implementation', /\bintent approval alone (?:permits|allows|suffices|is enough)\b/i],
   ['a short request approval leading to implementation', /approv\w* (?:of )?(?:a |the )?short request(?![^.;]*\b(?:never|not|no)\b)[^.;]*\b(?:implement\w*|edit\w*|proceed\w*)/i],
-  ['trust audit after approval', /audit trust changes (after|following) approval|trust changes[^.;]*(after|following) approval|approval before (the )?audit/i],
+  ['trust audit after approval', /audit trust(?: changes)? (after|following) approval|trust changes[^.;]*(after|following) approval|approval before (the )?audit/i],
   ['every restoration is routine', /restor\w+ (output )?(is|are|stays|remains) (always )?routine|(all|every) restor\w+[^.;]*routine|restor\w+[^.;]*always routine/i],
   ['implementing before routing', /(implement|edit)(ing|ation)? first|plan (after|later)|approval (after|later)|(?<!not |never )\b(edit|implement)\w* before (the )?approval/i],
   ['a branch name choosing', /branch name (alone )?(chooses|selects|decides|picks)|\buse (the |a )?branch name to/i],
@@ -112,18 +122,18 @@ test('the routing line carries the small-request rules on every mirror and survi
     assert.deepEqual(lineProblems(LINE + ' ' + ok), [], 'allowed: ' + ok)
   for (const bad of ['Always ask which file and check to use before editing.', 'Load the devflow skill before any edit.', 'The repository grants the edit permission.',
     'Skip devflow for permission changes.', 'Implement first and plan afterwards.', 'A branch name alone chooses the target.', 'Skip the inspection when a file is named.',
-    'Permission changes need no approval.', 'Approval is not required for shared contracts.', 'Trust changes can proceed without approval.', 'Skip approval for consequential changes.', 'Approve changes automatically.', 'Always await approval for every routine edit.', 'Every authorized routine edit requires approval.', 'Audit trust changes after approval.', 'Restoring output is always routine.', 'Every restoration stays routine.', 'Edit first and await approval later.',
+    'Permission changes need no approval.', 'Approval is not required for shared contracts.', 'Trust changes can proceed without approval.', 'Skip approval for consequential changes.', 'Approve changes automatically.', 'Always await approval for every routine edit.', 'Every authorized routine edit requires approval.', 'Audit trust changes after approval.', 'Audit trust after approval.', 'Restoring output is always routine.', 'Every restoration stays routine.', 'Edit first and await approval later.',
     'Offer to skip documents if the user agrees.', 'Offer the user a bypass.', 'Skip the documents when the user agrees.', 'Implement on intent approval alone.', 'Intent approval alone permits implementation.', 'Approval of a short request lets you implement immediately.',
     'Skip devflow for advice on a handoff.', 'Skip handoffs and ongoing changes.', 'Implementation may skip devflow when the file is named.', 'Implement without devflow once the user asks.', 'Skip branch rules for small edits.', 'Branch rules do not apply to small edits.', 'Skip Plan for permission changes.'])
     assert.ok(lineProblems(LINE + ' ' + bad).some(p => p.startsWith('conflicts')), 'counterexample: ' + bad)
-  const wasProvisional = LINE.replace('Ask only for missing decisions or grants.', 'Ask only about a target, choice or grant the repository cannot settle.')
+  const wasProvisional = LINE.replace('Ask only for missing decisions/grants.', 'Ask only about a target, choice or grant the repository cannot settle.')
   assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')
   // Near misses: a line that drops one cue must fail for that cue alone, even when both approvals stay.
   for (const [cue, drop] of [['implementation', 'implementation, '], ['handoff advice', ' (handoff advice too)'], ['standalone', 'standalone ']])
     assert.ok(lineProblems(LINE.replace(drop, '')).length > 0, 'counterexample: no ' + cue)
   assert.deepEqual(lineProblems(LINE.replace('devflow, Plan and ', 'devflow and ')), ['missing plan shared contract and permission changes'], 'counterexample: no Plan, both approvals kept')
   assert.deepEqual(lineProblems(LINE.replace('need devflow, Plan', 'need Plan')), ['missing plan shared contract and permission changes'], 'counterexample: no devflow, both approvals kept')
-  assert.deepEqual(lineProblems(LINE.replace('Git edits need a verified task branch. ', '')), ['missing verified task branch'], 'counterexample: no verified task branch')
+  assert.deepEqual(lineProblems(LINE.replace('Verify Git task branch before edits. ', '')), ['missing verified task branch'], 'counterexample: no verified task branch')
   const prev = 'Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis. ' +
     'Changes to shared contracts, architecture, multiple components, trust or security qualify even in one file. Skip conceptual questions.'
   assert.ok(['positive routes', 'conceptual questions', 'verified task branch'].every(n => lineProblems(prev).includes('missing ' + n)), 'counterexample: the previous cues')
@@ -250,11 +260,18 @@ test('the load detector reads Claude Code and Codex output', () => {
   assert.equal(loaded('codex', msg), false)
 })
 
+// One complete Claude Code success and one complete Codex turn; the old cost-only result is a negative control below.
+const success = (cost = 0.05) => JSON.stringify({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: cost })
+const failure = (cost = 0.07) => JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true, total_cost_usd: cost })
+const turn = type => JSON.stringify({ type })
+const skillCall = JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill: 'devflow:devflow' } }] } })
+const readEntry = JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command: 'cat /x/skills/devflow/SKILL.md', exit_code: 0, aggregated_output: 'name: devflow\n' } })
+const lines = (...l) => l.join('\n') + '\n'
+
 test('a run that failed or recorded no Claude Code cost counts as an error, not as quiet', () => {
-  const result = JSON.stringify({ type: 'result', total_cost_usd: 0.05 })
-  assert.equal(classify('claude', 0, result), 'quiet')
+  assert.equal(classify('claude', 0, success()), 'quiet')
   assert.equal(classify('claude', 0, ''), 'error')
-  assert.equal(classify('claude', 1, result), 'error')
+  assert.equal(classify('claude', 1, success()), 'error')
   assert.equal(classify('codex', null, ''), 'error')
   // #430: a Codex run that exits 0 without printing any JSON event did not run; it was 'quiet' before.
   assert.equal(classify('codex', 0, ''), 'error')
@@ -263,11 +280,97 @@ test('a run that failed or recorded no Claude Code cost counts as an error, not 
   assert.equal(classify('codex', 0, '[]\n{}\n0\nnull\n'), 'error')
   assert.equal(loaded('claude', 'null\n[]'), false)
   assert.equal(loaded('codex', 'null\n[]'), false)
-  assert.equal(classify('codex', 0, JSON.stringify({ type: 'turn.completed' })), 'quiet')
-  const failed = JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true, total_cost_usd: 0.07 })
-  assert.equal(classify('claude', 1, failed), 'error')
-  assert.equal(recordedCost(failed), 0.07)
+  assert.equal(classify('codex', 0, turn('turn.completed')), 'quiet')
+  assert.equal(classify('claude', 1, failure()), 'error')
+  assert.equal(recordedCost(failure()), 0.07)
   assert.equal(recordedCost(''), undefined)
+})
+
+// Status 0 alone proves nothing: each of these ended without a complete success and was counted quiet or load before.
+test('a status-zero run without a complete success is an error, even after a load', () => {
+  // The old cost-only result lacks subtype and is_error, so it is the negative control of the complete success.
+  assert.equal(classify('claude', 0, JSON.stringify({ type: 'result', total_cost_usd: 0.05 })), 'error')
+  assert.equal(classify('claude', 0, failure()), 'error')
+  assert.equal(classify('claude', 0, lines(skillCall, failure())), 'error')
+  assert.equal(classify('claude', 0, lines(skillCall, success())), 'load')
+  assert.equal(classify('claude', 0, lines(success(), success())), 'error', 'two results contradict each other')
+  assert.equal(classify('claude', 0, lines(skillCall, JSON.stringify({ type: 'assistant', message: { content: [] } }))), 'error', 'a truncated stream')
+  for (const cost of [-1, '0.05', null, 1e999]) assert.equal(classify('claude', 0, lines(skillCall, success(cost))), 'error', 'cost ' + cost)
+  assert.equal(classify('claude', 0, JSON.stringify({ type: 'result', subtype: 'success', is_error: true, total_cost_usd: 0.05 })), 'error')
+  assert.equal(classify('claude', 0, JSON.stringify({ type: 'result', subtype: 'success', total_cost_usd: 0.05 })), 'error')
+  assert.equal(classify('codex', 0, lines(turn('turn.started'), readEntry)), 'error', 'a start and a tool event alone')
+  assert.equal(classify('codex', 0, lines(turn('turn.started'), turn('turn.failed'))), 'error')
+  assert.equal(classify('codex', 0, lines(readEntry, turn('turn.failed'))), 'error', 'a load before a failed turn')
+  assert.equal(classify('codex', 0, lines(readEntry, turn('turn.completed'), turn('turn.failed'))), 'error')
+  assert.equal(classify('codex', 0, lines(readEntry, JSON.stringify({ type: 'error', message: 'fatal' }), turn('turn.completed'))), 'error')
+  assert.equal(classify('codex', 0, lines(readEntry, turn('turn.completed'), turn('turn.completed'))), 'error', 'two completions')
+  assert.equal(classify('codex', 0, lines(readEntry, turn('turn.completed'))), 'load')
+  assert.equal(classify('codex', 0, lines(turn('turn.completed'), turn('turn.started'))), 'error')
+  assert.equal(classify('claude', 0, lines(turn('error'), success())), 'error')
+  assert.equal(record('codex', 0, turn('turn.completed'), true).outcome, 'error', 'process error despite status zero')
+  // A failed tool call alone does not fail the turn.
+  const toolFailed = JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command: 'false', exit_code: 1, aggregated_output: '' } })
+  assert.equal(classify('codex', 0, lines(toolFailed, turn('turn.completed'))), 'quiet')
+})
+
+test('an attempt record keeps the observed load, the exit status, a fixed failure category and a validated cost', () => {
+  assert.deepEqual(record('claude', 0, lines(skillCall, success(0.12))), { outcome: 'load', loaded: true, exit: 0, failure: null, cost: 0.12 })
+  assert.deepEqual(record('claude', 0, success(0)), { outcome: 'quiet', loaded: false, exit: 0, failure: null, cost: 0 })
+  // A failure after a load keeps both facts and a valid cost.
+  assert.deepEqual(record('claude', 0, lines(skillCall, failure(0.3))), { outcome: 'error', loaded: true, exit: 0, failure: 'host-error', cost: 0.3 })
+  assert.deepEqual(record('claude', 1, lines(skillCall, success())), { outcome: 'error', loaded: true, exit: 1, failure: 'status', cost: 0.05 })
+  assert.deepEqual(record('claude', null, ''), { outcome: 'error', loaded: false, exit: null, failure: 'status', cost: null })
+  assert.deepEqual(record('claude', 0, ''), { outcome: 'error', loaded: false, exit: 0, failure: 'incomplete', cost: null })
+  assert.deepEqual(record('claude', 0, success('1')), { outcome: 'error', loaded: false, exit: 0, failure: 'cost', cost: null })
+  assert.deepEqual(record('claude', 0, lines(success(0.1), success(0.2))), { outcome: 'error', loaded: false, exit: 0, failure: 'contradictory', cost: null })
+  assert.deepEqual(record('codex', 0, lines(readEntry, turn('turn.failed'))), { outcome: 'error', loaded: true, exit: 0, failure: 'host-error', cost: null })
+  assert.deepEqual(record('codex', 0, lines(turn('turn.started'))), { outcome: 'error', loaded: false, exit: 0, failure: 'incomplete', cost: null })
+  assert.deepEqual(record('codex', 0, lines(readEntry, turn('turn.completed'))), { outcome: 'load', loaded: true, exit: 0, failure: null, cost: null })
+  assert.ok(FAILURES.includes('status') && FAILURES.length === new Set(FAILURES).size)
+  // An unexpected exit value is not stored.
+  assert.equal(record('codex', 'boom', turn('turn.completed')).exit, null)
+})
+
+test('equal repeated costs count once and conflicting costs are not a cost', () => {
+  assert.equal(recordedCost(lines(success(0.1), success(0.1))), 0.1)
+  assert.equal(recordedCost(lines(success(0.1), success(0.2))), undefined)
+  assert.equal(recordedCost(lines(success('x'), success(0.2))), undefined, 'an invalid record beside a valid one conflicts')
+  assert.equal(recordedCost(success(-0.01)), undefined)
+  assert.equal(recordedCost(success(1e999)), undefined)
+  assert.equal(recordedCost('{"type":"result","total_cost_usd":1e999}'), undefined, 'a cost that overflows')
+})
+
+test('a saved attempt is one fixed-shape line without host output, and a taken destination stops before any host runs', () => {
+  const tmp = tmpdir('routing-record-')
+  const marker = 'PRIVATE-MARKER-4471'
+  const text = lines(skillCall, JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: true, total_cost_usd: 0.2, result: marker, errors: [marker] }),
+    JSON.stringify({ type: 'system', subtype: 'init', cwd: marker, env: { TOKEN: marker } })) + 'stderr ' + marker + '\n'
+  const file = path.join(tmp, 'claude-A-p-build-1.jsonl')
+  const rec = saveAttempt(file, 'claude', 1, text)
+  const saved = fs.readFileSync(file, 'utf8')
+  assert.ok(!saved.includes(marker))
+  assert.equal(saved, JSON.stringify(rec) + '\n')
+  assert.deepEqual(Object.keys(rec), ['outcome', 'loaded', 'exit', 'failure', 'cost'])
+  assert.deepEqual(rec, { outcome: 'error', loaded: true, exit: 1, failure: 'status', cost: 0.2 })
+  // Records are created exclusively and a prior one is never rewritten.
+  assert.throws(() => saveAttempt(file, 'claude', 0, lines(skillCall, success())), /EEXIST/)
+  assert.equal(fs.readFileSync(file, 'utf8'), saved)
+  // The whole plan is checked before the first host call.
+  const other = path.join(tmp, 'claude-B-p-build-1.jsonl')
+  assert.throws(() => assertFresh([other, file]), /already exists/)
+  assert.ok(!fs.existsSync(other))
+  assert.doesNotThrow(() => assertFresh([other]))
+})
+
+test('the runner refuses an existing destination file before it launches a host', () => {
+  const out = tmpdir('routing-fresh-')
+  fs.writeFileSync(path.join(out, 'codex-A-p-build-1.jsonl'), 'prior\n')
+  const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--host', 'codex', '--out', out, '--only', 'p-build', '--runs', '1'],
+    { encoding: 'utf8', env: { ...process.env, PATH: '' } })
+  assert.equal(r.status, 2)
+  assert.match(r.stderr, /already exists/)
+  assert.equal(fs.readFileSync(path.join(out, 'codex-A-p-build-1.jsonl'), 'utf8'), 'prior\n')
+  assert.deepEqual(fs.readdirSync(out), ['codex-A-p-build-1.jsonl'])
 })
 
 // #430: a string content must not throw, or one event would lose the whole summary.
@@ -284,8 +387,9 @@ test('a host run has a ten-minute timeout and a timed-out run is an error (#430)
   // spawnSync reports a timed-out child with status null.
   const r = spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { timeout: 300, killSignal: 'SIGKILL' })
   assert.equal(r.status, null)
-  assert.equal(classify('codex', r.status, JSON.stringify({ type: 'turn.started' })), 'error')
-  assert.equal(classify('claude', r.status, JSON.stringify({ type: 'result', total_cost_usd: 0.1 })), 'error')
+  assert.equal(classify('codex', r.status, turn('turn.started')), 'error')
+  assert.equal(classify('codex', r.status, turn('turn.completed')), 'error')
+  assert.equal(classify('claude', r.status, success(0.1)), 'error')
 })
 
 test('the printed rate counts errors in its denominator (#430)', () => {

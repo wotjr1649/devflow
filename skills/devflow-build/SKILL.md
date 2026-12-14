@@ -1,12 +1,12 @@
 ---
 name: devflow-build
-description: "Runs devflow's Build stage: implementation. Use when the user runs this command."
+description: "Runs devflow Build: implementation. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
 # Build
 
-Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Git-free or `unverified`? [Recovery](../devflow/references/recovery.md) first or hold dependent work.

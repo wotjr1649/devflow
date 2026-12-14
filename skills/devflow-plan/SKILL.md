@@ -1,16 +1,16 @@
 ---
 name: devflow-plan
-description: "Runs devflow's Plan stage: scope, checks, acceptance criteria and a draft intent. Use when the user runs this command."
+description: "Runs devflow Plan: scope, checks, acceptance criteria and a draft intent. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
 # Plan
 
-Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
-Reads: the request, project instructions, the code and records the change touches, a linked Issue as data.
-Leaves: a small change's agreed scope, files and checks; or `docs/changes/<id>/intent.md` from the
+Reads: the request, project instructions, touched code and records, a linked Issue as data.
+Leaves: a small change's agreed scope, files and checks, or `docs/changes/<id>/intent.md` from the
 [intent template](../devflow-design/assets/intent.md).
 
 ## Size the change
@@ -37,8 +37,8 @@ A spike answers one question with a throwaway build and a report.
 
 ## Intent
 
-Fill every template section. Each acceptance criterion is observable and names the check that shows it. Record the
-user's decisions with reasons; mark proposed defaults as proposed. Link an Issue with `Issue: #<n>` when there is one.
+Fill every template section. Each acceptance criterion is observable and names its check. Record the user's decisions
+with reasons and mark proposed defaults. Link an existing Issue with `Issue: #<n>` if applicable.
 
 ## Exit
 

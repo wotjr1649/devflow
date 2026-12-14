@@ -8,9 +8,11 @@ const skills = path.join(__dirname, '..', 'skills')
 // frontmatter, LF line endings, limits inclusive.
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
-const CAPS = { [ENTRY]: 700, 'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350, 'devflow/references/recovery.md': 180, ...Object.fromEntries(STAGES.map(file => [file, 600])) }
+const CAPS = { [ENTRY]: 700, 'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350, 'devflow/references/recovery.md': 180, 'devflow/references/full.md': 60, ...Object.fromEntries(STAGES.map(file => [file, 600])) }
 // A session loads the entry and the one stage file its request needs.
 const ROUTE_CAP = 1300
+// The optional full-mode reference is read on top of the entry and a stage only after an explicit devflow full choice.
+const FULL = 'devflow/references/full.md'
 // All skill descriptions together; hosts load them at startup.
 const DESCRIPTION_CAP = 499
 // Each spec, active change document and independent SKILL.md stays under this (#429).
@@ -54,17 +56,30 @@ try {
     const n = sizes[ENTRY] + sizes[stage]
     console.log(`entry + ${stage}: ${n}/${ROUTE_CAP}`)
     if (over(n, ROUTE_CAP)) fail(`entry + ${stage}: over the cap by ${n - ROUTE_CAP}`)
+    if (sizes[FULL] !== undefined) {
+      const full = n + sizes[FULL]
+      console.log(`entry + ${stage} + full: ${full}/${ROUTE_CAP}`)
+      if (over(full, ROUTE_CAP)) fail(`entry + ${stage} + full: over the cap by ${full - ROUTE_CAP}`)
+    }
   }
   let descriptions = 0
   for (const name of folders) {
     const file = path.join(skills, name, 'SKILL.md')
-    if (fs.existsSync(file)) descriptions += count(descriptionOf(fs.readFileSync(file, 'utf8')))
+    if (!fs.existsSync(file)) continue
+    const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+    descriptions += count(descriptionOf(text))
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(text)
+    console.log(`${name}: description ${count(descriptionOf(text))}, body ${count(text.slice(front[0].length))}, whole ${count(text)}`)
   }
   console.log(`descriptions: ${descriptions}/${DESCRIPTION_CAP}`)
   if (over(descriptions, DESCRIPTION_CAP)) fail(`descriptions: over the cap by ${descriptions - DESCRIPTION_CAP}`)
   const agents = count(fs.readFileSync(path.join(__dirname, '..', 'AGENTS.md'), 'utf8'))
   console.log(`AGENTS.md: ${agents}/${AGENTS_CAP}`)
   if (over(agents, AGENTS_CAP)) fail(`AGENTS.md: over the cap by ${agents - AGENTS_CAP}`)
+  // The routing fixture: arm B is arm A plus the routing line.
+  const arm = f => count(fs.readFileSync(path.join(__dirname, '..', 'evals', 'routing', 'fixture', f), 'utf8'))
+  const a = arm('agents-a.md'), b = arm('agents-b.md')
+  console.log(`routing fixture: A ${a}, B ${b}, increment ${b - a}`)
   const tracked = require('node:child_process').spawnSync('git', ['ls-files', '-z', 'docs/specs', 'docs/changes'],
     { cwd: path.join(__dirname, '..'), encoding: 'utf8' })
   if (tracked.status !== 0) fail(`git ls-files failed: ${tracked.stderr}`)
@@ -77,11 +92,6 @@ try {
     if (over(n, DOCUMENT_LIMIT - 1)) fail(`${path.relative(path.join(__dirname, '..'), file)}: ${n} tokens, not under ${DOCUMENT_LIMIT}`)
   }
   console.log(`documents under ${DOCUMENT_LIMIT}: ${documents.length} checked`)
-  for (const name of INDEPENDENT.filter(n => folders.includes(n))) {
-    const text = fs.readFileSync(path.join(skills, name, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n')
-    const front = /^---\n([\s\S]*?)\n---\n/.exec(text)
-    console.log(`${name}: description ${count(descriptionOf(text))}, body ${count(text.slice(front[0].length))}`)
-  }
 } finally {
   encoder.free()
 }

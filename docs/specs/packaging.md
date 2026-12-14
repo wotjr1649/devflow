@@ -10,7 +10,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the entry `SKILL.md`, `references/delegation.md`, `references/diagnosis.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
+| `skills/devflow/` | the entry `SKILL.md`, `references/delegation.md`, `references/diagnosis.md`, `references/full.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
 | `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Design's `assets/` templates |
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `agent-instruction-design` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |

@@ -1,12 +1,12 @@
 ---
 name: devflow-design
-description: "Runs devflow's Design stage: spec, plan, audits and approval. Use when the user runs this command."
+description: "Runs devflow Design: spec, plan, audits and approval. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
 # Design
 
-Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: intent, owning specs, code and dependencies.

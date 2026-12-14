@@ -1,15 +1,15 @@
 ---
 name: devflow-maintain
-description: "Runs devflow's Maintain stage: incidents, regressions and lessons. Use when the user runs this command."
+description: "Runs devflow Maintain: incidents, regressions and lessons. Use when the user runs this command."
 disable-model-invocation: true
 ---
 
 # Maintain
 
-Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
+Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
-Reads: the signal, the affected revision or artifact, its intent, checks and owning contracts.
+Reads: the signal, affected revision or artifact, its intent, checks and owning contracts.
 Leaves: a diagnosis in the report and a fix sized by Plan, or a lesson where it belongs.
 
 ## Diagnose

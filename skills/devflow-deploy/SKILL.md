@@ -1,22 +1,21 @@
 ---
 name: devflow-deploy
-description: "Runs devflow Deploy: PR readiness, merge, archive and deployment. Use when the user runs this command."
+description: Runs Deploy. Use when explicitly invoked.
 disable-model-invocation: true
 ---
 
 # Deploy
 
-Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow its rules and safeguards.
-Helper: `../devflow/scripts/devflow-check.cjs`.
+Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
-Reads: relevant PRs, base, CI and operations.
-Leaves: requested PR body (summary, check/review evidence, `Refs #<n>`, no closing keyword, consequential `Change: <id>`), merge commit, archive or health report.
+Reads: PRs, base, CI, operations.
+Leaves: PR summary, check/review evidence, `Refs #<n>`, no closing keyword, consequential `Change: <id>`, merge commit, archive or health report.
 
-Local work needs no PR. Require separate merge, deploy and rollback grants. Reuse each only for matching targets and conditions. Ask only for missing authority that unblocks work.
+Local work needs no PR. Require separate merge, deploy and rollback grants. Reuse each only for matching targets and conditions. Ask only for missing enabling grants.
 
 ## Readiness
 
-Readiness is read-only. For PRs:
+Readiness is read-only.
 - [ ] Latest required checks passed on current head from the expected source. Missing, cancelled or skipped checks block.
 - [ ] Independent review of current head or proof later commits only merge the default branch with identical diff,
   change only a change folder's `approval.json`, or move a change folder unchanged.
@@ -26,18 +25,18 @@ Readiness is read-only. For PRs:
 
 ## Archive
 
-Last implementing PR: move `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` before merge, dated by that commit.
+Last implementing PR: before merge move `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` using commit date.
 An abandoned change is archived as it stands. Explain in PR/report.
 
 ## Merge
 
 Pending CI: bounded watch or notification. If unavailable or expired, report pending. Never auto-rerun.
 With authority merge default into stale branches. Never push to default. Recheck base, head, rules and checks
-immediately before merge. Reassess changes and grants. Pin the verified current head. Stop on mismatch.
+immediately before merge. Recheck changes/grants. Pin the verified current head. Stop on mismatch.
 `gh pr merge <n> --merge --match-head-commit <sha>`. Confirm main SHA and CI.
 
 ## Deployment and cleanup
 
 - Verify artifact, environment, baseline health, signals, window, stop criteria and viable rollback target/procedure before rollout. Hold affected actions on gaps. Cite full-window evidence before declaring health.
   Stop rollout on regression and enter Maintain. Before rollback verify target and grant. Confirm restored version and health.
-- Remove branches/worktrees only via `git worktree remove` and `git branch -d`. Force/reset/clean require user approval of listed losses.
+- Remove only via `git worktree remove` and `git branch -d`. Force/reset/clean require user approval of listed losses.

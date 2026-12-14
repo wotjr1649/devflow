@@ -1,6 +1,6 @@
 ---
 name: write-prompts
-description: Writes, revises and audits AI prompts and worker briefs for chat, files or dispatch, including handoff prompts that let a new session resume work. Use when drafting, saving or checking one, including an adversarial audit of a delegation prompt, but not for host-loaded instructions such as AGENTS.md or agent definitions, a reply that only links a record, or launching an approved brief.
+description: Writes, revises and audits AI prompts, delegation briefs and session handoffs. Use when drafting, saving or checking one, including adversarial review before dispatch, excluding host instructions, link-only replies or launching approved briefs.
 ---
 
 # Write prompts
@@ -22,12 +22,3 @@ Report only material defects with location, evidence, impact and smallest correc
 The cap stops audit-revise loops: within one conversation a cycle allows two passes and one consolidated revision per target and goal. Report the audit in the reply; write no audit file and count no rounds across sessions, so a later session starts at pass 1. Reuse a PASS that gates write authority only when the conversation names a non-author reviewer and the audited SHA-256; otherwise the reused verdict is LIMITED. A changed SHA-256 since the last pass is the revision. If missing proof prevents any substantive first audit, return LIMITED at pass 0. Count every substantive pass, including LIMITED. Reaudit only revised text or new evidence and check preserved requirements; the required non-author pass may review unchanged text and counts toward the cap.
 
 Verdicts: REVISE means confirmed material defects on pass 1, and HOLD means confirmed material defects on pass 2, even with evidence gaps; report gaps separately. LIMITED means no confirmed defect, but missing evidence prevents PASS; name what would resolve it. PASS means no confirmed material defect or essential gap in this exact revision, and any edit voids it. Pass 2 ends the cycle after HOLD, LIMITED or an edit that voids its PASS: stop and ask the user before a new one. Report the verdict, audited SHA-256, cycle, pass and revision counts, reviewers, checked and unchecked scope, defects and one next action.
-
-Example report:
-
-```
-Verdict: REVISE (cycle 1, pass 1, revisions 0); reviewer: fresh read-only subagent
-Audited: brief.md, sha256 3f9a...
-Defect: line 12 tells the worker to push; the approval is read-only. Remove the push step.
-Unchecked: the linked ticket. Next: revise once, then reaudit.
-```

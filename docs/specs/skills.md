@@ -51,8 +51,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 ## Skill descriptions
 
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. Concrete
-  triggers apply to model-invoked skills; the explicit-only stage skills end with "Use when the user runs this
-  command." Hosts pick a skill from its description and drop long ones when many are installed; in a project, the devflow entry
+  triggers apply to model-invoked skills; the explicit-only stage skills end with "Use when explicitly invoked." Hosts pick a skill from its description and drop long ones when many are installed; in a project, the devflow entry
   loads automatically only through the [routing line](repository.md#project-agentsmd-format).
 - An independent skill's description names no other skill and does not overlap another's scope.
 - After a description change, the [trigger eval](eval.md) can measure routing.
@@ -63,8 +62,8 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   the delegation reference (Build, Test) and the diagnosis reference (Build, Test, Maintain) and the recovery reference (Build
   only); the entry links the stage files, the delegation reference and the optional full-mode reference. No reference links another.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
-- The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted, which a stage
-  file names as `../devflow/scripts/devflow-check.cjs`; it is never searched for.
+- The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted. Every stage
+  applies the current entry first and inherits its safeguards and helper path. Never search for the helper.
 
 ## Budgets
 
@@ -73,15 +72,20 @@ Counted with `o200k_base` over the whole file including frontmatter, line ending
 
 | Unit | Limit |
 |---|---|
-| entry `skills/devflow/SKILL.md` | 700 |
+| entry `skills/devflow/SKILL.md` | 610 |
 | each stage `SKILL.md` | 600 |
+| Plan / Design / Build | 527 / 545 / 549 |
+| Test / Deploy / Maintain | 507 / 517 / 263 |
+| decision-interview / write-prompts / agent-instruction-design | 538 / 817 / 466 |
+| entry and independent descriptions combined | 250 |
+| routing fixture B minus A | 112 |
 | `references/delegation.md` | 400 |
 | `references/diagnosis.md` | 350 |
 | `references/recovery.md` | 180 |
 | `references/full.md` | 60 |
 | entry plus any one stage, with or without `references/full.md` | 1,300 |
 | all skill descriptions together | 499 |
-| project AGENTS.md | 813, no dated or versioned text |
+| project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |
 
 Over a limit: remove duplication, then move detail the model rarely needs into a reference.

@@ -1,6 +1,6 @@
 ---
 name: decision-interview
-description: Asks the one question that settles an open decision the user owns, or interviews the user to challenge a proposal or hand off decision records. Use when the user asks to be asked the one question they should answer before deciding, or asks for an interview or a pressure test, but not for wording-only edits, settled choices, routine clarification, reviews of finished work or execution.
+description: Asks one open owner question, challenges a proposal or hands off decisions. Use when asked for a decision interview, a single deciding question or a pressure test, excluding rewrites, settled choices, routine clarification, finished reviews and execution.
 ---
 
 # Decision interview
@@ -16,12 +16,3 @@ Apply only an explicit user answer matching the active change, decision and pres
 Keep material decisions, evidence, assumptions and blockers in the reply, or in a document the user asks for, with source, authority, status and remaining input; redact secrets. Preserve approved documents.
 
 Stop when ready, paused, blocked or canceled; state confirmed choices and the next action. An interview adds no execution authority; continue explicitly authorized independent work while holding dependent implementation.
-
-Example:
-
-```
-Ship the export before the schema freeze?
-1. Ship now (fastest; revisit if the schema changes)
-2. Wait (recommended: avoids a second migration)
-Answer with a number, in your own words, or defer.
-```

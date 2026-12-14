@@ -1,6 +1,6 @@
 ---
 name: agent-instruction-design
-description: Designs, audits and tests host-loaded agent instructions such as AGENTS.md, CLAUDE.md, SKILL.md and its skill descriptions, subagent definition files and hook messages. Use when writing, fixing or reviewing them, including a description that fires on the wrong requests or a new subagent file such as .claude/agents/<name>.md, or testing how hosts load and follow them, but not for task prompts, product edits or execution.
+description: Designs, audits and tests host-loaded AGENTS.md, CLAUDE.md, SKILL.md, subagent files and hook messages. Use when creating or fixing instructions, triggers, descriptions or loading behavior, excluding task prompts, product edits and execution.
 ---
 
 # Agent instruction design
@@ -13,11 +13,3 @@ Identify readers, host, scope, authority, constraints and acceptance. Ask only a
 - Check links, scope and preserved requirements. For behaviour or trigger changes, run fresh representative and adverse cases, including non-trigger controls. Give independent graders criteria and redacted evidence, without prior verdicts. Retest corrections.
 
 Report scope, evidence, outcomes and limits, separating passed, failed, inconclusive, blocked and unrun checks. If measuring size, report metadata/body characters and UTF-8 bytes before and after with the same tokenizer; measure live cost separately. Keep test evidence outside instructions.
-
-Example report:
-
-```
-Scope: description of skills/x/SKILL.md. Evidence: 6 prompts; 2 near-miss controls fired wrongly (failed).
-Change: dropped "any prompt", named the exclusion; retest 6/6, controls quiet (passed).
-Unrun: Codex host. Size: 412 to 398 tokens (o200k_base).
-```

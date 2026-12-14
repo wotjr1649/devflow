@@ -1,23 +1,21 @@
 ---
 name: devflow-test
-description: "Runs devflow Test: independent review and findings. Use when the user runs this command."
+description: Runs Test. Use when explicitly invoked.
 disable-model-invocation: true
 ---
 
 # Test
 
-Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow its rules and safeguards.
-Helper: `../devflow/scripts/devflow-check.cjs`.
+Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
-Reads: the diff from the merge base (full first, a delta only as allowed below), the approved documents or agreed request, the project's REVIEW.md as of the base.
-Leaves: review evidence in the PR body, or the report: reviewer, scope, reviewed revision (head SHA, or file set with
+Reads: the diff from the merge base (full first, a delta only as allowed below), approved documents or agreed request, base REVIEW.md.
+Leaves: PR/report evidence: reviewer, scope, reviewed revision (head SHA, or file set with
 content hashes), findings and their handling.
 
 ## Independent review
 
-- Run it in a fresh context: a new agent without the author's conversation, briefed per
-  [Delegation](../devflow/references/delegation.md) with the criteria, base, head, diff, contracts and review rules as
-  of the base, but no expected verdict. The reviewer only reads and reports.
+- Brief a fresh read-only agent without author context per [Delegation](../devflow/references/delegation.md).
+  Supply criteria, base, head, diff, contracts and base review rules, never an expected verdict.
 - Label author-context reviews and forks same-context. Neither counts as independent.
 - Check acceptance, regressions, weakened or removed checks and edits beyond planned files or contracts.
 - The first independent review reads the full merge-base diff. A later fresh review may read a delta only if it cites an
@@ -27,8 +25,7 @@ content hashes), findings and their handling.
   the cited one.
 - Each review records its own head.
 - Check each criterion in reverse for the forbidden outcome, the boundary and the omitted effect.
-- Each finding names file and line and a failure scenario (input, state, outcome), checked against callers and tests;
-  label one without them uncertain.
+- Findings need file:line and input/state/outcome verified against callers/tests. Label gaps uncertain.
 
 ## Findings
 
@@ -41,5 +38,5 @@ On a failure read the [diagnosis](../devflow/references/diagnosis.md) reference 
 
 ## Exit
 
-- [ ] An independent review of the current head, recorded with its revision.
-- [ ] Every finding fixed, refuted or deferred, with the outcome recorded.
+- [ ] Record independent review and revision for current head.
+- [ ] Record each fix, refutation or deferral.

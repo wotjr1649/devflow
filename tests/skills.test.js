@@ -280,7 +280,7 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   assert.match(wf, /authentication,\s+authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules/)
   assert.match(read(stageFile('plan')), /The intent approved and recorded as Design's Approval says/)
   assert.match(read(stageFile('build')), /Resume by reading worktree status and branch diff\. Keep existing edits\./)
-  assert.match(read(stageFile('maintain')), /a new one goes to Plan, which sizes the fix/)
+  assert.match(flat(read(stageFile('maintain'))), /a new one goes to Plan, which sizes the fix/)
   assert.match(wf, /ends\s+in Plan, which sizes the fix/)
   assert.match(read(stageFile('deploy')), /An abandoned change is archived as it stands/)
   assert.match(wf, /A change the user abandons is archived as it stands/)
@@ -1417,4 +1417,94 @@ test('the entry carries the mode choice rules, reads the optional reference only
   for (const rel of [...STAGES.map(stageFile), DELEGATION, DIAGNOSIS, RECOVERY, ...INDEPENDENT.map(n => 'skills/' + n + '/SKILL.md')])
     assert.doesNotMatch(read(rel), /devflow (full|off)|full\.md/, rel + ' holds no mode control')
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).filter(f => f === 'full.md'), ['full.md'])
+})
+
+// These checks cover shipped instructions and adverse copies, not a live operation.
+const deployConflicts = text => sentencesOf(text).filter(s =>
+  /^(?:Merge (?:approval|permission) (?:allows|authorizes) (?:deployment|rollback)|Automatically (?:roll back|rerun)|Pin the reviewed head|Treat pending checks as passed)\b/i.test(s))
+
+test('Deploy distinguishes review reuse, CI waiting and the current merge head', () => {
+  const deploy = read(stageFile('deploy'))
+  const ready = section(deploy, '## Readiness')
+  const merge = section(deploy, '## Merge')
+  assertPins('readiness', ready, [
+    ['read-only', /Readiness is read-only/],
+    ['CI provenance', /Latest required checks passed on (?:the )?current head from the expected source/],
+    ['CI exclusions', /Missing, cancelled or skipped checks block/],
+    ['review reuse', /Independent review of (?:the )?current head or proof later commits only merge the default branch with identical diff/],
+    ['both heads', /names the reviewed SHA and current head/],
+    ['protected PRs', /fetch exact heads into a complete clone.*merge-impact .*hold. blocks/],
+  ])
+  assertPins('merge', merge, [
+    ['bounded wait', /bounded watch or (?:completion )?notification/],
+    ['unavailable', /unavailable or expired, report pending/i],
+    ['no rerun', /Never auto-rerun/],
+    ['fresh evidence', /Recheck base, head, rules and checks immediately before merge/],
+    ['grants', /Reassess changes and grants/],
+    ['head guard', /Pin the verified current head\. Stop on mismatch/],
+    ['atomic command', /gh pr merge <n> --merge --match-head-commit <sha>/],
+    ['post-merge', /Confirm main SHA and CI/],
+  ])
+  const owner = flat(read('docs/specs/repository.md'))
+  assert.match(owner, /verified current PR head as expected head/)
+  assert.doesNotMatch(owner, /reviewed head as expected head/)
+  assert.deepEqual(deployConflicts(deploy), [])
+  assert.match(flat(ready), /merge-impact <base-sha> <candidate-sha> <protected-sha>\.\.\./)
+  assert.match(flat(merge), /Never push to default/)
+  assert.doesNotMatch(merge, /reviewed head as expected head/i)
+  for (const bad of ['Pin the reviewed head.', 'Treat pending checks as passed.', 'Automatically rerun CI.'])
+    assert.deepEqual(deployConflicts(merge + ' ' + bad), [bad])
+})
+
+test('Deploy checks each operational grant and verifies both rollout and recovery', () => {
+  const deploy = read(stageFile('deploy'))
+  const ops = section(deploy, '## Deployment and cleanup').trim()
+  assertPins('authority', deploy, [
+    ['local scope', /Local work needs no PR/],
+    ['separate grants', /Require separate merge, deploy and rollback grants/],
+    ['reuse', /Reuse each only for matching targets and conditions/],
+    ['ask limit', /Ask only for missing authority that unblocks work/],
+  ])
+  const actions = sentenceRules({
+    rollout: [/^Verify /, /artifact/, /environment/, /baseline health/, /signals/, /window/, /stop criteria/, /viable rollback target\/procedure before rollout/],
+    gaps: [/Hold affected actions on gaps/],
+    health: [/Cite full-window evidence before declaring health/],
+    regression: [/Stop rollout on regression/, /Maintain/],
+    recovery: [/Before rollback verify (?:target and grant|grant and target)/],
+    restored: [/Confirm restored version and health/],
+  })
+  assert.deepEqual(unmet(ops, actions), [])
+  for (const [id, rule] of Object.entries(actions)) assert.ok(unmet(dropped(ops, rule), actions).includes(id), id)
+  assert.ok(actions.recovery.is('Before rollback verify grant and target.'))
+  for (const term of ['environment', 'baseline health', 'stop criteria', 'target/procedure'])
+    assert.ok(unmet(ops.replace(term, ''), actions).includes('rollout'), term)
+  for (const bad of ['Merge approval authorizes deployment.', 'Automatically roll back on failure.'])
+    assert.deepEqual(deployConflicts(ops + ' ' + bad), [bad])
+  assert.deepEqual(deployConflicts('Never automatically roll back on failure.'), [])
+})
+
+test('Maintain keeps unsupported causes open and distinguishes recurrence from resemblance', () => {
+  const maintain = read(stageFile('maintain'))
+  const diagnosis = section(maintain, '## Diagnose')
+  const follow = section(maintain, '## Follow up')
+  assertPins('diagnosis', diagnosis, [
+    ['scope', /Diagnosis alone is read-only/],
+    ['signal', /Tie the signal to the affected revision or artifact/],
+    ['control', /Compare timing and impact against a healthy control/],
+    ['proof', /Cite redacted path:line or command\/output for each claim, else label it a hypothesis/],
+    ['recovery', /Recovery alone does not establish cause/],
+    ['inconclusive', /Missing evidence or no reproduction: report limits, hypotheses and next discriminating check\. Leave open/],
+  ])
+  assertPins('recurrence', follow, [
+    ['history', /Compare prior evidence, scope and fix/],
+    ['boundaries', /Never inherit grants or edit archives/],
+    ['scope change', /Changed scope returns to Plan/],
+    ['reuse', /Only the same event with unchanged criteria reuses intent/],
+    ['verification', /After authorized repair recheck (?:the )?original symptom and control/],
+    ['regression', /Keep feasible regression tests/],
+  ])
+  const exit = section(maintain, '## Exit')
+  assert.match(exit, /Evidence or uncertainty reported/)
+  assert.match(exit, /Open, fix sized or lesson in test/)
+  assert.doesNotMatch(maintain, /\b(?:Assume recovery proves|Declare success without|Reuse intent for similar symptoms)\b/i)
 })

@@ -30,7 +30,7 @@ commit. Use only the stages the change needs.
 | Build | Edits and a report for edit-only work. Edited files and evidence without Git. Task-branch commits and check evidence when commits are in scope. |
 | Test | independent review evidence and the handling of each finding |
 | Deploy | the PR body, a merge commit, the archived change folder; for a deployment, its artifact and health evidence |
-| Maintain | a diagnosis and a fix sized by Plan, or a recorded lesson |
+| Maintain | a cited diagnosis or open hypotheses, a fix sized by Plan or a recorded lesson |
 
 - A small change (a clear outcome, bounded effects, files and a credible check established by the request or a lookup,
   no shared contract) has no documents: the request, the diff, the check evidence and the PR, or without a PR the
@@ -115,7 +115,7 @@ Worked out for each request, never stored.
 
 | Evidence (`devflow-check approval <folder>`, Git, PR) | Ready work |
 |---|---|
-| Incident or regression signal | Maintain, ending in a diagnosis and then Plan |
+| Incident or regression signal | Maintain, then Plan for an authorized fix |
 | No intent, or the `intent` gate not `approved` | Plan |
 | `intent` approved; `design` gate not `approved` (spec when needed, plan) | Design |
 | `build: ready` (and, for trust or security, a READY audit of the current design digest); criteria not all met | Build, then Test on the diff |
@@ -247,9 +247,15 @@ mode nor the evidence for its effect.
 - New information returns work to the stage that can absorb it: a self-made defect, failed check or review finding to
   Build; a wrong plan or broken design assumption to Design; changed intent or criteria to Plan. The user is asked only
   for decisions only they can make, because each question costs a turn.
-- Maintain diagnoses a signal tied to the affected revision or artifact, separates observation from diagnosis and ends
-  in Plan, which sizes the fix: a small fix proceeds as a small change, a consequential one starts a draft intent
-  linking the signal; a repeated event reuses its intent.
+- Maintain ties observations to the affected revision or artifact and separates them from diagnosis. An authorized
+  fix request ends in Plan, which sizes the fix: a small change or a consequential draft intent
+  linking the signal. Compare prior evidence, scope and fix before reusing intent for the same event with unchanged
+  criteria. Preserve archives. Diagnosis alone is read-only. If evidence or reproduction is missing, leave the cause
+  open with limits, hypotheses and the next check. Verify repairs against the original symptom and a healthy control.
+- Before rollout verify artifact, environment, health baseline, window, signals, stop criteria and usable rollback
+  procedure and target. Hold dependent actions if evidence is missing. Require full-window evidence for health.
+  Stop rollout on regression and enter Maintain. Verify rollback authority and target first, restored version and
+  health afterwards. Recovery does not establish cause.
 - A change the user abandons is archived as it stands, with the reason in the PR body or the report. The project supplies monitoring, deployment,
   credentials and rollback.
 - A lesson goes where it can be enforced: a test, else the owning spec or project instruction, AGENTS.md Gotchas for a

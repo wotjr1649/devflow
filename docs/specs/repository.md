@@ -135,7 +135,10 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
   `Change: <id>`. PR text, commits and merge commit messages hold no Issue-closing keyword.
 - Merge commits only, to keep reviewed SHAs; no squash or rebase, and no enforced linear history. Update a stale
   branch by merging main into it.
-- Right before merging, read base, head, rules and checks again and merge with the reviewed head as expected head
+- For pending CI use a bounded watch or completion notification when available. On timeout report pending.
+  Do not repeatedly invoke a model to poll unchanged checks or automatically rerun them.
+- Right before merging, refresh base, head, rules and checks. Reassess changed evidence and permission.
+  Stop on mismatch. Use the verified current PR head as expected head
   (`gh pr merge <n> --merge --match-head-commit <sha>`), so a push after the checks cannot slip in. Afterwards confirm
   the actual main SHA and main CI.
 

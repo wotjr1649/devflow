@@ -9,23 +9,25 @@ disable-model-invocation: true
 Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
-Reads: the signal, affected revision or artifact, its intent, checks and owning contracts.
-Leaves: a diagnosis in the report and a fix sized by Plan, or a lesson where it belongs.
+Reads: signal, affected revision/artifact, intent, checks and contracts.
+Leaves: cited diagnosis or limits, scoped fix or lesson.
 
 ## Diagnose
 
-- Reproduce, trace read-only or test the cause before changing anything. Read the [diagnosis](../devflow/references/diagnosis.md) reference as needed.
-- Tie the signal to the affected revision or artifact; separate observation from diagnosis.
-- Cite each claim to a record (path:line, or a command and its output); a claim without one is a hypothesis.
-  Redact secrets and private data in quoted records.
+Diagnosis alone is read-only. Tie the signal to the affected revision or artifact. Compare timing and impact against
+a healthy control. Trace or reproduce before changes. Use [diagnosis](../devflow/references/diagnosis.md) as needed.
+Separate observation from diagnosis. Cite redacted path:line or command/output for each claim, else label it a
+hypothesis. Recovery alone does not establish cause.
+Missing evidence or no reproduction: report limits, hypotheses and next discriminating check. Leave open.
 
 ## Follow up
 
-- A repeated event reuses its intent; a new one goes to Plan, which sizes the fix: a small change, or a draft intent
-  linking the signal. Keep a regression check when the defect can be tested.
-- A lesson goes where it can be enforced: a test first, else the owning spec or project instruction.
+Compare prior evidence, scope and fix. Never inherit grants or edit archives. Changed scope returns to Plan.
+Only the same event with unchanged criteria reuses intent.
+For incidents, a new one goes to Plan, which sizes the fix. Link consequential intent to signal.
+After authorized repair recheck original symptom and control. Keep feasible regression tests.
 
 ## Exit
 
-- [ ] Signal diagnosed with cited evidence.
-- [ ] The fix sized by Plan, or the lesson recorded.
+- [ ] Evidence or uncertainty reported.
+- [ ] Open, fix sized or lesson in test, else spec or instructions.

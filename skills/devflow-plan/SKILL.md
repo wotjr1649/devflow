@@ -33,12 +33,13 @@ A spike answers one question with a throwaway build and a report.
 - Continue permitted reads while awaiting authority. A grant cannot supply a missing tool.
   An exact diff may suffice as a check. Report unavailable checks with purpose and reason.
   Without a credible check, hold edits and explain the gap.
-- Never offer to skip required documents, audit or approval. Intent approval alone never permits implementation.
+- For trust or security (including permission duration), flag the independent design audit before approval.
+  Never offer to skip required documents, audit or approval. Intent approval alone never permits implementation.
 
 ## Intent
 
-Fill every template section. Each acceptance criterion is observable and names its check. Record the user's decisions
-with reasons and mark proposed defaults. Link an existing Issue with `Issue: #<n>` if applicable.
+Fill every section. Pair observable acceptance criteria with checks. Record user decisions and reasons.
+Label proposed defaults. Link applicable Issues with `Issue: #<n>`.
 
 ## Exit
 

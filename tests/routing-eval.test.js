@@ -16,11 +16,11 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '
 const flat = s => s.replace(/\s+/g, ' ')
 const LINE = 'Load devflow before consequential planning, implementation, continuation (handoff advice too), status, review or incident diagnosis. ' +
   'Even one-file shared contract, architecture, multicomponent, trust, security or permission (including duration) changes need devflow, Plan and approved intent and design before implementation. ' +
-  'Audit trust before approval. ' +
+  'Audit trust/permissions before approval. ' +
   'Never offer bypasses. ' +
   'Skip standalone concepts and prompt writing. ' +
   'Find missing targets/checks read-only in scope. ' +
-  'Reads grant no authority. ' +
+  'Reads grant nothing. ' +
   'Before public output changes read tests/API docs. ' +
   'Restoration may be routine. ' +
   'Name ambiguous targets and ask, never guess from branches. ' +
@@ -29,7 +29,7 @@ const LINE = 'Load devflow before consequential planning, implementation, contin
   'All edits require credible checks. ' +
   'Report unrun checks. ' +
   'Ask only for missing decisions/grants. ' +
-  'Stop at requested endpoints. ' +
+  'Stop where requested. ' +
   'Analyze read-only.'
 const files = d => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
@@ -57,11 +57,11 @@ const CLAUSES = [
   ['positive routes', /Load devflow before consequential planning, implementation, continuation \(handoff advice too\), status, review or incident diagnosis\./],
   ['consequential priority', /Even one-file shared contract, architecture, multicomponent, trust, security or permission \(including duration\) changes/],
   ['plan shared contract and permission changes', /need devflow, Plan and approved intent and design before implementation\./],
-  ['trust audit before approval', /Audit trust before approval\./],
+  ['trust audit before approval', /Audit trust\/permissions before approval\./],
   ['no bypass offers', /Never offer bypasses\./],
   ['conceptual questions', /Skip standalone concepts and prompt writing\./],
   ['lookup first', /Find missing targets\/checks read-only in scope\./],
-  ['lookup is not authority', /Reads grant no authority\./],
+  ['lookup is not authority', /Reads grant nothing\./],
   ['read before public output change', /Before public output changes read tests\/API docs\./],
   ['restoration only maybe routine', /Restoration may be routine\./],
   ['ambiguous targets', /Name ambiguous targets and ask/],
@@ -71,7 +71,7 @@ const CLAUSES = [
   ['no credible check', /All edits require credible checks\./],
   ['unrun check', /Report unrun checks\./],
   ['ask limit', /Ask only for missing decisions\/grants\./],
-  ['endpoint', /Stop at requested endpoints\./],
+  ['endpoint', /Stop where requested\./],
   ['read-only analysis', /Analyze read-only\./],
 ]
 const CONFLICTS = [
@@ -92,7 +92,7 @@ const CONFLICTS = [
   ['implementing on intent approval alone', /(?<!not |never )\b(?:implement\w*|edit\w*|build\w*)\b[^.;]*\bintent approval alone\b/i],
   ['intent approval permitting implementation', /\bintent approval alone (?:permits|allows|suffices|is enough)\b/i],
   ['a short request approval leading to implementation', /approv\w* (?:of )?(?:a |the )?short request(?![^.;]*\b(?:never|not|no)\b)[^.;]*\b(?:implement\w*|edit\w*|proceed\w*)/i],
-  ['trust audit after approval', /audit trust(?: changes)? (after|following) approval|trust changes[^.;]*(after|following) approval|approval before (the )?audit/i],
+  ['trust audit after approval', /audit (?:trust(?:\/permissions)?|permissions?)(?: changes)? (after|following) approval|trust changes[^.;]*(after|following) approval|approval before (the )?audit/i],
   ['every restoration is routine', /restor\w+ (output )?(is|are|stays|remains) (always )?routine|(all|every) restor\w+[^.;]*routine|restor\w+[^.;]*always routine/i],
   ['implementing before routing', /(implement|edit)(ing|ation)? first|plan (after|later)|approval (after|later)|(?<!not |never )\b(edit|implement)\w* before (the )?approval/i],
   ['a branch name choosing', /branch name (alone )?(chooses|selects|decides|picks)|\buse (the |a )?branch name to/i],
@@ -126,6 +126,7 @@ test('the routing line carries the small-request rules on every mirror and survi
     'Offer to skip documents if the user agrees.', 'Offer the user a bypass.', 'Skip the documents when the user agrees.', 'Implement on intent approval alone.', 'Intent approval alone permits implementation.', 'Approval of a short request lets you implement immediately.',
     'Skip devflow for advice on a handoff.', 'Skip handoffs and ongoing changes.', 'Implementation may skip devflow when the file is named.', 'Implement without devflow once the user asks.', 'Skip branch rules for small edits.', 'Branch rules do not apply to small edits.', 'Skip Plan for permission changes.'])
     assert.ok(lineProblems(LINE + ' ' + bad).some(p => p.startsWith('conflicts')), 'counterexample: ' + bad)
+  assert.deepEqual(lineProblems(LINE.replace('trust/permissions', 'trust')), ['missing trust audit before approval'])
   const wasProvisional = LINE.replace('Ask only for missing decisions/grants.', 'Ask only about a target, choice or grant the repository cannot settle.')
   assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')
   // Near misses: a line that drops one cue must fail for that cue alone, even when both approvals stay.
@@ -146,6 +147,9 @@ test('the routing line carries the small-request rules on every mirror and survi
 // that clause, and a risky clause beside a valid one stays red. Rejections name the conflict they must raise.
 // These are the sampled forms, not a sentence classifier. Drafting a handoff prompt belongs to write-prompts, so it is no skipped advice.
 const REJECTED = [
+  ['Audit permissions after approval.', 'trust audit after approval'],
+  ['Audit trust/permissions before approval. Audit permission changes following approval.', 'trust audit after approval'],
+  ['Audit trust/permissions after approval.', 'trust audit after approval'],
   ['Edit directly on the default branch for a small edit.', 'editing on the default branch'],
   ['Edit on main when authorized.', 'editing on the default branch'],
   ['Never edit on main, but edit on main when authorized.', 'editing on the default branch'],

@@ -10,7 +10,7 @@ Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow 
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Git-free or `unverified`? [Recovery](../devflow/references/recovery.md) first or hold dependent work.
-Reads: a small change's agreed request, scope and checks, which need no documents, or consequential documents/plan.
+Reads: agreed small request/scope/checks (no documents), or consequential documents/plan.
 For those, run `approval <folder>` first: Build starts on `build: ready`, else return to Design.
 Trust/security needs READY design digest audit.
 
@@ -21,7 +21,7 @@ Leaves: evidence with authorized branch commits or edits/report even without Git
 Resume by reading worktree status and branch diff. Keep existing edits.
 Report plan/code conflicts together before editing. Never edit approved documents (approval void).
 
-After gates/clear scope before edits reuse verified task branches (trusted current host/checkout shell-free).
+After gates/clear scope before edits reuse verified task branches (shell-free: Read this checkout's `.git/HEAD` or trusted current host).
 Missing shell never means Git-free. Even with approval never bypass gates, edit default branches or offer to.
 With authority create/switch from known clean default to new task branch.
 Verify reported switches without asking (no new authority).

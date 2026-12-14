@@ -9,17 +9,19 @@ disable-model-invocation: true
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
-Reads: the intent, owning specs (`docs/specs/` or equivalent), the code and dependencies.
-Leaves: `spec.md` when contracts change and `plan.md`, from [spec](assets/spec.md) and [plan](assets/plan.md);
-[REVIEW.md](assets/REVIEW.md) templates a project's review rules.
+Reads: intent, owning specs, code and dependencies.
+Leaves: [plan.md](assets/plan.md) and, for contract changes, [spec.md](assets/spec.md).
+[REVIEW.md](assets/REVIEW.md) templates project review rules.
 
 ## Spec and plan
 
-- Before new code, look in the repository and dependencies for something to reuse; record what is reused or why
-  not. For a material choice, compare viable alternatives with trade-offs and a recommendation.
-- Fill every template section: one fact in one place, each criterion mapped to a task and assertion, no code bodies.
-- Reconcile intent, spec and plan with owning specs; tell a proposed contract change from a contradiction.
+- Before coding, check repository and dependencies for reuse. Record reuse or why not. Compare viable options
+  for material choices, with trade-offs and a recommendation.
+- Fill every section, each fact once, no code bodies. Reconcile intent, spec and plan with owning specs, separating
+  proposals from contradictions.
 - Before the first commit, check that documents hold no secrets, local paths, raw logs or private content.
+- Before approval map each criterion to a task, observable assertion and forbidden outcome or explain why none applies.
+  Fix gaps. List pending choices and settle material ones with the user before finalizing intent.
 
 ## Trust or security
 

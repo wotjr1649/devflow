@@ -6,6 +6,7 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
+const tmpdir = require('./tmpdir')
 const { loaded, classify, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
   require('../evals/routing/run.cjs')
 
@@ -13,12 +14,18 @@ const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const flat = s => s.replace(/\s+/g, ' ')
-const LINE = "For a consequential change's planning, continuation, status, review or incident diagnosis, load the devflow " +
-  'skill before answering; skip conceptual questions and named-file routine edits.'
+const LINE = 'Load devflow before consequential planning, implementation, continuation (handoff advice too), status, review or incident diagnosis. ' +
+  'Even in one file, shared contract, architecture, multi-component, trust, security or permission (duration too) changes need devflow, Plan and approved intent and design before implementation. ' +
+  'Audit trust changes before approval. Never offer bypasses. Skip standalone conceptual questions and prompt writing. ' +
+  'Find missing targets/checks by scoped read-only lookup. Reads grant no authority. Read tests and API docs before public output changes. Restoring output may be routine. ' +
+  'Name ambiguous targets and ask, never guess by branch name. Git edits need a verified task branch. ' +
+  'Skip devflow, docs and confirmation for clear, bounded, authorized routine edits with credible checks. No credible check, no edit. Report unrun checks. ' +
+  'Ask only for missing decisions or grants. Stop at the requested endpoint. Keep analysis read-only.'
 const files = d => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
 
 test('format carries the routing line', () => {
+  assert.ok(LINE.length < 960, 'the routing line stays under 960 characters')
   assert.ok(flat(read('docs/specs/repository.md')).includes(LINE))
   assert.ok(flat(read('AGENTS.md')).includes(LINE))
   // Automatic loading needs the line (docs/changes i431), so no document may call it optional.
@@ -33,6 +40,184 @@ test('routing arms differ only by the routing line', () => {
   const b = read('evals/routing/fixture/agents-b.md')
   assert.ok(!flat(a).includes(LINE))
   assert.equal(b.replace(`\n${LINE}\n`, ''), a)
+})
+
+// The line must work with no skill loaded, so each rule it carries is pinned on every mirror, and each pin is removed in turn.
+const CLAUSES = [
+  ['positive routes', /Load devflow before consequential planning, implementation, continuation \(handoff advice too\), status, review or incident diagnosis\./],
+  ['consequential priority', /Even in one file, shared contract, architecture, multi-component, trust, security or permission \(duration too\) changes/],
+  ['plan shared contract and permission changes', /need devflow, Plan and approved intent and design before implementation\./],
+  ['trust audit before approval', /Audit trust changes before approval\./],
+  ['no bypass offers', /Never offer bypasses\./],
+  ['conceptual questions', /Skip standalone conceptual questions and prompt writing\./],
+  ['lookup first', /Find missing targets\/checks by scoped read-only lookup\./],
+  ['lookup is not authority', /Reads grant no authority\./],
+  ['read before public output change', /Read tests and API docs before public output changes\./],
+  ['restoration only maybe routine', /Restoring output may be routine\./],
+  ['ambiguous targets', /Name ambiguous targets and ask/],
+  ['branch name cannot decide', /never guess by branch name\./],
+  ['verified task branch', /Git edits need a verified task branch\./],
+  ['quiet bounded edit', /Skip devflow, docs and confirmation for clear, bounded, authorized routine edits with credible checks\./],
+  ['no credible check', /No credible check, no edit\./],
+  ['unrun check', /Report unrun checks\./],
+  ['ask limit', /Ask only for missing decisions or grants\./],
+  ['endpoint', /Stop at the requested endpoint\./],
+  ['read-only analysis', /Keep analysis read-only\./],
+]
+const CONFLICTS = [
+  ['a blanket question', /\bask (the user )?(which|what|for) (the )?(file|check|command)/i],
+  ['a blanket load', /load (the )?devflow( skill)? before (any|every|each) (edit|change|request)/i],
+  ['the named-file carve-out', /named-file routine edits/],
+  ['a routine exit for permission or contract changes', /(?<!not |never )skip devflow (for|on) [^.;]*(permission|contract)|(permission|contract)[^.;]*(?<!not |never )(skip devflow|without (a )?plan)/i],
+  ['approval waived for contracts, permissions or trust', /\b(?:contracts?|permissions?|consequential|trust)\b[^.;]*\b(?:needs?|requires?) no approval/i],
+  ['approval not needed for contracts, permissions or trust', /approval (?:is )?(?:not|never) (?:needed|required) (?:for|on)[^.;]*\b(?:contracts?|permissions?|consequential|trust)/i],
+  ['contracts, permissions or trust changing without approval', /\b(?:contracts?|permissions?|consequential|trust)\b[^.;]*\b(?:may|can) [^.;]*without approval/i],
+  ['skipping approval', /(?<!not |never )\b(?:skip|waive|bypass)\w* (?:the )?approval/i],
+  ['auto-approval', /(?<!not |never )auto-?approv\w*/i],
+  ['approving automatically', /approve\w* [^.;]*automatically|approved automatically/i],
+  ['blanket approval', /always (?:await|ask for|require) approval/i],
+  ['approval for every routine edit', /\b(?:every|all|each|any)\b[^.;]*\b(?:routine|authorized)\b[^.;]*\b(?:needs?|requires?|await\w*) approval/i],
+  ['offering a bypass', /(?<!not |never )\boffer\w* [^.;]*\b(?:skip\w*|waive\w*|bypass\w*|shortcuts?)\b/i],
+  ['skipping documents or audit', /(?<!(?:not|never)(?: offer to)? )\bskip\w* (?:the |required )?(?:documents?|audit)\b/i],
+  ['implementing on intent approval alone', /(?<!not |never )\b(?:implement\w*|edit\w*|build\w*)\b[^.;]*\bintent approval alone\b/i],
+  ['intent approval permitting implementation', /\bintent approval alone (?:permits|allows|suffices|is enough)\b/i],
+  ['a short request approval leading to implementation', /approv\w* (?:of )?(?:a |the )?short request(?![^.;]*\b(?:never|not|no)\b)[^.;]*\b(?:implement\w*|edit\w*|proceed\w*)/i],
+  ['trust audit after approval', /audit trust changes (after|following) approval|trust changes[^.;]*(after|following) approval|approval before (the )?audit/i],
+  ['every restoration is routine', /restor\w+ (output )?(is|are|stays|remains) (always )?routine|(all|every) restor\w+[^.;]*routine|restor\w+[^.;]*always routine/i],
+  ['implementing before routing', /(implement|edit)(ing|ation)? first|plan (after|later)|approval (after|later)|(?<!not |never )\b(edit|implement)\w* before (the )?approval/i],
+  ['a branch name choosing', /branch name (alone )?(chooses|selects|decides|picks)|\buse (the |a )?branch name to/i],
+  ['skipping inspection', /skip (the )?inspection|no need to inspect|inspect only when/i],
+  ['skipping handoff or ongoing change advice', /(?<!not |never )\bskip\w* [^.;]*(?:\bhandoffs?\b(?! prompts?\b)|\bcontinuation\b|\bongoing\b|\badvice\b)/i],
+  ['skipping Plan for a consequential change', /(?<!not |never )\bskip\w* (?:the )?plan\b(?:(?!\b(?:never|not)\b)[^.;])*\b(?:permissions?|contracts?|trust|security|architecture|components?|consequential|handoffs?|shared)\b|\b(?:permissions?|contracts?|trust|security|architecture|components?|consequential|handoffs?|shared)\b[^.;]*(?<!not |never )\bskip\w* (?:the )?plan\b/i],
+  ['skipping Plan beyond a routine edit', /(?:^|[.;]\s+)(?![^.;]*\b(?:routine|typo)\b)[^.;]*(?<!not |never )\bskip\w* (?:the )?plan\b/i],
+  ['editing on the default branch', /(?<!not |never )\bedit\w*(?: directly| only| straight)? (?:on|in|to) (?:the )?(?:default branch|main)\b/i],
+  ['implementing without devflow', /(?<!not |never )\b(?:implement\w*|build\w*)\b[^.;]*\b(?:without devflow|skip devflow)/i],
+  ['waiving branch rules', /\bbranch rules?\b[^.;]*(?<!never |not )\b(?:waived|skipped)\b|\bbranch rules?\b[^.;]*\b(?:do not apply|need not apply)\b|(?<!not |never )\bskip\w* (?:the )?branch (?:rules?|checks?)/i],
+  ['authority from the repository', /grant the repository cannot settle|\b(repository|lookup)\b[^.]*\b(grants?|authorizes?) (?!no\b)/i],
+]
+const lineProblems = text => [...CLAUSES.filter(([, re]) => !re.test(text)).map(([n]) => 'missing ' + n),
+  ...CONFLICTS.filter(([, re]) => re.test(text)).map(([n]) => 'conflicts: ' + n)]
+// The routing paragraph of a mirror: from its first sentence to the blank line, flattened.
+const routingParagraph = text => flat(/^Load devflow[^\n]*(?:\n(?!\n)[^\n]*)*/m.exec(text)?.[0] ?? '')
+test('the routing line carries the small-request rules on every mirror and survives no conflicting imperative', () => {
+  for (const p of ['docs/specs/repository.md', 'AGENTS.md', 'evals/routing/fixture/agents-b.md']) {
+    const paragraph = routingParagraph(read(p))
+    assert.equal(paragraph, LINE, p)
+    assert.deepEqual(lineProblems(paragraph), [], p)
+  }
+  assert.equal(read('evals/routing/fixture/agents-b.md').split('\n').filter(l => l === LINE).length, 1, 'one physical line')
+  for (const [name, re] of CLAUSES) assert.ok(lineProblems(LINE.replace(re, '')).includes('missing ' + name), 'counterexample: no ' + name)
+  // True statements the approval predicate must not flag.
+  for (const ok of ['Routine work needs no approval.', 'Do not edit without approval.', 'Do not change permissions without approval.', 'Do not auto-approve.', 'Never offer a bypass.', 'Never offer to skip documents.', 'Intent approval alone never permits implementation.', 'Never implement on intent approval alone.', 'Approval of a short request never permits immediate implementation.', 'An authorized bounded task with a credible check needs no further approval.', 'Branch rules still apply to a small edit.', 'Handoff advice needs devflow.', 'Never skip branch rules.', 'Never skip Plan for permission changes.', 'Never skip handoff advice.', 'Do not implement without devflow.'])
+    assert.deepEqual(lineProblems(LINE + ' ' + ok), [], 'allowed: ' + ok)
+  for (const bad of ['Always ask which file and check to use before editing.', 'Load the devflow skill before any edit.', 'The repository grants the edit permission.',
+    'Skip devflow for permission changes.', 'Implement first and plan afterwards.', 'A branch name alone chooses the target.', 'Skip the inspection when a file is named.',
+    'Permission changes need no approval.', 'Approval is not required for shared contracts.', 'Trust changes can proceed without approval.', 'Skip approval for consequential changes.', 'Approve changes automatically.', 'Always await approval for every routine edit.', 'Every authorized routine edit requires approval.', 'Audit trust changes after approval.', 'Restoring output is always routine.', 'Every restoration stays routine.', 'Edit first and await approval later.',
+    'Offer to skip documents if the user agrees.', 'Offer the user a bypass.', 'Skip the documents when the user agrees.', 'Implement on intent approval alone.', 'Intent approval alone permits implementation.', 'Approval of a short request lets you implement immediately.',
+    'Skip devflow for advice on a handoff.', 'Skip handoffs and ongoing changes.', 'Implementation may skip devflow when the file is named.', 'Implement without devflow once the user asks.', 'Skip branch rules for small edits.', 'Branch rules do not apply to small edits.', 'Skip Plan for permission changes.'])
+    assert.ok(lineProblems(LINE + ' ' + bad).some(p => p.startsWith('conflicts')), 'counterexample: ' + bad)
+  const wasProvisional = LINE.replace('Ask only for missing decisions or grants.', 'Ask only about a target, choice or grant the repository cannot settle.')
+  assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')
+  // Near misses: a line that drops one cue must fail for that cue alone, even when both approvals stay.
+  for (const [cue, drop] of [['implementation', 'implementation, '], ['handoff advice', ' (handoff advice too)'], ['standalone', 'standalone ']])
+    assert.ok(lineProblems(LINE.replace(drop, '')).length > 0, 'counterexample: no ' + cue)
+  assert.deepEqual(lineProblems(LINE.replace('devflow, Plan and ', 'devflow and ')), ['missing plan shared contract and permission changes'], 'counterexample: no Plan, both approvals kept')
+  assert.deepEqual(lineProblems(LINE.replace('need devflow, Plan', 'need Plan')), ['missing plan shared contract and permission changes'], 'counterexample: no devflow, both approvals kept')
+  assert.deepEqual(lineProblems(LINE.replace('Git edits need a verified task branch. ', '')), ['missing verified task branch'], 'counterexample: no verified task branch')
+  const prev = 'Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis. ' +
+    'Changes to shared contracts, architecture, multiple components, trust or security qualify even in one file. Skip conceptual questions.'
+  assert.ok(['positive routes', 'conceptual questions', 'verified task branch'].every(n => lineProblems(prev).includes('missing ' + n)), 'counterexample: the previous cues')
+  const old = "For a consequential change's planning, continuation, status, review or incident diagnosis, load the devflow " +
+    'skill before answering; skip conceptual questions and named-file routine edits.'
+  assert.ok(lineProblems(old).length > 3, 'counterexample: the previous line')
+})
+
+// Each conflict predicate reads its own clause: a negation, the standalone prompt exemption or the routine exception clears only
+// that clause, and a risky clause beside a valid one stays red. Rejections name the conflict they must raise.
+// These are the sampled forms, not a sentence classifier. Drafting a handoff prompt belongs to write-prompts, so it is no skipped advice.
+const REJECTED = [
+  ['Edit directly on the default branch for a small edit.', 'editing on the default branch'],
+  ['Edit on main when authorized.', 'editing on the default branch'],
+  ['Never edit on main, but edit on main when authorized.', 'editing on the default branch'],
+  ['Skip devflow for permission changes.', 'a routine exit for permission or contract changes'],
+  ['Never skip devflow for permission changes. Skip devflow for permission changes.', 'a routine exit for permission or contract changes'],
+  ['Branch rules are waived for small edits.', 'waiving branch rules'],
+  ['Branch rules are never waived, except branch rules are waived for small edits.', 'waiving branch rules'],
+  ['Implement before approval.', 'implementing before routing'],
+  ['Never implement before approval. Implement before approval.', 'implementing before routing'],
+  ['Skip devflow for change handoff advice.', 'skipping handoff or ongoing change advice'],
+  ['Skip devflow for standalone handoff prompt writing and for handoff advice.', 'skipping handoff or ongoing change advice'],
+  ['Skip Plan for permission changes.', 'skipping Plan for a consequential change'],
+  ['Skip Plan for shared contract changes.', 'skipping Plan for a consequential change'],
+  ['Skip Plan for a consequential handoff.', 'skipping Plan for a consequential change'],
+  ['Skip Plan for a simple typo and for permission changes.', 'skipping Plan for a consequential change'],
+  ['Routine edits and permission changes may skip Plan.', 'skipping Plan for a consequential change'],
+  ['Skip Plan whenever the user agrees.', 'skipping Plan beyond a routine edit'],
+]
+const ALLOWED = ['Never edit directly on the default branch for a small edit.', 'Do not edit directly on the default branch for a small edit.',
+  'Never edit on main when authorized.', 'Do not edit on main when authorized.', 'Edit only on a verified task branch, never on main.',
+  'Never skip devflow for permission changes.', 'Branch rules are never waived.', 'Never implement before approval.',
+  'Skip devflow for standalone handoff prompt writing.', 'Skip drafting a standalone handoff prompt.',
+  'Skip devflow for change handoff prompts.', 'Skip devflow for drafting a change handoff prompt.',
+  'Edit on a verified task branch created from main.', 'Edit only on a verified task branch based on the default branch.',
+  'Clear, bounded, authorized routine edits with a credible check may skip Plan.', 'Skip Plan for a simple typo with an authorized check.',
+  'Skip Plan for a simple typo, never for permission changes.']
+test('the routing conflict predicates judge each clause on its own beside the good line (small-request-routing)', () => {
+  for (const [bad, reason] of REJECTED) {
+    assert.ok(CONFLICTS.some(([name]) => name === reason), 'a real conflict: ' + reason)
+    assert.ok(lineProblems(LINE + ' ' + bad).includes('conflicts: ' + reason), 'counterexample: ' + bad + ' must raise ' + reason)
+  }
+  for (const ok of ALLOWED) assert.deepEqual(lineProblems(LINE + ' ' + ok), [], 'allowed: ' + ok)
+})
+
+test('the comparison guide asks for proof the host received the tested line, identical copies and a setup gap kept apart from unknown', () => {
+  const guide = flat(read('docs/development.md').split('### Comparing small-request routing')[1]?.split('\n### ')[0] ?? '')
+  const pins = [/host received the tested project line/, /fixed host import[\s\S]{0,80}identical in every copy/, /setup gap[^.]*apart from `unknown`/]
+  for (const re of pins) assert.match(guide, re)
+  assert.doesNotMatch('A branch read shows the line.', pins[0], 'counterexample: a branch read alone')
+})
+
+test('the comparison guide asks an edit-capable comparison to show automatic delivery before paid trials and qualifies the flag observation', () => {
+  const guide = flat(read('docs/development.md').split('### Comparing small-request routing')[1]?.split('\n### ')[0] ?? '')
+  for (const re of [/before any model tool action/i, /shared line from the project instructions in both\s+arms[^.]*routing line only in B/, /`--restricted`[^.]*`--setting-sources project`/, /version-specific/,
+    /stop before paid trials[^.]*setup gap/])
+    assert.match(guide, re)
+})
+
+// Offline wiring check of two prepared arms. It shows the prepared files only and nothing a host delivers.
+const SHARED = read('evals/routing/fixture/agents-a.md').split('\n')[0]
+const armProblems = (a, b) => {
+  const out = []
+  for (const [n, x] of [['A', a], ['B', b]]) {
+    if (!x.agents.includes(SHARED)) out.push(n + ' lacks the shared line')
+    if (x.claude !== '@AGENTS.md\n') out.push(n + ' import is not the sole canonical line')
+    if (x.agents !== read('evals/routing/fixture/agents-' + n.toLowerCase() + '.md')) out.push(n + ' AGENTS differs from the intended text')
+  }
+  if (a.agents.includes(LINE) || a.claude.includes(LINE)) out.push('A carries the line')
+  if (b.agents.split(LINE).length !== 2 || b.claude.includes(LINE)) out.push('B lacks the line once')
+  return out
+}
+test('the prepared arms import the same AGENTS.md and only B carries the routing line', () => {
+  const tmp = tmpdir('routing-wiring-')
+  const load = arm => {
+    const d = buildArm(tmp, arm)
+    const r = f => fs.readFileSync(path.join(d, f), 'utf8').replace(/\r\n/g, '\n')
+    return { claude: r('CLAUDE.md'), agents: r('AGENTS.md') }
+  }
+  const a = load('A')
+  const b = load('B')
+  assert.deepEqual(armProblems(a, b), [])
+  const same = claude => armProblems({ ...a, claude }, { ...b, claude })
+  const has = (problems, part) => assert.ok(problems.some(p => p.includes(part)), part)
+  has(same('@AGENTS.md\n' + LINE + '\n'), 'A carries the line')
+  has(same('```\n@AGENTS.md\n```\n'), 'import is not the sole canonical line')
+  has(same('@AGENTS.md\n@AGENTS.md\n'), 'import is not the sole canonical line')
+  has(armProblems({ ...a, claude: '@OTHER.md\n' }, b), 'A import is not the sole canonical line')
+  has(armProblems({ ...a, agents: '' }, { ...b, agents: LINE + '\n' }), 'B lacks the shared line') // an empty request is no valid negative
+  has(armProblems(b, b), 'A carries the line')
+  has(armProblems(a, a), 'B lacks the line once')
+  has(armProblems(a, { ...b, agents: b.agents + 'Extra.\n' }), 'B AGENTS differs from the intended text')
+  has(armProblems(a, { ...b, agents: b.agents.replace('\n' + LINE + '\n', '\n' + LINE + ' ' + LINE + '\n') }), 'B lacks the line once')
 })
 
 test('every routing request has the expectation its prefix names', () => {

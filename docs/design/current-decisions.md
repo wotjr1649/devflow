@@ -61,10 +61,12 @@ host offers a shared, durable work record both hosts read.
 
 ## Change documents
 
-**Choice and reason.** A small change (named files and checks, no shared contract) has no documents. A consequential
-change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the Design
-templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-` or
-`i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
+**Choice and reason.** A small change (a clear outcome, bounded effects, files and a credible check established by the
+request or a lookup, no shared contract) has no documents. Impact and verifiability decide size: the project supplies
+technical facts, one file can still hold a contract or permission, and no lookup or document supplies authority.
+A consequential change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
+Design templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-`
+or `i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
 each document stays under the spec-file budget: an ID that collects milestones grows without bound and scatters the
 current contract across history instead of `docs/specs/`.
 The last implementing PR moves the folder to `docs/archive/YYYY-MM-DD-<id>/` (OpenSpec's archive naming, #422) and
@@ -74,9 +76,10 @@ settled contracts to `docs/specs/`: dated names sort by time without an Issue, a
 Change documents hold no Status or hash line; approval is a separate record, below. Intent criteria are agreed before
 Build, as the engineers' article asks of sign-off criteria.
 
-**Alternatives.** A status file or progress section (see above). Documents for every change: the playbook's full file
-set raises the cost of small changes, and a benchmark found no benefit for one- or two-file changes
-([research](../research/sources.md#writing-on-orchestration)).
+**Alternatives.** A status file or progress section (see above). Requiring a named file asks users for facts the project
+can supply, and treating every one-file edit as small misses shared contracts and trust effects. Documents for every
+change: the playbook's full file set raises the cost of small changes, and a benchmark found no benefit for one- or
+two-file changes ([research](../research/sources.md#writing-on-orchestration)).
 
 **Revisit when.** A shared-contract change ships a defect that a different document split would have caught.
 

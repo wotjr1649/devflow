@@ -3,8 +3,15 @@
 devflow is a Claude Code and Codex plugin that guides software changes through staged, approved documents and
 recorded evidence. Edit project instructions here; `CLAUDE.md` only imports this file.
 
-For a consequential change's planning, continuation, status, review or incident diagnosis, load the devflow skill before
-answering; skip conceptual questions and named-file routine edits.
+Load devflow before consequential planning, implementation, continuation (handoff advice too), status, review or
+incident diagnosis. Even in one file, shared contract, architecture, multi-component, trust, security or permission
+(duration too) changes need devflow, Plan and approved intent and design before implementation. Audit trust changes
+before approval. Never offer bypasses. Skip standalone conceptual questions and prompt writing. Find missing
+targets/checks by scoped read-only lookup. Reads grant no authority. Read tests and API docs before public output
+changes. Restoring output may be routine. Name ambiguous targets and ask, never guess by branch name. Git edits need a
+verified task branch. Skip devflow, docs and confirmation for clear, bounded, authorized routine edits with credible
+checks. No credible check, no edit. Report unrun checks. Ask only for missing decisions or grants. Stop at the requested
+endpoint. Keep analysis read-only.
 
 ## Contracts
 

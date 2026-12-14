@@ -128,3 +128,27 @@ test('duplicate trace sessions and unaffordable trials block the next callback',
   assert.equal(blocked.stop, 'budget')
   assert.deepEqual(blocked.records, [])
 })
+
+test('all required trigger grades must occur exactly once, including a sibling grade', () => {
+  const cases = ['write-prompts--handoff-context-no-prompt', 'devflow--incident']
+  const run = names => runSerial({ ...plan, cases }, name => {
+    const a = sample(name)
+    if (name === cases[0]) {
+      const trial = a.report.cases[0].arms.with[0]
+      trial.graders = names.map(name => ({ name, passed: true }))
+      trial.passed = true
+    }
+    return a
+  })
+  const required = ['skill-quiet', 'devflow-fired']
+  const good = run(required)
+  assert.equal(good.stop, null)
+  assert.equal(good.records.length, 2)
+  for (const names of [[], Array(2), ['skill-quiet'], ['devflow-fired'], ['skill-quiet', 'skill-quiet'],
+    ['skill-quiet', 'wrong'], [...required, 'extra'], [...required, 'devflow-fired']]) {
+    const result = run(names)
+    assert.equal(result.stop, 'trial', names.join(','))
+    assert.deepEqual(result.records, [{ name: cases[0], cost: 0.125, passed: true }])
+    assert.equal(result.spent, 0.125)
+  }
+})

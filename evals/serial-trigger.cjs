@@ -58,6 +58,14 @@ function traceProblem(trace, model, host, cost, sessions) {
   return end.total_cost_usd === cost ? null : 'cost'
 }
 
+function completeGrades(name, grades) {
+  // Use the checked-out case, never a path or list supplied by the report.
+  const required = new Set(fs.readdirSync(path.join(__dirname, 'trigger', name, 'graders'))
+    .filter(file => file.endsWith('.md')).map(file => file.slice(0, -3)))
+  return required.size > 0 && Array.isArray(grades) && grades.length === required.size &&
+    grades.every(g => typeof g?.passed === 'boolean' && required.delete(g.name)) && required.size === 0
+}
+
 function inspect(row, name, model, host, result, sessions) {
   const report = result?.report
   if (money(report?.costUsd)) row.cost = report.costUsd
@@ -72,8 +80,7 @@ function inspect(row, name, model, host, result, sessions) {
   const problem = traceProblem(result.trace, model, host, row.cost, sessions)
   if (problem) return problem
   if (trial.error !== null || report.partial !== false || row.passed === null ||
-      !Array.isArray(trial.graders) || !trial.graders.length ||
-      trial.graders.some(g => typeof g.passed !== 'boolean') ||
+      !completeGrades(name, trial.graders) ||
       trial.graders.every(g => g.passed) !== trial.passed) return 'trial'
   return null
 }

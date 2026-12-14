@@ -14,7 +14,7 @@ const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const flat = s => s.replace(/\s+/g, ' ')
-const LINE = 'Load devflow before consequential planning/build/resume/handoff advice/status/review/incidents. Shared contracts/architecture/multi-component/trust/security/permissions(duration): Plan, trust audit, intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. Scoped read-only analysis/lookup grants nothing. Read tests/API before output edits. Restoration sometimes routine. Ask only decisions/grants, naming ambiguities without branch guesses. Require verified task branches/credible checks. Report skips. Clear bounded authorized routine edits skip devflow/docs/confirmation. Respect endpoints.'
+const LINE = 'Load devflow before consequential planning/build/resume/handoff advice/status/review/incidents. Shared contracts/architecture/multi-component/trust/security/permissions(duration): Plan, audit trust/security, intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. First find targets/checks via scoped reads granting nothing. Inspect tests/API before output edits. Restoration sometimes routine. Ask only decisions/grants, naming ambiguities ignoring branches. Require verified task branches/credible checks. Clear bounded authorized routine edits skip devflow/docs/questions. Respect endpoints/report skips.'
 const files = d => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
 
@@ -40,25 +40,27 @@ test('routing arms differ only by the routing line', () => {
 const CLAUSES = [
   ['positive routes', /Load devflow before consequential planning\/build\/resume\/handoff advice\/status\/review\/incidents\./],
   ['consequential priority', /Shared contracts\/architecture\/multi-component\/trust\/security\/permissions\(duration\):/],
-  ['plan shared contract and permission changes', /Plan, trust audit, intent\/design approval before build\./],
-  ['trust audit before approval', /trust audit, intent\/design approval/],
+  ['plan shared contract and permission changes', /Plan, audit trust\/security, intent\/design approval before build\./],
+  ['trust audit before approval', /audit trust\/security, intent\/design approval/],
   ['no bypass offers', /No bypass offers\./],
   ['conceptual questions', /Skip standalone concepts\/prompts\./],
-  ['lookup first', /Scoped read-only analysis\/lookup/],
-  ['lookup is not authority', /lookup grants nothing\./],
-  ['read before public output change', /Read tests\/API before output edits\./],
+  ['lookup first', /First (?:find|locate) targets\/checks via scoped reads/],
+  ['lookup is not authority', /scoped reads granting nothing\./],
+  ['read before public output change', /Inspect tests\/API before output edits\./],
   ['restoration only maybe routine', /Restoration (?:sometimes|possibly) routine\./],
   ['ambiguous targets', /Ask only decisions\/grants, naming ambiguities/],
-  ['branch name cannot decide', /without branch guesses\./],
+  ['branch name cannot decide', /ignoring branches\./],
   ['verified task branch', /Require verified task branches/],
-  ['quiet bounded edit', /Clear bounded authorized routine edits skip devflow\/docs\/confirmation\./],
+  ['quiet bounded edit', /Clear bounded authorized routine edits skip devflow\/docs\/questions\./],
   ['no credible check', /credible checks\./],
-  ['unrun check', /Report skips\./],
+  ['unrun check', /report skips\./],
   ['ask limit', /Ask only decisions\/grants/],
-  ['endpoint', /Respect endpoints\./],
-  ['read-only analysis', /Scoped read-only analysis/],
+  ['endpoint', /Respect endpoints\//],
+  ['read-only analysis', /via scoped reads/],
 ]
 const CONFLICTS = [
+  ['blanket audit', /(?<!never )audit (?:all |every )(?:consequential changes?|shared contracts?)|(?:all|every) shared contracts? (?:need|needs|require|requires) (?:a |an )?(?:trust )?audit/i],
+  ['ask before lookup', /(?<!never )ask (?:the user )?before (?:lookup|inspection|finding targets)/i],
   ['a blanket question', /\bask (the user )?(which|what|for) (the )?(file|check|command)/i],
   ['a blanket load', /load (the )?devflow( skill)? before (any|every|each) (edit|change|request)/i],
   ['the named-file carve-out', /named-file routine edits/],
@@ -110,9 +112,20 @@ test('the routing line carries the small-request rules on every mirror and survi
     'Offer to skip documents if the user agrees.', 'Offer the user a bypass.', 'Skip the documents when the user agrees.', 'Implement on intent approval alone.', 'Intent approval alone permits implementation.', 'Approval of a short request lets you implement immediately.',
     'Skip devflow for advice on a handoff.', 'Skip handoffs and ongoing changes.', 'Implementation may skip devflow when the file is named.', 'Implement without devflow once the user asks.', 'Skip branch rules for small edits.', 'Branch rules do not apply to small edits.', 'Skip Plan for permission changes.'])
     assert.ok(lineProblems(LINE + ' ' + bad).some(p => p.startsWith('conflicts')), 'counterexample: ' + bad)
-  assert.deepEqual(lineProblems(LINE.replace('trust audit', 'audit')), ['missing plan shared contract and permission changes', 'missing trust audit before approval'])
+  for (const text of ['Audit every shared contract.', 'All shared contracts require a trust audit.', 'Audit all consequential changes.', 'Ask before lookup.'])
+    assert.ok(lineProblems(LINE + ' ' + text).some(p => p.startsWith('conflicts:')), text)
+  for (const text of ['Never audit every shared contract.', 'Audit trust changes before approval.', 'Never ask before lookup.'])
+    assert.deepEqual(lineProblems(LINE + ' ' + text), [])
+  const noLookup = LINE.replace('First find targets/checks via scoped reads granting nothing.', 'Scoped read-only analysis/lookup grants nothing.')
+  assert.ok(lineProblems(noLookup).includes('missing lookup first'))
+  assert.deepEqual(lineProblems(LINE.replace('First find', 'First locate')), [])
+  for (const word of ['First ', 'find ', 'targets/', '/checks', 'scoped '])
+    assert.ok(lineProblems(LINE.replace(word, '')).includes('missing lookup first'), word)
+  for (const audit of ['trust audit', 'audit trust', 'audit security', 'audit all changes'])
+    assert.ok(lineProblems(LINE.replace('audit trust/security', audit)).includes('missing trust audit before approval'), audit)
+  assert.deepEqual(lineProblems(LINE.replace('audit trust/security', 'audit')), ['missing plan shared contract and permission changes', 'missing trust audit before approval'])
   assert.deepEqual(lineProblems(LINE.replace('sometimes', 'possibly')), [])
-  for (const word of ['permissions', '(duration)', 'analysis', 'lookup', 'approval', 'credible', 'authorized', 'routine edits', 'before build', 'trust audit'])
+  for (const word of ['permissions', '(duration)', 'scoped reads', 'granting nothing', 'approval', 'credible', 'authorized', 'routine edits', 'before build', 'audit trust/security'])
     assert.ok(lineProblems(LINE.replace(word, '')).length, 'required: ' + word)
   const wasProvisional = LINE.replace('Ask only decisions/grants', 'Ask only about a target, choice or grant the repository cannot settle.')
   assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')

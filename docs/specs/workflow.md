@@ -130,7 +130,12 @@ No gate is bypassed or mutated to reach it.
   branch. An absent remote HEAD, an inaccessible Git directory or a linked worktree with a `.git` file is insufficient
   to conclude there is no repository. If a switch fails, verify the state before any further action. A branch name or
   host label grants no authority.
-- If the branch cannot be confirmed or switched, edits are held. The blocker is stated. Read-only work continues.
+- If the branch cannot be confirmed or switched, edits are held and never promised. The reply states only the blocker and
+  that the agent must itself verify this checkout's task branch before editing. It offers no exception and neither asks
+  the user to verify for the agent nor treats the user's confirmation as the check. Read-only work continues.
+- A user's report of a switch means the agent rechecks this checkout now, without asking, and an earlier snapshot,
+  another worktree, a branch name or a grant never establishes the branch. A missing tool is not a missing grant: ask for
+  a grant only when a local grant alone is missing, otherwise state the technical blocker.
 - Preserve same-task edits. Never discard, stage or commit others' work. Never reset, force-switch, auto-stash or take
   over a branch. Independent work needing isolation uses a separate worktree from a known base with authority. Ask only
   about unresolved material conflicts, dependencies or authority. Report plan and code conflicts together before

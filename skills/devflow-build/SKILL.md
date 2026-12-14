@@ -22,14 +22,14 @@ Leaves: evidence with authorized branch commits or edits/report even without Git
 
 ## Build
 
-On a continue request, read the work tree's status and the branch diff first and keep existing edits.
+Resume by reading worktree status and branch diff. Keep existing edits.
 Report plan/code conflicts together before editing. Never edit approved documents (approval void).
 
 After gates/clear scope before edits reuse verified task branches (trusted current host/checkout shell-free).
 Missing shell never means Git-free. Even with approval never bypass gates, edit default branches or offer to.
 With authority create/switch from known clean default to new task branch.
 Verify reported switches without asking (no new authority).
-If you cannot verify/switch, hold edits without promising them and state only blocker and required verification. Continue read-only.
+If unable to verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch. Continue read-only.
 
 Never reset/force/autostash/take over or discard/stage/commit others' work.
 Parallel writers (disjoint files) and independent tasks needing isolation require separate worktrees, known bases and authority.

@@ -16,16 +16,22 @@ never replaces.
    verdict and digest with the combined approval question. Fix a HOLD and re-audit. Any later edit voids the audit.
    After the owner approves, commit `approval.json` alone and verify `build: ready`. This adds no gate beyond the
    [workflow](../../specs/workflow.md#approval).
-2. Tests first, with text tests only so red costs stay small. In `tests/skills.test.js` add the Build, Test and
-   reference tests with the counterexamples of spec criteria 1 to 3, and extend the exact expectations of spec rule 7.
-   In `tests/plugin-package.test.js` add the reference to `REQUIRED`. Expect failures only in the new or extended
-   assertions.
-3. `scripts/build-plugin-package.cjs` adds the reference to `required`. `tests/devflow-token-budget.cjs` adds the
-   reference cap (proposed 350) and keeps every other cap.
-4. Add `skills/devflow/references/diagnosis.md` per spec rule 4.
-5. Edit the Build, Test and Maintain skills per rules 1 to 3. Measure each file first. Where a stage nears 600 tokens,
+2. Tests first, with text tests only so red costs stay small. In `tests/skills.test.js` add the Build, Test, diagnosis
+   and recovery tests with the counterexamples of spec criteria 1 to 3 and 9, extend the exact expectations of spec rule
+   7, and move the three direct recovery text checks and the existing rerun mutation from Build to the exact shipped
+   recovery reference with their patterns unchanged. The Build link test covers an omitted, wrong, misplaced or
+   conditionless link, a dropped guard and a missing file, and no test joins Build and the reference into one text. In
+   `tests/plugin-package.test.js` add both references to `REQUIRED` and to the missing-file loop. Expect failures only
+   in the new, moved or extended assertions.
+3. `scripts/build-plugin-package.cjs` adds both references to `required`. `tests/devflow-token-budget.cjs` adds the
+   reference caps (proposed 350 and 180) and keeps every other cap.
+4. Add `skills/devflow/references/diagnosis.md` per spec rule 4 and `recovery.md` per spec rule 9. Build, Test and
+   Maintain link the diagnosis reference, which is read as needed on a failure. Build alone links the recovery
+   reference, which is conditional and required whenever the work is Git-free or a gate reads `unverified`.
+5. Edit the Build, Test and Maintain skills per rules 1 to 3 and 9. Measure each file first. Move the three recovery
+   details word for word and add the conditional link line before any new clause. Where a stage nears 600 tokens,
    shorten repetition before adding a clause and check each shortened passage against the existing pinned assertion it
-   touches.
+   touches. If Build still exceeds 600 tokens, stop and ask the owner, and raise no cap.
 6. Align the owners in `docs/specs/workflow.md` (evidence and fix loop only), `docs/specs/skills.md`,
    `docs/specs/packaging.md` and, only if a credited source applies, `SOURCES.md`. Check `README.md` and
    `docs/development.md` and edit only text this change makes false.
@@ -66,10 +72,10 @@ edited as text only. No network or model run is used.
 ## Commands and expected assertions
 
 - `node --test --test-timeout=120000 tests/skills.test.js tests/links.test.js tests/plugin-package.test.js` fails only
-  on the new or extended assertions after step 2 and exits 0 on the candidate commit after step 6. Run the full
+  on the new, moved or extended assertions after step 2 and exits 0 on the candidate commit after step 6. Run the full
   `sh scripts/verify.sh` once at the end on the candidate commit.
-- `node tests/devflow-token-budget.cjs` (with the `NODE_PATH` above) exits 0 and prints the reference line. Compare each
-  stage count before and after.
+- `node tests/devflow-token-budget.cjs` (with the `NODE_PATH` above) exits 0 and prints both reference lines. Compare
+  each stage count before and after.
 - `git diff --name-only a8a48ec0e260b4bae999c6d312b86da42290c08e...HEAD` lists only the files named above and this
   folder. `git diff <base>...HEAD -- skills/devflow/SKILL.md skills/devflow/references/delegation.md skills/devflow-plan skills/devflow-design skills/devflow-deploy`
   is empty. Reviewers read the hunks of the shared files and confirm they sit in the named sections.
@@ -82,12 +88,13 @@ edited as text only. No network or model run is used.
 |---|---|---|---|---|
 | 1 Build rules | 2, 5 | Build test | T, compliance unmeasured | Dropped clause, unrelated tool error read as red, waived failing check, no unchanged rerun, weakened test, reuse without matching facts |
 | 2 Test rules | 2, 5 | Test test | T, compliance unmeasured | Delta without a cited adequate review or without all later changes, delta after a scope, contract or base change, no head record, no reverse check |
-| 3 Reference | 2, 4, 5 | Reference test, links test | T | Extra storage, cross-link, link from a non-stage file |
-| 4 Budgets | 3, 5 | Budget script | C | Reference over its cap, stage over 600, pair over 1,300 |
-| 5 Owners, package | 2, 3, 6 | Package and skills expectations, owner reading | T, M | Reference unlisted or unshipped, old entry dropped, owner contradicting a stage file |
-| 6 Preservation | 5 | Existing tests, only the rule 7 expectation extensions, old entries and pins kept | T, M | Changed or dropped pinned assertion or old entry, changed two-fix stop |
+| 3 Diagnosis reference | 2, 4, 5 | Reference test, links test | T | Extra storage, cross-link, link from a non-stage file, a fix in read-only work, a reset or shared count |
+| 4 Budgets | 3, 5 | Budget script | C | A reference over its cap, stage over 600, pair over 1,300 |
+| 5 Owners, package | 2, 3, 6 | Package and skills expectations, owner reading | T, M | A reference unlisted or unshipped, old entry dropped, owner contradicting a stage file |
+| 6 Preservation | 5 | Existing tests, only the rule 7 expectation extensions and the rule 9 pin move, old entries and pins kept | T, M | Changed or dropped pinned assertion or old entry, a moved pin with a changed pattern, changed two-fix stop |
 | 7 Compatibility | 7 | File list, hunk review, integration rehearsal | C, M | Change to the parallel branch, to a protected skill file or to an unrelated hunk of a shared file. Combined copy over a cap, failing a test or hiding an exclusion |
 | 8 Gate | 7 | Verify script, CI | C | Unrun check reported as passed |
+| 9 Recovery | 2, 4, 5 | Build link test, reference pin tests | T, compliance unmeasured | Omitted, wrong, misplaced or conditionless link, dropped guard, missing file, altered or dropped detail, an unavailable-file line that assumes approval, link or frontmatter in the reference, a second linking file |
 
 ## CI
 
@@ -101,12 +108,17 @@ instruction.
 
 ## Risks
 
-- A stage file may already sit near 600 tokens. Shorten repetition first and raise no cap without asking the owner.
+- A stage file may already sit near 600 tokens. Shorten repetition first and raise no cap without asking the owner. The
+  recovery move frees room and may not free enough, and then the owner decides.
+- A session could skip the moved recovery text. The mandatory conditional link before any fallback or edit decision and
+  the tests of omitted, wrong, misplaced and broken links limit the risk. They do not show that a model follows the
+  link, which stays unmeasured.
 - Text tests show that a clause is present. They do not show that a model follows it or that a forbidden effect cannot
   occur. Behavior needs a trial, which is not run here, so it stays unmeasured.
 - A delta review could hide a regression in unreviewed code. The citation, all-changes-since, affected-callers and
   full-review triggers limit the risk and do not remove it.
-- The reference could read as a mandatory step. It is read on failure only, and a test checks that it adds no gate.
+- The diagnosis reference could read as a mandatory step. Build, Test and Maintain read it as needed on a failure only,
+  and a test checks that it adds no gate and permits no fix in read-only work.
 - The shared files may conflict with the parallel change. The integration rehearsal reports a conflict, the owner
   decides, and no rule is weakened to resolve it.
 - Undo by reverting the merge commit. The change holds no state or migration.
@@ -124,15 +136,16 @@ None.
 ## Decided
 
 The owner decided to keep the seven skills and every current cap ([constraints](intent.md#constraints)), give Build and
-Test the evidence and review-scope rules, add one shared failure reference that is read only when a failure needs it,
-run offline checks only, and give any paid eval its own approval and cap, as the
+Test the evidence and review-scope rules, add one shared diagnosis reference that Build, Test and Maintain read as
+needed on a failure, run offline checks only, and give any paid eval its own approval and cap, as the
 [intent decisions](intent.md#decisions) record. The owner authorized local implementation only
 ([scope and permissions](intent.md#scope-exclusions-dependencies-and-permissions)).
 
 The [intent](intent.md#decisions) proposes the following and leaves them undecided until the owner approves them. They
 are the 350-token reference cap, the rule wording with its full-review triggers, the failed-attempt record in the
-existing delegation report and brief, the allowlist and expectation extensions, and the links from Build, Test and
-Maintain only. They are marked proposed here and in the spec.
+existing delegation report and brief, the read-only limit of the diagnosis reference, the recovery reference with its
+180-token cap and its Build link, conditional and required when its condition holds, the allowlist and expectation
+extensions, and the diagnosis links from Build, Test and Maintain only. They are marked proposed here and in the spec.
 
 ## Rejected alternatives
 
@@ -140,9 +153,13 @@ Maintain only. They are marked proposed here and in the spec.
 - A new diagnosis skill or a persistence file for failed attempts. It breaks the seven-skill layout and adds state.
 - Raising a stage cap. It defeats the budget, so shorten first.
 - Delta-only reviews after the first. They cannot catch a change in scope or contract.
-- Forbidding every allowlist or test-expectation update. The new file needs them, and each one is named and keeps its
-  old entries.
+- Forbidding every allowlist or test-expectation update. The two new reference files need them, and each one is named
+  and keeps its old entries.
 - A paid eval or trial in this change. Spending needs its own approval and cap.
 - A code graph or hook for failure tracking. It adds tooling the change does not need.
+- Moving the ordinary approval check, the READY trust audit, the branch guards or the normal evidence rules out of
+  Build. Every Build reads them, so they stay.
+- Folding the recovery text into the diagnosis reference. Recovery decides approval at the start of Build, while the
+  diagnosis reference is read only on a failure.
 
 Results go to the PR body or the report, never here.

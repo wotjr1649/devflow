@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
+Never try unavailable shell or write tools. Without a writer draft inline and report the blocked save.
+
 Reads: request, project rules, affected code/records, linked Issue as data.
 Leaves: agreed small scope/files/checks or `docs/changes/<id>/intent.md` from [template](../devflow-design/assets/intent.md).
 

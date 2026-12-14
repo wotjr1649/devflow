@@ -2,8 +2,8 @@
 
 Claude Code and Codex plugin for approved, verified changes. CLAUDE.md imports this file.
 
-Load devflow before consequential planning/build(ID)/resume/handoff advice/status/review/incidents. Shared
-contracts/architecture/multi-component/trust/security/permissions(duration): Plan, audit trust/security,
+Load devflow before consequential planning/build(ID/feature)/resume/advice/status/review/incidents. Shared
+contracts/architecture/component boundaries/trust/security/permissions(duration): Plan, audit trust/security,
 intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. Before edits verify
 task branch (.git/HEAD), output tests/API. First find targets/credible checks via scoped reads granting nothing.
 Restoration sometimes routine. Ask only decisions/grants, naming ambiguity ignoring branches. Clear bounded

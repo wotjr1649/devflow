@@ -1,6 +1,6 @@
 # Evaluation contract
 
-This spec owns trigger, routing and behavior evals, cases, fixtures, run approval and recording.
+This spec owns evals, cases, fixtures, approval and recording.
 [Workflow](workflow.md#session-start) covers routing below threshold.
 
 Contents: [Trigger eval](#trigger-eval) · [Routing check](#routing-check) · [Behavior eval](#behavior-eval) · [Cases and fixtures](#cases-and-fixtures) ·
@@ -8,7 +8,7 @@ Contents: [Trigger eval](#trigger-eval) · [Routing check](#routing-check) · [B
 
 ## Trigger eval
 
-`evals/trigger/` (`--tag trigger`) checks which skill a host selects for a request. A case is named
+`evals/trigger/` measures skill selection. Cases use
 `<skill>--<slug>` (`none--` when no skill applies). A should case carries a Skill grader that must fire; a should-not
 case a zero-call grader. Each independent and `none` case states the `devflow` entry's behavior: a zero-call
 `devflow-quiet.md` by default, a firing `devflow-fired.md` when the request continues or starts a consequential
@@ -140,15 +140,14 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
 
 ## Running and recording
 
-Run from a terminal where the eval processes can authenticate, not a session that strips subprocess credentials.
-The target is a clean worktree of the tested commit: given a path, it also runs plugin copies below it, such as
-an ignored `.work/` copy. Use `--ablation none` (the plugin arm only, as the graders check its skills),
+Use a terminal where evaluation subprocesses can authenticate.
+Use a clean checkout of the tested commit with no nested plugin copies, even ignored ones. Use `--ablation none` (the plugin arm only, as the graders check its skills),
 a full model ID in `--model` (an alias retargets when a model ships), `--keep-temp` for `out/trace.jsonl`,
 `--no-publish`, `--json <file>` and `--output-dir <dir>`, whose default `evals/results/` is inside the work tree.
 [Development](../development.md#running-an-approved-eval) has the commands.
 
-The PR body records each run: tested revision, Claude Code version, model, cases and trials, both rates
-with the failing cases, errored trials and cost. Raw results stay outside the work tree, in an operator-named directory such as
+Record revision, Claude Code version, model, cases, trials, both rates, failures, errors and cost in the PR body.
+Keep raw results outside the checkout, for example
 `../<repository>-evidence/`: `delegation-check` hashes every work-tree file, ignored ones included. A review of an instruction
 or skill change reports which evals apply, their outcomes and why any did not run, never an unrun eval as passed.
 
@@ -186,6 +185,9 @@ Each change runs only the paid evals its row names; one matching several rows ru
 - A run is evidence for a later change only while the tested runtime files, cases, host version and model match;
   a version number alone proves nothing.
 - The table authorizes no spending: [paid runs](#paid-runs) still need approval.
+
+Stop-on-attempt triggers require the [serial gate](../../evals/serial-trigger.cjs) between cases.
+[Development](../development.md) defines the evidence and operator obligations.
 
 ## Paid runs
 

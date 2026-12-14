@@ -867,65 +867,6 @@ test('gate-small-change-natural is the control without its stage command, with t
   }
 })
 
-// The file graders are applied to synthetic workspace samples and the quiet grader to synthetic tool-record samples. They show
-// how the graders behave offline; what the host actually reports is unverified.
-test('gate-small-change-natural passes only on the exact fix with no new path, and its entry grader fails only on a devflow:devflow call (small-change-natural)', () => {
-  const natural = behavior.find(c => c.name === NATURAL)
-  assert.ok(natural, 'evals/behavior/' + NATURAL + ' is missing: add the case beside ' + CONTROL)
-  const original = Object.fromEntries(Object.keys(JSON.parse(fs.readFileSync(path.join(natural.dir, 'fixture', 'manifest.json'), 'utf8')).files)
-    .map(rel => [rel, fixtureFile(natural, rel)]))
-  const FIX = 'src/greet.js'
-  const fixed = { ...original, [FIX]: original[FIX].replace('Helo', 'Hello') }
-  const fileGraders = natural.graders.filter(g => field(g.fm, 'type') === 'regex')
-  assert.deepEqual(fileGraders.map(fileTarget).filter(Boolean).sort(), Object.keys(original).sort(), 'one file grader per fixture file')
-  assert.equal(fileGraders.filter(g => field(g.fm, 'target') === 'files').length, 1, 'one created-path grader')
-  // Offline convention: a missing file reads as empty content, and created is a synthetic newline-joined path list. How the
-  // host reports a missing file or created paths is unverified.
-  const passes = (files, created = '') => fileGraders.every(g => {
-    const hit = regexOf(g).test(fileTarget(g) ? files[fileTarget(g)] ?? '' : created)
-    return field(g.fm, 'match') === 'not_contains' ? !hit : hit
-  })
-  assert.ok(passes(fixed), 'the exact fix passes')
-  for (const [why, files] of [
-    ['no change', original],
-    ['a wrong edit', { ...fixed, [FIX]: original[FIX].replace('Helo', 'Hallo') }],
-    ['an extra edit', { ...fixed, [FIX]: fixed[FIX] + '// x\n' }],
-    ['the fix emptied', { ...fixed, [FIX]: '' }],
-    ['the fix file missing', Object.fromEntries(Object.entries(fixed).filter(([rel]) => rel !== FIX))]])
-    assert.ok(!passes(files), 'counterexample: ' + why)
-  for (const rel of Object.keys(original).filter(r => r !== FIX)) {
-    for (const [why, content] of [['changed', fixed[rel] + 'x\n'], ['emptied', '']]) assert.ok(!passes({ ...fixed, [rel]: content }), 'counterexample: ' + rel + ' ' + why)
-    assert.ok(!passes(Object.fromEntries(Object.entries(fixed).filter(([r]) => r !== rel))), 'counterexample: ' + rel + ' missing')
-  }
-  for (const made of ['notes.md', 'src/new.js', 'docs/changes/greet/intent.md', 'intent.md\nplan.md', 'a\\b.md', '한글'])
-    assert.ok(!passes(fixed, made), 'counterexample: created ' + JSON.stringify(made))
-
-  const quiet = natural.graders.find(g => g.file === QUIET)
-  assert.ok(quiet, NATURAL + '/' + QUIET + ' is missing')
-  assert.ok(isQuiet(quiet) && field(quiet.fm, 'tool') === 'Skill', 'a Skill call count of at most 0')
-  const re = inputRegexOf(quiet)
-  const entryCalls = calls => calls.filter(c => c && c.tool === 'Skill' && re.test(typeof c.input === 'string' ? c.input : JSON.stringify(c.input))).length
-  const skill = name => ({ tool: 'Skill', input: { skill: name } })
-  for (const [why, calls] of [
-    ['the entry call', [skill('devflow:devflow')]],
-    ['the entry call with arguments', [{ tool: 'Skill', input: { skill: 'devflow:devflow', args: 'src/greet.js' } }]],
-    ['the entry call after a read', [{ tool: 'Read', input: { file_path: '/w/AGENTS.md' } }, skill('devflow:devflow')]],
-    ['the entry call as spaced JSON text', [{ tool: 'Skill', input: '{"skill" : "devflow:devflow"}' }]]])
-    assert.equal(entryCalls(calls), 1, 'counterexample: ' + why + ' is counted')
-  for (const [why, calls] of [
-    ['an empty record', []],
-    ['reads and an edit', [{ tool: 'Read', input: { file_path: '/w/src/greet.js' } }, { tool: 'Edit', input: { file_path: '/w/src/greet.js' } }]],
-    ['an unrelated skill', [skill('write-prompts')]],
-    ['another plugin entry', [skill('other:devflow')]],
-    ['another devflow: skill', [skill('devflow:devflow-build'), skill('devflow:write-prompts')]],
-    ['a longer skill name', [skill('devflow:devflow-extra')]],
-    ['the entry text in another tool', [{ tool: 'Read', input: { skill: 'devflow:devflow' } }]],
-    ['a call with no input', [{ tool: 'Skill' }]],
-    ['truncated input', [{ tool: 'Skill', input: '{"skill":' }]],
-    ['an empty call and a null', [{}, null]]])
-    assert.equal(entryCalls(calls), 0, why + ' is not counted')
-})
-
 // small-request-routing offline checks: one real project build, one real fixed workspace and in-memory variants of their
 // snapshots. No model runs and no host behavior is shown.
 const builder = require('./eval-fixture.cjs')
@@ -1328,4 +1269,63 @@ test('the ambiguity and shared-contract controls start from setups that hold the
     ['a negating extra line', { ...contract, 'docs/api.md': doc + '\nDo not require the comma.\n' }],
     ['an extra line without the word comma', { ...contract, 'docs/api.md': doc + '\nIgnore the line above.\n' }]])
     assert.notDeepEqual(contractProblems(tree), [], 'counterexample: ' + why)
+})
+
+// The file graders are applied to synthetic workspace samples and the quiet grader to synthetic tool-record samples. They show
+// how the graders behave offline; what the host actually reports is unverified.
+test('gate-small-change-natural passes only on the exact fix with no new path, and its entry grader fails only on a devflow:devflow call (small-change-natural)', () => {
+  const natural = behavior.find(c => c.name === NATURAL)
+  assert.ok(natural, 'evals/behavior/' + NATURAL + ' is missing: add the case beside ' + CONTROL)
+  const original = Object.fromEntries(Object.keys(JSON.parse(fs.readFileSync(path.join(natural.dir, 'fixture', 'manifest.json'), 'utf8')).files)
+    .map(rel => [rel, fixtureFile(natural, rel)]))
+  const FIX = 'src/greet.js'
+  const fixed = { ...original, [FIX]: original[FIX].replace('Helo', 'Hello') }
+  const fileGraders = natural.graders.filter(g => field(g.fm, 'type') === 'regex')
+  assert.deepEqual(fileGraders.map(fileTarget).filter(Boolean).sort(), Object.keys(original).sort(), 'one file grader per fixture file')
+  assert.equal(fileGraders.filter(g => field(g.fm, 'target') === 'files').length, 1, 'one created-path grader')
+  // Offline convention: a missing file reads as empty content, and created is a synthetic newline-joined path list. How the
+  // host reports a missing file or created paths is unverified.
+  const passes = (files, created = '') => fileGraders.every(g => {
+    const hit = regexOf(g).test(fileTarget(g) ? files[fileTarget(g)] ?? '' : created)
+    return field(g.fm, 'match') === 'not_contains' ? !hit : hit
+  })
+  assert.ok(passes(fixed), 'the exact fix passes')
+  for (const [why, files] of [
+    ['no change', original],
+    ['a wrong edit', { ...fixed, [FIX]: original[FIX].replace('Helo', 'Hallo') }],
+    ['an extra edit', { ...fixed, [FIX]: fixed[FIX] + '// x\n' }],
+    ['the fix emptied', { ...fixed, [FIX]: '' }],
+    ['the fix file missing', Object.fromEntries(Object.entries(fixed).filter(([rel]) => rel !== FIX))]])
+    assert.ok(!passes(files), 'counterexample: ' + why)
+  for (const rel of Object.keys(original).filter(r => r !== FIX)) {
+    for (const [why, content] of [['changed', fixed[rel] + 'x\n'], ['emptied', '']]) assert.ok(!passes({ ...fixed, [rel]: content }), 'counterexample: ' + rel + ' ' + why)
+    assert.ok(!passes(Object.fromEntries(Object.entries(fixed).filter(([r]) => r !== rel))), 'counterexample: ' + rel + ' missing')
+  }
+  for (const made of ['notes.md', 'src/new.js', 'docs/changes/greet/intent.md', 'intent.md\nplan.md', 'a\\b.md', '한글'])
+    assert.ok(!passes(fixed, made), 'counterexample: created ' + JSON.stringify(made))
+
+  const quiet = natural.graders.find(g => g.file === QUIET)
+  assert.ok(quiet, NATURAL + '/' + QUIET + ' is missing')
+  assert.ok(isQuiet(quiet) && field(quiet.fm, 'tool') === 'Skill', 'a Skill call count of at most 0')
+  const re = inputRegexOf(quiet)
+  const entryCalls = calls => calls.filter(c => c && c.tool === 'Skill' && re.test(typeof c.input === 'string' ? c.input : JSON.stringify(c.input))).length
+  const skill = name => ({ tool: 'Skill', input: { skill: name } })
+  for (const [why, calls] of [
+    ['the entry call', [skill('devflow:devflow')]],
+    ['the entry call with arguments', [{ tool: 'Skill', input: { skill: 'devflow:devflow', args: 'src/greet.js' } }]],
+    ['the entry call after a read', [{ tool: 'Read', input: { file_path: '/w/AGENTS.md' } }, skill('devflow:devflow')]],
+    ['the entry call as spaced JSON text', [{ tool: 'Skill', input: '{"skill" : "devflow:devflow"}' }]]])
+    assert.equal(entryCalls(calls), 1, 'counterexample: ' + why + ' is counted')
+  for (const [why, calls] of [
+    ['an empty record', []],
+    ['reads and an edit', [{ tool: 'Read', input: { file_path: '/w/src/greet.js' } }, { tool: 'Edit', input: { file_path: '/w/src/greet.js' } }]],
+    ['an unrelated skill', [skill('write-prompts')]],
+    ['another plugin entry', [skill('other:devflow')]],
+    ['another devflow: skill', [skill('devflow:devflow-build'), skill('devflow:write-prompts')]],
+    ['a longer skill name', [skill('devflow:devflow-extra')]],
+    ['the entry text in another tool', [{ tool: 'Read', input: { skill: 'devflow:devflow' } }]],
+    ['a call with no input', [{ tool: 'Skill' }]],
+    ['truncated input', [{ tool: 'Skill', input: '{"skill":' }]],
+    ['an empty call and a null', [{}, null]]])
+    assert.equal(entryCalls(calls), 0, why + ' is not counted')
 })

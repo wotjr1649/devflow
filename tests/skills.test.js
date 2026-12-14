@@ -451,14 +451,6 @@ test('every PR of a consequential change names it with a Change: <id> line (#421
   assert.ok(read('skills/devflow-design/assets/plan.md').includes('ending in `/<id>`'))
 })
 
-test('Git-free, a later session reruns the named checks and keeps no evidence file (#421)', () => {
-  const rule = 'Git-free, a later session keeps and reads no evidence file: it decides a criterion met only by rerunning its named check on the current files, and reports a review it cannot redo as open.'
-  const build = read(stageFile('build'))
-  assert.ok(flat(read('docs/specs/workflow.md')).includes(rule))
-  assert.ok(flat(build).includes(rule))
-  assert.ok(!flat(build.replace('only by rerunning', 'by reading')).includes(rule), 'counterexample: Build without the rerun')
-})
-
 // Small-request routing: sizing by impact and a credible check, lookup before asking, the distinct limits and the Design
 // preflight. Each pin is also removed in turn, and the text must then fail it.
 const missingPins = (text, pins) => pins.filter(([, re]) => !re.test(flat(text))).map(([name]) => name)
@@ -586,4 +578,12 @@ test('workflow.md and Design carry the lookup rules and the preflight before app
   }
   assert.ok(missingPins(flat(design).replace('task, observable assertion and forbidden outcome', 'task and assertion'), PREFLIGHT).includes('mapping'),
     'counterexample: no forbidden outcome')
+})
+
+test('Git-free, a later session reruns the named checks and keeps no evidence file (#421)', () => {
+  const rule = 'Git-free, a later session keeps and reads no evidence file: it decides a criterion met only by rerunning its named check on the current files, and reports a review it cannot redo as open.'
+  const build = read(stageFile('build'))
+  assert.ok(flat(read('docs/specs/workflow.md')).includes(rule))
+  assert.ok(flat(build).includes(rule))
+  assert.ok(!flat(build.replace('only by rerunning', 'by reading')).includes(rule), 'counterexample: Build without the rerun')
 })

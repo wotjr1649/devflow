@@ -7,7 +7,7 @@ const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
 const tmpdir = require('./tmpdir')
-const { loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
+const { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
   require('../evals/routing/run.cjs')
 
 const root = path.join(__dirname, '..')
@@ -307,6 +307,8 @@ test('a status-zero run without a complete success is an error, even after a loa
   assert.equal(classify('codex', 0, lines(readEntry, turn('turn.completed'))), 'load')
   assert.equal(classify('codex', 0, lines(turn('turn.completed'), turn('turn.started'))), 'error')
   assert.equal(classify('claude', 0, lines(turn('error'), success())), 'error')
+  assert.equal(record('claude', 1, lines(turn('error'), success(), success())).failure, 'contradictory')
+  assert.equal(record('claude', 1, lines(success(), success())).failure, 'contradictory')
   assert.equal(record('codex', 0, turn('turn.completed'), true).outcome, 'error', 'process error despite status zero')
   for (const [host, completed] of [['claude', success()], ['codex', turn('turn.completed')]]) {
     for (const broken of ['{', '{"type":"error"', 'null', '{}']) {
@@ -349,6 +351,22 @@ test('equal repeated costs count once and conflicting costs are not a cost', () 
   assert.equal(record('claude', 1, lines(success(0.1), '{')).cost, null)
   assert.equal(recordedCost(success(1e999)), undefined)
   assert.equal(recordedCost('{"type":"result","total_cost_usd":1e999}'), undefined, 'a cost that overflows')
+})
+
+test('a nonzero exit cannot hide two equal-cost results or allow another Claude call', () => {
+  const out = tmpdir('routing-stop-')
+  let calls = 0
+  const status = main(['--host', 'claude', '--plugin-dir', '.', '--out', out, '--only', 'p-build', '--runs', '1'], () => {
+    calls++
+    return { status: 1, stdout: lines(success(0.1), success(0.1)) }
+  })
+  assert.equal(status, 1)
+  assert.equal(calls, 1)
+  const summary = JSON.parse(fs.readFileSync(path.join(out, 'claude-summary.json'), 'utf8'))
+  assert.equal(summary.stopped, true)
+  assert.equal(summary.cost, 0.1)
+  assert.equal(summary.errors, 1)
+  assert.ok(!fs.existsSync(path.join(out, 'claude-B-p-build-1.jsonl')))
 })
 
 test('a saved attempt is one fixed-shape line without host output, and a taken destination stops before any host runs', () => {

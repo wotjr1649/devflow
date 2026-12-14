@@ -57,12 +57,12 @@ function failureOf(host, events) {
   if (events.some(e => e.type === invalid)) return 'incomplete'
   const count = pred => events.filter(pred).length
   if (host === 'claude') {
-    if (events.some(e => e.type === 'error')) return 'host-error'
     const results = events.filter(e => e.type === 'result')
     if (results.length > 1) return 'contradictory'
     const r = results[0]
     if (!r) return 'incomplete'
     if (events.at(-1) !== r) return 'contradictory'
+    if (events.some(e => e.type === 'error')) return 'contradictory'
     if (r.is_error === true || (typeof r.subtype === 'string' && r.subtype.startsWith('error'))) return 'host-error'
     if (r.subtype !== 'success' || r.is_error !== false) return 'unrecognized'
     return validCost(r.total_cost_usd) ? null : 'cost'
@@ -81,7 +81,10 @@ function failureOf(host, events) {
 function record(host, status, text, processError = false) {
   const events = jsonLines(text)
   const observed = loadObserved(host, events)
-  const failure = processError || status !== 0 ? 'status' : failureOf(host, events)
+  // A broken stream must still stop spending when the host also failed to exit cleanly.
+  const stream = failureOf(host, events)
+  const broken = stream === 'contradictory' || stream === 'unrecognized'
+  const failure = !broken && (processError || status !== 0) ? 'status' : stream
   const cost = host === 'claude' ? eventCost(events) ?? null : null
   return { outcome: failure ? 'error' : observed ? 'load' : 'quiet', loaded: observed,
     exit: Number.isInteger(status) ? status : null, failure, cost }
@@ -191,8 +194,8 @@ function hostArgs(host, a, dir) {
 }
 
 // Returns the exit code: 0 when every run ended normally, 1 when any run errored or the cost stop ended the check.
-function main() {
-  const a = parseArgs(process.argv.slice(2))
+function main(argv, runHost) {
+  const a = parseArgs(argv)
   if (a.help) { console.log(USAGE); return 0 }
   const host = a.host
   const bin = resolveHost(host)
@@ -220,7 +223,7 @@ function main() {
             stopped = true
             break run
           }
-          const p = spawnSync(bin.cmd, quote(hostArgs(host, a, dirs[arm]), bin.shell), { cwd: dirs[arm], input: r.prompt,
+          const p = runHost(bin.cmd, quote(hostArgs(host, a, dirs[arm]), bin.shell), { cwd: dirs[arm], input: r.prompt,
             encoding: 'utf8', shell: bin.shell, maxBuffer: 64 * 1024 * 1024, timeout: RUN_TIMEOUT_MS, killSignal: 'SIGKILL' })
           // Only stdout is classified and nothing of it is kept but the record.
           const { outcome, failure, cost: spent } = saveAttempt(file(arm, id, i), host, p.status, p.stdout || '', !!p.error)
@@ -230,7 +233,7 @@ function main() {
           t[outcome]++
           console.log(`${i} ${arm} ${id} exit ${p.status} ${outcome}${failure ? ' ' + failure : ''}`)
           if (outcome === 'error') errors++
-          if (host === 'claude' && (spent === null || failure === 'incomplete' || failure === 'contradictory' || p.error)) {
+          if (host === 'claude' && (spent === null || failure === 'contradictory' || failure === 'unrecognized' || p.error)) {
             console.log('stopped: incomplete or conflicting Claude Code evidence, spend is unresolved')
             stopped = true
             break run
@@ -248,7 +251,7 @@ function main() {
   }
 }
 
-module.exports = { loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
+module.exports = { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
 if (require.main === module) {
-  try { process.exitCode = main() } catch (e) { console.error(e.message); process.exitCode = 2 }
+  try { process.exitCode = main(process.argv.slice(2), spawnSync) } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

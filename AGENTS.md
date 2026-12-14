@@ -17,7 +17,7 @@ host or security authority.
 ## Test
 
 ```text
-node --test --test-timeout=120000 tests/*.test.js
+node --test tests/*.test.js
 ```
 
 Fix failures without weakening checks. Change tests only for changed requirements or expectations.

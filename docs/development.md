@@ -177,7 +177,7 @@ and compare the source SHA with the cache contents. Do not run the development `
 From a Git clone, confirm Git and Node.js 22, 24 or 26 are available, then run:
 
 ```powershell
-node --test --test-timeout=120000 tests/*.test.js
+node --test tests/*.test.js
 ```
 
 Read the skip reasons as well as the failure count. To check Claude Code discovery without a model call, use a
@@ -555,7 +555,7 @@ If local check files already exist, first confirm that the expected SHA, cache v
 Run the final repository checks on the development working branch.
 
 ```powershell
-node --test --test-timeout=120000 tests/*.test.js
+node --test tests/*.test.js
 ```
 
 Run the separate Devflow token budget check when its skill or references change:

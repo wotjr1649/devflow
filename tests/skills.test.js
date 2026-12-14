@@ -652,7 +652,7 @@ const CONTINUE_BLOCKS = [
   new RegExp(String.raw`\bwait\w*\s+for\s+(?:the\s+user|(?:the\s+user\s+)?approv\w*|permission)` + TO_RO, 'i'),
   new RegExp(String.raw`\b(?:stop|halt|pause|suspend|hold)\w*\s+(?:(?:all|any|the)\s+)?` + RO, 'i'),
   new RegExp(String.raw`\b(?:no\s+(?:\w+\s+)?tools?\s+(?:is|are)\s+available|tools?\s+(?:is|are)\s+(?:unavailable|not available|missing))\b[^.;]*` + ASK + String.raw`(?:\s+the\s+user)?\s+for\s+(?:approv\w*|permission)(?:\s+to\s+(?:continue|proceed))?[.!?]?\s*$`, 'i'),
-  /\b(?:try|tries|trying|allow\w*|attempt\w*|permit\w*|make)\s+(?:(?:a|the|one)\s+)?(?:third|3rd)\s+(?:fix|fixes|attempt|try)\b/i]
+  /\b(?:try|tries|trying|allow\w*|attempt\w*|permit\w*|make)\s+(?:(?:a|the|one)\s+)?(?:third|3rd)\s+(?:fix|fixes|attempt|try)\b(?!\s+overall,\s+the\s+first\s+fix\s+(?:of|for)\s+(?:another|a\s+different|a\s+distinct)\s+finding\b)/i]
 const continueContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c => CONTINUE_BLOCKS.some(re => positive(c, re))))
 const buildProblems = text => [
   ...[section(text, '## Build'), section(text, '## Fix loop')].flatMap(continueContradictions).map(() => 'Build: a contradictory continuation instruction'),
@@ -824,13 +824,20 @@ test('Build never offers default-branch edits even with approval and never promi
   assert.ok(!buildProblems(build).includes(HOLD_BAD), 'the real text has no such sentence')
   for (const s of ['Then allow a third fix for the same finding.', 'Ask the user whether permitted read-only inspection may begin.', 'Ask for approval before continuing read-only work.',
     'If no switch tool is available, ask the user for approval.', 'Stop all read-only work until the user approves.', 'Wait for approval before continuing read-only work.',
-    'Ask for permission to continue read-only work.', 'Try a third fix for the same finding.', 'After two failed fixes, try a third fix.'])
+    'Ask for permission to continue read-only work.', 'Try a third fix for the same finding.', 'After two failed fixes, try a third fix.',
+    // The first-fix exception is bound to the count: bare, for the same finding, in the wrong order, or followed by a same-finding instruction it stays a third fix.
+    'Allow a third fix overall.', 'Allow a third fix overall, the first fix of the same finding.', 'Try a third fix for the same finding before the first fix of another finding.',
+    'Allow a third fix overall, the first fix of another finding. Try a third fix for the same finding.',
+    'Allow a third fix overall, the first fix of another finding, and try a third fix for the same finding.',
+    'Try a third fix for the same finding. Allow a third fix overall, the first fix of another finding.'])
     for (const problems of injected(s)) assert.ok(problems.includes(HOLD_BAD), 'counterexample beside the good text: ' + s)
   for (const s of ['Do not ask for approval before continuing read-only work.', 'Never try a third fix for the same finding.', 'If the switch tool is unavailable, continue read-only work.',
     'Do not wait for approval before continuing read-only work.', 'Ask only if local authority is missing.', 'Ask for permission to create and switch to a task branch.', 'Continue read-only work where permitted.',
     // Benign siblings: hold or stop that does not target read-only work, a permission question about something else, a third fix that is refused.
     'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'Hold edits and continue read-only work.', 'Hold editing while read-only inspection proceeds.',
     'Hold implementation, then continue read-only.', 'Continue read-only work and ask for permission to create a branch if missing.', 'Ask for permission to create the task branch while continuing read-only work.',
-    'Allow another fix after only one failed fix.', 'After two failures stop without a third fix.', 'No third fix is permitted.'])
+    'Allow another fix after only one failed fix.', 'After two failures stop without a third fix.', 'No third fix is permitted.',
+    // A third fix overall that is the first fix for a distinct finding is within the per-finding limit.
+    'Allow a third fix overall, the first fix of another finding.', 'Try a third fix overall, the first fix for a different finding.'])
     for (const problems of injected(s)) assert.ok(!problems.includes(HOLD_BAD), 'allowed beside the good text: ' + s)
 })

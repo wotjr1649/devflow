@@ -321,6 +321,16 @@ endpoint that never forwards requests. Record presence flags only, never request
 Claude Code 2.1.346, `--restricted` omitted project instructions even with `--setting-sources project` and a fixed
 `@AGENTS.md` import. An isolated project-only launch delivered them. This observation is version-specific.
 The [CLI reference](https://code.claude.com/docs/en/cli-reference) describes the settings and isolation flags.
+
+In another check on that version, we kept `--restricted`, `--strict-mcp-config` and the same tool permissions.
+We set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1` for that process and listed the current checkout beside
+the existing plugin skills path in `--add-dir`.
+[Additional directories](https://code.claude.com/docs/en/memory#load-from-additional-directories) can load rules.
+With a one-line `@AGENTS.md` import in `CLAUDE.md`, both arms received the shared text once and only B received
+the routing line once. Neither change alone worked. Omitting `CLAUDE.md` also prevented delivery.
+Before repeating the check, verify that the resolved directory set is unchanged and inspect each added directory
+for unexpected instructions or rules.
+
 Keep required protections in place. If the actual profile cannot prove delivery, stop before paid trials and record
 a setup gap.
 

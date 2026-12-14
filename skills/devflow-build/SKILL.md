@@ -28,12 +28,12 @@ Report plan/code conflicts together before editing. Never edit approved document
 After gates/clear scope before edits reuse verified task branches (trusted current host/checkout shell-free).
 Missing shell never means Git-free. Even with approval never bypass gates, edit default branches or offer to.
 With authority create/switch from known clean default to new task branch.
-Verify even reported switches without asking (no new authority).
-If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.
+Verify reported switches without asking (no new authority).
+If you cannot verify/switch, hold edits without promising them and state only blocker and required verification. Continue read-only.
 
 Never reset/force/autostash/take over or discard/stage/commit others' work.
 Parallel writers (disjoint files) and independent tasks needing isolation require separate worktrees, known bases and authority.
-Ask only on unresolved conflicts/dependencies/authority.
+Ask only about unresolved conflicts/dependencies or missing authority.
 
 Reproduce defects. Regression tests fail then pass unchanged unless disproved.
 Run affected/required checks individually as written. Per criterion record command, scope, revision, exit status and conditions.
@@ -45,10 +45,10 @@ named check on the current files, and reports a review it cannot redo as open.
 
 ## Fix loop
 
-Trace read-only first. Stop at two failed fixes/finding (Design or ask).
-Plan/assumption errors → Design. Changed intent/criteria → Plan with user.
+Trace read-only first. Two failed fixes/finding halt for Design/user.
+Plan or assumption errors → Design. Changed intent/criteria → Plan with user.
 
 ## Exit
 
-- [ ] Report criteria lacking current evidence. Never skip required checks/independent review.
+- [ ] Report criteria lacking current evidence. Never skip required checks or independent review.
 - [ ] Edit-only reports edits/checks/unrun reasons, no commit advice or finished claims. Continue authorized wider requests through Test/PR.

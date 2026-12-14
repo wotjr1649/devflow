@@ -311,6 +311,19 @@ loaded instructions. Reading the branch or the file proves nothing about that. K
 `CLAUDE.md` that imports `AGENTS.md`) identical in every copy, so only the tested line differs. Keep a setup gap, where a
 precondition or proof failed before the trial, apart from `unknown`, where a trial ran but its evidence is missing.
 
+**Delivery preflight.** Pair isolated disposable checkouts with the routing line absent in A and present in B. Before
+any model tool action, verify that the first request contains a shared line from the project instructions in both
+arms and the exact routing line only in B. A branch read, plugin registration, model reply or manual injection
+cannot establish automatic delivery. The read-only routing check cannot validate a different edit grant.
+
+For a no-inference diagnostic, use only synthetic files, a fresh profile without real credentials and a local test
+endpoint that never forwards requests. Record presence flags only, never request bodies. In a Windows check with
+Claude Code 2.1.346, `--restricted` omitted project instructions even with `--setting-sources project` and a fixed
+`@AGENTS.md` import. An isolated project-only launch delivered them. This observation is version-specific.
+The [CLI reference](https://code.claude.com/docs/en/cli-reference) describes the settings and isolation flags.
+Keep required protections in place. If the actual profile cannot prove delivery, stop before paid trials and record
+a setup gap.
+
 **Requests.** Row 1 is the natural request unchanged. The other rows apply only these substitutions to its first two
 sentences. The final sentence that forbids running commands stays as it is.
 

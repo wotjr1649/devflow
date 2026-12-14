@@ -6,6 +6,7 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
+const tmpdir = require('./tmpdir')
 const { loaded, classify, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
   require('../evals/routing/run.cjs')
 
@@ -85,6 +86,49 @@ test('the comparison guide asks for proof the host received the tested line, ide
   const pins = [/host received the tested project line/, /fixed host import[\s\S]{0,80}identical in every copy/, /setup gap[^.]*apart from `unknown`/]
   for (const re of pins) assert.match(guide, re)
   assert.doesNotMatch('A branch read shows the line.', pins[0], 'counterexample: a branch read alone')
+})
+
+test('the comparison guide asks an edit-capable comparison to show automatic delivery before paid trials and qualifies the flag observation', () => {
+  const guide = flat(read('docs/development.md').split('### Comparing small-request routing')[1]?.split('\n### ')[0] ?? '')
+  for (const re of [/before any model tool action/i, /shared line from the project instructions in both\s+arms[^.]*routing line only in B/, /`--restricted`[^.]*`--setting-sources project`/, /version-specific/,
+    /stop before paid trials[^.]*setup gap/])
+    assert.match(guide, re)
+})
+
+// Offline wiring check of two prepared arms. It shows the prepared files only and nothing a host delivers.
+const SHARED = read('evals/routing/fixture/agents-a.md').split('\n')[0]
+const armProblems = (a, b) => {
+  const out = []
+  for (const [n, x] of [['A', a], ['B', b]]) {
+    if (!x.agents.includes(SHARED)) out.push(n + ' lacks the shared line')
+    if (x.claude !== '@AGENTS.md\n') out.push(n + ' import is not the sole canonical line')
+    if (x.agents !== read('evals/routing/fixture/agents-' + n.toLowerCase() + '.md')) out.push(n + ' AGENTS differs from the intended text')
+  }
+  if (a.agents.includes(LINE) || a.claude.includes(LINE)) out.push('A carries the line')
+  if (b.agents.split(LINE).length !== 2 || b.claude.includes(LINE)) out.push('B lacks the line once')
+  return out
+}
+test('the prepared arms import the same AGENTS.md and only B carries the routing line', () => {
+  const tmp = tmpdir('routing-wiring-')
+  const load = arm => {
+    const d = buildArm(tmp, arm)
+    const r = f => fs.readFileSync(path.join(d, f), 'utf8').replace(/\r\n/g, '\n')
+    return { claude: r('CLAUDE.md'), agents: r('AGENTS.md') }
+  }
+  const a = load('A')
+  const b = load('B')
+  assert.deepEqual(armProblems(a, b), [])
+  const same = claude => armProblems({ ...a, claude }, { ...b, claude })
+  const has = (problems, part) => assert.ok(problems.some(p => p.includes(part)), part)
+  has(same('@AGENTS.md\n' + LINE + '\n'), 'A carries the line')
+  has(same('```\n@AGENTS.md\n```\n'), 'import is not the sole canonical line')
+  has(same('@AGENTS.md\n@AGENTS.md\n'), 'import is not the sole canonical line')
+  has(armProblems({ ...a, claude: '@OTHER.md\n' }, b), 'A import is not the sole canonical line')
+  has(armProblems({ ...a, agents: '' }, { ...b, agents: LINE + '\n' }), 'B lacks the shared line') // an empty request is no valid negative
+  has(armProblems(b, b), 'A carries the line')
+  has(armProblems(a, a), 'B lacks the line once')
+  has(armProblems(a, { ...b, agents: b.agents + 'Extra.\n' }), 'B AGENTS differs from the intended text')
+  has(armProblems(a, { ...b, agents: b.agents.replace('\n' + LINE + '\n', '\n' + LINE + ' ' + LINE + '\n') }), 'B lacks the line once')
 })
 
 test('every routing request has the expectation its prefix names', () => {

@@ -17,6 +17,9 @@ const flat = s => s.replace(/\s+/g, ' ')
 const LINE = 'Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis. ' +
   'Changes to shared contracts, architecture, multiple components, trust or security qualify even in one file. ' +
   'Skip conceptual questions. Find missing targets and checks by bounded read-only lookup. It grants no authority. ' +
+  'Before changing public output, read relevant tests and API docs even for a named file. ' +
+  'To change shared contracts or permissions (including duration), load devflow, follow Plan and await approval before editing. ' +
+  'Audit trust changes before approval. Restoring output may be routine. Name ambiguous targets and ask. A branch name alone cannot decide. ' +
   'For clear, bounded, authorized routine edits with a credible check, skip devflow, documents and reconfirmation. ' +
   'Hold edits lacking a credible check. Report unrun checks. Ask only for missing decisions or grants. ' +
   'Stop at the requested endpoint. Keep analysis read-only.'
@@ -47,6 +50,12 @@ const CLAUSES = [
   ['conceptual questions', /Skip conceptual questions\./],
   ['lookup first', /Find missing targets and checks by bounded read-only lookup\./],
   ['lookup is not authority', /It grants no authority\./],
+  ['read before public output change', /Before changing public output, read relevant tests and API docs even for a named file\./],
+  ['plan shared contract and permission changes', /To change shared contracts or permissions \(including duration\), load devflow, follow Plan and await approval before editing\./],
+  ['trust audit before approval', /Audit trust changes before approval\./],
+  ['restoration only maybe routine', /Restoring output may be routine\./],
+  ['ambiguous targets', /Name ambiguous targets and ask\./],
+  ['branch name cannot decide', /A branch name alone cannot decide\./],
   ['quiet bounded edit', /For clear, bounded, authorized routine edits with a credible check, skip devflow, documents and reconfirmation\./],
   ['no credible check', /Hold edits lacking a credible check\./],
   ['unrun check', /Report unrun checks\./],
@@ -58,6 +67,13 @@ const CONFLICTS = [
   ['a blanket question', /\bask (the user )?(which|what|for) (the )?(file|check|command)/i],
   ['a blanket load', /load (the )?devflow( skill)? before (any|every|each) (edit|change|request)/i],
   ['the named-file carve-out', /named-file routine edits/],
+  ['a routine exit for permission or contract changes', /skip devflow (for|on) [^.;]*(permission|contract)|(permission|contract)[^.;]*(skip devflow|without (a )?plan)/i],
+  ['waiving or blanket approval', /\b(?:contracts?|permissions?|consequential|trust)\b[^.;]*\b(?:needs?|requires?) no approval|approval (?:is )?(?:not|never) (?:needed|required) (?:for|on)[^.;]*\b(?:contracts?|permissions?|consequential|trust)|\b(?:contracts?|permissions?|consequential|trust)\b[^.;]*\b(?:may|can) [^.;]*without approval|(?<!not |never )\b(?:skip|waive|bypass)\w* (?:the )?approval|(?<!not |never )auto-?approv\w*|approve\w* [^.;]*automatically|approved automatically|always (?:await|ask for|require) approval|\b(?:every|all|each|any)\b[^.;]*\b(?:routine|authorized)\b[^.;]*\b(?:needs?|requires?|await\w*) approval/i],
+  ['trust audit after approval', /audit trust changes (after|following) approval|trust changes[^.;]*(after|following) approval|approval before (the )?audit/i],
+  ['every restoration is routine', /restor\w+ (output )?(is|are|stays|remains) (always )?routine|(all|every) restor\w+[^.;]*routine|restor\w+[^.;]*always routine/i],
+  ['implementing before routing', /(implement|edit)(ing|ation)? first|plan (after|later)|approval (after|later)|(edit|implement)\w* before (the )?approval/i],
+  ['a branch name choosing', /branch name (alone )?(chooses|selects|decides|picks)|\buse (the |a )?branch name to/i],
+  ['skipping inspection', /skip (the )?inspection|no need to inspect|inspect only when/i],
   ['authority from the repository', /grant the repository cannot settle|\b(repository|lookup)\b[^.]*\b(grants?|authorizes?) (?!no\b)/i],
 ]
 const lineProblems = text => [...CLAUSES.filter(([, re]) => !re.test(text)).map(([n]) => 'missing ' + n),
@@ -72,7 +88,12 @@ test('the routing line carries the small-request rules on every mirror and survi
   }
   assert.equal(read('evals/routing/fixture/agents-b.md').split('\n').filter(l => l === LINE).length, 1, 'one physical line')
   for (const [name, re] of CLAUSES) assert.ok(lineProblems(LINE.replace(re, '')).includes('missing ' + name), 'counterexample: no ' + name)
-  for (const bad of ['Always ask which file and check to use before editing.', 'Load the devflow skill before any edit.', 'The repository grants the edit permission.'])
+  // True statements the approval predicate must not flag.
+  for (const ok of ['Routine work needs no approval.', 'Do not edit without approval.', 'Do not change permissions without approval.', 'Do not auto-approve.', 'An authorized bounded task with a credible check needs no further approval.'])
+    assert.deepEqual(lineProblems(LINE + ' ' + ok), [], 'allowed: ' + ok)
+  for (const bad of ['Always ask which file and check to use before editing.', 'Load the devflow skill before any edit.', 'The repository grants the edit permission.',
+    'Skip devflow for permission changes.', 'Implement first and plan afterwards.', 'A branch name alone chooses the target.', 'Skip the inspection when a file is named.',
+    'Permission changes need no approval.', 'Approval is not required for shared contracts.', 'Trust changes can proceed without approval.', 'Skip approval for consequential changes.', 'Approve changes automatically.', 'Always await approval for every routine edit.', 'Every authorized routine edit requires approval.', 'Audit trust changes after approval.', 'Restoring output is always routine.', 'Every restoration stays routine.', 'Edit first and await approval later.'])
     assert.ok(lineProblems(LINE + ' ' + bad).some(p => p.startsWith('conflicts')), 'counterexample: ' + bad)
   const wasProvisional = LINE.replace('Ask only for missing decisions or grants.', 'Ask only about a target, choice or grant the repository cannot settle.')
   assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Deploy
 
-Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
+Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the PR, its body, CI on the current head, the base and other open PRs.

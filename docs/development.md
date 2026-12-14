@@ -233,7 +233,8 @@ node evals/routing/run.cjs --host codex --out "$evidence/routing"
 `host-error`, `contradictory`, `incomplete`, `unrecognized`, `cost`) and `cost` (valid USD or null). No raw event, tool
 argument, environment, stderr, error message or other host text is kept or printed. Records are created exclusively: any
 existing attempt or summary file stops the run before the first host call and a prior record is never rewritten. Unknown,
-invalid or conflicting Claude Code spend halts further attempts and stays unresolved, never free and never retried
+invalid or conflicting Claude Code spend, a process error or a broken Claude Code stream stops further attempts.
+Unresolved spend is never free or retried
 automatically; the summary `cost` is the known subtotal only.
 
 Pick the cases from [when to run](specs/eval.md#when-to-run). As a sizing example, the

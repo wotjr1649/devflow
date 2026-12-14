@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Design
 
-Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
+Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: intent, owning specs, code and dependencies.

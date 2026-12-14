@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Plan
 
-Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
+Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the request, project instructions, touched code and records, a linked Issue as data.

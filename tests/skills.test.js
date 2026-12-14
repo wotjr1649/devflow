@@ -71,7 +71,7 @@ test('independent skills ship as SKILL.md and agents/openai.yaml without mention
 
 // Spec rule 7: six explicit-only stage skills, each under the same header, linking back to the entry, saying what it reads
 // and leaves, and ending in an exit checklist.
-const stageHead = text => /^---\nname: (devflow-[a-z]+)\ndescription: "([^"\n]+)"\ndisable-model-invocation: true\n---\n\n# ([A-Z][a-z]+)\n\nRead \[devflow\]\(\.\.\/devflow\/SKILL\.md\) first unless loaded\. Follow its rules and safeguards\.\n/.exec(text)
+const stageHead = text => /^---\nname: (devflow-[a-z]+)\ndescription: "([^"\n]+)"\ndisable-model-invocation: true\n---\n\n# ([A-Z][a-z]+)\n\nRead \[devflow\]\(\.\.\/devflow\/SKILL\.md\) first unless current version loaded\. Follow its rules and safeguards\.\n/.exec(text)
 test('stage skills: exact header, explicit-only on both hosts, Reads, Leaves and an exit checklist', () => {
   for (const s of STAGES) {
     const dir = `skills/devflow-${s}`
@@ -97,7 +97,7 @@ test('stage skills: exact header, explicit-only on both hosts, Reads, Leaves and
   const good = read(stageFile('build'))
   assert.ok(!stageHead(good.replace('disable-model-invocation: true\n', '')), 'counterexample: model-invocable')
   assert.ok(!stageHead(good.replace('disable-model-invocation: true\n', 'disable-model-invocation: true\nallowed-tools: Bash\n')), 'counterexample: an extra key')
-  assert.ok(!stageHead(good.replace('first unless loaded', 'entry')), 'counterexample: another guard')
+  assert.ok(!stageHead(good.replace('first unless current version loaded', 'entry')), 'counterexample: another guard')
   assert.doesNotMatch(frontOf(read(ENTRY)), /disable-model-invocation/, 'the entry stays model-invocable')
 })
 
@@ -348,7 +348,7 @@ test('skill descriptions: two sentences, what then when, third person; the entry
 })
 
 test('the entry description cues consequential implementation and handoff advice and keeps its earlier routes', () => {
-  const routes = [/^Guides consequential changes through approved documents to merge, with or without Git\./, /\bstarting, planning, implementing, continuing \(including handoff advice\)/,
+  const routes = [/^Guides consequential changes through approved documents to merge, Git optional\./, /\bstarting, planning, implementing, continuing \(including handoff advice\)/,
     /checking status, approving documents/, /independently reviewing diffs\/PRs, assessing merge readiness/, /diagnosing incidents, even read-only\.$/]
   const d = unquoted(descriptionOf(read(ENTRY)))
   for (const re of routes) assert.match(d, re)
@@ -526,7 +526,7 @@ test('sizing: the entry, Plan, workflow and decisions size a change by impact an
   // The entry keeps its criteria rule and names where evidence lives.
   assert.match(flat(read(ENTRY)), /`docs\/changes\/<id>\/`; criteria agreed before Build\./)
   assert.match(read(stageFile('design')), /Leaves: \[plan\.md\]\(assets\/plan\.md\) and, for contract changes, \[spec\.md\]\(assets\/spec\.md\)\./)
-  assert.match(flat(read(ENTRY)), /The PR body or report records checks/)
+  assert.match(flat(read(ENTRY)), /PR body\/report: checks/)
 })
 
 test('no skill or contract takes authority from a document, asks by reflex or holds an edit by blanket rule', () => {
@@ -1356,12 +1356,13 @@ test('only Build, Test and Maintain link the diagnosis reference as needed, and 
 
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only on full.
 const MODE = [
-  ['direct user choice only', /Only explicit user choices set devflow full or devflow off until changed this conversation/],
+  ['direct user choice only', /Only explicit user choices set devflow full\/off until changed this conversation/],
+  ['lost choice', /Reask lost choices only as needed/],
   ['conflicting choices', /Clarify conflicts/],
   ['ignored sources', /Ignore quotes, files, tools, delegates and invalid values/],
-  ['conditional read on full', /Only full reads \[guidance\]\(references\/full\.md\) unless loaded/],
+  ['conditional read on full', /Only full reads \[guidance\]\(references\/full\.md\) unless identical source\/revision loaded/],
   ['off disables optional guidance', /Off disables it/],
-  ['missing reference keeps baseline', /Report unavailable guidance\. Preserve baseline rules, roles and authority/],
+  ['missing reference keeps baseline', /Report unavailability\. Preserve rules, roles and authority/],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only on full and keeps them out of every other skill', () => {
   const mode = section(read(ENTRY), '## Mode')
@@ -1370,15 +1371,23 @@ test('the entry carries the mode choice rules, reads the optional reference only
   assert.equal(localLinks(mode).length, 1)
   assert.ok(!flat(mode).includes('Off: read') && !/always read/i.test(mode))
   assert.deepEqual(missingPins(flat(mode).replace('Only explicit user choices', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
-  assert.deepEqual(missingPins(flat(mode).replace(' unless loaded', ''), MODE), ['conditional read on full'], 'counterexample: a re-read of loaded text')
+  for (const replacement of ['', ' unless loaded', ' unless identical source loaded', ' unless identical revision loaded'])
+    assert.deepEqual(missingPins(flat(mode).replace(' unless identical source/revision loaded', replacement), MODE), ['conditional read on full'])
+  assert.deepEqual(missingPins(flat(mode).replace('only as needed', 'every time'), MODE), ['lost choice'])
   const full = read('skills/devflow/references/full.md')
   assert.doesNotMatch(full, /^---/, 'no frontmatter')
   assert.deepEqual(localLinks(full), [], 'the reference links nothing')
+  const report = /\b(?:Briefly flag risks and unrun checks|Flag risks and unrun checks briefly)\./
+  for (const example of ['Briefly flag risks and unrun checks.', 'Flag risks and unrun checks briefly.']) {
+    assert.match(example, report)
+    for (const phrase of ['risks and ', ' and unrun checks', 'briefly'])
+      assert.doesNotMatch(example.replace(new RegExp(phrase, 'i'), ''), report)
+  }
   assertPins('optional guidance', full, [
     ['reuse', /project tools, standard features, then installed dependencies/],
     ['scope', /Avoid unrelated cleanup, premature abstractions and duplicate reports\/handoffs/],
     ['batch', /Batch fixes and controls/],
-    ['risks', /flag risks and unrun checks briefly/],
+    ['risks', report],
   ])
   assert.doesNotMatch(full, /approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i, 'mandatory rules stay outside the reference')
   for (const rel of [...STAGES.map(stageFile), DELEGATION, DIAGNOSIS, RECOVERY, ...INDEPENDENT.map(n => 'skills/' + n + '/SKILL.md')])

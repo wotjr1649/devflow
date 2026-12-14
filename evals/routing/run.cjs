@@ -15,12 +15,14 @@ const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir>
   --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
   --only <ids>         comma-separated request ids to run (default: every request)`
 
-// Host events: JSON objects with a string type; other lines, including bare JSON values, are not events.
-const jsonLines = text => text.split(/\r?\n/).flatMap(l => {
+// Keep malformed nonempty lines visible so a valid completion cannot mask a truncated stream.
+const invalid = Symbol('invalid event')
+const jsonLines = text => text.split(/\r?\n/).filter(l => l.trim()).map(l => {
   try {
     const e = JSON.parse(l)
-    return e && typeof e === 'object' && !Array.isArray(e) && typeof e.type === 'string' ? [e] : []
-  } catch { return [] }
+    if (e && typeof e.type === 'string' && e.type) return e
+  } catch {}
+  return { type: invalid }
 })
 
 // A load is a Skill call for devflow:devflow (Claude Code), or a command that succeeded in reading
@@ -40,6 +42,7 @@ const validCost = c => typeof c === 'number' && Number.isFinite(c) && c >= 0
 // The cost a Claude Code run recorded, failed runs included: one valid cost (equal repeats count once), or undefined when
 // it recorded none, an invalid one or conflicting ones.
 function eventCost(events) {
+  if (events.some(e => e.type === invalid) || events.at(-1)?.type !== 'result') return undefined
   const costs = events.filter(e => e.type === 'result').map(e => e.total_cost_usd)
   return costs.length && validCost(costs[0]) && costs.every(c => c === costs[0]) ? costs[0] : undefined
 }
@@ -51,6 +54,7 @@ const FAILURES = ['status', 'host-error', 'contradictory', 'incomplete', 'unreco
 
 // The first reason the events of a run are no complete success, or null. An explicit error wins over load evidence.
 function failureOf(host, events) {
+  if (events.some(e => e.type === invalid)) return 'incomplete'
   const count = pred => events.filter(pred).length
   if (host === 'claude') {
     if (events.some(e => e.type === 'error')) return 'host-error'
@@ -58,6 +62,7 @@ function failureOf(host, events) {
     if (results.length > 1) return 'contradictory'
     const r = results[0]
     if (!r) return 'incomplete'
+    if (events.at(-1) !== r) return 'contradictory'
     if (r.is_error === true || (typeof r.subtype === 'string' && r.subtype.startsWith('error'))) return 'host-error'
     if (r.subtype !== 'success' || r.is_error !== false) return 'unrecognized'
     return validCost(r.total_cost_usd) ? null : 'cost'
@@ -225,8 +230,8 @@ function main() {
           t[outcome]++
           console.log(`${i} ${arm} ${id} exit ${p.status} ${outcome}${failure ? ' ' + failure : ''}`)
           if (outcome === 'error') errors++
-          if (host === 'claude' && spent === null) {
-            console.log('stopped: a Claude Code run recorded no valid or an inconsistent cost; spend is unresolved')
+          if (host === 'claude' && (spent === null || failure === 'incomplete' || failure === 'contradictory' || p.error)) {
+            console.log('stopped: incomplete or conflicting Claude Code evidence, spend is unresolved')
             stopped = true
             break run
           }

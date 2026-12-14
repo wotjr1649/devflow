@@ -308,6 +308,15 @@ test('a status-zero run without a complete success is an error, even after a loa
   assert.equal(classify('codex', 0, lines(turn('turn.completed'), turn('turn.started'))), 'error')
   assert.equal(classify('claude', 0, lines(turn('error'), success())), 'error')
   assert.equal(record('codex', 0, turn('turn.completed'), true).outcome, 'error', 'process error despite status zero')
+  for (const [host, completed] of [['claude', success()], ['codex', turn('turn.completed')]]) {
+    for (const broken of ['{', '{"type":"error"', 'null', '{}']) {
+      assert.equal(classify(host, 0, lines(completed, broken)), 'error')
+      assert.equal(classify(host, 0, lines(broken, completed)), 'error')
+    }
+    assert.equal(classify(host, 0, lines('', completed, '')), 'quiet')
+  }
+  assert.equal(classify('claude', 0, lines(success(), skillCall)), 'error')
+  assert.equal(record('claude', 1, lines(success(), skillCall)).cost, null)
   // A failed tool call alone does not fail the turn.
   const toolFailed = JSON.stringify({ type: 'item.completed', item: { type: 'command_execution', command: 'false', exit_code: 1, aggregated_output: '' } })
   assert.equal(classify('codex', 0, lines(toolFailed, turn('turn.completed'))), 'quiet')
@@ -336,6 +345,8 @@ test('equal repeated costs count once and conflicting costs are not a cost', () 
   assert.equal(recordedCost(lines(success(0.1), success(0.2))), undefined)
   assert.equal(recordedCost(lines(success('x'), success(0.2))), undefined, 'an invalid record beside a valid one conflicts')
   assert.equal(recordedCost(success(-0.01)), undefined)
+  assert.equal(recordedCost(lines(success(0.1), '{"type":"result","total_cost_usd":')), undefined)
+  assert.equal(record('claude', 1, lines(success(0.1), '{')).cost, null)
   assert.equal(recordedCost(success(1e999)), undefined)
   assert.equal(recordedCost('{"type":"result","total_cost_usd":1e999}'), undefined, 'a cost that overflows')
 })
@@ -343,8 +354,8 @@ test('equal repeated costs count once and conflicting costs are not a cost', () 
 test('a saved attempt is one fixed-shape line without host output, and a taken destination stops before any host runs', () => {
   const tmp = tmpdir('routing-record-')
   const marker = 'PRIVATE-MARKER-4471'
-  const text = lines(skillCall, JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: true, total_cost_usd: 0.2, result: marker, errors: [marker] }),
-    JSON.stringify({ type: 'system', subtype: 'init', cwd: marker, env: { TOKEN: marker } })) + 'stderr ' + marker + '\n'
+  const text = lines(JSON.stringify({ type: 'system', subtype: 'init', cwd: marker, env: { TOKEN: marker } }), skillCall,
+    JSON.stringify({ type: 'result', subtype: 'error_during_execution', is_error: true, total_cost_usd: 0.2, result: marker, errors: [marker] }))
   const file = path.join(tmp, 'claude-A-p-build-1.jsonl')
   const rec = saveAttempt(file, 'claude', 1, text)
   const saved = fs.readFileSync(file, 'utf8')
@@ -352,6 +363,11 @@ test('a saved attempt is one fixed-shape line without host output, and a taken d
   assert.equal(saved, JSON.stringify(rec) + '\n')
   assert.deepEqual(Object.keys(rec), ['outcome', 'loaded', 'exit', 'failure', 'cost'])
   assert.deepEqual(rec, { outcome: 'error', loaded: true, exit: 1, failure: 'status', cost: 0.2 })
+  const broken = path.join(tmp, 'broken.jsonl')
+  const partial = saveAttempt(broken, 'claude', 0, text + 'stderr ' + marker + '\n')
+  assert.equal(partial.outcome, 'error')
+  assert.equal(partial.cost, null)
+  assert.ok(!fs.readFileSync(broken, 'utf8').includes(marker))
   // Records are created exclusively and a prior one is never rewritten.
   assert.throws(() => saveAttempt(file, 'claude', 0, lines(skillCall, success())), /EEXIST/)
   assert.equal(fs.readFileSync(file, 'utf8'), saved)

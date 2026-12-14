@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Build
 
-Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
+Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Git-free or `unverified`? [Recovery](../devflow/references/recovery.md) first or hold dependent work.

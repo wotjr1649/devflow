@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Test
 
-Read [devflow](../devflow/SKILL.md) first unless loaded. Follow its rules and safeguards.
+Read [devflow](../devflow/SKILL.md) first unless current version loaded. Follow its rules and safeguards.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
 Reads: the diff from the merge base (full first, a delta only as allowed below), the approved documents or agreed request, the project's REVIEW.md as of the base.

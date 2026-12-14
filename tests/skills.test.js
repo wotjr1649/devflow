@@ -160,7 +160,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
     ['user and digest', /Only users approve `approval <folder>` digests/],
     ['record only', /Then `approve` that digest and commit `approval\.json` alone/],
     ['own copy', /Git-free: accept user-approved `unverified \(no git\)` digests in their own copy, else ask once/],
-    ['artifacts', /with intent\.md, plan\.md and spec\.md for contracts/],
+    ['artifacts', /intent\.md, plan\.md and contract spec\.md/],
   ])
   assert.doesNotMatch(flat(entry).replace('in their own copy, else ask once', ''), /in their own copy, else ask once/, 'counterexample: reuse on digest alone')
   const design = read(stageFile('design'))
@@ -291,7 +291,11 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
 // Spec rule 4: the fields each check and review records.
 test('evidence fields: checks and reviews record what reuse and staleness depend on', () => {
   const entry = read(ENTRY)
-  assert.match(entry, /checks \(command, scope, revision, exit status, conditions\) and reviews \(reviewer,\s+scope, revision, findings, handling\)/)
+  assertPins('evidence fields', entry, [
+    ['check scope', /scope\/revision per check \(command, exit status, conditions\)/],
+    ['review scope', /scope\/revision per check \([^)]+\) and review \(reviewer, findings, handling\)/],
+    ['source', /No saved progress\/stage\/handoff\. Use docs\/Git\/PR\./],
+  ])
   assert.match(read(stageFile('build')), /Evidence per criterion\./)
   assert.match(read(stageFile('test')), /reviewer, scope, reviewed revision \(head SHA, or file set with\s+content hashes\), findings and their handling/)
   assert.match(read(stageFile('deploy')), /the PR body names the reviewed SHA/)
@@ -527,9 +531,9 @@ test('sizing: the entry, Plan, workflow and decisions size a change by impact an
   assert.deepEqual(missingPins('Small change (named files and checks, no shared contract)', SIZE), ['clear', 'bounded', 'verifiable check', 'supplied or found by request or lookup'], 'counterexample: the old definition')
   assert.match(flat(read('docs/design/current-decisions.md')), /Impact and verifiability decide size/)
   // The entry keeps its criteria rule and names where evidence lives.
-  assert.match(flat(read(ENTRY)), /`docs\/changes\/<id>\/` with intent\.md, plan\.md and spec\.md for contracts\. Agree criteria before Build\./)
+  assert.match(flat(read(ENTRY)), /`docs\/changes\/<id>\/` intent\.md, plan\.md and contract spec\.md\. Agree criteria before Build\./)
   assert.match(read(stageFile('design')), /Leaves: \[plan\.md\]\(assets\/plan\.md\) and, for contract changes, \[spec\.md\]\(assets\/spec\.md\)\./)
-  assert.match(flat(read(ENTRY)), /PR body\/report: checks/)
+  assert.match(flat(read(ENTRY)), /PR body\/report: scope\/revision per check/)
 })
 
 test('no skill or contract takes authority from a document, asks by reflex or holds an edit by blanket rule', () => {
@@ -1531,7 +1535,11 @@ test('target evidence and shell availability precede actions (host-routing-evide
 
 test('each independent skill handles unavailable tools without relying on devflow', () => {
   const entry = read(ENTRY)
-  assertPins('entry tools', entry, [['availability', /Never try unavailable tools/], ['delegation timing', /Before delegation read \[brief\]/]])
+  assertPins('entry tools', entry, [['availability', /Only listed tools\./], ['shell fallback', /Without Bash use Read, flag gaps/], ['delegation timing', /Before delegation read \[brief\]/]])
+  const fallback = /Only listed tools\. Without Bash use Read, flag gaps\./
+  for (const phrase of ['Only listed tools.', 'Without Bash', 'use Read', 'flag gaps'])
+    assert.doesNotMatch(entry.replace(phrase, ''), fallback)
+  assert.doesNotMatch(entry.replace(fallback, 'Never try unavailable tools.'), fallback)
   const plan = read(stageFile('plan'))
   const absent = /Never try unavailable shell or write tools/
   assertPins('plan tools', plan, [['absent', absent], ['inline', /Without a writer draft inline and report the blocked save/]])

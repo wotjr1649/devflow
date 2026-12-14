@@ -177,6 +177,17 @@ No gate is bypassed or mutated to reach it.
   stay outside the work tree ([eval](eval.md#running-and-recording)).
 - Evidence that is incomplete, of unknown form, or whose command, assertions, inputs or conditions changed is not
   reused. A check proves only the criteria it exercises; a new regression assertion must detect the original defect.
+- A defect or verifiable new behavior needs a credible check that fails for the expected reason before the fix, and
+  the same check runs unchanged after it. Earlier evidence is reused only if its run was permitted for this task and its
+  failure facts, inputs, assertions and conditions (revision, environment) match, and a pass counts only for the head it
+  ran on. An error unrelated to the criterion gives no red or green result. A defect that does not reproduce is reported
+  with its limits and is no pass. A refactor runs a behavior-preservation check, and a documentation or format change
+  runs focused checks.
+- The first independent review reads the full merge-base diff. A later fresh review may read a delta only if it cites an
+  earlier complete review judged adequate (reviewer, scope, base, reviewed head or file hashes, evidence conditions) and
+  covers every change since that revision plus affected callers and tests. A scope or contract change, a changed
+  `REVIEW.md`, a different base, an evidence gap or an uncitable earlier review makes it full. Each review records its
+  own head, and the stale-review rule above still applies.
 - A PR body records evidence, never a current position or next action.
 
 ## No work memory
@@ -212,7 +223,9 @@ below the [eval](eval.md) threshold goes to the owner for a decision; nothing is
   ([host facts](../research/host-facts.md)).
 - Parallel writers use separate worktrees (Claude Code: `isolation: "worktree"`) with disjoint files, else run serially.
 - Fix loop: reproduce the failure before editing; after a failed fix, trace the cause read-only. After two failed fixes
-  for one finding, stop editing and return to Design or ask the user; changing workers does not reset the count.
+  for one finding, stop editing and return to Design or ask the user; changing workers does not reset the count. Each
+  failed attempt is recorded per finding in the existing report and kept when work moves to another worker, with no new
+  file, store or log ([diagnosis](../../skills/devflow/references/diagnosis.md)).
 
 ## Going back and follow-up
 

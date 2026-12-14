@@ -34,6 +34,10 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   `allow_implicit_invocation: false`. Each says what its stage reads, what artifact it leaves and its exit check, and
   links back to the entry.
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
+- `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
+  failure needs it. It adds no gate, file or store.
+- `skills/devflow/references/recovery.md`: the rare Git re-approval, Git-free approval and Git-free evidence restart rules
+  that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
 - Templates in `skills/devflow-design/assets/`: `intent.md`, `spec.md` and `plan.md` hold no Status line and no
   progress section, and `REVIEW.md` has no Status line. A session reads a template only when it starts that document,
@@ -54,8 +58,8 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 ## Links and references
 
 - References sit one level below the skill that links them. Stage files link the entry, Design's templates (Plan) and
-  the delegation reference (Build, Test); the entry links the stage files and the delegation reference. No reference
-  links another.
+  the delegation reference (Build, Test) and the diagnosis reference (Build, Test, Maintain) and the recovery reference (Build
+  only); the entry links the stage files and the delegation reference. No reference links another.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
 - The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted, which a stage
   file names as `../devflow/scripts/devflow-check.cjs`; it is never searched for.
@@ -70,6 +74,8 @@ Counted with `o200k_base` over the whole file including frontmatter, line ending
 | entry `skills/devflow/SKILL.md` | 700 |
 | each stage `SKILL.md` | 600 |
 | `references/delegation.md` | 400 |
+| `references/diagnosis.md` | 350 |
+| `references/recovery.md` | 180 |
 | entry plus any one stage | 1,300 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 813, no dated or versioned text |

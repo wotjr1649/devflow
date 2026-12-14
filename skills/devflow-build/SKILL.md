@@ -9,13 +9,9 @@ disable-model-invocation: true
 Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
 Helper: `../devflow/scripts/devflow-check.cjs`.
 
+Git-free or `unverified`? [Recovery](../devflow/references/recovery.md) first or hold dependent work.
 Reads: a small change's agreed request, scope and checks, which need no documents, or consequential documents/plan.
 For those, run `approval <folder>` first: Build starts on `build: ready`, else return to Design.
-In Git approve an `unverified` gate again with `approve` and a record-only commit once the user confirms its digest.
-
-Git-free, every gate reads `unverified (no git)`, which counts as `approved` once the user
-approved that digest in a conversation; a later session takes a matching record as that approval only in the user's
-own working copy and asks once for a copied, received or unknown-origin folder; until then hold.
 Trust/security needs READY design digest audit.
 
 Leaves: evidence with authorized branch commits or edits/report even without Git.
@@ -35,20 +31,16 @@ Never reset/force/autostash/take over or discard/stage/commit others' work.
 Parallel writers (disjoint files) and independent tasks needing isolation require separate worktrees, known bases and authority.
 Ask only about unresolved conflicts/dependencies or missing authority.
 
-Reproduce defects. Regression tests fail then pass unchanged unless disproved.
-Run affected/required checks individually as written. Per criterion record command, scope, revision, exit status and conditions.
-
-Git-free, a later session keeps and reads no evidence file: it decides a criterion met only by rerunning its
-named check on the current files, and reports a review it cannot redo as open.
-
-[Follow delegation](../devflow/references/delegation.md).
+Make minimal complete edits. Handle small/coupled tasks directly. [Delegate](../devflow/references/delegation.md) by role for isolation/parallel gain. User assignments prevail.
+Confirm expected failure before fixes/testable new behavior. Reuse only task-authorized failures matching facts, inputs, assertions, revision and environment. Otherwise reproduce minimally. Rerun unchanged after fixing. Redundant reruns never block. Report nonreproduction limits and unrelated errors as inconclusive.
+Verify refactor equivalence. Focus docs/format checks. Run affected/required checks individually as written without weakening tests. Per criterion record command, scope, revision, exit status and conditions. Passes bind tested HEAD.
 
 ## Fix loop
 
-Trace read-only first. Two failed fixes/finding halt for Design/user.
-Plan or assumption errors → Design. Changed intent/criteria → Plan with user.
+[Diagnose](../devflow/references/diagnosis.md) as needed, read-only first. Two failed fixes/finding halt for Design/user.
+Plan/assumption errors → Design. Intent/criteria changes → Plan with user.
 
 ## Exit
 
-- [ ] Report criteria lacking current evidence. Never skip required checks or independent review.
+- [ ] Report evidence gaps. Never skip required checks, fresh audits or independent review.
 - [ ] Edit-only reports edits/checks/unrun reasons, no commit advice or finished claims. Continue authorized wider requests through Test/PR.

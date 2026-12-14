@@ -14,7 +14,7 @@ Leaves: a diagnosis in the report and a fix sized by Plan, or a lesson where it 
 
 ## Diagnose
 
-- Reproduce, trace read-only or test the cause before changing anything.
+- Reproduce, trace read-only or test the cause before changing anything. Read the [diagnosis](../devflow/references/diagnosis.md) reference as needed.
 - Tie the signal to the affected revision or artifact; separate observation from diagnosis.
 - Cite each claim to a record (path:line, or a command and its output); a claim without one is a hypothesis.
   Redact secrets and private data in quoted records.

@@ -8,7 +8,7 @@ const skills = path.join(__dirname, '..', 'skills')
 // frontmatter, LF line endings, limits inclusive.
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
-const CAPS = { [ENTRY]: 700, 'devflow/references/delegation.md': 400, ...Object.fromEntries(STAGES.map(file => [file, 600])) }
+const CAPS = { [ENTRY]: 700, 'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350, 'devflow/references/recovery.md': 180, ...Object.fromEntries(STAGES.map(file => [file, 600])) }
 // A session loads the entry and the one stage file its request needs.
 const ROUTE_CAP = 1300
 // All skill descriptions together; hosts load them at startup.

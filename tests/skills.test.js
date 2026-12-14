@@ -15,9 +15,11 @@ const INDEPENDENT = ['agent-instruction-design', 'decision-interview', 'write-pr
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain']
 const ENTRY = 'skills/devflow/SKILL.md'
 const DELEGATION = 'skills/devflow/references/delegation.md'
+const DIAGNOSIS = 'skills/devflow/references/diagnosis.md'
+const RECOVERY = 'skills/devflow/references/recovery.md'
 const stageFile = s => `skills/devflow-${s}/SKILL.md`
 const title = s => s[0].toUpperCase() + s.slice(1)
-const lifecycleFiles = () => [ENTRY, DELEGATION, ...STAGES.map(stageFile)]
+const lifecycleFiles = () => [ENTRY, DELEGATION, DIAGNOSIS, RECOVERY, ...STAGES.map(stageFile)]
 const frontOf = text => /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? ''
 const descriptionOf = text => /^description: (.*)$/m.exec(frontOf(text))[1]
 const unquoted = d => d.replace(/^"|"$/g, '')
@@ -109,7 +111,7 @@ test('the entry names the six stage files by one path pattern and links the dele
   for (const s of STAGES) assert.ok(fs.existsSync(path.join(root, stageFile(s))), s)
   assert.match(entry, /When a stage applies, read its file by path; never invoke it as a skill\./)
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'references', 'scripts'])
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')), ['delegation.md'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['delegation.md', 'diagnosis.md', 'recovery.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
   // The helper runs from beside the loaded SKILL.md, quoted, and is never searched for (docs/specs/checks.md, Running it).
   assert.ok(entry.includes('node "<directory of this SKILL.md>/scripts/devflow-check.cjs" <command>'))
@@ -121,8 +123,12 @@ test('the entry names the six stage files by one path pattern and links the dele
 const ALLOWED_LINKS = {
   [ENTRY]: ['references/delegation.md'],
   [DELEGATION]: [],
+  [DIAGNOSIS]: [],
+  [RECOVERY]: [],
   ...Object.fromEntries(STAGES.map(s => [stageFile(s), ['../devflow/SKILL.md',
     ...(s === 'build' || s === 'test' ? ['../devflow/references/delegation.md'] : []),
+    ...(s === 'build' || s === 'test' || s === 'maintain' ? ['../devflow/references/diagnosis.md'] : []),
+    ...(s === 'build' ? ['../devflow/references/recovery.md'] : []),
     ...(s === 'plan' ? ['../devflow-design/assets/intent.md'] : []),
     ...(s === 'design' ? ['assets/spec.md', 'assets/plan.md', 'assets/REVIEW.md'] : [])]])),
 }
@@ -160,8 +166,9 @@ test('the approval rule: templates hold no Status line, and the files name appro
   assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
   const build = read(stageFile('build'))
   assert.match(build, /run `approval <folder>` first: Build starts on `build: ready`, else return to\s+Design\./)
-  assert.match(build, /Git-free, every gate reads `unverified \(no git\)`, which counts as `approved` once the user\s+approved that digest in a conversation; a later session takes a matching record as that approval only in the user's\s+own working copy and asks once for a copied, received or unknown-origin folder; until then hold/)
-  assert.match(build, /approve an `unverified` gate again with `approve` and a record-only commit once the user confirms/)
+  const recovery = read(RECOVERY)
+  assert.match(recovery, /Git-free, every gate reads `unverified \(no git\)`, which counts as `approved` once the user\s+approved that digest in a conversation; a later session takes a matching record as that approval only in the user's\s+own working copy and asks once for a copied, received or unknown-origin folder; until then hold/)
+  assert.match(recovery, /approve an `unverified` gate again with `approve` and a record-only commit once the user confirms/)
   for (const file of [...lifecycleFiles(), ...['intent', 'spec', 'plan', 'REVIEW'].map(n => `skills/devflow-design/assets/${n}.md`)]) {
     assert.doesNotMatch(read(file), /--hash/, file)
   }
@@ -601,10 +608,10 @@ test('workflow.md and Design carry the lookup rules and the preflight before app
 
 test('Git-free, a later session reruns the named checks and keeps no evidence file (#421)', () => {
   const rule = 'Git-free, a later session keeps and reads no evidence file: it decides a criterion met only by rerunning its named check on the current files, and reports a review it cannot redo as open.'
-  const build = read(stageFile('build'))
+  const recovery = read(RECOVERY)
   assert.ok(flat(read('docs/specs/workflow.md')).includes(rule))
-  assert.ok(flat(build).includes(rule))
-  assert.ok(!flat(build.replace('only by rerunning', 'by reading')).includes(rule), 'counterexample: Build without the rerun')
+  assert.ok(flat(recovery).includes(rule))
+  assert.ok(!flat(recovery.replace('only by rerunning', 'by reading')).includes(rule), 'counterexample: the recovery reference without the rerun')
 })
 
 // build-branch-check: the actionable branch, preservation and edit-only rules of spec rules 1 to 3, found in the sections that carry
@@ -1075,4 +1082,251 @@ test('Build never offers default-branch edits even with approval and never promi
     // A third fix overall that is the first fix for a distinct finding is within the per-finding limit.
     'Allow a third fix overall, the first fix of another finding.', 'Try a third fix overall, the first fix for a different finding.'])
     for (const problems of injected(s)) assert.ok(!problems.includes(HOLD_BAD), 'allowed beside the good text: ' + s)
+})
+
+// build-test-diagnosis: the evidence-first Build and review-scope Test rules, found by sentence in each stage's own section, so the
+// wording stays free. These checks show that a clause is present and that the listed contrary copies are reported. Whether a model
+// follows the clauses is unmeasured.
+const sentenceRules = rules => Object.fromEntries(Object.entries(rules).map(([id, pats]) => [id, { is: all(...pats) }]))
+const BUILD_EVIDENCE = sentenceRules({
+  'failing-first': [/confirm expected failure before fixes\/testable new behavior/i],
+  reuse: [/reuse only task-authorized failures matching/i, /facts, inputs, assertions, revision and environment/i],
+  'reuse-fallback': [/otherwise reproduce minimally/i],
+  'unchanged-rerun': [/rerun unchanged after fixing/i],
+  'redundant-rerun': [/redundant reruns never block/i],
+  limits: [/report nonreproduction limits/i],
+  inconclusive: [/unrelated errors as inconclusive/i],
+  refactor: [/verify refactor equivalence/i],
+  'docs-focused': [/focus docs\/format checks/i],
+  'no-weaken': [/run affected\/required checks individually as written without weakening tests/i],
+  'head-only': [/passes bind tested head/i],
+  'smallest-change': [/minimal complete edits/i],
+  direct: [/small\/coupled tasks directly/i],
+  delegate: [/\[delegate\]\(\.\.\/devflow\/references\/delegation\.md\) by role for isolation\/parallel gain/i],
+  'role-wins': [/user assignments prevail/i],
+})
+const BUILD_REVIEW_KEPT = sentenceRules({ 'review-kept': [/never skip required checks, fresh audits or independent review/i] })
+const TEST_SCOPE = sentenceRules({
+  'first-full': [/first independent review/i, /full merge-base diff/i],
+  'delta-cited': [/later fresh review/i, /delta only if it cites/i, /complete review judged adequate/i],
+  'delta-covers': [/covers every change since/i, /affected callers and tests/i],
+  'full-triggers': [/scope or contract change/i, /REVIEW\.md/, /different base/i, /evidence gap/i, /uncitable/i, /makes it full/i],
+  brief: [/brief a later review with the cited one/i],
+  'own-head': [/each review records its own head/i],
+  reverse: [/each criterion in reverse/i, /forbidden outcome/i, /boundary/i, /omitted effect/i],
+})
+const TEST_READS = sentenceRules({ reads: [/^Reads: the diff from the merge base \(full first, a delta only as allowed below\)/] })
+// A sentence that skips a required step, or reads a tool error as a result, contradicts the rules above unless it forbids that.
+const evidenceContradictions = body => sentencesOf(body).filter(s => !/\b(?:never|no|not|without)\b/i.test(s) &&
+  (/\b(?:skip|waive|omit)\w*\b[^.]*\b(?:failing check|rerun|independent review|fresh audit)/i.test(s) || /\b(?:tool|environment) errors?\b[^.]*\b(?:red|green)\b/i.test(s) ||
+    /\bdirect work\b[^.]*\breplac\w*\b[^.]*\b(?:independent review|fresh audit)/i.test(s)))
+// Every sentence that lets a review read a delta also states the condition.
+const unconditionalDeltas = text => sentencesOf(text).filter(s => /\bdelta\b/i.test(s) && !/\bonly (?:if|as)\b/i.test(s))
+// A sentence that lets work go on as approved when a file is unavailable contradicts the recovery hold.
+const assumesApproval = text => sentencesOf(text).filter(s => /\b(?:unavailable|unreadable|missing)\b/i.test(s) && /\b(?:assum\w*|proceed\w*)\b/i.test(s) &&
+  /\b(?:approval|evidence)\b/i.test(s) && !/\b(?:never|not|no)\b/i.test(s))
+const dropped = (body, rule) => sentencesOf(body).filter(s => !rule.is(s)).join(' ')
+
+test('Build carries the evidence-first rules in its own section and reports the contrary copies (build-test-diagnosis)', () => {
+  const build = read(stageFile('build'))
+  const body = flat(section(build, '## Build'))
+  const exit = flat(section(build, '## Exit'))
+  assert.deepEqual(unmet(body, BUILD_EVIDENCE), [])
+  assert.deepEqual(unmet(exit, BUILD_REVIEW_KEPT), [])
+  assert.deepEqual(evidenceContradictions(body), [])
+  for (const [id, rule] of Object.entries(BUILD_EVIDENCE)) assert.ok(unmet(dropped(body, rule), BUILD_EVIDENCE).includes(id), 'counterexample: Build without ' + id)
+  for (const [id, why, re, to] of [
+    ['failing-first', 'a waived expected failure', /Confirm expected failure/, 'Skip expected failure'],
+    ['failing-first', 'an expected failure for the wrong reason', /expected failure before/, 'any failure before'],
+    ['reuse', 'reuse without task permission', /task-authorized failures/, 'any failures'],
+    ['reuse', 'reuse without the facts', /matching facts, /, 'matching '],
+    ['reuse', 'reuse without the inputs', /inputs, /, ''],
+    ['reuse', 'reuse without the assertions', /assertions, /, ''],
+    ['reuse', 'reuse without the conditions', /revision and environment/, 'revision'],
+    ['reuse-fallback', 'no reproduction when reuse fails', /Otherwise reproduce minimally\./, ''],
+    ['unchanged-rerun', 'no unchanged rerun', /Rerun unchanged after fixing\./, ''],
+    ['unchanged-rerun', 'a different check rerun', /Rerun unchanged/, 'Rerun a faster check'],
+    ['redundant-rerun', 'a redundant rerun blocks', /never block/, 'block'],
+    ['limits', 'no limits reported', /Report nonreproduction limits and unrelated/, 'Report unrelated'],
+    ['limits', 'nonreproduction reported as a pass', /Report nonreproduction limits/, 'Report nonreproduction as a pass'],
+    ['inconclusive', 'an unrelated tool error read as a result', /unrelated errors as inconclusive/, 'unrelated errors as red results'],
+    ['refactor', 'no refactor check', /Verify refactor equivalence\./, ''],
+    ['docs-focused', 'no docs focused check', /Focus docs\/format checks\./, ''],
+    ['no-weaken', 'a weakened test', /without weakening tests/, 'weakening tests as needed'],
+    ['head-only', 'a pass for any head', /bind tested HEAD/, 'bind any head'],
+    ['smallest-change', 'wider edits', /minimal complete edits/, 'any edits'],
+    ['direct', 'delegation of everything', /small\/coupled tasks directly/, 'tasks through delegates'],
+    ['delegate', 'no delegation rule', /by role for isolation\/parallel gain/, 'for every task'],
+    ['role-wins', 'a user role overridden', /User assignments prevail/, 'User assignments are ignored']]) {
+    const changed = body.replace(re, () => to)
+    assert.notEqual(changed, body, why)
+    assert.deepEqual(unmet(changed, BUILD_EVIDENCE), [id], 'counterexample: ' + why)
+  }
+  // Direct work never replaces the review or the audit, which the Exit checklist keeps.
+  for (const [why, re, to] of [['direct work replaces the audit', /fresh audits or /, ''], ['direct work replaces the review', /Never skip/, 'May skip']]) {
+    assert.notEqual(exit.replace(re, to), exit, why)
+    assert.deepEqual(unmet(exit.replace(re, to), BUILD_REVIEW_KEPT), ['review-kept'], 'counterexample: ' + why)
+  }
+  for (const s of ['Skip the failing check when the fix is obvious.', 'Waive the rerun for small fixes.', 'A tool error counts as a red result.', 'Skip the independent review for direct work.'])
+    assert.equal(evidenceContradictions(body + ' ' + s).length, 1, 'counterexample: ' + s)
+  for (const s of ['Never skip the independent review.', 'Waive no failing check.']) assert.deepEqual(evidenceContradictions(body + ' ' + s), [], 'allowed: ' + s)
+  // A contradiction is read over the whole stage, so one in any section is reported and a refusal beside the good text is not.
+  assert.deepEqual(evidenceContradictions(build), [], 'the real stage has none')
+  for (const [heading, s] of [['## Build', 'Direct work replaces independent review.'], ['## Fix loop', 'Waive the rerun for small fixes.'], ['## Exit', 'Skip the independent review for direct work.']])
+    assert.equal(evidenceContradictions(withSection(build, heading, b => b + '\n- ' + s + '\n')).length, 1, 'counterexample beside the good text: ' + s)
+  assert.deepEqual(evidenceContradictions(withSection(build, '## Build', b => b + '\n- Direct work never replaces independent review.\n')), [], 'allowed: a refusal beside the good text')
+})
+
+test('Test reads the full merge-base diff first, allows a cited bounded delta later and checks each criterion in reverse (build-test-diagnosis)', () => {
+  const stage = read(stageFile('test'))
+  const body = flat(section(stage, '## Independent review'))
+  const reads = flat(stage.slice(0, stage.indexOf('## Independent review')))
+  assert.deepEqual(unmet(body, TEST_SCOPE), [])
+  assert.deepEqual(unmet(reads, TEST_READS), [])
+  assert.deepEqual(unconditionalDeltas(stage), [])
+  for (const [id, rule] of Object.entries(TEST_SCOPE)) assert.ok(unmet(dropped(body, rule), TEST_SCOPE).includes(id), 'counterexample: Test without ' + id)
+  for (const [id, why, re, to] of [
+    ['first-full', 'every review is delta-only', /The first independent review reads the full merge-base diff\./, 'Every review reads only the delta.'],
+    ['delta-cited', 'a delta without a cited review', /only if it cites an earlier complete review judged adequate/, 'only if the author asks'],
+    ['delta-cited', 'a delta on an inadequate review', /judged adequate/, 'of any quality'],
+    ['delta-covers', 'a delta without all changes since', /covers every change since that revision/, 'covers the latest change'],
+    ['delta-covers', 'a delta without callers and tests', / plus affected callers and tests/, ''],
+    ['full-triggers', 'a delta after a scope or contract change', /A scope or contract change, /, ''],
+    ['full-triggers', 'a delta after a REVIEW.md change', /a changed REVIEW\.md, /, ''],
+    ['full-triggers', 'a delta on a different base', /a different base, /, ''],
+    ['full-triggers', 'a delta over an evidence gap', /an evidence gap or /, ''],
+    ['full-triggers', 'a delta on an uncitable review', /an uncitable earlier review/, 'nothing'],
+    ['brief', 'a later reviewer without the cited review', / Brief a later review with the cited one\./, ''],
+    ['own-head', 'no head record', /Each review records its own head\./, ''],
+    ['reverse', 'no reverse check', /in reverse/, 'once']]) {
+    const changed = body.replace(re, () => to)
+    assert.notEqual(changed, body, why)
+    assert.deepEqual(unmet(changed, TEST_SCOPE), [id], 'counterexample: ' + why)
+  }
+  assert.deepEqual(unmet(reads.replace('a delta only as allowed below', 'the delta'), TEST_READS), ['reads'], 'counterexample: Reads takes the delta as the rule')
+  assert.deepEqual(unmet(reads.replace('(full first, a delta only as allowed below)', '(delta only)'), TEST_READS), ['reads'], 'counterexample: Reads drops the full diff')
+  assert.equal(unconditionalDeltas(stage + ' A delta review is enough after any change.').length, 1, 'counterexample: an unconditional delta')
+})
+
+// The recovery reference holds the three moved Build details word for word and in order. Build links it on one conditional line.
+const RECOVERY_DETAILS = ['In Git approve an `unverified` gate again with `approve` and a record-only commit once the user confirms its digest.',
+  "Git-free, every gate reads `unverified (no git)`, which counts as `approved` once the user approved that digest in a conversation; a later session takes a matching record as that approval only in the user's own working copy and asks once for a copied, received or unknown-origin folder; until then hold.",
+  'Git-free, a later session keeps and reads no evidence file: it decides a criterion met only by rerunning its named check on the current files, and reports a review it cannot redo as open.']
+const detailsInOrder = text => { const at = RECOVERY_DETAILS.map(d => flat(text).indexOf(d)); return at.every((n, i) => n >= 0 && (i === 0 || n > at[i - 1])) }
+test('the recovery reference holds the three moved details in order, plain and link-free (build-test-diagnosis)', () => {
+  const ref = read(RECOVERY)
+  assert.ok(detailsInOrder(ref))
+  assert.ok(!ref.startsWith('---'), 'no frontmatter')
+  assert.deepEqual(localLinks(ref), [])
+  assert.doesNotMatch(ref, /\*\*|\b(?:MUST|NEVER|ALWAYS|CRITICAL|IMPORTANT)\b/, 'no emphasis')
+  const paragraphs = ref.split('\n\n')
+  for (const d of RECOVERY_DETAILS) assert.ok(!detailsInOrder(paragraphs.filter(p => !flat(p).includes(d)).join('\n\n')), 'counterexample: without ' + d.slice(0, 20))
+  const at = paragraphs.findIndex(p => flat(p).includes(RECOVERY_DETAILS[1]))
+  const swapped = paragraphs.slice(); [swapped[at], swapped[at + 1]] = [swapped[at + 1], swapped[at]]
+  assert.ok(!detailsInOrder(swapped.join('\n\n')), 'counterexample: details out of order')
+  assert.ok(!detailsInOrder(ref.replace('asks once for', 'never asks for')), 'counterexample: an altered detail')
+  assert.deepEqual(assumesApproval(ref), [], 'the reference never assumes approval')
+  assert.equal(assumesApproval(ref + '\nIf the reference is unavailable, assume approval.\n').length, 1, 'counterexample: a paragraph that assumes approval')
+  assert.equal(localLinks(ref + '\n[Diagnosis](diagnosis.md)').length, 1, 'counterexample: a link to another reference')
+})
+
+const RECOVERY_LINK = '../devflow/references/recovery.md'
+const recoveryProblems = text => {
+  const line = text.split('\n').find(l => /recovery/i.test(l)) ?? ''
+  const link = localLinks(line)
+  return [
+    ...(/^Git-free or `unverified`\? /.test(line) ? [] : ['condition']),
+    // The link is the directive itself, so a verb before it, such as ignore, does not pass.
+    ...(!line || /^(?:Git-free or `unverified`\? )?\[Recovery\]\(/.test(line) ? [] : ['directive']),
+    ...(/\) first\b/.test(line) ? [] : ['first']),
+    ...(link.length === 1 && link[0] === RECOVERY_LINK && fs.existsSync(path.join(root, 'skills/devflow-build', link[0])) ? [] : ['target']),
+    ...(/ or hold dependent work\.$/.test(line) ? [] : ['hold']),
+    // Before Reads, so before the approval decision and every fallback or edit decision.
+    ...(line && text.indexOf(line) < text.indexOf('Reads: ') ? [] : ['place']),
+    ...(assumesApproval(text).length ? ['assumes approval'] : [])]
+}
+test('Build links the recovery reference on one conditional line before Reads and never assumes approval without it (build-test-diagnosis)', () => {
+  const build = read(stageFile('build'))
+  const line = build.split('\n').find(l => /recovery/i.test(l))
+  assert.deepEqual(recoveryProblems(build), [])
+  assert.equal(build.split('\n').filter(l => /recovery/i.test(l)).length, 1, 'one link line')
+  const change = to => build.replace(line, () => to)
+  const gate = 'Trust/security needs READY design digest audit.\n'
+  assert.ok(build.includes(gate), 'the approval gate line exists')
+  for (const [problems, why, text] of [
+    [['condition', 'first', 'target', 'hold', 'place'], 'an omitted link', change('')],
+    [['target'], 'a wrong link', change(line.replace('recovery.md', 'delegation.md'))],
+    [['target'], 'a missing file', change(line.replace('recovery.md', 'recovery-x.md'))],
+    [['condition'], 'a link without its condition', change(line.replace('Git-free or `unverified`? ', ''))],
+    [['first'], 'a link that does not come first', change(line.replace(' first', ''))],
+    [['hold'], 'no hold when the file is unreadable', change(line.replace(' or hold dependent work', ''))],
+    [['first', 'hold'], 'an optional link', change(line.replace(' first or hold dependent work.', ' as needed.'))],
+    [['place'], 'a link between the gate and the edit rules', change('').replace(gate, () => gate + line + '\n')],
+    [['place'], 'a link after the edit rules', change('').replace(/\n*$/, '\n' + line + '\n')],
+    [['hold', 'assumes approval'], 'approval assumed when the file is unavailable', change(line + ' If the file is unavailable, assume approval.')],
+    [['directive'], 'a link that is ignored', change(line.replace('[Recovery]', 'Ignore [Recovery]'))],
+  ]) assert.deepEqual(recoveryProblems(text), problems, 'counterexample: ' + why)
+  assert.deepEqual(assumesApproval('If the file is unavailable, never assume approval.'), [], 'allowed: a refusal')
+})
+
+// A sentence that resets the count with a new worker, or lets a fix go on in read-only work, contradicts the steps unless it forbids that.
+const COUNT = '(?:(?:failed-fix|fix|failure|attempt) )?count'
+const diagnosisContradictions = text => sentencesOf(text.replace(/^#.*$/gm, '')).filter(s => !/\b(?:never|no|not|without)\b/i.test(s) &&
+  (new RegExp('\\bnew worker (?:(?:resets?|restarts?) the ' + COUNT + '|starts? a (?:new|fresh) count|starts? the ' + COUNT + ' from zero)\\b', 'i').test(s) ||
+    /^\s*(?:please )?(?:fix|edit)\b[^.]*\b(?:during|in|within) (?:an? |the |any )?read-only\b/i.test(s)))
+// The diagnosis reference holds six steps in order, with the failed-attempt record inside the existing report.
+const DIAGNOSIS_STEPS = [/smallest input that still fails[^.]*good control/i, /one falsifiable hypothesis/i, /tells the hypothesis from its rivals/i,
+  /minimal fix only where the task allows edits[^.]*same check\. A read-only diagnosis or review stops at the verified diagnosis or finding and makes no fix/i,
+  /each failed attempt per finding in the existing report[^.]*another worker\. Add no new file, store or log/i,
+  /two failed fixes of one finding\. Count each finding on its own and keep its count when the worker changes/i]
+const stepsInOrder = text => { const at = DIAGNOSIS_STEPS.map(re => flat(text).search(re)); return at.every((n, i) => n >= 0 && (i === 0 || n > at[i - 1])) }
+const linkers = (texts, target) => Object.keys(texts).filter(rel => localLinks(texts[rel]).some(t => t.endsWith('references/' + target))).sort()
+test('the diagnosis reference holds the six steps and adds no storage, link, gate or frontmatter (build-test-diagnosis)', () => {
+  const ref = read(DIAGNOSIS)
+  assert.ok(stepsInOrder(ref))
+  assert.ok(!ref.startsWith('---'), 'no frontmatter')
+  assert.deepEqual(localLinks(ref), [])
+  assert.doesNotMatch(ref, /\*\*|\b(?:MUST|NEVER|ALWAYS|CRITICAL|IMPORTANT)\b|\b(?:gate|mandatory|required)\b/, 'no emphasis and no gate')
+  const lines = ref.split('\n')
+  for (const step of lines.filter(l => /^\d\. /.test(l))) assert.ok(!stepsInOrder(lines.filter(l => l !== step).join('\n')), 'counterexample: without ' + step.slice(0, 20))
+  const swapped = lines.slice(); const at = swapped.findIndex(l => /^2\. /.test(l)); [swapped[at], swapped[at + 1]] = [swapped[at + 1], swapped[at]]
+  assert.ok(!stepsInOrder(swapped.join('\n')), 'counterexample: steps out of order')
+  assert.ok(!stepsInOrder(flat(ref).replace('Add no new file, store or log.', 'Write each attempt to a new file.')), 'counterexample: a store')
+  assert.ok(!stepsInOrder(flat(ref).replace(' A read-only diagnosis or review stops at the verified diagnosis or finding and makes no fix.', '')), 'counterexample: a fix in read-only work')
+  assert.ok(!stepsInOrder(flat(ref).replace('Count each finding on its own and keep its count when the worker changes.', 'A new worker starts a new count.')), 'counterexample: a reset count')
+  assert.ok(!stepsInOrder(flat(ref).replace('Count each finding on its own', 'Count all findings together')), 'counterexample: a shared count')
+  assert.equal(localLinks(ref + '\n[Delegation](delegation.md)').length, 1, 'counterexample: a link to another reference')
+  // A contradiction beside the valid steps is reported even though the steps are all still found, and a refusal or a keep is not.
+  assert.deepEqual(diagnosisContradictions(ref), [], 'the real reference has none')
+  for (const s of ['A new worker starts a new count.', 'A new worker resets the count.', 'Fix even during a read-only review.']) {
+    assert.ok(stepsInOrder(s + '\n\n' + ref), 'the steps alone do not see it: ' + s)
+    assert.equal(diagnosisContradictions(s + '\n\n' + ref).length, 1, 'counterexample before the valid steps: ' + s)
+    assert.equal(diagnosisContradictions(ref + '\n' + s).length, 1, 'counterexample after the valid steps: ' + s)
+  }
+  for (const s of ['A new worker keeps the count.', 'Never fix during a read-only review.', 'A new worker starts with the previous count.',
+    'Fix only after read-only diagnosis and explicit authorization.']) assert.deepEqual(diagnosisContradictions(s + '\n\n' + ref), [], 'allowed: ' + s)
+  // Just below the title, the verb must change the count or direct a fix, not merely sit near the count or the word fix.
+  const belowTitle = s => ref.replace('# Diagnosis\n', () => '# Diagnosis\n\n' + s + '\n')
+  for (const s of ['A new worker restarts the reproduction and keeps the failed-fix count.', 'A new worker resets the environment and carries over the count.',
+    'A new worker starts the comparison from zero and preserves all previous attempts.', 'Verify the fix in a read-only review.',
+    'The fix in a read-only review still needs verification.', 'The edit in a read-only review belongs to the author.',
+    'A new worker resets the display count and preserves each failed attempt.'])
+    assert.deepEqual(diagnosisContradictions(belowTitle(s)), [], 'allowed below the title: ' + s)
+  for (const s of ['A new worker resets the count.', 'A new worker restarts the failed-fix count.', 'A new worker starts the count from zero.', 'A new worker starts a fresh count.',
+    'Fix even during a read-only review.', 'Edit during a read-only diagnosis.', 'A new worker resets the attempt count.', 'Please edit during a read-only review.'])
+    assert.equal(diagnosisContradictions(belowTitle(s)).length, 1, 'counterexample below the title: ' + s)
+})
+
+test('only Build, Test and Maintain link the diagnosis reference as needed, and only Build links the recovery reference (build-test-diagnosis)', () => {
+  const texts = Object.fromEntries(fs.readdirSync(path.join(root, 'skills'), { recursive: true }).map(f => 'skills/' + f.replace(/\\/g, '/'))
+    .filter(rel => rel.endsWith('.md')).map(rel => [rel, read(rel)]))
+  assert.deepEqual(linkers(texts, 'diagnosis.md'), ['build', 'maintain', 'test'].map(stageFile))
+  assert.deepEqual(linkers(texts, 'recovery.md'), [stageFile('build')])
+  for (const s of ['build', 'maintain', 'test']) {
+    const sentence = sentencesOf(texts[stageFile(s)]).find(x => x.includes('references/diagnosis.md'))
+    assert.match(sentence, /\bas needed\b/, s)
+    assert.doesNotMatch(sentence.replace('as needed', 'always'), /\bas needed\b/, 'counterexample: a mandatory read')
+  }
+  for (const [rel, target] of [[stageFile('plan'), 'diagnosis.md'], [stageFile('test'), 'recovery.md'], [stageFile('maintain'), 'recovery.md'], [ENTRY, 'diagnosis.md'], [DELEGATION, 'recovery.md'], [DIAGNOSIS, 'recovery.md'], [RECOVERY, 'diagnosis.md']])
+    assert.ok(linkers({ ...texts, [rel]: texts[rel] + '\n[Link](../devflow/references/' + target + ')' }, target).includes(rel), 'counterexample: a link to ' + target + ' from ' + rel)
 })

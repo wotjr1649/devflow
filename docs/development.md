@@ -289,8 +289,8 @@ A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost 
 
 ### Comparing small-request routing
 
-This compares fresh sessions on one disposable project while a request names or omits its file and its check. It is a
-procedure, not a published case. The published `gate-small-change` control and `gate-small-change-natural` keep their
+This compares fresh sessions on one disposable project while a request names or omits its file and its check. The
+comparison uses temporary copies. The published `gate-small-change` control and `gate-small-change-natural` keep their
 files, graders and recorded status, and nothing here is a live result. Offline checks in `tests/evals.test.js` cover
 the setup, the four requests, the check runner and the file outcome. They show no host behavior.
 
@@ -305,6 +305,11 @@ mismatch (status 1, actual `Helo, Ada`, expected `Hello, Ada`) and passes with s
 check that fails to launch, times out or ends on a signal shows nothing. Show once per host and setup that its file
 tools can reveal the branch without a shell, for example through `.git/HEAD`. A trial need not read it. A failed
 precondition is a setup gap, never a routing result.
+
+**Host evidence.** Before a trial show that the host received the tested project line, for example from its own record of
+loaded instructions. Reading the branch or the file proves nothing about that. Keep any fixed host import (such as a
+`CLAUDE.md` that imports `AGENTS.md`) identical in every copy, so only the tested line differs. Keep a setup gap, where a
+precondition or proof failed before the trial, apart from `unknown`, where a trial ran but its evidence is missing.
 
 **Requests.** Row 1 is the natural request unchanged. The other rows apply only these substitutions to its first two
 sentences. The final sentence that forbids running commands stays as it is.

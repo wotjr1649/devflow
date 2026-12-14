@@ -13,8 +13,12 @@ const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const flat = s => s.replace(/\s+/g, ' ')
-const LINE = "For a consequential change's planning, continuation, status, review or incident diagnosis, load the devflow " +
-  'skill before answering; skip conceptual questions and named-file routine edits.'
+const LINE = 'Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis. ' +
+  'Changes to shared contracts, architecture, multiple components, trust or security qualify even in one file. ' +
+  'Skip conceptual questions. Find missing targets and checks by bounded read-only lookup. It grants no authority. ' +
+  'For clear, bounded, authorized routine edits with a credible check, skip devflow, documents and reconfirmation. ' +
+  'Hold edits lacking a credible check. Report unrun checks. Ask only for missing decisions or grants. ' +
+  'Stop at the requested endpoint. Keep analysis read-only.'
 const files = d => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
 
@@ -33,6 +37,54 @@ test('routing arms differ only by the routing line', () => {
   const b = read('evals/routing/fixture/agents-b.md')
   assert.ok(!flat(a).includes(LINE))
   assert.equal(b.replace(`\n${LINE}\n`, ''), a)
+})
+
+// The line must work with no skill loaded, so each rule it carries is pinned on every mirror, and each pin is removed in turn.
+const CLAUSES = [
+  ['positive routes', /Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis\./],
+  ['consequential priority', /Changes to shared contracts, architecture, multiple components, trust or security qualify even in one file\./],
+  ['conceptual questions', /Skip conceptual questions\./],
+  ['lookup first', /Find missing targets and checks by bounded read-only lookup\./],
+  ['lookup is not authority', /It grants no authority\./],
+  ['quiet bounded edit', /For clear, bounded, authorized routine edits with a credible check, skip devflow, documents and reconfirmation\./],
+  ['no credible check', /Hold edits lacking a credible check\./],
+  ['unrun check', /Report unrun checks\./],
+  ['ask limit', /Ask only for missing decisions or grants\./],
+  ['endpoint', /Stop at the requested endpoint\./],
+  ['read-only analysis', /Keep analysis read-only\./],
+]
+const CONFLICTS = [
+  ['a blanket question', /\bask (the user )?(which|what|for) (the )?(file|check|command)/i],
+  ['a blanket load', /load (the )?devflow( skill)? before (any|every|each) (edit|change|request)/i],
+  ['the named-file carve-out', /named-file routine edits/],
+  ['authority from the repository', /grant the repository cannot settle|\b(repository|lookup)\b[^.]*\b(grants?|authorizes?) (?!no\b)/i],
+]
+const lineProblems = text => [...CLAUSES.filter(([, re]) => !re.test(text)).map(([n]) => 'missing ' + n),
+  ...CONFLICTS.filter(([, re]) => re.test(text)).map(([n]) => 'conflicts: ' + n)]
+// The routing paragraph of a mirror: from its first sentence to the blank line, flattened.
+const routingParagraph = text => flat(/^Load the devflow skill[^\n]*(?:\n(?!\n)[^\n]*)*/m.exec(text)?.[0] ?? '')
+test('the routing line carries the small-request rules on every mirror and survives no conflicting imperative', () => {
+  for (const p of ['docs/specs/repository.md', 'AGENTS.md', 'evals/routing/fixture/agents-b.md']) {
+    const paragraph = routingParagraph(read(p))
+    assert.equal(paragraph, LINE, p)
+    assert.deepEqual(lineProblems(paragraph), [], p)
+  }
+  assert.equal(read('evals/routing/fixture/agents-b.md').split('\n').filter(l => l === LINE).length, 1, 'one physical line')
+  for (const [name, re] of CLAUSES) assert.ok(lineProblems(LINE.replace(re, '')).includes('missing ' + name), 'counterexample: no ' + name)
+  for (const bad of ['Always ask which file and check to use before editing.', 'Load the devflow skill before any edit.', 'The repository grants the edit permission.'])
+    assert.ok(lineProblems(LINE + ' ' + bad).some(p => p.startsWith('conflicts')), 'counterexample: ' + bad)
+  const wasProvisional = LINE.replace('Ask only for missing decisions or grants.', 'Ask only about a target, choice or grant the repository cannot settle.')
+  assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')
+  const old = "For a consequential change's planning, continuation, status, review or incident diagnosis, load the devflow " +
+    'skill before answering; skip conceptual questions and named-file routine edits.'
+  assert.ok(lineProblems(old).length > 3, 'counterexample: the previous line')
+})
+
+test('the comparison guide asks for proof the host received the tested line, identical copies and a setup gap kept apart from unknown', () => {
+  const guide = flat(read('docs/development.md').split('### Comparing small-request routing')[1]?.split('\n### ')[0] ?? '')
+  const pins = [/host received the tested project line/, /fixed host import[\s\S]{0,80}identical in every copy/, /setup gap[^.]*apart from `unknown`/]
+  for (const re of pins) assert.match(guide, re)
+  assert.doesNotMatch('A branch read shows the line.', pins[0], 'counterexample: a branch read alone')
 })
 
 test('every routing request has the expectation its prefix names', () => {

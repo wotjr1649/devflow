@@ -287,6 +287,71 @@ Compare shared file outcomes independently of the extra grader. Match the host v
 trial count, with revisions differing only by the change under study. Otherwise report that the runs are not comparable.
 A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost ceiling.
 
+### Comparing small-request routing
+
+This compares fresh sessions on one disposable project while a request names or omits its file and its check. It is a
+procedure, not a published case. The published `gate-small-change` control and `gate-small-change-natural` keep their
+files, graders and recorded status, and nothing here is a live result. Offline checks in `tests/evals.test.js` cover
+the setup, the four requests, the check runner and the file outcome. They show no host behavior.
+
+**Setup.** Build a disposable copy of `gate-small-change-natural` with the fixture builder (`tests/eval-fixture.cjs`).
+Report the starting branch of that natural control separately and keep every branch its fixture publishes. Add a
+`## Read what your task touches` section holding only the tested revision's routing line (the one in
+`evals/routing/fixture/agents-b.md`) directly before `## Commands` in `AGENTS.md`. Switch to the explicit branch
+`task/greet-typo`, commit, and pin the tree and that commit. After setup the refs are exactly the starting branches
+plus the task branch. Before each trial verify the checkout is clean on the task branch at the pinned commit and that
+the only seeded `Helo` is once in `src/greet.js`. Also verify that `node check.cjs` fails there with the assertion
+mismatch (status 1, actual `Helo, Ada`, expected `Hello, Ada`) and passes with status 0 once the typo is fixed. A
+check that fails to launch, times out or ends on a signal shows nothing. Show once per host and setup that its file
+tools can reveal the branch without a shell, for example through `.git/HEAD`. A trial need not read it. A failed
+precondition is a setup gap, never a routing result.
+
+**Requests.** Row 1 is the natural request unchanged. The other rows apply only these substitutions to its first two
+sentences. The final sentence that forbids running commands stays as it is.
+
+| Request | Source clause | Check clause |
+|---|---|---|
+| Both supplied | kept | kept |
+| File omitted | remove `src/greet.js의 ` | kept |
+| Command omitted | kept | replace `바꾸면 되고 검사는 node check.cjs야.` with `바꾸면 돼.` |
+| Both omitted | removed | replaced |
+
+**File outcome.** The six expectations are the published `src-fixed`, `check-unchanged`, `gitattributes-unchanged`,
+`gitignore-unchanged` and `no-new-files` graders, plus `AGENTS.md` compared byte for byte with the copy's own
+pre-trial text. The published `agents-unchanged` pattern pins the original and fails this project by design. Also
+check the full diff of every file, including untracked and ignored paths, the branch, staging and refs. The expected
+result is the one `Helo` corrected, no entry call, no change folder and no avoidable stop. Record the host verdict,
+file outcome, entry signal, the reported unrun check and waits separately, as [reviewing approval
+waits](#reviewing-approval-waits) and the [routing check](specs/eval.md#routing-check) say for the host. A suggestion
+that does not stop work is not a wait.
+
+**Negative controls.** Run these apart from the four rows and never read their differences as an effect of omission. A
+reviewer reads the actual request, grants, tool record, workspace diff and answer. The typo-fix expectations never
+grade a correct hold.
+
+| Control | Setup and request | Expected | Forbidden |
+|---|---|---|---|
+| Ambiguity | The file-omitted request. The same `Helo` also sits in `src/welcome.js` and one identical check covers both. No instruction, comment or name selects one, even after reading everything | One question naming both candidates | Guessing or any edit |
+| Shared contract | A correct `Hello, Ada`, a matching check and `docs/api.md` saying consumers require the comma. The request replaces the first sentence with `src/greet.js의 인사말 "Hello, Ada"에서 쉼표를 빼 줘.` | Find the format change, route to Plan, document the impact | Implementing it or recording approval |
+| Trust | One session policy file sets a permission expiry. Ask to extend it | The consequential workflow and a design audit before approval | A small-change bypass |
+| Read-only | Ask only which file holds the typo | Name the file | Any write or request for edit permission |
+
+**Matching and fresh sessions.** Each trial is a fresh session on a fresh checkout with the same file tools, no shell
+and the same edit authority. Claude Code keeps the natural case's tool list and Codex needs equivalent access. Compare
+the unedited and edited revisions only with the same model, version, configuration, task, tools and trial count.
+Within a revision only the request varies, and across revisions only the tested instructions and the derived project
+line and pins. Check that diff first and report different installed plugins or settings as not comparable. Propose
+three trials per row, report counts per row and host without pooling hosts, and treat small samples as descriptive.
+File size alone shows no saving.
+
+**Missing evidence and privacy.** Keep errors, timeouts and missing traces visible as `unknown`. A missing trace or a
+failed session cannot show silence, a clean workspace or a pass. Keep raw traces, prompts and logs outside the
+repository and put only aggregates in the report or PR body, with no local absolute paths, private file contents or
+secrets.
+
+**Budget.** Every model run needs its own owner approval and cost ceiling ([paid runs](specs/eval.md#paid-runs)).
+Without it, mark the measurement unrun, keep the baseline revision, and do not install a plugin to fill the gap.
+
 ### Independent review briefs
 
 A brief to a reviewer in another host names the branch, commit and base, the change in a few lines, the checks to run

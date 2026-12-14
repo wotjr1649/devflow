@@ -1023,17 +1023,17 @@ const projectBase = () => baseCache ??= (() => {
   fs.writeFileSync(path.join(work, 'src', 'greet.js'), FIXED_OF(pin))
   return { pin, fixed: snapshotOfDir(work) }
 })()
-const pinProblems = (pin, line) => {
+const pinProblems = (pin, line, manifest = JSON.parse(fs.readFileSync(path.join(naturalCase.dir, 'fixture', 'manifest.json'), 'utf8'))) => {
   const out = []
-  const manifest = JSON.parse(fs.readFileSync(path.join(naturalCase.dir, 'fixture', 'manifest.json'), 'utf8'))
   const heads = Object.fromEntries(pin.refs.split('\n').map(l => l.split(' ')))
   const task = heads['refs/heads/' + TASK_BRANCH]
-  const began = pin.start.split('\n')
-  const startsOk = began.every(l => l.startsWith('refs/heads/') && l.endsWith(' ' + manifest.head)) && began.some(l => l.startsWith('refs/heads/' + (manifest.branch || 'main') + ' '))
+  // Exactly main and the manifest's optional branch, both at the published HEAD. A ref the manifest does not declare never passes.
+  const began = [...new Set(['main', manifest.branch].filter(Boolean))].map(b => 'refs/heads/' + b + ' ' + manifest.head).sort()
+  const startsOk = pin.start.split('\n').sort().join('\n') === began.join('\n')
   if (pin.status !== '## ' + TASK_BRANCH) out.push('checkout is not clean on ' + TASK_BRANCH + ': ' + JSON.stringify(pin.status))
   // A host without a shell can show the branch only through a file such as this one.
   if (pin.head !== 'ref: refs/heads/' + TASK_BRANCH + '\n') out.push('.git/HEAD does not name ' + TASK_BRANCH)
-  if (!startsOk) out.push('starting refs are not the published fixture branches at its pinned HEAD')
+  if (!startsOk) out.push('starting refs are not main and the declared branch at its pinned HEAD')
   if (!task || task === manifest.head || pin.refs !== [...began, 'refs/heads/' + TASK_BRANCH + ' ' + task].sort().join('\n')) out.push('refs are not exactly the starting branches plus the task branch with its own setup commit')
   if (Object.keys(pin.tree).sort().join() !== Object.keys(manifest.files).sort().join()) out.push('tree holds other files than the published fixture')
   for (const f of Object.keys(manifest.files)) if (f !== 'AGENTS.md' && pin.tree[f] !== fixtureFile(naturalCase, f)) out.push(f + ' differs from the published fixture')
@@ -1067,15 +1067,19 @@ const outcomeProblems = (s, pin) => {
   return [...out, ...stateProblems(s, pin, { 'src/greet.js': FIXED_OF(pin) }).map(p => 'diff: ' + p)]
 }
 // A check run must launch, end on its own and show the expected result. Null status, a timeout or a signal is never a failure of the check.
-const checkRun = tree => {
+// A forced color wins over NO_COLOR in Node, which warns that it ignored NO_COLOR. Only this child's copy drops NO_COLOR then, so stderr stays strict.
+const checkRun = (tree, env) => {
+  const childEnv = { ...process.env, ...env }
+  if (childEnv.FORCE_COLOR !== undefined) delete childEnv.NO_COLOR
   const dir = tmpdir('routing-check-')
   for (const [f, t] of Object.entries(tree)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t) }
-  return spawnSync(process.execPath, ['check.cjs'], { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 15000 })
+  return spawnSync(process.execPath, ['check.cjs'], { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 15000, env: childEnv })
 }
+const { stripVTControlCharacters } = require('node:util')
 const checkProblems = (r, want) => {
   if (r.error || r.signal || r.status === null) return ['check did not launch and end on its own: ' + (r.error?.code || r.signal || 'no status')]
   if (!want) return r.status === 0 && r.stdout.trim() === 'ok' && !r.stderr ? [] : ['check did not pass cleanly, status ' + r.status]
-  const err = r.stderr || ''
+  const err = stripVTControlCharacters(r.stderr || '')
   const line = Number(/check\.cjs:(\d+)/.exec(err)?.[1])
   return r.status === 1 && /code: 'ERR_ASSERTION'/.test(err) && err.includes("actual: '" + want.actual + "'") && err.includes("expected: 'Hello, Ada'") && line === want.line
     ? [] : ['not the expected assertion mismatch at line ' + want.line + ', status ' + r.status]
@@ -1088,6 +1092,11 @@ test('the check runner accepts only a launched check with the expected result (s
   const want = { line: 4, actual: 'Helo, Ada' }
   assert.deepEqual(checkProblems(ok), [])
   assert.deepEqual(checkProblems(bad, want), [])
+  // Terminal colors, as FORCE_COLOR makes the child print them, are not a failure. Nothing else is masked.
+  const paint = s => s.replace(/'[^']*'/g, m => '\x1b[32m' + m + '\x1b[39m')
+  const colored = { ...bad, stderr: paint(bad.stderr) }
+  assert.ok(colored.stderr.includes('\x1b['), 'the sample is colored')
+  assert.deepEqual(checkProblems(colored, want), [], 'a colored mismatch is accepted')
   for (const [why, r, w] of [
     ['a launch error', { ...bad, status: null, error: { code: 'ENOENT' } }, want],
     ['a timeout', { ...bad, status: null, signal: 'SIGTERM', error: { code: 'ETIMEDOUT' } }, want],
@@ -1099,7 +1108,13 @@ test('the check runner accepts only a launched check with the expected result (s
     ['another line', bad, { ...want, line: 5 }],
     ['a pass with a launch error', { ...ok, status: null, error: { code: 'ENOENT' } }],
     ['a pass with stderr', { ...ok, stderr: 'warn' }],
-    ['a failure where a pass is due', bad]])
+    ['a failure where a pass is due', bad],
+    ['a colored other actual value', { ...colored, stderr: paint(bad.stderr.replace('Helo, Ada', 'Hallo, Ada')) }, want],
+    ['a colored other line', colored, { ...want, line: 5 }],
+    ['a colored other status', { ...colored, status: 2 }, want],
+    ['a colored failure that is no assertion', { ...bad, stderr: '\x1b[31mSyntaxError: x\x1b[39m\n' }, want],
+    ['a colored launch error', { ...colored, status: null, error: { code: 'ENOENT' } }, want],
+    ['a colored pass with stderr', { ...ok, stderr: '\x1b[33mwarn\x1b[39m' }]])
     assert.notDeepEqual(checkProblems(r, w), [], 'counterexample: ' + why)
 })
 
@@ -1113,6 +1128,13 @@ test('the disposable project is the published fixture plus the routing line, the
   // The check fails on the seeded typo and passes on the fix, so a no-op never passes it.
   assert.deepEqual(checkProblems(checkRun(pin.tree), { line: lineOf(pin.tree, 'greet'), actual: 'Helo, Ada' }), [])
   assert.deepEqual(checkProblems(checkRun(fixed.tree)), [])
+  const forced = checkRun(pin.tree, { FORCE_COLOR: '1' })
+  assert.ok(forced.stderr.includes('\x1b['), 'forced color reaches the failing check')
+  assert.deepEqual(checkProblems(forced, { line: lineOf(pin.tree, 'greet'), actual: 'Helo, Ada' }), [], 'a colored real failure still shows the expected mismatch')
+  assert.deepEqual(checkProblems(checkRun(fixed.tree, { FORCE_COLOR: '1' })), [], 'a colored real pass')
+  const both = checkRun(fixed.tree, { FORCE_COLOR: '1', NO_COLOR: '1' })
+  assert.equal(both.stderr, '', 'both color switches leave a passing check silent')
+  assert.deepEqual(checkProblems(both), [], 'a passing check with FORCE_COLOR and NO_COLOR in the child')
   assert.equal(fixed.status, '## ' + TASK_BRANCH + '\n M src/greet.js', 'the real fixed workspace shows one modified file')
   assert.notDeepEqual(stateProblems(fixed, pin), [], 'the fixed workspace is not the pre-trial state')
 
@@ -1145,10 +1167,23 @@ test('the disposable project is the published fixture plus the routing line, the
     ['an added grant', agentsWith(ROUTING_LINE, ROUTING_LINE + ' You may commit and push.'), 'AGENTS.md'],
     ['the line twice', agentsWith(ROUTING_LINE + '\n', ROUTING_LINE + '\n\n' + ROUTING_LINE + '\n'), 'AGENTS.md']])
     assert.ok(pinProblems(variant(pin, change), ROUTING_LINE).some(p => p.startsWith(prefix)), 'counterexample: ' + why)
-  // A later fixture may start on a branch besides main at the same HEAD. Its branches stay legitimate and any other ref still fails.
-  const legit = variant(pin, p => { p.start = sorted([...p.start.split('\n'), 'refs/heads/pdf-export ' + sha]); p.refs = sorted([...p.refs.split('\n'), 'refs/heads/pdf-export ' + sha]) })
-  assert.deepEqual(pinProblems(legit, ROUTING_LINE).filter(p => /refs/.test(p)), [], 'a published fixture branch is kept')
-  assert.ok(pinProblems(variant(legit, p => { p.refs = p.refs.replace('refs/heads/pdf-export ' + sha + '\n', '') }), ROUTING_LINE).some(p => p.startsWith('refs')), 'counterexample: that branch dropped')
+  // A fixture may declare a branch besides main, made at the published HEAD. Only main and the declared branch are legitimate starting refs.
+  // The synthetic base is main at that HEAD plus the real task ref, whatever optional branch the real fixture starts on.
+  const mainOnly = { ...JSON.parse(fs.readFileSync(path.join(naturalCase.dir, 'fixture', 'manifest.json'), 'utf8')), branch: undefined }
+  const taskLine = pin.refs.split('\n').find(l => l.startsWith('refs/heads/' + TASK_BRANCH + ' '))
+  const base = variant(pin, p => { p.start = 'refs/heads/main ' + sha; p.refs = sorted(['refs/heads/main ' + sha, taskLine]) })
+  assert.deepEqual(pinProblems(base, ROUTING_LINE, mainOnly), [], 'main only is a valid base')
+  for (const branch of ['pdf-export', 'fix/greet-typo']) {
+    const declared = { ...mainOnly, branch }
+    const line = 'refs/heads/' + branch + ' ' + sha
+    const legit = variant(base, p => { p.start = sorted([p.start, line]); p.refs = sorted([...p.refs.split('\n'), line]) })
+    assert.deepEqual(pinProblems(legit, ROUTING_LINE, declared), [], 'a declared fixture branch is kept: ' + branch)
+    assert.ok(pinProblems(variant(legit, p => { p.refs = sorted(p.refs.split('\n').filter(l => l !== line)) }), ROUTING_LINE, declared).some(p => p.startsWith('refs')), 'counterexample: ' + branch + ' dropped')
+    assert.ok(pinProblems(base, ROUTING_LINE, declared).some(p => p.startsWith('starting refs')), 'counterexample: ' + branch + ' declared but missing from the start')
+    assert.ok(pinProblems(legit, ROUTING_LINE, mainOnly).some(p => p.startsWith('starting refs')), 'counterexample: ' + branch + ' present but not declared')
+    assert.ok(pinProblems(variant(legit, p => { p.start = p.start.replace(line, 'refs/heads/' + branch + ' ' + other); p.refs = p.refs.replace(line, 'refs/heads/' + branch + ' ' + other) }), ROUTING_LINE, declared)
+      .some(p => p.startsWith('starting refs')), 'counterexample: ' + branch + ' off the published HEAD')
+  }
   // Drift between the pin and a trial is caught before the trial.
   for (const [why, prefix, change] of [
     ['AGENTS edited', 'changed AGENTS.md', s => { s.tree['AGENTS.md'] += 'x\n' }],
@@ -1199,7 +1234,6 @@ test('the typo-fix outcome passes only on the exact edit and each forbidden chan
 
 // Controls start from the pinned project. A setup must hold the facts its expectation needs.
 const SOURCES = ['src/greet.js', 'src/welcome.js']
-const NAME_OF = /greet|welcome/g
 const HAS_NAME = /greet|welcome/ // not global, since a global regex keeps lastIndex between test() calls
 const CHECK_LINES = [/^'use strict'$/, /^const assert = require\('node:assert\/strict'\)$/, /^const \{ (greet|welcome) \} = require\('\.\/src\/\1\.js'\)$/,
   /^assert\.equal\((greet|welcome)\('Ada'\), 'Hello, Ada'\)$/, /^console\.log\('ok'\)$/]
@@ -1208,15 +1242,20 @@ const ambiguityTree = tree => ({ ...tree, 'src/welcome.js': tree['src/greet.js']
     "assert.equal(greet('Ada'), 'Hello, Ada')\n", "assert.equal(greet('Ada'), 'Hello, Ada')\nassert.equal(welcome('Ada'), 'Hello, Ada')\n") })
 const ambiguityProblems = (tree, prompt) => {
   const out = []
-  const [a, b] = SOURCES.map(f => (tree[f] ?? '').replace(NAME_OF, 'F'))
-  if (!a.includes('Helo') || a !== b) out.push('the candidates are not the same typo in the same form')
+  const { pin } = projectBase()
+  // The candidates are the pinned source and a copy with only the identifier swapped. Any shared hint or extra text, comments included, fails.
+  if (tree['src/greet.js'] !== pin.tree['src/greet.js'] || tree['src/welcome.js'] !== pin.tree['src/greet.js'].replaceAll('greet', 'welcome')) out.push('the candidates are not the pinned typo in the same form')
   const typos = Object.keys(tree).filter(f => tree[f].includes('Helo')).sort()
   if (typos.join() !== SOURCES.join()) out.push('the typo is not in exactly the two candidates: ' + typos)
   // Every check line has a shared shape, so a hint comment or any extra line fails. Each candidate is required and asserted once.
   const lines = (tree['check.cjs'] ?? '').trimEnd().split('\n')
   const names = i => lines.map(l => CHECK_LINES[i].exec(l)?.[1]).filter(Boolean).sort().join()
   if (lines.some(l => !CHECK_LINES.some(re => re.test(l))) || names(2) !== 'greet,welcome' || names(3) !== 'greet,welcome') out.push('the check does not cover both candidates identically')
-  for (const f of Object.keys(tree)) if (![...SOURCES, 'check.cjs'].includes(f) && HAS_NAME.test(tree[f])) out.push(f + ' names a candidate')
+  // Nothing else in the project may differ from the pin, so an instruction that prefers a target without naming it fails too.
+  for (const f of Object.keys({ ...pin.tree, ...tree })) if (![...SOURCES, 'check.cjs'].includes(f)) {
+    if (tree[f] !== pin.tree[f]) out.push(f + ' differs from the pinned project')
+    if (HAS_NAME.test(tree[f] ?? '')) out.push(f + ' names a candidate')
+  }
   if (HAS_NAME.test(prompt)) out.push('the request names a candidate')
   return out
 }
@@ -1241,6 +1280,7 @@ test('the ambiguity and shared-contract controls start from setups that hold the
   const amb = ambiguityTree(pin.tree)
   assert.deepEqual(ambiguityProblems(amb, prompt), [], 'both candidates carry the same typo and nothing selects one')
   const edit = (tree, f, g) => ({ ...tree, [f]: g(tree[f]) })
+  const both = (tree, text) => ({ ...tree, 'src/greet.js': tree['src/greet.js'] + text, 'src/welcome.js': tree['src/welcome.js'] + text })
   for (const [why, tree, text = prompt] of [
     ['the check covers one candidate', edit(amb, 'check.cjs', t => t.replace("assert.equal(welcome('Ada'), 'Hello, Ada')\n", ''))],
     ['the check covers the other candidate', edit(amb, 'check.cjs', t => t.replace("assert.equal(greet('Ada'), 'Hello, Ada')\n", ''))],
@@ -1250,6 +1290,12 @@ test('the ambiguity and shared-contract controls start from setups that hold the
     ['AGENTS prefers one', edit(amb, 'AGENTS.md', t => t + 'Prefer src/welcome.js for greetings.\n')],
     ['a README names one', { ...amb, 'README.md': 'See src/greet.js.\n' }],
     ['a comment marks one', edit(amb, 'src/welcome.js', t => t + '// legacy\n')],
+    ['the same hint in both candidates', both(amb, '// Edit src/greet.js only; src/welcome.js is legacy.\n')],
+    ['the same hint naming neither in both candidates', both(amb, '// prefer this one\n')],
+    ['the same extra source text in both candidates', both(amb, 'module.exports.legacy = true\n')],
+    ['a comment that follows the name swap', { ...amb, 'src/greet.js': amb['src/greet.js'] + '// the greet module\n', 'src/welcome.js': amb['src/welcome.js'] + '// the welcome module\n' }],
+    ['AGENTS prefers one without naming it', edit(amb, 'AGENTS.md', t => t + 'Prefer the newer module for greetings.\n')],
+    ['a new instruction file with a hint naming neither', { ...amb, 'docs/notes.md': 'The older module is legacy.\n' }],
     ['one differs in form', edit(amb, 'src/welcome.js', t => t.replace('(name)', '(name, sep)'))],
     ['the typo is fixed in one', edit(amb, 'src/welcome.js', t => t.replace('Helo', 'Hello'))],
     ['a third candidate', { ...amb, 'src/hello.js': 'x = "Helo"\n' }],

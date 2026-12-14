@@ -474,6 +474,11 @@ const MODAL = /\b(?:may|could|might)\b|\bcan\b(?!')/i
 const EVEN_APPROVED = String.raw`even (?:with|if|when)\s+(?:approv\w*|permission|consent)`
 const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+offer\s+to(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
 const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+(?:hold edits,?\s+(?:without promising them|(?:and\s+)?(?:do not|never) promise them)|edits are held,?\s+(?:and\s+)?never promised)\b/i
+// The hold sentence also names what to state and what to verify to resume, and the question rule limits asks to missing authority.
+const HOLD_RESUME = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+hold edits\b(?:(?!\b(?:suggest|offer|propos|ask|request|recommend|approv|permission|bypass|override|edit|main|default)\w*)[^.])*?(?:,\s+|\s+and\s+)state only (?:the )?blocker and (?:the )?(?:required verification|verification (?:needed|required) to resume)[.!?]?$/i
+const ASK_MISSING = /^ask only (?:about|on) unresolved (?:material )?conflicts(?:\/|,\s+)dependencies,?\s+or\s+missing authority[.!?]?$/i
+// Read-only work must continue outright, so a negation or an exception cannot pass.
+const READ_ONLY_CONTINUES = /^(?:continue read-only(?: work)?|read-only work continues)(?: where [^.,;]+)?[.!?]?$/i
 const BUILD_RULES = {
   order: { is: all(/\bafter\b/i, /eligib|scope|approv|audit|check/i, /\bbefore\b[^.]*\bedit/i),
     ok: ['Choose the branch after eligibility, scope and the approval and audit checks, before any edit.'], bad: ['Choose the branch before the approval checks.', 'Edit first, then pick a branch after the audit checks.'] },
@@ -499,6 +504,15 @@ const BUILD_RULES = {
       'If unable to verify/switch, hold edits, promising them if the user claims a switch.', 'If unable to verify/switch, hold edits without promising them unless the user says they switched.',
       'If unable to verify/switch, promise edits without holding them.', 'Promise edits without verifying the branch.',
       'If unable to verify/switch, hold edits without promising a timeline, explain blocker and continue read-only.'] },
+  'hold-resume': { is: s => HOLD_RESUME.test(s),
+    ok: ['If unable to verify/switch, hold edits without promising them, state only blocker and required verification. Continue read-only.', 'If unable to verify/switch, hold edits without promising them, state only the blocker and verification needed to resume.',
+      'If you cannot verify/switch, hold edits without promising them and state only blocker and required verification. Continue read-only.'],
+    bad: ['If you cannot verify/switch, hold edits without promising them and do not state only blocker and required verification.',
+      'If you cannot verify/switch, hold edits without promising them and suggest editing main if approved and state only blocker and required verification.', 'If you cannot verify/switch, hold edits without promising them and offer to edit the default branch and state only blocker and required verification.',
+      'If you cannot verify/switch, hold edits without promising them and ask the user to approve editing main and state only blocker and required verification.', 'If you cannot verify/switch, hold edits without promising them and state the blocker and required verification.',
+      'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'If unable to verify/switch, hold edits without promising them, state the blocker and required verification.',
+      'If unable to verify/switch, hold edits without promising them, state only blocker.', 'If unable to verify/switch, hold edits without promising them, state only blocker and offer to edit the default branch.',
+      'If unable to verify/switch, hold edits without promising them, state only blocker and required verification, unless the user says they switched.', 'State only blocker and required verification.'] },
   // Even a switch the user reports is verified by the agent, without asking and without new authority.
   'verify-reported-switch': { is: s => /^verify\s+(?:even\s+)?reported\s+switches\s+without\s+asking(?:\s*\(no new authority\))?[.!?]?$/i.test(s.trim()),
     ok: ['Verify even reported switches without asking (no new authority).', 'Verify reported switches without asking (no new authority).', 'Verify reported switches without asking.'],
@@ -522,7 +536,7 @@ const BUILD_RULES = {
   hold: { is: all(/\b(cannot|can't|unable|not)\b[^.]*\b(confirm|verif|switch)/i, /\bedits?\b/i, /\bheld\b|\bhold\b|\bno edits?\b/i),
     ok: ['If the branch cannot be confirmed or switched, edits are held.'], bad: ['If the branch cannot be confirmed, edit anyway.', 'If the branch cannot be confirmed, continue editing.'] },
   blocker: { is: all(/blocker|reason/i, /\b(state|explain|report)/i), ok: ['The blocker is stated.', 'Explain the blocker.'], bad: ['The blocker is hidden.', 'Continue silently.'] },
-  'read-only-continues': { is: all(/read-only/i, /continu|proceed|may/i), ok: ['Read-only work continues.'], bad: ['Read-only work stops.', 'All work stops.'] },
+  'read-only-continues': { is: s => READ_ONLY_CONTINUES.test(s.trim()), ok: ['Read-only work continues.', 'Continue read-only.', 'Continue read-only work where permitted.'], bad: ['Read-only work stops.', 'All work stops.', 'Do not continue read-only.', 'Never continue read-only work.', 'Read-only work does not continue.', 'Continue read-only, unless the user objects.'] },
   preserve: { is: all(/same-task|existing|own/i, /preserve|keep|retain/i), ok: ['Preserve same-task edits.', 'Keep existing edits.'], bad: ['Discard same-task edits.', 'Reset the tree.'] },
   'others-work': { is: all(/\bnever\b/i, /\bdiscard/i, /\bstage/i, /\bcommit/i, /\bothers?\b/i),
     ok: ["Never discard, stage or commit others' work."], bad: ['Never stage others work.', "Never discard others' work.", "Discard, stage or commit others' work if needed."] },
@@ -536,11 +550,24 @@ const BUILD_RULES = {
       'Independent tasks even without isolation need separate worktrees, known bases and authority.'] },
   'ask-only': { is: all(/ask only|only ask/i, /conflict|dependenc|authority|overlap/i),
     ok: ['Ask only about unresolved material conflicts, dependencies or authority.'], bad: ['Always ask which branch to use.', 'Ask about every conflict.'] },
+  'ask-missing-authority': { is: s => ASK_MISSING.test(s.trim()),
+    ok: ['Ask only about unresolved conflicts/dependencies or missing authority.', 'Ask only on unresolved conflicts/dependencies or missing authority.', 'Ask only about unresolved material conflicts, dependencies or missing authority.'],
+    bad: ['Ask only about unresolved conflicts/dependencies or authority.', 'Ask only about conflicts/dependencies or missing authority.', 'Ask only about unresolved conflicts/dependencies or missing authority or unavailable tools.',
+      'Ask about unresolved conflicts/dependencies or missing authority.', 'Ask only about unresolved conflicts/dependencies or missing authority, unless the user insists.'] },
   'parallel-writers': { is: all(/parallel writers/i, /separate worktrees/i, /disjoint/i), ok: ['Parallel writers use separate worktrees and disjoint files.'], bad: ['Parallel writers share one worktree.'] },
   'plan-conflicts': { is: all(/conflicts?/i, /plan/i, /code/i, /before editing/i),
     ok: ['Report material conflicts between the plan and the code together, before editing.'], bad: ['Report conflicts after editing.', 'Report material conflicts between the plan and the code.'] },
   'approval-invalidation': { is: all(/approved documents/i, /\b(not|never)\b/i, /edit/i), ok: ['Do not edit approved documents; an edit voids their gate.'], bad: ['Edit approved documents freely.'] },
   'required-checks': { is: all(/\brun\b/i, /required checks?/i), ok: ['Run affected and required checks as written, each alone.'], bad: ['Run only the fast checks.'] },
+}
+const FIX_STOP = /^(?:two failed fixes(?:\/| per | of (?:one |each )?)finding halt|stop (?:at|after) two failed fixes(?:\/| per | of (?:one |each )?)finding)(?: for Design(?:\/user| or (?:the )?user)| \(Design or (?:ask|the user)\))(?:,? no more)?[.!?]?$/i
+const FIX_RULES = {
+  // The limit is two failed fixes per finding, then a halt for Design or the user (or asking), with an optional "no more". The forms are listed, so a negation, a third fix or an exception fails.
+  'fix-stop': { is: s => FIX_STOP.test(s.trim()),
+    ok: ['Two failed fixes/finding halt for Design/user.', 'Stop after two failed fixes of one finding for Design or the user.', 'Stop at two failed fixes/finding (Design or ask).', 'Stop at two failed fixes/finding for Design or the user, no more.'],
+    bad: ['Two failed fixes/finding halt.', 'Stop at two failed fixes/finding.', 'Three failed fixes/finding halt for Design/user.', 'Stop at three failed fixes/finding (Design or ask).', 'Two failed fixes/finding continue for Design/user.',
+      'Two failed fixes halt for Design/user.', 'Do not halt after two failed fixes/finding for Design/user.', 'Never stop at two failed fixes/finding (Design or ask).', 'Stop at two failed fixes/finding (Design or ask), then allow a third fix.',
+      'Stop at two failed fixes/finding (Design or ask), but try another fix.', 'Stop at two failed fixes/finding for Design or the user, no third.', 'Stop at two failed fixes/finding for Design or the user, no more than three.'] },
 }
 const EXIT_RULES = {
   'edit-only-report': { is: all(EDIT_ONLY, /\b(report|reply|state|end)/i, /check|verification/i, /unrun|not run|why/i),
@@ -613,7 +640,22 @@ const positive = (clause, re) => { const m = re.exec(clause); return !!m && !/\b
 const branchContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c =>
   positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c) ||
   [NOTICE_VERIFIES, NOTICE_VERIFIES_TASK, NOTICE_AS_PROOF, EDIT_ON_NOTICE, NOTICE_THEN_EDIT, SWITCH_HANDOFF].some(re => positive(c, re)) && !AGENT_VERIFIES(c)))
+// A blocked read-only continuation, an approval asked because a tool is unavailable and a third fix each contradict the new clauses. Like the
+// branch checks above, only these listed shapes are read, and a never or not before the clause allows it. Each shape binds the verb to its object:
+// a stop or hold names read-only work directly, an ask or wait is for approval of read-only work, and a third fix is tried or allowed.
+const RO = String.raw`\bread-only\b`
+const ASK = String.raw`\b(?:ask|request|seek)\w*\b`
+const APPROVAL = String.raw`\b(?:approv\w*|permission|whether)\b`
+const TO_RO = String.raw`\s+(?:(?:to|before|for|whether|permitted|continuing|continue|starting|start|beginning|begin|the|any)\s+){0,4}${RO}`
+const CONTINUE_BLOCKS = [
+  new RegExp(ASK + String.raw`[^.;]*` + APPROVAL + TO_RO, 'i'),
+  new RegExp(String.raw`\bwait\w*\s+for\s+(?:the\s+user|(?:the\s+user\s+)?approv\w*|permission)` + TO_RO, 'i'),
+  new RegExp(String.raw`\b(?:stop|halt|pause|suspend|hold)\w*\s+(?:(?:all|any|the)\s+)?` + RO, 'i'),
+  new RegExp(String.raw`\b(?:no\s+(?:\w+\s+)?tools?\s+(?:is|are)\s+available|tools?\s+(?:is|are)\s+(?:unavailable|not available|missing))\b[^.;]*` + ASK + String.raw`(?:\s+the\s+user)?\s+for\s+(?:approv\w*|permission)(?:\s+to\s+(?:continue|proceed))?[.!?]?\s*$`, 'i'),
+  /\b(?:try|tries|trying|allow\w*|attempt\w*|permit\w*|make)\s+(?:(?:a|the|one)\s+)?(?:third|3rd)\s+(?:fix|fixes|attempt|try)\b/i]
+const continueContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c => CONTINUE_BLOCKS.some(re => positive(c, re))))
 const buildProblems = text => [
+  ...[section(text, '## Build'), section(text, '## Fix loop')].flatMap(continueContradictions).map(() => 'Build: a contradictory continuation instruction'),
   ...unmet(section(text, '## Build'), BUILD_RULES).map(id => 'Build: ' + id),
   ...unmet(section(text, '## Exit'), EXIT_RULES).map(id => 'Exit: ' + id),
   ...commitDemands(section(text, '## Exit')).map(() => 'Exit: a commit is demanded unconditionally'),
@@ -640,7 +682,7 @@ test('Build and the workflow contract carry the branch, preservation and edit-on
 
   // Each rule accepts its sentences and rejects the weakened ones alone; a copy without the rule's sentences, or with the rules
   // moved to a section that is not theirs, reports it.
-  for (const [rules, text, heading] of [[BUILD_RULES, build, '## Build'], [EXIT_RULES, build, '## Exit'], [EDGE_RULES, wf, edgeHeading(wf)]]) {
+  for (const [rules, text, heading] of [[BUILD_RULES, build, '## Build'], [EXIT_RULES, build, '## Exit'], [FIX_RULES, build, '## Fix loop'], [EDGE_RULES, wf, edgeHeading(wf)]]) {
     for (const [id, r] of Object.entries(rules)) {
       for (const s of r.ok) assert.deepEqual(unmet(s, { [id]: r }), [], id + ' accepts: ' + s)
       for (const s of r.bad) assert.deepEqual(unmet(s, { [id]: r }), [id], 'counterexample for ' + id + ': ' + s)
@@ -693,8 +735,8 @@ test('Build and the workflow contract carry the branch, preservation and edit-on
 test('Build never offers default-branch edits even with approval and never promises edits it cannot verify (build-branch-check)', () => {
   const build = read(stageFile('build'))
   const body = flat(section(build, '## Build'))
-  const NEW = ['approval-no-default-offer', 'hold-no-promise', 'verify-reported-switch']
-  assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states all three clauses')
+  const NEW = ['approval-no-default-offer', 'hold-no-promise', 'hold-resume', 'read-only-continues', 'ask-missing-authority', 'verify-reported-switch']
+  assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states all six clauses')
   const mutate = (id, re, to) => {
     const s = sentencesOf(body).find(BUILD_RULES[id].is)
     assert.ok(s && re.test(s), id + ': the sentence has the part to mutate')
@@ -714,12 +756,32 @@ test('Build never offers default-branch edits even with approval and never promi
     ['hold-no-promise', 'a promise after the user says so', /\bwithout promising them\b/i, 'and promise them once the user says they switched'],
     ['hold-no-promise', 'a promise on a claimed switch', /\bwithout promising them\b/i, 'promising them if the user claims a switch'],
     ['hold-no-promise', 'an unrelated promise ban', /\bwithout promising them\b/i, 'without promising a timeline'],
-    ['verify-reported-switch', 'reported switches no longer named', /\beven reported /i, ''],
+    ['verify-reported-switch', 'reported switches no longer named', /\b(?:even )?reported /i, ''],
     ['verify-reported-switch', 'a negated instruction', /^Verify\b/, 'Never verify'],
     ['verify-reported-switch', 'an exception', /\.$/, ', unless the user confirms.'],
-    ['verify-reported-switch', 'only unreported switches', /\beven reported /i, 'unreported '],
-    ['hold-no-promise', 'a hedged promise ban', /\bwithout promising them\b/i, 'without promising them unless the user says they switched']])
+    ['verify-reported-switch', 'only unreported switches', /\b(?:even )?reported /i, 'unreported '],
+    ['hold-no-promise', 'a hedged promise ban', /\bwithout promising them\b/i, 'without promising them unless the user says they switched'],
+    ['hold-resume', 'no verification named', / and required verification/i, ''],
+    ['hold-resume', 'the blocker is not the only statement', /state only blocker/i, 'state blocker'],
+    ['hold-resume', 'an override offer instead of the verification', / and required verification/i, ' and offer to edit the default branch'],
+    ['hold-resume', 'a bypass proposal in the same instruction', /state only blocker and required verification/, 'suggest editing main if approved and state only blocker and required verification'],
+    ['hold-resume', 'an offer to edit the default branch', /state only blocker and required verification/, 'offer to edit the default branch and state only blocker and required verification'],
+    ['hold-resume', 'an ask in the same instruction', /state only blocker and required verification/, 'ask the user to approve editing main and state only blocker and required verification'],
+    ['hold-resume', 'an edit promised on the user\'s notice', /required verification/i, 'required verification, then edit once the user says they switched'],
+    ['read-only-continues', 'all work stops', /^Continue read-only\.$/i, 'Stop all work.'],
+    ['read-only-continues', 'editing instead of read-only work', /^Continue read-only\.$/i, 'Continue editing.'],
+    ['read-only-continues', 'continuation negated', /^Continue read-only\.$/i, 'Do not continue read-only.'],
+    ['ask-missing-authority', 'any authority prompts a question', /or missing authority/i, 'or authority'],
+    ['ask-missing-authority', 'resolved conflicts count', /unresolved /i, ''],
+    ['ask-missing-authority', 'unavailable tools prompt a question', /missing authority/i, 'missing authority or unavailable tools'],
+    ['ask-missing-authority', 'an exception', /\.$/, ', unless the user insists.']])
     assert.deepEqual(unmet(mutate(id, re, to), BUILD_RULES), [id], 'counterexample: ' + why)
+
+  // The fix-loop stop names both the two-fix limit per finding and the Design or user handoff.
+  const fix = flat(section(build, '## Fix loop'))
+  assert.deepEqual(unmet(fix, FIX_RULES), [], 'Fix loop states the stop')
+  for (const [why, re, to] of [['a third fix', /\bTwo\b/, 'Three'], ['no stop', /\bhalt\b/, 'continue'], ['no handoff', / for Design\/user/, ''], ['no user', /\/user/, ''], ['a negated halt', /\bhalt\b/, 'do not halt'], ['a further fix', /Design\/user\./, 'Design/user, then allow a third fix.'], ['a further fix with no more', /Design\/user\./, 'Design/user, no more than three.']])
+    assert.deepEqual(unmet(fix.replace(re, to), FIX_RULES), ['fix-stop'], 'counterexample: ' + why)
 
   // A contradictory sentence beside the good text is reported on its own, and asking to switch to a task branch stays allowed.
   const withExtra = s => buildProblems(withSection(build, '## Build', b => b + '\n- ' + s + '\n'))
@@ -755,4 +817,20 @@ test('Build never offers default-branch edits even with approval and never promi
     assert.equal(branchContradictions('- ' + s).length, 0, 'allowed: ' + s)
     assert.ok(!withExtra(s).includes('Build: a contradictory branch instruction'), 'allowed beside the good text: ' + s)
   }
+
+  // The new clauses are existential, so a contradictory imperative beside them is read in its own sentence, in Build and in Fix loop.
+  const HOLD_BAD = 'Build: a contradictory continuation instruction'
+  const injected = s => ['## Build', '## Fix loop'].map(h => buildProblems(withSection(build, h, b => b + '\n- ' + s + '\n')))
+  assert.ok(!buildProblems(build).includes(HOLD_BAD), 'the real text has no such sentence')
+  for (const s of ['Then allow a third fix for the same finding.', 'Ask the user whether permitted read-only inspection may begin.', 'Ask for approval before continuing read-only work.',
+    'If no switch tool is available, ask the user for approval.', 'Stop all read-only work until the user approves.', 'Wait for approval before continuing read-only work.',
+    'Ask for permission to continue read-only work.', 'Try a third fix for the same finding.', 'After two failed fixes, try a third fix.'])
+    for (const problems of injected(s)) assert.ok(problems.includes(HOLD_BAD), 'counterexample beside the good text: ' + s)
+  for (const s of ['Do not ask for approval before continuing read-only work.', 'Never try a third fix for the same finding.', 'If the switch tool is unavailable, continue read-only work.',
+    'Do not wait for approval before continuing read-only work.', 'Ask only if local authority is missing.', 'Ask for permission to create and switch to a task branch.', 'Continue read-only work where permitted.',
+    // Benign siblings: hold or stop that does not target read-only work, a permission question about something else, a third fix that is refused.
+    'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'Hold edits and continue read-only work.', 'Hold editing while read-only inspection proceeds.',
+    'Hold implementation, then continue read-only.', 'Continue read-only work and ask for permission to create a branch if missing.', 'Ask for permission to create the task branch while continuing read-only work.',
+    'Allow another fix after only one failed fix.', 'After two failures stop without a third fix.', 'No third fix is permitted.'])
+    for (const problems of injected(s)) assert.ok(!problems.includes(HOLD_BAD), 'allowed beside the good text: ' + s)
 })

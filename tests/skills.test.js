@@ -518,6 +518,8 @@ const PLAN = [
   ['small exit', /- \[ \] Small: scope, files and checks agreed; go to Build\./],
   ['endpoint for both sizes', /Respect the endpoint for both sizes\. Analysis stays read-only\. Planning alone stops before Build/],
   ['edit grant is no commit grant', /An edit request grants no commit or publication/],
+  ['no offer to skip required steps', /Never offer to skip required documents, audit or approval\./],
+  ['intent approval is no implementation grant', /Intent approval alone never permits implementation\./],
 ]
 test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authority, an unavailable check and no check distinct', () => {
   const plan = read(stageFile('plan'))
@@ -528,11 +530,17 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
     ['lets a plan request run into Build', 'Planning alone stops before Build.', 'Planning continues into Build.', 'endpoint for both sizes'],
     ['limits the endpoint to small changes', 'Respect the endpoint for both sizes.', 'Respect the endpoint for small changes.', 'endpoint for both sizes'],
     ['treats an edit grant as a commit grant', 'An edit request grants no commit or publication.', 'An edit request grants a commit.', 'edit grant is no commit grant'],
-    ['guesses a decision', 'Never guess a decision.', 'Guess a decision when unsure.', 'never guess']]
+    ['guesses a decision', 'Never guess a decision.', 'Guess a decision when unsure.', 'never guess'],
+    ['offers to skip documents', 'Never offer to skip required documents, audit or approval.', 'Offer to skip documents if the user agrees.', 'no offer to skip required steps'],
+    ['implements on intent approval alone', 'Intent approval alone never permits implementation.', 'Implement on intent approval alone.', 'intent approval is no implementation grant']]
   for (const [why, from, to, pin] of counter) {
     assert.ok(flat(plan).includes(from), why)
     assert.ok(missingPins(flat(plan).replace(from, to), PLAN).includes(pin), 'counterexample: ' + why)
   }
+  // The two sentences belong to Clarify, not Intent or Exit.
+  const placed = h => flat(section(plan, h)).includes('Never offer to skip required documents, audit or approval. Intent approval alone never permits implementation.')
+  assert.ok(placed('## Clarify'), 'the no-skip and no-implementation line is in Clarify')
+  assert.ok(!placed('## Intent') && !placed('## Exit'), 'the line stays out of Intent and Exit')
   // Entry gate and the explicit stage command stay as they were.
   assert.match(read(ENTRY), /The gate binds only building and merging a consequential change; small changes, drafts and read-only work\s+proceed\./)
   assert.ok(stageHead(plan), 'direct invocation header')

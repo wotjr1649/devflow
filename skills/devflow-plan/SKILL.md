@@ -33,6 +33,7 @@ A spike answers one question with a throwaway build and a report.
 - Continue permitted reads while awaiting authority. A grant cannot supply a missing tool.
   An exact diff may suffice as a check. Report unavailable checks with purpose and reason.
   Without a credible check, hold edits and explain the gap.
+- Never offer to skip required documents, audit or approval. Intent approval alone never permits implementation.
 
 ## Intent
 

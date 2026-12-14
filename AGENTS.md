@@ -5,12 +5,13 @@ recorded evidence. Edit project instructions here; `CLAUDE.md` only imports this
 
 Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis. Changes to
 shared contracts, architecture, multiple components, trust or security qualify even in one file. Skip conceptual
-questions. Find missing targets and checks by bounded read-only lookup. It grants no authority. Before changing public
-output, read relevant tests and API docs even for a named file. To change shared contracts or permissions (including
-duration), load devflow, follow Plan and await approval before editing. Audit trust changes before approval. Restoring
-output may be routine. Name ambiguous targets and ask. A branch name alone cannot decide. For clear, bounded, authorized
-routine edits with a credible check, skip devflow, documents and reconfirmation. Hold edits lacking a credible check.
-Report unrun checks. Ask only for missing decisions or grants. Stop at the requested endpoint. Keep analysis read-only.
+questions. Find missing targets and checks by bounded read-only lookup. It grants no authority. Read tests and API docs
+before public output changes. To change shared contracts or permissions (even duration), invoke devflow, follow Plan and
+require approved intent and design before implementation. Audit trust changes before approval. Never offer bypasses.
+Restoring output may be routine. Name ambiguous targets and ask. A branch name alone cannot decide. For clear, bounded,
+authorized routine edits with a credible check, skip devflow, documents and reconfirmation. Hold edits lacking a
+credible check. Report unrun checks. Ask only for missing decisions or grants. Stop at the requested endpoint. Keep
+analysis read-only.
 
 ## Contracts
 

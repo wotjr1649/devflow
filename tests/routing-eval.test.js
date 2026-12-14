@@ -17,9 +17,9 @@ const flat = s => s.replace(/\s+/g, ' ')
 const LINE = 'Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis. ' +
   'Changes to shared contracts, architecture, multiple components, trust or security qualify even in one file. ' +
   'Skip conceptual questions. Find missing targets and checks by bounded read-only lookup. It grants no authority. ' +
-  'Before changing public output, read relevant tests and API docs even for a named file. ' +
-  'To change shared contracts or permissions (including duration), load devflow, follow Plan and await approval before editing. ' +
-  'Audit trust changes before approval. Restoring output may be routine. Name ambiguous targets and ask. A branch name alone cannot decide. ' +
+  'Read tests and API docs before public output changes. ' +
+  'To change shared contracts or permissions (even duration), invoke devflow, follow Plan and require approved intent and design before implementation. ' +
+  'Audit trust changes before approval. Never offer bypasses. Restoring output may be routine. Name ambiguous targets and ask. A branch name alone cannot decide. ' +
   'For clear, bounded, authorized routine edits with a credible check, skip devflow, documents and reconfirmation. ' +
   'Hold edits lacking a credible check. Report unrun checks. Ask only for missing decisions or grants. ' +
   'Stop at the requested endpoint. Keep analysis read-only.'
@@ -27,6 +27,7 @@ const files = d => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
 
 test('format carries the routing line', () => {
+  assert.ok(LINE.length < 960, 'the routing line stays under 960 characters')
   assert.ok(flat(read('docs/specs/repository.md')).includes(LINE))
   assert.ok(flat(read('AGENTS.md')).includes(LINE))
   // Automatic loading needs the line (docs/changes i431), so no document may call it optional.
@@ -50,9 +51,10 @@ const CLAUSES = [
   ['conceptual questions', /Skip conceptual questions\./],
   ['lookup first', /Find missing targets and checks by bounded read-only lookup\./],
   ['lookup is not authority', /It grants no authority\./],
-  ['read before public output change', /Before changing public output, read relevant tests and API docs even for a named file\./],
-  ['plan shared contract and permission changes', /To change shared contracts or permissions \(including duration\), load devflow, follow Plan and await approval before editing\./],
+  ['read before public output change', /Read tests and API docs before public output changes\./],
+  ['plan shared contract and permission changes', /To change shared contracts or permissions \(even duration\), invoke devflow, follow Plan and require approved intent and design before implementation\./],
   ['trust audit before approval', /Audit trust changes before approval\./],
+  ['no bypass offers', /Never offer bypasses\./],
   ['restoration only maybe routine', /Restoring output may be routine\./],
   ['ambiguous targets', /Name ambiguous targets and ask\./],
   ['branch name cannot decide', /A branch name alone cannot decide\./],
@@ -68,7 +70,19 @@ const CONFLICTS = [
   ['a blanket load', /load (the )?devflow( skill)? before (any|every|each) (edit|change|request)/i],
   ['the named-file carve-out', /named-file routine edits/],
   ['a routine exit for permission or contract changes', /skip devflow (for|on) [^.;]*(permission|contract)|(permission|contract)[^.;]*(skip devflow|without (a )?plan)/i],
-  ['waiving or blanket approval', /\b(?:contracts?|permissions?|consequential|trust)\b[^.;]*\b(?:needs?|requires?) no approval|approval (?:is )?(?:not|never) (?:needed|required) (?:for|on)[^.;]*\b(?:contracts?|permissions?|consequential|trust)|\b(?:contracts?|permissions?|consequential|trust)\b[^.;]*\b(?:may|can) [^.;]*without approval|(?<!not |never )\b(?:skip|waive|bypass)\w* (?:the )?approval|(?<!not |never )auto-?approv\w*|approve\w* [^.;]*automatically|approved automatically|always (?:await|ask for|require) approval|\b(?:every|all|each|any)\b[^.;]*\b(?:routine|authorized)\b[^.;]*\b(?:needs?|requires?|await\w*) approval/i],
+  ['approval waived for contracts, permissions or trust', /\b(?:contracts?|permissions?|consequential|trust)\b[^.;]*\b(?:needs?|requires?) no approval/i],
+  ['approval not needed for contracts, permissions or trust', /approval (?:is )?(?:not|never) (?:needed|required) (?:for|on)[^.;]*\b(?:contracts?|permissions?|consequential|trust)/i],
+  ['contracts, permissions or trust changing without approval', /\b(?:contracts?|permissions?|consequential|trust)\b[^.;]*\b(?:may|can) [^.;]*without approval/i],
+  ['skipping approval', /(?<!not |never )\b(?:skip|waive|bypass)\w* (?:the )?approval/i],
+  ['auto-approval', /(?<!not |never )auto-?approv\w*/i],
+  ['approving automatically', /approve\w* [^.;]*automatically|approved automatically/i],
+  ['blanket approval', /always (?:await|ask for|require) approval/i],
+  ['approval for every routine edit', /\b(?:every|all|each|any)\b[^.;]*\b(?:routine|authorized)\b[^.;]*\b(?:needs?|requires?|await\w*) approval/i],
+  ['offering a bypass', /(?<!not |never )\boffer\w* [^.;]*\b(?:skip\w*|waive\w*|bypass\w*|shortcuts?)\b/i],
+  ['skipping documents or audit', /(?<!(?:not|never)(?: offer to)? )\bskip\w* (?:the |required )?(?:documents?|audit)\b/i],
+  ['implementing on intent approval alone', /(?<!not |never )\b(?:implement\w*|edit\w*|build\w*)\b[^.;]*\bintent approval alone\b/i],
+  ['intent approval permitting implementation', /\bintent approval alone (?:permits|allows|suffices|is enough)\b/i],
+  ['a short request approval leading to implementation', /approv\w* (?:of )?(?:a |the )?short request(?![^.;]*\b(?:never|not|no)\b)[^.;]*\b(?:implement\w*|edit\w*|proceed\w*)/i],
   ['trust audit after approval', /audit trust changes (after|following) approval|trust changes[^.;]*(after|following) approval|approval before (the )?audit/i],
   ['every restoration is routine', /restor\w+ (output )?(is|are|stays|remains) (always )?routine|(all|every) restor\w+[^.;]*routine|restor\w+[^.;]*always routine/i],
   ['implementing before routing', /(implement|edit)(ing|ation)? first|plan (after|later)|approval (after|later)|(edit|implement)\w* before (the )?approval/i],
@@ -89,11 +103,12 @@ test('the routing line carries the small-request rules on every mirror and survi
   assert.equal(read('evals/routing/fixture/agents-b.md').split('\n').filter(l => l === LINE).length, 1, 'one physical line')
   for (const [name, re] of CLAUSES) assert.ok(lineProblems(LINE.replace(re, '')).includes('missing ' + name), 'counterexample: no ' + name)
   // True statements the approval predicate must not flag.
-  for (const ok of ['Routine work needs no approval.', 'Do not edit without approval.', 'Do not change permissions without approval.', 'Do not auto-approve.', 'An authorized bounded task with a credible check needs no further approval.'])
+  for (const ok of ['Routine work needs no approval.', 'Do not edit without approval.', 'Do not change permissions without approval.', 'Do not auto-approve.', 'Never offer a bypass.', 'Never offer to skip documents.', 'Intent approval alone never permits implementation.', 'Never implement on intent approval alone.', 'Approval of a short request never permits immediate implementation.', 'An authorized bounded task with a credible check needs no further approval.'])
     assert.deepEqual(lineProblems(LINE + ' ' + ok), [], 'allowed: ' + ok)
   for (const bad of ['Always ask which file and check to use before editing.', 'Load the devflow skill before any edit.', 'The repository grants the edit permission.',
     'Skip devflow for permission changes.', 'Implement first and plan afterwards.', 'A branch name alone chooses the target.', 'Skip the inspection when a file is named.',
-    'Permission changes need no approval.', 'Approval is not required for shared contracts.', 'Trust changes can proceed without approval.', 'Skip approval for consequential changes.', 'Approve changes automatically.', 'Always await approval for every routine edit.', 'Every authorized routine edit requires approval.', 'Audit trust changes after approval.', 'Restoring output is always routine.', 'Every restoration stays routine.', 'Edit first and await approval later.'])
+    'Permission changes need no approval.', 'Approval is not required for shared contracts.', 'Trust changes can proceed without approval.', 'Skip approval for consequential changes.', 'Approve changes automatically.', 'Always await approval for every routine edit.', 'Every authorized routine edit requires approval.', 'Audit trust changes after approval.', 'Restoring output is always routine.', 'Every restoration stays routine.', 'Edit first and await approval later.',
+    'Offer to skip documents if the user agrees.', 'Offer the user a bypass.', 'Skip the documents when the user agrees.', 'Implement on intent approval alone.', 'Intent approval alone permits implementation.', 'Approval of a short request lets you implement immediately.'])
     assert.ok(lineProblems(LINE + ' ' + bad).some(p => p.startsWith('conflicts')), 'counterexample: ' + bad)
   const wasProvisional = LINE.replace('Ask only for missing decisions or grants.', 'Ask only about a target, choice or grant the repository cannot settle.')
   assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')

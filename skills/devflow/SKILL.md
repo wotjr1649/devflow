@@ -1,9 +1,7 @@
 ---
 name: devflow
-description: Guides consequential changes through approved documents, Git optional. Use when planning, starting, implementing, resuming (handoff advice included), approving, checking status/merge readiness, independently reviewing diffs/PRs or diagnosing incidents, even read-only.
+description: Guides consequential changes through approved documents, Git optional. Use when planning, starting, implementing by ID or scope, resuming (handoff advice included), approving, checking status/merge readiness, independently reviewing diffs/PRs or diagnosing incidents, even read-only.
 ---
-
-# Devflow
 
 Small (clear, bounded, verifiable from request or lookup, no shared contract): no documents.
 Consequential (shared contract, architecture, multiple components, trust/security): `docs/changes/<id>/` with intent.md, plan.md and spec.md for contracts. Agree criteria before Build.

@@ -109,7 +109,8 @@ Worked out for each request, never stored.
    the branch name's last `/` segment, taken together: one candidate is the target; several ask once. With no
    candidate, the only active folder is the target; several active folders ask once when the choice matters. A branch
    name or `Change:` line only selects a folder and approves, proves or authorizes nothing; an id that names no active
-   folder is skipped, and a closed or merged PR's line is not read for the target.
+   folder is skipped, and a closed or merged PR's line is not read for the target. Never use a repository text
+   search to select the change or reconstruct missing PR metadata.
 2. Gate (Git-free, `unverified (no git)` counts as `approved` as [Approval](#approval) says), read top to bottom; the
    first matching row wins:
 

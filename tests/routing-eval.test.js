@@ -14,7 +14,7 @@ const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const flat = s => s.replace(/\s+/g, ' ')
-const LINE = 'Load devflow before consequential planning/build/resume/handoff advice/status/review/incidents. Shared contracts/architecture/multi-component/trust/security/permissions(duration): Plan, audit trust/security, intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. First find targets/checks via scoped reads granting nothing. Inspect tests/API before output edits. Restoration sometimes routine. Ask only decisions/grants, naming ambiguities ignoring branches. Require verified task branches/credible checks. Clear bounded authorized routine edits skip devflow/docs/questions. Respect endpoints/report skips.'
+const LINE = 'Load devflow before consequential planning/build(ID)/resume/handoff advice/status/review/incidents. Shared contracts/architecture/multi-component/trust/security/permissions(duration): Plan, audit trust/security, intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. First find targets/checks via scoped reads granting nothing. Precheck output tests/API. Restoration sometimes routine. Ask only decisions/grants, naming ambiguities ignoring branches. Verify task branch/credible checks first. Clear bounded authorized routine edits skip devflow/docs/questions. Respect endpoints/report skips.'
 const files = d => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
 
@@ -38,7 +38,7 @@ test('routing arms differ only by the routing line', () => {
 
 // The line must work with no skill loaded, so each rule it carries is pinned on every mirror, and each pin is removed in turn.
 const CLAUSES = [
-  ['positive routes', /Load devflow before consequential planning\/build\/resume\/handoff advice\/status\/review\/incidents\./],
+  ['positive routes', /Load devflow before consequential planning\/build\(ID\)\/resume\/handoff advice\/status\/review\/incidents\./],
   ['consequential priority', /Shared contracts\/architecture\/multi-component\/trust\/security\/permissions\(duration\):/],
   ['plan shared contract and permission changes', /Plan, audit trust\/security, intent\/design approval before build\./],
   ['trust audit before approval', /audit trust\/security, intent\/design approval/],
@@ -46,19 +46,21 @@ const CLAUSES = [
   ['conceptual questions', /Skip standalone concepts\/prompts\./],
   ['lookup first', /First (?:find|locate) targets\/checks via scoped reads/],
   ['lookup is not authority', /scoped reads granting nothing\./],
-  ['read before public output change', /Inspect tests\/API before output edits\./],
+  ['read before public output change', /Precheck output tests\/API\./],
   ['restoration only maybe routine', /Restoration (?:sometimes|possibly) routine\./],
   ['ambiguous targets', /Ask only decisions\/grants, naming ambiguities/],
   ['branch name cannot decide', /ignoring branches\./],
-  ['verified task branch', /Require verified task branches/],
+  ['verified task branch', /Verify task branch/],
   ['quiet bounded edit', /Clear bounded authorized routine edits skip devflow\/docs\/questions\./],
-  ['no credible check', /credible checks\./],
+  ['no credible check', /credible checks first\./],
   ['unrun check', /report skips\./],
   ['ask limit', /Ask only decisions\/grants/],
   ['endpoint', /Respect endpoints\//],
   ['read-only analysis', /via scoped reads/],
 ]
 const CONFLICTS = [
+  ['skipping named builds', /(?<!never )skip devflow for (?:named changes|change IDs)/i],
+  ['late verification', /(?<!never )verify (?:the )?task branch after edits/i],
   ['blanket audit', /(?<!never )audit (?:all |every )(?:consequential changes?|shared contracts?)|(?:all|every) shared contracts? (?:need|needs|require|requires) (?:a |an )?(?:trust )?audit/i],
   ['ask before lookup', /(?<!never )ask (?:the user )?before (?:lookup|inspection|finding targets)/i],
   ['a blanket question', /\bask (the user )?(which|what|for) (the )?(file|check|command)/i],
@@ -130,11 +132,11 @@ test('the routing line carries the small-request rules on every mirror and survi
   const wasProvisional = LINE.replace('Ask only decisions/grants', 'Ask only about a target, choice or grant the repository cannot settle.')
   assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')
   // Near misses: a line that drops one cue must fail for that cue alone, even when both approvals stay.
-  for (const [cue, drop] of [['implementation', '/build'], ['handoff advice', '/handoff advice'], ['standalone', 'standalone ']])
+  for (const [cue, drop] of [['implementation', '/build'], ['named implementation', '(ID)'], ['pre-edit branch check', 'checks first'], ['handoff advice', '/handoff advice'], ['standalone', 'standalone ']])
     assert.ok(lineProblems(LINE.replace(drop, '')).length > 0, 'counterexample: no ' + cue)
   assert.deepEqual(lineProblems(LINE.replace('Plan, ', '')), ['missing plan shared contract and permission changes'], 'counterexample: no Plan, both approvals kept')
   assert.deepEqual(lineProblems(LINE.replace('Load devflow', 'Load')), ['missing positive routes'], 'counterexample: no devflow, both approvals kept')
-  assert.deepEqual(lineProblems(LINE.replace('verified task branches/', '')), ['missing verified task branch'], 'counterexample: no verified task branch')
+  assert.deepEqual(lineProblems(LINE.replace('Verify task branch/', '')), ['missing verified task branch'], 'counterexample: no verified task branch')
   const prev = 'Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis. ' +
     'Changes to shared contracts, architecture, multiple components, trust or security qualify even in one file. Skip conceptual questions.'
   assert.ok(['positive routes', 'conceptual questions', 'verified task branch'].every(n => lineProblems(prev).includes('missing ' + n)), 'counterexample: the previous cues')
@@ -147,6 +149,8 @@ test('the routing line carries the small-request rules on every mirror and survi
 // that clause, and a risky clause beside a valid one stays red. Rejections name the conflict they must raise.
 // These are the sampled forms, not a sentence classifier. Drafting a handoff prompt belongs to write-prompts, so it is no skipped advice.
 const REJECTED = [
+  ['Skip devflow for change IDs.', 'skipping named builds'],
+  ['Verify the task branch after edits.', 'late verification'],
   ['Audit permissions after approval.', 'trust audit after approval'],
   ['Audit trust/permissions before approval. Audit permission changes following approval.', 'trust audit after approval'],
   ['Audit trust/permissions after approval.', 'trust audit after approval'],

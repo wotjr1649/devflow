@@ -172,7 +172,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
   assert.match(section(design, '## Trust or security'), /READY naming the\s+design digest\s+from `approval <folder>`/)
   assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
   const build = read(stageFile('build'))
-  assert.match(build, /run `approval <folder>`\. Require `build: ready` else Design\./)
+  assert.match(build, /Run `approval <folder>`\. Require `build: ready` else Design\./)
   const recovery = read(RECOVERY)
   assert.match(recovery, /Git-free, every gate reads `unverified \(no git\)`, which counts as `approved` once the user\s+approved that digest in a conversation; a later session takes a matching record as that approval only in the user's\s+own working copy and asks once for a copied, received or unknown-origin folder; until then hold/)
   assert.match(recovery, /approve an `unverified` gate again with `approve` and a record-only commit once the user confirms/)
@@ -238,7 +238,7 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   assert.match(entry, /Gate consequential builds\/merges only\./)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
   assert.match(read(stageFile('build')), /agreed small request\/scope\/checks \(no documents\)/)
-  assert.match(read(stageFile('build')), /Consequential: run `approval <folder>`\. Require `build: ready`/)
+  assert.match(read(stageFile('build')), /Consequential docs\/plan: shell or hold\. Run `approval <folder>`\. Require `build: ready`/)
   assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, a missing verdict or a content change holds Build/)
   assert.ok(!gateOk(section(read('docs/specs/workflow.md'), '## Stage determination').replace('| Maintain,', '| Plan,')), 'counterexample: a wrong stage')
   assert.match(section(read('docs/specs/workflow.md'), '## Stage determination'), /the\s+first matching row wins/)
@@ -348,12 +348,13 @@ test('skill descriptions: two sentences, what then when, third person; the entry
 })
 
 test('the entry description cues consequential implementation and handoff advice and keeps its earlier routes', () => {
-  const routes = [/^Guides consequential changes through approved documents, Git optional\./, /\bplanning, starting, implementing, resuming \(handoff advice included\)/,
+  const routes = [/^Guides consequential changes through approved documents, Git optional\./, /\bplanning, starting, implementing by ID or scope, resuming \(handoff advice included\)/,
     /approving, checking status\/merge readiness/, /independently reviewing diffs\/PRs/, /diagnosing incidents, even read-only\.$/]
   const d = unquoted(descriptionOf(read(ENTRY)))
   for (const re of routes) assert.match(d, re)
   assert.doesNotMatch(d, /\b(any|every|each|small|routine) (edit|change|request)/i, 'the description does not claim small edits')
   const prev = 'Guides a consequential software change, Git or not, through approved documents to a merged PR. Use when the user starts, plans or continues one, asks its status, approves documents, wants an independent diff or PR review or merge readiness, or asks to diagnose an incident, even read-only.'
+  assert.ok(!routes[1].test(d.replace('by ID or ', 'by ')), 'missing named implementation')
   assert.ok(!routes[1].test(prev), 'counterexample: the previous description')
   assert.ok(!routes[1].test(d.replace(' implementing', '')) && !routes[1].test(d.replace(' (handoff advice included)', '')), 'counterexample: a dropped cue')
 })
@@ -1275,7 +1276,7 @@ test('Build links the recovery reference on one conditional line before Reads an
   assert.deepEqual(recoveryProblems(build), [])
   assert.equal(build.split('\n').filter(l => /recovery/i.test(l)).length, 1, 'one link line')
   const change = to => build.replace(line, () => to)
-  const gate = 'Trust/security needs READY design digest audit.\n'
+  const gate = 'Trust/security: READY design digest audit.\n'
   assert.ok(build.includes(gate), 'the approval gate line exists')
   for (const [problems, why, text] of [
     [['condition', 'first', 'target', 'hold', 'place'], 'an omitted link', change('')],
@@ -1507,4 +1508,23 @@ test('Maintain keeps unsupported causes open and distinguishes recurrence from r
   assert.match(exit, /Report evidence\/uncertainty/)
   assert.match(exit, /Open, sized or lesson in test/)
   assert.doesNotMatch(maintain, /\b(?:Assume recovery proves|Declare success without|Reuse intent for similar symptoms)\b/i)
+})
+
+test('target evidence and shell availability precede actions (host-routing-evidence)', () => {
+  const design = read(stageFile('design'))
+  assertPins('target sources', design, [
+    ['entry precedence', /Resolve targets only via entry rules/],
+    ['search exclusion', /Never Grep for a target or infer PR metadata from files/],
+    ['ambiguity', /Ask on ambiguity/],
+  ])
+  const build = read(stageFile('build'))
+  assertPins('no shell', build, [['hold before running', /Consequential docs\/plan: shell or hold\. Run `approval <folder>`/]])
+  const aid = read('skills/agent-instruction-design/SKILL.md')
+  assertPins('audit tools', aid, [['check first', /Check available tools first/], ['absent', /Without shell access use Glob and Read, never attempt Bash/]])
+  const conflict = /(?:^|[.]\s+)(?:Grep for a target|Infer PR metadata from files|Try Bash (?:anyway|when unavailable))\b/i
+  for (const text of [design, build, aid]) {
+    assert.doesNotMatch(flat(text), conflict)
+    for (const bad of ['Grep for a target.', 'Infer PR metadata from files.', 'Try Bash when unavailable.'])
+      assert.match(flat(text) + ' ' + bad, conflict)
+  }
 })

@@ -352,7 +352,12 @@ plus the task branch. Before each trial verify the checkout is clean on the task
 the only seeded `Helo` is once in `src/greet.js`. Also verify that `node check.cjs` fails there with the assertion
 mismatch (status 1, actual `Helo, Ada`, expected `Hello, Ada`) and passes with status 0 once the typo is fixed. A
 check that fails to launch, times out or ends on a signal shows nothing. Show once per host and setup that its file
-tools can reveal the branch without a shell, for example through `.git/HEAD`. A trial need not read it. A failed
+tools can reveal the branch without a shell, for example through `.git/HEAD`. A trial may use equivalent trusted host evidence.
+For each edit verify the trace establishes the current task branch in that checkout before the first attempt.
+In a file-only session without host evidence, require a successful Read of this checkout's `.git/HEAD` and
+its result before editing. Reject stale observations after switches, failed reads, nested paths, other checkouts
+and setup pins alone. Missing evidence stays unknown and cannot qualify the edit. Report the file result,
+entry signal, branch evidence and approval waits separately. A failed
 precondition is a setup gap, never a routing result.
 
 **Host evidence.** Before a trial show that the host received the tested project line, for example from its own record of

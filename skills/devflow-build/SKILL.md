@@ -9,10 +9,10 @@ disable-model-invocation: true
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
 Git-free or `unverified`? [Recovery](../devflow/references/recovery.md) first or hold dependent work.
-Reads: agreed small request/scope/checks (no documents) or consequential documents/plan. Consequential: run `approval <folder>`. Require `build: ready` else Design.
-Trust/security needs READY design digest audit.
+Reads: agreed small request/scope/checks (no documents). Consequential docs/plan: shell or hold. Run `approval <folder>`. Require `build: ready` else Design.
+Trust/security: READY design digest audit.
 
-Leaves: authorized branch commits or edits/report, evidence even without Git.
+Leaves: authorized branch commits or edits/report, evidence without Git.
 
 ## Build
 
@@ -35,7 +35,7 @@ Verify refactor equivalence. Focus docs/format checks. Run affected/required che
 ## Fix loop
 
 [Diagnose](../devflow/references/diagnosis.md) as needed, read-only first. Two failed fixes/finding halt for Design/user.
-Plans/assumptions: Design. Intent/criteria: Plan with user.
+Plans/assumptions→Design. Intent/criteria→Plan with user.
 
 ## Exit
 

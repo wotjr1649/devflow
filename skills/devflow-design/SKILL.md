@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
+Resolve targets only via entry rules. Never Grep for a target or infer PR metadata from files. Ask on ambiguity.
+
 Reads: intent, owning specs, code and dependencies.
 Leaves: [plan.md](assets/plan.md) and, for contract changes, [spec.md](assets/spec.md).
 [REVIEW.md](assets/REVIEW.md) templates project review rules.

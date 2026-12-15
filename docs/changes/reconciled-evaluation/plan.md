@@ -7,10 +7,14 @@ Implement the [spec](spec.md) and determine whether live qualification can proce
 1. AC1. Update evals/common-comparison.cjs and tests/common-comparison.test.js. Retain the reference and
    prior duplicate examples as positive controls. Supply a genuine faulty mutant. Bind independent
    observations to source. Prove the new tests fail before editing the grader.
-2. AC2. Reuse the frozen offline comparator and schedule. Validate isolated billing groups, attempt records,
+2. AC2. Use the prior offline comparator algorithm (external compare-d213ad8.py, SHA-256
+   51bb8ad816b7a4d1d78c279da3735115b062a046d360c313e9f916440c1bf7ba) as reference. Implement
+   the reusable checks and paired analysis in evals/common-evidence.cjs with no new dependency.
+   Generate plans from common-comparison.cjs using the exact candidate SHA. Validate isolated billing groups, attempt records,
    counterbalancing, per-host results and paired intervals. Exercise valid and conflicting records without
    contacting a provider. Keep private results and machine-specific pins outside the package.
-3. AC3. Add offline readiness checks with adverse controls. Verify actual available CLI capabilities,
+3. AC3. Test offline eligibility in tests/common-evidence.test.js, including open interleaved groups,
+   unsettled completions, stale resume, design-only approval, self-review and self-verdict. Verify actual available CLI capabilities,
    independent cost sources and enforceable ceilings. No launch follows from an offline pass.
 4. AC4. Update docs/specs/eval.md, docs/specs/workflow.md and docs/development.md. Check contracts and
    package exclusions, report observed and unverified paths separately, and request Sol review.
@@ -24,7 +28,7 @@ Windows, current host versions, existing encoders, authored synthetic controls a
 method. No untrusted submissions, external plugin execution or reliance on a model's price assertion.
 
 ## Commands and expected assertions
-Run focused tests and comparator self-tests, node tests/devflow-token-budget.cjs, node tests/eval-fixture.cjs smoke,
+Run node --test tests/common-evidence.test.js tests/common-comparison.test.js for focused controls, node tests/devflow-token-budget.cjs, node tests/eval-fixture.cjs smoke,
 node --test tests/*.test.js and git diff --check. Require zero failures or cancellations, report skips,
 verify deterministic package output and compare protected PR ancestry read-only.
 

@@ -19,7 +19,7 @@ modification or model trial in this local change. No credentials, raw logs or pa
 
 ## Decisions
 The owner accepts residual duplication as a diagnostic, independently settled host-task-arm costs,
-and technical verdicts based on role with a separate final integrator. Preserve Haiku's explorer-only role.
+and technical verdicts based on role with a final integrator relying on independent review. Preserve Haiku's explorer-only role.
 
 ## Open questions
 None for local implementation. Live evidence and authorization are separate.

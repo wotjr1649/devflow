@@ -31,10 +31,17 @@ Meet the [intent](intent.md) without turning an optimization preference into a f
    workers. Reserve the maximum liability before each launch within counts and remaining money, including
    in-flight work. Unknown price or bound, pending settlement beyond a group's boundary, stale state,
    mismatched sources and inability to enforce limits hold further spending and integration.
-   Group settlement does not relax serial trigger checks. This change adds no launcher or account access.
+   A host-task-arm group closes on its fifth repetition. Before that, allow the approved interleaving
+   only with exclusive reservations for all started groups. Count every in-flight or completed unsettled
+   maximum against the host cap until verified settlement replaces it. Never release on process exit.
+   At closure hold subsequent launches until that group settles. Hold on uncertain restart or stale
+   receipts. Design approval alone never permits spending. Group settlement does not relax serial trigger checks. This change adds no launcher or account access.
 6. Sonnet, Opus and Sol may report technical findings per assignment. Implementers self-check. Independent
    reviewers assess others' work. The orchestrator decides technical readiness from evidence. Only the
-   owner authorizes documents, spending and external effects. Keep independent gates and Haiku limitations.
+   owner authorizes documents, spending and external effects. Authors cannot independently review or
+   issue the final technical verdict on their own changes. If the orchestrator also implemented, a
+   separate non-author technical integrator must decide readiness after independent review. The author
+   may relay that decision. Reject self-review and self-verdict even when a cost check passes. Keep independent gates and Haiku limitations.
 
 ## Acceptance criteria and assertions
 | Criterion | Positive control | Adverse control |

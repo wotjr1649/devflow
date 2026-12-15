@@ -183,12 +183,13 @@ function buildArm(root, arm) {
   return dir
 }
 
+const readTools = ['Skill', 'Read', 'Glob', 'Grep']
 function hostArgs(host, a, dir) {
   if (host === 'claude')
     return ['-p', '--output-format', 'stream-json', '--verbose', '--model', a.model || 'claude-sonnet-5-5',
       '--setting-sources', 'project', '--plugin-dir', path.resolve(a['plugin-dir']), '--strict-mcp-config',
       '--no-session-persistence', '--max-turns', '6', '--max-budget-usd', String(RUN_BUDGET_USD),
-      '--allowedTools', 'Skill', 'Read', 'Glob', 'Grep',
+      '--tools', readTools.join(','), '--allowedTools', ...readTools,
       '--disallowedTools', 'Bash', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'TodoWrite',
       'ToolSearch']
   return ['exec', '--sandbox', 'read-only', '--ephemeral', '--disable', 'hooks', '--json',

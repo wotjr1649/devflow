@@ -367,6 +367,23 @@ test('equal repeated costs count once and conflicting costs are not a cost', () 
   assert.equal(recordedCost('{"type":"result","total_cost_usd":1e999}'), undefined, 'a cost that overflows')
 })
 
+test('both Claude routing arms expose only the four trigger tools', () => {
+  const out = tmpdir('routing-tools-')
+  const tools = ['Skill', 'Read', 'Glob', 'Grep']
+  let calls = 0
+  const code = main(['--host', 'claude', '--plugin-dir', '.', '--out', out, '--only', 'p-build', '--runs', '1'], (_, args) => {
+    calls++
+    assert.equal(args.filter(a => a === '--tools').length, 1)
+    assert.deepEqual(args[args.indexOf('--tools') + 1].split(','), tools)
+    const allowed = args.indexOf('--allowedTools')
+    assert.ok(allowed > 0 && args.includes('--strict-mcp-config'))
+    assert.deepEqual(args.slice(allowed + 1, args.indexOf('--disallowedTools')), tools)
+    return { status: 0, stdout: success() }
+  })
+  assert.equal(code, 0)
+  assert.equal(calls, 2)
+})
+
 test('a nonzero exit cannot hide two equal-cost results or allow another Claude call', () => {
   const out = tmpdir('routing-stop-')
   let calls = 0

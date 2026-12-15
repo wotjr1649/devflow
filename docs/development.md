@@ -225,7 +225,9 @@ Use `--case <name>` instead of `--tag` to run only the cases that exercise the c
 
 The [routing check](specs/eval.md#routing-check) runs outside `claude plugin eval`. For subscription
 verification reserve one arm at a time. Use the existing `buildArm`, pinned native arguments and
-`classify` from `evals/routing/run.cjs` in the operator process. Inspect tool attempts, permission
+`classify` from `evals/routing/run.cjs` in the operator process. Verify only Skill, Read, Glob and Grep
+are available. [Claude Code](https://code.claude.com/docs/en/cli-reference) uses `--tools` for availability
+and `--allowedTools` for permission prompts. Inspect tool attempts, permission
 outcomes and session identity before discarding the stream and committing the redacted record.
 Do not launch the next arm until the previous record reconciles. Observe Codex control sessions through
 their native event stream, file and branch state and host allowance checks, outside the Claude gate.

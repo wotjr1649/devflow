@@ -1375,6 +1375,16 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
     assert.doesNotMatch(flat(build).replace(evidence, match => match.replace(term, '')), evidence)
 })
 
+test('isolated implementers receive current optional advice without inheriting the mode', () => {
+  const brief = section(read('skills/devflow/references/delegation.md'), '## Brief')
+  assertPins('delegated preferences', brief, [
+    ['role', /Implementers only/i],
+    ['active choice', /only while lean is on/i],
+    ['fresh advice', /current loaded guidance once/i],
+    ['scope', /without switching modes or granting authority/i],
+  ])
+})
+
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
   ['direct user choice only', /Only user commands set devflow lean on\/off until changed this conversation/],

@@ -19,6 +19,15 @@ function verdict({authors,reviewer,integrator,reviewed,checks,revision}) {
     !authors.includes(reviewer.id) && !authors.includes(integrator.id) && reviewed === true && checks === true
 }
 
+function confirmed(bill, group, source, batch, seen) {
+  if (!named(bill?.receipt) || seen.has(bill.receipt) || bill.group !== group ||
+      bill.run !== batch.run || bill.schedule !== batch.schedule || bill.source !== source ||
+      bill.settled !== true || bill.exclusive !== true || !integer(bill.usdMicros) ||
+      !Array.isArray(bill.calls) || !bill.calls.length) return false
+  seen.add(bill.receipt)
+  return true
+}
+
 // The operator supplies the authenticated current tail and holds the exclusive reservation lock.
 // History is the entire schedule prefix. Opening a group cannot release earlier reservations.
 function eligibility(revision, snapshot) {
@@ -33,16 +42,19 @@ function eligibility(revision, snapshot) {
   for (const host of hosts) {
     const p = limits?.[host]
     if (p?.host !== host || !['isolated','enforceable','usage','settlement','denialStop'].every(k=>p[k] === true) ||
-        !positive(p.limitMicros) || !positive(p.maxCalls) || !integer(p.spentMicros) || !integer(p.settledCalls)) return false
+        !positive(p.limitMicros) || !positive(p.maxCalls) || !integer(p.spentMicros) || !integer(p.settledCalls) ||
+        p.spentMicros > p.limitMicros || p.settledCalls > p.maxCalls) return false
     // Baseline spend is outside this prefix, including previous phases under the same ceiling.
     totals[host] = {money:p.spentMicros,calls:p.settledCalls}
   }
   const groups = new Map()
   const paid = new Map()
-  for (const bill of snapshot.groupCharges || []) {
-    if (!named(bill?.group) || paid.has(bill.group) || !integer(bill.usdMicros) ||
-        bill.settled !== true || bill.exclusive !== true || bill.run !== run || bill.schedule !== hash) return false
-    paid.set(bill.group,bill.usdMicros)
+  const seen = new Set()
+  const usedCalls = new Set()
+  if (!Array.isArray(snapshot.groupCharges ?? [])) return false
+  for (const bill of snapshot.groupCharges ?? []) {
+    if (!named(bill?.group) || paid.has(bill.group)) return false
+    paid.set(bill.group,bill)
   }
   for (const [i,r] of [...history,next].entries()) {
     const t = plan[i]
@@ -50,25 +62,44 @@ function eligibility(revision, snapshot) {
     const total = totals[t.host]
     total.calls += r.calls
     const group = key(t)
-    if (!groups.has(group)) groups.set(group,{reserved:0,pending:0})
+    if (!groups.has(group)) groups.set(group,{reserved:0,pending:0,ids:new Set()})
     const g = groups.get(group)
+    if (i < history.length) {
+      if (!Array.isArray(r.callIds) || r.callIds.length !== r.calls) return false
+      for (const id of r.callIds) {
+        if (!named(id) || usedCalls.has(id)) return false
+        usedCalls.add(id)
+      }
+    }
     if (i === history.length) {
       total.money += r.maxMicros
     } else if (r.status === 'settled') {
-      if (!integer(r.actualMicros) || r.actualMicros > r.maxMicros) return false
+      if (!integer(r.actualMicros) || r.actualMicros > r.maxMicros || !Array.isArray(r.receipts)) return false
+      const ids = new Set(r.callIds)
+      let amount = 0
+      for (const bill of r.receipts) {
+        if (!confirmed(bill,group,pin(t).billing,snapshot,seen) ||
+            bill.calls.length !== 1 || !ids.delete(bill.calls[0])) return false
+        amount += bill.usdMicros
+      }
+      if (ids.size || amount !== r.actualMicros) return false
       total.money += r.actualMicros
     } else {
       if (!['running','unsettled'].includes(r.status)) return false
       if (paid.has(group) && r.status !== 'unsettled') return false
       total.money += r.maxMicros
+      if (r.receipts !== undefined || r.actualMicros !== undefined) return false
+      for (const id of r.callIds) g.ids.add(id)
       g.reserved += r.maxMicros
       g.pending++
     }
     if (i < history.length && t.rep === 4 && g.pending) {
       if (total.money > limits[t.host].limitMicros) return false
-      const actual = paid.get(group)
-      if (g.pending !== 5 || actual === undefined || actual > g.reserved) return false
-      total.money += actual-g.reserved
+      const bill = paid.get(group)
+      if (g.pending !== 5 || !confirmed(bill,group,pin(t).billing,snapshot,seen) ||
+          bill.usdMicros > g.reserved || bill.calls.length !== g.ids.size ||
+          !bill.calls.every(id=>g.ids.delete(id))) return false
+      total.money += bill.usdMicros-g.reserved
       paid.delete(group)
     }
     if (total.money > limits[t.host].limitMicros || total.calls > limits[t.host].maxCalls) return false
@@ -125,9 +156,7 @@ function reconcile(revision, results, usage, receipts, batch) {
   const seen = new Set()
   for (const bill of receipts) {
     const g = groups.get(bill.group)
-    required(g && bill.run === batch.run && bill.schedule === batch.schedule && named(bill.receipt) && !seen.has(bill.receipt) && bill.exclusive === true &&
-      bill.settled === true && bill.source === g.rows[0].billing && integer(bill.usdMicros),'unverified payment')
-    seen.add(bill.receipt)
+    required(g && confirmed(bill,bill.group,g.rows[0].billing,batch,seen),'unverified payment')
     required(Array.isArray(bill.calls) && (bill.calls.length===1 || bill.calls.length===g.count),'partial group')
     for (const id of bill.calls) {
       required(calls.get(id)?.id === bill.group,'mixed or repeated charge')

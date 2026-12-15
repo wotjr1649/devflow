@@ -11,7 +11,7 @@ const score = (results,usage,receipts) => compare(revision,results,usage,receipt
 const batch = {run:'isolated-test',schedule:digest(JSON.stringify(plan))}
 function preflight(end=0) {
   const history = plan.slice(0,end).map((row,i) => ({
-    row:digest(JSON.stringify(row)),maxMicros:2,calls:1,status:'unsettled'
+    row:digest(JSON.stringify(row)),callIds:['usage-'+i],maxMicros:2,calls:1,status:'unsettled'
   }))
   return {
     ...batch,revision,history,tail:digest(JSON.stringify({ ...batch,history })),
@@ -36,7 +36,7 @@ test('both hosts, exact batch, unconsumed row and cumulative unsettled liability
     p=>p.history.pop(),p=>p.history[0].status='unknown',
     p=>p.history[0].maxMicros=1,p=>p.limits.claude.spentMicros=78,
     p=>p.limits.claude.maxCalls=3,p=>p.limits.codex.limitMicros=Infinity,
-    p=>p.limits.codex.host='claude'
+    p=>p.limits.codex.host='claude', p=>p.limits.codex.spentMicros=101, p=>p.limits.codex.settledCalls=101
   ]) {
     const p = preflight(2)
     damage(p)
@@ -58,12 +58,27 @@ test('both hosts, exact batch, unconsumed row and cumulative unsettled liability
   const pending=preflight(21)
   assert.equal(check(pending),false,'first group has five reservations even without a close flag')
   const closing=group(plan[20])
-  const groupCharge={...batch,group:closing,settled:true,exclusive:true,usdMicros:8}
+  const groupCharge={...batch,group:closing,settled:true,exclusive:true,usdMicros:8,
+    receipt:'invoice',source:pin(plan[20]).billing,
+    calls:pending.history.flatMap((r,i)=>group(plan[i])===closing ? r.callIds : [])}
+  for(const bad of [{source:'estimate'},{calls:[]},{calls:['missing']},{receipt:''}])
+    assert.equal(check({...pending,groupCharges:[{...groupCharge,...bad}]}),false)
+  const two=preflight(22)
+  const other=group(plan[21])
+  const another={...groupCharge,group:other,calls:two.history.flatMap((r,i)=>group(plan[i])===other ? r.callIds : [])}
+  assert.equal(check({...two,groupCharges:[groupCharge,another]}),false)
+  assert.equal(check({...two,groupCharges:[groupCharge,{...another,receipt:'another'}]}),true)
   assert.equal(check({...pending,groupCharges:[groupCharge]}),true)
   assert.equal(check({...pending,groupCharges:[groupCharge,groupCharge]}),false)
   assert.equal(check({...pending,groupCharges:[{...groupCharge,run:'stale'}]}),false)
   pending.history.forEach((r,i)=>{ if(group(plan[i])===closing) Object.assign(r,{status:'settled',actualMicros:1}) })
+  assert.equal(check(reseal(pending)),false,'amount alone cannot release a reservation')
+  for (const r of pending.history) if (r.status==='settled') {
+    r.receipts=[{...groupCharge,receipt:'charge-'+r.callIds[0],calls:r.callIds,usdMicros:1}]
+  }
   assert.equal(check(reseal(pending)),true)
+  pending.history[20].receipts[0].source='estimate'
+  assert.equal(check(reseal(pending)),false)
 })
 
 test('a technical decision binds independent people, eligible models and the reviewed revision', () => {

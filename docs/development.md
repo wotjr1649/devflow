@@ -440,6 +440,8 @@ Include both values as run and schedule on all results, usage, receipts and grou
   The authenticated tail binds run, schedule and complete ordered history. Hash each JSON schedule row
   to identify the reservation. Baseline spend and calls exclude this history. Count individual settlements
   once per row, or keep the five rows unsettled until an exclusive group charge replaces their reservations.
+  Bind each prior row's callIds to the verified usage list. Individual receipts must cover every call,
+  groupCharges must cover the exact group, and receipt IDs must be unique across both resolutions.
   Use integer USD millionths. Keep completed but unbilled reservations until independent settlement.
   Do not infer permission from the predicate. Verify provider enforcement, deny unsafe attempts and
   recheck the latest durable tail before resuming. An interrupted or uncertain reservation holds.

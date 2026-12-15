@@ -53,7 +53,7 @@ test('both hosts discover one Windows launcher with no project or profile lookup
   assert.equal(group.hooks.length,1)
   const [{type,command,commandWindows,timeout}] = group.hooks
   assert.equal(type,'command')
-  assert.equal(timeout,5)
+  assert.equal(timeout,10)
   const platform = 'case "$(/usr/bin/uname -s 2>/dev/null)" in MSYS*|MINGW*) exec /c/'
   assert.ok(command.startsWith(platform))
   // Git Bash and the Windows dispatcher need different quoting for the same launch policy.

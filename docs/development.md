@@ -386,6 +386,8 @@ Use [Claude plugin discovery](https://code.claude.com/docs/en/plugins-reference)
 [Codex bundled hooks](https://developers.openai.com/codex/hooks/#plugin-bundled-hooks).
 Enable the plugin in a trusted folder. In Codex review the exact definition in `/hooks` after
 installation or update. Never bypass trust. No project configuration is needed for lean startup.
+Both hosts allow up to 10 seconds for this hook to tolerate slow Windows process startup.
+Treat cancellation or timeout as missing delivery. Preserve the prior choice on compact.
 
 On Windows, Claude Code dispatches via Git Bash and Codex via PowerShell. Both start Windows PowerShell
 on C: without profiles, then `C:\Program Files\nodejs\node.exe`. Before granting trust, compare the installed

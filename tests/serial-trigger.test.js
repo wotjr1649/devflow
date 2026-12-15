@@ -221,23 +221,44 @@ test('one verified startup pair can precede init without masking a failed grade,
     env: { CLAUDE_PLUGIN_ROOT: root, SystemRoot: process.env.SystemRoot }, encoding: 'utf8', timeout: 10000
   })
   assert.ok(stdout)
+  const current = { ...plan, host: '2.1.347' }
   const withHook = (name, tool) => {
     const a = sample(name, tool)
-    const hook = { type: 'system', session_id: name, hook_id: 'one', hook_event: 'SessionStart', hook_name: 'SessionStart:startup' }
-    a.trace.unshift({ ...hook, subtype: 'hook_started' },
-      { ...hook, subtype: 'hook_response', exit_code: 0, outcome: 'success', output: stdout, stdout, stderr: '' })
+    a.report.claudeVersion = a.trace[0].claude_code_version = current.host
+    const hook = { type: 'system', session_id: name, hook_id: 'one', hook_event: 'SessionStart',
+      hook_name: 'SessionStart:startup', written_at: '2026-12-15T00:00:00.000Z' }
+    a.trace.unshift({ ...hook, subtype: 'hook_started', uuid: '00000000-0000-4000-8000-000000000001' },
+      { ...hook, subtype: 'hook_response', uuid: '00000000-0000-4000-8000-000000000002',
+        exit_code: 0, outcome: 'success', output: stdout, stdout, stderr: '' })
     return a
   }
-  const good = runSerial(plan, name => withHook(name))
+  const good = runSerial(current, name => withHook(name))
   assert.equal(good.stop, null)
   assert.deepEqual(good.records.map(row => row.passed), [false, false])
   assert.equal(good.spent, 0.25)
-  assert.equal(runSerial(plan, name => withHook(name, 'Write')).stop, 'tool')
+  assert.equal(runSerial(current, name => withHook(name, 'Write')).stop, 'tool')
+  for (const mismatch of [false, true]) {
+    const { options, receipts } = operator()
+    const paid = runBatch(current, options, name => {
+      const trial = withHook(name)
+      if (mismatch) trial.trace[0].session_id = 'wrong'
+      receipts.push({ name, session: trial.trace[0].session_id, actual: true, cost: 0.125, passed: false,
+        warning: null, stop: mismatch ? 'configuration' : null })
+      return trial
+    })
+    assert.equal(paid.reportedSubtotal, 0.125)
+    assert.equal(paid.verifiedSubtotal, mismatch ? 0 : 0.125)
+    assert.equal(paid.spent, mismatch ? null : 0.125)
+    assert.equal(paid.stop, mismatch ? 'unverified' : null)
+  }
   for (const corrupt of [
     t => t.shift(), t => t.splice(1, 1), t => t.splice(2, 1), t => t.unshift(...t.slice(0, 2)),
     t => t.splice(1, 0, t[3]), t => t.push(t[1]), t => { t[0].type = 'assistant' },
     t => { t[0].hook_id = '' }, t => { t[1].hook_id = 'other' }, t => { t[1].session_id = 'other' },
     t => { t[0].session_id = 'other' }, t => { t[0].hook_event = 'PreToolUse' },
+    t => { t[0].uuid = null }, t => { t[1].uuid = t[0].uuid }, t => { t[1].uuid = 'invalid' },
+    t => { t[0].written_at = {} }, t => { t[1].written_at = 'invalid' }, t => { delete t[1].written_at },
+    t => { t[0].written_at = '2026-12-15T00:00:01.000Z' },
     t => { t[1].hook_name = 'SessionStart:compact' }, t => { t[1].subtype = 'permission_denied' },
     t => { t[0].exit_code = 1 }, t => { t[0].outcome = 'failed' }, t => { t[1].tool_name = 'Write' },
     t => { t[1].is_error = true }, t => { t[1].exit_code = 1 }, t => { t[1].outcome = 'failed' },
@@ -245,7 +266,7 @@ test('one verified startup pair can precede init without masking a failed grade,
     t => { t[0].message = t[3].message }, t => { t[2].tools.push('Write') }, t => { t.at(-1).total_cost_usd = 0 }
   ]) {
     let calls = 0
-    const result = runSerial(plan, name => {
+    const result = runSerial(current, name => {
       calls++
       const a = withHook(name)
       corrupt(a.trace)

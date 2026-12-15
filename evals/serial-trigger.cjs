@@ -12,8 +12,13 @@ const models = ['claude-sonnet-5-5', 'claude-opus-5-5']
 function validStartup([start, response, init]) {
   const common = ['type', 'subtype', 'session_id', 'hook_event', 'hook_name', 'hook_id', 'uuid', 'written_at']
   const result = [...common, 'exit_code', 'stdout', 'stderr', 'output', 'outcome']
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
   if (![start, response].every(event => event?.type === 'system' && event.session_id === init.session_id &&
+      typeof event.uuid === 'string' && uuid.test(event.uuid) &&
+      typeof event.written_at === 'string' && Number.isFinite(Date.parse(event.written_at)) &&
+      new Date(event.written_at).toISOString() === event.written_at &&
       event.hook_event === 'SessionStart' && event.hook_name === 'SessionStart:startup') ||
+      start.uuid === response.uuid || start.written_at > response.written_at ||
       Object.keys(start).some(k => !common.includes(k)) || Object.keys(response).some(k => !result.includes(k)) ||
       typeof start.hook_id !== 'string' || !start.hook_id.trim() || start.hook_id !== response.hook_id ||
       response.subtype !== 'hook_response' || response.outcome !== 'success' || response.exit_code !== 0 ||
@@ -23,19 +28,25 @@ function validStartup([start, response, init]) {
   return response.stdout === JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } })
 }
 
-function traceProblem(trace, model, host, cost, sessions, denial) {
+function traceInit(trace) {
   const offset = trace?.[0]?.subtype === 'hook_started' ? 2 : 0
   const init = trace?.[offset]
   if (!Array.isArray(trace) || init?.type !== 'system' || init.subtype !== 'init' ||
-      typeof init.session_id !== 'string' || !init.session_id || init.model !== model ||
-      init.claude_code_version !== host || !Array.isArray(init.tools) || init.tools.length !== tools.length ||
-      !tools.every(t => init.tools.includes(t)) || (offset && !validStartup(trace))) return 'configuration'
+      typeof init.session_id !== 'string' || !init.session_id.trim() || (offset && !validStartup(trace))) return null
+  return init
+}
+
+function traceProblem(trace, model, host, cost, sessions, denial) {
+  const init = traceInit(trace)
+  if (!init || init.model !== model || init.claude_code_version !== host ||
+      !Array.isArray(init.tools) || init.tools.length !== tools.length ||
+      !tools.every(t => init.tools.includes(t))) return 'configuration'
   if (sessions.has(init.session_id)) return 'trace'
   sessions.add(init.session_id)
   const calls = new Set()
   const pending = new Set()
   let assistant = false
-  for (const event of trace.slice(offset + 1, -1)) {
+  for (const event of trace.slice(trace.indexOf(init) + 1, -1)) {
     if (event?.session_id !== init.session_id || event.is_error) return 'trace'
     if (event.type === 'rate_limit_event') continue
     if (event.type === 'system') {
@@ -181,10 +192,10 @@ function runBatch(plan, { directory, revision, receipts, take = 1 }, runOne, rev
     verifiedSubtotal = 0
     for (const [i, row] of records.entries()) {
       const receipt = ledger[i]
-      requireEvidence(receipt?.actual === true && receipt.name === row.name &&
+      requireEvidence(row.session && receipt?.actual === true && receipt.name === row.name &&
         money(receipt.cost) && sessionHash(receipt.session) === row.session)
       verifiedSubtotal += receipt.cost
-      requireEvidence(row.session && receipt.cost === row.cost && receipt.warning === (row.warning || null) &&
+      requireEvidence(receipt.cost === row.cost && receipt.warning === (row.warning || null) &&
         receipt.stop === row.stop && receipt.passed === row.passed)
     }
   }
@@ -227,7 +238,7 @@ function runBatch(plan, { directory, revision, receipts, take = 1 }, runOne, rev
       let session
       const result = runSerial({ cases: [name], model, host, ceiling: ceiling - spent, reserve }, (n, limit) => {
         const trial = runOne(n, limit)
-        session = sessionHash(trial?.trace?.[0]?.session_id)
+        session = sessionHash(traceInit(trial?.trace)?.session_id)
         return trial
       }, reviewDeniedRead)
       const row = { ...result.records[0], session }

@@ -8,18 +8,34 @@ const money = value => Number.isFinite(value) && value >= 0
 const single = items => Array.isArray(items) && items.length === 1 ? items[0] : null
 const models = ['claude-sonnet-5-5', 'claude-opus-5-5']
 
+// Claude Code can record the plugin's startup before init. Never discard arbitrary system events.
+function validStartup([start, response, init]) {
+  const common = ['type', 'subtype', 'session_id', 'hook_event', 'hook_name', 'hook_id', 'uuid', 'written_at']
+  const result = [...common, 'exit_code', 'stdout', 'stderr', 'output', 'outcome']
+  if (![start, response].every(event => event?.type === 'system' && event.session_id === init.session_id &&
+      event.hook_event === 'SessionStart' && event.hook_name === 'SessionStart:startup') ||
+      Object.keys(start).some(k => !common.includes(k)) || Object.keys(response).some(k => !result.includes(k)) ||
+      typeof start.hook_id !== 'string' || !start.hook_id.trim() || start.hook_id !== response.hook_id ||
+      response.subtype !== 'hook_response' || response.outcome !== 'success' || response.exit_code !== 0 ||
+      response.stderr !== '' || response.stdout !== response.output) return false
+  const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').trim()
+  const additionalContext = JSON.parse(read('hooks/lean.json')).startup + '\n' + read('skills/devflow/references/lean.md')
+  return response.stdout === JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } })
+}
+
 function traceProblem(trace, model, host, cost, sessions, denial) {
-  const init = trace?.[0]
+  const offset = trace?.[0]?.subtype === 'hook_started' ? 2 : 0
+  const init = trace?.[offset]
   if (!Array.isArray(trace) || init?.type !== 'system' || init.subtype !== 'init' ||
       typeof init.session_id !== 'string' || !init.session_id || init.model !== model ||
       init.claude_code_version !== host || !Array.isArray(init.tools) || init.tools.length !== tools.length ||
-      !tools.every(t => init.tools.includes(t))) return 'configuration'
+      !tools.every(t => init.tools.includes(t)) || (offset && !validStartup(trace))) return 'configuration'
   if (sessions.has(init.session_id)) return 'trace'
   sessions.add(init.session_id)
   const calls = new Set()
   const pending = new Set()
   let assistant = false
-  for (const event of trace.slice(1, -1)) {
+  for (const event of trace.slice(offset + 1, -1)) {
     if (event?.session_id !== init.session_id || event.is_error) return 'trace'
     if (event.type === 'rate_limit_event') continue
     if (event.type === 'system') {

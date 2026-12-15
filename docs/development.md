@@ -273,6 +273,9 @@ directory. Read only operator-verified output locations. Return `{ report, trace
 and the complete array of parsed trace events, in order. Preserve original grades and charges privately,
 including failures. No model-provided path is a trusted input. Never print raw output or run generated files.
 
+Keep any events before `init`. The gate accepts only a single matching SessionStart startup pair with the
+current lean body, successful completion and the same hook and session IDs. Check expected delivery separately.
+
 By default any unlisted tool attempt stops the batch. Only when authorized, pass a fourth argument
 `reviewDeniedRead` to `runBatch` for one exception per batch. After a matched disabled Bash rejection and
 subsequent reply, the gate supplies `{ caseName, sessionId, callId }` to that independent reviewer. Verify the

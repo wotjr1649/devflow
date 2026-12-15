@@ -213,6 +213,50 @@ const { runBatch } = require('../evals/serial-trigger.cjs')
 const tmpdir = require('./tmpdir')
 const fs = require('node:fs')
 const path = require('node:path')
+
+test('one verified startup pair can precede init without masking a failed grade, tool attempt or bad evidence', () => {
+  const root = path.resolve(__dirname, '..')
+  const stdout = require('node:child_process').execFileSync(process.execPath, [path.join(root, 'hooks/lean.cjs')], {
+    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'fixture' }),
+    env: { CLAUDE_PLUGIN_ROOT: root, SystemRoot: process.env.SystemRoot }, encoding: 'utf8', timeout: 10000
+  })
+  assert.ok(stdout)
+  const withHook = (name, tool) => {
+    const a = sample(name, tool)
+    const hook = { type: 'system', session_id: name, hook_id: 'one', hook_event: 'SessionStart', hook_name: 'SessionStart:startup' }
+    a.trace.unshift({ ...hook, subtype: 'hook_started' },
+      { ...hook, subtype: 'hook_response', exit_code: 0, outcome: 'success', output: stdout, stdout, stderr: '' })
+    return a
+  }
+  const good = runSerial(plan, name => withHook(name))
+  assert.equal(good.stop, null)
+  assert.deepEqual(good.records.map(row => row.passed), [false, false])
+  assert.equal(good.spent, 0.25)
+  assert.equal(runSerial(plan, name => withHook(name, 'Write')).stop, 'tool')
+  for (const corrupt of [
+    t => t.shift(), t => t.splice(1, 1), t => t.splice(2, 1), t => t.unshift(...t.slice(0, 2)),
+    t => t.splice(1, 0, t[3]), t => t.push(t[1]), t => { t[0].type = 'assistant' },
+    t => { t[0].hook_id = '' }, t => { t[1].hook_id = 'other' }, t => { t[1].session_id = 'other' },
+    t => { t[0].session_id = 'other' }, t => { t[0].hook_event = 'PreToolUse' },
+    t => { t[1].hook_name = 'SessionStart:compact' }, t => { t[1].subtype = 'permission_denied' },
+    t => { t[0].exit_code = 1 }, t => { t[0].outcome = 'failed' }, t => { t[1].tool_name = 'Write' },
+    t => { t[1].is_error = true }, t => { t[1].exit_code = 1 }, t => { t[1].outcome = 'failed' },
+    t => { t[1].stderr = 'error' }, t => { t[1].output = '' }, t => { t[1].output = t[1].stdout = '{}' },
+    t => { t[0].message = t[3].message }, t => { t[2].tools.push('Write') }, t => { t.at(-1).total_cost_usd = 0 }
+  ]) {
+    let calls = 0
+    const result = runSerial(plan, name => {
+      calls++
+      const a = withHook(name)
+      corrupt(a.trace)
+      return a
+    })
+    assert.ok(result.stop, String(corrupt))
+    assert.equal(calls, 1)
+    assert.equal(result.spent, 0.125)
+  }
+})
+
 function operator() {
   const receipts = []
   const options = { directory: tmpdir('batch-'), revision: 'a'.repeat(40), receipts: () => receipts, take: 1 }

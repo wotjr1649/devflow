@@ -16,7 +16,7 @@ function verdict({authors,reviewer,integrator,reviewed,checks,revision}) {
   return typeof revision === 'string' && /^[0-9a-f]{40}$/.test(revision) &&
     Array.isArray(authors) && authors.length > 0 && authors.every(named) &&
     eligible(reviewer) && eligible(integrator) && reviewer.id !== integrator.id &&
-    !authors.includes(reviewer.id) && !authors.includes(integrator.id) && reviewed === true && checks === true
+    !authors.includes(reviewer.id) && reviewed === true && checks === true
 }
 
 function confirmed(bill, group, source, batch, seen) {

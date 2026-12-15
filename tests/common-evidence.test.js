@@ -86,11 +86,15 @@ test('a technical decision binds independent people, eligible models and the rev
   const integrator={id:'parent',model:'claude-sonnet-5-5',revision}
   const role={authors:['builder'],reviewer,integrator,reviewed:true,checks:true,revision}
   assert.equal(verdict(role),true)
-  for(const bad of [{reviewer:{...reviewer,id:'builder'}},{integrator:{...integrator,id:'builder'}},
+  const writingLead={...role,authors:['parent','builder']}
+  assert.equal(verdict(writingLead),true)
+  for(const bad of [{reviewer:{...reviewer,id:'builder'}},{reviewer:integrator},
     {integrator:reviewer},{authors:[]},{reviewed:false},{checks:false},
     {integrator:{...integrator,model:'claude-haiku-5-5'}},{reviewer:{...reviewer,model:'unknown'}},
-    {revision:'b'.repeat(40)},{reviewer:{...reviewer,revision:'stale'}}])
+    {revision:'b'.repeat(40)},{reviewer:{...reviewer,revision:'stale'}}]) {
     assert.equal(verdict({...role,...bad}),false)
+    assert.equal(verdict({...writingLead,...bad}),false)
+  }
 })
 
 function example() {

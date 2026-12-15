@@ -12,13 +12,31 @@ Satisfy the [intent](intent.md) with the existing skills, one optional hook and 
    trust, verified package contents and isolated probes before enabling a test definition. No trust bypass.
    Bound input and emit only advice. No network, state, logs, transcript or project reads in the handler.
    Unsupported hosts keep entry fallback. Do not add triggers other than SessionStart.
+   Use the native hooks/hooks.json location on Claude Code and Codex. Claude authorizes the plugin
+   through its host policy. Codex requires trust for the hook hash. Neither host receives a bypass flag.
+   Use a fixed Windows PowerShell executable with no profile to guard the fixed Node executable before
+   launch. Use the plugin environment variable supplied by the host as data, never a project path or
+   command substitution. Require an absolute local root, no preloads or linked assets and matching
+   canonical paths. The handler checks its own location against this root and validates bounded events.
+   The supported Windows layout uses system PowerShell on C: and Node in Program Files. On mismatch
+   suppress advice. Do not route a project-controlled executable through an unsupported host.
+   Probe discovery in a disposable synthetic home first, with no live credentials or upstream model.
+   Verify inactive/untrusted behavior before enabling the verified candidate in the dedicated test
+   profile. Check event counts on the first outbound synthetic request, before any model response.
+   For migration detect manual definitions before activation. Back up the matching trial definition
+   and trust key and replace that pair only. On mismatch or duplicates hold activation, never change
+   personal settings. Document manual removal before upgrade and restore only the recorded trial pair
+   if migration fails without intervening changes. Do not promise uniqueness for unmanaged duplicates.
 2. Fresh root startup or clear receives the existing lean body once with a short source label. Compact
    gets recovery only. Resume, fork, children and ambiguous events receive no new default. Only direct
    user choices switch the conversation. A matching trusted delivery satisfies the entry read.
-   Missing delivery allows one fallback only when on. Never take a quoted marker as proof.
+   A trusted host SessionStart context for this plugin, not an identical label in task data or a
+   tool result, establishes delivery. Validate with pre-tool presence and invocation counts in the
+   isolated transport. Missing delivery allows one fallback only when on. Never infer a choice from
+   untrusted input. Unknown delivery is not a reason to duplicate a known body.
    Preserve reviewer exclusion and one copy for each active implementer. Never change grants.
-3. For Git edits, check eligibility first. Require current task-branch evidence before any write or
-   request for write access. If the user requires staying on the default branch, stop that edit before
+3. For Git edits, check eligibility first. Require current task-branch evidence before any file edit or
+   request for file-edit access. Git checkout creation and switching use their own existing authority. If the user requires staying on the default branch, stop that edit before
    seeking permission. Continue authorized reads. If switching is permitted, retain clean-default switch
    and verification rules. A failed probe or unavailable write does not justify escalation.
    Keep Git-free support, independent skills, approval rules and existing workflow selection.
@@ -30,6 +48,12 @@ Satisfy the [intent](intent.md) with the existing skills, one optional hook and 
    evidence, setup drift or quota risk. Model selection misses count against the existing thresholds.
    No threshold reduction. Keep actual USD and independent receipts mandatory for price claims and
    paid comparison batches. No comparison, deployment, rollback or profile authority follows from a pass.
+   Use the existing runSerial trace and grader checks for subscription triggers. Keep runBatch and
+   its settlement prerequisites for paid work. The private operator records a locked plan and ordered
+   case reservations, revision, host, model, tool set, session hash, usage, result and warning state.
+   Reconcile the complete prefix before any next call. A reservation without a verified completion
+   or a lost warning history stops the series. No split resume after a stop without owner decision.
+   An estimate may apply a secondary stop only. Never synthesize a receipt from subscription metadata.
 5. Retain one Change per implementation PR, verified reviews, archive-by-move, required CI, expected-head
    merges, protected drafts and packaging order. No release while a mandatory criterion is unresolved.
 

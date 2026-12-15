@@ -7,17 +7,25 @@ Deliver the [spec](spec.md) without changing approval consumers or turning a sta
 1. AC1 and AC2. Extend `tests/folder-approval.test.js` with draft and transition cases using the existing
    support functions. Pair the CLI streams and exits with exact gate lines. Exercise legacy file mode in
    `tests/devflow-check.test.js`. Include an absent file, deletion after approval, a corrupt record,
-   refused paths and a path with spaces. Check both command forms for zero writes.
+   a path with spaces and `..` after a link. In `tests/devflow-paths.test.js` assert refusal before
+   access for raw network spellings including double forward slashes and for drive-relative inputs
+   on Windows. Confirm the supplied working directory. Check that neither query mutates project
+   files, Git metadata or approvals.
 2. AC2 and AC3. In `tests/approval-history.test.js` and `tests/approval-pr.test.js` use the existing
    history fixtures and simulated runners. Check the source calls, including Git failure, Git-free
-   proof, a verified merged PR and unavailable evidence. Run new checks before the helper change.
-3. AC1–AC3. In `skills/devflow/scripts/devflow-check.cjs` reuse the guarded directory lookup and
-   folder verdicts. Render the optional stage line from those values in the new command only.
-   Leave the writer, digest, legacy argument handling and proof algorithms alone. Repeat the same checks.
+   proof, a verified merged PR and unavailable evidence. Assert zero `gh` calls for local status,
+   unchanged approval proof and no fallback writes on a draft. Keep the Windows Git capture,
+   scope, timing and cleanup controls in `tests/process-stdio.test.js`. Run the new checks first.
+3. AC1–AC3. In `skills/devflow/scripts/devflow-check.cjs` validate the original stage input first. Reuse
+   strict path checks and the folder verdicts. Defer PR proof locally before the remote lookup.
+   Render the stage from typed evidence in this command only. Leave the writer, digest, legacy
+   argument handling and approval proof algorithms alone. Repeat the same checks.
 4. AC3 and AC4. Test the entry routing and first-match order in `tests/skills.test.js` before replacing
    the ambiguous instruction in `skills/devflow/SKILL.md`. Preserve the other routes, unavailable-tool
    boundary, helper path and approval requirements. Keep later decisions with the session. Check the
    affected table, recovery guidance, direct stage invocations and negative routing examples.
+   Include the verified open PR after an exact archive move, stale review without a PR, confirmed
+   and unconfirmed Git-free copies, a failed criterion versus no check, and unknown PR state.
 5. AC1–AC4. Align `docs/specs/checks.md`, `docs/specs/workflow.md` and `docs/development.md`.
    Replace duplication within existing caps. Check the README, design notes, package, fixtures, graders
    and calling scripts for contradictory guidance. Keep the command distinction in the smoke checklist
@@ -34,9 +42,10 @@ responses for automated checks. Compare like-for-like inputs. No live service is
 Review cases in both directions, including missing evidence. No base REVIEW.md.
 
 ## Commands and expected assertions
-- `node --test tests/folder-approval.test.js tests/devflow-check.test.js tests/approval-history.test.js tests/approval-pr.test.js tests/skills.test.js`.
+- `node --test tests/folder-approval.test.js tests/devflow-check.test.js tests/approval-history.test.js tests/approval-pr.test.js tests/devflow-paths.test.js tests/process-stdio.test.js tests/skills.test.js`.
   Reproduce the absent command and missing routing rule first. Then require the specified output, exits,
-  unchanged old behavior and no unexpected tool or file effects.
+  unchanged old behavior and no unexpected tool or file effects. Check stdout and stderr separately.
+  Fixture smoke alone combines and trims them.
 - `node tests/eval-fixture.cjs smoke`, `node tests/devflow-token-budget.cjs`, `node --test tests/*.test.js`
   and `git diff --check`. Require exact fixture lines, all caps, no failures, cancellations or whitespace
   errors. Identify skipped coverage. Inspect the packaged helper and entry from
@@ -69,6 +78,7 @@ The owner requested direct stage evidence, compatibility and a Sol audit. Live t
 ## Rejected alternatives
 An extra line in ordinary approval breaks exact consumers. An option can collide with legacy file names.
 A phrase alone cannot establish the current gate. Discovering live work in the helper duplicates target
-selection and adds dependencies to a document read. Storing the result makes it stale.
+selection and adds dependencies to a document read. Automatic PR proof could perform an
+unauthorized remote read. Storing the result makes it stale.
 
 Results go to the PR body or the report, never here.

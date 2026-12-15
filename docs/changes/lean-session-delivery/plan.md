@@ -27,11 +27,18 @@ Implement the [spec](spec.md) on one candidate and verify it before external eff
 
 ## Git
 Base c37dbdc7b22d606ce0fc6dc1817a770ab156e3de. Use change/lean-session-delivery locally in the existing
-integration worktree. Record approval alone. Fast-forward the integration candidate only after local checks.
-Keep #465 as the integration PR with its sole Change: host-routing-evidence line and original archive.
-Record this change and other follow-ups separately in the owner report with each digest, review, criteria
-and archive link. No independent follow-up PR in this path. Hold if ancestry, approvals, one-identifier
-mapping or protected #463 and #464 checks fail. Never bypass branch protections.
+integration worktree. Record approval alone. Use three successive PRs targeting the verified #465 head branch, not main. Preserve commit ancestry.
+1. change/trigger-tool-boundaries through 22d9e0b from 3b6a317.
+2. change/lean-outcome-gates through c37dbdc, incorporating the preceding integration without rewriting history.
+3. change/lean-session-delivery through the final implementation, incorporating both preceding integrations.
+
+Before each merge, confirm the exact base, expected diff and heads. Use one matching Change line per PR,
+record its own approval, criteria, verification and independent review in that PR body and archive its
+completed folder unchanged in the last implementing PR. Keep gates and evidence separate. Prior runtime
+checks cannot substitute for changed files. Do not merge incomplete stages. Reconcile integration results
+with the reviewed candidate. Only #465 targets main and retains Change: host-routing-evidence and its archive.
+Link all three PRs there. Hold if target, ancestry, approved contents, evidence or #463/#464 protection fails.
+Use merge commits only. Never bypass branch protections.
 
 ## Inputs and conditions
 Windows. Synthetic repositories, isolated test profiles, trusted plugin source and matching runtime hashes.
@@ -47,7 +54,9 @@ assets and both host inputs. Check approval, archive binding, independent review
 
 ## CI
 Require the current head's mandatory GitHub checks from the expected app and repository review conditions.
-No manual CI retries without authorization. Review intervening changes and verify main after a merge commit.
+The workflow triggers automatically only on PRs into main. For each intermediate head use a fresh
+explicitly authorized workflow_dispatch on its verified branch, check run SHA and required jobs, and
+check closing keywords separately. Hold on unsupported events or missing evidence. No unauthorized retries. Review intervening changes and verify main after a merge commit.
 
 ## Risks
 A hook adds startup cost and may lack trust. Verify both delivery and fallback and report unobserved paths.

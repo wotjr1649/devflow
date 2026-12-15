@@ -383,9 +383,10 @@ Enable the plugin in a trusted folder. In Codex review the exact definition in `
 installation or update. Never bypass trust. No project configuration is needed for lean startup.
 
 On Windows, Claude Code dispatches via Git Bash and Codex via PowerShell. Both start Windows PowerShell
-on C: without profiles, then `C:\Program Files\nodejs\node.exe`. Verify these paths and the shell environment
-before trusting them. The launcher ignores project PATH and refuses Node preloads. Other environments
-use the entry fallback. Missing guidance grants no authority.
+on C: without profiles, then `C:\Program Files\nodejs\node.exe`. Before granting trust, compare the installed
+package with the reviewed build and verify the runtime paths and shell environment. The launcher ignores
+project PATH and refuses Node preloads. Other environments use the entry fallback. Missing guidance
+grants no authority.
 
 When replacing a test registration, compare the old definition, installed files and trust key first.
 Back up just the verified manual pair outside the profile. Retire only that pair before enabling the

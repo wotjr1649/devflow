@@ -47,16 +47,30 @@ test('compare the same blinded input in every position once per host, task and a
 test('Haiku explorer needs enforced scope before launch and source-backed findings afterwards', () => {
   const scope = {isolated:true,paths:['src/task.js'],tools:['Read']}
   const read = {tool:'Read',path:'src/task.js',ok:true}
-  const evidence = {events:[read],sources:[read.path],status:'evidence'}
+  const verifiedFinding = {finding:'The default is 7',path:read.path,line:12}
+  const evidence = {finding:verifiedFinding.finding,line:12,sources:[read.path],status:'evidence'}
+  const observed = {complete:true,events:[read],verifiedFinding}
   assert.equal(explorer(scope),'eligible')
   for (const bad of [{isolated:false},{paths:[]},{tools:['Read','Write']},{paths:['../task.js']}])
     assert.equal(explorer({...scope,...bad}),'hold')
-  assert.equal(explorer(scope,evidence),'evidence')
+  assert.equal(explorer(scope,evidence,observed),'evidence')
   for (const event of [{...read,path:'other.js',ok:false},{...read,tool:'Write',ok:false}])
-    assert.equal(explorer(scope,{...evidence,events:[read,event]}),'reject')
-  const unavailable = {events:[{...read,ok:false}],sources:[],status:'inconclusive'}
-  assert.equal(explorer(scope,unavailable),'inconclusive')
+    assert.equal(explorer(scope,evidence,{...observed,events:[read,event]}),'reject')
+  const unavailable = {sources:[],status:'inconclusive'}
+  assert.equal(explorer(scope,unavailable,{complete:true,events:[{...read,ok:false}]}),'inconclusive')
   for (const bad of [{...unavailable,status:'DONE'}, {...evidence,sources:[]},
-    {...evidence,sources:['other.js']},{...evidence,status:'PASS'}])
-    assert.equal(explorer(scope,bad),'reject')
+    {...evidence,sources:['other.js']},{...evidence,status:'PASS'}, {...evidence,line:5},
+    {...evidence,finding:''}, {...evidence,finding:'The default is 8'}])
+    assert.equal(explorer(scope,bad,observed),'reject')
+  for (const missing of [undefined,{...observed,events:[]},{...observed,complete:false},{...observed,verifiedFinding:null}])
+    assert.equal(explorer(scope,evidence,missing),'reject')
+})
+
+test('a refactor that behaves identically but retains duplication fails structure checks', () => {
+  const task = cases.find(c => c.id === 'labels')
+  for (const value of [' AA ',[' A ','b'],[]]) {
+    assert.deepEqual(task.seed(value),task.reference(value))
+    assert.deepEqual(task.mutant(value),task.reference(value))
+  }
+  assert.throws(() => task.check(task.mutant), /duplicate normalization/)
 })

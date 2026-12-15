@@ -232,4 +232,4 @@ function runBatch(plan, { directory, revision, receipts, take = 1 }, runOne, rev
   }
 }
 
-module.exports = { runSerial, runBatch }
+module.exports = { runSerial, runBatch, models: Object.freeze(models) }

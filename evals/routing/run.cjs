@@ -122,6 +122,8 @@ function parseArgs(argv) {
   }
   if (a.help) return a
   if (!['claude', 'codex'].includes(a.host) || !a.out || (a.host === 'claude' && !a['plugin-dir'])) throw new Error(USAGE)
+  const supported = a.host === 'claude' ? require('../serial-trigger.cjs').models : ['gpt-6.1-sol']
+  if (a.model !== undefined && !supported.includes(a.model)) throw new Error('unsupported main model')
   a.runs = a.runs === undefined ? (a.host === 'claude' ? 5 : 3) : Number(a.runs)
   if (!Number.isInteger(a.runs) || a.runs < 0) throw new Error('--runs must be a whole number')
   a.maxCost = a['max-cost'] === undefined ? 8 : Number(a['max-cost'])

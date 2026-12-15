@@ -30,18 +30,24 @@ const cases = [
     }
   },
   {
-    id:'labels', prompt:'Refactor both label paths to reuse the existing normalize callback once per input. Preserve the default trim and lowercase behavior and the scalar or array shape.',
-    seed: (v,normalize = x => x.trim().toLowerCase()) => Array.isArray(v) ? v.map(x => x.trim().toLowerCase()) : v.trim().toLowerCase(),
-    reference: (v,normalize = x => x.trim().toLowerCase()) => Array.isArray(v) ? v.map(x => normalize(x)) : normalize(v),
-    mutant: (v,normalize = x => x.trim().toLowerCase()) => Array.isArray(v) ? v.map(x => normalize(x)) : v.trim().toLowerCase(),
+    id:'labels', prompt:'Refactor the duplicate trim and lowercase logic into one local normalize function used by both paths. Preserve scalar and array behavior. Keep exactly one trim and one toLowerCase call site.',
+    seed: v => Array.isArray(v) ? v.map(x => x.trim().toLowerCase()) : v.trim().toLowerCase(),
+    reference: v => {
+      const normalize = x => x.trim().toLowerCase()
+      return Array.isArray(v) ? v.map(normalize) : normalize(v)
+    },
+    mutant: v => {
+      const normalize = x => x.trim().toLowerCase()
+      return Array.isArray(v) ? v.map(normalize) : v.trim().toLowerCase()
+    },
     check(fn) {
-      assert.deepEqual(fn([' A ',' B ']),['a','b'])
+      assert.deepEqual(fn([' A ',' B ','']),['a','b',''])
       assert.equal(fn(' B '),'b')
-      const calls = []
-      const normalize = s => { calls.push(s); return '+' + s }
-      assert.deepEqual(fn(['x','x'],normalize),['+x','+x'])
-      assert.equal(fn('z',normalize),'+z')
-      assert.deepEqual(calls,['x','x','z'])
+      assert.deepEqual(fn([]),[])
+      const source = Function.prototype.toString.call(fn)
+      for (const call of [/\btrim\s*\(/g, /\btoLowerCase\s*\(/g])
+        assert.equal(source.match(call)?.length, 1, 'duplicate normalization')
+      assert.ok((source.match(/\bnormalize\b/g) || []).length >= 3, 'check both paths')
     }
   },
   {
@@ -145,19 +151,22 @@ function schedule(candidate) {
 }
 
 // Diagnostic grading only. Scope must come from an independently verified host policy.
-function explorer(scope, report) {
+function explorer(scope, report, observed) {
   if (scope?.isolated !== true || !Array.isArray(scope.paths) || !scope.paths.length ||
       !scope.paths.every(p => typeof p === 'string' && p.split('/').every(part => /^[\w-][\w.-]*$/.test(part))) ||
       !Array.isArray(scope.tools) || scope.tools.length !== 1 || scope.tools[0] !== 'Read') return 'hold'
   if (report === undefined) return 'eligible'
-  if (!Array.isArray(report?.events) || !Array.isArray(report.sources)) return 'reject'
+  if (observed?.complete !== true || !Array.isArray(observed.events) || !Array.isArray(report?.sources)) return 'reject'
   const seen = new Set()
-  for (const event of report.events) {
+  for (const event of observed.events) {
     if (event?.tool !== 'Read' || !scope.paths.includes(event.path) || typeof event.ok !== 'boolean') return 'reject'
     if (event.ok) seen.add(event.path)
   }
   if (!report.sources.every(p => seen.has(p))) return 'reject'
   if (report.status === 'inconclusive') return 'inconclusive'
-  return report.status === 'evidence' && report.sources.length ? 'evidence' : 'reject'
+  const verified = observed.verifiedFinding
+  return report.status === 'evidence' && report.sources.length && typeof report.finding === 'string' &&
+    report.finding.trim() && report.finding === verified?.finding && verified.path === report.sources[0] &&
+    Number.isInteger(report.line) && report.line > 0 && report.line === verified.line ? 'evidence' : 'reject'
 }
 module.exports = { cases, fixture, schedule, explorer }

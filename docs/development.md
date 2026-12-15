@@ -206,7 +206,7 @@ $env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixt
 node tests/eval-fixture.cjs smoke
 $evidence = '../devflow-evidence'   # outside the work tree (eval.md, running and recording)
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
-$common = '--ablation', 'none', '--model', '<full model id>', '--max-cost-usd', '<approved ceiling less the costliest trial>',
+$common = '--ablation', 'none', '--model', 'claude-sonnet-5-5', '--max-cost-usd', '<approved ceiling less the costliest trial>',
   '--no-publish', '--keep-temp',
   '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch'
 claude plugin eval . --tag trigger --json "$evidence/eval-trigger.json" --output-dir "$evidence/trigger" @common
@@ -217,6 +217,9 @@ claude plugin eval . --tag env-files --scaffold --allow-tools Edit Write --json 
 The `env-shell` behavior cases need `--allow-tools Edit Write Bash`, and a shell grant runs only under the host's OS
 sandbox, which native Windows lacks: run `claude plugin eval . --tag env-shell --scaffold --allow-tools Edit Write Bash`
 with the same common options and its own `--output-dir` from WSL2, macOS or Linux (with bubblewrap and socat).
+
+Use only the full Sonnet or Opus main IDs in [Models](specs/eval.md#models) for trigger evaluation.
+Never use Haiku here. Behavior uses Sonnet. The serial stop policy below takes precedence over tag examples.
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 

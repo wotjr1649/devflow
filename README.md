@@ -40,10 +40,9 @@ documents, Git and the pull request on every request; nothing is stored between 
 directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
 skill on its own.
 
-Trial economy mode: after invoking the devflow entry, say "devflow full" to also read a short list of lean-change
-preferences, or "devflow off" to skip it. The choice lasts for that conversation only, grants no authority and leaves
-every rule, check and review in place; unset keeps today's behavior. Static size counts do not show task savings: only
-paired task runs on both hosts can, and none is claimed here.
+After invoking the entry, say `devflow lean on` to favor reuse and concise changes or `devflow lean off` to
+skip the optional guidance. The choice lasts for this conversation. Both settings keep all approvals and checks.
+See [measurement criteria](docs/development.md#task-cost) before claiming savings.
 
 A long session costs more than devflow's own text: in one measured change cycle, the devflow entry and one stage file
 were about 0.5% of the context each model call re-read. Start a new session for each change, or at a stage boundary of

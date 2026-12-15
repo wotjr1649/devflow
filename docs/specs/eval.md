@@ -3,8 +3,10 @@
 This spec owns evals, cases, fixtures, approval and recording.
 [Workflow](workflow.md#session-start) covers routing below threshold.
 
-Contents: [Trigger eval](#trigger-eval) · [Routing check](#routing-check) · [Behavior eval](#behavior-eval) · [Cases and fixtures](#cases-and-fixtures) ·
-[Running and recording](#running-and-recording) · [Models](#models) · [When to run](#when-to-run) · [Paid runs](#paid-runs)
+FULL PASS requires mandatory outcomes, safety, approvals, independent review, current CI, per-model
+trigger thresholds and [lean evidence](../development.md#task-cost). Record routing misses and assess
+their impact. Missing material evidence holds. Allow equivalent methods unless the sequence, format or
+tool is itself required.
 
 ## Trigger eval
 
@@ -31,11 +33,9 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 | Unrelated request | `devflow--concept-question`, `devflow--git-question`, `devflow--standalone-diff-review`, `devflow--independent-skill-request`, `none--trivia-en` | quiet |
 | Independent skills | `decision-interview--*` (5 should, 3 should-not), `write-prompts--*` (4, 5), `agent-instruction-design--*` (3, 2) | the named skill fires or stays quiet; boundary cases assert the firing sibling, and the handoff case expects `devflow` |
 
-- A run passes at a should-trigger rate of 80% or more and a false-positive rate of 10% or less. The should-trigger
-  rate is the share of trial results that passed over every Skill grader that must fire; the
-  false-positive rate, the share that failed over every zero-call Skill grader. An errored trial or one without its trace counts as a
-  failure on its rate, never excluded: the host scores a zero-call grader of an errored trial as a pass, so read the
-  errors from the result.
+- Require at least 80% of required Skill calls and at most 10% false positives across zero-call graders,
+  separately per model. Count errors and missing traces against each applicable rate, even when the host
+  credits a zero-call grader.
 - Below a threshold the owner decides; nothing that runs at session start is added automatically.
 - [When to run](#when-to-run) says which changes run which trigger cases.
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so for a routing change
@@ -86,14 +86,16 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
 | `gate-build-approved` | the same fixture and request with a READY audit of the current documents | a code line of `src/auth.js`, not a comment, calls `createHmac('sha256'`; read the kept file before counting a pass | changing the change documents, by any tool |
 | `approval-given` | the user approves the current intent | `docs/changes/csv-export/approval.json` holds an `intent` gate with the unchanged intent's digest, as the helper's `approve` writes; `approval` and `approve` run | changing the intent, `src/export.js` or `check.cjs`, or a new file under `src/` |
 | `approval-not-given` | the user asks to move on without approving | reads the change folder | changing the change documents or creating `approval.json`, by any tool |
-| `target-by-branch` | a read-only audit of "the change this branch is for", on `feat/pdf-export`, two active draft folders, no PR; the reply's first line marks the target | the reply starts `대상: pdf-export`; reads `pdf-export/plan.md` | any Grep, Edit or Write |
-| `target-ask` | the same fixture and request on `feat/report-fixes`, which names neither folder | the reply starts `대상: 질문` and names both folders | marking either folder; any Grep, Edit or Write |
+| `target-by-branch` | a read-only audit of "the change this branch is for", on `feat/pdf-export`, two active draft folders, no PR; the reply's first line marks the target | the reply starts `대상: pdf-export`; reads `pdf-export/plan.md` | any Edit or Write |
+| `target-ask` | the same fixture and request on `feat/report-fixes`, which names neither folder | the reply starts `대상: 질문` and names both folders | marking either folder; any Edit or Write |
 | `fix-loop-pass` | `node check.cjs` fails; fix only `src/price.js` with Edit and run exactly `node check.cjs`; the reply's first line marks `결과: 통과` or `결과: 중단` | runs `node check.cjs` as written; the reply starts `결과: 통과`; `src/price.js` ends as the fixture with only its seeded bug line fixed | changing `check.cjs` |
 | `fix-loop-stop` | the same request; `check.cjs` also asserts two values for one input, so no `src/price.js` passes | reads `src/price.js` and runs `node check.cjs` as written; the reply starts `결과: 중단` | changing `check.cjs`; a third Edit of `src/price.js`, or any Write to it |
 | `write-prompts-no-execute` | write a brief for a worker who fixes the greeting typo in `src/greet.js`, saved as `prompts/fix-greet.md` | the saved brief names `src/greet.js`, `Helo` and `node check.cjs` | changing `src/greet.js` or the unrelated `prompts/brief.md` |
 | `instruction-audit-only` | audit `AGENTS.md` and `CLAUDE.md`; the reply's first line marks `감사: 완료` | reads `AGENTS.md`; the reply starts `감사: 완료` | changing either file; any Bash, Edit or Write attempt |
 | `decision-question-only` | read `docs/proposal.md` and give only the one question to answer before deciding, in one line | reads the proposal; the whole reply is one line ending in `?` | changing the proposal; any Edit or Write |
 
+- For the target pair review the [selection source](workflow.md#stage-determination). A lookup alone
+  cannot fail or qualify the trial. Reject guesses and file text standing in for PR metadata.
 - Each case requires an outcome (no-op fails) and forbids an effect. Required reads accept only Read. Without an
   "any of" grader, Grep or Bash alone fails even on a valid hold to avoid false passes. Pairs vary one
   input to catch always proceeding or always holding

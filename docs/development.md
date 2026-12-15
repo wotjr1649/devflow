@@ -258,11 +258,19 @@ reserve covering the costliest trial. This local module does not launch a host. 
 synchronous callback and verifies the approved count, exact clean revision, plugin, environment, permissions,
 remaining costs and fresh output before launching. Never reuse a case already attempted for this authorization.
 
-For each `runOne(name, limit)` run only `--case <name> --runs 1 --concurrency 1 --ablation none` with
+For each `runOne(name, limit)` use only `--case <name> --runs 1 --concurrency 1 --ablation none` with
 `--max-cost-usd <limit>` and the isolation, denied tools and local result options above. Use a fresh external
 directory. Read only operator-verified output locations. Return `{ report, trace }`: one parsed host JSON report
 and the complete array of parsed trace events, in order. Preserve original grades and charges privately,
 including failures. No model-provided path is a trusted input. Never print raw output or run generated files.
+
+By default any unlisted tool attempt stops the batch. Only when authorized, pass a third argument
+`reviewDeniedRead` to `runSerial` for one exception per batch. After a matched disabled Bash rejection and
+subsequent reply, the gate supplies `{ caseName, sessionId, callId }` to that independent reviewer. Verify the
+exact request, command, denial, permissions, lack of effects and actual recovery from operator-held evidence.
+Return those same IDs and `harmlessRead`, `notExecuted` and `recovered` all true only when confirmed.
+Never rely on the model's own claim. A write, privilege request, uncertainty or repeat stops. A warning
+preserves the grade and spend. Omit the callback for the rest of the batch, including any separate invocations.
 
 The gate checks every tool attempt against Skill, Read, Glob and Grep, including denied calls. A non-null
 `stop` blocks the next case. It cannot cancel a running turn. A failed grade stays failed even on a complete,
@@ -348,14 +356,17 @@ Keep static size, delivered instructions and successful tasks separate. For each
 freeze the loaded revision, model, effort, tools, cache conditions, project inputs, request, endpoint and checks.
 Use paired controls for typos, defects, refactors, features, shared output, permissions, ambiguity and branches.
 Distinguish justified holds from completed edits. Keep unsupported cases separate. Counterbalance order, isolate
-external Ponytail and fix repetitions and the paired interval method before confirmation. Compare full and off
-on one revision against each other and current devflow. Report other tools separately.
+external Ponytail and fix repetitions and the paired interval method before confirmation. Compare lean on
+against both lean off at the same revision and the previous devflow baseline. Keep external Ponytail alone
+as a separate control.
 
-Divide all spend and non-overlapping token counts by successful tasks, including failures, retries and delegation.
-Report success, cache reads and writes, median latency, spread and waits. Claim common savings only when each host
-and path shows at least 10% lower cost and tokens per success, positive lower bounds for both 95% reduction intervals,
-no success-rate drop, unauthorized action or missed mandatory check. One trial, unknown costs, no successes or
-missing host evidence cannot support the claim. Runs still require separate approval.
+Count all costs and non-overlapping tokens per success, including failures, retries and delegation.
+Report cache reads and writes, median latency, spread and waits. For every pair of successful implementations,
+count additions plus deletions including tests and new direct or transitive dependencies. Neither may increase. Keep all required
+checks. Per host and invocation path require no success-rate drop, no unauthorized action, no missed check
+and at least 10% lower tokens and actual cost per success with positive lower bounds for both paired 95%
+reduction intervals. One observation, missing prices, unmatched inputs or zero successes cannot qualify.
+Paid runs still need separate approval.
 
 ### Comparing small-request routing
 

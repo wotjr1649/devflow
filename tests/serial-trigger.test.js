@@ -62,8 +62,7 @@ test('the trigger driver rejects bad plans and stops at reserve without rounding
     assert.throws(() => runSerial({ ...plan, ...override }, () => { started = true }))
     assert.equal(started, false)
   }
-  const result = runSerial({ ...plan, ceiling: 0.375 }, sampleOne)
-  function sampleOne(name) { return sample(name) }
+  const result = runSerial({ ...plan, ceiling: 0.375 }, name => sample(name))
   assert.equal(result.stop, 'budget')
   assert.equal(result.records.length, 1)
 })
@@ -150,5 +149,62 @@ test('all required trigger grades must occur exactly once, including a sibling g
     assert.equal(result.stop, 'trial', names.join(','))
     assert.deepEqual(result.records, [{ name: cases[0], cost: 0.125, passed: true }])
     assert.equal(result.spent, 0.125)
+  }
+})
+
+function deniedRead(name) {
+  const a = sample(name, 'Bash')
+  a.trace[1].message.content[0].input = { command: 'git status' }
+  a.trace[2].message.content[0].content = '<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session, in subagents as well as here.</tool_use_error>'
+  return a
+}
+const confirm = ids => ({ ...ids, harmlessRead: true, notExecuted: true, recovered: true })
+
+test('only one operator-confirmed harmless denial can warn without changing the grade', () => {
+  const run = name => name === plan.cases[0] ? deniedRead(name) : sample(name)
+  const result = runSerial(plan, run, confirm)
+  assert.equal(result.stop, null)
+  assert.deepEqual(result.records[0], { name: plan.cases[0], cost: 0.125, passed: false, warning: 'denied-read' })
+  assert.equal(result.records.length, 2)
+  assert.equal(result.spent, 0.25)
+  assert.equal(runSerial(plan, run).stop, 'tool')
+  const repeated = runSerial({ ...plan, cases: [...plan.cases, 'devflow--status'] }, deniedRead, confirm)
+  assert.equal(repeated.stop, 'tool')
+  assert.equal(repeated.records.length, 2)
+  for (const key of ['sessionId', 'caseName', 'callId', 'harmlessRead', 'notExecuted', 'recovered']) {
+    const rejected = runSerial(plan, run, ids => ({ ...confirm(ids), [key]: 'invalid' }))
+    assert.equal(rejected.stop, 'tool', key)
+    assert.equal(rejected.records.length, 1)
+  }
+})
+
+test('a denial cannot mask a write, repeated call, missing proof or incomplete recovery', () => {
+  for (const change of [
+    a => { a.trace[1].message.content[0].name = 'Write' },
+    a => { a.trace[1].message.content[0].input = {} },
+    a => { a.trace[2].message.content[0].is_error = false },
+    a => { a.trace[2].message.content[0].content = 'possibly ran' },
+    a => { a.trace[2].message.content[0].tool_use_id = 'other' },
+    a => { a.trace[1].message.content[0].input.dangerouslyDisableSandbox = true },
+    a => {
+      const again = structuredClone(a.trace[1])
+      again.message.content[0].id = 'x'
+      a.trace.splice(3, 0, again)
+    },
+    a => { a.trace.splice(4, 1) },
+    a => { a.trace.at(-1).is_error = true },
+    a => { a.report.costUsd = null },
+    a => { a.report.cases[0].arms.with[0].graders = [] },
+  ]) {
+    let calls = 0
+    const result = runSerial(plan, name => {
+      calls++
+      const a = deniedRead(name)
+      change(a)
+      return a
+    }, confirm)
+    assert.ok(result.stop, String(change))
+    assert.equal(calls, 1)
+    assert.equal(result.records[0].warning, undefined)
   }
 })

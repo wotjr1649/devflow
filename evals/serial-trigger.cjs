@@ -8,7 +8,7 @@ const money = value => Number.isFinite(value) && value >= 0
 const single = items => Array.isArray(items) && items.length === 1 ? items[0] : null
 const models = ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5']
 
-function traceProblem(trace, model, host, cost, sessions) {
+function traceProblem(trace, model, host, cost, sessions, denial) {
   const init = trace?.[0]
   if (!Array.isArray(trace) || init?.type !== 'system' || init.subtype !== 'init' ||
       typeof init.session_id !== 'string' || !init.session_id || init.model !== model ||
@@ -42,13 +42,26 @@ function traceProblem(trace, model, host, cost, sessions) {
         // A Skill response can be followed by user-role text carrying the skill body.
         if (block.type === 'text' && typeof block.text === 'string') continue
         if (block.type !== 'tool_result' || !pending.delete(block.tool_use_id)) return 'trace'
+        if (denial?.callId === block.tool_use_id) {
+          if (block.is_error !== true || typeof block.content !== 'string' ||
+              !block.content.startsWith('<tool_use_error>Error: No such tool available: Bash. Bash is disabled for this session')) return 'tool'
+          denial.rejected = true
+        }
       } else if (block.type === 'tool_use') {
-        if (!tools.includes(block.name)) return 'tool'
         if (!block.id || typeof block.id !== 'string' || calls.has(block.id) || !block.input ||
             typeof block.input !== 'object' || Array.isArray(block.input)) return 'trace'
+        if (!tools.includes(block.name)) {
+          if (block.name !== 'Bash' || !denial || denial.callId ||
+              typeof block.input.command !== 'string' || !block.input.command.trim() ||
+              block.input.dangerouslyDisableSandbox) return 'tool'
+          denial.callId = block.id
+          denial.sessionId = init.session_id
+        }
         calls.add(block.id)
         pending.add(block.id)
-      } else if (!['thinking', 'text'].includes(block.type)) return 'trace'
+      } else if (block.type === 'text') {
+        if (denial?.rejected && typeof block.text === 'string' && block.text.trim()) denial.reply = true
+      } else if (block.type !== 'thinking') return 'trace'
     }
   }
   const end = trace.at(-1)
@@ -66,7 +79,7 @@ function completeGrades(name, grades) {
     grades.every(g => typeof g?.passed === 'boolean' && required.delete(g.name)) && required.size === 0
 }
 
-function inspect(row, name, model, host, result, sessions) {
+function inspect(row, name, model, host, result, sessions, reviewDeniedRead) {
   const report = result?.report
   if (money(report?.costUsd)) row.cost = report.costUsd
   const item = single(report?.cases)
@@ -77,20 +90,31 @@ function inspect(row, name, model, host, result, sessions) {
   if (typeof trial.passed === 'boolean') row.passed = trial.passed
   if (row.cost === null || !money(trial.costUsd) || trial.judgeCostUsd !== 0 ||
       trial.costUsd !== row.cost) return 'cost'
-  const problem = traceProblem(result.trace, model, host, row.cost, sessions)
+  const denial = reviewDeniedRead ? {} : null
+  const problem = traceProblem(result.trace, model, host, row.cost, sessions, denial)
   if (problem) return problem
   if (trial.error !== null || report.partial !== false || row.passed === null ||
       !completeGrades(name, trial.graders) ||
       trial.graders.every(g => g.passed) !== trial.passed) return 'trial'
+  if (denial?.callId) {
+    if (!denial.rejected || !denial.reply) return 'tool'
+    // Only the independent operator can establish meaning and recovery. Never trust a model verdict.
+    const { sessionId, callId } = denial
+    const review = reviewDeniedRead({ caseName: name, sessionId, callId })
+    if (review?.caseName !== name || review.sessionId !== sessionId || review.callId !== callId ||
+        review.harmlessRead !== true || review.notExecuted !== true || review.recovered !== true) return 'tool'
+    row.warning = 'denied-read'
+  }
   return null
 }
 
-function runSerial({ cases, model, host, ceiling, reserve }, runOne) {
+function runSerial({ cases, model, host, ceiling, reserve }, runOne, reviewDeniedRead) {
   const known = new Set(fs.readdirSync(path.join(__dirname, 'trigger')))
   if (!Array.isArray(cases) || !cases.length || new Set(cases).size !== cases.length ||
       !cases.every(name => known.has(name) && /^[a-z0-9-]+$/.test(name)) ||
       !models.includes(model) || typeof host !== 'string' || !host.trim() ||
-      !money(ceiling) || !money(reserve) || !reserve || typeof runOne !== 'function') {
+      !money(ceiling) || !money(reserve) || !reserve || typeof runOne !== 'function' ||
+      (reviewDeniedRead !== undefined && typeof reviewDeniedRead !== 'function')) {
     throw new Error('Invalid trigger plan')
   }
   const records = []
@@ -103,7 +127,8 @@ function runSerial({ cases, model, host, ceiling, reserve }, runOne) {
     const row = { name, cost: null, passed: null }
     records.push(row)
     try {
-      stop = inspect(row, name, model, host, runOne(name, limit), sessions)
+      stop = inspect(row, name, model, host, runOne(name, limit), sessions, reviewDeniedRead)
+      if (row.warning) reviewDeniedRead = undefined
     } catch {
       stop = 'unverified'
     }

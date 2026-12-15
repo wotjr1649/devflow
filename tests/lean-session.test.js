@@ -54,25 +54,44 @@ test('both hosts discover one Windows launcher with no project or profile lookup
   const [{type,command,commandWindows,timeout}] = group.hooks
   assert.equal(type,'command')
   assert.equal(timeout,5)
-  assert.match(command, /case .*CLAUDE_PLUGIN_ROOT.*\[A-Za-z\]:/)
+  assert.match(command, /if \[ -x \/c\/Windows\//)
+  // Git Bash and the Windows dispatcher need different quoting for the same launch policy.
+  const bash = command.split(" -Command '")[1].split("'; fi")[0]
+  assert.equal(bash.replaceAll('"', "'"), commandWindows.split(' -Command "')[1].slice(0,-1))
   for (const cmd of [command,commandWindows]) {
     assert.match(cmd, /Windows\/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe -NoLogo -NoProfile -NonInteractive /)
     assert.match(cmd, /CLAUDE_PLUGIN_ROOT/)
     assert.match(cmd, /lean\.cjs/)
     assert.match(cmd, /NODE_OPTIONS/)
     assert.match(cmd, /C:\/Program Files\/nodejs\/node\.exe/)
+    assert.match(cmd, /ReparsePoint/)
+    assert.match(cmd, /EnvironmentVariables\.Clear\(/)
+    assert.match(cmd, /WorkingDirectory=\[IO.Path\]::GetDirectoryName/)
     assert.doesNotMatch(cmd, /ExecutionPolicy|Bypass|node |\$\(/i)
   }
   if (process.platform !== 'win32') {
-    const result = spawnSync('/bin/sh', ['-c',command], {env:{}, encoding:'utf8'})
-    assert.equal(result.status,0)
-    assert.equal(result.stdout + result.stderr,'')
+    for (const value of [root, 'C:/example']) {
+      const result = spawnSync('/bin/sh', ['-c',command], {env:{CLAUDE_PLUGIN_ROOT:value}, encoding:'utf8', timeout:5000})
+      assert.equal(result.status,0)
+      assert.equal(result.stdout + result.stderr,'')
+    }
     return
   }
-  for (const preload of ['', 'invalid']) {
+})
+
+test('Windows dispatch drops inherited runtime state and refuses linked roots', t => {
+  if (process.platform !== 'win32' || !fs.existsSync('C:/Program Files/nodejs/node.exe'))
+    return t.skip('requires the supported Windows Node installation')
+  const tmp = require('./tmpdir')('lean host ')
+  const linked = path.join(tmp, 'linked')
+  fs.symlinkSync(root, linked, 'junction')
+  const coverage = path.join(tmp, 'coverage')
+  const {commandWindows} = require('../hooks/hooks.json').hooks.SessionStart[0].hooks[0]
+  for (const [dir,preload] of [[root,''], [root,'invalid'], [linked,'']]) {
     const result = spawnSync(commandWindows, {shell:process.env.ComSpec,encoding:'utf8',input:JSON.stringify(fresh),
-      env:{...process.env, CLAUDE_PLUGIN_ROOT:root, NODE_OPTIONS:preload}, timeout:15000})
+      env:{...process.env, CLAUDE_PLUGIN_ROOT:dir, NODE_OPTIONS:preload, NODE_V8_COVERAGE:coverage}, timeout:15000})
     assert.equal(result.status,0,result.stderr)
-    assert.equal(result.stdout,preload || !fs.existsSync('C:/Program Files/nodejs/node.exe') ? '' : invoke(fresh))
+    assert.equal(result.stdout,preload || dir === linked ? '' : invoke(fresh))
+    assert.equal(fs.existsSync(coverage),false)
   }
 })

@@ -223,8 +223,14 @@ Never use Haiku here. Behavior uses Sonnet. The serial stop policy below takes p
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
-The [routing check](specs/eval.md#routing-check) runs outside `claude plugin eval`, from the same authenticated
-terminal and clean worktree:
+The [routing check](specs/eval.md#routing-check) runs outside `claude plugin eval`. For subscription
+verification reserve one arm at a time. Use the existing `buildArm`, pinned native arguments and
+`classify` from `evals/routing/run.cjs` in the operator process. Inspect tool attempts, permission
+outcomes and session identity before discarding the stream and committing the redacted record.
+Do not launch the next arm until the previous record reconciles. Observe Codex control sessions through
+their native event stream, file and branch state and host allowance checks, outside the Claude gate.
+
+The following commands run both arms. Use them only with approval for the entire batch and its limits.
 
 ```powershell
 node evals/routing/run.cjs --host claude --plugin-dir . --out "$evidence/routing" --max-cost <approved ceiling>
@@ -254,7 +260,7 @@ folder needs `--trust-plugin`, given only after checking that the worktree HEAD 
 
 ### Serial trigger gate
 
-If authorization requires stopping on a prohibited attempt, never launch a whole tag. For paid trials use
+When a prohibited attempt must stop dispatch, never launch a whole tag. For paid triggers use
 `runBatch({ cases, model, host, ceiling, reserve }, options, runOne)` from `evals/serial-trigger.cjs` with unique
 literal trigger names, full model ID, expected Claude Code version, remaining approved dollars and a positive
 reserve covering the costliest trial. This local module does not launch a host. Its operator supplies a

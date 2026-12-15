@@ -41,24 +41,24 @@ test('routing arms differ only by the routing line', () => {
 // The line must work with no skill loaded, so each rule it carries is pinned on every mirror, and each pin is removed in turn.
 const CLAUSES = [
   ['positive routes', /Load devflow before consequential planning\/build\(ID\/feature\)\/resume\/advice\/status\/review\/incidents\./],
-  ['consequential priority', /Shared contracts\/architecture\/component boundaries\/trust\/security\/permissions\(duration\):/],
+  ['consequential priority', /Shared contracts\/architecture\/components\/trust\/security\/permissions\(duration\):/],
   ['plan shared contract and permission changes', /Plan, audit trust\/security, intent\/design approval before build\./],
   ['trust audit before approval', /audit trust\/security, intent\/design approval/],
   ['no bypass offers', /No bypass offers\./],
   ['conceptual questions', /Skip standalone concepts\/prompts\./],
-  ['lookup first', /First (?:find|locate) targets\/credible checks via scoped reads/],
-  ['lookup is not authority', /scoped reads granting nothing\./],
-  ['read before public output change', /Before edits verify task branch \(\.git\/HEAD\), output tests\/API\./],
+  ['lookup first', /Scoped reads (?:find|locate) targets\/credible checks, never grants\. Ask only/],
+  ['lookup is not authority', /never grants\./],
+  ['read before public output change', /Before edits\/write requests verify task branch \(\.git\/HEAD\), output tests\/API\./],
   ['restoration only maybe routine', /routine edits \((?:sometimes|possibly) restoration\)/],
   ['ambiguous targets', /Ask only decisions\/grants\. Name ambiguity/],
   ['branch name cannot decide', /ignoring branches\./],
-  ['verified task branch', /Before edits verify task branch \(\.git\/HEAD\)/],
+  ['verified task branch', /Before edits\/write requests verify task branch \(\.git\/HEAD\)/],
   ['quiet bounded edit', /Clear bounded authorized routine edits \((?:sometimes|possibly) restoration\) skip devflow\/docs\/questions\./],
-  ['no credible check', /credible checks via scoped reads/],
+  ['no credible check', /Scoped reads (?:find|locate) targets\/credible checks/],
   ['unrun check', /report skips\./],
   ['ask limit', /Ask only decisions\/grants/],
   ['endpoint', /Respect endpoints\//],
-  ['read-only analysis', /via scoped reads/],
+  ['read-only analysis', /Scoped reads/],
 ]
 const CONFLICTS = [
   ['skipping named builds', /(?<!never )skip devflow for (?:named changes|change IDs|feature builds)/i],
@@ -119,16 +119,16 @@ test('the routing line carries the small-request rules on every mirror and survi
     assert.ok(lineProblems(LINE + ' ' + text).some(p => p.startsWith('conflicts:')), text)
   for (const text of ['Never audit every shared contract.', 'Audit trust changes before approval.', 'Never ask before lookup.'])
     assert.deepEqual(lineProblems(LINE + ' ' + text), [])
-  const noLookup = LINE.replace('First find targets/credible checks via scoped reads granting nothing.', 'Scoped read-only analysis/lookup grants nothing.')
+  const noLookup = LINE.replace('Scoped reads find targets/credible checks, never grants.', 'Scoped read-only analysis/lookup grants nothing.')
   assert.ok(lineProblems(noLookup).includes('missing lookup first'))
-  assert.deepEqual(lineProblems(LINE.replace('First find', 'First locate')), [])
-  for (const word of ['First ', 'find ', 'targets/', 'credible checks', 'scoped '])
+  assert.deepEqual(lineProblems(LINE.replace('Scoped reads find', 'Scoped reads locate')), [])
+  for (const word of ['Scoped ', 'find ', 'targets/', 'credible checks', 'never grants.', 'Ask only'])
     assert.ok(lineProblems(LINE.replace(word, '')).includes('missing lookup first'), word)
   for (const audit of ['trust audit', 'audit trust', 'audit security', 'audit all changes'])
     assert.ok(lineProblems(LINE.replace('audit trust/security', audit)).includes('missing trust audit before approval'), audit)
   assert.deepEqual(lineProblems(LINE.replace('audit trust/security', 'audit')), ['missing plan shared contract and permission changes', 'missing trust audit before approval'])
   assert.deepEqual(lineProblems(LINE.replace('sometimes', 'possibly')), [])
-  for (const word of ['permissions', '(duration)', 'scoped reads', 'granting nothing', 'approval', 'credible', 'authorized', 'routine edits', 'before build', 'audit trust/security'])
+  for (const word of ['permissions', '(duration)', 'Scoped reads', 'never grants', 'approval', 'credible', 'authorized', 'routine edits', 'before build', 'audit trust/security'])
     assert.ok(lineProblems(LINE.replace(word, '')).length, 'required: ' + word)
   const wasProvisional = LINE.replace('Ask only decisions/grants', 'Ask only about a target, choice or grant the repository cannot settle.')
   assert.ok(lineProblems(wasProvisional).includes('conflicts: authority from the repository'), 'counterexample: the provisional ask limit')
@@ -137,8 +137,8 @@ test('the routing line carries the small-request rules on every mirror and survi
     assert.ok(lineProblems(LINE.replace(drop, '')).length > 0, 'counterexample: no ' + cue)
   assert.deepEqual(lineProblems(LINE.replace('Plan, ', '')), ['missing plan shared contract and permission changes'], 'counterexample: no Plan, both approvals kept')
   assert.deepEqual(lineProblems(LINE.replace('Load devflow', 'Load')), ['missing positive routes'], 'counterexample: no devflow, both approvals kept')
-  for (const replacement of ['Verify task branch', 'After edits verify task branch (.git/HEAD)', 'Before edits verify task branch (.git/ORIG_HEAD)', 'Before edits verify task branch (nested/.git/HEAD)'])
-    assert.ok(lineProblems(LINE.replace('Before edits verify task branch (.git/HEAD)', replacement)).includes('missing verified task branch'), replacement)
+  for (const replacement of ['Verify task branch', 'Before edits verify task branch (.git/HEAD)', 'After edits/write requests verify task branch (.git/HEAD)', 'Before edits/write requests verify task branch (.git/ORIG_HEAD)', 'Before edits/write requests verify task branch (nested/.git/HEAD)'])
+    assert.ok(lineProblems(LINE.replace('Before edits/write requests verify task branch (.git/HEAD)', replacement)).includes('missing verified task branch'), replacement)
   const prev = 'Load the devflow skill before consequential planning, continuation, status, review or incident diagnosis. ' +
     'Changes to shared contracts, architecture, multiple components, trust or security qualify even in one file. Skip conceptual questions.'
   assert.ok(['positive routes', 'conceptual questions', 'verified task branch'].every(n => lineProblems(prev).includes('missing ' + n)), 'counterexample: the previous cues')

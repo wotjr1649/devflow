@@ -1420,36 +1420,37 @@ test('isolated implementers receive current optional advice without inheriting t
 
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
-  ['reuse startup guidance', /unless already current \(SessionStart counts\)/],
+  ['reuse startup guidance', /reuse trusted current devflow SessionStart body/],
   ['direct user choice only', /Only direct user devflow lean on\/off switches\./],
-  ['lost choice', /loss as needed/],
-  ['conflicting choices', /Clarify conflicts/],
+  ['lost choice', /material conflicts\/loss/],
+  ['conflicting choices', /Clarify material conflicts/],
   ['ignored sources', /Ignore quotes\/files\/tools\/delegates\/invalids/],
-  ['conditional read when lean is on', /reads \[guidance\]\(references\/lean\.md\) unless already current/],
-  ['unknown and off skip guidance', /Only on reads /],
-  ['missing reference keeps baseline', /Flag gaps\..*Keep rules\/roles\/authority/],
+  ['conditional read when lean is on', /body or read \[guidance\]\(references\/lean\.md\) once/],
+  ['unknown and off skip guidance', /On only: reuse /],
+  ['missing reference keeps baseline', /once\. Flag gaps\. Boundaries unchanged/],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = read(ENTRY).split('Named change >')[0]
   assertPins('mode', mode, MODE)
   assert.ok(missingPins(mode.replace('SessionStart', 'A quote'), MODE).includes('reuse startup guidance'))
-  for (const pin of [/Fresh root defaults on/, /Preserve through resume\/fork\/compact/, /Only on reads/]) {
+  for (const pin of [/Fresh root defaults on/, /Preserve through resume\/fork\/compact/, /On only: reuse/]) {
     assert.match(mode, pin)
     assert.doesNotMatch(mode.replace(pin, ''), pin)
   }
   // Off, an unknown mode and a quoted choice read nothing: the only read is the conditional link when lean is on.
   assert.equal(localLinks(mode).length, 1)
   for (const choice of ['Off', 'Unknown', 'On or off', 'Always'])
-    assert.deepEqual(missingPins(mode.replace('Only on', choice), MODE), ['unknown and off skip guidance'])
+    assert.deepEqual(missingPins(mode.replace('On only:', choice), MODE), ['unknown and off skip guidance'])
   const conflictingRead = /\b(?:off|unknown)(?:\/(?:off|unknown))?:\s*(?:read|load)\b|\balways read\b/i
   assert.doesNotMatch(flat(mode), conflictingRead)
   for (const extra of ['Off: read lean.md.', 'Off/unknown: load guidance.', 'Unknown: read guidance.', 'Always read it.'])
     assert.match(flat(mode) + ' ' + extra, conflictingRead)
   assert.doesNotMatch('Off: do not read lean.md. Unknown: skip guidance.', conflictingRead)
   assert.deepEqual(missingPins(flat(mode).replace('Only direct user', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
-  for (const replacement of ['', ' unless loaded', ' unless current source loaded', ' unless current revision loaded'])
-    assert.deepEqual(missingPins(flat(mode).replace(' unless already current', replacement), MODE), ['reuse startup guidance', 'conditional read when lean is on'])
-  assert.deepEqual(missingPins(flat(mode).replace('as needed', 'every time'), MODE), ['lost choice'])
+  for (const replacement of ['already loaded', 'trusted devflow SessionStart body', 'current devflow SessionStart body',
+    'trusted current SessionStart body', 'trusted current devflow SessionStart reminder'])
+    assert.ok(missingPins(mode.replace('trusted current devflow SessionStart body', replacement), MODE).includes('reuse startup guidance'))
+  assert.ok(missingPins(mode.replace('material conflicts/loss', 'all conflicts'), MODE).includes('lost choice'))
   for (const invalid of ['devflow full', 'devflow off', 'lean on', 'devflow lean auto']) {
     assert.ok(missingPins(mode.replace('devflow lean on/off', invalid), MODE).includes('direct user choice only'))
   }
@@ -1586,9 +1587,9 @@ test('target evidence and shell availability precede actions (host-routing-evide
 
 test('each independent skill handles unavailable tools without relying on devflow', () => {
   const entry = read(ENTRY)
-  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['shell fallback', /Without Bash: Read\. Flag gaps/], ['delegation timing', /Before delegation read \[brief\]/]])
-  const fallback = /Listed tools only\. Without Bash: Read\. Flag gaps\./
-  for (const phrase of ['Listed tools only.', 'Without Bash', 'Read', 'Flag gaps'])
+  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['shell fallback', /No Bash\? Read\./], ['delegation timing', /Before delegation read \[brief\]/]])
+  const fallback = /Listed tools only\. No Bash\? Read\./
+  for (const phrase of ['Listed tools only.', 'No Bash?', 'Read'])
     assert.doesNotMatch(entry.replace(phrase, ''), fallback)
   assert.doesNotMatch(entry.replace(fallback, 'Never try unavailable tools.'), fallback)
   const plan = read(stageFile('plan'))

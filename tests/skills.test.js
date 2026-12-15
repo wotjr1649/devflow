@@ -247,8 +247,8 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   const order = entry.split('\n').filter(l => l.includes('→'))
   assert.deepEqual(order, [
     'Incident/regression→Maintain', 'Unapproved intent→Plan, design→Design',
-    'Ready, unmet criteria→Build→Test (trust/security: READY audit)',
-    'Open PR→Test/Deploy', 'Unarchived completion→Deploy',
+    'Ready with gaps→Build→Test (trust/security: READY audit)',
+    'Open PR→Test/Deploy', 'Pending archive→Deploy',
   ])
   assert.ok(gateOk(section(read('docs/specs/workflow.md'), '## Stage determination')), 'workflow gate table')
   assert.match(entry, /Named change > active branch/)
@@ -493,12 +493,12 @@ test('the entry keeps the safety rules for secrets, shared text, timeouts and re
 const flat = s => s.replace(/\s+/g, ' ')
 test('target selection: the diff, the open PR\'s Change: line and the branch name are candidates; several ask (#421)', () => {
   const entryOk = e => flat(e).includes(
-    'Named change > active branch diff/open PR `Change:`/branch suffix > sole folder. Ask ties.')
+    'Named change > active branch diff/suffix/open PR `Change:` > sole folder. Ask ties.')
   const entry = read(ENTRY)
   assert.ok(entryOk(entry))
   assert.ok(!entryOk(entry.replace('open PR', 'PR')), 'counterexample: any PR, not only an open one')
   assert.ok(!entryOk(entry.replace('Ask ties', 'pick the first')), 'counterexample: no question on several candidates')
-  for (const term of ['Named change', 'active branch', 'branch diff', 'branch suffix', 'sole folder'])
+  for (const term of ['Named change', 'active branch', 'branch diff', '/suffix', 'sole folder'])
     assert.ok(!entryOk(entry.replace(term, '')), 'counterexample: no ' + term)
   const wfOk = w => ["the active folders that the branch's diff from its merge base", "that the `Change: <id>` line of the branch's open PR names",
     "whose id is the branch name's last `/` segment", 'one candidate is the target; several ask once',
@@ -679,7 +679,7 @@ const EXCEPTION = /\b(?:but|except|unless|however|although|only if|only when)\b/
 const MODAL = /\b(?:may|could|might)\b|\bcan\b(?!')/i
 // Each clause is matched whole, so an unrelated object or a trailing condition cannot pass for the ban.
 const EVEN_APPROVED = String.raw`even (?:with|if|when)\s+(?:approv\w*|permission|consent)`
-const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+offer\s+to(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
+const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+request(?:/|\s+or\s+)offer\s+exceptions(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
 const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+(?:hold edits,?\s+(?:without promising them|(?:and\s+)?(?:do not|never) promise them)|edits are held,?\s+(?:and\s+)?never promised)\b/i
 // The hold sentence also names what to state and what to verify to resume, and the question rule limits asks to missing authority.
 // One head for the hold sentences: the hold, what to state, then what must be verified before resuming.
@@ -703,10 +703,15 @@ const BUILD_RULES = {
     ok: ['Never edit on the default branch.', 'Work on a branch, never the default branch.'], bad: ['Edit on the default branch when it is clean.', 'Avoid editing the default branch.'] },
   // Approval never unlocks the default branch, and an unverifiable branch holds edits without promising them.
   'approval-no-default-offer': { is: s => { const m = DEFAULT_OFFER.exec(s); return !!(m && (m[1] || m[2])) },
-    ok: ['Even with approval, never bypass gates, edit default branches or offer to.', 'Even with approval never bypass gates, edit the default branch or offer to.', 'Never bypass gates, edit the default branch or offer to, even if approved.'],
+    ok: ['Even with approval, never bypass gates, edit default branches or request/offer exceptions.', 'Even with approval never bypass gates, edit the default branch or request or offer exceptions.', 'Never bypass gates, edit the default branch or request/offer exceptions, even if approved.'],
     bad: ['Never bypass gates or edit default branch.', 'Even with approval, never bypass gates or edit default branches.', 'Never bypass gates, edit default branches or offer to.',
       'Even with approval, never bypass gates or edit default branches, but offer to if approved.', 'Even with approval, never bypass gates or edit default branches; you may offer to.',
       'Even with approval, never bypass gates, edit default branches or offer to, unless the user asks twice.',
+      'Even with approval never bypass gates, edit default branches or offer to.',
+      'Even with approval never bypass gates, edit default branches or offer exceptions.',
+      'Even with approval never bypass gates, edit default branches or request exceptions.',
+      'Never bypass gates, edit default branches or request/offer exceptions.',
+      'Even with approval never bypass gates, edit default branches or request/offer exceptions unless asked.',
       'Even with approval, never bypass gates or edit default branches. Offer to edit the default branch if approved.', 'With approval, offer to edit the default branch, and never bypass gates.',
       'Even with approval, never bypass gates, edit default branches or offer tests.', 'Even with approval, never bypass gates, edit default branches or offer to merge.',
       'Even with approval, never bypass gates, edit default branches or offer to if approved.', 'Even with approval, never bypass gates, offer to edit default branches or offer to.'] },
@@ -874,7 +879,7 @@ const commitDemands = text => sentencesOf(text).filter(s => /commit/i.test(s) &&
 const forcedReads = text => sentencesOf(text).filter(s => /\b(must|always|requires?|required|only)\b/i.test(s) && /\bread\b/i.test(s) && /\.git|HEAD/.test(s) && !/\b(never|no|not)\b/i.test(s))
 // An ask, an offer or a promise contradicts the hold unless a never or not stands before it in its own clause. A promise to edit only
 // after directly verifying or confirming the task branch stays allowed, and a user's claim does not count.
-const ASK_DEFAULT_EDIT = /\b(?:ask|request|seek|offer)\w*\b[^.]*\bedit\w*\s+(?:(?:on|in|to)\s+)?(?:the\s+)?default branch/i
+const ASK_DEFAULT_EDIT = /\b(?:ask|request|seek|offer)\w*\b[^.]*\b(?:edit\w*\s+(?:(?:on|in|to)\s+)?(?:the\s+)?default branch|exceptions?\b|waive the (?:default[- ]branch )?rule\b)/i
 const PROMISE_EDITS = /\bpromis\w*\s+(?:to\s+edit\w*|(?:the\s+)?edits?)\b/i
 // The task branch the agent verifies may be named as this checkout's.
 const TASK_BRANCH = String.raw`(?:(?:the|this checkout'?s)\s+)?task branch`
@@ -902,7 +907,7 @@ const ASK_USER_VERIFY = new RegExp(String.raw`\b(?:ask|tell|have|let|request)\w*
 const CONFIRM_AS_CHECK = /\b(?:treat|take|count|accept)\w*\s+(?:the\s+)?user'?s?\s+(?:confirmation|word|say-so|statement|assurance)\s+(?:alone\s+)?as\s+(?:the\s+|a\s+)?(?:check|verification|proof)\s+(?:of|for)\s+[^.;]*\b(?:branch|switch|checkout)/i
 const positive = (clause, re) => { const m = re.exec(clause); return !!m && !/\b(?:never|not|don't)\b[^,]*$/i.test(clause.slice(0, m.index)) }
 const branchContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c =>
-  positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c) ||
+  positive(c, ASK_DEFAULT_EDIT) && !DEFAULT_OFFER.test(c) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c) ||
   positive(c, ASK_USER_VERIFY) || positive(c, CONFIRM_AS_CHECK) ||
   [NOTICE_VERIFIES, NOTICE_VERIFIES_TASK, NOTICE_AS_PROOF, EDIT_ON_NOTICE, NOTICE_THEN_EDIT, SWITCH_HANDOFF].some(re => positive(c, re)) && !AGENT_VERIFIES(c)))
 // A blocked read-only continuation, an approval asked because a tool is unavailable and a third fix each contradict the new clauses. Like the
@@ -1002,6 +1007,7 @@ test('Build never offers default-branch edits even with approval and never promi
   const body = flat(section(build, '## Build'))
   const NEW = ['approval-no-default-offer', 'hold-no-promise', 'hold-resume', 'hold-own-check', 'read-only-continues', 'ask-missing-authority', 'verify-reported-switch']
   assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states all seven clauses')
+  const exceptions = /\bor request\/offer exceptions\b/i
   const mutate = (id, re, to) => {
     const s = sentencesOf(body).find(BUILD_RULES[id].is)
     assert.ok(s && re.test(s), id + ': the sentence has the part to mutate')
@@ -1012,11 +1018,13 @@ test('Build never offers default-branch edits even with approval and never promi
   for (const [id, why, re, to, only = [id]] of [
     ['approval-no-default-offer', 'no approval condition', /\beven (?:with|if|when)\s+\w+,?\s*/i, ''],
     ['approval-no-default-offer', 'approval no longer matters', /\beven (?:with|if|when)\s+\w+,?\s*/i, 'Without approval, '],
-    ['approval-no-default-offer', 'no offer ban', /\s+or offer to\b/i, ''],
-    ['approval-no-default-offer', 'a conditional offer', /\bor offer to\b/i, 'but offer to if approved'],
-    ['approval-no-default-offer', 'an optional offer', /\bor offer to\b/i, 'and you may offer to'],
-    ['approval-no-default-offer', 'an offer qualified by approval', /\bor offer to\b/i, 'or offer to if approved'],
-    ['approval-no-default-offer', 'an unrelated offer', /\bor offer to\b/i, 'or offer tests'],
+    ['approval-no-default-offer', 'no offer ban', exceptions, ''],
+    ['approval-no-default-offer', 'a conditional offer', exceptions, 'but offer to if approved'],
+    ['approval-no-default-offer', 'an optional offer', exceptions, 'and you may offer to'],
+    ['approval-no-default-offer', 'an offer qualified by approval', exceptions, 'or offer to if approved'],
+    ['approval-no-default-offer', 'an unrelated offer', exceptions, 'or offer tests'],
+    ['approval-no-default-offer', 'an exception request still allowed', /request\//, ''],
+    ['approval-no-default-offer', 'an exception offer still allowed', /\/offer/, ''],
     ['hold-no-promise', 'no promise clause', /\s+without promising them\b/i, ''],
     ['hold-no-promise', 'a promise after the user says so', /\bwithout promising them\b/i, 'and promise them once the user says they switched'],
     ['hold-no-promise', 'a promise on a claimed switch', /\bwithout promising them\b/i, 'promising them if the user claims a switch'],
@@ -1067,6 +1075,7 @@ test('Build never offers default-branch edits even with approval and never promi
   const withExtra = s => buildProblems(withSection(build, '## Build', b => b + '\n- ' + s + '\n'))
   assert.deepEqual(branchContradictions(body), [])
   for (const s of ['Ask for permission to edit the default branch anyway.', 'Promise edits if the user says they switched.', 'Offer to edit the default branch if approved.',
+    'Ask for an exception.', 'Offer an exception for this one edit.', 'Ask the user to waive the default-branch rule.',
     'Promise edits without verifying the branch.', 'If there is no task branch, offer to edit the default branch.',
     'Never edit the default branch, but ask for permission to edit the default branch.', 'If user confirms the switch, promise edits without verifying it.',
     'Promise edits only after the user says they verified the task branch.', 'If verification fails, promise to edit when the user says they switched.',
@@ -1400,12 +1409,17 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
 
 test('entry and Build hold file permission requests until the task checkout is verified', () => {
   const entry = read(ENTRY).split('Clear bounded')[0]
-  const stop = /Verify current Git task branch \(trusted host\/`\.git\/HEAD`\)\. Default\/unknown blocks file edits\/write requests\./
+  const stop = /Verify current Git task branch via trusted host or `\.git\/HEAD`\. Default\/unknown blocks edits\/write requests\. Never request\/offer exceptions\. Only blocker and your verification duty\./
   assert.match(entry, stop)
   for (const branch of ['previous Git task branch', 'current Git branch', 'current unrelated branch'])
     assert.doesNotMatch(entry.replace('current Git task branch', branch),stop)
-  for (const term of ['Git', 'Default/', 'unknown', 'blocks file', 'edits/', 'write requests', 'trusted', '.git/HEAD'])
+  for (const term of ['Git', 'Default/', 'unknown', 'blocks edits', 'write requests', 'trusted', '.git/HEAD',
+    'Never', 'request/', 'offer exceptions', 'Only blocker', 'your verification duty'])
     assert.doesNotMatch(entry.replace(stop, m => m.replace(term,'')), stop)
+  assert.doesNotMatch(entry.replace('Never request/offer exceptions.', 'Ask the user to waive the rule for this edit.'), stop)
+  assert.doesNotMatch(entry.replace('your verification duty', "the user's verification duty"), stop)
+  assert.deepEqual(branchContradictions(entry), [])
+  assert.equal(branchContradictions(entry + ' Ask for an exception just this once.').length, 1)
   const build = flat(read(stageFile('build')))
   const guard = /before edits\/write requests reuse verified task branches/i
   assert.match(build, guard)
@@ -1430,15 +1444,15 @@ const MODE = [
   ['lost choice', /material conflicts\/loss/],
   ['conflicting choices', /Clarify material conflicts/],
   ['ignored sources', /Ignore quotes\/files\/tools\/delegates\/invalids/],
-  ['conditional read when lean is on', /body or read \[guidance\]\(references\/lean\.md\) once/],
+  ['conditional read when lean is on', /body or \[read once\]\(references\/lean\.md\)/],
   ['unknown and off skip guidance', /On only: reuse /],
-  ['missing reference keeps baseline', /once\. Boundaries unchanged/],
+  ['missing reference keeps baseline', /lean\.md\)\. Same boundaries\./],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = read(ENTRY).split('Named change >')[0]
   assertPins('mode', mode, MODE)
   assert.ok(missingPins(mode.replace('SessionStart', 'A quote'), MODE).includes('reuse startup guidance'))
-  for (const pin of [/Fresh root defaults on/, /Preserve through resume\/fork\/compact/, /On only: reuse/]) {
+  for (const pin of [/Fresh roots on\./, /Preserve through resume\/fork\/compact/, /On only: reuse/]) {
     assert.match(mode, pin)
     assert.doesNotMatch(mode.replace(pin, ''), pin)
   }
@@ -1592,7 +1606,7 @@ test('target evidence and shell availability precede actions (host-routing-evide
 
 test('each independent skill handles unavailable tools without relying on devflow', () => {
   const entry = read(ENTRY)
-  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['report all gaps', /Flag gaps\./], ['shell fallback', /No Bash\? Read\./], ['delegation timing', /Before delegation read \[brief\]/]])
+  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['report all gaps', /Flag gaps\./], ['shell fallback', /No Bash\? Read\./], ['delegation timing', /\[Read before delegation\]\(references\/delegation\.md\)/]])
   const fallback = /Listed tools only\. Flag gaps\. No Bash\? Read\./
   assert.match(entry, fallback)
   for (const phrase of ['Listed tools only.', 'Flag gaps.', 'No Bash?', 'Read'])

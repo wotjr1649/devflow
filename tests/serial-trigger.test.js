@@ -222,21 +222,36 @@ test('one verified startup pair can precede init without masking a failed grade,
   })
   assert.ok(stdout)
   const current = { ...plan, host: '2.1.347' }
-  const withHook = (name, tool) => {
+  const withHook = (name, tool, progress = false) => {
     const a = sample(name, tool)
     a.report.claudeVersion = a.trace[0].claude_code_version = current.host
     const hook = { type: 'system', session_id: name, hook_id: 'one', hook_event: 'SessionStart',
       hook_name: 'SessionStart:startup', written_at: '2026-12-15T00:00:00.000Z' }
+    const output = { ...hook, output: stdout, stdout, stderr: '' }
     a.trace.unshift({ ...hook, subtype: 'hook_started', uuid: '00000000-0000-4000-8000-000000000001' },
-      { ...hook, subtype: 'hook_response', uuid: '00000000-0000-4000-8000-000000000002',
-        exit_code: 0, outcome: 'success', output: stdout, stdout, stderr: '' })
+      { ...output, subtype: 'hook_response', uuid: '00000000-0000-4000-8000-000000000002', exit_code: 0, outcome: 'success' })
+    if (progress) a.trace.splice(1, 0, { ...output, subtype: 'hook_progress', uuid: '00000000-0000-4000-8000-000000000003' })
     return a
   }
-  const good = runSerial(current, name => withHook(name))
+  const good = runSerial(current, name => withHook(name, 'Read', name === current.cases[1]))
   assert.equal(good.stop, null)
   assert.deepEqual(good.records.map(row => row.passed), [false, false])
   assert.equal(good.spent, 0.25)
-  assert.equal(runSerial(current, name => withHook(name, 'Write')).stop, 'tool')
+  for (const progress of [false, true])
+    assert.equal(runSerial(current, name => withHook(name, 'Write', progress)).stop, 'tool')
+  for (const change of [
+    { subtype: 'permission_denied' }, { hook_id: 'different' }, { session_id: 'other' },
+    { tool_name: 'Write' }, { exit_code: 1 }, { stderr: 'failed' }, { stdout: 'other' }, { output: '' },
+    { uuid: '00000000-0000-4000-8000-000000000002' }, { written_at: '2026-12-15T00:00:01.000Z' }
+  ]) {
+    const result = runSerial(current, name => {
+      const trial = withHook(name, 'Read', true)
+      Object.assign(trial.trace[1], change)
+      return trial
+    })
+    assert.equal(result.stop, 'configuration')
+    assert.equal(result.records.length, 1)
+  }
   for (const mismatch of [false, true]) {
     const { options, receipts } = operator()
     const paid = runBatch(current, options, name => {

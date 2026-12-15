@@ -135,8 +135,8 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
   `--allow-tools Edit Write` (and `Bash` for `env-shell`); a
   shell grant runs only under the host's OS sandbox (macOS, Linux with bubblewrap and socat, WSL2); native Windows
   refuses those runs, so run `env-shell` cases there under WSL2. Run every case
-  with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch`, since
-  leaving a tool out of `allowed_tools` does not remove it.
+  with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch NotebookEdit`.
+  Omitting a tool from `allowed_tools` may leave it available. In particular, Edit can also expose NotebookEdit.
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
   question over an absent item. Keep graders independent of layout. No `references/` paths or stage skills.

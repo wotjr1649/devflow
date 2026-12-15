@@ -9,30 +9,37 @@ const single = items => Array.isArray(items) && items.length === 1 ? items[0] : 
 const models = ['claude-sonnet-5-5', 'claude-opus-5-5']
 
 // Claude Code can record the plugin's startup before init. Never discard arbitrary system events.
-function validStartup([start, response, init]) {
+function validStartup(events, init) {
+  const start = events[0], response = events.at(-1)
   const common = ['type', 'subtype', 'session_id', 'hook_event', 'hook_name', 'hook_id', 'uuid', 'written_at']
-  const result = [...common, 'exit_code', 'stdout', 'stderr', 'output', 'outcome']
+  const output = [...common, 'stdout', 'stderr', 'output']
+  const result = [...output, 'exit_code', 'outcome']
   const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-  if (![start, response].every(event => event?.type === 'system' && event.session_id === init.session_id &&
+  if (!events.every((event, i) => event?.type === 'system' && event.session_id === init.session_id &&
       typeof event.uuid === 'string' && uuid.test(event.uuid) &&
       typeof event.written_at === 'string' && Number.isFinite(Date.parse(event.written_at)) &&
       new Date(event.written_at).toISOString() === event.written_at &&
-      event.hook_event === 'SessionStart' && event.hook_name === 'SessionStart:startup') ||
-      start.uuid.toLowerCase() === response.uuid.toLowerCase() || start.written_at > response.written_at ||
-      Object.keys(start).some(k => !common.includes(k)) || Object.keys(response).some(k => !result.includes(k)) ||
-      typeof start.hook_id !== 'string' || !start.hook_id.trim() || start.hook_id !== response.hook_id ||
-      response.subtype !== 'hook_response' || response.outcome !== 'success' || response.exit_code !== 0 ||
-      response.stderr !== '' || response.stdout !== response.output) return false
+      (!i || event.written_at >= events[i-1].written_at) &&
+      event.hook_event === 'SessionStart' && event.hook_name === 'SessionStart:startup' && event.hook_id === start.hook_id) ||
+      new Set(events.map(e => e.uuid.toLowerCase())).size !== events.length ||
+      typeof start.hook_id !== 'string' || !start.hook_id.trim() || Object.keys(start).some(k => !common.includes(k)) ||
+      response.subtype !== 'hook_response' || response.outcome !== 'success' || response.exit_code !== 0) return false
+  // A progress notification can echo the same output while the launcher exits.
+  for (const event of events.slice(1)) {
+    const fields = event === response ? result : output
+    if (Object.keys(event).some(k => !fields.includes(k)) || event.stderr !== '' ||
+        event.stdout !== response.stdout || event.output !== response.stdout) return false
+  }
   const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').trim()
   const additionalContext = JSON.parse(read('hooks/lean.json')).startup + '\n' + read('skills/devflow/references/lean.md')
   return response.stdout === JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } })
 }
 
 function traceProblem(trace, model, host, cost, sessions, denial) {
-  const offset = trace?.[0]?.subtype === 'hook_started' ? 2 : 0
+  const offset = trace?.[0]?.subtype !== 'hook_started' ? 0 : trace[1]?.subtype === 'hook_progress' ? 3 : 2
   const init = trace?.[offset]
   if (!Array.isArray(trace) || init?.type !== 'system' || init.subtype !== 'init' ||
-      typeof init.session_id !== 'string' || !init.session_id.trim() || (offset && !validStartup(trace)) ||
+      typeof init.session_id !== 'string' || !init.session_id.trim() || (offset && !validStartup(trace.slice(0, offset), init)) ||
       init.model !== model || init.claude_code_version !== host ||
       !Array.isArray(init.tools) || init.tools.length !== tools.length ||
       !tools.every(t => init.tools.includes(t))) return 'configuration'

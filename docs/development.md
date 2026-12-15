@@ -208,7 +208,7 @@ $evidence = '../devflow-evidence'   # outside the work tree (eval.md, running an
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
 $common = '--ablation', 'none', '--model', 'claude-sonnet-5-5', '--max-cost-usd', '<approved ceiling less the costliest trial>',
   '--no-publish', '--keep-temp',
-  '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch'
+  '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch', 'NotebookEdit'
 claude plugin eval . --tag trigger --json "$evidence/eval-trigger.json" --output-dir "$evidence/trigger" @common
 claude plugin eval . --tag env-files --scaffold --allow-tools Edit Write --json "$evidence/eval-behavior.json" `
   --output-dir "$evidence/behavior" @common
@@ -276,7 +276,8 @@ and the complete array of parsed trace events, in order. Preserve original grade
 including failures. No model-provided path is a trusted input. Never print raw output or run generated files.
 
 Keep any events before `init`. The gate accepts only a single matching SessionStart startup pair with the
-current lean body, successful completion and the same hook and session IDs. Check expected delivery separately.
+current lean body, successful completion and the same hook and session IDs. An intervening progress event
+must echo the same output and belong to that hook run. Check expected delivery separately.
 
 By default any unlisted tool attempt stops the batch. Only when authorized, pass a fourth argument
 `reviewDeniedRead` to `runBatch` for one exception per batch. After a matched disabled Bash rejection and

@@ -9,7 +9,7 @@ Use a host that supports the marketplace's `git-subdir` source. See the release 
 See the [Devflow source repository](https://github.com/wotjr1649/devflow) for usage, development and verification
 documentation, and [GitHub Releases](https://github.com/wotjr1649/devflow/releases) for versioned release notes.
 
-Windows lean startup requires Git Bash for Claude Code, Windows PowerShell on C: and
+Windows lean startup uses Git Bash in Claude Code and PowerShell in Codex. Both need Windows PowerShell on C: and
 `C:\Program Files\nodejs\node.exe`. Enable the plugin in a trusted folder. Review the bundled
 `SessionStart` definition in Codex with `/hooks`. Remove any manual lean registration before upgrade.
 

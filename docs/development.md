@@ -382,8 +382,8 @@ Use [Claude plugin discovery](https://code.claude.com/docs/en/plugins-reference)
 Enable the plugin in a trusted folder. In Codex review the exact definition in `/hooks` after
 installation or update. Never bypass trust. No project configuration is needed for lean startup.
 
-On Windows the supported layout uses Git Bash for Claude Code, Windows PowerShell on C: without
-profiles and `C:\Program Files\nodejs\node.exe`. Verify these paths, the package and shell environment
+On Windows, Claude Code dispatches via Git Bash and Codex via PowerShell. Both start Windows PowerShell
+on C: without profiles, then `C:\Program Files\nodejs\node.exe`. Verify these paths and the shell environment
 before trusting them. The launcher ignores project PATH and refuses Node preloads. Other environments
 use the entry fallback. Missing guidance grants no authority.
 

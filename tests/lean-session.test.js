@@ -58,9 +58,9 @@ test('both hosts discover one Windows launcher with no project or profile lookup
   assert.ok(command.startsWith(platform))
   // Git Bash and the Windows dispatcher need different quoting for the same launch policy.
   const bash = command.split(" -Command '")[1].split("' ;; esac")[0]
-  assert.equal(bash.replaceAll('"', "'"), commandWindows.split(' -Command "')[1].slice(0,-1))
+  assert.equal(bash.replaceAll('"', "''"), commandWindows.split(" -Command '")[1]?.slice(0,-1))
   for (const cmd of [command,commandWindows]) {
-    assert.match(cmd, /Windows\/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe -NoLogo -NoProfile -NonInteractive /)
+    assert.match(cmd, /Windows\/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe'? -NoLogo -NoProfile -NonInteractive /)
     assert.match(cmd, /CLAUDE_PLUGIN_ROOT/)
     assert.match(cmd, /lean\.cjs/)
     assert.match(cmd, /NODE_OPTIONS/)
@@ -92,12 +92,20 @@ test('Windows dispatch drops inherited runtime state and refuses linked roots', 
   fs.mkdirSync(path.join(directory, 'hooks', 'lean.cjs'), {recursive:true})
   const coverage = path.join(tmp, 'coverage')
   const {commandWindows} = require('../hooks/hooks.json').hooks.SessionStart[0].hooks[0]
-  for (const [dir,preload] of [[root,''], [root,'invalid'], [linked,''], [directory,'']]) {
-    const result = spawnSync(commandWindows, {shell:process.env.ComSpec,encoding:'utf8',input:JSON.stringify(fresh),
-      env:{...process.env, CLAUDE_PLUGIN_ROOT:dir, NODE_OPTIONS:preload, NODE_V8_COVERAGE:coverage}, timeout:15000})
+  // Codex dispatches via PowerShell. Testing cmd.exe alone misses expansion in the outer shell.
+  const shells = ['C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe']
+  const pwsh = 'C:/Program Files/PowerShell/7/pwsh.exe'
+  if (fs.existsSync(pwsh)) shells.push(pwsh)
+  for (const shell of shells) for (const [dir,preload] of [[root,''], [root,'invalid'], [linked,''], [directory,'']]) {
+    const result = spawnSync(shell, ['-NoProfile','-NonInteractive','-Command',commandWindows], {
+      encoding:'utf8', input:JSON.stringify(fresh), windowsHide:true, timeout:15000,
+      env:{...process.env, CLAUDE_PLUGIN_ROOT:dir, NODE_OPTIONS:preload, NODE_V8_COVERAGE:coverage}})
     assert.equal(result.status,0,result.stderr)
     assert.equal(result.stderr,'')
     assert.equal(result.stdout,preload || dir !== root ? '' : invoke(fresh))
     assert.equal(fs.existsSync(coverage),false)
   }
+  const unsupported = spawnSync(commandWindows, {shell:process.env.ComSpec, windowsHide:true, timeout:10000,
+    encoding:'utf8',input:JSON.stringify(fresh),env:{...process.env,CLAUDE_PLUGIN_ROOT:root}})
+  assert.equal(unsupported.stdout,'')
 })

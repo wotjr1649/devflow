@@ -116,7 +116,7 @@ test('the entry names the six stage files by one path pattern and links the dele
   // The pattern names every stage file, each of which exists, and the entry says to read it, not invoke it.
   const pattern = /Read first matching `(\.\.\/devflow-<stage>\/SKILL\.md)`, never invoke:/.exec(entry)
   assert.ok(pattern)
-  const stages = text => [...new Set([...text.matchAll(/^-[^→]+→(.+)$/gm)]
+  const stages = text => [...new Set([...text.matchAll(/^[^→\n]+→(.+)$/gm)]
     .flatMap(m => m[1].split(' (')[0].split(/\W+/)).filter(w => /^[A-Z]/.test(w)).map(w => w.toLowerCase()))].sort()
   assert.deepEqual(stages(entry), [...STAGES].sort())
   for (const name of STAGES) {
@@ -170,7 +170,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const entry = read(ENTRY)
   const design = read(stageFile('design'))
   assertPins('approval', entry, [
-    ['user only', /Gate consequential builds\/merges only: verify user-approved `approval <folder>` digests\. Git-free:/],
+    ['user only', /Consequential build\/merge only: verify user-approved `approval <folder>` digests\. Git-free:/],
     ['artifacts', /agreed criteria in `docs\/changes\/<id>\/` \(intent\/plan\/contract spec\)/],
   ])
   const gate = /verify user-approved `approval <folder>` digests\. Git-free: own copy only, else ask once/
@@ -244,17 +244,17 @@ test('archive: Deploy archives into docs/archive/YYYY-MM-DD-<id>/ before it merg
 
 test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Build, Test or Deploy, and Maintain', () => {
   const entry = read(ENTRY)
-  const order = entry.split('\n').filter(l => l.startsWith('- '))
+  const order = entry.split('\n').filter(l => l.includes('→'))
   assert.deepEqual(order, [
-    '- Incident/regression→Maintain', '- Unapproved intent→Plan, design→Design',
-    '- Ready, unmet criteria→Build→Test (trust/security: READY audit)',
-    '- Open PR→Test/Deploy', '- Unarchived completion→Deploy',
+    'Incident/regression→Maintain', 'Unapproved intent→Plan, design→Design',
+    'Ready, unmet criteria→Build→Test (trust/security: READY audit)',
+    'Open PR→Test/Deploy', 'Unarchived completion→Deploy',
   ])
   assert.ok(gateOk(section(read('docs/specs/workflow.md'), '## Stage determination')), 'workflow gate table')
   assert.match(entry, /Named change > active branch/)
-  assert.match(entry, /no saved progress\/stage\/handoff\./)
+
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
-  assert.match(entry, /Gate consequential builds\/merges only:/)
+  assert.match(entry, /Consequential build\/merge only:/)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
   assert.match(read(stageFile('build')), /Reads: scope\/files\/checks\./)
   assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` → `build: ready`/)
@@ -313,12 +313,12 @@ test('evidence fields: checks and reviews record what reuse and staleness depend
   assertPins('evidence fields', entry, [
     ['check scope', /scope\/revision per check \(command\/exit\/conditions\)/],
     ['review scope', /scope\/revision per check \([^)]+\), review \(reviewer\/findings\/handling\)/],
-    ['source', /Docs\/Git\/PR, no saved progress\/stage\/handoff\./],
+    ['source', /Docs\/Git\/PR\. No saved state\./],
   ])
   assert.match(read(stageFile('build')), /Evidence per criterion\/HEAD\./)
   assert.match(read(stageFile('test')), /reviewer, scope, head SHA or file hashes, findings and handling/)
   assert.match(read(stageFile('deploy')), /the PR body names the reviewed SHA/)
-  assert.match(entry, /no saved progress\/stage\/handoff\./)
+
   assert.match(read('skills/devflow-design/assets/plan.md'), /Results go to the PR body or the report, never here\.\n$/)
 })
 
@@ -612,7 +612,7 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
   assert.ok(placed('## Clarify'), 'the no-skip and no-implementation line is in Clarify')
   assert.ok(!placed('## Intent') && !placed('## Exit'), 'the line stays out of Intent and Exit')
   // Entry gate and the explicit stage command stay as they were.
-  assert.match(read(ENTRY), /Gate consequential builds\/merges only:/)
+  assert.match(read(ENTRY), /Consequential build\/merge only:/)
   assert.ok(stageHead(plan), 'direct invocation header')
 })
 
@@ -1399,13 +1399,16 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
 })
 
 test('entry and Build hold file permission requests until the task checkout is verified', () => {
-  const guard = /verify Git task branch before edits\/write requests|before edits\/write requests reuse verified task branch/i
-  for (const file of [ENTRY, stageFile('build')]) {
-    const text = flat(read(file))
-    assert.match(text, guard)
-    for (const part of [/before edits?/i, /requesting writes|write requests/i, /task branch/i])
-      assert.doesNotMatch(text.replace(guard, m => m.replace(part,'')),guard)
-  }
+  const entry = read(ENTRY).split('Clear bounded')[0]
+  const stop = /Default\/unknown Git branch blocks all edits\/write requests\. Check trusted host or `\.git\/HEAD`\./
+  assert.match(entry, stop)
+  for (const term of ['Default/', 'unknown', 'blocks all', 'edits/', 'write requests', 'trusted', '.git/HEAD'])
+    assert.doesNotMatch(entry.replace(term,''), stop)
+  const build = flat(read(stageFile('build')))
+  const guard = /before edits\/write requests reuse verified task branches/i
+  assert.match(build, guard)
+  for (const term of ['before edits', 'write requests', 'verified task branches'])
+    assert.doesNotMatch(build.replace(guard, m => m.replace(term,'')),guard)
 })
 
 test('isolated implementers receive current optional advice without inheriting the mode', () => {

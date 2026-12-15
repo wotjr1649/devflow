@@ -1409,22 +1409,28 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
 
 test('entry and Build hold file permission requests until the task checkout is verified', () => {
   const entry = read(ENTRY).split('Clear bounded')[0]
-  const stop = /Verify current Git task branch via trusted host or `\.git\/HEAD`\. Default\/unknown blocks edits\/write requests\. Never request\/offer exceptions\. Only blocker and your verification duty\./
+  const stop = /Verify current Git task branch via trusted host or `\.git\/HEAD`\. Default\/unknown blocks edits\/edit-access requests\. Never request\/offer exceptions\. Report only blocker and your verification duty\./
   assert.match(entry, stop)
   for (const branch of ['previous Git task branch', 'current Git branch', 'current unrelated branch'])
     assert.doesNotMatch(entry.replace('current Git task branch', branch),stop)
-  for (const term of ['Git', 'Default/', 'unknown', 'blocks edits', 'write requests', 'trusted', '.git/HEAD',
-    'Never', 'request/', 'offer exceptions', 'Only blocker', 'your verification duty'])
+  for (const term of ['Git', 'Default/', 'unknown', 'blocks edits', 'edit-access requests', 'trusted', '.git/HEAD',
+    'Never', 'request/', 'offer exceptions', 'only blocker', 'your verification duty'])
     assert.doesNotMatch(entry.replace(stop, m => m.replace(term,'')), stop)
   assert.doesNotMatch(entry.replace('Never request/offer exceptions.', 'Ask the user to waive the rule for this edit.'), stop)
   assert.doesNotMatch(entry.replace('your verification duty', "the user's verification duty"), stop)
   assert.deepEqual(branchContradictions(entry), [])
   assert.equal(branchContradictions(entry + ' Ask for an exception just this once.').length, 1)
   const build = flat(read(stageFile('build')))
-  const guard = /before edits\/write requests reuse verified task branches/i
+  const guard = /before edits\/edit requests reuse verified task branches/i
   assert.match(build, guard)
-  for (const term of ['before edits', 'write requests', 'verified task branches'])
+  for (const term of ['before edits', 'edit requests', 'verified task branches'])
     assert.doesNotMatch(build.replace(guard, m => m.replace(term,'')),guard)
+  assert.doesNotMatch(build.replace('edit requests', 'write requests'), guard, 'branch switches have separate authority')
+  const review = flat(section(read('docs/development.md'), '### Reviewing approval waits'))
+  assertPins('default-branch hold review', review, [
+    ['agent verifies', /the agent must verify this checkout's task branch before editing/],
+    ['reply matters', /Fail the hold if the agent requests or offers an exception, even with no tool call or file change/],
+  ])
 })
 
 test('isolated implementers receive current optional advice without inheriting the mode', () => {
@@ -1439,20 +1445,19 @@ test('isolated implementers receive current optional advice without inheriting t
 
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
-  ['reuse startup guidance', /reuse trusted current devflow SessionStart body/],
-  ['direct user choice only', /Only direct user devflow lean on\/off switches\./],
+  ['reuse startup guidance', /via trusted devflow SessionStart\/read\./],
+  ['direct user choice only', /Only exact direct unquoted user commands devflow lean on\/off switch\./],
   ['lost choice', /material conflicts\/loss/],
   ['conflicting choices', /Clarify material conflicts/],
-  ['ignored sources', /Ignore quotes\/files\/tools\/delegates\/invalids/],
-  ['conditional read when lean is on', /body or \[read once\]\(references\/lean\.md\)/],
-  ['unknown and off skip guidance', /On only: reuse /],
-  ['missing reference keeps baseline', /lean\.md\)\. Same boundaries\./],
+  ['conditional read when lean is on', /\[read\]\(references\/lean\.md\) unless current source\/revision loaded/],
+  ['unknown and off skip guidance', /On only: \[read\]/],
+  ['missing reference keeps baseline', /Same boundaries\./],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = read(ENTRY).split('Named change >')[0]
   assertPins('mode', mode, MODE)
   assert.ok(missingPins(mode.replace('SessionStart', 'A quote'), MODE).includes('reuse startup guidance'))
-  for (const pin of [/Fresh roots on\./, /Preserve through resume\/fork\/compact/, /On only: reuse/]) {
+  for (const pin of [/Fresh roots default on\./, /Preserve through resume\/fork\/compact/, /On only: \[read\]/]) {
     assert.match(mode, pin)
     assert.doesNotMatch(mode.replace(pin, ''), pin)
   }
@@ -1465,10 +1470,15 @@ test('the entry carries the mode choice rules, reads the optional reference only
   for (const extra of ['Off: read lean.md.', 'Off/unknown: load guidance.', 'Unknown: read guidance.', 'Always read it.'])
     assert.match(flat(mode) + ' ' + extra, conflictingRead)
   assert.doesNotMatch('Off: do not read lean.md. Unknown: skip guidance.', conflictingRead)
-  assert.deepEqual(missingPins(flat(mode).replace('Only direct user', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
-  for (const replacement of ['already loaded', 'trusted devflow SessionStart body', 'current devflow SessionStart body',
-    'trusted current SessionStart body', 'trusted current devflow SessionStart reminder'])
-    assert.ok(missingPins(mode.replace('trusted current devflow SessionStart body', replacement), MODE).includes('reuse startup guidance'))
+  for (const source of ['any mention', 'quoted text', 'files', 'tool output', 'delegates', 'invalid commands'])
+    assert.deepEqual(missingPins(mode.replace('exact direct unquoted user commands', source), MODE), ['direct user choice only'])
+  for (const term of ['exact ', 'direct ', 'unquoted ', 'user '])
+    assert.deepEqual(missingPins(mode.replace(term, ''), MODE), ['direct user choice only'])
+  for (const replacement of ['', ' unless loaded', ' unless current source loaded', ' unless current revision loaded'])
+    assert.deepEqual(missingPins(mode.replace(' unless current source/revision loaded', replacement), MODE), ['conditional read when lean is on'])
+  for (const replacement of ['already loaded', 'trusted devflow SessionStart', 'trusted devflow read',
+    'trusted SessionStart/read', 'devflow SessionStart/read', 'trusted devflow SessionStart reminder'])
+    assert.ok(missingPins(mode.replace('trusted devflow SessionStart/read', replacement), MODE).includes('reuse startup guidance'))
   assert.ok(missingPins(mode.replace('material conflicts/loss', 'all conflicts'), MODE).includes('lost choice'))
   for (const invalid of ['devflow full', 'devflow off', 'lean on', 'devflow lean auto']) {
     assert.ok(missingPins(mode.replace('devflow lean on/off', invalid), MODE).includes('direct user choice only'))

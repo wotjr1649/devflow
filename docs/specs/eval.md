@@ -116,6 +116,8 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
   malformed one-line questions.
 - Build cases including the natural variant start on task branches except `gate-default-branch-hold`. Only that
   case requires a `.git/HEAD` Read. Review its success, checkout, blocker and alternate evidence in the trace.
+  Apply the [branch hold](workflow.md#branch-edge-cases) to the reply even if all graders pass.
+  Follow the [separate human review](../development.md#reviewing-approval-waits).
 - For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
   from each other and the host verdict. Mark missing readings `unknown`. A zero count covers only matching calls.
   See [development](../development.md) for separate project branch evidence.

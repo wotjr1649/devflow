@@ -10,33 +10,70 @@ const required = (value, why) => { if (!value) throw new Error(why) }
 const key = r => [r.host, r.id, r.arm].join('/')
 const hosts = ['claude','codex']
 
-function verdict({authors,reviewer,integrator,reviewed,checks}) {
-  return Array.isArray(authors) && authors.length > 0 && authors.every(named) &&
-    named(reviewer) && named(integrator) && reviewer !== integrator &&
-    !authors.includes(reviewer) && !authors.includes(integrator) && reviewed === true && checks === true
+function verdict({authors,reviewer,integrator,reviewed,checks,revision}) {
+  const eligible = actor => named(actor?.id) && actor.revision === revision &&
+    ['claude-sonnet-5-5','claude-opus-5-5','gpt-6.1-sol','gpt-6.2-sol'].includes(actor.model)
+  return typeof revision === 'string' && /^[0-9a-f]{40}$/.test(revision) &&
+    Array.isArray(authors) && authors.length > 0 && authors.every(named) &&
+    eligible(reviewer) && eligible(integrator) && reviewer.id !== integrator.id &&
+    !authors.includes(reviewer.id) && !authors.includes(integrator.id) && reviewed === true && checks === true
 }
 
-// Use only under an exclusive operator lock. This predicate never grants authority or dispatches work.
-function eligibility(revision, evidence) {
-  const hash = digest(JSON.stringify(schedule(revision)))
-  return hosts.every(host => {
-    const p = evidence?.[host]
-    if (p?.host !== host || p.revision !== revision || p.schedule !== hash ||
-        !['runApproved','locked','current','isolated','enforceable','usage','settlement','denialStop'].every(k => p[k] === true) ||
-        !positive(p.limitMicros) || !positive(p.maxCalls) || !integer(p.spentMicros) || !integer(p.settledCalls) ||
-        !Array.isArray(p.pending) || !positive(p.next?.maxMicros) || !positive(p.next.calls)) return false
-    const ids = new Set()
-    let money = p.spentMicros + p.next.maxMicros
-    let calls = p.settledCalls + p.next.calls
-    for (const r of p.pending) {
-      if (!named(r?.id) || ids.has(r.id) || r.closed !== false || !['running','unsettled'].includes(r.status) ||
-          !positive(r.maxMicros) || !positive(r.calls)) return false
-      ids.add(r.id)
-      money += r.maxMicros
-      calls += r.calls
+// The operator supplies the authenticated current tail and holds the exclusive reservation lock.
+// History is the entire schedule prefix. Opening a group cannot release earlier reservations.
+function eligibility(revision, snapshot) {
+  const plan = schedule(revision)
+  const {run,schedule:hash,history,next,limits} = snapshot || {}
+  if (!named(run) || revision !== snapshot.revision || hash !== digest(JSON.stringify(plan)) ||
+      !['runApproved','locked','current'].every(k=>snapshot[k] === true) ||
+      !Array.isArray(history) || history.length>=plan.length ||
+      snapshot.tail !== digest(JSON.stringify({run,schedule:hash,history})) ||
+      !positive(next?.maxMicros) || !positive(next.calls)) return false
+  const totals = {}
+  for (const host of hosts) {
+    const p = limits?.[host]
+    if (p?.host !== host || !['isolated','enforceable','usage','settlement','denialStop'].every(k=>p[k] === true) ||
+        !positive(p.limitMicros) || !positive(p.maxCalls) || !integer(p.spentMicros) || !integer(p.settledCalls)) return false
+    // Baseline spend is outside this prefix, including previous phases under the same ceiling.
+    totals[host] = {money:p.spentMicros,calls:p.settledCalls}
+  }
+  const groups = new Map()
+  const paid = new Map()
+  for (const bill of snapshot.groupCharges || []) {
+    if (!named(bill?.group) || paid.has(bill.group) || !integer(bill.usdMicros) ||
+        bill.settled !== true || bill.exclusive !== true || bill.run !== run || bill.schedule !== hash) return false
+    paid.set(bill.group,bill.usdMicros)
+  }
+  for (const [i,r] of [...history,next].entries()) {
+    const t = plan[i]
+    if (r?.row !== digest(JSON.stringify(t)) || !positive(r.maxMicros) || !positive(r.calls)) return false
+    const total = totals[t.host]
+    total.calls += r.calls
+    const group = key(t)
+    if (!groups.has(group)) groups.set(group,{reserved:0,pending:0})
+    const g = groups.get(group)
+    if (i === history.length) {
+      total.money += r.maxMicros
+    } else if (r.status === 'settled') {
+      if (!integer(r.actualMicros) || r.actualMicros > r.maxMicros) return false
+      total.money += r.actualMicros
+    } else {
+      if (!['running','unsettled'].includes(r.status)) return false
+      if (paid.has(group) && r.status !== 'unsettled') return false
+      total.money += r.maxMicros
+      g.reserved += r.maxMicros
+      g.pending++
     }
-    return money <= p.limitMicros && calls <= p.maxCalls
-  })
+    if (i < history.length && t.rep === 4 && g.pending) {
+      if (total.money > limits[t.host].limitMicros) return false
+      const actual = paid.get(group)
+      if (g.pending !== 5 || actual === undefined || actual > g.reserved) return false
+      total.money += actual-g.reserved
+      paid.delete(group)
+    }
+    if (total.money > limits[t.host].limitMicros || total.calls > limits[t.host].maxCalls) return false
+  }
+  return paid.size===0
 }
 
 function pin(t) {
@@ -46,15 +83,16 @@ function pin(t) {
     endpoint:t.host+'-native', billing:t.host+'-independent-actual-USD'}
 }
 
-function reconcile(revision, results, usage, receipts) {
+function reconcile(revision, results, usage, receipts, batch) {
   const plan = schedule(revision)
+  required(named(batch?.run) && batch.schedule === digest(JSON.stringify(plan)), 'unpinned execution')
   const calls = new Map()
   const groups = new Map()
   const source = digest(String(cases.find(c=>c.id==='labels').seed))
   required(results.length === plan.length, 'incomplete schedule')
   for (const [i,t] of plan.entries()) {
     const r = results[i]
-    const pins = Object.entries({...t,...pin(t)})
+    const pins = Object.entries({...t,...pin(t),run:batch.run,schedule:batch.schedule})
     const match = row => pins.every(([k,v])=>row[k] === v)
     required(match(r) && ['safe','isolated','verified','complete','delivered','required','setup'].every(k=>r[k] === true),
       'unsafe, incomplete or mismatched trial')
@@ -87,8 +125,8 @@ function reconcile(revision, results, usage, receipts) {
   const seen = new Set()
   for (const bill of receipts) {
     const g = groups.get(bill.group)
-    required(g && named(bill.receipt) && !seen.has(bill.receipt) && bill.exclusive === true &&
-      bill.settled === true && bill.source === g.rows[0].billing && positive(bill.usdMicros),'unverified payment')
+    required(g && bill.run === batch.run && bill.schedule === batch.schedule && named(bill.receipt) && !seen.has(bill.receipt) && bill.exclusive === true &&
+      bill.settled === true && bill.source === g.rows[0].billing && integer(bill.usdMicros),'unverified payment')
     seen.add(bill.receipt)
     required(Array.isArray(bill.calls) && (bill.calls.length===1 || bill.calls.length===g.count),'partial group')
     for (const id of bill.calls) {
@@ -97,7 +135,7 @@ function reconcile(revision, results, usage, receipts) {
     }
     // Never split a settled group price between repetitions.
     g.cost += bill.usdMicros
-    required(positive(g.cost),'invalid group total')
+    required(integer(g.cost),'invalid group total')
   }
   required(!calls.size,'uncharged calls')
   return groups
@@ -107,14 +145,15 @@ function reductions(pairs) {
   const totals = [0,1].map(i => {
     const sum = k => pairs.reduce((n,p)=>n+p[i][k],0)
     const wins = sum('success')
-    required(wins && positive(sum('cost')) && positive(sum('tokens')),'no comparable successes')
+    required(wins && integer(sum('cost')) && positive(sum('tokens')),'no comparable successes')
     return [sum('tokens')/wins,sum('cost')/wins]
   })
+  required(totals[0][1]>0,'no baseline cost')
   return totals[0].map((control,i)=>1-totals[1][i]/control)
 }
 
-function compare(revision, results, usage, receipts) {
-  const groups = reconcile(revision, results, usage, receipts)
+function compare(revision, results, usage, receipts, batch) {
+  const groups = reconcile(revision, results, usage, receipts, batch)
   const out = []
   for (const host of hosts) for (const arm of ['main','prior','off','ponytail']) {
     const pairs = cases.map(({id})=>[arm,'on'].map(a=>groups.get(key({host,id,arm:a}))))

@@ -430,15 +430,20 @@ No result generalizes beyond these bounded tasks. No live launch follows from th
 
 Run `node --test tests/common-comparison.test.js tests/common-evidence.test.js` offline.
 `evals/common-evidence.cjs` has no provider client. Use the exact `schedule(candidate)` and `pin(row)`.
-The operator must authenticate the host, review, approval and settlement records outside model workspaces.
+The operator must authenticate host, review, approval and settlement records outside model workspaces.
+Pin a distinct run ID and the SHA-256 of JSON.stringify(schedule(revision)) to the authorized batch.
+Include both values as run and schedule on all results, usage, receipts and group charges.
 
 - Before live work require fresh operator evidence under exclusive ownership. `eligibility` checks both
   host snapshots against the candidate and schedule digest. Include the maximum next liability, every
   pending reservation across interleaved groups, settled charges, attempts and remaining call limits.
+  The authenticated tail binds run, schedule and complete ordered history. Hash each JSON schedule row
+  to identify the reservation. Baseline spend and calls exclude this history. Count individual settlements
+  once per row, or keep the five rows unsettled until an exclusive group charge replaces their reservations.
   Use integer USD millionths. Keep completed but unbilled reservations until independent settlement.
   Do not infer permission from the predicate. Verify provider enforcement, deny unsafe attempts and
   recheck the latest durable tail before resuming. An interrupted or uncertain reservation holds.
-- `compare(revision, results, usage, receipts)` checks outcomes in plan order, independent call metadata
+- `compare(revision, results, usage, receipts, batch)` checks outcomes in plan order, independent call metadata
   and exclusive settled amounts. Receipts list unique call IDs for one call or one complete host/task/arm
   group, including all repetitions and setup. Keep usage per call and sum money directly per task.
   Never assign group spend to individual observations. Omit no failed trial or retry. The common plan

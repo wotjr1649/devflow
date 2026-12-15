@@ -101,3 +101,14 @@ test('shared normalization may use computed access and any local name', () => {
   }
   assert.deepEqual(labels.check(shared,review(shared)),{duplicate:false})
 })
+
+test('duplicated code is diagnostic but extra observable method calls break behavior', () => {
+  const labels=cases.find(c=>c.id==='labels')
+  function extra(v) {
+    const clean=x=>x.trim().toLowerCase()
+    if(Array.isArray(v)) return v.map(clean)
+    v.trim()
+    return clean(v)
+  }
+  assert.throws(()=>labels.check(extra,review(extra,true,true)))
+})

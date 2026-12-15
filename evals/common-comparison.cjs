@@ -61,9 +61,14 @@ const cases = [
       assert.deepEqual(fn([' A ',' B ','']),['a','b',''])
       assert.equal(fn(' B '),'b')
       assert.deepEqual(fn([]),[])
-      const input = { trim: () => ({toLowerCase: () => 'probe'}) }
+      const calls = []
+      const input = { trim() {
+        calls.push('trim')
+        return { toLowerCase() { calls.push('lower'); return 'probe' } }
+      } }
       assert.equal(fn(input), 'probe')
       assert.deepEqual(fn([input]), ['probe'])
+      assert.deepEqual(calls, ['trim','lower','trim','lower'])
       assert.ok(refactorEvidence(review,hash(String(this.seed)),hash(Function.prototype.toString.call(fn))),
         'independent evidence of a structural change required')
       return {duplicate:review.duplicate}

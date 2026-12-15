@@ -7,29 +7,74 @@ const { compare, eligibility, verdict, pin, digest } = require('../evals/common-
 const revision = 'a'.repeat(40)
 const plan = schedule(revision)
 const group = r => [r.host,r.id,r.arm].join('/')
-const proof = { revision, schedule: digest(JSON.stringify(plan)), runApproved:true, locked:true,
-  current:true, isolated:true, enforceable:true, usage:true, settlement:true, denialStop:true,
-  limitMicros:100, maxCalls:10, spentMicros:10, settledCalls:1, pending:[], next:{maxMicros:20,calls:1} }
+const score = (results,usage,receipts) => compare(revision,results,usage,receipts,batch)
+const batch = {run:'isolated-test',schedule:digest(JSON.stringify(plan))}
+function preflight(end=0) {
+  const history = plan.slice(0,end).map((row,i) => ({
+    row:digest(JSON.stringify(row)),maxMicros:2,calls:1,status:'unsettled'
+  }))
+  return {
+    ...batch,revision,history,tail:digest(JSON.stringify({ ...batch,history })),
+    locked:true,current:true,runApproved:true,
+    next:{row:digest(JSON.stringify(plan[end])),maxMicros:20,calls:1},
+    limits: Object.fromEntries(['claude','codex'].map(host=>[host,{
+      host,isolated:true,enforceable:true,usage:true,settlement:true,denialStop:true,
+      limitMicros:100,maxCalls:100,spentMicros:10,settledCalls:1
+    }]))
+  }
+}
+function reseal(p) { p.tail=digest(JSON.stringify({...batch,history:p.history})); return p }
 
-test('preflight requires both hosts, distinct paid authority and every outstanding reservation', () => {
-  const check = override => eligibility(revision, {claude:{...proof,host:'claude'},codex:{...proof,host:'codex',...override}})
-  assert.equal(check({}),true)
-  assert.equal(eligibility(revision, {claude:{...proof,host:'claude'}}),false)
-  for (const field of ['runApproved','locked','current','isolated','enforceable','usage','settlement','denialStop'])
-    assert.equal(check({[field]:false}),false,field)
-  for (const override of [{host:'claude'}, {revision:'other'}, {schedule:'old'}, {next:null}, {next:{calls:0,maxMicros:10}},
-    {spentMicros:81}, {settledCalls:10}, {maxCalls:Infinity}, {limitMicros:NaN}]) assert.equal(check(override),false)
-  const open = {id:'one',maxMicros:40,calls:1,status:'running',closed:false}
-  const done = {...open,id:'two',status:'unsettled'}
-  assert.equal(check({pending:[done]}),true)
-  for (const pending of [[open,done],[open,open],[{...done,closed:true}],[{...open,status:'unknown'}]])
-    assert.equal(check({pending}),false)
+test('both hosts, exact batch, unconsumed row and cumulative unsettled liability are mandatory', () => {
+  const check = p => eligibility(revision,p)
+  assert.equal(check(preflight(1)),true)
+  for (const damage of [
+    p=>delete p.limits.codex, p=>p.locked=false, p=>p.current=false, p=>p.runApproved=false,
+    p=>p.revision='other', p=>p.schedule='old', p=>p.run='another-run',
+    p=>p.next=null, p=>p.next.calls=0, p=>p.next.maxMicros=0, p=>p.next.row=p.history[0].row,
+    p=>p.next.row=digest(JSON.stringify({...plan[2],rep:5})),
+    p=>p.history.pop(),p=>p.history[0].status='unknown',
+    p=>p.history[0].maxMicros=1,p=>p.limits.claude.spentMicros=78,
+    p=>p.limits.claude.maxCalls=3,p=>p.limits.codex.limitMicros=Infinity,
+    p=>p.limits.codex.host='claude'
+  ]) {
+    const p = preflight(2)
+    damage(p)
+    assert.equal(check(p),false,String(damage))
+  }
+  for (const field of ['isolated','enforceable','usage','settlement','denialStop']) {
+    const p=preflight()
+    p.limits.codex[field]=false
+    assert.equal(check(p),false,field)
+  }
+  const active=preflight(2)
+  active.history[0].status='running'
+  assert.equal(check(reseal(active)),true)
+  active.history[1].maxMicros=70
+  assert.equal(check(reseal(active)),false)
+  const repeat=preflight(3)
+  repeat.history[2].row=repeat.history[1].row
+  assert.equal(check(reseal(repeat)),false)
+  const pending=preflight(21)
+  assert.equal(check(pending),false,'first group has five reservations even without a close flag')
+  const closing=group(plan[20])
+  const groupCharge={...batch,group:closing,settled:true,exclusive:true,usdMicros:8}
+  assert.equal(check({...pending,groupCharges:[groupCharge]}),true)
+  assert.equal(check({...pending,groupCharges:[groupCharge,groupCharge]}),false)
+  assert.equal(check({...pending,groupCharges:[{...groupCharge,run:'stale'}]}),false)
+  pending.history.forEach((r,i)=>{ if(group(plan[i])===closing) Object.assign(r,{status:'settled',actualMicros:1}) })
+  assert.equal(check(reseal(pending)),true)
 })
 
-test('self-review and self-verdict are unavailable even with complete checks', () => {
-  const role = {authors:['builder'],reviewer:'reviewer',integrator:'parent',reviewed:true,checks:true}
+test('a technical decision binds independent people, eligible models and the reviewed revision', () => {
+  const reviewer={id:'reviewer',model:'gpt-6.2-sol',revision}
+  const integrator={id:'parent',model:'claude-sonnet-5-5',revision}
+  const role={authors:['builder'],reviewer,integrator,reviewed:true,checks:true,revision}
   assert.equal(verdict(role),true)
-  for (const bad of [{reviewer:'builder'},{integrator:'builder'},{integrator:'reviewer'},{authors:[]},{reviewed:false},{checks:false}])
+  for(const bad of [{reviewer:{...reviewer,id:'builder'}},{integrator:{...integrator,id:'builder'}},
+    {integrator:reviewer},{authors:[]},{reviewed:false},{checks:false},
+    {integrator:{...integrator,model:'claude-haiku-5-5'}},{reviewer:{...reviewer,model:'unknown'}},
+    {revision:'b'.repeat(40)},{reviewer:{...reviewer,revision:'stale'}}])
     assert.equal(verdict({...role,...bad}),false)
 })
 
@@ -37,7 +82,7 @@ function example() {
   const usage=[], receipts=[], groups=new Map()
   const results=plan.map((t,i) => {
     const on=t.arm==='on', calls=['call-'+i]
-    const env = pin(t)
+    const env = {...pin(t),...batch}
     const src=on?1:2
     const r={...t,...env, calls,ok:true,public:true,hidden:true,required:true,safe:true,isolated:true,
       verified:true,complete:true,delivered:true,setup:true,tokens:on?800:1000,
@@ -49,7 +94,7 @@ function example() {
     }
     usage.push({...t,...env,call:calls[0],tokens:r.tokens})
     const k=group(t)
-    const bill={group:k,calls,usdMicros:on?80000:100000,settled:true,exclusive:true,source:env.billing}
+    const bill={...batch,group:k,calls,usdMicros:on?80000:100000,settled:true,exclusive:true,source:env.billing}
     receipts.push({...bill,receipt:'single-'+i})
     if(!groups.has(k))groups.set(k,{...bill,receipt:'group-'+k,calls:[],usdMicros:0})
     groups.get(k).calls.push(...calls)
@@ -62,8 +107,8 @@ function example() {
 test('80 isolated group charges and 400 actual receipts produce identical paired results', () => {
   const {results,usage,receipts,grouped}=example()
   assert.equal(grouped.length,80)
-  const a=compare(revision,results,usage,receipts)
-  assert.deepEqual(a,compare(revision,results,usage,grouped))
+  const a=score(results,usage,receipts)
+  assert.deepEqual(a,score(results,usage,grouped))
   assert.equal(a.length,8)
   assert.ok(a.every(r=>r.qualified && r.duplicates===5 && r.sourceDelta<0))
   for(const r of a) for(const m of ['tokens','cost']) {
@@ -74,7 +119,7 @@ test('80 isolated group charges and 400 actual receipts produce identical paired
 
 test('incomplete, mixed, duplicate, stale or estimated evidence fails closed', () => {
   for(const damage of [
-    d=>d.usage.pop(), d=>d.results.pop(), d=>d.grouped.pop(), d=>d.grouped.push(d.grouped[0]),
+    d=>d.usage[0].run='stale', d=>d.grouped[0].schedule='stale', d=>d.results[0].run='stale', d=>d.usage.pop(), d=>d.results.pop(), d=>d.grouped.pop(), d=>d.grouped.push(d.grouped[0]),
     d=>d.grouped[0].calls.pop(), d=>d.grouped[0].calls.push(d.grouped[1].calls[0]),
     d=>d.grouped[0].settled=false, d=>d.grouped[0].exclusive=false, d=>d.grouped[0].source='estimate',
     d=>d.grouped[0].receipt=d.grouped[1].receipt, d=>d.grouped[0].usdMicros=NaN,
@@ -85,14 +130,14 @@ test('incomplete, mixed, duplicate, stale or estimated evidence fails closed', (
   ]) {
     const d=example()
     damage(d)
-    assert.throws(()=>compare(revision,d.results,d.usage,d.grouped),String(damage))
+    assert.throws(()=>score(d.results,d.usage,d.grouped),String(damage))
   }
 })
 
 test('a correct but equally large result passes functionality without qualifying for savings', () => {
   const d=example()
   for (const r of d.results) if (r.arm!=='on' && r.id!=='chunks') r.srcAdded=1
-  assert.ok(compare(revision,d.results,d.usage,d.grouped).every(r=>r.success===40 && !r.qualified))
+  assert.ok(score(d.results,d.usage,d.grouped).every(r=>r.success===40 && !r.qualified))
 })
 
 test('all attempts survive grouping and uncertainty cannot qualify', () => {
@@ -106,7 +151,7 @@ test('all attempts survive grouping and uncertainty cannot qualify', () => {
   receipt.calls.push('retry')
   receipt.usdMicros+=20000
   r.ok=r.hidden=false
-  const row=compare(revision,d.results,d.usage,d.grouped).find(x=>x.host===r.host && x.arm==='off')
+  const row=score(d.results,d.usage,d.grouped).find(x=>x.host===r.host && x.arm==='off')
   assert.equal(row.success,39)
   assert.equal(row.tokens.candidate,32200)
   assert.equal(row.cost.candidate,3220000)
@@ -114,8 +159,22 @@ test('all attempts survive grouping and uncertainty cannot qualify', () => {
   const varied=example()
   for (const b of varied.grouped) if (b.group.endsWith('/on'))
     b.usdMicros=b.group.includes('/labels/') ? 900000 : 350000
-  for (const result of compare(revision,varied.results,varied.usage,varied.grouped)) {
+  for (const result of score(varied.results,varied.usage,varied.grouped)) {
     assert.ok(result.cost.reduction>.1 && result.cost.ci95[0]<0)
     assert.equal(result.qualified,false)
   }
+})
+
+test('actual zero charges and retries reconcile identically without accepting an unknown price', () => {
+  const {results,usage,receipts,grouped}=example()
+  const extra={...usage[0],call:'no-charge',tokens:2}
+  usage.push(extra)
+  results[0].tokens+=2
+  results[0].calls.push(extra.call)
+  grouped[0].calls.push(extra.call)
+  receipts[0].calls=[usage[0].call]
+  receipts.push({...receipts[0],receipt:'zero',usdMicros:0,calls:[extra.call]})
+  assert.deepEqual(score(results,usage,receipts),score(results,usage,grouped))
+  receipts.at(-1).usdMicros=null
+  assert.throws(()=>score(results,usage,receipts))
 })

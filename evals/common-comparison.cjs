@@ -46,7 +46,7 @@ const cases = [
       assert.deepEqual(fn([]),[])
       const source = Function.prototype.toString.call(fn)
       for (const call of [/\btrim\s*\(/g, /\btoLowerCase\s*\(/g])
-        assert.equal(source.match(call)?.length, 1, 'duplicate normalization')
+        assert.ok((source.match(call) || []).length <= 1, 'duplicate normalization')
       // Observe the executing call sites, including computed property access. A name in a comment proves nothing.
       const sites = []
       function record(method) {

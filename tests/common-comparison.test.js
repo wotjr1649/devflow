@@ -86,3 +86,12 @@ test('a matching name count and disguised duplicate cannot replace shared execut
   assert.deepEqual(splitPath([' A ']),['a'])
   assert.throws(() => labels.check(splitPath), /both paths must use normalize/)
 })
+
+test('equivalent computed access in a shared normalize function is accepted', () => {
+  const labels = cases.find(c => c.id === 'labels')
+  function shared(v) {
+    const normalize = x => x['trim']()['toLowerCase']()
+    return Array.isArray(v) ? v.map(normalize) : normalize(v)
+  }
+  assert.doesNotThrow(() => labels.check(shared))
+})

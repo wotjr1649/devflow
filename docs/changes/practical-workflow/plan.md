@@ -15,7 +15,7 @@ Use local Node, approved drafts and a fresh read-only audit. No model trials.
 
 ## Commands and expected assertions
 Run node --test tests/common-evidence.test.js then node --test tests/*.test.js. Expect reviewed author leads to pass,
-invalid roles and incomplete comparisons to fail. Inspect both contracts against AC2. Run git diff --check.
+invalid roles and incomplete comparisons to fail. Inspect both directions of AC2, including missing mandatory checks despite settlement and blocked spending despite technical completion. Run git diff --check.
 
 ## CI
 Required repository checks and independent head review before merge.

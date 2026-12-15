@@ -13,13 +13,16 @@ Deliver the [spec](spec.md) without changing approval consumers or turning a sta
    files, Git metadata or approvals.
 2. AC2 and AC3. In `tests/approval-history.test.js` and `tests/approval-pr.test.js` use the existing
    history fixtures and simulated runners. Check the source calls, including Git failure, Git-free
-   proof, a verified merged PR and unavailable evidence. Assert zero `gh` calls for local status,
-   unchanged approval proof and no fallback writes on a draft. Keep the Windows Git capture,
-   scope, timing and cleanup controls in `tests/process-stdio.test.js`. Run the new checks first.
+   proof, a verified merged PR and unavailable evidence. Assert zero `gh` calls during status even
+   if a record or origin changes. Do not chain a second query. Preserve legacy approval proof.
+   In `tests/process-stdio.test.js` simulate Windows pre-launch EPERM with TEMP inside a Git-free
+   project and a matching record, and in a Git checkout. Require no temporary capture or retry for
+   status, no claimed proof on failure, and unchanged controls for other commands. Test failure
+   on a later Git read too. Run the new checks before implementation.
 3. AC1–AC3. In `skills/devflow/scripts/devflow-check.cjs` validate the original stage input first. Reuse
-   strict path checks and the folder verdicts. Defer PR proof locally before the remote lookup.
-   Render the stage from typed evidence in this command only. Leave the writer, digest, legacy
-   argument handling and approval proof algorithms alone. Repeat the same checks.
+   strict path checks and the folder verdicts. Defer PR proof before lookup. Disable temporary
+   capture for this query's Git reads only. Render the stage from typed evidence. Keep the
+   writer, digest, legacy argument handling, retries and approval proof intact. Repeat the checks.
 4. AC3 and AC4. Test the entry routing and first-match order in `tests/skills.test.js` before replacing
    the ambiguous instruction in `skills/devflow/SKILL.md`. Preserve the other routes, unavailable-tool
    boundary, helper path and approval requirements. Keep later decisions with the session. Check the

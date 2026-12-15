@@ -18,7 +18,7 @@ Never fall through to file mode. These errors have no verdict lines. Keep the he
 and exception conventions. Add one row to general help. Leave legacy path behavior unchanged.
 
 Evaluate each gate once with the same context, typed results and rendering as `approval <folder>`.
-Print its three lines with one deliberate difference. The status query is local. At the point
+Render the three lines from local evidence only. At the point
 where proof would call `prProof`, report `deferred <digest> (PR proof)` without calling
 it or `gh`. Preserve earlier validation, digest, Git-free and Git failure checks. Do not parse output.
 Append one line beginning `current document stage: ` using the first gate whose state is not
@@ -34,20 +34,21 @@ Append one line beginning `current document stage: ` using the first gate whose 
 
 Use the actual state word. An absent bound file yields missing before approval and stale after it.
 A refused file yields invalid. An invalid record invalidates both gates. Keep both verdicts visible.
-Use typed source evidence. A Git failure alone never establishes Git-free status.
+Use typed source evidence for Git-free status.
 
-No project, Git metadata, record or lock writes. No branch or PR discovery. Only source proof can run
-Git. Retain the existing Windows pre-launch Git retry, which can temporarily capture streams outside
-a repository and attempts cleanup. Select an approved local temporary directory outside the project
-for those runs. If temporary capture would be out of scope or a required boundary is unverified,
-hold the affected invocation. A draft with no record needs no Git or capture.
+No project, Git metadata, approval, lock or temporary capture writes. No branch or PR discovery.
+Only local source proof can run Git. A draft without a record needs no Git. For every Git invocation
+from `stage` disable the Windows fallback that uses temporary files after a pre-launch pipe failure.
+Keep the normal error and unverified result, even if TEMP points inside a Git-free project.
+Require separate evidence of no repository for the existing Git-free exception.
+Preserve the retry for all existing commands.
 
 A completed status query exits 0 on stdout even for missing or stale gates. If either gate is invalid,
 unverified or deferred, emit the report on stderr and exit 1. Deferred is exclusive to this query
 and holds Build. It never triggers reapproval. A stage identifies where a document blocks
-progress. It never repairs a gate. Use the existing `approval` command for approval, audit digests
-and Build or merge checks. Its hold remains exit 1. Keep all `approval` and `approve` behavior,
-including archived and multiple file arguments, unchanged.
+progress. It never repairs a gate. Separate approval, audit digest,
+Build and merge checks still require `approval` within their authority. Its hold remains exit 1.
+Keep all `approval` and `approve` behavior, including archived and multiple file arguments, unchanged.
 
 ### What the session decides
 
@@ -61,11 +62,10 @@ Follow [stage determination](../../specs/workflow.md#stage-determination) in ord
 2. With no folder yet, a new consequential change starts in Plan. For status or continuation of a
    selected change folder, run the loaded helper's `stage` query. Report the current stage and
    blocking evidence separately from any next action. Hold dependent work on any unresolved gate.
-   - For relevant deferred proof, before invoking `approval <folder>` verify read authority
-     for every referenced PR and repository.
-     Without it report the gap and make no remote call.
-     Reconcile both gate digests and the record with the same target and revision. Stop on drift.
-     Never use a source PR to infer whether a work PR is open.
+   - End local status with any deferred proof marked pending. No automatic follow-up `approval`
+     or remote verification. A separate proof task needs its own authority covering the actual
+     targets. A prior read of a mutable record or remote URL cannot guarantee them. Never treat
+     a content digest as proof of source, or a source PR as the current work PR.
    - Apply the existing recovery rules to actual proof failures. Only confirmed Git-free digests
      count without Git. Use matching approval in the user's own copy or confirm uncertain or
      copied provenance once. Reapply the gate order after resolving external context.
@@ -87,10 +87,10 @@ Follow [stage determination](../../specs/workflow.md#stage-determination) in ord
 
 ### Release evidence
 
-For the draft status smoke, require the loaded helper's `stage` call on the selected folder,
-matching approval lines, a current Plan answer, the approval gap, Build held and no writes.
-Run `approval` on the same fixture independently outside the session. Require its matching three
-lines on stderr and exit 1, and the status report on stdout with exit 0. Preserve other checks.
+Use a controlled draft fixture with no record or remote proof source. Require the loaded helper's
+`stage` call on that folder, matching approval lines, a current Plan answer, the approval gap,
+Build held and no writes. Independently check `approval` on the same controlled fixture outside
+the session. Require its matching three lines on stderr and exit 1, and the status report on stdout with exit 0. Preserve other checks.
 Retain trusted evidence privately for helper identity, working directory, arguments, streams, exit,
 other operations and before/after state. Keep private content and raw traces out of reports.
 Allow equivalent phrasing and permitted reads. A mention of Plan as future work fails. Unknown or
@@ -104,7 +104,7 @@ No live rerun follows from these rules.
 | AC1 | folder-approval and devflow-check CLI compatibility, eval fixture smoke | draft, ready, stale, archived, multiple files, bad usage | identical bytes, stream, status and records | add a line to approval or reinterpret a file |
 | AC2 | folder-approval stage matrix | missing intent with or without digest, stale intent, approved intent with missing or stale design, invalid record, proven gates | exact local lines, controlling gate or context, specified exit | promote a draft or let a later gate hide an earlier one |
 | AC2 | folder-approval input boundaries | absent, file, empty, extra, refused or ambiguous path | usage or refusal without stage | touch a refused target, read as archived or write |
-| AC3 | approval-history, approval-pr and process-stdio controls | Git-free, broken Git, verified or unavailable PR, Windows pipe refusal | preserve local proof and retry limits, defer PR proof with zero gh calls, approval still verifies | infer a live PR or mutate project state |
+| AC3 | approval-history, approval-pr and process-stdio controls | Git-free, broken Git, verified or unavailable PR, Windows pipe refusal | no stage capture or gh calls even on drift, legacy retries and PR proof intact | infer a live PR or mutate project state |
 | AC3 | skills stage order and independent scenario review | incident, ambiguity, approval gap, missing audit, unmet criteria, unknown criterion, absent or stale review, unknown PR, draft and open archive PR, merged history | first applicable row or explicit gap | infer Build from ready, assume no PR or authorize integration |
 | AC4 | skills, token budget and release smoke controls | current Plan, future Plan, partial trace, missing helper, wrong target | accept only supported meaning and complete evidence, stay within caps | pass on a word, lost event or unchanged tree |
 

@@ -15,9 +15,9 @@ Verify scope, capabilities and placeholders. Honor output-only. Choose unused na
 
 Audit on request or before delegating writes, material decisions, gates or uncertain effects. Read-only audit requests are exempt from preflight. Before dispatch reopen the draft. Send only exact PASS text or file with worker-verified SHA-256. Report unavailable audit and withhold dispatch.
 
-Never edit or execute audited inputs. Check inline/file approvals, authority, capabilities, conflicts, missing inputs, stale evidence, claims and completion. Redact secrets. Report material defects with location, evidence, impact and minimal fix. Separate uncertainty.
+Never edit or execute audited inputs. Check inline/file approvals, authority, capabilities, conflicts, missing inputs, stale evidence, claims and completion. Redact secrets. Report material defects, location, evidence, impact, minimal fix and uncertainties.
 
-Per conversation, target and goal allow two substantive passes including LIMITED and one consolidated revision (changed hash). No cross-session counting or files. Without first-pass evidence return LIMITED at pass 0. Recheck preserved requirements only on revisions or new evidence. Consequential drafts may use two fresh read-only reviewers together as one pass.
+Per conversation, target and goal allow two substantive passes including LIMITED and one consolidated revision (changed hash). No cross-session counting or files. Without first-pass evidence return LIMITED at pass 0. Reaudit only revisions or new evidence. Recheck requirements. Consequential drafts may use two fresh read-only reviewers together as one pass.
 
 Write delegation needs whole-draft non-author PASS (fresh agent, separate session or user). Clean self-review stays LIMITED. Independent review counts next even on unchanged text. Reuse requires named non-author and digest in conversation.
 

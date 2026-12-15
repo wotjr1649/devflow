@@ -143,6 +143,6 @@ test('the package of HEAD ships the skills, helper, templates and openai.yaml fi
   assert.deepEqual(outside, [], 'only the allowlist ships: no other hooks, bin, tests, scripts or private files')
   for (const host of ['.claude-plugin', '.codex-plugin']) {
     const manifest = JSON.parse(git(clone, 'show', `${packageSha}:plugin/${host}/plugin.json`))
-    assert.equal(manifest.hooks, './hooks/lean.json', host)
+    assert.equal(Object.hasOwn(manifest, 'hooks'), false, host)
   }
 })

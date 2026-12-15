@@ -423,8 +423,9 @@ test('independent skills keep the #325 rules', () => {
   const di = read('skills/decision-interview/SKILL.md')
   const aid = read('skills/agent-instruction-design/SKILL.md')
   const audit = section(wp, '## Audit')
+  assert.doesNotMatch(audit.replace('Reaudit only', 'Reaudit'), /Reaudit only revisions or new evidence/)
   for (const pin of [
-    /Defects override gaps \(report both\)/, /REVISE on first, HOLD on second/,
+    /Reaudit only revisions or new evidence\. Recheck requirements/, /Defects override gaps \(report both\)/, /REVISE on first, HOLD on second/,
     /LIMITED for essential gaps \(name remedy\), PASS if clear/, /Edits void PASS/,
     /two fresh read-only reviewers together as one pass/, /Write delegation needs whole-draft non-author PASS/,
     /Read-only audit requests are exempt from preflight/, /Clean self-review stays LIMITED/,

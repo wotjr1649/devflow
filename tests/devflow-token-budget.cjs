@@ -73,6 +73,15 @@ try {
       if (over(combined, ROUTE_CAP)) fail(`entry + ${stage} + lean: over the cap by ${combined - ROUTE_CAP}`)
     }
   }
+  const copy = require('../hooks/lean.json')
+  const advice = fs.readFileSync(path.join(skills, LEAN), 'utf8').trim()
+  const startup = count(copy.startup + '\n' + advice)
+  const worker = count(advice)
+  const recovery = count(copy.compact)
+  console.log('lean wrapper, startup with body, recovery, worker:', count(copy.startup), startup, recovery, worker)
+  const buildSession = sizes[ENTRY] + sizes['devflow-build/SKILL.md'] + startup
+  console.log('entry + Build + startup:', buildSession, 'with one recovery and worker:', buildSession + recovery + worker)
+  if (over(buildSession, ROUTE_CAP)) fail('startup + entry + Build over route cap')
   let descriptions = 0, implicit = 0
   for (const name of folders) {
     const file = path.join(skills, name, 'SKILL.md')

@@ -29,7 +29,7 @@ claude plugin marketplace add wotjr1649/marketplace
 claude plugin install devflow@wotjr1649
 ```
 
-Open a new session. Review the single `SessionStart` definition and its launcher before trusting it.
+The package does not auto-register on installation. Verify the single `SessionStart` definition and its launcher before trusting it.
 Enable only in a verified environment with trusted Node resolution, shell startup and no runtime preloads.
 See [delivery checks](docs/development.md#lean-delivery).
 [Version-specific release and CI evidence](https://github.com/wotjr1649/devflow/releases)

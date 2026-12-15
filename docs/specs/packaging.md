@@ -28,7 +28,8 @@ Only `hooks/lean.json` and `hooks/lean.cjs` ship outside the original allowlist 
 
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` carry the same `name`, `version` and `description`;
   `tests/devflow-config.test.js` checks the versions match.
-- Both set `hooks` to `./hooks/lean.json`. Never register the same definition by discovery. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
+- Neither declares an executable registration. Only verified profiles may install the
+  [lean registration](../development.md#lean-delivery) once. Keep the text data outside automatic discovery. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
   an immutable commit of `docs/policies.md`, the last one that changed it (`tests/links.test.js` checks this).
 - Descriptions say what the plugin does and name no retired mechanism.
 

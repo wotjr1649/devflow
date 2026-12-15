@@ -13,11 +13,11 @@ test('both plugin manifests carry the same release version (#51)', () => {
   assert.equal(manifest('.codex').version, claude)
 })
 
-test('both plugin manifests carry the same name and description and one lean registration', () => {
+test('both plugin manifests carry the same name and description and no unverified launcher', () => {
   const [claude, codex] = [manifest('.claude'), manifest('.codex')]
   assert.equal(codex.name, claude.name)
   assert.equal(codex.description, claude.description)
-  for (const m of [claude, codex]) assert.equal(m.hooks, './hooks/lean.json', m.name)
+  for (const m of [claude, codex]) assert.equal(Object.hasOwn(m, 'hooks'), false, m.name)
 })
 
 test('the Codex manifest describes devflow for a marketplace listing (#74)', () => {

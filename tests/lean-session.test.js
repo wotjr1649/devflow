@@ -38,14 +38,26 @@ test('missing evidence, child, resume, fork, invalid events and oversized input 
   for (const input of ['{', 'null', JSON.stringify({...fresh, prompt:'x'.repeat(65536)})])
     assert.equal(invoke(input), '')
 })
-test('both manifests resolve one explicit registration and no implicit duplicate', () => {
+test('activation requires a verified host and is never installed by discovery', () => {
+  const {registration} = require('../hooks/lean.cjs')
   assert.equal(fs.existsSync(path.join(root,'hooks/hooks.json')),false)
-  const config = require('../hooks/lean.json')
+  assert.throws(() => registration({}))
+  if (process.platform !== 'win32') return
+  const proof = {host:'claude',version:'2.1.347',rootOnly:true,once:true,isolated:true,packageRoot:root,node:process.execPath}
+  for (const key of Object.keys(proof)) assert.throws(() => registration({...proof,[key]:undefined}))
+  const config = registration(proof)
   assert.deepEqual(Object.keys(config.hooks),['SessionStart'])
-  const groups = config.hooks.SessionStart
-  assert.equal(groups.length,1)
-  assert.equal(groups[0].matcher, '^(startup|clear|compact)$')
-  assert.equal(groups[0].hooks.length,1)
-  assert.equal(groups[0].hooks[0].type,'command')
-  assert.match(groups[0].hooks[0].command,/CLAUDE_PLUGIN_ROOT.*lean\.cjs/)
+  const [group] = config.hooks.SessionStart
+  assert.equal(config.hooks.SessionStart.length,1)
+  assert.equal(group.matcher,'^(startup|clear|compact)$')
+  assert.equal(group.hooks.length,1)
+  const [{type,command}] = group.hooks
+  assert.equal(type,'command')
+  assert.ok(command.includes(process.execPath.replaceAll('\\','/')))
+  for (const preload of ['', 'invalid']) {
+    const result = spawnSync(command, {shell:process.env.ComSpec,encoding:'utf8',input:JSON.stringify(fresh),
+      env:{SystemRoot:process.env.SystemRoot, NODE_OPTIONS:preload}, timeout:15000})
+    assert.equal(result.status,0,result.stderr)
+    assert.equal(result.stdout,preload ? '' : invoke(fresh))
+  }
 })

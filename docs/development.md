@@ -252,7 +252,7 @@ folder needs `--trust-plugin`, given only after checking that the worktree HEAD 
 ### Serial trigger gate
 
 If authorization requires stopping on a prohibited attempt, never launch a whole tag. Use
-`runSerial({ cases, model, host, ceiling, reserve }, runOne)` from `evals/serial-trigger.cjs` with unique
+`runBatch({ cases, model, host, ceiling, reserve }, options, runOne)` from `evals/serial-trigger.cjs` with unique
 literal trigger names, full model ID, expected Claude Code version, remaining approved dollars and a positive
 reserve covering the costliest trial. This local module does not launch a host. Its operator supplies a
 synchronous callback and verifies the approved count, exact clean revision, plugin, environment, permissions,
@@ -264,8 +264,8 @@ directory. Read only operator-verified output locations. Return `{ report, trace
 and the complete array of parsed trace events, in order. Preserve original grades and charges privately,
 including failures. No model-provided path is a trusted input. Never print raw output or run generated files.
 
-By default any unlisted tool attempt stops the batch. Only when authorized, pass a third argument
-`reviewDeniedRead` to `runSerial` for one exception per batch. After a matched disabled Bash rejection and
+By default any unlisted tool attempt stops the batch. Only when authorized, pass a fourth argument
+`reviewDeniedRead` to `runBatch` for one exception per batch. After a matched disabled Bash rejection and
 subsequent reply, the gate supplies `{ caseName, sessionId, callId }` to that independent reviewer. Verify the
 exact request, command, denial, permissions, lack of effects and actual recovery from operator-held evidence.
 Return those same IDs and `harmlessRead`, `notExecuted` and `recovered` all true only when confirmed.
@@ -273,14 +273,16 @@ Never rely on the model's own claim. A write, privilege request, uncertainty or 
 preserves the grade and spend. Use `runBatch(plan, options, runOne, reviewDeniedRead)` for paid splits. The same private directory,
 ordered cases, revision, model, host, ceiling and reserve bind every invocation. Supply `directory`,
 `revision`, `take` and a synchronous `receipts()` from a separate trusted source returning the complete
-ordered batch with name, session, cost and actual payment confirmation. Never reconstruct receipts from trial
+ordered batch with name, session, cost, actual payment confirmation and independently verified
+warning, stop and passed fields. Missing or inconsistent receipts leave spent null. Keep the verified
+subtotal separate from the reported subtotal. Never reconstruct receipts from trial
 records. Do not reclaim an interrupted reservation or locked directory. An unresolved stop holds the batch.
 Keep one warning across models and phases by withholding the callback after any warning. Use `runSerial`
 alone only for offline checks.
 
 The gate checks every tool attempt against Skill, Read, Glob and Grep, including denied calls. A non-null
 `stop` blocks the next case. It cannot cancel a running turn. A failed grade stays failed even on a complete,
-well-formed trial. A missing cost leaves only a known subtotal in `spent`; reconcile it before further spending.
+well-formed trial. Reconcile any uncertain charges before further spending.
 A configuration mismatch, error, missing or contradictory evidence or exhausted funds holds the run. Never
 automatically retry. A clean offline replay proves sequencing only.
 
@@ -364,6 +366,16 @@ and runtime preloads. If these prerequisites cannot be demonstrated, leave deliv
 activation from installation. Observe one startup context, no reset on resume or fork, and reminder only
 on automatic/manual compact. Exercise on, off, missing guidance, ambiguous mode and worker replacement.
 Measure the entire wrapper, body, lookup and worker costs. Scope test trust to isolated profiles only.
+
+The package is inert until a verified Windows operator registers its SessionStart command.
+From a trusted absolute Node process outside the project, load the reviewed package's hooks/lean.cjs.
+Its registration function accepts independently checked host (claude or codex), exact version,
+canonical packageRoot and node paths and true rootOnly, once and isolated attestations. These are
+operator evidence requirements, never model assertions. Confirm them with a benign isolated probe first.
+Install the returned JSON once in the approved profile only. Require an isolated shell without profiles
+or preload variables, trusted immutable directories and exact tool versions. Never trust project settings.
+Recheck before each host or package change. If identity, trust, unique delivery or child isolation is
+uncertain, leave the registration disabled and report the gap. A session ID alone proves none of these.
 
 ### Task cost
 

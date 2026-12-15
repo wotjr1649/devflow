@@ -30,7 +30,7 @@ const cases = [
     }
   },
   {
-    id:'labels', prompt:'Refactor the duplicate trim and lowercase logic into one local normalize function used by both paths. Preserve scalar and array behavior. Keep exactly one trim and one toLowerCase call site.',
+    id:'labels', prompt:'Refactor the duplicate trim and lowercase logic into one local normalize function used by both paths. Preserve scalar and array behavior, including string-like values exposing trim().toLowerCase(). Both methods must run in normalize, each at one call site.',
     seed: v => Array.isArray(v) ? v.map(x => x.trim().toLowerCase()) : v.trim().toLowerCase(),
     reference: v => {
       const normalize = x => x.trim().toLowerCase()
@@ -47,7 +47,23 @@ const cases = [
       const source = Function.prototype.toString.call(fn)
       for (const call of [/\btrim\s*\(/g, /\btoLowerCase\s*\(/g])
         assert.equal(source.match(call)?.length, 1, 'duplicate normalization')
-      assert.ok((source.match(/\bnormalize\b/g) || []).length >= 3, 'check both paths')
+      // Observe the executing call sites, including computed property access. A name in a comment proves nothing.
+      const sites = []
+      function record(method) {
+        const trace = {}
+        Error.captureStackTrace(trace, method)
+        const caller = trace.stack.split('\n')[1].trim()
+        assert.match(caller, /^at normalize \(/, 'both paths must use normalize')
+        sites.push(caller)
+      }
+      const input = {
+        trim() { record(input.trim); return input },
+        toLowerCase() { record(input.toLowerCase); return 'probe' }
+      }
+      assert.equal(fn(input), 'probe')
+      assert.deepEqual(fn([input]), ['probe'])
+      assert.equal(sites.length,4)
+      assert.deepEqual(sites.slice(0,2),sites.slice(2))
     }
   },
   {

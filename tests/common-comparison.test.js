@@ -74,3 +74,15 @@ test('a refactor that behaves identically but retains duplication fails structur
   }
   assert.throws(() => task.check(task.mutant), /duplicate normalization/)
 })
+
+test('a matching name count and disguised duplicate cannot replace shared execution', () => {
+  const labels = cases.find(c => c.id === 'labels')
+  function splitPath(v) {
+    const normalize = x => x.trim().toLowerCase()
+    const alias = normalize
+    return Array.isArray(v) ? v.map(alias) : v['trim']()['toLowerCase']()
+  }
+  assert.equal(splitPath(' B '),'b')
+  assert.deepEqual(splitPath([' A ']),['a'])
+  assert.throws(() => labels.check(splitPath), /both paths must use normalize/)
+})

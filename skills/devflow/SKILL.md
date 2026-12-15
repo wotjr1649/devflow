@@ -10,7 +10,7 @@ Fresh root without delivery/choice: on. Preserve through resume/fork/compact. On
 Only on reads [guidance](references/lean.md) unless current source/revision loaded. Flag gaps. Keep rules/roles/authority.
 
 Named change > active branch diff/open PR `Change:`/branch suffix > sole folder. Ask ties.
-Gate consequential builds/merges only: `approval <folder>`. Git-free: user-approved digests in own copy only, else ask once.
+Gate consequential builds/merges only: verify user-approved `approval <folder>` digests. Git-free: own copy only, else ask once.
 Read first matching `../devflow-<stage>/SKILL.md`, never invoke:
 - Incident/regression→Maintain
 - Unapproved intent→Plan, design→Design

@@ -170,13 +170,14 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const entry = read(ENTRY)
   const design = read(stageFile('design'))
   assertPins('approval', entry, [
-    ['user only', /Gate consequential builds\/merges only: `approval <folder>`\. Git-free: user-approved digests/],
+    ['user only', /Gate consequential builds\/merges only: verify user-approved `approval <folder>` digests\. Git-free:/],
     ['artifacts', /agreed criteria in `docs\/changes\/<id>\/` \(intent\/plan\/contract spec\)/],
   ])
-  const gate = /`approval <folder>`\. Git-free: user-approved digests in own copy only, else ask once/
+  const gate = /verify user-approved `approval <folder>` digests\. Git-free: own copy only, else ask once/
   const beforeStage = entry.split('Read first matching')[0]
   assert.match(beforeStage, gate)
-  for (const term of ['approval <folder>', 'user-approved', 'in own copy only', 'else ask once'])
+  assert.doesNotMatch(beforeStage.replace('user-approved', 'recorded'), gate, 'record alone cannot grant approval')
+  for (const term of ['approval <folder>', 'user-approved', 'own copy only', 'else ask once'])
     assert.doesNotMatch(beforeStage.replace(term, ''), gate)
   const own = /Git-free: accept user-approved digests in own copy, else ask once/
   assert.match(design, own)

@@ -418,7 +418,10 @@ Freeze versions, order, code, hidden checks, worker policy, delivery and indepen
 Use five repetitions per task and arm. Pair by task and repetition. Bootstrap the eight tasks as clusters with
 all repetitions together (10,000 draws, seed 427). Compare new on separately with new off, main, prior on
 (294add9) and isolated Ponytail 5.4.0 full. Apply the task-cost conditions above to each comparison. Report
-each interval and source delta. Keep external performance separate from internal qualification.
+each interval and source delta. For the common fixtures, require a strict decrease over defect and
+refactor tasks even when the new chunks feature alone shrinks. Count the full set separately. Inspect
+the labels refactor in the isolated Node harness with ordinary V8 call sites. Missing stack evidence is
+inconclusive. Verify the structural result independently. Keep external performance separate from internal qualification.
 No result generalizes beyond these bounded tasks. No live launch follows from this offline schedule.
 
 ### Comparing small-request routing

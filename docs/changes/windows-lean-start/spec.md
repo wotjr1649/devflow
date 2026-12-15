@@ -21,8 +21,12 @@ Satisfy the [intent](intent.md) with the existing skills, one optional hook and 
    The supported Windows layout uses system PowerShell on C: and Node in Program Files. On mismatch
    suppress advice. Do not route a project-controlled executable through an unsupported host.
    Probe discovery in a disposable synthetic home first, with no live credentials or upstream model.
-   Verify inactive/untrusted behavior before enabling the verified candidate in the dedicated test
-   profile. Check event counts on the first outbound synthetic request, before any model response.
+   In each host verify a disabled or untrusted control before enabling the candidate. Observe actual
+   dispatch via host lifecycle records or attributed process starts, independently of context counts.
+   Require zero launcher starts without trust or when disabled and one per trusted fresh root,
+   one startup body on the first synthetic request and no extra body on child, resume or compact.
+   Guard unsupported platforms before launching a Windows executable. Use a silent no-op on
+   unsupported platforms and entry fallback when no context arrives. No POSIX runtime claim.
    For migration detect manual definitions before activation. Back up the matching trial definition
    and trust key and replace that pair only. On mismatch or duplicates hold activation, never change
    personal settings. Document manual removal before upgrade and restore only the recorded trial pair
@@ -53,6 +57,7 @@ Satisfy the [intent](intent.md) with the existing skills, one optional hook and 
    case reservations, revision, host, model, tool set, session hash, usage, result and warning state.
    Reconcile the complete prefix before any next call. A reservation without a verified completion
    or a lost warning history stops the series. No split resume after a stop without owner decision.
+   For runSerial require matching native report, trial and trace estimates or stop as unknown.
    An estimate may apply a secondary stop only. Never synthesize a receipt from subscription metadata.
 5. Retain one Change per implementation PR, verified reviews, archive-by-move, required CI, expected-head
    merges, protected drafts and packaging order. No release while a mandatory criterion is unresolved.

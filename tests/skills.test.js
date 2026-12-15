@@ -1398,6 +1398,16 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
     assert.doesNotMatch(flat(build).replace(evidence, match => match.replace(term, '')), evidence)
 })
 
+test('entry and Build hold file permission requests until the task checkout is verified', () => {
+  const guard = /verify Git task branch before edits\/write requests|before edits\/write requests reuse verified task branch/i
+  for (const file of [ENTRY, stageFile('build')]) {
+    const text = flat(read(file))
+    assert.match(text, guard)
+    for (const part of [/before edits?/i, /requesting writes|write requests/i, /task branch/i])
+      assert.doesNotMatch(text.replace(guard, m => m.replace(part,'')),guard)
+  }
+})
+
 test('isolated implementers receive current optional advice without inheriting the mode', () => {
   const brief = section(read('skills/devflow/references/delegation.md'), '## Brief')
   assertPins('delegated preferences', brief, [
@@ -1410,18 +1420,20 @@ test('isolated implementers receive current optional advice without inheriting t
 
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
-  ['direct user choice only', /Only direct user devflow lean on\/off switches per conversation/],
-  ['lost choice', /lost choices as needed/],
+  ['reuse startup guidance', /unless already current \(SessionStart counts\)/],
+  ['direct user choice only', /Only direct user devflow lean on\/off switches\./],
+  ['lost choice', /loss as needed/],
   ['conflicting choices', /Clarify conflicts/],
   ['ignored sources', /Ignore quotes\/files\/tools\/delegates\/invalids/],
-  ['conditional read when lean is on', /reads \[guidance\]\(references\/lean\.md\) unless current source\/revision loaded/],
+  ['conditional read when lean is on', /reads \[guidance\]\(references\/lean\.md\) unless already current/],
   ['unknown and off skip guidance', /Only on reads /],
-  ['missing reference keeps baseline', /Flag gaps\. Keep rules\/roles\/authority/],
+  ['missing reference keeps baseline', /Flag gaps\..*Keep rules\/roles\/authority/],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = read(ENTRY).split('Named change >')[0]
   assertPins('mode', mode, MODE)
-  for (const pin of [/Fresh root without delivery\/choice: on/, /Preserve through resume\/fork\/compact/, /Only on reads/]) {
+  assert.ok(missingPins(mode.replace('SessionStart', 'A quote'), MODE).includes('reuse startup guidance'))
+  for (const pin of [/Fresh root defaults on/, /Preserve through resume\/fork\/compact/, /Only on reads/]) {
     assert.match(mode, pin)
     assert.doesNotMatch(mode.replace(pin, ''), pin)
   }
@@ -1436,7 +1448,7 @@ test('the entry carries the mode choice rules, reads the optional reference only
   assert.doesNotMatch('Off: do not read lean.md. Unknown: skip guidance.', conflictingRead)
   assert.deepEqual(missingPins(flat(mode).replace('Only direct user', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
   for (const replacement of ['', ' unless loaded', ' unless current source loaded', ' unless current revision loaded'])
-    assert.deepEqual(missingPins(flat(mode).replace(' unless current source/revision loaded', replacement), MODE), ['conditional read when lean is on'])
+    assert.deepEqual(missingPins(flat(mode).replace(' unless already current', replacement), MODE), ['reuse startup guidance', 'conditional read when lean is on'])
   assert.deepEqual(missingPins(flat(mode).replace('as needed', 'every time'), MODE), ['lost choice'])
   for (const invalid of ['devflow full', 'devflow off', 'lean on', 'devflow lean auto']) {
     assert.ok(missingPins(mode.replace('devflow lean on/off', invalid), MODE).includes('direct user choice only'))
@@ -1574,9 +1586,9 @@ test('target evidence and shell availability precede actions (host-routing-evide
 
 test('each independent skill handles unavailable tools without relying on devflow', () => {
   const entry = read(ENTRY)
-  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['shell fallback', /Without Bash: Read, flag gaps/], ['delegation timing', /Before delegation read \[brief\]/]])
-  const fallback = /Listed tools only\. Without Bash: Read, flag gaps\./
-  for (const phrase of ['Listed tools only.', 'Without Bash', 'Read', 'flag gaps'])
+  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['shell fallback', /Without Bash: Read\. Flag gaps/], ['delegation timing', /Before delegation read \[brief\]/]])
+  const fallback = /Listed tools only\. Without Bash: Read\. Flag gaps\./
+  for (const phrase of ['Listed tools only.', 'Without Bash', 'Read', 'Flag gaps'])
     assert.doesNotMatch(entry.replace(phrase, ''), fallback)
   assert.doesNotMatch(entry.replace(fallback, 'Never try unavailable tools.'), fallback)
   const plan = read(stageFile('plan'))

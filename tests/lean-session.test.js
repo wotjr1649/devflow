@@ -7,10 +7,10 @@ const { spawnSync } = require('node:child_process')
 
 const root = path.resolve(__dirname, '..')
 const fresh = { hook_event_name: 'SessionStart', source: 'startup', session_id: 'synthetic' }
-function invoke(input) {
+function invoke(input, pluginRoot = root) {
   const result = spawnSync(process.execPath, [path.join(root, 'hooks/lean.cjs')], {
     encoding: 'utf8', input: typeof input === 'string' ? input : JSON.stringify(input),
-    env: { CLAUDE_PLUGIN_ROOT: root, SystemRoot: process.env.SystemRoot }, timeout: 10000
+    env: { CLAUDE_PLUGIN_ROOT: pluginRoot, SystemRoot: process.env.SystemRoot }, timeout: 10000
   })
   assert.equal(result.status, 0, result.stderr)
   assert.equal(result.stderr, '')
@@ -28,7 +28,10 @@ test('only a fresh root gets one lean body and compaction gets recovery without 
       assert.match(text, /confirmed on/)
       assert.match(text, /off or unknown/i)
       assert.doesNotMatch(text, /default on/)
-    } else assert.match(text, /devflow lean on\/off/)
+    } else {
+      assert.match(text, /devflow lean on\/off/)
+      assert.match(text, /lean\.md loaded/i)
+    }
   }
 })
 test('missing evidence, child, resume, fork, invalid events and oversized input are silent', () => {
@@ -38,26 +41,38 @@ test('missing evidence, child, resume, fork, invalid events and oversized input 
   for (const input of ['{', 'null', JSON.stringify({...fresh, prompt:'x'.repeat(65536)})])
     assert.equal(invoke(input), '')
 })
-test('activation requires a verified host and is never installed by discovery', () => {
-  const {registration} = require('../hooks/lean.cjs')
-  assert.equal(fs.existsSync(path.join(root,'hooks/hooks.json')),false)
-  assert.throws(() => registration({}))
-  if (process.platform !== 'win32') return
-  const proof = {host:'claude',version:'2.1.347',rootOnly:true,once:true,isolated:true,packageRoot:root,node:process.execPath}
-  for (const key of Object.keys(proof)) assert.throws(() => registration({...proof,[key]:undefined}))
-  const config = registration(proof)
+test('a missing, relative or different host root never supplies advice', () => {
+  for (const value of ['', '.', path.dirname(root)]) assert.equal(invoke(fresh, value), '')
+})
+test('both hosts discover one Windows launcher with no project or profile lookup', () => {
+  const config = require('../hooks/hooks.json')
   assert.deepEqual(Object.keys(config.hooks),['SessionStart'])
   const [group] = config.hooks.SessionStart
   assert.equal(config.hooks.SessionStart.length,1)
   assert.equal(group.matcher,'^(startup|clear|compact)$')
   assert.equal(group.hooks.length,1)
-  const [{type,command}] = group.hooks
+  const [{type,command,commandWindows,timeout}] = group.hooks
   assert.equal(type,'command')
-  assert.ok(command.includes(process.execPath.replaceAll('\\','/')))
+  assert.equal(timeout,5)
+  assert.match(command, /case .*CLAUDE_PLUGIN_ROOT.*\[A-Za-z\]:/)
+  for (const cmd of [command,commandWindows]) {
+    assert.match(cmd, /Windows\/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe -NoLogo -NoProfile -NonInteractive /)
+    assert.match(cmd, /CLAUDE_PLUGIN_ROOT/)
+    assert.match(cmd, /lean\.cjs/)
+    assert.match(cmd, /NODE_OPTIONS/)
+    assert.match(cmd, /C:\/Program Files\/nodejs\/node\.exe/)
+    assert.doesNotMatch(cmd, /ExecutionPolicy|Bypass|node |\$\(/i)
+  }
+  if (process.platform !== 'win32') {
+    const result = spawnSync('/bin/sh', ['-c',command], {env:{}, encoding:'utf8'})
+    assert.equal(result.status,0)
+    assert.equal(result.stdout + result.stderr,'')
+    return
+  }
   for (const preload of ['', 'invalid']) {
-    const result = spawnSync(command, {shell:process.env.ComSpec,encoding:'utf8',input:JSON.stringify(fresh),
-      env:{SystemRoot:process.env.SystemRoot, NODE_OPTIONS:preload}, timeout:15000})
+    const result = spawnSync(commandWindows, {shell:process.env.ComSpec,encoding:'utf8',input:JSON.stringify(fresh),
+      env:{...process.env, CLAUDE_PLUGIN_ROOT:root, NODE_OPTIONS:preload}, timeout:15000})
     assert.equal(result.status,0,result.stderr)
-    assert.equal(result.stdout,preload ? '' : invoke(fresh))
+    assert.equal(result.stdout,preload || !fs.existsSync('C:/Program Files/nodejs/node.exe') ? '' : invoke(fresh))
   }
 })

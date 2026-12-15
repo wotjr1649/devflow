@@ -254,7 +254,7 @@ folder needs `--trust-plugin`, given only after checking that the worktree HEAD 
 
 ### Serial trigger gate
 
-If authorization requires stopping on a prohibited attempt, never launch a whole tag. Use
+If authorization requires stopping on a prohibited attempt, never launch a whole tag. For paid trials use
 `runBatch({ cases, model, host, ceiling, reserve }, options, runOne)` from `evals/serial-trigger.cjs` with unique
 literal trigger names, full model ID, expected Claude Code version, remaining approved dollars and a positive
 reserve covering the costliest trial. This local module does not launch a host. Its operator supplies a
@@ -280,8 +280,16 @@ ordered batch with name, session, cost, actual payment confirmation and independ
 warning, stop and passed fields. Missing or inconsistent receipts leave spent null. Keep the verified
 subtotal separate from the reported subtotal. Never reconstruct receipts from trial
 records. Do not reclaim an interrupted reservation or locked directory. An unresolved stop holds the batch.
-Keep one warning across models and phases by withholding the callback after any warning. Use `runSerial`
-alone only for offline checks.
+Keep one warning across models and phases by withholding the callback after any warning.
+
+For separately approved subscription functionality checks, use `runSerial` for trigger traces and
+grades. Require the host's report, trial and trace estimates to match. They are not receipts.
+Use a single private operator, lock the pinned plan and reserve each attempt before dispatch.
+Reconcile the complete prefix of case, setup, session, grade, warning and usage evidence before continuing.
+Require Claude usage credits off. Check Codex allowance and balance before and after each case.
+Stop at the first debit, quota risk, forbidden attempt, missing proof, stale configuration or unresolved
+reservation. Never retry automatically. A stop requires an owner decision before resumption.
+Report skipped and failed cases. No subscription result proves price savings.
 
 The gate checks every tool attempt against Skill, Read, Glob and Grep, including denied calls. A non-null
 `stop` blocks the next case. It cannot cancel a running turn. A failed grade stays failed even on a complete,
@@ -363,22 +371,27 @@ A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost 
 
 ### Lean delivery
 
-Verify one trusted registration per host version, a root-only startup and clear, and no delivery to children.
-Require a trusted launcher, shell, installed root and Node search path excluding the project, startup profiles
-and runtime preloads. If these prerequisites cannot be demonstrated, leave delivery disabled. Never infer
-activation from installation. Observe one startup context, no reset on resume or fork, and reminder only
-on automatic/manual compact. Exercise on, off, missing guidance, ambiguous mode and worker replacement.
-Measure the entire wrapper, body, lookup and worker costs. Scope test trust to isolated profiles only.
+Use [Claude plugin discovery](https://code.claude.com/docs/en/plugins-reference) and
+[Codex bundled hooks](https://developers.openai.com/codex/hooks/#plugin-bundled-hooks).
+Enable the plugin in a trusted folder. In Codex review the exact definition in `/hooks` after
+installation or update. Never bypass trust. No project configuration is needed for lean startup.
 
-The package is inert until a verified Windows operator registers its SessionStart command.
-From a trusted absolute Node process outside the project, load the reviewed package's hooks/lean.cjs.
-Its registration function accepts independently checked host (claude or codex), exact version,
-canonical packageRoot and node paths and true rootOnly, once and isolated attestations. These are
-operator evidence requirements, never model assertions. Confirm them with a benign isolated probe first.
-Install the returned JSON once in the approved profile only. Require an isolated shell without profiles
-or preload variables, trusted immutable directories and exact tool versions. Never trust project settings.
-Recheck before each host or package change. If identity, trust, unique delivery or child isolation is
-uncertain, leave the registration disabled and report the gap. A session ID alone proves none of these.
+On Windows the supported layout uses Git Bash for Claude Code, Windows PowerShell on C: without
+profiles and `C:\Program Files\nodejs\node.exe`. Verify these paths, the package and shell environment
+before trusting them. The launcher ignores project PATH and refuses Node preloads. Other environments
+use the entry fallback. Missing guidance grants no authority.
+
+When replacing a test registration, compare the old definition, installed files and trust key first.
+Back up just the verified manual pair outside the profile. Retire only that pair before enabling the
+bundled definition. Stop on drift or duplicate entries. Restore only that pair on failed migration
+after checking for intervening edits. Keep everyday profiles and unrelated settings untouched.
+
+Verify each package and host version in isolated profiles using synthetic requests without upstream
+traffic. Observe dispatch independently of model context. Require zero starts while disabled or
+untrusted, then one trusted start and one lean body on startup or clear. Check child exclusion,
+no reset on resume or fork, and recovery only after compact. Test explicit choices, absent guidance,
+ambiguous mode and replacement workers. Check tool traces for redundant reads. Count wrapper,
+body, lookup and worker costs separately. Never infer activation from installation or a model claim.
 
 ### Task cost
 
@@ -731,7 +744,7 @@ exit and checking for remaining recovery use, the operator can remove the specif
 
 Integration into `main` after testing a development build follows [Integration and CI](specs/repository.md#integration-and-ci).
 Ordinary integration and version changes are distinguished in the [version policy](specs/packaging.md#version), and
-when distributing, follow the order of tags, Release, common catalog and everyday-install verification in [Release and
+when distributing, follow the order of tags, Release, common catalog and isolated installation verification in [Release and
 rollback](specs/packaging.md#release-and-rollback).
 Running a development build per this guide is not an update of the everyday channel.
 

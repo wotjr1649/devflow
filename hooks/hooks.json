@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|clear|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"$CLAUDE_PLUGIN_ROOT\" in [A-Za-z]:*) exec C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoLogo -NoProfile -NonInteractive -Command 'if (!$env:NODE_OPTIONS -and $env:CLAUDE_PLUGIN_ROOT -match \"^[A-Za-z]:[\\\\/]\" -and [IO.File]::Exists(\"C:/Program Files/nodejs/node.exe\")) { & \"C:/Program Files/nodejs/node.exe\" ([IO.Path]::Combine($env:CLAUDE_PLUGIN_ROOT,\"hooks\",\"lean.cjs\")) }' ;; esac",
+            "commandWindows": "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoLogo -NoProfile -NonInteractive -Command \"if (-not [Environment]::GetEnvironmentVariable('NODE_OPTIONS') -and [Environment]::GetEnvironmentVariable('CLAUDE_PLUGIN_ROOT') -match '^[A-Za-z]:[\\\\/]' -and [IO.File]::Exists('C:/Program Files/nodejs/node.exe')) { & 'C:/Program Files/nodejs/node.exe' ([IO.Path]::Combine([Environment]::GetEnvironmentVariable('CLAUDE_PLUGIN_ROOT'),'hooks','lean.cjs')) }\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -7,7 +7,7 @@
 | Any change | The `docs/changes/<id>/` folder the request or branch names; follow its approved intent/spec/plan |
 | CSV encoding | `src/csv.js` and its tests |
 
-Load devflow before consequential planning/build(ID/feature)/resume/advice/status/review/incidents. Shared contracts/architecture/components/trust/security/permissions(duration): Plan, audit trust/security, intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. Before edits/write requests verify task branch (.git/HEAD), output tests/API. Scoped reads find targets/credible checks, never grants. Ask only decisions/grants. Name ambiguity ignoring branches. Clear bounded authorized routine edits (sometimes restoration) skip devflow/docs/questions. Respect endpoints/report skips.
+Load devflow before consequential planning/build(ID/feature)/resume/advice/status/review/incidents. Shared contracts/architecture/components/trust/security/permissions(duration): Plan, audit trust/security, intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. Before edits/edit requests verify task branch (.git/HEAD), output tests/API. Scoped reads find targets/credible checks, never grants. Ask only decisions/grants. Name ambiguity ignoring branches. Clear bounded authorized routine edits (sometimes restoration) skip devflow/docs/questions. Respect endpoints/report skips.
 
 ## Commands
 

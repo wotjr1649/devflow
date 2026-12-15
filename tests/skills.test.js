@@ -311,9 +311,9 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
 test('evidence fields: checks and reviews record what reuse and staleness depend on', () => {
   const entry = read(ENTRY)
   assertPins('evidence fields', entry, [
-    ['check scope', /scope\/revision per check \(command\/exit\/conditions\)/],
-    ['review scope', /scope\/revision per check \([^)]+\), review \(reviewer\/findings\/handling\)/],
-    ['source', /Docs\/Git\/PR\. No saved state\./],
+    ['check scope', /scope\/revision per check\(command\/exit\/conditions\)/],
+    ['review scope', /scope\/revision per check\([^)]+\), review\(reviewer\/findings\/handling\)/],
+    ['source', /Docs\/Git\/PR only\. Stateless\./],
   ])
   assert.match(read(stageFile('build')), /Evidence per criterion\/HEAD\./)
   assert.match(read(stageFile('test')), /reviewer, scope, head SHA or file hashes, findings and handling/)
@@ -1400,10 +1400,12 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
 
 test('entry and Build hold file permission requests until the task checkout is verified', () => {
   const entry = read(ENTRY).split('Clear bounded')[0]
-  const stop = /Default\/unknown Git branch blocks all edits\/write requests\. Check trusted host or `\.git\/HEAD`\./
+  const stop = /Verify current Git task branch \(trusted host\/`\.git\/HEAD`\)\. Default\/unknown blocks file edits\/write requests\./
   assert.match(entry, stop)
-  for (const term of ['Default/', 'unknown', 'blocks all', 'edits/', 'write requests', 'trusted', '.git/HEAD'])
-    assert.doesNotMatch(entry.replace(term,''), stop)
+  for (const branch of ['previous Git task branch', 'current Git branch', 'current unrelated branch'])
+    assert.doesNotMatch(entry.replace('current Git task branch', branch),stop)
+  for (const term of ['Git', 'Default/', 'unknown', 'blocks file', 'edits/', 'write requests', 'trusted', '.git/HEAD'])
+    assert.doesNotMatch(entry.replace(stop, m => m.replace(term,'')), stop)
   const build = flat(read(stageFile('build')))
   const guard = /before edits\/write requests reuse verified task branches/i
   assert.match(build, guard)

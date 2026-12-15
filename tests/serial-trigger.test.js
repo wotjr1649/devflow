@@ -214,7 +214,7 @@ const tmpdir = require('./tmpdir')
 const fs = require('node:fs')
 const path = require('node:path')
 
-test('one verified startup pair can precede init without masking a failed grade, tool attempt or bad evidence', () => {
+test('one verified startup pair can precede init without masking a failed grade, tool attempt or bad evidence', t => {
   const root = path.resolve(__dirname, '..')
   const stdout = require('node:child_process').execFileSync(process.execPath, [path.join(root, 'hooks/lean.cjs')], {
     input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'fixture' }),
@@ -251,12 +251,25 @@ test('one verified startup pair can precede init without masking a failed grade,
     assert.equal(paid.spent, mismatch ? null : 0.125)
     assert.equal(paid.stop, mismatch ? 'unverified' : null)
   }
+  const read = fs.readFileSync
+  const blocked = t.mock.method(fs, 'readFileSync', (file, ...args) => {
+    if (file === path.join(root, 'hooks/lean.json')) throw Error('unavailable')
+    return read(file, ...args)
+  })
+  const { options } = operator()
+  const unreadable = runBatch(current, options, name => withHook(name))
+  blocked.mock.restore()
+  assert.equal(unreadable.reportedSubtotal, 0.125)
+  assert.equal(unreadable.verifiedSubtotal, 0)
+  assert.equal(unreadable.spent, null)
+  assert.equal(unreadable.stop, 'unverified')
   for (const corrupt of [
     t => t.shift(), t => t.splice(1, 1), t => t.splice(2, 1), t => t.unshift(...t.slice(0, 2)),
     t => t.splice(1, 0, t[3]), t => t.push(t[1]), t => { t[0].type = 'assistant' },
     t => { t[0].hook_id = '' }, t => { t[1].hook_id = 'other' }, t => { t[1].session_id = 'other' },
     t => { t[0].session_id = 'other' }, t => { t[0].hook_event = 'PreToolUse' },
     t => { t[0].uuid = null }, t => { t[1].uuid = t[0].uuid }, t => { t[1].uuid = 'invalid' },
+    t => { t[0].uuid = 'aaaaaaaa-0000-4000-8000-000000000001'; t[1].uuid = t[0].uuid.toUpperCase() },
     t => { t[0].written_at = {} }, t => { t[1].written_at = 'invalid' }, t => { delete t[1].written_at },
     t => { t[0].written_at = '2026-12-15T00:00:01.000Z' },
     t => { t[1].hook_name = 'SessionStart:compact' }, t => { t[1].subtype = 'permission_denied' },

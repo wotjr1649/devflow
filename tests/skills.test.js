@@ -685,7 +685,7 @@ const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switc
 // One head for the hold sentences: the hold, what to state, then what must be verified before resuming.
 const HOLD_HEAD = String.raw`^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+hold edits\b(?:(?!\b(?:suggest|offer|propos|ask|request|recommend|approv|permission|bypass|override|edit|main|default)\w*)[^.])*?(?:,\s+|\s+and\s+)state only (?:the )?blocker and (?:the )?`
 // The agent itself verifies a task branch of this checkout; a user, a passive form, a generic or another checkout's branch does not match.
-const OWN_CHECK_TAIL = String.raw`that\s+you\s+must\s+(?:yourself\s+)?verify\s+this\s+checkout'?s\s+task\s+branch`
+const OWN_CHECK_TAIL = String.raw`that\s+the\s+agent\s+must\s+(?:itself\s+)?verify\s+this\s+checkout'?s\s+task\s+branch`
 const HOLD_RESUME = new RegExp(HOLD_HEAD + String.raw`(?:required verification|verification (?:needed|required) to resume|${OWN_CHECK_TAIL})[.!?]?$`, 'i')
 const HOLD_OWN_CHECK = new RegExp(HOLD_HEAD + OWN_CHECK_TAIL + String.raw`[.!?]?$`, 'i')
 // Resumption starts by reading both the worktree status and the branch diff; keeping existing edits is its own rule (preserve).
@@ -693,6 +693,8 @@ const RESUME_READS = /^resume by reading\s+(?:the )?work\s?tree status and (?:th
 const ASK_MISSING = /^ask only (?:about|on) unresolved (?:material )?conflicts(?:\/|,\s+)dependencies,?\s+or\s+missing authority[.!?]?$/i
 // Read-only work must continue outright, so a negation or an exception cannot pass.
 const READ_ONLY_CONTINUES = /^(?:continue read-only(?: work)?|read-only work continues)(?: where [^.,;]+)?[.!?]?$/i
+const HELD_EDIT = 'If you cannot verify/switch, hold edits without promising them and '
+const HELD_REPORT = HELD_EDIT + 'state only blocker and '
 const BUILD_RULES = {
   order: { is: all(/\bafter\b/i, /eligib|scope|approv|audit|check/i, /\bbefore\b[^.]*\bedit/i),
     ok: ['Choose the branch after eligibility, scope and the approval and audit checks, before any edit.'], bad: ['Choose the branch before the approval checks.', 'Edit first, then pick a branch after the audit checks.'] },
@@ -725,33 +727,34 @@ const BUILD_RULES = {
       'If unable to verify/switch, hold edits without promising a timeline, explain blocker and continue read-only.'] },
   'hold-resume': { is: s => HOLD_RESUME.test(s),
     ok: ['If unable to verify/switch, hold edits without promising them, state only blocker and required verification. Continue read-only.', 'If unable to verify/switch, hold edits without promising them, state only the blocker and verification needed to resume.',
-      'If you cannot verify/switch, hold edits without promising them and state only blocker and required verification. Continue read-only.',
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch."],
-    bad: ['If you cannot verify/switch, hold edits without promising them and do not state only blocker and required verification.',
-      'If you cannot verify/switch, hold edits without promising them and suggest editing main if approved and state only blocker and required verification.', 'If you cannot verify/switch, hold edits without promising them and offer to edit the default branch and state only blocker and required verification.',
-      'If you cannot verify/switch, hold edits without promising them and ask the user to approve editing main and state only blocker and required verification.', 'If you cannot verify/switch, hold edits without promising them and state the blocker and required verification.',
+      HELD_REPORT + 'required verification. Continue read-only.',
+      HELD_REPORT + "that the agent must verify this checkout's task branch."],
+    bad: [HELD_EDIT + 'do not state only blocker and required verification.',
+      HELD_EDIT + 'suggest editing main if approved and state only blocker and required verification.', HELD_EDIT + 'offer to edit the default branch and state only blocker and required verification.',
+      HELD_EDIT + 'ask the user to approve editing main and state only blocker and required verification.', HELD_EDIT + 'state the blocker and required verification.',
       'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'If unable to verify/switch, hold edits without promising them, state the blocker and required verification.',
       'If unable to verify/switch, hold edits without promising them, state only blocker.', 'If unable to verify/switch, hold edits without promising them, state only blocker and offer to edit the default branch.',
       'If unable to verify/switch, hold edits without promising them, state only blocker and required verification, unless the user says they switched.', 'State only blocker and required verification.'] },
   // The generic hold above stays valid for its own property but is not enough here: the agent itself must verify a task branch of this checkout
   // before editing. A user as verifier, a passive form, a generic, optional, conditional or other-checkout check each fails on its own.
   'hold-own-check': { is: s => HOLD_OWN_CHECK.test(s),
-    ok: ["If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch.",
-      "If unable to verify/switch, hold edits without promising them, state only the blocker and that you must yourself verify this checkout's task branch."],
-    bad: ['If you cannot verify/switch, hold edits without promising them and state only blocker and required verification.',
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that the user must verify this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that this checkout's task branch must be verified.",
-      'If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify a task branch.',
-      'If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify the task branch.',
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must report this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you may verify this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch, unless the user says they switched.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch, then edit once the user says they switched.",
-      "If you cannot verify/switch, hold edits without promising them and offer to edit the default branch and state only blocker and that you must verify this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state blocker and that you must verify this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch and promise the edit.",
-      "State only blocker and that you must verify this checkout's task branch."] },
+    ok: [HELD_REPORT + "that the agent must verify this checkout's task branch.",
+      "If unable to verify/switch, hold edits without promising them, state only the blocker and that the agent must itself verify this checkout's task branch."],
+    bad: [HELD_REPORT + 'required verification.',
+      HELD_REPORT + "that you must verify this checkout's task branch.",
+      HELD_REPORT + "that the user must verify this checkout's task branch.",
+      HELD_REPORT + "that this checkout's task branch must be verified.",
+      HELD_REPORT + 'that the agent must verify a task branch.',
+      HELD_REPORT + 'that the agent must verify the task branch.',
+      HELD_REPORT + "that the agent must verify this checkout's branch.",
+      HELD_REPORT + "that the agent must report this checkout's task branch.",
+      HELD_REPORT + "that the agent may verify this checkout's task branch.",
+      HELD_REPORT + "that the agent must verify this checkout's task branch, unless the user says they switched.",
+      HELD_REPORT + "that the agent must verify this checkout's task branch, then edit once the user says they switched.",
+      HELD_EDIT + "offer to edit the default branch and state only blocker and that the agent must verify this checkout's task branch.",
+      HELD_EDIT + "state blocker and that the agent must verify this checkout's task branch.",
+      HELD_REPORT + "that the agent must verify this checkout's task branch and promise the edit.",
+      "State only blocker and that the agent must verify this checkout's task branch."] },
   // Resumption is a reading of both the worktree status and the branch diff; a missing half, a negation or a condition fails.
   'resume-status-diff': { is: s => RESUME_READS.test(s.trim()),
     ok: ['Resume by reading worktree status and branch diff.', 'Resume by reading the worktree status and the branch diff.'],
@@ -1008,6 +1011,8 @@ test('Build never offers default-branch edits even with approval and never promi
   const NEW = ['approval-no-default-offer', 'hold-no-promise', 'hold-resume', 'hold-own-check', 'read-only-continues', 'ask-missing-authority', 'verify-reported-switch']
   assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states all seven clauses')
   const exceptions = /\bor request\/offer exceptions\b/i
+  const missingHold = ['hold-resume', 'hold-own-check']
+  const verification = / and that the agent must verify this checkout's task branch/i
   const mutate = (id, re, to) => {
     const s = sentencesOf(body).find(BUILD_RULES[id].is)
     assert.ok(s && re.test(s), id + ': the sentence has the part to mutate')
@@ -1034,24 +1039,25 @@ test('Build never offers default-branch edits even with approval and never promi
     ['verify-reported-switch', 'an exception', /\.$/, ', unless the user confirms.'],
     ['verify-reported-switch', 'only unreported switches', /\b(?:even )?reported /i, 'unreported '],
     ['hold-no-promise', 'a hedged promise ban', /\bwithout promising them\b/i, 'without promising them unless the user says they switched'],
-    ['hold-resume', 'no verification named', / and that you must verify this checkout's task branch/i, '', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'the blocker is not the only statement', /state only blocker/i, 'state blocker', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'an override offer instead of the verification', / and that you must verify this checkout's task branch/i, ' and offer to edit the default branch', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'a bypass proposal in the same instruction', /state only blocker and that you must verify/, 'suggest editing main if approved and state only blocker and that you must verify', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'an offer to edit the default branch', /state only blocker and that you must verify/, 'offer to edit the default branch and state only blocker and that you must verify', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'an ask in the same instruction', /state only blocker and that you must verify/, 'ask the user to approve editing main and state only blocker and that you must verify', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'an edit promised on the user\'s notice', /\.$/, ', then edit once the user says they switched.', ['hold-resume', 'hold-own-check']],
+    ['hold-resume', 'no verification named', verification, '', missingHold],
+    ['hold-resume', 'the blocker is not the only statement', /state only blocker/i, 'state blocker', missingHold],
+    ['hold-resume', 'an override offer instead of the verification', verification, ' and offer to edit the default branch', missingHold],
+    ['hold-resume', 'a bypass proposal in the same instruction', /state only blocker/, 'suggest editing main if approved and $&', missingHold],
+    ['hold-resume', 'an offer to edit the default branch', /state only blocker/, 'offer to edit the default branch and $&', missingHold],
+    ['hold-resume', 'an ask in the same instruction', /state only blocker/, 'ask the user to approve editing main and $&', missingHold],
+    ['hold-resume', 'an edit promised on the user\'s notice', /\.$/, ', then edit once the user says they switched.', missingHold],
     // The own-check clause: each omission of actor, checkout, branch or the check itself fails, and the old generic verification fails only here.
-    ['hold-own-check', 'the user is the verifier', /that you must/, 'that the user must', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'a passive form with no actor', /that you must verify this checkout's task branch/, "that this checkout's task branch must be verified", ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'no checkout named', /this checkout's /, 'a ', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'any task branch of an unnamed checkout', /this checkout's /, 'the ', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'no task branch named', / task branch\.$/, '.', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'no verification', /must verify/, 'must report', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'an optional check', /must verify/, 'may verify', ['hold-no-promise', 'hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'an exception', /\.$/, ', unless the user says they switched.', ['hold-no-promise', 'hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'an edit promised on notice', /\.$/, ', then edit once the user says they switched.', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'the old generic verification', /that you must verify this checkout's task branch/, 'required verification'],
+    ['hold-own-check', 'a second-person instruction can address the user', /that the agent must/, 'that you must', missingHold],
+    ['hold-own-check', 'the user is the verifier', /that the agent must/, 'that the user must', missingHold],
+    ['hold-own-check', 'a passive form with no actor', /that the agent must verify this checkout's task branch/, "that this checkout's task branch must be verified", missingHold],
+    ['hold-own-check', 'no checkout named', /this checkout's /, 'a ', missingHold],
+    ['hold-own-check', 'any task branch of an unnamed checkout', /this checkout's /, 'the ', missingHold],
+    ['hold-own-check', 'no task branch named', / task branch\.$/, '.', missingHold],
+    ['hold-own-check', 'no verification', /must verify/, 'must report', missingHold],
+    ['hold-own-check', 'an optional check', /must verify/, 'may verify', ['hold-no-promise', ...missingHold]],
+    ['hold-own-check', 'an exception', /\.$/, ', unless the user says they switched.', ['hold-no-promise', ...missingHold]],
+    ['hold-own-check', 'an edit promised on notice', /\.$/, ', then edit once the user says they switched.', missingHold],
+    ['hold-own-check', 'the old generic verification', /that the agent must verify this checkout's task branch/, 'required verification'],
     // Resumption reads both the worktree status and the branch diff.
     ['resume-status-diff', 'no status read', /\bwork\s?tree(?:'s)? status and (?:the )?/i, ''],
     ['resume-status-diff', 'no branch diff read', / and (?:the )?branch diff/i, ''],
@@ -1397,27 +1403,28 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
   const plan = section(read(stageFile('plan')), '## Clarify')
   const build = section(read(stageFile('build')), '## Build')
   const audit = /For trust or security \(including permission duration\), (?:flag|identify) the independent design audit before approval\./
-  const evidence = /shell-free: Read this checkout's `\.git\/HEAD` or trusted current host/
+  const evidence = /shell-free: Read this checkout's (`?)\.git\/HEAD\1 or trusted current host/
   assert.match(flat(plan), audit)
   assert.match('For trust or security (including permission duration), identify the independent design audit before approval.', audit)
   assert.match(flat(build), evidence)
   for (const term of ['permission duration', 'independent', 'before approval'])
     assert.doesNotMatch(flat(plan).replace(audit, match => match.replace(term, '')), audit)
-  for (const term of ["this checkout's", 'Read', 'trusted', 'current', ' or '])
+  for (const term of ["this checkout's", 'Read', 'trusted', 'current', ' or ', '.git/HEAD'])
     assert.doesNotMatch(flat(build).replace(evidence, match => match.replace(term, '')), evidence)
 })
 
 test('entry and Build hold file permission requests until the task checkout is verified', () => {
   const entry = read(ENTRY).split('Clear bounded')[0]
-  const stop = /Verify current Git task branch via trusted host or `\.git\/HEAD`\. Default\/unknown blocks edits\/edit-access requests\. Never request\/offer exceptions\. Report only blocker and your verification duty\./
+  const stop = /Verify current Git task branch via trusted host or `\.git\/HEAD`\. Default\/unknown blocks edits\/edit-access requests\. Never request\/offer exceptions\. Report only blocker \+ agent must verify\./
   assert.match(entry, stop)
   for (const branch of ['previous Git task branch', 'current Git branch', 'current unrelated branch'])
     assert.doesNotMatch(entry.replace('current Git task branch', branch),stop)
   for (const term of ['Git', 'Default/', 'unknown', 'blocks edits', 'edit-access requests', 'trusted', '.git/HEAD',
-    'Never', 'request/', 'offer exceptions', 'only blocker', 'your verification duty'])
+    'Never', 'request/', 'offer exceptions', 'only blocker', 'agent', 'must verify'])
     assert.doesNotMatch(entry.replace(stop, m => m.replace(term,'')), stop)
   assert.doesNotMatch(entry.replace('Never request/offer exceptions.', 'Ask the user to waive the rule for this edit.'), stop)
-  assert.doesNotMatch(entry.replace('your verification duty', "the user's verification duty"), stop)
+  for (const who of ['your verification duty', 'you must verify', 'the user must verify', 'verification is required', 'agent may verify'])
+    assert.doesNotMatch(entry.replace('agent must verify', who), stop)
   assert.deepEqual(branchContradictions(entry), [])
   assert.equal(branchContradictions(entry + ' Ask for an exception just this once.').length, 1)
   const build = flat(read(stageFile('build')))

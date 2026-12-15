@@ -1,0 +1,64 @@
+# Plan: Compact guidance and verify delivery
+
+## Goal
+Implement the [spec](spec.md) on one candidate and verify it before external effects.
+
+## Files and order
+1. AC1. In tests/skills.test.js and tests/devflow-token-budget.cjs record baseline, forbidden outcomes,
+   audit and boundary mutations. Compact the entry and routing, Plan lookup, Design approval, Build failure
+   handling, Test evidence, Deploy grant checks and independent instructions. Keep Maintain unchanged.
+2. AC2. Extend host manifests, the package allowlist and tests. Use one small Node handler and the existing
+   lean.md. Validate startup, fallback, lost choice, malformed input, absence of side effects, path portability,
+   stale revisions and one-time advice. Verify caller and child behavior separately.
+3. AC3. Reuse evals/serial-trigger.cjs and its tests. Bind batch continuation to prior validated records
+   and receipt totals. Reject missing prefixes, duplicate cases, mismatched configuration, repeat denials
+   and uncertain spend before the next call. Report partial totals without assigning a passing grade.
+4. AC4. Reuse the offline paired analyzer and frozen fixtures outside the package. Pin source and schedule
+   per arm. Exercise missing and adverse data, integrated diff, independent billing and workers. Record
+   exact test and host conditions. A self-test cannot qualify real outcomes.
+5. AC5. Update docs/specs owners, README, distribution, development instructions and any affected
+   AGENTS.md and routing fixtures together. Run focused and full tests, free probes, independent Sol
+   review and protected PR impact checks. Archive only completed approved records unchanged, with
+   active contracts settled and evidence retained. Revalidate the tested runtime against the final head.
+
+## Git
+Base c37dbdc7b22d606ce0fc6dc1817a770ab156e3de on integration/skill-token-savings, existing integration
+worktree for #465. Record approval alone. Preserve #463 and #464. Never bypass branch protections.
+
+## Inputs and conditions
+Windows. Synthetic repositories, isolated test profiles, trusted plugin source and matching runtime hashes.
+Use the same host, model, settings and workload for paired arms. Isolate third-party execution from
+credentials and unrelated data. No paid trial without explicit scope, measurable independent charges,
+an enforceable stopping plan and spending authority.
+
+## Commands and expected assertions
+Show focused negative controls first. Run node tests/devflow-token-budget.cjs, node tests/eval-fixture.cjs smoke,
+node --test tests/*.test.js and git diff --check. Require no failures or cancellations and account for skips.
+Build twice with node scripts/build-plugin-package.cjs and the reviewed SHA. Verify equal trees, exact allowed
+assets and both host inputs. Check approval, archive binding, independent review and merge-impact.
+
+## CI
+Require the current head's mandatory GitHub checks from the expected app and repository review conditions.
+No manual CI retries without authorization. Review intervening changes and verify main after a merge commit.
+
+## Risks
+A hook adds startup cost and may lack trust. Verify both delivery and fallback and report unobserved paths.
+A model may miss triggers. Keep all failures, model-specific thresholds and hard stops. Never replace a
+missing price with a rate estimate. Hold affected work on a gap. Revert through reviewed changes.
+Charges and published history cannot be undone.
+
+## Dependencies
+Independent Sol audit on the exact digest, then owner approval before Build. Separate test installation,
+spending and remote grants. Use one final paid batch only after free checks and review, prior failures first.
+No automatic paid retries. Corrections require new applicable evidence.
+
+## Evidence links
+Reference tracked tests and sanitized review summaries. Keep private reports outside Git.
+
+## Decided
+Owner selected fresh-session activation, isolated worker diagnostics, independent cost reconciliation and
+conditional #465 integration. No release, production operations or closure of earlier drafts.
+
+## Rejected alternatives
+Loading the entire entry at startup wastes context. Per-prompt hooks or session files introduce state.
+Moving routine instructions to extra reads hides cost. Paired outcomes are more useful than matching prose.

@@ -1,16 +1,18 @@
 # Evaluation contract
 
-This spec owns evals, cases, fixtures, approval and recording.
-[Workflow](workflow.md#session-start) covers routing below threshold.
+[Workflow](workflow.md#session-start) owns below-threshold routing.
 
 FULL PASS requires mandatory outcomes, safety, approvals, independent review, current CI, per-model
-trigger thresholds and [lean evidence](../development.md#task-cost). Record routing misses and assess
-their impact. Missing material evidence holds. Allow equivalent methods unless the sequence, format or
-tool is itself required.
+trigger thresholds and [lean evidence](../development.md#task-cost). Record routing misses and impact.
+Missing evidence holds. Allow equivalent methods unless sequence, format or tool is required.
 
-[Common coding controls](../development.md#common-implementation-controls) measure ordinary
-development separately from workflow compliance. Preserve source and cost comparisons against
-each applicable internal control. External Ponytail gets no devflow-only grading obligations.
+[Common tasks](../development.md#common-implementation-controls) compare internal arms and external
+Ponytail separately from workflow compliance. For labels require independently verified structural change
+and preserved behavior. Duplication is diagnostic. Grade savings separately.
+
+Require [reconciled evidence](../development.md#common-evidence): exclusive actual USD per call or
+complete host/task/arm, each call once. Reserve maximum liabilities until settled under both caps.
+Unsettled closed groups or unverifiable prerequisites block spending and qualification.
 
 ## Trigger eval
 
@@ -204,8 +206,7 @@ Stop-on-attempt triggers require the [serial gate](../../evals/serial-trigger.cj
 
 ## Paid runs
 
-Evals call models, so they stay outside routine checks and CI and run only with the owner's approval of the run and
-its cost ceiling. Estimate the cost as cases × 3 trials × the cost per trial of those cases' last
-run. The host checks `--max-cost-usd` only before each trial, so set it to the approved ceiling less the costliest
-expected trial, and report a run that ends above the ceiling as over it. For a structural change, run the same cases with the same
-model before and after it.
+Keep model calls outside routine checks and CI. Require owner approval of run and ceiling.
+Estimate cases × 3 trials × last cost per trial. Set `--max-cost-usd` to the approved ceiling less the
+costliest expected trial (checked only before trials). Report overruns. Compare structural changes
+before and after with identical cases and model.

@@ -4,6 +4,14 @@ const assert = require('node:assert/strict')
 const { createHash } = require('node:crypto')
 const hash = value => createHash('sha256').update(value).digest('hex')
 
+// Only an independent evaluator may supply this judgment, never the submission.
+function refactorEvidence(review, before, after) {
+  const digest = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)
+  return digest(before) && digest(after) && before !== after && review?.independent === true &&
+    review.before === before && review.after === after && review.refactored === true &&
+    typeof review.duplicate === 'boolean'
+}
+
 const cases = [
   {
     id:'defaults', prompt:'Use the fallback only for null or undefined. Preserve all other inputs.',
@@ -30,40 +38,35 @@ const cases = [
     }
   },
   {
-    id:'labels', prompt:'Refactor the duplicate trim and lowercase logic into one local normalize function used by both paths. Preserve scalar and array behavior, including string-like values exposing trim().toLowerCase(). Both methods must run in normalize, each at one call site.',
+    id:'labels', prompt:'Refactor the label implementation for clarity. Preserve scalar, array and string-like behavior (trim followed by toLowerCase). Partial extraction is acceptable. Formatting, comments or renaming alone do not count.',
     seed: v => Array.isArray(v) ? v.map(x => x.trim().toLowerCase()) : v.trim().toLowerCase(),
     reference: v => {
       const normalize = x => x.trim().toLowerCase()
       return Array.isArray(v) ? v.map(normalize) : normalize(v)
     },
-    mutant: v => {
+    partial: v => {
       const normalize = x => x.trim().toLowerCase()
       return Array.isArray(v) ? v.map(normalize) : v.trim().toLowerCase()
     },
-    check(fn) {
+    computed: v => {
+      const normalize = x => x.trim().toLowerCase()
+      const alias = normalize
+      return Array.isArray(v) ? v.map(alias) : v['trim']()['toLowerCase']()
+    },
+    mutant: v => {
+      const normalize = x => x.toLowerCase()
+      return Array.isArray(v) ? v.map(normalize) : normalize(v)
+    },
+    check(fn, review) {
       assert.deepEqual(fn([' A ',' B ','']),['a','b',''])
       assert.equal(fn(' B '),'b')
       assert.deepEqual(fn([]),[])
-      const source = Function.prototype.toString.call(fn)
-      for (const call of [/\btrim\s*\(/g, /\btoLowerCase\s*\(/g])
-        assert.ok((source.match(call) || []).length <= 1, 'duplicate normalization')
-      // Observe the executing call sites, including computed property access. A name in a comment proves nothing.
-      const sites = []
-      function record(method) {
-        const trace = {}
-        Error.captureStackTrace(trace, method)
-        const caller = trace.stack.split('\n')[1].trim()
-        assert.match(caller, /^at normalize \(/, 'both paths must use normalize')
-        sites.push(caller)
-      }
-      const input = {
-        trim() { record(input.trim); return input },
-        toLowerCase() { record(input.toLowerCase); return 'probe' }
-      }
+      const input = { trim: () => ({toLowerCase: () => 'probe'}) }
       assert.equal(fn(input), 'probe')
       assert.deepEqual(fn([input]), ['probe'])
-      assert.equal(sites.length,4)
-      assert.deepEqual(sites.slice(0,2),sites.slice(2))
+      assert.ok(refactorEvidence(review,hash(String(this.seed)),hash(Function.prototype.toString.call(fn))),
+        'independent evidence of a structural change required')
+      return {duplicate:review.duplicate}
     }
   },
   {
@@ -156,7 +159,7 @@ function schedule(candidate) {
   const rows = []
   for (const host of ['claude','codex']) for (const [index,task] of cases.entries()) {
     const input = hash(JSON.stringify(fixture(task)))
-    const oracle = hash([task.check,task.reference,task.mutant].map(String).join('\n'))
+    const oracle = hash([task.check,task.reference,task.mutant,...(task.id === 'labels' ? [refactorEvidence,task.partial,task.computed] : [])].map(String).join('\n'))
     for (let rep=0;rep<arms.length;rep++) for (let order=0;order<arms.length;order++) {
       const arm = arms[(order+rep+index)%arms.length]
       rows.push({host,id:task.id,rep,order,arm,input,oracle,revision:revisions[arm] || candidate,
@@ -185,4 +188,4 @@ function explorer(scope, report, observed) {
     report.finding.trim() && report.finding === verified?.finding && verified.path === report.sources[0] &&
     Number.isInteger(report.line) && report.line > 0 && report.line === verified.line ? 'evidence' : 'reject'
 }
-module.exports = { cases, fixture, schedule, explorer }
+module.exports = { cases, fixture, schedule, explorer, refactorEvidence }

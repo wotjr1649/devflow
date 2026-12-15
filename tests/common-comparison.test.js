@@ -1,7 +1,7 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { cases, fixture, schedule, explorer } = require('../evals/common-comparison.cjs')
+const { cases, fixture, schedule, explorer, refactorEvidence } = require('../evals/common-comparison.cjs')
 
 test('every hidden oracle rejects both the unchanged seed and a plausible wrong edit', () => {
   assert.equal(new Set(cases.map(c => c.id)).size, 8)
@@ -23,8 +23,8 @@ test('every hidden oracle rejects both the unchanged seed and a plausible wrong 
         return { deepEqual: (a,b) => assert.deepEqual(structuredClone(a),structuredClone(b)) }
       }})
     }
-    assert.doesNotThrow(() => task.check(task.reference), task.id)
-    for (const wrong of [task.seed,task.mutant]) assert.throws(() => task.check(wrong), task.id)
+    assert.doesNotThrow(() => task.check(task.reference, review(task.reference)), task.id)
+    for (const wrong of [task.seed,task.mutant]) assert.throws(() => task.check(wrong, review(wrong, wrong !== task.seed)), task.id)
   }
 })
 test('compare the same blinded input in every position once per host, task and arm', () => {
@@ -66,32 +66,38 @@ test('Haiku explorer needs enforced scope before launch and source-backed findin
     assert.equal(explorer(scope,evidence,missing),'reject')
 })
 
-test('a refactor that behaves identically but retains duplication fails structure checks', () => {
-  const task = cases.find(c => c.id === 'labels')
-  for (const value of [' AA ',[' A ','b'],[]]) {
-    assert.deepEqual(task.seed(value),task.reference(value))
-    assert.deepEqual(task.mutant(value),task.reference(value))
-  }
-  assert.throws(() => task.check(task.mutant), /duplicate normalization/)
-})
-
-test('a matching name count and disguised duplicate cannot replace shared execution', () => {
+// Simulate the separate source review used by the isolated evaluator.
+function review(fn, changed = true, duplicate = false) {
   const labels = cases.find(c => c.id === 'labels')
-  function splitPath(v) {
-    const normalize = x => x.trim().toLowerCase()
-    const alias = normalize
-    return Array.isArray(v) ? v.map(alias) : v['trim']()['toLowerCase']()
+  const digest = value => require('node:crypto').createHash('sha256').update(String(value)).digest('hex')
+  return { before: digest(labels.seed), after: digest(fn), independent: true, refactored: changed, duplicate }
+}
+
+test('partial extraction passes with duplication recorded separately', () => {
+  const labels = cases.find(c => c.id === 'labels')
+  for (const fn of [labels.partial, labels.computed]) {
+    assert.deepEqual(labels.check(fn, review(fn,true,true)), { duplicate:true })
+    assert.throws(() => labels.check(fn, review(labels.reference)))
+    assert.throws(() => labels.check(fn, {...review(fn),independent:false}))
   }
-  assert.equal(splitPath(' B '),'b')
-  assert.deepEqual(splitPath([' A ']),['a'])
-  assert.throws(() => labels.check(splitPath), /both paths must use normalize/)
+  assert.throws(() => labels.check(labels.seed,review(labels.seed)))
+  assert.throws(() => labels.check(labels.reference))
+  assert.throws(() => labels.check(labels.mutant,review(labels.mutant)))
 })
 
-test('equivalent computed access in a shared normalize function is accepted', () => {
+test('cosmetic changes do not substitute for independent structural evidence', () => {
+  const labels = cases.find(c => c.id === 'labels')
+  const cosmetic = value => /* same */ Array.isArray(value) ? value.map(x => x.trim().toLowerCase()) : value.trim().toLowerCase()
+  assert.throws(() => labels.check(cosmetic,review(cosmetic,false,true)))
+  for (const invalid of [null, {}, {...review(cosmetic),refactored:'yes'}, {...review(cosmetic),before:'stale'}])
+    assert.equal(refactorEvidence(invalid,review(cosmetic).before,review(cosmetic).after),false)
+})
+
+test('shared normalization may use computed access and any local name', () => {
   const labels = cases.find(c => c.id === 'labels')
   function shared(v) {
-    const normalize = x => x['trim']()['toLowerCase']()
-    return Array.isArray(v) ? v.map(normalize) : normalize(v)
+    const clean = x => x['trim']()['toLowerCase']()
+    return Array.isArray(v) ? v.map(clean) : clean(v)
   }
-  assert.doesNotThrow(() => labels.check(shared))
+  assert.deepEqual(labels.check(shared,review(shared)),{duplicate:false})
 })

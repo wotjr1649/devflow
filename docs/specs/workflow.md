@@ -224,9 +224,11 @@ cannot erase context or change external Ponytail, authority, scope, independent 
 Pass active lean guidance once per implementer, including replacements. Skip reviewers, off and
 unknown. No extra grants. Switches affect future work.
 
-- Parent owns external writes, integration, final checks and decisions beyond the
-  [brief](../../skills/devflow/references/delegation.md). Delegates report. Run
-  [before/after checks](checks.md#delegation-check).
+- Sonnet, Opus and Sol judge by role. Authors self-check. A non-author reviews independently.
+  A separate non-author integrator decides technical readiness from evidence. An authoring parent relays
+  that verdict. Only users grant approval, spending and external authority.
+- Parent owns authorized external writes, integration, checks and decisions outside the
+  [brief](../../skills/devflow/references/delegation.md). Run [before/after checks](checks.md#delegation-check).
 - Use built-in Claude Code `general-purpose` or Codex `spawn_agent` with `fork_turns: "none"` for isolation.
   Other Claude roles may miss project instructions. Brief roles explicitly. Instruction-only restrictions
   cannot enforce access.

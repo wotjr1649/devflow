@@ -208,3 +208,55 @@ test('a denial cannot mask a write, repeated call, missing proof or incomplete r
     assert.equal(result.records[0].warning, undefined)
   }
 })
+
+const { runBatch } = require('../evals/serial-trigger.cjs')
+const tmpdir = require('./tmpdir')
+const fs = require('node:fs')
+const path = require('node:path')
+function operator() {
+  const receipts = []
+  const options = { directory: tmpdir('batch-'), revision: 'a'.repeat(40), receipts: () => receipts, take: 1 }
+  const run = name => {
+    receipts.push({name, session: name, cost: .125, actual: true})
+    return deniedRead(name)
+  }
+  return {options,receipts,run}
+}
+
+test('one warning across splits and all charged attempts survive a stop', () => {
+  const {options,run} = operator()
+  const first = runBatch(plan, options, run, confirm)
+  assert.equal(first.records[0].warning, 'denied-read')
+  assert.equal(first.spent, .125)
+  const second = runBatch(plan, options, run, confirm)
+  assert.equal(second.stop, 'tool')
+  assert.equal(second.spent, .25)
+  assert.equal(runBatch(plan, options, run, confirm).stop, 'tool')
+})
+test('stale prefixes, unknown prices and changed conditions never permit another launch', () => {
+  for (const mutate of [
+    o => o.receipts.pop(), o => { o.receipts[0].actual = false },
+    o => { o.receipts[0].cost = .25 }, o => { o.options.revision = 'b'.repeat(40) },
+    o => fs.unlinkSync(path.join(o.options.directory, '0.done')),
+    o => { o.receipts.push({...o.receipts[0]}) }
+  ]) {
+    const o = operator()
+    runBatch(plan, o.options, o.run, confirm)
+    mutate(o)
+    let called = false
+    assert.throws(() => runBatch(plan, o.options, () => { called = true }, confirm))
+    assert.equal(called, false)
+  }
+})
+test('reserve before dispatch, reject concurrent ownership and reconcile the latest receipt', () => {
+  const o = operator()
+  let concurrent = false
+  const result = runBatch(plan, o.options, name => {
+    assert.ok(fs.existsSync(path.join(o.options.directory, '0.pending')))
+    assert.throws(() => runBatch(plan, o.options, () => { concurrent = true }))
+    return sample(name)
+  })
+  assert.equal(concurrent,false)
+  assert.equal(result.stop,'unverified')
+  assert.equal(result.spent,.125)
+})

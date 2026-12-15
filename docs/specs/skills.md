@@ -36,7 +36,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
 - `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
   failure needs it. It adds no gate, file or store.
-- `skills/devflow/references/lean.md`: optional guidance for `devflow lean on` ([mode](workflow.md#conversation-mode)); mandatory rules never live in it.
+- `skills/devflow/references/lean.md`: shared startup and fallback guidance for `devflow lean on` ([mode](workflow.md#conversation-mode)); mandatory rules never live in it.
 - `skills/devflow/references/recovery.md`: the rare Git re-approval, Git-free approval and Git-free evidence restart rules
   that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
@@ -71,11 +71,11 @@ Counted with `o200k_base` over the whole file including frontmatter, line ending
 
 | Unit | Limit |
 |---|---|
-| entry `skills/devflow/SKILL.md` | 610 |
+| entry `skills/devflow/SKILL.md` | 609 |
 | each stage `SKILL.md` | 600 |
-| Plan / Design / Build | 527 / 545 / 549 |
-| Test / Deploy / Maintain | 507 / 517 / 263 |
-| decision-interview / write-prompts / agent-instruction-design | 538 / 817 / 466 |
+| Plan / Design / Build | 523 / 527 / 548 |
+| Test / Deploy / Maintain | 463 / 515 / 263 |
+| decision-interview / write-prompts / agent-instruction-design | 429 / 500 / 437 |
 | entry and independent descriptions combined | 250 |
 | routing fixture B minus A | 112 |
 | `references/delegation.md` | 400 |
@@ -93,4 +93,4 @@ Over a limit: remove duplication, then move detail the model rarely needs into a
 
 Shipped skill text names none of the retired work-memory mechanisms (the per-session status summary injected at start,
 the private progress file, progress comments on Issues, the Issue status section, the assignment check and its state
-tool, plugin hooks) and no memory tool by name. `tests/skills.test.js` holds the exact term list.
+tool, plugin hooks except lean delivery) and no memory tool by name. `tests/skills.test.js` holds the exact term list.

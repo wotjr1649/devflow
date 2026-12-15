@@ -9,7 +9,7 @@ disable-model-invocation: true
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
 Git-free or `unverified`? [Recovery](../devflow/references/recovery.md) first or hold dependent work.
-Reads: agreed small request/scope/checks (no documents). Consequential docs/plan: shell or hold. Run `approval <folder>`. Require `build: ready` else Design.
+Reads: agreed small scope/files/checks (no documents). Consequential docs/plan: shell or hold. Run `approval <folder>`. Require `build: ready` else Design.
 Trust/security: READY design digest audit.
 
 Leaves: authorized branch commits or edits/report, evidence without Git.

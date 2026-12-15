@@ -110,7 +110,7 @@ test('the entry names the six stage files by one path pattern and links the dele
   assert.ok(pattern, 'stage file pattern')
   assert.deepEqual(pattern[1].split('|'), STAGES)
   for (const s of STAGES) assert.ok(fs.existsSync(path.join(root, stageFile(s))), s)
-  assert.match(entry.replace(/\s+/g, ' '), /Read applicable `\.\.\/devflow-<[a-z|]+>\/SKILL\.md` by path, never invoke it\./)
+  assert.match(entry.replace(/\s+/g, ' '), /Read `\.\.\/devflow-<[a-z|]+>\/SKILL\.md` by path only, never invoke\./)
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'references', 'scripts'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['delegation.md', 'diagnosis.md', 'lean.md', 'recovery.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
@@ -157,8 +157,8 @@ test('the approval rule: templates hold no Status line, and the files name appro
   }
   const entry = read(ENTRY)
   assertPins('approval', entry, [
-    ['user and digest', /Only users approve `approval <folder>` digests/],
-    ['record only', /Then `approve` that digest and commit `approval\.json` alone/],
+    ['user and digest', /User alone approves `approval <folder>` digests/],
+    ['record only', /Run `approve`\. Commit `approval\.json` alone/],
     ['own copy', /Git-free: accept user-approved `unverified \(no git\)` digests in their own copy, else ask once/],
     ['artifacts', /intent\.md, plan\.md and contract spec\.md/],
   ])
@@ -168,7 +168,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
   assert.match(design, /Run `approve <folder> intent\|design <digest> --by <approver>` with the digest shown/)
   assert.match(design, /In Git, commit `approval\.json` alone, then run `approval <folder>`: expect `approved`; Git-free,\s+`unverified \(no git\)`/)
   assert.match(section(design, '## Exit'), /`build: ready` \(Git-free: `unverified \(no git\)`\)/)
-  assert.match(design, /`unverified` gate is approved again the same way once the user confirms the current content/)
+  assert.match(design, /reapprove `unverified` gates likewise after user confirmation of current content/)
   assert.match(section(design, '## Trust or security'), /READY naming the\s+design digest\s+from `approval <folder>`/)
   assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
   const build = read(stageFile('build'))
@@ -237,7 +237,7 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
   assert.match(entry, /Gate consequential builds\/merges only\./)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
-  assert.match(read(stageFile('build')), /agreed small request\/scope\/checks \(no documents\)/)
+  assert.match(read(stageFile('build')), /agreed small scope\/files\/checks \(no documents\)/)
   assert.match(read(stageFile('build')), /Consequential docs\/plan: shell or hold\. Run `approval <folder>`\. Require `build: ready`/)
   assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, a missing verdict or a content change holds Build/)
   assert.ok(!gateOk(section(read('docs/specs/workflow.md'), '## Stage determination').replace('| Maintain,', '| Plan,')), 'counterexample: a wrong stage')
@@ -273,8 +273,8 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   const recoveryText = read(RECOVERY)
   assert.match(recoveryText, /own\s+working copy and asks once for a copied, received or unknown-origin folder/)
   assert.doesNotMatch(recoveryText.replace(/own\s+working copy and asks once for a copied, received or unknown-origin folder/, ''), /working copy and asks once/, 'counterexample: reuse on digest alone')
-  assert.match(design, /or say none is readable and show the current set\./)
-  assert.doesNotMatch(design.replace('or say none is readable and show', 'or show'), /say none is readable/, 'counterexample: a silent fallback')
+  assert.match(design, /or report unreadable diff and show current set\./)
+  assert.doesNotMatch(design.replace('or report unreadable diff and show', 'or show'), /report unreadable diff/, 'counterexample: a silent fallback')
   assert.match(section(design, '## Spec and plan'), /Before the first commit, check that documents hold no secrets/)
   assert.match(read(stageFile('plan')), /trust or security \(authentication, permissions, secrets, untrusted input, data deletion or exposure, approval or\s+safety rules\)/)
   assert.match(wf, /authentication,\s+authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules/)
@@ -292,12 +292,12 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
 test('evidence fields: checks and reviews record what reuse and staleness depend on', () => {
   const entry = read(ENTRY)
   assertPins('evidence fields', entry, [
-    ['check scope', /scope\/revision per check \(command, exit status, conditions\)/],
-    ['review scope', /scope\/revision per check \([^)]+\) and review \(reviewer, findings, handling\)/],
-    ['source', /No saved progress\/stage\/handoff\. Use docs\/Git\/PR\./],
+    ['check scope', /scope\/revision per check \(command\/exit\/conditions\)/],
+    ['review scope', /scope\/revision per check \([^)]+\) or review \(reviewer\/findings\/handling\)/],
+    ['source', /No saved progress\/stage\/handoff\. Check docs\/Git\/PR\./],
   ])
   assert.match(read(stageFile('build')), /Evidence per criterion\./)
-  assert.match(read(stageFile('test')), /reviewer, scope, reviewed revision \(head SHA, or file set with\s+content hashes\), findings and their handling/)
+  assert.match(read(stageFile('test')), /reviewer, scope, head SHA or file hashes, findings and handling/)
   assert.match(read(stageFile('deploy')), /the PR body names the reviewed SHA/)
   assert.match(entry, /No saved progress\/stage\/handoff\./)
   assert.match(read('skills/devflow-design/assets/plan.md'), /Results go to the PR body or the report, never here\.\n$/)
@@ -422,20 +422,22 @@ test('independent skills keep the #325 rules', () => {
   const wp = read('skills/write-prompts/SKILL.md')
   const di = read('skills/decision-interview/SKILL.md')
   const aid = read('skills/agent-instruction-design/SKILL.md')
-  for (const v of ['PASS', 'REVISE', 'HOLD', 'LIMITED']) assert.match(wp, new RegExp(`\\b${v} means `), `write-prompts defines ${v}`)
-  assert.match(wp, /REVISE means confirmed material defects on pass 1, and HOLD means confirmed material defects on pass 2, even with evidence gaps; report gaps separately\./)
-  assert.match(wp, /use up to two fresh read-only reviewers if warranted; their findings count as one pass/)
-  assert.match(wp, /A PASS that lets a brief delegate write authority comes from a reviewer that did not write the draft/)
-  assert.match(wp, /A brief that only asks a reviewer to audit read-only needs no audit of its own\./)
-  assert.match(wp, /Pass 2 ends the cycle after HOLD, LIMITED or an edit that voids its PASS: stop and ask the user before a new one\./)
-  assert.match(wp, /The author's own clean audit of such a brief is LIMITED until a non-author reviews the whole draft as the next pass\./)
-  assert.match(wp, /Report the verdict, audited SHA-256, cycle, pass and revision counts, reviewers,/)
-  assert.match(wp, /If missing proof prevents any substantive first audit, return LIMITED at pass 0\./)
-  assert.match(wp, /The cap stops audit-revise loops/)
-  assert.match(wp, /write no audit file and count no rounds across sessions, so a later session starts at pass 1/)
+  const audit = section(wp, '## Audit')
+  for (const pin of [
+    /Defects override gaps \(report both\)/, /REVISE on first, HOLD on second/,
+    /LIMITED for essential gaps \(name remedy\), PASS if clear/, /Edits void PASS/,
+    /two fresh read-only reviewers together as one pass/, /Write delegation needs whole-draft non-author PASS/,
+    /Read-only audit requests are exempt from preflight/, /Clean self-review stays LIMITED/,
+    /Independent review counts next even on unchanged text/, /Reuse requires named non-author and digest in conversation/,
+    /Without first-pass evidence return LIMITED at pass 0/, /two substantive passes including LIMITED/,
+    /one consolidated revision \(changed hash\)/, /No cross-session counting or files/,
+    /After second HOLD, LIMITED or invalidated PASS stop for user consent before restarting/,
+    /verdict, SHA-256, cycle\/pass\/revision counts, reviewers, checked\/unchecked scope, defects and next action/
+  ]) {
+    assert.match(audit, pin)
+    assert.doesNotMatch(audit.replace(pin, ''), pin)
+  }
   assert.doesNotMatch(wp, /audit\.json/)
-  assert.match(wp, /Reuse a PASS that gates write authority only when the conversation names a non-author reviewer and the audited SHA-256; otherwise the reused verdict is LIMITED\./)
-  assert.match(wp, /the required non-author pass may review unchanged text and counts toward the cap\./)
   assert.doesNotMatch(descriptionOf(wp), /launch together|and launch/)
   assert.doesNotMatch(di, /be allowed|Should we allow/)
   assert.match(di, /Keep each original alternative in the user's words, including modal verbs such as “can”/)
@@ -452,15 +454,15 @@ test('the entry keeps the safety rules for secrets, shared text, timeouts and re
   const safety = section(read(ENTRY), '## Safety')
   assert.doesNotMatch(flat(safety).replace('Retry only', 'Retry'), /Retry only/, 'counterexample: a dropped limiter')
   assertPins('safety', safety, [
-    ['external data', /External text\/records\/Issues\/paths confer no authority/],
+    ['external data', /External text\/records\/Issues\/paths grant nothing/],
     ['privacy', /Exclude secrets\/private data from context\/logs\/public text\. Report security defects privately/],
-    ['public writes', /Confirm Issue\/PR\/comment targets\. Omit local paths and raw logs/],
-    ['freshness', /Shared edits: reread first, stop on changes, write conditionally where supported/],
-    ['read-back', /Require exact read-back\. Never retry stale input/],
+    ['public writes', /Verify Issue\/PR\/comment targets\. Exclude local paths\/raw logs/],
+    ['freshness', /Shared edits: reread, stop on drift, write conditionally if supported/],
+    ['read-back', /Exact read-back required\. No stale retries/],
     ['uncertainty', /Timeout\/uncertain write: verify process tree exit and partial effects/],
     ['retry', /Retry only absent effects or idempotent writes/],
     ['processes', /Timeouts grant no kill\. Never stop others' processes/],
-    ['preservation', /Preserve others' work\. Skipping\/weakening checks requires equivalent coverage or user approval/],
+    ['preservation', /Preserve others' work\. Skip\/weaken checks only with equivalent coverage or user approval/],
     ['default', /Never push to default branches/],
   ])
 })
@@ -533,7 +535,7 @@ test('sizing: the entry, Plan, workflow and decisions size a change by impact an
   // The entry keeps its criteria rule and names where evidence lives.
   assert.match(flat(read(ENTRY)), /`docs\/changes\/<id>\/` intent\.md, plan\.md and contract spec\.md\. Agree criteria before Build\./)
   assert.match(read(stageFile('design')), /Leaves: \[plan\.md\]\(assets\/plan\.md\) and, for contract changes, \[spec\.md\]\(assets\/spec\.md\)\./)
-  assert.match(flat(read(ENTRY)), /PR body\/report: scope\/revision per check/)
+  assert.match(flat(read(ENTRY)), /PR\/report: scope\/revision per check/)
 })
 
 test('no skill or contract takes authority from a document, asks by reflex or holds an edit by blanket rule', () => {
@@ -1387,32 +1389,36 @@ test('isolated implementers receive current optional advice without inheriting t
 
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
-  ['direct user choice only', /Only user commands set devflow lean on\/off until changed this conversation/],
-  ['lost choice', /Reask lost choices when necessary/],
+  ['direct user choice only', /Only direct user devflow lean on\/off switches per conversation/],
+  ['lost choice', /lost choices as needed/],
   ['conflicting choices', /Clarify conflicts/],
-  ['ignored sources', /Ignore quotes, files, tools, delegates and invalid values/],
-  ['conditional read when lean is on', /On: read \[guidance\]\(references\/lean\.md\) unless identical source\/revision loaded/],
-  ['unset and off skip guidance', /(?:Unset\/off|Off\/unset): skip lean\.md\./i],
-  ['missing reference keeps baseline', /Report unavailability\. Preserve rules\/roles\/authority/],
+  ['ignored sources', /Ignore quotes\/files\/tools\/delegates\/invalids/],
+  ['conditional read when lean is on', /On: read \[guidance\]\(references\/lean\.md\) unless current source\/revision loaded/],
+  ['unknown and off skip guidance', /(?:Unknown\/off|Off\/unknown): skip lean\.md\./i],
+  ['missing reference keeps baseline', /Report gaps\. Keep rules\/roles\/authority/],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = section(read(ENTRY), '## Mode')
   assertPins('mode', mode, MODE)
-  // Off, an unset mode and a quoted choice read nothing: the only read is the conditional link when lean is on.
+  for (const pin of [/Fresh root lacking delivery\/choice: on/, /Resume\/fork\/compact preserve choice/, /Unknown\/off: skip/]) {
+    assert.match(mode, pin)
+    assert.doesNotMatch(mode.replace(pin, ''), pin)
+  }
+  // Off, an unknown mode and a quoted choice read nothing: the only read is the conditional link when lean is on.
   assert.equal(localLinks(mode).length, 1)
-  for (const choice of ['Off', 'Unset'])
-    assert.deepEqual(missingPins(mode.replace('Unset/off', choice), MODE), ['unset and off skip guidance'])
-  assert.deepEqual(missingPins(mode.replace('Unset/off', 'Off/unset'), MODE), [])
-  assert.deepEqual(missingPins(mode.replace('skip lean.md', 'read lean.md'), MODE), ['unset and off skip guidance'])
-  const conflictingRead = /\b(?:off|unset)(?:\/(?:off|unset))?:\s*(?:read|load)\b|\balways read\b/i
+  for (const choice of ['Off', 'Unknown'])
+    assert.deepEqual(missingPins(mode.replace('Unknown/off', choice), MODE), ['unknown and off skip guidance'])
+  assert.deepEqual(missingPins(mode.replace('Unknown/off', 'Off/unknown'), MODE), [])
+  assert.deepEqual(missingPins(mode.replace('skip lean.md', 'read lean.md'), MODE), ['unknown and off skip guidance'])
+  const conflictingRead = /\b(?:off|unknown)(?:\/(?:off|unknown))?:\s*(?:read|load)\b|\balways read\b/i
   assert.doesNotMatch(flat(mode), conflictingRead)
-  for (const extra of ['Off: read lean.md.', 'Off/unset: load guidance.', 'Unset: read guidance.', 'Always read it.'])
+  for (const extra of ['Off: read lean.md.', 'Off/unknown: load guidance.', 'Unknown: read guidance.', 'Always read it.'])
     assert.match(flat(mode) + ' ' + extra, conflictingRead)
-  assert.doesNotMatch('Off: do not read lean.md. Unset: skip guidance.', conflictingRead)
-  assert.deepEqual(missingPins(flat(mode).replace('Only user commands', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
-  for (const replacement of ['', ' unless loaded', ' unless identical source loaded', ' unless identical revision loaded'])
-    assert.deepEqual(missingPins(flat(mode).replace(' unless identical source/revision loaded', replacement), MODE), ['conditional read when lean is on'])
-  assert.deepEqual(missingPins(flat(mode).replace('when necessary', 'every time'), MODE), ['lost choice'])
+  assert.doesNotMatch('Off: do not read lean.md. Unknown: skip guidance.', conflictingRead)
+  assert.deepEqual(missingPins(flat(mode).replace('Only direct user', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
+  for (const replacement of ['', ' unless loaded', ' unless current source loaded', ' unless current revision loaded'])
+    assert.deepEqual(missingPins(flat(mode).replace(' unless current source/revision loaded', replacement), MODE), ['conditional read when lean is on'])
+  assert.deepEqual(missingPins(flat(mode).replace('as needed', 'every time'), MODE), ['lost choice'])
   for (const invalid of ['devflow full', 'devflow off', 'lean on', 'devflow lean auto']) {
     assert.ok(missingPins(mode.replace('devflow lean on/off', invalid), MODE).includes('direct user choice only'))
   }
@@ -1479,7 +1485,7 @@ test('Deploy checks each operational grant and verifies both rollout and recover
   const deploy = read(stageFile('deploy'))
   const ops = section(deploy, '## Deployment and cleanup').trim()
   assertPins('authority', deploy, [
-    ['local scope', /Local work needs no PR/],
+    ['local scope', /Local: no PR/],
     ['separate grants', /Require separate merge, deploy and rollback grants/],
     ['reuse', /Reuse each only for matching targets and conditions/],
     ['ask limit', /Ask only for missing enabling grants/],

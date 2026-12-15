@@ -36,8 +36,8 @@ Run `approval <folder>` and show the user the digest for `intent`, `design` (int
 2. In Git, commit `approval.json` alone, then run `approval <folder>`: expect `approved`; Git-free,
    `unverified (no git)`.
 
-In Git, an `unverified` gate is approved again the same way once the user confirms the current content. Bound edits make gates `stale`. Hold dependent work/audits until reapproved. Ask once for all
-stale gates with the diff since the recording commit, or say none is readable and show the current set.
+In Git reapprove `unverified` gates likewise after user confirmation of current content. Bound edits make gates `stale`. Hold dependent work/audits until reapproved. Ask once for all
+stale gates with the diff since the recording commit, or report unreadable diff and show current set.
 
 ## Exit
 

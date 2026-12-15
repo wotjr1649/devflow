@@ -20,21 +20,22 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | `docs/changes/<id>/`, `docs/archive/YYYY-MM-DD-<id>/` | active and finished change documents |
 | `distribution/README.md` | the README shipped in the package |
 
-The plugin ships no hooks, no agent definitions and no session state tool. Private material stays in ignored
+Only `hooks/lean.json` and `hooks/lean.cjs` ship outside the original allowlist for
+[lean delivery](workflow.md#conversation-mode). No agent definitions or session state tool. Private material stays in ignored
 `.work/` and `artifacts/`.
 
 ## Manifests
 
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` carry the same `name`, `version` and `description`;
   `tests/devflow-config.test.js` checks the versions match.
-- Neither has a `hooks` key. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
+- Both set `hooks` to `./hooks/lean.json`. Never register the same definition by discovery. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
   an immutable commit of `docs/policies.md`, the last one that changed it (`tests/links.test.js` checks this).
 - Descriptions say what the plugin does and name no retired mechanism.
 
 ## Package
 
 `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>` prints a reproducible parentless Git commit that
-names the source SHA. Its `plugin/` tree holds both manifests, the tracked skills (helper, templates and
+names the source SHA. Its `plugin/` tree holds both manifests, both lean delivery files, the tracked skills (helper, templates and
 `agents/openai.yaml` included), the distribution README, license files and the credits, whose source-document links
 point to the exact source commit. Tests, Git hooks, development tools and private files stay out. Building twice from
 one SHA gives one tree; the package test checks the allowlist.

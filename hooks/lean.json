@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|clear|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const p=require('node:path'),f=require('node:fs'),r=process.env.CLAUDE_PLUGIN_ROOT;if(r&&p.isAbsolute(r)&&!process.env.NODE_OPTIONS){const a=p.join(f.realpathSync(r),'hooks','lean.cjs');if(f.realpathSync(a)===a&&f.lstatSync(a).isFile())require(a)}\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

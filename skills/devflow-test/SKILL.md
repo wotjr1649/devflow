@@ -8,9 +8,8 @@ disable-model-invocation: true
 
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
-Reads: the diff from the merge base (full first, a delta only as allowed below), approved documents or agreed request, base REVIEW.md.
-Leaves: PR/report evidence: reviewer, scope, reviewed revision (head SHA, or file set with
-content hashes), findings and their handling.
+Reads: the diff from the merge base (full first, a delta only as allowed below), approved docs or agreed request, base REVIEW.md.
+Leaves: PR/report with reviewer, scope, head SHA or file hashes, findings and handling.
 
 ## Independent review
 

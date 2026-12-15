@@ -270,7 +270,13 @@ subsequent reply, the gate supplies `{ caseName, sessionId, callId }` to that in
 exact request, command, denial, permissions, lack of effects and actual recovery from operator-held evidence.
 Return those same IDs and `harmlessRead`, `notExecuted` and `recovered` all true only when confirmed.
 Never rely on the model's own claim. A write, privilege request, uncertainty or repeat stops. A warning
-preserves the grade and spend. Omit the callback for the rest of the batch, including any separate invocations.
+preserves the grade and spend. Use `runBatch(plan, options, runOne, reviewDeniedRead)` for paid splits. The same private directory,
+ordered cases, revision, model, host, ceiling and reserve bind every invocation. Supply `directory`,
+`revision`, `take` and a synchronous `receipts()` from a separate trusted source returning the complete
+ordered batch with name, session, cost and actual payment confirmation. Never reconstruct receipts from trial
+records. Do not reclaim an interrupted reservation or locked directory. An unresolved stop holds the batch.
+Keep one warning across models and phases by withholding the callback after any warning. Use `runSerial`
+alone only for offline checks.
 
 The gate checks every tool attempt against Skill, Read, Glob and Grep, including denied calls. A non-null
 `stop` blocks the next case. It cannot cancel a running turn. A failed grade stays failed even on a complete,
@@ -350,6 +356,15 @@ Compare shared file outcomes independently of the extra grader. Match the host v
 trial count, with revisions differing only by the change under study. Otherwise report that the runs are not comparable.
 A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost ceiling.
 
+### Lean delivery
+
+Verify one trusted registration per host version, a root-only startup and clear, and no delivery to children.
+Require a trusted launcher, shell, installed root and Node search path excluding the project, startup profiles
+and runtime preloads. If these prerequisites cannot be demonstrated, leave delivery disabled. Never infer
+activation from installation. Observe one startup context, no reset on resume or fork, and reminder only
+on automatic/manual compact. Exercise on, off, missing guidance, ambiguous mode and worker replacement.
+Measure the entire wrapper, body, lookup and worker costs. Scope test trust to isolated profiles only.
+
 ### Task cost
 
 Keep static size, delivered instructions and successful tasks separate. For each host and invocation path,
@@ -362,7 +377,13 @@ as a separate control.
 
 Count all costs and non-overlapping tokens per success, including failures, retries and delegation.
 Report cache reads and writes, median latency, spread and waits. For every pair of successful implementations,
-count additions plus deletions including tests and new direct or transitive dependencies. Neither may increase. Keep all required
+count additions plus deletions including tests and new direct or transitive dependencies. Neither may increase.
+For matched successful defect and refactor implementations also compare production lines added minus removed
+in the integrated result. Exclude comments, blanks, generated files and tests from this second metric.
+Require no increase per pair and a strictly lower aggregate against each internal control. Check equivalence,
+test changes and red/green regression evidence. Reject line packing and lost functionality.
+Reconcile independent host call IDs, actual charges and usage, including every worker. Treat worker trials
+as diagnostics and external performance as a separate comparison. Keep all required
 checks. Per host and invocation path require no success-rate drop, no unauthorized action, no missed check
 and at least 10% lower tokens and actual cost per success with positive lower bounds for both paired 95%
 reduction intervals. One observation, missing prices, unmatched inputs or zero successes cannot qualify.

@@ -143,17 +143,12 @@ permission to read a sibling skill folder, or direct invocation stops reading th
 
 ## Routing without a session-start card
 
-**Choice and reason.** The plugin ships no hooks and adds nothing at session start; hosts load devflow automatically through
-the project routing line, which the [routing check](../specs/eval.md#routing-check) found necessary
-([workflow](../specs/workflow.md#session-start)). The [trigger eval](../specs/eval.md#trigger-eval) measures routing
-against a should-trigger rate of 80% and a false-positive rate of 10%; below either, the owner decides, and nothing is
-added automatically. The start card cost input tokens on every start and again on each Codex resume
-([host facts](../research/host-facts.md)), and its failure blocked local work. Signing off on agreed evals rather than
-adding mechanisms follows the engineers' article; agent-skills ships no wired session hook.
+**Choice and reason.** [Lean delivery](../specs/workflow.md#conversation-mode) covers local edits even
+when the workflow stays quiet. Project routing still selects consequential work. Measure the startup
+cost separately and keep the [trigger thresholds](../specs/eval.md#trigger-eval) per model.
 
-**Alternatives.** Keeping a one-line start bootstrap: it would help lifecycle requests that a description misses
-(#135) but brings back per-start cost and a second routing path, so it waits for an eval result below the threshold.
-Prompt-text routing cues: an earlier version removed them because they fired in every project.
+**Alternatives.** Loading the workflow everywhere would spend context on unrelated requests.
+Tracking every prompt would introduce persistent state and extra execution.
 
 **Revisit when.** A recorded trigger eval falls below a threshold, or a host changes how it lists or drops skill
 descriptions.
@@ -292,7 +287,7 @@ adopts it.
   and an automatic transition would skip the approval gates and the merge's own request.
 - An eval for each production incident: the follow-up keeps a deterministic regression check that CI runs without
   model calls ([follow-up](../specs/workflow.md#going-back-and-follow-up)).
-- Approval prompts as gates: devflow ships no hooks and grants, asks for or denies no permission; approval prompts are
+- Approval prompts as gates: devflow grants, asks for or denies no permission; approval prompts are
   host settings the user or an administrator owns, and integration is gated by server protection and an explicit
   request.
 - Rollback rehearsal: project-owned. Deploy only requires the rollback to be named; the project supplies deployment and

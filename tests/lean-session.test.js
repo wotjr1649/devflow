@@ -54,24 +54,27 @@ test('both hosts discover one Windows launcher with no project or profile lookup
   const [{type,command,commandWindows,timeout}] = group.hooks
   assert.equal(type,'command')
   assert.equal(timeout,5)
-  assert.match(command, /if \[ -x \/c\/Windows\//)
+  const platform = 'case "$(/usr/bin/uname -s 2>/dev/null)" in MSYS*|MINGW*) exec /c/'
+  assert.ok(command.startsWith(platform))
   // Git Bash and the Windows dispatcher need different quoting for the same launch policy.
-  const bash = command.split(" -Command '")[1].split("'; fi")[0]
+  const bash = command.split(" -Command '")[1].split("' ;; esac")[0]
   assert.equal(bash.replaceAll('"', "'"), commandWindows.split(' -Command "')[1].slice(0,-1))
   for (const cmd of [command,commandWindows]) {
     assert.match(cmd, /Windows\/System32\/WindowsPowerShell\/v1\.0\/powershell\.exe -NoLogo -NoProfile -NonInteractive /)
     assert.match(cmd, /CLAUDE_PLUGIN_ROOT/)
     assert.match(cmd, /lean\.cjs/)
     assert.match(cmd, /NODE_OPTIONS/)
-    assert.match(cmd, /C:\/Program Files\/nodejs\/node\.exe/)
-    assert.match(cmd, /ReparsePoint/)
+    assert.match(cmd, /C:\\Program Files\\nodejs\\node\.exe/)
+    assert.match(cmd, /GetFullPath.*DriveType\]::Fixed.*GetAttributes.*ReparsePoint.*ProcessStartInfo/)
     assert.match(cmd, /EnvironmentVariables\.Clear\(/)
     assert.match(cmd, /WorkingDirectory=\[IO.Path\]::GetDirectoryName/)
-    assert.doesNotMatch(cmd, /ExecutionPolicy|Bypass|node |\$\(/i)
+    assert.doesNotMatch(cmd.replace(platform,''), /ExecutionPolicy|Bypass|node |\$\(/i)
   }
   if (process.platform !== 'win32') {
     for (const value of [root, 'C:/example']) {
-      const result = spawnSync('/bin/sh', ['-c',command], {env:{CLAUDE_PLUGIN_ROOT:value}, encoding:'utf8', timeout:5000})
+      const probe = command.replace(/exec \/c\/Windows.* ;; esac/, 'exec /bin/echo unexpected ;; esac')
+      assert.notEqual(probe, command)
+      const result = spawnSync('/bin/sh', ['-c',probe], {env:{CLAUDE_PLUGIN_ROOT:value}, encoding:'utf8', timeout:5000})
       assert.equal(result.status,0)
       assert.equal(result.stdout + result.stderr,'')
     }

@@ -1427,7 +1427,7 @@ const MODE = [
   ['ignored sources', /Ignore quotes\/files\/tools\/delegates\/invalids/],
   ['conditional read when lean is on', /body or read \[guidance\]\(references\/lean\.md\) once/],
   ['unknown and off skip guidance', /On only: reuse /],
-  ['missing reference keeps baseline', /once\. Flag gaps\. Boundaries unchanged/],
+  ['missing reference keeps baseline', /once\. Boundaries unchanged/],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = read(ENTRY).split('Named change >')[0]
@@ -1587,9 +1587,10 @@ test('target evidence and shell availability precede actions (host-routing-evide
 
 test('each independent skill handles unavailable tools without relying on devflow', () => {
   const entry = read(ENTRY)
-  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['shell fallback', /No Bash\? Read\./], ['delegation timing', /Before delegation read \[brief\]/]])
-  const fallback = /Listed tools only\. No Bash\? Read\./
-  for (const phrase of ['Listed tools only.', 'No Bash?', 'Read'])
+  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['report all gaps', /Flag gaps\./], ['shell fallback', /No Bash\? Read\./], ['delegation timing', /Before delegation read \[brief\]/]])
+  const fallback = /Listed tools only\. Flag gaps\. No Bash\? Read\./
+  assert.match(entry, fallback)
+  for (const phrase of ['Listed tools only.', 'Flag gaps.', 'No Bash?', 'Read'])
     assert.doesNotMatch(entry.replace(phrase, ''), fallback)
   assert.doesNotMatch(entry.replace(fallback, 'Never try unavailable tools.'), fallback)
   const plan = read(stageFile('plan'))

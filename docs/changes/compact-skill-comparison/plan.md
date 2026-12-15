@@ -8,9 +8,9 @@ Implement the [spec](spec.md) and produce separate free and empirical evidence.
    conditions. Compact only devflow, Plan, Design, Build and Deploy. Verify all prior routing cues,
    sizing, gate order, user and no-Git approvals, branch evidence, review and verification rules.
 2. AC3. Update the delegation brief, serial trigger dispatch and model contracts. Add negative dispatch
-   tests and read-only proof, scope, denial and missing evidence cases. Keep all other model IDs.
+   tests and read-only proof, scope, denied writes and reads, absent pre-launch isolation and missing evidence cases. Keep all other model IDs.
 3. AC4. Add isolated development fixtures and offline tests outside the shipping allowlist. Exercise
-   seeds, references, mutants and balanced schedules. Reuse the existing paired contract and independent
+   rejected seeds, passing references, rejected mutants, refactor no-ops and balanced schedules. Reuse the existing paired contract and independent
    controls. Never import model outputs or third-party code into trusted tests.
 4. AC5. Update README, active owner specs and development instructions. Record file, route, startup,
    coverage, successful task and billing evidence separately. Check remaining operators before any launch.

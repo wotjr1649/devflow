@@ -15,11 +15,16 @@ Meet the [intent](intent.md) without shifting overhead to callers or rewarding s
 2. Main Claude models are Sonnet and Opus. Remove Haiku from main selection and paid trigger dispatch.
    Retain historical misses. Allow it only as a bounded read-only explorer with explicit paths and read tools.
    Require source evidence or an explicit inconclusive result for missing access or evidence. Never assign
-   implementation, approval, gate decisions or independent verdicts to Haiku. Preserve ordinary worker rules.
+   implementation, approval, gate decisions or independent verdicts to Haiku. Require verified pre-launch
+   host isolation enforcing exact read paths and tools. A brief or post-run diff cannot establish isolation.
+   Without isolation skip Haiku and let the authorized parent do the lookup. Never widen authority.
+   Preserve ordinary worker rules.
 3. Keep the original 16 parent fixtures and two worker diagnostics. Separate the common implementation
    comparison from plugin-specific gates. Use at least eight distinct bounded synthetic JavaScript tasks on
    seeded existing code. Include a defect, refactoring, reuse and a feature with edge cases. Each task has
-   a hidden independent oracle with a known passing reference and failing seed or plausible incorrect edit.
+   a hidden independent oracle with a passing reference, failing unchanged seed and rejected
+   plausible incorrect edit. For behavior-preserving refactors independently verify the requested structural
+   change as well as behavioral equivalence so doing nothing fails.
    Never expose references or hidden checks to model workspaces. Do not execute untrusted submissions here.
 4. Natural-language common comparison arms are main 2c7ea3b, previous 294add9 with verified lean on, new on,
    new off and external Ponytail full alone. No devflow-only prompts or graders for external work. Use both
@@ -39,8 +44,8 @@ Meet the [intent](intent.md) without shifting overhead to callers or rewarding s
 |---|---|---|---|
 | AC1 | Budget and before/after comparison | Ten under or at 500 with lower route costs | Hidden mandatory reference |
 | AC2 | Skill, package and routing tests | Same routes and gates | Missing stage, unapproved action, skipped checks |
-| AC3 | Model and role tests | Only bounded reads with evidence | Main dispatch, writes, false completion |
-| AC4 | Fixture and schedule self-tests | Passing references, rejected mutants, matched arms | Leaked oracle, unbalanced or changed input |
+| AC3 | Model and role tests | Only bounded reads with evidence | Unenforced scope, denied write or out-of-scope read attempt, main use or false completion |
+| AC4 | Fixture and schedule self-tests | Passing references, rejected unchanged seeds and mutants, matched arms | Leaked oracle, unbalanced or changed input |
 | AC5 | Offline controls and report | Explicit holds and separate per-control metrics | Estimated or incomplete charges treated as actual |
 
 ## Contracts changed

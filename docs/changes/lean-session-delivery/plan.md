@@ -14,16 +14,24 @@ Implement the [spec](spec.md) on one candidate and verify it before external eff
    and receipt totals. Reject missing prefixes, duplicate cases, mismatched configuration, repeat denials
    and uncertain spend before the next call. Report partial totals without assigning a passing grade.
 4. AC4. Reuse the offline paired analyzer and frozen fixtures outside the package. Pin source and schedule
-   per arm. Exercise missing and adverse data, integrated diff, independent billing and workers. Record
+   per arm. Input cases.json SHA-256 0d255299a228e441ea4ef07d4221856b5d7218d6010788957a35d0ac50916381.
+   Baseline paired.py SHA-256 773d529385a206d55690012cbed745845c91b593ce4099cbf0167a27f45bb58b.
+   Re-pin the analyzer and order after binding final candidate and host inputs before any spend.
+   Exercise missing and adverse data, integrated diff, independent billing and workers. Record
    exact test and host conditions. A self-test cannot qualify real outcomes.
 5. AC5. Update docs/specs owners, README, distribution, development instructions and any affected
-   AGENTS.md and routing fixtures together. Run focused and full tests, free probes, independent Sol
+   AGENTS.md and routing fixtures together. Reconcile docs/design/overview.md, docs/design/current-decisions.md
+   and docs/research/sources.md. Follow packaging version rules. Run focused and full tests, free probes, independent Sol
    review and protected PR impact checks. Archive only completed approved records unchanged, with
    active contracts settled and evidence retained. Revalidate the tested runtime against the final head.
 
 ## Git
-Base c37dbdc7b22d606ce0fc6dc1817a770ab156e3de on integration/skill-token-savings, existing integration
-worktree for #465. Record approval alone. Preserve #463 and #464. Never bypass branch protections.
+Base c37dbdc7b22d606ce0fc6dc1817a770ab156e3de. Use change/lean-session-delivery locally in the existing
+integration worktree. Record approval alone. Fast-forward the integration candidate only after local checks.
+Keep #465 as the integration PR with its sole Change: host-routing-evidence line and original archive.
+Record this change and other follow-ups separately in the owner report with each digest, review, criteria
+and archive link. No independent follow-up PR in this path. Hold if ancestry, approvals, one-identifier
+mapping or protected #463 and #464 checks fail. Never bypass branch protections.
 
 ## Inputs and conditions
 Windows. Synthetic repositories, isolated test profiles, trusted plugin source and matching runtime hashes.

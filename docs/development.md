@@ -401,6 +401,23 @@ and at least 10% lower tokens and actual cost per success with positive lower bo
 reduction intervals. One observation, missing prices, unmatched inputs or zero successes cannot qualify.
 Paid runs still need separate approval.
 
+### Common implementation controls
+
+Keep the 16 workflow controls and the two delegated diagnostics separate. For ordinary coding,
+`evals/common-comparison.cjs` supplies eight task inputs and the five-position rotation per host.
+Give each fresh disposable workspace only the prompt, task.js and test.js from `fixture(task)`.
+Exclude the benchmark repository, evaluator, hidden checks, references and other arms from its filesystem and
+context. Run the public and hidden checks in isolated environments outside the trusted controller.
+Never execute model submissions inside the test process. The built-in self-tests exercise authored controls only.
+
+Use natural language with the same host, model, effort, tool scope, endpoint and cache policy per comparison.
+Freeze versions, order, code, hidden checks, worker policy, delivery and independent billing before launch.
+Use five repetitions per task and arm. Pair by task and repetition. Bootstrap the eight tasks as clusters with
+all repetitions together (10,000 draws, seed 427). Compare new on separately with new off, main, prior on
+(294add9) and isolated Ponytail 5.4.0 full. Apply the task-cost conditions above to each comparison. Report
+each interval and source delta. Keep external performance separate from internal qualification.
+No result generalizes beyond these bounded tasks. No live launch follows from this offline schedule.
+
 ### Comparing small-request routing
 
 This compares fresh sessions on one disposable project while a request names or omits its file and its check. The

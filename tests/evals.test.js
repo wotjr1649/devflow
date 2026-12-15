@@ -610,6 +610,9 @@ const modelProblems = (spec, readme) => {
   const rows = tableRows(models)
   for (const id of MODEL_IDS) if (!rows.some(r => (r[1] || '').includes('`' + id + '`'))) problems.push(`Models lists no ${id}`)
   for (const r of rows) if (r.length !== 4 || r.some(c => !c)) problems.push(`Models row with an empty cell: ${r.join(' | ')}`)
+  const haiku = rows.filter(row => row[1]?.includes('claude-haiku-5-5'))
+  if (haiku.length !== 1 || haiku[0][0] !== 'Claude Code, read-only explorer' || !haiku[0][2].includes('enforced scope'))
+    problems.push('Haiku must be a scoped explorer only')
   const when = tableRows(sectionOf(spec, 'When to run') || '')
   const routing = when.find(r => r[0].startsWith('The routing line'))
   if (!routing || !routing[0].includes('[Models](#models)') || /behavior cases too/.test(routing[1])) {
@@ -633,6 +636,9 @@ test('eval.md names the supported models and when each is measured (#427)', () =
   const spec = fs.readFileSync(path.join(root, 'docs/specs/eval.md'), 'utf8').replace(/\r\n/g, '\n')
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8').replace(/\r\n/g, '\n')
   assert.deepEqual(modelProblems(spec, readme), [])
+  for (const altered of [spec.replace('Claude Code, read-only explorer', 'Claude Code, main session'),
+    spec.replace('enforced scope', 'prompt alone')])
+    assert.ok(modelProblems(altered, readme).includes('Haiku must be a scoped explorer only'))
   const routingRow = spec.split('\n').find(l => l.startsWith('| The routing line'))
   const cases = {
     noCodex: [spec.replace(/`gpt-6\.1-sol`/g, '`other`'), readme],

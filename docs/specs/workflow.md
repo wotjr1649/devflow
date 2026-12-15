@@ -234,6 +234,10 @@ No advice for reviewers, unknown or off. Changes govern future actions. Do not g
   `spawn_agent` with `fork_turns: "none"` (its default passes on the parent conversation). The plugin ships no agent
   definitions, so read-only and no-delegation limits hold by instruction. Claude Code's Explore and Plan agents are not
   used: they start without the project instructions.
+- Haiku may only explore explicitly allowed sources with host-enforced read-only scope. Before launch
+  verify allowed paths and tools. An instruction or later Git inspection cannot enforce access.
+  If unverified, skip delegation and let the authorized parent read. Require cited evidence or an
+  inconclusive report. Never use Haiku to implement, approve, grade or deliver a final review.
 - Subagents cannot ask the user, so a delegate stops with `NEEDS_DECISION` and the main session asks.
 - Use the lowest model tier and effort expected to succeed; the host supplies defaults, an explicit user choice
   overrides them, and an escalation goes one step at a time after verification shows a shortfall. In Claude Code the

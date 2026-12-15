@@ -15,11 +15,7 @@ Leaves: agreed small scope/files/checks or `docs/changes/<id>/intent.md` from [t
 
 ## Size the change
 
-Changes to shared contracts, architecture, multiple components,
-trust or security (authentication, permissions, secrets, untrusted input, data deletion or exposure, approval or
-safety rules) are consequential even in one file.
-Otherwise a clear request with bounded effects and no shared contract change is small when the request or lookup
-establishes the files and a credible check. That settles technical scope without reconfirmation.
+Apply entry sizing even for one file. Trust/security includes authentication, permissions, secrets, untrusted input, deletion/exposure, approval and safety rules. For clear bounded routine requests, establish files and credible checks from the request or lookup without reconfirmation.
 Spike: disposable build and report answering one question.
 
 ## Clarify

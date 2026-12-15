@@ -11,7 +11,7 @@ Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 Reads: PRs, base, CI, operations.
 Leaves: PR summary, check/review evidence, `Refs #<n>`, no closing keyword, consequential `Change: <id>`, merge commit, archive or health report.
 
-Local: no PR. Require separate merge, deploy and rollback grants. Reuse each only for matching targets and conditions. Ask only for missing enabling grants.
+Local: no PR. Separate merge/deploy/rollback grants. Reuse only matching targets/conditions. Ask only missing grants.
 
 ## Readiness
 
@@ -26,13 +26,12 @@ Readiness is read-only.
 ## Archive
 
 Last implementing PR: before merge move `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` using commit date.
-An abandoned change is archived as it stands. Explain in PR/report.
+Archive abandoned changes as-is. Explain in PR/report.
 
 ## Merge
 
-Pending CI: bounded watch or notification. If unavailable or expired, report pending. Never auto-rerun.
-With authority merge default into stale branches. Never push to default. Recheck base, head, rules and checks
-immediately before merge. Recheck changes/grants. Pin the verified current head. Stop on mismatch.
+Pending CI: bounded watch/notify, else report pending. Never auto-rerun.
+With authority merge default into stale branches. Never push to default. Immediately before merging recheck base/head/rules/checks/changes/grants. Pin the verified current head. Stop on mismatch.
 `gh pr merge <n> --merge --match-head-commit <sha>`. Confirm main SHA and CI.
 
 ## Deployment and cleanup

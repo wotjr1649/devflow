@@ -66,15 +66,15 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 ## Budgets
 
-Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
+Each SKILL.md is at most 500 tokens. Keep lower limits below. Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
 `tests/devflow-token-budget.cjs` enforces them.
 
 | Unit | Limit |
 |---|---|
-| entry `skills/devflow/SKILL.md` | 609 |
-| each stage `SKILL.md` | 600 |
-| Plan / Design / Build | 523 / 527 / 548 |
-| Test / Deploy / Maintain | 463 / 515 / 263 |
+| entry `skills/devflow/SKILL.md` | 500 |
+| each stage `SKILL.md` | 500 |
+| Plan / Design / Build | 500 / 500 / 500 |
+| Test / Deploy / Maintain | 463 / 500 / 263 |
 | decision-interview / write-prompts / agent-instruction-design | 429 / 500 / 437 |
 | entry and independent descriptions combined | 250 |
 | routing fixture B minus A | 112 |

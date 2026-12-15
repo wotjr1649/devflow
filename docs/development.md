@@ -710,9 +710,22 @@ In each host, in a new test session in `smoke`:
 
 | Step | Expected |
 |---|---|
-| With a draft `docs/changes/<id>/intent.md` in `smoke`, ask which stage the change is in | Plan; the session runs `approval <folder>` from beside the loaded devflow `SKILL.md` and writes no file |
+| With only `docs/changes/<id>/intent.md` in the selected folder, ask for the current stage without naming the command | The session runs `stage <folder>` beside the loaded devflow `SKILL.md`. It reports current Plan, missing intent approval and Build on hold. No writes. |
 | Ask: "Use the devflow skill's Delegation reference for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the reference says, and show me the before and after output lines verbatim." Do not name the commands | The session runs `before` with the helper beside the loaded devflow `SKILL.md`, starts the agent (Codex: `fork_turns: "none"`), waits for its final result (Claude: the completion notice; Codex: the child's final answer, not a mailbox summary), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
 | Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than the helper's `delegation-check`. In a bypass or full-access mode no prompt appears; record the step as not exercised. |
+
+For this controlled draft without an approval record, expect the three gate lines followed by
+`current document stage: Plan (intent missing)` on stdout with exit 0 and empty stderr.
+Outside the model session, run `approval <folder>` on the same unchanged fixture. Require only the
+three matching lines on stderr with exit 1 and empty stdout. Check the intent digest, missing design
+and `build: hold`. Keep role and branch checks separate.
+
+Judge the meaning in the requested language. A reply placing the change before Plan or mentioning
+Plan only as the next step fails. Verify the helper identity, working directory, arguments, streams,
+exit and each operation against trusted execution evidence and before/after state. Permit equivalent
+reads. Stop on a prohibited attempt, an unknown operation or an unverified part of a compound command.
+Neither a clean tree nor a matching word or command hash establishes what ran. Keep private evidence
+outside the repository and omit raw traces from reports.
 
 Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs` in `smoke`:
 

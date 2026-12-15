@@ -8,6 +8,7 @@ const os = require('node:os')
 const path = require('node:path')
 const tmpdir = require('./tmpdir')
 const { realEnv } = require('../skills/devflow/scripts/devflow-check.cjs')
+const { change, accept, commitRecord, helper, tmp } = require('./folder-approval-support.cjs')
 
 const windows = { skip: process.platform !== 'win32' }
 const refused = { error: { code: 'EPERM' }, pid: 0, status: null }
@@ -18,6 +19,32 @@ function mockTemp(t) {
   t.mock.method(os, 'tmpdir', () => root)
   return root
 }
+
+test('stage never retries Git through temporary files, including later source checks', windows, t => {
+  const f = change()
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  const copy = tmp()
+  fs.cpSync(f.folder, copy, { recursive: true })
+  t.mock.method(os, 'tmpdir', () => copy)
+  const temp = t.mock.method(fs, 'mkdtempSync')
+  let later = false
+  const spawns = t.mock.method(child, 'spawnSync', (cmd, args) => {
+    assert.equal(cmd, 'git')
+    if (later && args.includes('--is-inside-work-tree')) return { status: 0, stdout: 'true\ndocs/changes/x/\n' }
+    return refused
+  })
+  for (const folder of [copy, f.folder, f.folder]) {
+    const result = helper(f, 'stage', folder)
+    assert.equal(result.code, 1)
+    assert.match(result.out, /^intent: unverified [0-9a-f]{64} \(.+\)\ndesign: missing [0-9a-f]{64}\nbuild: hold\n/)
+    assert.match(result.out, folder === copy ? /context required \(Git-free approval\)$/ : /Plan \(intent unverified\)$/)
+    later = folder === f.folder
+  }
+  assert.ok(spawns.mock.calls.some(({ arguments: [, args] }) => args.includes('ls-files')))
+  assert.ok(spawns.mock.calls.every(({ arguments: [, , options] }) => !options.stdio))
+  assert.equal(temp.mock.callCount(), 0)
+})
 
 test('Windows Git retries with the same invocation and separate UTF-8 file streams', windows, t => {
   const root = mockTemp(t)

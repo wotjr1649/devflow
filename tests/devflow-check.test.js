@@ -546,6 +546,21 @@ test('approval of several files prints one line each and fails when one is stale
   assert.deepEqual(approval(...files), { code: 1, out: files.map((f, i) => `${f}: ${i === 1 ? 'stale' : 'approved'}`).join('\n') })
 })
 
+test('stage is a separate command and preserves archived approval arguments and streams', () => {
+  const [file] = docs({ stage: approve(DRAFT), '--stage': DRAFT })
+  const cwd = path.dirname(file)
+  const run = (...args) => {
+    const r = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8', windowsHide: true })
+    assert.ifError(r.error)
+    return [r.status, r.stdout, r.stderr]
+  }
+  assert.deepEqual(run('approval', 'stage'), [0, 'stage: approved\n', ''])
+  assert.deepEqual(run('approval', 'stage', '--stage'), [1, '', 'stage: approved\n--stage: draft\n'])
+  for (const args of [[], [''], ['absent'], ['stage'], ['.', '.']])
+    assert.deepEqual(run('stage', ...args), [2, '', 'usage: devflow-check stage <folder>\n'])
+  assert.match(run()[2], /^  stage <folder>/m)
+})
+
 test('the i407 design documents are approved', () => {
   const dir = path.join(__dirname, '../docs/archive/i407-workflow-redesign')
   const files = ['intent.md', 'spec.md', 'plan.md'].map(name => path.join(dir, name))

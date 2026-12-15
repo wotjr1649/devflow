@@ -160,7 +160,7 @@ test('skill files link only what the skills spec allows, each to a file, and cit
   assert.match('see workflow.md', SPEC_NAME, 'counterexample: prose citation')
 })
 
-// Folder approval spec rule 8: documents hold no Status line; the stage files name only the helper's approve and approval.
+// A status query cannot replace the approval checks for implementation or integration.
 test('the approval rule: templates hold no Status line, and the files name approve and approval <folder>', () => {
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
     const lines = read(`skills/devflow-design/assets/${name}`).split('\n')
@@ -170,15 +170,16 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const entry = read(ENTRY)
   const design = read(stageFile('design'))
   assertPins('approval', entry, [
-    ['user only', /Consequential build\/merge only: verify user-approved `approval <folder>` digests\. Git-free:/],
+    ['user only', /Only consequential build\/merge: verify user-approved `approval <folder>` hashes\. Git-free:/],
     ['artifacts', /agreed criteria in `docs\/changes\/<id>\/` \(intent\/plan\/contract spec\)/],
   ])
-  const gate = /verify user-approved `approval <folder>` digests\. Git-free: own copy only, else ask once/
+  const gate = /verify user-approved `approval <folder>` hashes\. Git-free: own copy or confirm once/
   const beforeStage = entry.split('Read first matching')[0]
   assert.match(beforeStage, gate)
   assert.doesNotMatch(beforeStage.replace('user-approved', 'recorded'), gate, 'record alone cannot grant approval')
-  for (const term of ['approval <folder>', 'user-approved', 'own copy only', 'else ask once'])
+  for (const term of ['approval <folder>', 'user-approved', 'own copy', 'confirm once'])
     assert.doesNotMatch(beforeStage.replace(term, ''), gate)
+  assert.doesNotMatch(beforeStage.replace('approval <folder>', 'stage <folder>'), gate)
   const own = /Git-free: accept user-approved digests in own copy, else ask once/
   assert.match(design, own)
   assert.doesNotMatch(design.replace('in own copy, else ask once',''),own)
@@ -220,8 +221,8 @@ test('the approval rule: templates hold no Status line, and the files name appro
 })
 
 // Spec rule 3: the entry list and workflow table agree on stage order.
-const GATE = [['Incident or regression', 'Maintain'], ['`intent` gate not', 'Plan'], ['`design`', 'Design'], ['build: ready', 'Build'],
-  ['PR', 'Test'], ['not archived', 'Deploy']]
+const GATE = [['Incident or regression', 'Maintain'], ['`intent` gate not `approved`', 'Plan'],
+  ['`design` gate not `approved`', 'Design'], ['build: ready', 'Build'], ['PR', 'Test'], ['not archived', 'Deploy']]
 const gateRows = text => unfenced(text).filter(l => /^\| /.test(l) && !/^\|[-| ]+\|$/.test(l)).slice(1)
   .map(l => l.split('|').slice(1, -1).map(c => c.trim()))
 const gateOk = text => {
@@ -246,15 +247,15 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   const entry = read(ENTRY)
   const order = entry.split('\n').filter(l => l.includes('→'))
   assert.deepEqual(order, [
-    'Incident/regression→Maintain', 'Unapproved intent→Plan, design→Design',
+    'Incident/regression→Maintain', 'New→Plan', 'Run `stage <folder>` → Plan/Design',
     'Ready with gaps→Build→Test (trust/security: READY audit)',
-    'Open PR→Test/Deploy', 'Pending archive→Deploy',
+    'Review due→Test', 'Open PR/archive→Deploy',
   ])
   assert.ok(gateOk(section(read('docs/specs/workflow.md'), '## Stage determination')), 'workflow gate table')
   assert.match(entry, /Named change > active branch/)
 
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
-  assert.match(entry, /Consequential build\/merge only:/)
+  assert.match(entry, /Only consequential build\/merge:/)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
   assert.match(read(stageFile('build')), /Reads: scope\/files\/checks\./)
   assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` → `build: ready`/)
@@ -262,6 +263,20 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   assert.ok(!gateOk(section(read('docs/specs/workflow.md'), '## Stage determination').replace('| Maintain,', '| Plan,')), 'counterexample: a wrong stage')
   assert.match(section(read('docs/specs/workflow.md'), '## Stage determination'), /the\s+first matching row wins/)
   assert.match(entry, /Read first matching/)
+})
+
+test('status uses the document stage and defers decisions that need work evidence', () => {
+  const workflow = flat(section(read('docs/specs/workflow.md'), '## Stage determination'))
+  assert.match(workflow, /`stage <folder>`/)
+  assert.match(workflow, /`deferred`.*no automatic.*`approval`/i)
+  assert.match(workflow, /missing or stale.*review/i)
+  assert.match(workflow, /unknown.*PR.*absence/i)
+  assert.match(workflow, /open PR.*exact archive move/i)
+  const smoke = flat(section(read('docs/development.md'), '## Release smoke checklist'))
+  assert.match(smoke, /`stage <folder>`.*current Plan.*Build.*hold/i)
+  assert.match(smoke, /`approval <folder>`.*stderr.*exit 1/i)
+  assert.match(smoke, /stdout.*exit 0/i)
+  assert.match(smoke, /compound command/i)
 })
 
 // #444: fewer approval questions, reviews kept across record and move commits, and the rule gaps closed.
@@ -612,7 +627,7 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
   assert.ok(placed('## Clarify'), 'the no-skip and no-implementation line is in Clarify')
   assert.ok(!placed('## Intent') && !placed('## Exit'), 'the line stays out of Intent and Exit')
   // Entry gate and the explicit stage command stay as they were.
-  assert.match(read(ENTRY), /Consequential build\/merge only:/)
+  assert.match(read(ENTRY), /Only consequential build\/merge:/)
   assert.ok(stageHead(plan), 'direct invocation header')
 })
 

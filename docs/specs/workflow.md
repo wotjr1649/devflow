@@ -1,8 +1,6 @@
 # Workflow contract
 
-This spec owns devflow's workflow rules: stages and artifacts, approval, stage determination, evidence, Issues and the
-absence of work memory. The [devflow skill](../../skills/devflow/SKILL.md) states them for the executor; where the two
-differ, fix the skill to match this spec.
+This spec owns the workflow. Keep the [entry](../../skills/devflow/SKILL.md) aligned with it.
 
 Contents: [Contract owners](#contract-owners) · [Stages and artifacts](#stages-and-artifacts) · [Approval](#approval) ·
 [Stage determination](#stage-determination) · [Branch edge cases](#branch-edge-cases) · [Issues, pull requests and evidence](#issues-pull-requests-and-evidence) ·
@@ -67,11 +65,9 @@ commit. Use only the stages the change needs.
 
 ## Approval
 
-- Change documents hold no Status or hash line. A folder without `approval.json` is a draft. The helper writes that
-  one record per folder when the user approves a gate: `intent` binds `intent.md`; `design` binds `intent.md`,
-  `plan.md` and `spec.md` when it exists, as one set. The record, its digest and the source proof are in
-  [checks](checks.md#approval). Any edit to a bound document voids its gate, so an intent approved again after design
-  leaves the design gate stale.
+- A draft lacks `approval.json`. Active documents carry no Status or hash line. [Approval](checks.md#approval)
+  binds `intent.md` for intent, plus `plan.md` and any `spec.md` for design. Editing a bound document
+  voids each affected gate. Reapproving changed intent leaves design stale.
 - Only the user approves. The agent shows the digest from `devflow-check approval <folder>`; after the user approves
   that content in the conversation, it runs `approve` with that digest and commits `approval.json` alone. The
   helper records only the digest it was shown, or a merged PR it confirms. Plan records nothing; Design, or Plan's
@@ -82,9 +78,8 @@ commit. Use only the stages the change needs.
 - Approving again after an edit is one question for every stale gate. In Git the agent shows the diff of the bound
   documents since the commit that recorded the approval; when no approved copy can be read (Git-free, or that commit
   is not in history) it says so and shows the current bound set. It never presents another text as the approved one.
-- `devflow-check approval <folder>` reports each gate as `approved`, `missing`, `stale`, `unverified` or `invalid`, then
-  `build: ready` only when both gates are `approved`. Anything else holds dependent work and affected audits until the
-  user approves again. `approval <file>...` still reports archived documents that carry a Status line.
+- Only two approved gates yield `build: ready`. Otherwise hold dependent work and affected audits pending
+  user approval. Use `approval <file>...` for archived Status lines.
 - Identical content keeps its digest across rebase, cherry-pick or a Git-free copy, but the proof of source does not:
   a record that was not committed alone, or a copy without Git, makes the gate `unverified`; a two-parent merge that
   brings a side branch's record-only commit unchanged keeps the proof ([checks](checks.md#source-proof)). In Git, the user confirms
@@ -102,33 +97,40 @@ commit. Use only the stages the change needs.
 
 ## Stage determination
 
-Worked out for each request, never stored.
-
-1. Target: the change the user names. Else the candidates are the active folders that the branch's diff from its merge
+1. A named change takes precedence. Check an open PR for that change or, if unnamed, the current branch
+   for an exact archive move. Verify its head, `Change:` id and move before the active-folder fallback.
+   For that PR use the moved folder without making an archive an active candidate.
+   For unnamed active work the candidates are the active folders that the branch's diff from its merge
    base with the default branch touches, that the `Change: <id>` line of the branch's open PR names, and whose id is
    the branch name's last `/` segment, taken together: one candidate is the target; several ask once. With no
    candidate, the only active folder is the target; several active folders ask once when the choice matters. A branch
    name or `Change:` line only selects a folder and approves, proves or authorizes nothing; an id that names no active
    folder is skipped, and a closed or merged PR's line is not read for the target. Permitted lookups may locate
    evidence. A search hit alone cannot select a change or establish PR metadata.
-2. Gate (Git-free, `unverified (no git)` counts as `approved` as [Approval](#approval) says), read top to bottom; the
-   first matching row wins:
+2. Incidents and regressions take precedence. For status or resume of a selected folder run
+   `stage <folder>` ([checks](checks.md#stage-folder)). Report the current stage and blocker separately
+   from next steps. A `deferred` PR proof stays pending with no automatic `approval` or remote lookup.
+   Verify actual targets under separate authority. A source PR never proves current PR state.
+   Apply [Git-free confirmation](#approval) per gate. Without Git use file evidence and rerun checks.
+   Stop at an unresolved context instead of inferring a stage from it. Read current evidence in order
+   so the first matching row wins.
 
-| Evidence (`devflow-check approval <folder>`, Git, PR) | Ready work |
+| Evidence | Ready work |
 |---|---|
 | Incident or regression signal | Maintain, then Plan for an authorized fix |
 | No intent, or the `intent` gate not `approved` | Plan |
-| `intent` approved; `design` gate not `approved` (spec when needed, plan) | Design |
-| `build: ready` (and, for trust or security, a READY audit of the current design digest); criteria not all met | Build, then Test on the diff |
-| A PR open for the change | Test (independent review) or Deploy readiness |
-| Every criterion met, no open PR, the folder not archived | Deploy, to archive it |
+| Approved intent, `design` gate not `approved` | Design |
+| `build: ready`, current READY design audit if required and a known unmet criterion | Build, then Test on the diff |
+| Criteria met, missing or stale required review or matching open PR | Test if review is due even locally, else assess Deploy readiness |
+| Criteria and reviews complete, no open PR, folder not archived | Deploy to archive it |
 
-3. The gate binds only implementation and integration of a consequential change. A small change proceeds on the
-   agreed request, scope and checks. Drafting documents and read-only audits and reviews work on drafts.
-4. A merged PR completes the change only when every acceptance criterion is met; the last implementing PR moves the
-   folder to `docs/archive/YYYY-MM-DD-<id>/`, dated by the moving commit, and settled contracts to `docs/specs/` before
-   it merges. Archived documents are history and are not edited; at the same depth as active folders, their relative
-   links keep resolving, and the links test checks them.
+3. An unknown criterion or PR state proves neither failure nor absence. Obtain permitted evidence
+   or report the gap. Hold affected decisions, including Build without a required current audit.
+   Never merge a draft. Only consequential implementation and integration require approval.
+   Small changes use agreed scope and checks. Drafting and read-only review or audit can proceed.
+4. Completion requires all criteria. Before merging, the last implementing PR moves the folder to
+   `docs/archive/YYYY-MM-DD-<id>/` dated by the moving commit and settled contracts to `docs/specs/`.
+   Keep archived documents unchanged.
 
 ## Branch edge cases
 
@@ -194,12 +196,10 @@ seeking an exception. Authorized branch switches are separate. No gate is bypass
 
 ## No work memory
 
-The devflow workflow (entry skill, stage skills, helper) stores no work state. It writes no progress, next action,
-stage or session record, and determines stage and status only from the documents, the working tree, Git and the PR. A
-status or continue request is answered from those; continuing Build first reads the work tree's status and the branch
-diff and keeps existing edits. The independent skills write only on the user's request
-([skills](skills.md#skill-layout)); the workflow never reads what they write. devflow names no memory tool and
-requires none. Records written by earlier versions stay where they are; nothing migrates or reads them.
+The workflow uses only current documents, working tree, Git and PR evidence. It stores no progress,
+next action, stage or session record. Resume Build by reading worktree status and branch diff.
+Preserve edits. [Independent skills](skills.md#skill-layout) write only on request. The workflow
+ignores their output and leaves earlier records unread and unmigrated. It names and needs no memory tool.
 
 ## Session start
 

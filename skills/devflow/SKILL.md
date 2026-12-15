@@ -11,17 +11,19 @@ Fresh roots default on. Preserve through resume/fork/compact. Only exact direct 
 On only: [read](references/lean.md) unless current source/revision loaded via trusted devflow SessionStart/read. Same boundaries.
 
 Named change > active branch diff/suffix/open PR `Change:` > sole folder. Ask ties.
-Consequential build/merge only: verify user-approved `approval <folder>` digests. Git-free: own copy only, else ask once.
+Only consequential build/merge: verify user-approved `approval <folder>` hashes. Git-free: own copy or confirm once.
 Read first matching `../devflow-<stage>/SKILL.md`, never invoke:
 Incident/regression→Maintain
 
-Unapproved intent→Plan, design→Design
+New→Plan
+
+Run `stage <folder>` → Plan/Design
 
 Ready with gaps→Build→Test (trust/security: READY audit)
 
-Open PR→Test/Deploy
+Review due→Test
 
-Pending archive→Deploy
+Open PR/archive→Deploy
 
 Docs/Git/PR only. Stateless. Report scope/revision per check(command/exit/conditions), review(reviewer/findings/handling). Reuse exact matches only.
 

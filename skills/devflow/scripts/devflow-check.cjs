@@ -701,7 +701,7 @@ function approval(files, env, cwd, stageOnly) {
     const folder = path.resolve(cwd, files[0])
     let directory = false
     const local = strictLocalPath(folder)
-    if (stageOnly && !local.ok) return refused
+    if (stageOnly && !local.ok) return local.why === 'ENOTDIR' ? usage : refused
     if (local.ok && !local.absent) try { directory = fs.statSync(folder).isDirectory() } catch {}
     if (directory) return approvalFolder(env, folder, stageOnly)
     if (stageOnly) return usage

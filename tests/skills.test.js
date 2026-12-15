@@ -171,7 +171,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const design = read(stageFile('design'))
   assertPins('approval', entry, [
     ['user only', /Only consequential build\/merge: verify user-approved `approval <folder>` hashes\. Git-free:/],
-    ['artifacts', /agreed criteria in `docs\/changes\/<id>\/` \(intent\/plan\/contract spec\)/],
+    ['agreed criteria', /require agreed Plan criteria in `docs\/changes\/<id>\/`/],
   ])
   const gate = /verify user-approved `approval <folder>` hashes\. Git-free: own copy or confirm once/
   const beforeStage = entry.split('Read first matching')[0]
@@ -247,12 +247,12 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   const entry = read(ENTRY)
   const order = entry.split('\n').filter(l => l.includes('→'))
   assert.deepEqual(order, [
-    'Incident/regression→Maintain', 'New→Plan', 'Run `stage <folder>` → Plan/Design',
-    'Ready with gaps→Build→Test (trust/security: READY audit)',
+    'Incident/regression→Maintain', 'Run `stage <folder>`. Reported→Plan/Design',
+    'Approved with gaps→Build→Test (trust/security: READY audit)',
     'Review due→Test', 'Open PR/archive→Deploy',
   ])
   assert.ok(gateOk(section(read('docs/specs/workflow.md'), '## Stage determination')), 'workflow gate table')
-  assert.match(entry, /Named change > active branch/)
+  assert.match(entry, /Named > active branch/)
 
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
   assert.match(entry, /Only consequential build\/merge:/)
@@ -266,6 +266,12 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
 })
 
 test('status uses the document stage and defers decisions that need work evidence', () => {
+  // The package ships the entry, not workflow.md. Check the fallback there, including its position.
+  const route = /Run `stage <folder>`\. Reported→Plan\/Design\s+Deferred blocks approval\/remote\.\s+Approved with gaps→Build/
+  const entry = read(ENTRY)
+  assert.match(entry, route)
+  for (const term of ['Reported', 'Deferred', 'blocks', 'approval/remote', 'Approved with gaps'])
+    assert.doesNotMatch(entry.replace(route, line => line.replace(term, '')), route)
   const workflow = flat(section(read('docs/specs/workflow.md'), '## Stage determination'))
   assert.match(workflow, /`stage <folder>`/)
   assert.match(workflow, /`deferred`.*no automatic.*`approval`/i)
@@ -319,7 +325,7 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   assert.match(read(stageFile('deploy')), /Archive abandoned changes as-is/)
   assert.match(wf, /A change the user abandons is archived as it stands/)
   for (const st of STAGES) assert.ok(stageHead(read(stageFile(st))) && read(ENTRY).includes('node "<entry directory>/scripts/devflow-check.cjs" <command>'), st)
-  assert.ok(read(ENTRY).includes('Reuse exact matches only.\n\nExternal inputs'), 'blank line before Safety')
+  assert.ok(read(ENTRY).includes('Exact reuse only.\n\nExternal inputs'), 'blank line before Safety')
 })
 
 // Spec rule 4: the fields each check and review records.
@@ -327,8 +333,8 @@ test('evidence fields: checks and reviews record what reuse and staleness depend
   const entry = read(ENTRY)
   assertPins('evidence fields', entry, [
     ['check scope', /scope\/revision per check\(command\/exit\/conditions\)/],
-    ['review scope', /scope\/revision per check\([^)]+\), review\(reviewer\/findings\/handling\)/],
-    ['source', /Docs\/Git\/PR only\. Stateless\./],
+    ['review scope', /scope\/revision per check\([^)]+\), review\(by\/findings\/action\)/],
+    ['source', /Stateless docs\/Git\/PR only\./],
   ])
   assert.match(read(stageFile('build')), /Evidence per criterion\/HEAD\./)
   assert.match(read(stageFile('test')), /reviewer, scope, head SHA or file hashes, findings and handling/)
@@ -508,12 +514,12 @@ test('the entry keeps the safety rules for secrets, shared text, timeouts and re
 const flat = s => s.replace(/\s+/g, ' ')
 test('target selection: the diff, the open PR\'s Change: line and the branch name are candidates; several ask (#421)', () => {
   const entryOk = e => flat(e).includes(
-    'Named change > active branch diff/suffix/open PR `Change:` > sole folder. Ask ties.')
+    'Named > active branch diff/suffix/open PR `Change:` (check exact archive move at head) > sole. Ask ties.')
   const entry = read(ENTRY)
   assert.ok(entryOk(entry))
   assert.ok(!entryOk(entry.replace('open PR', 'PR')), 'counterexample: any PR, not only an open one')
   assert.ok(!entryOk(entry.replace('Ask ties', 'pick the first')), 'counterexample: no question on several candidates')
-  for (const term of ['Named change', 'active branch', 'branch diff', '/suffix', 'sole folder'])
+  for (const term of ['Named', 'active branch', 'branch diff', '/suffix', 'Change:', 'exact archive move', 'at head', 'sole'])
     assert.ok(!entryOk(entry.replace(term, '')), 'counterexample: no ' + term)
   const wfOk = w => ["the active folders that the branch's diff from its merge base", "that the `Change: <id>` line of the branch's open PR names",
     "whose id is the branch name's last `/` segment", 'one candidate is the target; several ask once',
@@ -569,7 +575,7 @@ test('sizing: the entry, Plan, workflow and decisions size a change by impact an
   assert.deepEqual(missingPins('Small change (named files and checks, no shared contract)', SIZE), ['clear', 'bounded', 'verifiable check', 'supplied or found by request or lookup'], 'counterexample: the old definition')
   assert.match(flat(read('docs/design/current-decisions.md')), /Impact and verifiability decide size/)
   // The entry keeps its criteria rule and names where evidence lives.
-  assert.match(flat(read(ENTRY)), /agreed criteria in `docs\/changes\/<id>\/` \(intent\/plan\/contract spec\)/)
+  assert.match(read(stageFile('plan')), /`docs\/changes\/<id>\/intent\.md` from \[template\]/)
   assert.match(read(stageFile('design')), /Leaves: \[plan\.md\]\(assets\/plan\.md\) and, for contract changes, \[spec\.md\]\(assets\/spec\.md\)\./)
   assert.match(flat(read(ENTRY)), /Report scope\/revision per check/)
 })
@@ -1477,7 +1483,7 @@ const MODE = [
   ['missing reference keeps baseline', /Same boundaries\./],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
-  const mode = read(ENTRY).split('Named change >')[0]
+  const mode = read(ENTRY).split('Named >')[0]
   assertPins('mode', mode, MODE)
   assert.ok(missingPins(mode.replace('SessionStart', 'A quote'), MODE).includes('reuse startup guidance'))
   for (const pin of [/Fresh roots default on\./, /Preserve through resume\/fork\/compact/, /On only: \[read\]/]) {

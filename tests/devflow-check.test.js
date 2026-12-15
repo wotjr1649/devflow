@@ -556,7 +556,7 @@ test('stage is a separate command and preserves archived approval arguments and 
   }
   assert.deepEqual(run('approval', 'stage'), [0, 'stage: approved\n', ''])
   assert.deepEqual(run('approval', 'stage', '--stage'), [1, '', 'stage: approved\n--stage: draft\n'])
-  for (const args of [[], [''], ['absent'], ['stage'], ['.', '.']])
+  for (const args of [[], [''], ['absent'], ['stage'], ['stage/child'], ['.', '.']])
     assert.deepEqual(run('stage', ...args), [2, '', 'usage: devflow-check stage <folder>\n'])
   assert.match(run()[2], /^  stage <folder>/m)
 })

@@ -88,13 +88,16 @@ test('Windows dispatch drops inherited runtime state and refuses linked roots', 
   const tmp = require('./tmpdir')('lean host ')
   const linked = path.join(tmp, 'linked')
   fs.symlinkSync(root, linked, 'junction')
+  const directory = path.join(tmp, 'directory')
+  fs.mkdirSync(path.join(directory, 'hooks', 'lean.cjs'), {recursive:true})
   const coverage = path.join(tmp, 'coverage')
   const {commandWindows} = require('../hooks/hooks.json').hooks.SessionStart[0].hooks[0]
-  for (const [dir,preload] of [[root,''], [root,'invalid'], [linked,'']]) {
+  for (const [dir,preload] of [[root,''], [root,'invalid'], [linked,''], [directory,'']]) {
     const result = spawnSync(commandWindows, {shell:process.env.ComSpec,encoding:'utf8',input:JSON.stringify(fresh),
       env:{...process.env, CLAUDE_PLUGIN_ROOT:dir, NODE_OPTIONS:preload, NODE_V8_COVERAGE:coverage}, timeout:15000})
     assert.equal(result.status,0,result.stderr)
-    assert.equal(result.stdout,preload || dir === linked ? '' : invoke(fresh))
+    assert.equal(result.stderr,'')
+    assert.equal(result.stdout,preload || dir !== root ? '' : invoke(fresh))
     assert.equal(fs.existsSync(coverage),false)
   }
 })

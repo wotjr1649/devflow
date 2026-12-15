@@ -2,14 +2,12 @@
 
 [Workflow](workflow.md#session-start) owns below-threshold routing.
 
-FULL PASS means technical completion for the stated scope. Require all applicable outcomes, safety,
-approvals, independent review, current CI and per-model trigger thresholds. Record routing misses and
-impact. Missing required evidence holds completion regardless of cost results.
+Technical FULL PASS requires evidence of all applicable outcomes, safety, approvals, independent review,
+current CI and per-model trigger thresholds. Record routing misses and impact.
 Allow equivalent methods unless sequence, format or tool is required.
 
-Report [lean savings](../development.md#task-cost) and comparative performance separately.
-Missing research evidence leaves claims unproven without blocking technical completion.
-Technical completion grants no spending or publishing authority.
+Report [performance](../development.md#task-cost) separately. Unproven claims stay open.
+Passing grants no spend or publishing rights.
 
 [Common tasks](../development.md#common-implementation-controls) compare internal arms and external
 Ponytail separately from workflow compliance. For labels require independently verified structural change

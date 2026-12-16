@@ -8,14 +8,16 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    in `tests/lean-session.test.js` for repeated input, child markers and ambiguous compact if missing.
    Distinguish duplicate dispatch from a single handler response. Use existing free operator probes
    for host evidence only after authorization. Do not change hooks or add a state file.
-2. AC2. In `tests/skills.test.js` first show that an arrow alone fails to require the query.
-   Replace the stage shorthand in `skills/devflow/SKILL.md` with an instruction to run
-   `stage <folder>` alone for status or resume. Put it next to the unchanged general
+2. AC2. In `tests/skills.test.js` first reject a route without a selected path or standalone action.
+   In `skills/devflow/SKILL.md` move the active path example into `stage docs/changes/<id>`.
+   Require the selected directory, including a verified moved path, beside the unchanged general
    `node "<entry directory>/scripts/devflow-check.cjs" <command>` form. Retain its existing
    tests and the missing-helper rule. Shorten equivalent wording in the body as needed. Preserve
    triggers, target and route order, deferral, evidence holds, approval consumers and all
-   safeguards within the same budget. Test omission, substitution
-   and compound examples without requiring a particular reply.
+   safeguards within the same budget. Retain the negative cases for substitution, omission,
+   compound calls and placement. Reject a bare ID and an example that overrides the selection.
+   Demonstrate with synthetic folders that the bare ID can fail or report on a namesake.
+   Verify the selected active and moved paths against their own evidence. Do not prescribe reply text.
    Use the private copy of the previously reviewed Windows trial recorder. Preserve historic
    directories and records. Adapt only the command classifier, Claude and Codex control readers,
    condition list, reservation checks and their focused offline tests. Resolve a loaded helper from
@@ -34,21 +36,21 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    a passing local criterion and matching non-author review evidence for the fixture head.
    Supply these facts in the controlled request, prohibit remote access and leave external PR state
    unknown. Verify local evidence, no requests to remotes, unchanged project and no claim of readiness.
-   Update prior-count validation, fixtures and tests together. Pin 38 spent for admission.
-   Verify 165 distinct slots and a total of 203. Reject stale or inflated counts. Exercise
+   Update prior-count validation, fixtures and tests together. Pin 39 spent for admission.
+   Verify 165 distinct slots and a total of 204. Reject stale or inflated counts. Exercise
    the separate cumulative limit in arithmetic tests at 300 and 301 without authorizing a run.
    Preserve failure, repeat and duplicate controls. Keep native arguments and base requests unchanged.
    No model execution, credential access or profile change during implementation.
-4. AC5. Keep the entry and all shipped files at the reviewed runtime for this trial amendment.
-   Revise the existing notice for the same nine slots. Check that it requires simple commands
-   and literal arguments, leaves every request intact and binds each repeat to its original.
-   Compare with shell-free controls and unchanged broad runs. Refine only the classifier's
-   syntax label. Cover the marker classes, quoted text, mixed markers, fallback and separators
-   with inert classifier inputs. Test both readers for reason propagation and malformed calls.
-   Preserve allowed reads and stops. Check that no identifying text enters diagnostics.
+4. AC5. Preserve the nine notices, repeat binding, shell-free controls and all other inputs.
+   Reuse the existing Claude reader's scope checks, tool steps and result correlation.
+   In its existing offline tests contrast rejected files, roots and patterns with in-scope
+   errors and successful reads. Include multiple lookups, an earlier stop and identifying
+   markers that must stay out of diagnostics. Check the serialized evidence, including
+   basename removal on failed or rejected reads. Keep shell markers and stops unchanged.
    Add no hook, permission, parser or framework.
-5. AC1–AC5. Update `docs/development.md`, `docs/specs/eval.md` and `docs/specs/packaging.md` with
-   their respective rules. Replace superseded or duplicate prose within current budgets. Keep the
+5. AC1–AC5. Update the operating notes in `docs/development.md` and `docs/specs/eval.md`.
+   Keep spent totals in the run evidence and the cumulative cap in the contract. Preserve
+   `docs/specs/packaging.md`. Replace superseded or duplicate prose within current budgets. Keep the
    release checklist, model support, package allowlist and other contracts intact.
 6. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
    Check the candidate locally and require a separate independent review. Record exact hashes for

@@ -3,7 +3,8 @@
 ## Problem
 A single packaged startup definition does not prove that a host runs it once. A second registration
 can repeat guidance. A plausible answer and a clean tree can hide a missing stage query or an
-unexplained operation. Combined shell output may obscure which command produced the evidence.
+unexplained operation. A bare change ID can select an unrelated directory of the same name.
+Combined shell output may obscure which command produced the evidence.
 
 ## Outcome
 Operators can separate local verification, technical completion and release readiness. Each claim
@@ -29,8 +30,9 @@ None for local design. Installation, live trials and shared actions need their o
 ## Acceptance criteria
 - AC1. Distinguish the packaged definition, effective registration, invocation and delivered body.
   Reject duplicate or uncertain delivery and preserve clear, resume, fork, compact and child rules.
-- AC2. After selecting a change for status or resume, direct both hosts to run the loaded helper's
-  stage query alone. Require trusted execution evidence even for a correct answer. Distinguish an
+- AC2. After selecting a change for status or resume, run the loaded helper's stage query alone
+  on the selected directory path. Show the active path and preserve exact archive moves.
+  Require trusted execution evidence even for a correct answer. Distinguish an
   inference from a verified stage. Reject unknown effects, incomplete reads and false readiness.
 - AC3. Count every attempt toward 300 overall. Limit the next series to 165. Verify roles,
   limits, independent repeats, outcomes and stop rules without spending during local checks.
@@ -38,7 +40,8 @@ None for local design. Installation, live trials and shared actions need their o
   stale, missing or failed mandatory evidence. Keep performance research separate.
 - AC5. Tell shell-capable controls to use one simple command with literal arguments per call.
   Give no solution hints. Distinguish rejected syntax markers without retaining raw text.
-  Report this condition separately from unassisted behavior. Keep product files unchanged in this step.
+  Attribute failed file lookups to the tool and a fixed scope reason without exposing operands.
+  Report the notice condition separately from unassisted behavior. Keep trial diagnostics out of the product.
 
 ## Scope, exclusions, dependencies and permissions
 Limit implementation to entry guidance, operating instructions, existing tests and the private

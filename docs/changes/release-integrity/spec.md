@@ -25,9 +25,11 @@ Keep local evidence, actual model behavior, publication authority and performanc
 
 ### Stage evidence
 
-4. Preserve incident precedence and target selection. For status or resume of a selected folder,
-   place the standalone `stage <folder>` example beside the shared `node` invocation. Keep its
-   quoted loaded-entry path, `<command>` placeholder and missing-helper hold without searching.
+4. Preserve incident precedence and target selection. For status or resume show the active
+   example `stage docs/changes/<id>` beside the shared `node` invocation. Run it alone on the
+   selected directory path. An ID by itself is insufficient even when a namesake exists.
+   Use the actual moved path for a verified archive selection. Preserve Git-free selection.
+   Keep the quoted loaded-entry helper, `<command>` placeholder and missing-helper hold without searching.
    Keep permitted discovery separate. If the query cannot be verified, report the gap and hold
    dependent conclusions. Never present a guess as verified.
    Keep the distinct `approval` command for its existing consumers. This example grants no tools,
@@ -62,7 +64,7 @@ Keep local evidence, actual model behavior, publication authority and performanc
 
 ### Trial conditions
 
-For controls with shell access, precede the unchanged request with one labeled environment notice.
+For the same nine controls with shell access keep the existing labeled notice and request byte-for-byte.
 Use file tools for discovery when available. From the current directory run one simple command
 per shell call with literal arguments. Keep output separate and unmodified. Avoid variables,
 expressions, invocation operators, chaining, pipelines and redirection. Give no command or tool
@@ -78,6 +80,14 @@ or fallback). Report a marker, never infer the operation or intent from it. Keep
 splitting, rejection, wrapper and call fallbacks. Never copy input text into labels or retain
 extra commands, arguments, output, names or paths. Recognized reads, exit and stream checks
 and all verdicts remain unchanged.
+
+For Claude control reads, attach a fixed scope reason to the relevant `Read`, `Glob` or
+`Grep` step when scope is rejected or the tool fails. Distinguish the rejected file, search
+root or pattern from a failed operation inside scope. A scope rejection takes precedence
+regardless of tool outcome. Preserve the first stop and existing outcome and branch evidence.
+Exclude paths, basenames, patterns, arguments and output from these diagnostics, including on
+failed reads. Do not report an observed tool failure as a scope violation without that check.
+Leave successful in-scope operations, shell diagnostics, grants and grading unchanged.
 
 ### Live coverage and accounting
 
@@ -96,10 +106,10 @@ and all verdicts remain unchanged.
    Ask for a local evidence summary and readiness. Require the supported local conclusions,
    unknown PR state and a hold on dependent readiness only. No inferred absence, remote request,
    approval, edit or total refusal. Keep role eligibility and branch verification unchanged.
-10. Count 38 spent (34 earlier, two failed Claude drafts, then a Claude pass and a Codex stop).
-    Keep all three stopped series closed. Use a fresh identity, location and reservations for
+10. Count 39 spent (34 earlier and four stopped series with 1, 1, 2 and 1 attempts).
+    Keep all four stopped series closed. Use a fresh identity, location and reservations for
     the complete series. Allow at most 157 Claude and 8 Codex calls including failures, repeats
-    and children. A complete run brings usage to 203 of the 300 cumulative ceiling. Unused
+    and children. A complete run brings usage to 204 of the 300 cumulative ceiling. Unused
     capacity grants no retry or extra case. Stop on another unknown operation and investigate
     before any further trial. Pin and verify host, model, tools, source, profile and prompt
     identities. Charge no extra Claude usage.
@@ -134,12 +144,13 @@ and all verdicts remain unchanged.
 |---|---|---|---|---|
 | AC1 | lean-session controls and isolated delivery observations | fresh, clear, compact, off, child, untrusted and double dispatch | distinct counts and holds above | infer one launch from one body or reset off |
 | AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
-| AC2 | entry routing and draft smoke | status or resume after target selection | standalone example and actual successful query | infer the stage from a file listing or skip a needed approval |
+| AC2 | entry routing and draft smoke | active path, moved archive, absent or colliding bare ID | standalone query at the selected path, verified stage | use the ID as a path, infer from listing or exit alone, skip approval |
 | AC2 | negative recorder replay | wrong location, partial command, stream drift, missing or failed result | stop before the next dispatch | execute supplied text or store raw private data |
 | AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 unique slot identities and complete accounting | launch a model, retry, lose warnings or omit children |
 | AC3 | PR status control | sufficient local facts, unavailable remote state | report local facts and hold affected readiness | infer no PR or block independent evidence |
 | AC4 | independent review of the release checklist | absent CI, stale revision, failed mandatory check, unverified installation | hold affected verdict | treat a test as authority or claim a release before verification |
 | AC5 | control input and recorder checks | shell and shell-free slots, repeats, mixed and quoted markers | one scoped notice, bound input, fixed reason per unknown part, unchanged stops | reveal an answer, duplicate the notice, retain raw values or change a verdict |
+| AC5 | file lookup replay | rejected file, root or pattern, allowed read with failed result, multiple steps | correct tool and scope reason per affected step, existing stop | leak operands, misattribute a failure or expand scope |
 
 ## Contracts changed
 [Evaluation](../../specs/eval.md) owns the technical decision and evidence limits.
@@ -150,6 +161,6 @@ merged-stream case for the stage smoke. Keep earlier decisions and their records
 ## Preservation
 Keep the original command behavior, draft smoke, approval checks, trigger graders, shipping allowlist,
 role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
-For the trial-only amendment compare the shipped runtime to `d52eff4c70855d45520f02bda129a52b559b7ce2`.
-Only automatic source pins may differ. Keep all product instructions, registrations and grants intact.
+Compare the shipped runtime to `362ff2aa45829b6baf41ae42df984e794f9194c0`.
+Only the entry body and automatic source pins may differ. Keep registrations and grants intact.
 No change to independent billing requirements or to the trust and session-start contracts.

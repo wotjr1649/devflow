@@ -5,7 +5,7 @@ description: Guides consequential changes, Git optional. Use when starting/plann
 
 Listed tools only. Flag gaps. No Bash? Read.
 Verify current Git task branch via trusted host or `.git/HEAD`. Default/unknown blocks edits/edit requests. Never request/offer exceptions. Only blocker + “I must verify first.”
-Clear bounded verifiable request/lookup: no docs unless shared contracts/architecture/components/trust/security require agreed criteria in change folder.
+Clear bounded verifiable request/lookup: no docs unless shared contracts/architecture/component boundaries/trust/security require agreed change-folder criteria.
 
 Fresh roots default on. Preserve through resume/fork/compact. Only exact direct unquoted user commands devflow lean on/off switch. Clarify material conflicts/loss.
 On only: [read](references/lean.md) unless current source/revision loaded via trusted devflow SessionStart/read. Same boundaries.

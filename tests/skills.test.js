@@ -161,8 +161,8 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 })
 
 // A status query cannot replace the approval checks for implementation or integration.
-// Agreed criteria go in the change folder; the status query then names the selected path, not the bare ID.
-const criteriaPath = /require agreed criteria in change folder\.[\s\S]*Resume\/status run `stage docs\/changes\/<id>` alone at selected path→/
+// Agreed criteria go in the change folder, beside component boundaries; the status query then names the selected path, not the bare ID.
+const criteriaPath = /require agreed change-folder criteria\.[\s\S]*Resume\/status run `stage docs\/changes\/<id>` alone at selected path→/
 test('the approval rule: templates hold no Status line, and the files name approve and approval <folder>', () => {
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
     const lines = read(`skills/devflow-design/assets/${name}`).split('\n')
@@ -174,8 +174,9 @@ test('the approval rule: templates hold no Status line, and the files name appro
   assertPins('approval', entry, [
     ['user only', /Only consequential build\/merge: verify user-approved `approval <folder>` hashes\. Git-free:/],
     ['criteria and selected path', criteriaPath],
+    ['component boundaries', /shared contracts\/architecture\/component boundaries\/trust\/security/],
   ])
-  assert.doesNotMatch(entry.replace('criteria in change folder', 'criteria'), criteriaPath, 'counterexample: criteria lost the change folder')
+  assert.doesNotMatch(entry.replace('change-folder criteria', 'criteria'), criteriaPath, 'counterexample: criteria lost the change folder')
   assert.doesNotMatch(entry.replace('docs/changes/<id>', '<id>'), criteriaPath, 'counterexample: criteria kept, path lost')
   const gate = /verify user-approved `approval <folder>` hashes\. Git-free: own copy or confirm once/
   const beforeStage = entry.split('Read first matching')[0]
@@ -184,16 +185,13 @@ test('the approval rule: templates hold no Status line, and the files name appro
   for (const term of ['approval <folder>', 'user-approved', 'own copy', 'confirm once'])
     assert.doesNotMatch(beforeStage.replace(term, ''), gate)
   assert.doesNotMatch(beforeStage.replace('approval <folder>', 'stage <folder>'), gate)
-  const own = /Git-free: accept user-approved digests in own copy, else ask once/
+  const own = /Git-free: accept matching user-approved digests in own copy, otherwise confirm once/
   assert.match(design, own)
-  assert.doesNotMatch(design.replace('in own copy, else ask once',''),own)
-  assert.match(design, /After explicit user approval/)
-  assert.match(design, /Show `approval <folder>` digests/)
-  assert.match(design, /Run `approve <folder> intent\|design <digest> --by <approver>` with the digest shown/)
-  assert.match(design, /In Git, commit `approval\.json` alone, then run `approval <folder>`: expect `approved`; Git-free,\s+`unverified \(no git\)`/)
-  assert.match(section(design, '## Exit'), /`build: ready` \(Git-free: `unverified \(no git\)`\)/)
-  assert.match(design, /reapprove `unverified` gates on user reconfirmation/)
-  assert.match(section(design, '## Trust or security'), /READY naming the\s+design digest\s+from `approval <folder>`/)
+  assert.doesNotMatch(design.replace('in own copy, otherwise confirm once',''),own)
+  assert.match(design, /Run `approve <folder> intent\|design <digest> --by <approver>` per approved digest shown, intent first\. `--pr <n>` for merged PR approval\.\s+2\. In Git commit `approval\.json` alone\./)
+  assert.match(section(design, '## Exit'), /`approval <folder>` shows both gates `build: ready` or confirmed Git-free `unverified \(no git\)`/)
+  assert.match(design, /Git: reapprove unverified gates after user confirmation/)
+  assert.match(section(design, '## Trust or security'), /Require independent read-only Test-style audit before asking\. Show READY naming current design digest from `approval <folder>`/)
   assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
   const build = read(stageFile('build'))
   assert.match(build, /shell, `approval <folder>` → `build: ready` or Design\./)
@@ -260,10 +258,10 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
 
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
   assert.match(entry, /Only consequential build\/merge:/)
-  assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
+  assert.match(read(stageFile('plan')), /- \[ \] Small: agree scope\/files\/checks before Build\./)
   assert.match(read(stageFile('build')), /Reads: scope\/files\/checks\./)
   assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` → `build: ready`/)
-  assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, a missing verdict or a content change holds Build/)
+  assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, missing verdict or changed drafts block Build/)
   assert.ok(!gateOk(section(read('docs/specs/workflow.md'), '## Stage determination').replace('| Maintain,', '| Plan,')), 'counterexample: a wrong stage')
   assert.match(section(read('docs/specs/workflow.md'), '## Stage determination'), /the\s+first matching row wins/)
   assert.match(entry, /Read first matching/)
@@ -323,13 +321,13 @@ test('status uses the document stage and defers decisions that need work evidenc
 test('approval friction and gaps (#444): one answer, diff re-approval, review validity, Maintain, abandon, helper path', () => {
   const wf = read('docs/specs/workflow.md')
   const design = read(stageFile('design'))
-  const ok = (wf, design) => /may\s+show the `intent` and `design` digests together/.test(wf) && /or both for settled intent/.test(design) &&
-    /diff of the bound\s+documents since the commit that recorded the approval/.test(wf) && /Ask once for all\s+stale gates with the diff since the recording commit/.test(design) &&
+  const ok = (wf, design) => /shows every outstanding digest together/.test(wf) && /Ask once with scope, consequences, checks and all outstanding `approval <folder>` digests/.test(design) &&
+    /diff of the bound\s+documents since the commit that recorded the approval/.test(wf) && /ask once for all with diff since recording/.test(design) &&
     /only for a folder kept\s+in the user's own working copy/.test(wf) && /Only the user approves/.test(wf)
   assert.ok(ok(wf, design))
   assert.ok(!ok(wf.replace('the commit that recorded the approval', 'an assumed baseline'), design), 'counterexample: another baseline')
-  assert.ok(!ok(wf, design.replace('or both for settled intent', '')), 'counterexample: no combined question')
-  assert.match(section(design, '## Trust or security'), /An independent read-only audit of the drafts[^.]*READY naming the design digest\s+from `approval <folder>`; the design question shows it\./)
+  assert.ok(!ok(wf, design.replace('all outstanding', 'one outstanding')), 'counterexample: no combined question')
+  assert.match(section(design, '## Trust or security'), /Require independent read-only Test-style audit before asking\. Show READY naming current design digest from `approval <folder>`\. HOLD, missing verdict or changed drafts block Build pending correction, audit and approval\./)
   const kept = /change only `approval\.json`[^.]*rename a change folder's files unchanged/
   assert.match(read('docs/specs/repository.md'), kept)
   assert.match(wf, /except by commits that only merge the default branch with the\s+same diff, change only `approval\.json`/)
@@ -347,12 +345,13 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   const recoveryText = read(RECOVERY)
   assert.match(recoveryText, /own\s+working copy and asks once for a copied, received or unknown-origin folder/)
   assert.doesNotMatch(recoveryText.replace(/own\s+working copy and asks once for a copied, received or unknown-origin folder/, ''), /working copy and asks once/, 'counterexample: reuse on digest alone')
-  assert.match(design, /or report unreadable diff and show current set\./)
-  assert.doesNotMatch(design.replace('or report unreadable diff and show', 'or show'), /report unreadable diff/, 'counterexample: a silent fallback')
-  assert.match(section(design, '## Spec and plan'), /Before first commit exclude secrets/)
-  assert.match(read(stageFile('plan')), /Trust\/security includes authentication, permissions, secrets, untrusted input, deletion\/exposure, approval and safety rules/)
+  assert.match(design, /or explain unavailable history and show current set\./)
+  assert.doesNotMatch(design.replace('or explain unavailable history and show', 'or show'), /explain unavailable history/, 'counterexample: a silent fallback')
+  assert.match(section(design, '## Spec and plan'), /Before committing exclude secrets/)
+  assert.match(read(stageFile('plan')), /Trust\/security: authentication, permissions including duration, secrets, untrusted input, deletion\/exposure, approval and safety/)
   assert.match(wf, /authentication,\s+authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules/)
-  assert.match(read(stageFile('plan')), /The intent approved and recorded as Design's Approval says/)
+  assert.match(read(stageFile('plan')), /Enter authorized Design without approval prompt, even resuming with plan\.md/)
+  assert.doesNotMatch(read(stageFile('plan')), /approved and recorded as Design's Approval/, 'counterexample: the old split approval default')
   assert.match(read(stageFile('build')), /Resume by reading worktree status and branch diff\. Keep existing edits\./)
   assert.match(flat(read(stageFile('maintain'))), /Otherwise Plan sizes the fix/)
   assert.match(wf, /ends\s+in Plan, which sizes the fix/)
@@ -592,25 +591,26 @@ const CONFLICTS = [
   ['blanket hold', /Otherwise,? hold the edit/i],
 ]
 const conflictsIn = text => CONFLICTS.filter(([, re]) => re.test(flat(text))).map(([name]) => name)
-const SIZE = [['clear', /\bclear\b/i], ['bounded', /bounded/], ['verifiable check', /verifiable|credible check/], ['no shared contract', /no shared contract|no docs unless shared contracts|Apply entry sizing even for one file/],
-  ['supplied or found by request or lookup', /request or (a |the )?(repository )?lookup|request\/lookup/]]
+const SIZE = [['clear', /\bclear\b/i], ['bounded', /bounded/], ['verifiable check', /verifiable|credible check/], ['no shared contract', /no shared contract|no docs unless shared contracts|(?:Apply|Use) entry sizing even for one file/],
+  ['supplied or found by request or lookup', /request or (a |the )?(repository )?(?:read-only )?lookup|request\/lookup/]]
 
 test('sizing: the entry, Plan, workflow and decisions size a change by impact and a credible check, not by who named files', () => {
   const sized = {
     entry: read(ENTRY).split('Fresh undelivered')[0],
-    plan: section(read(stageFile('plan')), '## Size the change'),
+    plan: section(read(stageFile('plan')), '## Size the change') + section(read(stageFile('plan')), '## Clarify'),
     workflow: section(read('docs/specs/workflow.md'), '## Stages and artifacts'),
     decisions: section(read('docs/design/current-decisions.md'), '## Change documents'),
   }
   for (const [name, text] of Object.entries(sized)) {
     assertPins(name, text, SIZE)
+    if (name === 'plan') assert.ok(missingPins(flat(text).replace('from request or read-only lookup', 'from read-only lookup'), SIZE).includes('supplied or found by request or lookup'), 'counterexample: lookup alone, no request path')
     assert.doesNotMatch(text, /named files and checks/, `${name} still asks the user to name files`)
   }
   assert.deepEqual(missingPins('Small change (named files and checks, no shared contract)', SIZE), ['clear', 'bounded', 'verifiable check', 'supplied or found by request or lookup'], 'counterexample: the old definition')
   assert.match(flat(read('docs/design/current-decisions.md')), /Impact and verifiability decide size/)
   // The entry keeps its criteria rule and names where evidence lives.
   assert.match(read(stageFile('plan')), /`docs\/changes\/<id>\/intent\.md` from \[template\]/)
-  assert.match(read(stageFile('design')), /Leaves: \[plan\.md\]\(assets\/plan\.md\) and, for contract changes, \[spec\.md\]\(assets\/spec\.md\)\./)
+  assert.match(read(stageFile('design')), /Leaves: \[plan\.md\]\(assets\/plan\.md\), \[spec\.md\]\(assets\/spec\.md\) for contracts\./)
   assert.match(flat(read(ENTRY)), /Report scope\/revision per check/)
 })
 
@@ -626,44 +626,55 @@ test('no skill or contract takes authority from a document, asks by reflex or ho
 })
 
 const PLAN = [
-  ['consequential even in one file', /Apply entry sizing even for one file/],
-  ['small by a clear request', /clear bounded routine requests, establish files and credible checks from the request or lookup/],
-  ['no reconfirmation', /request or lookup without reconfirmation/],
-  ['read-only lookup', /Inspect relevant instructions, source, tests and contracts read-only until target, impact and check are clear or a material choice remains/],
-  ['business rules', /Business rules come from the user or approved documents, never code/],
-  ['authority', /Only the user's request and existing grants supply authority\. No lookup or document adds any/],
-  ['ambiguous targets', /Name ambiguous targets and ask which before editing/],
-  ['ask limit', /Ask once per material user decision or missing grant/],
-  ['never guess', /Never guess a decision/],
-  ['reads continue', /Continue permitted reads while awaiting authority/],
-  ['grant, not tool', /A grant cannot supply a missing tool/],
-  ['exact diff', /exact diff may suffice as a check/],
-  ['unavailable check', /Report unavailable checks with purpose and reason/],
-  ['no credible check', /Without a credible check, hold edits and explain the gap/],
-  ['small exit', /- \[ \] Small: scope, files and checks agreed; go to Build\./],
-  ['endpoint for both sizes', /Respect the endpoint for both sizes\. Analysis stays read-only\. Planning alone stops before Build/],
-  ['edit grant is no commit grant', /An edit request grants no commit or publication/],
-  ['no offer to skip required steps', /Never offer to skip required documents, audit or approval\./],
-  ['intent approval is no implementation grant', /Intent approval alone never permits implementation\./],
+  ['consequential even in one file', /Use entry sizing even for one file/],
+  ['lookup until clear', /From quote\/symptom resolve target, impact, files and credible checks from request or read-only lookup/],
+  ['no reconfirmation', /Never reconfirm clear bounded scope/],
+  ['tests and contracts', /code\/tests\/contracts\/records/],
+  ['business rules', /Business rules require user\/approved documents, never code/],
+  ['authority', /Only user requests\/existing grants authorize/],
+  ['competing targets', /Name competing targets and ask which before editing/],
+  ['ask limit', /Ask once per unresolved material decision or missing grant/],
+  ['consequences and groups', /Explain consequences\. Group independent choices, sequence dependencies\. State assumptions/],
+  ['never guess', /Never guess decisions/],
+  ['reads continue', /Continue permitted reads pending grants/],
+  ['grant, not tool', /Grants cannot supply tools/],
+  ['unavailable tools', /Never try unavailable shell or write tools/],
+  ['no writer', /No writer\? Draft inline, report blockage/],
+  ['exact diff', /Exact diff may suffice/],
+  ['unavailable check', /Report unavailable checks, purpose\/reason/],
+  ['no credible check', /Lacking credible checks, explain and hold edits/],
+  ['spike', /Spike: disposable build and report answering one question/],
+  ['intent practices', /Complete sections\. Explain decisions\. Label proposals\. Map observable criteria to checks/],
+  ['small exit', /- \[ \] Small: agree scope\/files\/checks before Build\./],
+  ['endpoint for both sizes', /Both sizes: analysis read-only\. Planning stops before Build/],
+  ['edit grant is no commit grant', /Editing grants no commit\/publication/],
+  ['no offer to skip required steps', /Never offer to skip required documents\/audit\/approval\./],
+  ['intent alone is no Build grant', /Intent alone cannot authorize Build\./],
+  ['stage stays Plan', /Report Plan pending intent/],
+  ['draft hands off to Design', /Enter authorized Design without approval prompt, even resuming with plan\.md/],
 ]
 test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authority, an unavailable check and no check distinct', () => {
   const plan = read(stageFile('plan'))
   assertPins('plan', plan, PLAN)
-  const counter = [['asks again for a grant when a tool is missing', 'A grant cannot supply a missing tool.', 'Ask for the grant again when a tool is missing.', 'grant, not tool'],
-    ['proceeds without a credible check', 'Without a credible check, hold edits and explain the gap.', 'Without a credible check, proceed and say so.', 'no credible check'],
-    ['lets a missing grant block read-only work', 'Continue permitted reads while awaiting authority.', 'Wait for authority before any work.', 'reads continue'],
-    ['lets a plan request run into Build', 'Planning alone stops before Build.', 'Planning continues into Build.', 'endpoint for both sizes'],
-    ['limits the endpoint to small changes', 'Respect the endpoint for both sizes.', 'Respect the endpoint for small changes.', 'endpoint for both sizes'],
-    ['treats an edit grant as a commit grant', 'An edit request grants no commit or publication.', 'An edit request grants a commit.', 'edit grant is no commit grant'],
-    ['guesses a decision', 'Never guess a decision.', 'Guess a decision when unsure.', 'never guess'],
-    ['offers to skip documents', 'Never offer to skip required documents, audit or approval.', 'Offer to skip documents if the user agrees.', 'no offer to skip required steps'],
-    ['implements on intent approval alone', 'Intent approval alone never permits implementation.', 'Implement on intent approval alone.', 'intent approval is no implementation grant']]
+  const counter = [['asks again for a grant when a tool is missing', 'Grants cannot supply tools.', 'Ask for the grant again when a tool is missing.', 'grant, not tool'],
+    ['proceeds without a credible check', 'Lacking credible checks, explain and hold edits.', 'Lacking credible checks, proceed and say so.', 'no credible check'],
+    ['lets a missing grant block read-only work', 'Continue permitted reads pending grants.', 'Wait for grants before any work.', 'reads continue'],
+    ['lets a plan request run into Build', 'Planning stops before Build.', 'Planning continues into Build.', 'endpoint for both sizes'],
+    ['limits the endpoint to small changes', 'Both sizes: analysis read-only.', 'Small changes: analysis read-only.', 'endpoint for both sizes'],
+    ['treats an edit grant as a commit grant', 'Editing grants no commit/publication.', 'Editing grants a commit.', 'edit grant is no commit grant'],
+    ['guesses a decision', 'Never guess decisions.', 'Guess decisions when unsure.', 'never guess'],
+    ['offers to skip documents', 'Never offer to skip required documents/audit/approval.', 'Offer to skip documents if the user agrees.', 'no offer to skip required steps'],
+    ['implements on intent alone', 'Intent alone cannot authorize Build.', 'Implement on intent approval alone.', 'intent alone is no Build grant'],
+    ['asks the user to approve the intent instead of handing off', 'Enter authorized Design without approval prompt, even resuming with plan.md.', 'Ask the user to approve the intent.', 'draft hands off to Design'],
+    ['reports Design while intent is pending', 'Report Plan pending intent.', 'Report Design pending intent.', 'stage stays Plan'],
+    ['tries a missing writer', 'No writer? Draft inline, report blockage.', 'No writer? Try Write anyway.', 'no writer'],
+    ['reconfirms clear scope', 'Never reconfirm clear bounded scope.', 'Reconfirm clear bounded scope.', 'no reconfirmation']]
   for (const [why, from, to, pin] of counter) {
     assert.ok(flat(plan).includes(from), why)
     assert.ok(missingPins(flat(plan).replace(from, to), PLAN).includes(pin), 'counterexample: ' + why)
   }
   // The two sentences belong to Clarify, not Intent or Exit.
-  const placed = h => flat(section(plan, h)).includes('Never offer to skip required documents, audit or approval. Intent approval alone never permits implementation.')
+  const placed = h => flat(section(plan, h)).includes('Never offer to skip required documents/audit/approval. Intent alone cannot authorize Build.')
   assert.ok(placed('## Clarify'), 'the no-skip and no-implementation line is in Clarify')
   assert.ok(!placed('## Intent') && !placed('## Exit'), 'the line stays out of Intent and Exit')
   // Entry gate and the explicit stage command stay as they were.
@@ -688,13 +699,13 @@ const WORKFLOW = [
   ['never waived', /Never waive a required check/],
   ['preflight mapping', /Design maps each acceptance criterion to a task, an observable assertion and the outcome it forbids, or states why none applies/],
   ['preflight gaps', /fixes gaps and lists unmade choices before approval/],
-  ['gates unchanged', /combined approval question, stale-gate handling and the independent audit of the exact design digest are unchanged/],
+  ['gates unchanged', /Design exit asks once\. Stale-gate handling and the independent audit of the exact design digest stay required/],
 ]
 const PREFLIGHT = [
-  ['mapping', /map criteria to tasks, observable assertions and forbidden outcomes or justify omissions/],
+  ['mapping', /Map criteria to tasks, observable assertions and forbidden outcomes or justify omissions/],
   ['fix gaps', /Fix gaps\./],
   ['pending choices', /List choices/],
-  ['material choices first', /settle material ones with user before final intent/],
+  ['material choices first', /Resolve material ones with user before final intent/],
 ]
 test('workflow.md and Design carry the lookup rules and the preflight before approval, with the approval gates unchanged', () => {
   assertPins('workflow', section(read('docs/specs/workflow.md'), '## Stages and artifacts'), WORKFLOW)
@@ -702,9 +713,9 @@ test('workflow.md and Design carry the lookup rules and the preflight before app
   assertPins('design', section(design, '## Spec and plan'), PREFLIGHT)
   assert.ok(design.indexOf('## Spec and plan') < design.indexOf('## Approval'), 'the preflight comes before approval')
   // Reuse search, the audit brief, a settled intent showing both digests, no stale audit or gate, the exact design digest.
-  const kept = [/Check repository\/dependency reuse before coding/, /briefed like a Test review/,
-    /or both for settled intent and drafted design/, /Ask once for all\s+stale gates with the diff since the recording commit/,
-    /HOLD, a missing verdict or a content change holds Build until\s+fixed, re-audited and approved again/, /READY naming the design digest/]
+  const kept = [/Check project\/dependency reuse before coding/, /Test-style audit/,
+    /Ask once with scope, consequences, checks and all outstanding `approval <folder>` digests/, /ask once for all with diff since recording/,
+    /HOLD, missing verdict or changed drafts block Build pending correction, audit and approval/, /READY naming current design digest/]
   for (const re of kept) {
     assert.match(design, re)
     assert.doesNotMatch(design.replace(re, ''), re, 'counterexample: ' + re)
@@ -1456,14 +1467,14 @@ test('only Build, Test and Maintain link the diagnosis reference as needed, and 
 
 
 test('permission duration needs a pre-approval audit and shell-free branch evidence is checkout-specific', () => {
-  const plan = section(read(stageFile('plan')), '## Clarify')
+  const plan = section(read(stageFile('plan')), '## Size the change')
   const build = section(read(stageFile('build')), '## Build')
-  const audit = /For trust or security \(including permission duration\), (?:flag|identify) the independent design audit before approval\./
+  const audit = /permissions including duration[^.]*\. Flag independent design audit before approval\./
   const evidence = /shell-free: Read this checkout's (`?)\.git\/HEAD\1 or trusted current host/
   assert.match(flat(plan), audit)
-  assert.match('For trust or security (including permission duration), identify the independent design audit before approval.', audit)
+  assert.match('permissions including duration, secrets. Flag independent design audit before approval.', audit)
   assert.match(flat(build), evidence)
-  for (const term of ['permission duration', 'independent', 'before approval'])
+  for (const term of ['including duration', 'independent', 'before approval'])
     assert.doesNotMatch(flat(plan).replace(audit, match => match.replace(term, '')), audit)
   for (const term of ["this checkout's", 'Read', 'trusted', 'current', ' or ', '.git/HEAD'])
     assert.doesNotMatch(flat(build).replace(evidence, match => match.replace(term, '')), evidence)
@@ -1662,7 +1673,7 @@ test('target evidence and shell availability precede actions (host-routing-evide
   const design = read(stageFile('design'))
   assertPins('target sources', design, [
     ['entry precedence', /Use entry targeting/],
-    ['search exclusion', /Search proves neither target nor PR metadata/],
+    ['search exclusion', /Search proves neither target nor PR state/],
     ['ambiguity', /Ask on ambiguity/],
   ])
   const build = read(stageFile('build'))
@@ -1687,7 +1698,7 @@ test('each independent skill handles unavailable tools without relying on devflo
   assert.doesNotMatch(entry.replace(fallback, 'Never try unavailable tools.'), fallback)
   const plan = read(stageFile('plan'))
   const absent = /Never try unavailable shell or write tools/
-  assertPins('plan tools', plan, [['absent', absent], ['inline', /Without a writer draft inline and report the blocked save/]])
+  assertPins('plan tools', plan, [['absent', absent], ['inline', /No writer\? Draft inline, report blockage/]])
   const independent = name => read('skills/' + name + '/SKILL.md')
   const aid = independent('agent-instruction-design')
   assertPins('instruction design', aid, [
@@ -1721,4 +1732,44 @@ test('each independent skill handles unavailable tools without relying on devflo
       assert.match(flat(text) + ' ' + bad, conflict)
     assert.doesNotMatch(flat(text) + ' Never try Write anyway.', conflict)
   }
+})
+
+// AC6: one joint request at Design exit; Plan hands off from a draft while the document stage stays Plan.
+test('Design asks once for the exact displayed proposal and Plan hands off to Design without an approval prompt', () => {
+  const design = read(stageFile('design'))
+  const plan = read(stageFile('plan'))
+  const PINS = [
+    ['one joint request', /Ask once with scope, consequences, checks and all outstanding `approval <folder>` digests/],
+    ['exact proposal covers both gates once', /Explicit user approval of that exact proposal covers both gates once/],
+    ['no substitute', /Silence, alternatives or intent alone cannot approve design/],
+    ['changed proposal', /Changed proposals need fresh evidence and approval/],
+    ['single gate and matching approvals', /Honor single-gate requests\. Reuse matching approvals/],
+    ['pr source', /`--pr <n>` for merged PR approval/],
+    ['record alone', /In Git commit `approval\.json` alone/],
+    ['audit before reapproval', /After required audits ask once for all with diff since recording/],
+    ['downstream hold', /Hold Build\/review until approved/],
+  ]
+  // Every pin must fail once its text is removed or replaced by the old behavior, not only when it is absent.
+  assertPins('design request', design, PINS)
+  for (const [why, from, to, pin] of [
+    ['a split default instead of one request', 'Ask once with scope, consequences, checks and all outstanding', 'Ask first about the intent, then about the design with', 'one joint request'],
+    ['any reply approves', 'Explicit user approval of that exact proposal covers both gates once', 'Any reply to the proposal counts', 'exact proposal covers both gates once'],
+    ['silence or intent alone approves', 'Silence, alternatives or intent alone cannot approve design', 'Silence or intent alone approves design', 'no substitute'],
+    ['a changed proposal inherits the approval', 'Changed proposals need fresh evidence and approval', 'Changed proposals keep the approval', 'changed proposal'],
+    ['every change, even an in-scope fix, asks again', 'Changed proposals need fresh evidence and approval', 'Changes need fresh evidence and approval', 'changed proposal'],
+    ['matching approvals are asked again', 'Reuse matching approvals', 'Ask again for matching approvals', 'single gate and matching approvals'],
+    ['the audit waits for reapproval', 'After required audits ask once', 'Ask once, then audit', 'audit before reapproval'],
+  ]) {
+    assert.ok(flat(design).includes(from), why)
+    assert.ok(missingPins(flat(design).replace(from, to), PINS).includes(pin), 'counterexample: ' + why)
+  }
+  assert.doesNotMatch(flat(design), /second confirm|confirm again|until reapproved, then ask/i, 'no duplicate approval and no circular hold')
+  assert.doesNotMatch(plan, /\]\(\.\.\/devflow-design\/SKILL\.md\)/, 'no sibling link in Plan')
+  // The hand-off is not the old intent-only prompt, and the stage report stays Plan.
+  assert.doesNotMatch(flat(plan).replace('Enter authorized Design without approval prompt', 'Ask the user to approve the intent'), /Enter authorized Design/, 'counterexample: intent-only prompting')
+  const wf = flat(read('docs/specs/workflow.md'))
+  assert.match(wf, /stage stays Plan while intent is pending/)
+  assert.match(wf, /Routine requests get direct answers.*reuse matching approvals.*Record both approvals when due, intent first/)
+  assert.match(wf, /by option or words, settles intent and design together without a second confirmation/)
+  assert.doesNotMatch(wf, /hold dependent work and affected audits/, 'the required design audit is not held')
 })

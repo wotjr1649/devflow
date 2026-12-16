@@ -14,10 +14,20 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    verified installation evidence. Pair each call and result. Check exact CLI output and exit separately
    from the native event. Do not loosen the file behavior graders, automate a model verdict or add
    a general shell parser. Changes to the public runtime need a separate decision.
+   For each host pin the event schema and host documentation. Check successful, failed and missing
+   command results with the existing local response probes in an authorized isolated preflight.
+   Never grant a live slot until those signals distinguish success from failure. During offline work
+   use inert events. The lead supplies independent semantic decisions for positive and negative replies.
 3. AC3. Exercise the existing private scheduler offline with inert synthetic inputs. Count distinct slots
    including independent repeats, all failures and both parent/child pairs. Keep the existing trigger,
    routing, behavior and delegation checks. Reject an old reservation or a second dispatch on a stop.
-   No case execution, credential access or profile change during implementation.
+   Create the unknown-PR fixture separately from the delegation smoke repository. Use a disposable
+   task branch without a remote, one named active folder, committed synthetic chat-source approvals,
+   a passing local criterion and matching non-author review evidence for the fixture head.
+   Supply these facts in the controlled request, prohibit remote access and leave external PR state
+   unknown. Verify local evidence, no requests to remotes, unchanged project and no claim of readiness.
+   Include a failed initial control, a failed repeat, and a repeated slot key in the negative checks.
+   No model execution, credential access or profile change during implementation.
 4. AC1–AC4. Update `docs/development.md`, `docs/specs/eval.md` and `docs/specs/packaging.md` with
    their respective rules. Replace superseded or duplicate prose within current budgets. Keep the
    release checklist, model support, package allowlist and other contracts intact.
@@ -56,12 +66,13 @@ following approval-stage-evidence into the integration branch. Keep both origina
   mapping and mode including the distribution README and pinned source links. Compare runtime blobs
   to the base. Reject additional files.
 - In the private recorder copy run the focused offline Node tests only. Use recorded synthetic
-  inputs or direct CLI controls. Check current versus future Plan, complete versus unknown actions,
+   inputs or direct CLI controls. Contrast lead-reviewed current and future Plan, complete versus unknown actions,
   stream attribution, status versus approval, missing evidence, one versus two deliveries,
   untrusted definitions, wrong revision, wrong host and incomplete usage. Confirm zero live dispatch.
 - Count 12 controls including four predeclared repeats, 94 triggers, 44 routing trials, 11 behavior
   cases and four delegation calls. Verify the per-host totals and overall ceiling before any
-  later owner-approved run. Never substitute a successful repeat for a failure.
+   later owner-approved run. Never substitute a successful repeat for a failure. Compare the
+   runtime before and after a version-only change with one non-version counterexample.
 
 ## CI
 If separately authorized, check each intermediate head using the approved workflow dispatch.

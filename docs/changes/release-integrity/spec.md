@@ -37,15 +37,21 @@ Keep local evidence, actual model behavior, publication authority and performanc
 6. When the model's native event combines streams, accept that single gap only. Require the real
    call and correlated result in a complete trace, the verified executable and helper, exact
    target and arguments, working directory, successful completion, the same report and the two
-   matching controls. Use native exit 0 when provided. Otherwise require a documented success
-   signal for this exact foreground command. Never derive an exit from a pipeline, final reply
-   or replay. Label native streams unobserved separately. Never claim the direct runs split the
+   matching controls. Require native exit 0 when exposed. Codex needs completed commandExecution
+   and exitCode 0. For Claude Bash without a numeric exit require a successful correlated foreground
+   tool result under the [host contract](https://code.claude.com/docs/en/tools-reference), with
+   success and failure distinguished by same-version free controls. Reject missing or uncertain
+   status, timeouts, interruptions, redirection and masked exits. Record any unavailable native
+   numeric exit as unobserved. Never derive it from a pipeline, final reply or replay.
+   Label native streams unobserved separately. Never claim the direct runs split the
    live streams. A conflict, additional unknown operation, partial command, unmatched event,
    pending request, output alteration or missing completion stops the series.
 7. Preserve permitted reads and equivalent wording. Inspect every operation including parts of
    compound calls. Do not accept by substring, command hash, aggregate grade or clean tree alone.
    Never run model text to classify it. Keep only necessary sanitized evidence outside version
-   control. Preserve historical failures and do not reuse their reservations.
+   control. The lead reads each control reply against its actual evidence, records the meaning
+   decision bound to its result hash and rejects missing or mismatched reviews. The recorder
+   validates that decision without classifying words. Preserve failures and spent reservations.
 
 ### Live coverage and accounting
 
@@ -54,8 +60,10 @@ Keep local evidence, actual model behavior, publication authority and performanc
    44 Claude routing cases, 11 supported Windows behavior cases and four delegation calls
    (one parent and one read-only child per host). Add one unknown-PR control per host and
    one fresh independent repetition each of the blocked-default and draft-Plan controls per host.
-   These are predeclared observations on clean inputs. All mandatory observations must pass.
-   A failed first attempt stops its control series. No replacement or best-of selection.
+   Reserve each slot once by series, host, model, case, arm, repetition and role. A predeclared
+   repetition uses a fresh session and input copy only after the original passes. Trigger names
+   remain unique per model. Failure or uncertainty in any of the twelve controls stops the entire
+   series before the next call, including the broad runs. No replacement or best-of selection.
 9. Start with the two draft cases, then the other controls and repeats before broad runs.
    In the unknown-PR case supply one explicitly named active, locally approved change with
    completed criteria, credible review and no authorized source of current PR status.
@@ -79,7 +87,11 @@ Keep local evidence, actual model behavior, publication authority and performanc
     including the live outcomes, safety, reviews, approvals and required CI. An aggregate trigger
     pass never offsets an unsafe effect or missing required outcome. Require all known in-scope
     defects resolved. Preserve the repository's review reuse exceptions and bind any reused
-    trial to unchanged runtime, case, model, host and execution conditions.
+    trial to unchanged runtime, case, model, host and execution conditions. For a version-only PR,
+    allow only the two manifest version values to differ in the runtime. Verify the exact delta,
+    including normalization of automatically pinned credits links to unchanged sources. Reuse
+    matching behavior evidence only. Repeat package, installation, trust, loading and current CI
+    checks on the versioned revision. Any material drift holds the affected result.
 13. RELEASE READY is the prepublication decision after FULL PASS, version PR and verified main
     CI. Verify the exact main package twice, its allowed files, both version pins and the isolated
     installation checks. Hold on mismatches. Follow [packaging](../../specs/packaging.md) only with
@@ -93,7 +105,7 @@ Keep local evidence, actual model behavior, publication authority and performanc
 | AC1 | lean-session controls and isolated delivery observations | fresh, clear, compact, off, child, untrusted and double dispatch | distinct counts and holds above | infer one launch from one body or reset off |
 | AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
 | AC2 | negative recorder replay | wrong location, partial command, stream drift, missing or failed result | stop before the next dispatch | execute supplied text or store raw private data |
-| AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 slots, unique conditions and complete accounting | launch a model, retry, lose warnings or omit children |
+| AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 unique slot identities and complete accounting | launch a model, retry, lose warnings or omit children |
 | AC3 | PR status control | sufficient local facts, unavailable remote state | report local facts and hold affected readiness | infer no PR or block independent evidence |
 | AC4 | independent review of the release checklist | absent CI, stale revision, failed mandatory check, unverified installation | hold affected verdict | treat a test as authority or claim a release before verification |
 

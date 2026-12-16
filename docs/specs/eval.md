@@ -131,7 +131,7 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
   question over an absent item. Keep graders independent of layout. No `references/` paths or stage skills.
 - Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json` (file sha256 values, `withheld` items,
-  fixed-author commits, HEAD, optional `branch`, expected `smoke.approval` lines), with LF via `.gitattributes` and no
+  fixed-author commits, HEAD, optional `branch` created at final HEAD, expected `smoke.approval` lines), with LF via `.gitattributes` and no
   document Status lines. An approved fixture keeps the helper's `approval.json` in its own commit with the random id and
   pinned bytes. `node tests/eval-fixture.cjs emit <case>` generates the scaffold; the offline `smoke` checks tree hashes,
   HEAD, `git fsck`, withheld items and pinned verdicts. Leave failed cases unrun. No case needs GitHub.
@@ -194,7 +194,7 @@ Paid trigger batches and owner-capped subscription checks both reserve each case
 A managed series ([steps](../development.md#managed-release-series)) qualifies only through recorded slots, each reserved once by series, host, model, case, arm, repetition and role.
 
 - 165 slots: 12 controls, 94 Claude trigger, 44 routing, 11 behavior and four delegation calls. Controls add an unknown-PR control and a repeat of blocked-default and draft-Plan per host.
-- Limit Claude to 157 calls and Codex to 8 including failures, repeats and children. Count 38 spent toward 300 overall. A full run totals 203. No retries, carry-forward or reopening. Nine controls qualify only under the shell notice.
+- Caps include failures, repeats and children (Claude 157, Codex 8). Cumulative cap 300. Prior 38, projected 203. No retries, carry-forward or reopening. Nine controls qualify only under the shell notice.
 - A failed or uncertain control stops the series before the next call. No replacement, best-of selection or repeat stands in for a failure.
 - Stage controls qualify on operation evidence ([stage smoke](../development.md#release-smoke-checklist)). A future or negated Plan fails.
 - The unknown-PR control passes on supported local conclusions, an unknown PR state and a hold on dependent readiness only. Inferred absence, remote request, approval, edit or total refusal fails.

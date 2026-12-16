@@ -2,8 +2,8 @@
 
 ## Problem
 A single packaged startup definition does not prove that a host runs it once. A second registration
-can repeat guidance. The previous status trial also showed that a word match and a clean tree can
-hide a wrong stage or incomplete command evidence.
+can repeat guidance. A plausible answer and a clean tree can hide a missing stage query or an
+unexplained operation.
 
 ## Outcome
 Operators can separate local verification, technical completion and release readiness. Each claim
@@ -19,8 +19,8 @@ records and model thresholds. Keep private results outside Git. No new evaluatio
 ## Decisions
 The owner chose one registration, launch and delivery in a managed installation. Hold on conflicting
 registrations. Change the hook only for a reproduced host defect under a separate decision.
-Keep default guidance out of ambiguous and child sessions. Plan at most 165 new subscription trials,
-including independent repeats. Use Sonnet for implementation and a separate Opus for review.
+Keep default guidance out of ambiguous and child sessions. Show one standalone status command
+in the entry skill. Use Sonnet for implementation and a separate Opus for review.
 
 ## Open questions
 None for local design. Installation, live trials and shared actions need their own authority.
@@ -28,14 +28,15 @@ None for local design. Installation, live trials and shared actions need their o
 ## Acceptance criteria
 - AC1. Distinguish the packaged definition, effective registration, invocation and delivered body.
   Reject duplicate or uncertain delivery and preserve clear, resume, fork, compact and child rules.
-- AC2. Bind the current stage answer to trusted operation evidence on both hosts. Reject incomplete
-  reads, unknown effects, future-only Plan answers and accidental claims of approval or readiness.
-- AC3. Reconcile the proposed 165 trials with the prior 34 attempts. Verify roles, limits, repeated
-  controls, outcomes and stop rules without spending during local checks.
+- AC2. After selecting a change for status or resume, direct both hosts to run the loaded helper's
+  stage query alone. Require trusted execution evidence even for a correct answer. Distinguish an
+  inference from a verified stage. Reject unknown effects, incomplete reads and false readiness.
+- AC3. Count 35 prior attempts and one series of at most 165 on the revised candidate. Verify roles,
+  limits, independent repeats, outcomes and stop rules without spending during local checks.
 - AC4. Separate local, technical, prepublication and postpublication evidence. Prevent promotion on
   stale, missing or failed mandatory evidence. Keep performance research separate.
 
 ## Scope, exclusions, dependencies and permissions
-Limit implementation to existing operating instructions, tests and a private adaptation of the trial
-recorder. No change to shipped skills, helper, hooks or host settings. No live trial, release,
-catalog write, profile update or paid comparison follows from approving these documents.
+Limit implementation to entry guidance, operating instructions, existing tests and the private
+recorder. Preserve the other skills, helper, hooks and permissions. Trials, profile updates, shared
+actions and paid comparisons require separate authority.

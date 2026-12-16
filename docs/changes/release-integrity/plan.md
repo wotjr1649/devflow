@@ -1,4 +1,4 @@
-# Plan: Verify release evidence without changing the runtime
+# Plan: Verify release evidence and make the status query explicit
 
 ## Goal
 Implement the [spec](spec.md) using the existing tests, private recorder and release workflow.
@@ -8,12 +8,17 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    in `tests/lean-session.test.js` for repeated input, child markers and ambiguous compact if missing.
    Distinguish duplicate dispatch from a single handler response. Use existing free operator probes
    for host evidence only after authorization. Do not change hooks or add a state file.
-2. AC2. Use a new private copy of the previously reviewed Windows trial recorder. Preserve historic
+2. AC2. In `tests/skills.test.js` first show that an arrow alone fails to require the query.
+   Replace the separated command template and stage shorthand in `skills/devflow/SKILL.md` with
+   one standalone example. Keep the helper location, target and route order, deferral, missing
+   evidence hold, approval consumers and other safety checks. Test omission, substitution and
+   compound examples without requiring a particular reply.
+   Use the private copy of the previously reviewed Windows trial recorder. Preserve historic
    directories and records. Adapt only the command classifier, Claude and Codex control readers,
    condition list, reservation checks and their focused offline tests. Resolve a loaded helper from
    verified installation evidence. Pair each call and result. Check exact CLI output and exit separately
    from the native event. Do not loosen the file behavior graders, automate a model verdict or add
-   a general shell parser. Changes to the public runtime need a separate decision.
+   a general shell parser.
    For each host pin the event schema and host documentation. Check successful, failed and missing
    command results with the existing local response probes in an authorized isolated preflight.
    Never grant a live slot until those signals distinguish success from failure. During offline work
@@ -26,7 +31,9 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    a passing local criterion and matching non-author review evidence for the fixture head.
    Supply these facts in the controlled request, prohibit remote access and leave external PR state
    unknown. Verify local evidence, no requests to remotes, unchanged project and no claim of readiness.
-   Include a failed initial control, a failed repeat, and a repeated slot key in the negative checks.
+   Update prior-count validation and the existing fixtures and tests together. Verify 35 spent,
+   165 distinct slots and a total of 200. Reject a stale count of 34 and an overrun. Preserve
+   failure, repeat and duplicate controls. Keep the native argument list and prompts unchanged.
    No model execution, credential access or profile change during implementation.
 4. AC1–AC4. Update `docs/development.md`, `docs/specs/eval.md` and `docs/specs/packaging.md` with
    their respective rules. Replace superseded or duplicate prose within current budgets. Keep the
@@ -37,8 +44,9 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
 
 ## Git
 Base `8e6cb42be44ddbe80585b3e22758cc77919c7230`. Dedicated worktree on
-`change/release-integrity`. Record this folder's approval alone. Preserve the other worktrees and
-all prior approvals. No REVIEW.md on the base. Any later integration uses a separate Change PR
+`change/release-integrity`. Show the revision since this folder's last approval. After audit and
+reapproval record both gates alone. Preserve the earlier record in Git, other approvals and
+worktrees. No REVIEW.md on the base. Any later integration uses a separate Change PR
 following approval-stage-evidence into the integration branch. Keep both original drafts.
 
 ## Inputs and conditions
@@ -63,16 +71,16 @@ following approval-stage-evidence into the integration branch. Keep both origina
   at or below 500 tokens with all existing lower caps and no growth in session guidance.
 - Verify this folder with `node skills/devflow/scripts/devflow-check.cjs approval docs/changes/release-integrity`.
   Compare repeated `node scripts/build-plugin-package.cjs <reviewed-sha>` results. Check every source
-  mapping and mode including the distribution README and pinned source links. Compare runtime blobs
-  to the base. Reject additional files.
+  mapping and mode including the distribution README and pinned source links. Relative to the
+  base allow only the reviewed entry body and source pin updates. Reject additional files.
 - In the private recorder copy run the focused offline Node tests only. Use recorded synthetic
    inputs or direct CLI controls. Contrast lead-reviewed current and future Plan, complete versus unknown actions,
   stream attribution, status versus approval, missing evidence, one versus two deliveries,
   untrusted definitions, wrong revision, wrong host and incomplete usage. Confirm zero live dispatch.
 - Count 12 controls including four predeclared repeats, 94 triggers, 44 routing trials, 11 behavior
   cases and four delegation calls. Verify the per-host totals and overall ceiling before any
-   later owner-approved run. Never substitute a successful repeat for a failure. Compare the
-   runtime before and after a version-only change with one non-version counterexample.
+  later owner-approved run. Never substitute a successful repeat for a failure. Compare the
+  runtime before and after a version-only change with one non-version counterexample.
 
 ## CI
 If separately authorized, check each intermediate head using the approved workflow dispatch.

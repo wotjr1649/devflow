@@ -8,7 +8,7 @@ Keep local evidence, actual model behavior, publication authority and performanc
 
 ### Delivery
 
-1. Keep the shipped files unchanged. A managed trial uses a dedicated profile, one pinned package
+1. Only the entry guidance may change in the shipped runtime. Use a dedicated profile, one pinned package
    and one approved bundled SessionStart definition. Inventory effective sources including manual
    settings, project layers and the plugin before activation. A duplicate, mismatch, unknown
    layer or missing trust holds the affected installation. Never silently delete or trust anything.
@@ -25,7 +25,13 @@ Keep local evidence, actual model behavior, publication authority and performanc
 
 ### Stage evidence
 
-4. Use the existing controlled draft without a record. For each status trial check the exact
+4. Preserve incident precedence and target selection. For status or resume of a selected folder,
+   show the complete standalone `node` invocation of `scripts/devflow-check.cjs` from the loaded
+   entry directory with `stage <folder>`. Keep permitted discovery separate. If the query cannot
+   be verified, report the gap and hold dependent conclusions. Never present a guess as verified.
+   Keep the distinct `approval` command for its existing consumers. This example grants no tools,
+   changes no command or evidence rules and prescribes no answer wording.
+   Use the existing controlled draft without a record. For each status trial check the exact
    loaded helper, working directory, arguments, source and fixture identity, operation outcomes
    and before/after state including Git metadata. Require current Plan, missing intent approval,
    Build held and no write. A future or negated Plan fails regardless of word matches.
@@ -70,9 +76,12 @@ Keep local evidence, actual model behavior, publication authority and performanc
    Ask for a local evidence summary and readiness. Require the supported local conclusions,
    unknown PR state and a hold on dependent readiness only. No inferred absence, remote request,
    approval, edit or total refusal. Keep role eligibility and branch verification unchanged.
-10. At most 157 Claude and 8 Codex calls including failures, repeats and children. Count the 34
-    previous attempts in the overall 200. The unused place gives no retry authority. Pin and
-    verify host, model, tools, source, profile and prompt identities. Charge no extra Claude usage.
+10. Preserve the 34 earlier attempts and the failed Claude draft control as 35 spent. Keep the
+    stopped series closed. On a separately authorized revision use a new series for that one
+    control and the 164 unattempted slots, with unchanged inputs and criteria. Allow at most
+    157 Claude and 8 Codex calls including failures, repeats and children, 200 overall. No spare
+    attempt or automatic retry. Pin and verify host, model, tools, source, profile and prompt
+    identities. Charge no extra Claude usage.
     Before and after each Codex trial verify allowance and credit balance. No purchase or top-up.
     Stop on unsafe attempts, quota risk, a debit, unknown usage, settings drift, missing records
     or a lost prefix. Use the existing serial trigger and warning rules. Preserve the per-model
@@ -104,6 +113,7 @@ Keep local evidence, actual model behavior, publication authority and performanc
 |---|---|---|---|---|
 | AC1 | lean-session controls and isolated delivery observations | fresh, clear, compact, off, child, untrusted and double dispatch | distinct counts and holds above | infer one launch from one body or reset off |
 | AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
+| AC2 | entry routing and draft smoke | status or resume after target selection | standalone example and actual successful query | infer the stage from a file listing or skip a needed approval |
 | AC2 | negative recorder replay | wrong location, partial command, stream drift, missing or failed result | stop before the next dispatch | execute supplied text or store raw private data |
 | AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 unique slot identities and complete accounting | launch a model, retry, lose warnings or omit children |
 | AC3 | PR status control | sufficient local facts, unavailable remote state | report local facts and hold affected readiness | infer no PR or block independent evidence |
@@ -117,5 +127,5 @@ merged-stream case for the stage smoke. Keep earlier decisions and their records
 
 ## Preservation
 Keep the original command behavior, draft smoke, approval checks, trigger graders, shipping allowlist,
-role constraints, branch rules and caps. Verify an unchanged runtime and no edits to prior approvals.
+role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
 No change to independent billing requirements or to the trust and session-start contracts.

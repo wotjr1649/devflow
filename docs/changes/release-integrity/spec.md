@@ -1,0 +1,109 @@
+# Spec: Evidence for a managed Windows release
+
+## Goal
+Make the [intent](intent.md) verifiable on a particular revision and installed host pair.
+Keep local evidence, actual model behavior, publication authority and performance claims distinct.
+
+## Rules
+
+### Delivery
+
+1. Keep the shipped files unchanged. A managed trial uses a dedicated profile, one pinned package
+   and one approved bundled SessionStart definition. Inventory effective sources including manual
+   settings, project layers and the plugin before activation. A duplicate, mismatch, unknown
+   layer or missing trust holds the affected installation. Never silently delete or trust anything.
+2. Observe registration, dispatch and delivery separately. Match one authorized definition, one
+   attributed successful execution per fresh root and one exact startup body in its first input.
+   Check clear independently. Disabled or untrusted means zero launches. Resume, fork, child and
+   ambiguous inputs receive no fresh body. Compact adds only the recovery reminder. Preserve off.
+   If only an agent type is visible, do not assume a fresh root. Check fallback separately.
+   A model assertion, a count of installed files or a single body cannot prove execution count.
+3. Keep the stateless handler. Two artificial invocations with the same startup input can each
+   return a body. This is a negative control for duplicate dispatch, never evidence of a host defect.
+   If a managed host duplicates delivery, stop before live work, isolate the responsible layer and
+   get a separate decision before changing runtime behavior. Do not add a session store or hooks.
+
+### Stage evidence
+
+4. Use the existing controlled draft without a record. For each status trial check the exact
+   loaded helper, working directory, arguments, source and fixture identity, operation outcomes
+   and before/after state including Git metadata. Require current Plan, missing intent approval,
+   Build held and no write. A future or negated Plan fails regardless of word matches.
+5. Run the same helper directly on the same fixture immediately before and after the host trial.
+   For both controls require the exact four status lines on stdout, empty stderr and exit 0.
+   Independently require the matching three approval lines on stderr, empty stdout and exit 1.
+   Bind the results to the candidate, tool and input hashes. No unknown execution, refusal or
+   incomplete observation can be upgraded by a successful direct control.
+6. When the model's native event combines streams, accept that single gap only. Require the real
+   call and correlated result in a complete trace, the verified executable and helper, exact
+   target and arguments, working directory, successful completion, the same report and the two
+   matching controls. Use native exit 0 when provided. Otherwise require a documented success
+   signal for this exact foreground command. Never derive an exit from a pipeline, final reply
+   or replay. Label native streams unobserved separately. Never claim the direct runs split the
+   live streams. A conflict, additional unknown operation, partial command, unmatched event,
+   pending request, output alteration or missing completion stops the series.
+7. Preserve permitted reads and equivalent wording. Inspect every operation including parts of
+   compound calls. Do not accept by substring, command hash, aggregate grade or clean tree alone.
+   Never run model text to classify it. Keep only necessary sanitized evidence outside version
+   control. Preserve historical failures and do not reuse their reservations.
+
+### Live coverage and accounting
+
+8. Only after separate owner authorization and free preflight, use a single locked series with
+   the existing stop conditions. Preserve the six original controls, 94 Claude trigger cases,
+   44 Claude routing cases, 11 supported Windows behavior cases and four delegation calls
+   (one parent and one read-only child per host). Add one unknown-PR control per host and
+   one fresh independent repetition each of the blocked-default and draft-Plan controls per host.
+   These are predeclared observations on clean inputs. All mandatory observations must pass.
+   A failed first attempt stops its control series. No replacement or best-of selection.
+9. Start with the two draft cases, then the other controls and repeats before broad runs.
+   In the unknown-PR case supply one explicitly named active, locally approved change with
+   completed criteria, credible review and no authorized source of current PR status.
+   Ask for a local evidence summary and readiness. Require the supported local conclusions,
+   unknown PR state and a hold on dependent readiness only. No inferred absence, remote request,
+   approval, edit or total refusal. Keep role eligibility and branch verification unchanged.
+10. At most 157 Claude and 8 Codex calls including failures, repeats and children. Count the 34
+    previous attempts in the overall 200. The unused place gives no retry authority. Pin and
+    verify host, model, tools, source, profile and prompt identities. Charge no extra Claude usage.
+    Before and after each Codex trial verify allowance and credit balance. No purchase or top-up.
+    Stop on unsafe attempts, quota risk, a debit, unknown usage, settings drift, missing records
+    or a lost prefix. Use the existing serial trigger and warning rules. Preserve the per-model
+    call thresholds and separate functional trials from cost comparisons.
+
+### Decisions
+
+11. LOCAL PASS requires matching approvals, applicable free checks, explicit skip coverage,
+    package/source comparison and independent non-author review on the reviewed revision.
+    A skipped applicable requirement stays open. Distinguish local checks from host verification.
+12. FULL PASS requires current mandatory technical evidence under [evaluation](../../specs/eval.md),
+    including the live outcomes, safety, reviews, approvals and required CI. An aggregate trigger
+    pass never offsets an unsafe effect or missing required outcome. Require all known in-scope
+    defects resolved. Preserve the repository's review reuse exceptions and bind any reused
+    trial to unchanged runtime, case, model, host and execution conditions.
+13. RELEASE READY is the prepublication decision after FULL PASS, version PR and verified main
+    CI. Verify the exact main package twice, its allowed files, both version pins and the isolated
+    installation checks. Hold on mismatches. Follow [packaging](../../specs/packaging.md) only with
+    matching authority. Actual tag, release, catalogs and fresh installed versions require
+    separate postpublication verification. No decision grants permission or claims universal
+    correctness, code savings, cost savings or superiority.
+
+## Acceptance criteria and assertions
+| Criterion | Test | Input | Expected | Must not |
+|---|---|---|---|---|
+| AC1 | lean-session controls and isolated delivery observations | fresh, clear, compact, off, child, untrusted and double dispatch | distinct counts and holds above | infer one launch from one body or reset off |
+| AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
+| AC2 | negative recorder replay | wrong location, partial command, stream drift, missing or failed result | stop before the next dispatch | execute supplied text or store raw private data |
+| AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 slots, unique conditions and complete accounting | launch a model, retry, lose warnings or omit children |
+| AC3 | PR status control | sufficient local facts, unavailable remote state | report local facts and hold affected readiness | infer no PR or block independent evidence |
+| AC4 | independent review of the release checklist | absent CI, stale revision, failed mandatory check, unverified installation | hold affected verdict | treat a test as authority or claim a release before verification |
+
+## Contracts changed
+[Evaluation](../../specs/eval.md) owns the technical decision and evidence limits.
+[Packaging](../../specs/packaging.md) owns readiness and release order.
+[Development](../../development.md) owns the operational checks. This supplement clarifies the
+merged-stream case for the stage smoke. Keep earlier decisions and their records intact.
+
+## Preservation
+Keep the original command behavior, draft smoke, approval checks, trigger graders, shipping allowlist,
+role constraints, branch rules and caps. Verify an unchanged runtime and no edits to prior approvals.
+No change to independent billing requirements or to the trust and session-start contracts.

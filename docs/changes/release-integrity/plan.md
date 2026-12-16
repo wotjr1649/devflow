@@ -1,0 +1,95 @@
+# Plan: Verify release evidence without changing the runtime
+
+## Goal
+Implement the [spec](spec.md) using the existing tests, private recorder and release workflow.
+
+## Files and order
+1. AC1. Inspect both manifests and the single bundled launcher. Extend the relevant negative controls
+   in `tests/lean-session.test.js` for repeated input, child markers and ambiguous compact if missing.
+   Distinguish duplicate dispatch from a single handler response. Use existing free operator probes
+   for host evidence only after authorization. Do not change hooks or add a state file.
+2. AC2. Use a new private copy of the previously reviewed Windows trial recorder. Preserve historic
+   directories and records. Adapt only the command classifier, Claude and Codex control readers,
+   condition list, reservation checks and their focused offline tests. Resolve a loaded helper from
+   verified installation evidence. Pair each call and result. Check exact CLI output and exit separately
+   from the native event. Do not loosen the file behavior graders, automate a model verdict or add
+   a general shell parser. Changes to the public runtime need a separate decision.
+3. AC3. Exercise the existing private scheduler offline with inert synthetic inputs. Count distinct slots
+   including independent repeats, all failures and both parent/child pairs. Keep the existing trigger,
+   routing, behavior and delegation checks. Reject an old reservation or a second dispatch on a stop.
+   No case execution, credential access or profile change during implementation.
+4. AC1–AC4. Update `docs/development.md`, `docs/specs/eval.md` and `docs/specs/packaging.md` with
+   their respective rules. Replace superseded or duplicate prose within current budgets. Keep the
+   release checklist, model support, package allowlist and other contracts intact.
+5. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
+   Check the candidate locally and require a separate independent review. Record exact hashes for
+   private scripts and bind them to their checks without publishing private paths, prompts or logs.
+
+## Git
+Base `8e6cb42be44ddbe80585b3e22758cc77919c7230`. Dedicated worktree on
+`change/release-integrity`. Record this folder's approval alone. Preserve the other worktrees and
+all prior approvals. No REVIEW.md on the base. Any later integration uses a separate Change PR
+following approval-stage-evidence into the integration branch. Keep both original drafts.
+
+## Inputs and conditions
+- Windows, PowerShell 7, Node 22 or later, Git for Windows and the existing tokenizer.
+  Check the actual selected CLI and its event schema. Initial targets are Claude Code 2.1.348
+  and Codex CLI 0.178.0. Revalidate changes. Keep app-server control evidence distinct from
+  exec JSON routing output. Use synthetic projects. No live POSIX trials.
+- Existing capped subscription controls remain conditional. Test Claude Sonnet and Opus 5.5
+  for the trigger and paired routing checks, Sonnet for behavior and Claude controls,
+  Codex gpt-6.1-sol for Codex controls. Verify actual model availability, never silently substitute.
+  Development and review use separate fresh contexts. Sonnet implements and Opus reviews.
+- Require full operator ownership, exact trust scope and verified usage boundaries before any live
+  dispatch. Keep result artifacts out of the model workspace. If an essential fact cannot be
+  observed, hold the affected work. Keep probes and host changes separate from local checks.
+
+## Commands and expected assertions
+- Establish failures or missing evidence before each fix. Run the same controls afterwards.
+  Use `node --test tests/lean-session.test.js tests/plugin-package.test.js` for startup and layout.
+  Run `node --test tests/*.test.js`, `node tests/eval-fixture.cjs smoke`,
+  `node tests/devflow-token-budget.cjs` and `git diff --check`. Require no failure or cancellation.
+  Verify all applicable cases and account for every platform skip. Confirm all ten skills stay
+  at or below 500 tokens with all existing lower caps and no growth in session guidance.
+- Verify this folder with `node skills/devflow/scripts/devflow-check.cjs approval docs/changes/release-integrity`.
+  Compare repeated `node scripts/build-plugin-package.cjs <reviewed-sha>` results. Check every source
+  mapping and mode including the distribution README and pinned source links. Compare runtime blobs
+  to the base. Reject additional files.
+- In the private recorder copy run the focused offline Node tests only. Use recorded synthetic
+  inputs or direct CLI controls. Check current versus future Plan, complete versus unknown actions,
+  stream attribution, status versus approval, missing evidence, one versus two deliveries,
+  untrusted definitions, wrong revision, wrong host and incomplete usage. Confirm zero live dispatch.
+- Count 12 controls including four predeclared repeats, 94 triggers, 44 routing trials, 11 behavior
+  cases and four delegation calls. Verify the per-host totals and overall ceiling before any
+  later owner-approved run. Never substitute a successful repeat for a failure.
+
+## CI
+If separately authorized, check each intermediate head using the approved workflow dispatch.
+Use current required main-target checks and fresh protection, review and merge-impact evidence.
+Do not promote a missing, stale, skipped or cancelled required check. Preserve expected-head
+merge commits and verify main CI after merging. Do not retry automatically.
+
+## Risks
+A different host can change event meanings. A valid report can belong to another command.
+Match identities, complete command scope, controls, usage and revision before proceeding.
+Restore the prior operator selection and revert the tracked changes together if needed.
+No local revert can recover later model usage or undo publication.
+
+## Dependencies
+Independent Opus audit of this design digest, explicit owner digest approval, separate implementation
+and review sessions. Real evaluations, profile updates, additional integration and release execution
+require matching authority and evidence. No new infrastructure.
+
+## Evidence links
+Use the named repository tests and a sanitized owner report. Private evidence stays outside Git.
+
+## Decided
+The owner chose stateless managed delivery, matched controls around combined host output,
+a maximum design scope of 165 new subscription trials and distinct Sonnet and Opus roles.
+
+## Rejected alternatives
+A persistent marker can suppress a legitimate clear and needs its own lifecycle. A second hook adds
+another registration. A clean tree cannot prove the commands that ran. An aggregate model score
+cannot certify one mandatory outcome. Repeating only failures biases the evidence.
+
+Results go to the PR body or the report, never here.

@@ -5,6 +5,8 @@ A single packaged startup definition does not prove that a host runs it once. A 
 can repeat guidance. A plausible answer and a clean tree can hide a missing stage query or an
 unexplained operation. A bare change ID can select an unrelated directory of the same name.
 Combined shell output may obscure which command produced the evidence.
+Separate requests for approval can also interrupt the same decision twice. Recording progress
+in approved documents invalidates their digests without changing the work the owner requested.
 
 ## Outcome
 Operators can separate local verification, technical completion and release readiness. Each claim
@@ -42,8 +44,14 @@ None for local design. Installation, live trials and shared actions need their o
   Give no solution hints. Distinguish rejected syntax markers without retaining raw text.
   Attribute failed file lookups to the tool and a fixed scope reason without exposing operands.
   Report the notice condition separately from unassisted behavior. Keep trial diagnostics out of the product.
+- AC6. Ask for no document approval on small changes or fixes within valid approvals. Plan drafts
+  the intent. At Design exit ask once for the outstanding digests. Accept an explicit selection
+  of the displayed, unchanged approval proposal once. Protect material decisions, authority,
+  independent audits and all existing evidence requirements.
+- AC7. Keep Plan within 400 tokens and Design within 440. Retain existing practices and checks
+  without increasing session input or requiring more reads.
 
 ## Scope, exclusions, dependencies and permissions
-Limit implementation to entry guidance, operating instructions, existing tests and the private
+Limit implementation to entry, Plan and Design guidance, operating instructions, existing tests and the private
 recorder. Preserve the other skills, helper, hooks and permissions. Trials, profile updates, shared
 actions and paid comparisons require separate authority.

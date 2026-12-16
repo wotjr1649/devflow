@@ -52,7 +52,17 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    Keep spent totals in the run evidence and the cumulative cap in the contract. Preserve
    `docs/specs/packaging.md`. Replace superseded or duplicate prose within current budgets. Keep the
    release checklist, model support, package allowlist and other contracts intact.
-6. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
+6. AC6. Update the stage and approval rules in `docs/specs/workflow.md` and align the README
+   and relevant current decisions. In `skills/devflow-plan/SKILL.md` end with a draft.
+   In `skills/devflow-design/SKILL.md` place the joint request after preflight and any required
+   audit. Separate material choices from implementation details. Keep the selected path example
+   and explicit component boundary in the entry. Preserve single-gate commands and status reporting.
+   In `tests/skills.test.js` contrast a valid proposal with skipped or duplicate approval, changed
+   content and missing authority. Keep all earlier safety and placement counterexamples effective.
+7. AC7. Set the two lower limits in `docs/specs/skills.md` and `tests/devflow-token-budget.cjs`.
+   Verify the existing whole-file and session checks, all links, the unchanged frontmatter and
+   no new required reads. Update existing assertions only where their wording or requirement changed.
+8. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
    Check the candidate locally and require a separate independent review. Record exact hashes for
    private scripts and bind them to their checks without publishing private paths, prompts or logs.
 
@@ -82,11 +92,11 @@ following approval-stage-evidence into the integration branch. Keep both origina
   Run `node --test tests/*.test.js`, `node tests/eval-fixture.cjs smoke`,
   `node tests/devflow-token-budget.cjs` and `git diff --check`. Require no failure or cancellation.
   Verify all applicable cases and account for every platform skip. Confirm all ten skills stay
-  at or below 500 tokens with all existing lower caps and no growth in session guidance.
+  at or below 500 tokens with all lower caps, including Plan 400 and Design 440, and no growth in session guidance.
 - Verify this folder with `node skills/devflow/scripts/devflow-check.cjs approval docs/changes/release-integrity`.
   Compare repeated `node scripts/build-plugin-package.cjs <reviewed-sha>` results. Check every source
   mapping and mode including the distribution README and pinned source links. Relative to the
-  base allow only the reviewed entry body and source pin updates. Reject additional files.
+  base allow only the reviewed entry, Plan and Design bodies and source pin updates. Reject additional files.
 - In the private recorder copy run the focused offline Node tests only. Use recorded synthetic
    inputs or direct CLI controls. Contrast lead-reviewed current and future Plan, complete versus unknown actions,
   stream attribution, status versus approval, missing evidence, one versus two deliveries,
@@ -119,10 +129,13 @@ Use the named repository tests and a sanitized owner report. Private evidence st
 ## Decided
 The owner chose stateless managed delivery, matched controls around combined host output,
 a maximum design scope of 165 new subscription trials and distinct Sonnet and Opus roles.
+The owner chose a single joint request for new consequential work and the tighter Plan and Design budgets.
 
 ## Rejected alternatives
 A persistent marker can suppress a legitimate clear and needs its own lifecycle. A second hook adds
 another registration. A clean tree cannot prove the commands that ran. An aggregate model score
 cannot certify one mandatory outcome. Repeating only failures biases the evidence.
+Separate routine confirmations repeat a decision. Removing digest checks would let changed
+documents inherit an approval for different content.
 
 Results go to the PR body or the report, never here.

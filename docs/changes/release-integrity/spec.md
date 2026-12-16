@@ -8,7 +8,7 @@ Keep local evidence, actual model behavior, publication authority and performanc
 
 ### Delivery
 
-1. Only the entry guidance may change in the shipped runtime. Use a dedicated profile, one pinned package
+1. Only the entry, Plan and Design bodies may change in the shipped runtime. Use a dedicated profile, one pinned package
    and one approved bundled SessionStart definition. Inventory effective sources including manual
    settings, project layers and the plugin before activation. A duplicate, mismatch, unknown
    layer or missing trust holds the affected installation. Never silently delete or trust anything.
@@ -139,6 +139,41 @@ Leave successful in-scope operations, shell diagnostics, grants and grading unch
     separate postpublication verification. No decision grants permission or claims universal
     correctness, code savings, cost savings or superiority.
 
+### One approval request at Design exit
+
+14. Keep the small-change test and every existing authority boundary. Small changes need no
+    document approval. Reuse valid grants and approvals for conforming implementation choices,
+    examples, defect fixes and stronger tests. Do not rewrite approved documents to log progress.
+    Put run details and results in evidence. Keep binding constraints, including any limits or
+    prescribed methods, in the agreed scope. A conflict or change to the goal, criteria, scope,
+    risk, contract, permissions or mandatory checks must be resolved before dependent work.
+15. Plan leaves draft intent for a consequential change. Where authorized, prepare the design
+    from that draft without an intervening approval prompt. Report the helper's actual document
+    stage, including Plan while intent is pending. Design preparation never grants Build.
+    Respect read-only, planning-only and edit-only endpoints. Check discoverable facts first.
+    Ask for unresolved owner choices or missing authority only. Group independent decisions
+    and sequence genuine dependencies. State minor assumptions.
+16. Resolve material choices before finalizing the documents. At Design exit show all outstanding
+    digests together with scope, consequences and checks. An option explicitly approving the
+    exact displayed proposal and its digests may settle that proposal in the same selection.
+    No second confirmation. A different choice, silence, a generic preference or approval of
+    intent alone cannot approve the design. Regenerate the evidence for any changed proposal.
+    Retain the prior independent READY requirement on the exact design digest for trust or security.
+    Preserve explicit single-gate requests and prior valid approvals without soliciting them again.
+17. Keep both gates and existing digest, evidence and source rules. Record only explicitly
+    approved digests in order, intent first when both are due. Commit the record alone in Git
+    and verify both gates. Resolve missing documents or invalid proof before proceeding.
+    Keep the distinct Git and Git-free rules for unverified records. For changed content
+    show the diff since recording, or explain unavailable history and show the current set.
+    Ask once for the affected gates after required checks and audits. Never waive a
+    stale digest on an agent's assessment of equivalence. Keep implementation review, spending,
+    integration and release authority separate. No new setting, stored exception or implicit consent.
+18. Use whole-file LF-normalized `o200k_base` counts. Plan and Design start at 492 and 500 on
+    the comparison revision. Preserve their metadata, links, templates, required actions,
+    safety and scope checks. Update wording tests with equivalent or stronger negative cases.
+    Count all loaded guidance. Do not shift content to a mandatory reference, other skill or hook.
+    Do not infer a change in billed usage or a measured question rate from document counts.
+
 ## Acceptance criteria and assertions
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
@@ -151,8 +186,12 @@ Leave successful in-scope operations, shell diagnostics, grants and grading unch
 | AC4 | independent review of the release checklist | absent CI, stale revision, failed mandatory check, unverified installation | hold affected verdict | treat a test as authority or claim a release before verification |
 | AC5 | control input and recorder checks | shell and shell-free slots, repeats, mixed and quoted markers | one scoped notice, bound input, fixed reason per unknown part, unchanged stops | reveal an answer, duplicate the notice, retain raw values or change a verdict |
 | AC5 | file lookup replay | rejected file, root or pattern, allowed read with failed result, multiple steps | correct tool and scope reason per affected step, existing stop | leak operands, misattribute a failure or expand scope |
+| AC6 | route and approval counterexamples | small, valid scope, draft, exact proposal, explicit partial, changed criteria or proof | no redundant prompt, one joint request when due, both gates before Build | auto-approve, waive stale proof, duplicate a decision or grant external authority |
+| AC7 | skill and budget checks | full files, missing practices, changed metadata or extra reads | Plan at most 400, Design at most 440, at least 152 saved together | lose safeguards or move costs elsewhere |
 
 ## Contracts changed
+[Workflow](../../specs/workflow.md) owns the approval request. [Skills](../../specs/skills.md)
+owns the file budgets. Preserve the helper contract in [checks](../../specs/checks.md).
 [Evaluation](../../specs/eval.md) owns the technical decision and evidence limits.
 [Packaging](../../specs/packaging.md) owns readiness and release order.
 [Development](../../development.md) owns the operational checks. This supplement clarifies the
@@ -162,5 +201,5 @@ merged-stream case for the stage smoke. Keep earlier decisions and their records
 Keep the original command behavior, draft smoke, approval checks, trigger graders, shipping allowlist,
 role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
 Compare the shipped runtime to `362ff2aa45829b6baf41ae42df984e794f9194c0`.
-Only the entry body and automatic source pins may differ. Keep registrations and grants intact.
+Only the entry, Plan and Design bodies and automatic source pins may differ. Keep registrations and grants intact.
 No change to independent billing requirements or to the trust and session-start contracts.

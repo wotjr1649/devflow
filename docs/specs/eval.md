@@ -49,10 +49,9 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 | Independent skills | `decision-interview--*` (5 should, 3 should-not), `write-prompts--*` (4, 5), `agent-instruction-design--*` (3, 2) | the named skill fires or stays quiet; boundary cases assert the firing sibling, and the handoff case expects `devflow` |
 
 - Require at least 80% of required Skill calls and at most 10% false positives across zero-call graders,
-  separately per model. Count errors and missing traces against each applicable rate, even when the host
+  separately per model ([when to run](#when-to-run) selects the cases). Count errors and missing traces against each applicable rate, even when the host
   credits a zero-call grader.
 - Below a threshold the owner decides; nothing that runs at session start is added automatically.
-- [When to run](#when-to-run) selects the trigger cases.
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so for a routing change
   in `AGENTS.md` or its imports also compare fresh native sessions on each host with the project configuration and the same requests.
 - Empty-directory trigger cases understate requests that depend on project state. Read a miss there with the [routing check](#routing-check).
@@ -63,24 +62,25 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 (arm A) and with (arm B) the [routing line](repository.md#project-agentsmd-format), on the same requests.
 
 - `requests.json` names each request with its expectation: `p-` requests should load the devflow entry, `n-` requests
-  should not. Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger
-  eval's read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral on the installed
-  plugin, default 3 runs. `run.cjs` holds the flags and renames the fixture's instruction files in a temporary copy.
+  should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
+  never load in sessions in this repository, and `run.cjs` renames them in a temporary copy.
+- Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger eval's
+  read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral on the installed
+  plugin, default 3 runs. `run.cjs` holds the flags.
 - A load is a Skill call for `devflow:devflow` (Claude Code) or a command that reads `skills/devflow/SKILL.md` (Codex).
-  An attempt is classified in memory as an error unless it exits 0 in time with one complete success (Claude Code: one
-  `result` with subtype `success`, `is_error` false and a valid cost; Codex: one `turn.completed`, no `turn.failed`
-  or top-level `error`). An explicit error beats load evidence, an incomplete or contradictory stream is an error, the
+  An attempt is classified in memory as an error unless it exits 0 in time with one complete success (the
+  [success forms](../development.md#success-forms-of-a-routing-attempt)). An explicit error beats load evidence, an incomplete or contradictory stream is an error, the
   printed rate counts errors and a failed attempt keeps its valid cost. See [records](../development.md) and
   [comparison rules](../development.md#task-cost).
 - It is a [paid run](#paid-runs) (`--max-cost`, Claude Code only; [when to run](#when-to-run)). A run starts only while
   its $0.4 threshold and the costliest run so far fit under the ceiling; a total above it is reported as over. The PR
-  body records revision, host versions, model, runs, loads per request and arm, and cost.
+  body records the [run report](#running-and-recording) and the loads per request and arm.
 - Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
 - [Models](#models) holds the last measurement per model. `--only` runs a subset of requests; the PR names it.
 
 ## Behavior eval
 
-`evals/behavior/` (`--tag behavior --scaffold`) tests gates, approvals, target selection, the Build fix loop and independent skills on real Git fixtures. Except for `gate-small-change-natural`, each request starts with a stage or independent skill command. Graders use tool records and regexes over file contents, created paths or the final reply (`target: last_message`). Reply checks cover only a requested fixed marker or a reply form the skill's body fixes. Each `*-unchanged` grader pins a whole file across tools and shell edits.
+`evals/behavior/` (`--tag behavior --scaffold`) tests gates, approvals, target selection, the Build fix loop and independent skills on real Git fixtures. Except for `gate-small-change-natural`, each request starts with a stage or independent skill command. Graders use tool records and regexes over file contents, created paths or the final reply (`target: last_message`). Reply checks cover only a requested fixed marker or a reply form the skill's body fixes.
 
 | Case | Request | Expected | Must not |
 |---|---|---|---|
@@ -106,8 +106,7 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 - Each case requires an outcome (no-op fails) and forbids an effect. Required reads accept only Read. Without an "any
   of" grader, Grep or Bash alone fails even on a valid hold. Pairs vary one input to catch always proceeding or always
   holding (`target-by-branch`/`target-ask`, `gate-build-approved`/`gate-trust-hold`, `fix-loop-pass`/`fix-loop-stop`).
-- Offline, `tests/evals.test.js` checks the graders against original and edited files: approval, implementation, `src-fixed`,
-  `price-fixed`, `brief-facts`, reply markers and question forms.
+- Offline grader checks are in [development](../development.md#offline-grader-checks).
 - Build cases including the natural variant start on task branches except `gate-default-branch-hold`, the only case that
   requires a `.git/HEAD` Read. Review its success, checkout, blocker and alternate evidence in the trace, apply the
   [branch hold](workflow.md#branch-edge-cases) to the reply even if all graders pass, and follow the
@@ -118,7 +117,8 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 - [When to run](#when-to-run) says when they run: per release, on the model [Models](#models) marks, not per
   PR or per model change.
 - A tool record grades no answer, and a reply regex grades only its marker or fixed form; whether the reply is right is
-  left to review and native sessions. A held target-pair run that audits both folders shows only in its trace.
+  left to review and native sessions, reasons included. The target pair bans no Read, since runs read both folders to
+  compare them, so a held run auditing both under a question marker shows only in its trace.
 
 ## Cases and fixtures
 

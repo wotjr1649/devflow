@@ -260,6 +260,19 @@ then the owner starts the script, and an authentication failure is never a reaso
 profiles. Add `--json <file>` to keep the result and skip the interactive trust prompt; with it, an untrusted plugin
 folder needs `--trust-plugin`, given only after checking that the worktree HEAD is the tested commit.
 
+### Success forms of a routing attempt
+
+A complete success is one `result` with subtype `success`, `is_error` false and a valid cost on Claude Code, and one
+`turn.completed` with no `turn.failed` or top-level `error` on Codex.
+
+### Offline grader checks
+
+Each `*-unchanged` grader pins a whole file across tools and shell edits, and `tests/evals.test.js` checks it on original
+and edited files. Approval accepts the helper record for unchanged intent and rejects a fake digest, different files or
+intent edited before approval. The implementation grader rejects untouched code. `src-fixed` requires a fully fixed
+`greet.js`. Test each accepted `price-fixed` fix with the check. Cover edit caps, `brief-facts` with a missing fact,
+misplaced reply markers and malformed one-line questions.
+
 ### Serial trigger gate
 
 When a prohibited attempt must stop dispatch, never launch a whole tag. For paid triggers use
@@ -324,6 +337,15 @@ folder, committed synthetic chat-source approvals, a passing local criterion and
 fixture head. Its request states those facts, forbids remote access and leaves the PR state unknown. Before any live
 slot, check in an authorized isolated preflight that each host's success and failure signals for a command result
 differ; grant no slot until they do.
+
+On Windows the Claude draft-Plan and unknown-PR controls expose Bash but grant it narrowly with temporary invocation
+arguments only: no settings file, hook or permission bypass, and the host's `dontAsk` mode refuses the rest. The grant lists
+the exact `node` calls on the slot's verified helper and folder for `stage` and `approval` (never `approve`) in each
+canonical quoted, unquoted, slash, backslash and Git Bash path spelling, and for the PR fixture only `node check.cjs`.
+No bare `Bash`, wildcard or other command is granted, and reads stay the host's normal scoped reads. Before any slot,
+run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and an unrelated
+command, an `approve` call and an outside read denied. The grant is a permission rule list and not an operating
+system sandbox, so a process the host does start is not isolated by it.
 
 ### Reviewing approval waits
 

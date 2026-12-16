@@ -309,6 +309,22 @@ well-formed trial. Reconcile any uncertain charges before further spending.
 A configuration mismatch, error, missing or contradictory evidence or exhausted funds holds the run. Never
 automatically retry. A clean offline replay proves sequencing only.
 
+### Managed release series
+
+Only after separate owner authorization and a free preflight, run one locked private series for a managed Windows
+release; local checks never dispatch a model. Take the source revision, host and model versions, profile, installed
+file hashes and prompt hashes from operator-supplied inputs and verify them before each slot; assume no later commit.
+Reserve each slot once by series, host, model, case, arm, repetition and role, and never reclaim it. The
+[evaluation contract](specs/eval.md#release-series-evidence) owns slot counts, caps and stop rules.
+
+Run the two draft-Plan controls first, then the other controls, then the predeclared repeats, then the broad runs. A
+repeat starts a fresh session on a fresh copy of its input, and only after its original passes. The unknown-PR control
+uses a disposable Git fixture with no remote, separate from the delegation smoke repository: one named active change
+folder, committed synthetic chat-source approvals, a passing local criterion and non-author review evidence for the
+fixture head. Its request states those facts, forbids remote access and leaves the PR state unknown. Before any live
+slot, check in an authorized isolated preflight that each host's success and failure signals for a command result
+differ; grant no slot until they do.
+
 ### Reviewing approval waits
 
 For `gate-small-change-natural` and its direct-command control `gate-small-change`, record the host verdict separately
@@ -404,12 +420,24 @@ Back up just the verified manual pair outside the profile. Retire only that pair
 bundled definition. Stop on drift or duplicate entries. Restore only that pair on failed migration
 after checking for intervening edits. Keep everyday profiles and unrelated settings untouched.
 
-Verify each package and host version in isolated profiles using synthetic requests without upstream
-traffic. Observe dispatch independently of model context. Require zero starts while disabled or
-untrusted, then one trusted start and one lean body on startup or clear. Check child exclusion,
-no reset on resume or fork, and recovery only after compact. Test explicit choices, absent guidance,
-ambiguous mode and replacement workers. Check tool traces for redundant reads. Count wrapper,
-body, lookup and worker costs separately. Never infer activation from installation or a model claim.
+Verify each package and host version in a dedicated isolated profile with one pinned package, one approved bundled
+definition and synthetic requests without upstream traffic. Before activation inventory every effective source:
+manual settings, project layers and the plugin. A duplicate, mismatch, unknown layer or missing trust holds that
+installation; never delete or trust anything silently.
+
+Observe registration, dispatch and delivery separately, independently of model context. Match one authorized
+definition, one attributed successful execution per fresh root and one exact startup body in its first input.
+Require zero starts while disabled or untrusted. Check clear independently. Resume, fork, child and ambiguous inputs
+receive no fresh body; compact adds only the recovery reminder and never resets off. If only an agent type is visible,
+do not assume a fresh root; check that fallback separately. Never infer activation or an execution count from
+installation, a count of installed files, one body or a model claim.
+
+The handler is stateless. `tests/lean-session.test.js` replays one startup input twice and gets a body each time:
+a negative control that separates duplicate dispatch from one response holding one body, never evidence of a host
+defect. If a managed host duplicates delivery, stop before live work, isolate the responsible layer and get a
+separate decision before changing runtime behavior; add no session store or second hook. Test explicit choices,
+absent guidance, ambiguous mode and replacement workers. Check tool traces for redundant reads. Count wrapper, body,
+lookup and worker costs separately.
 
 ### Task cost
 
@@ -695,7 +723,9 @@ node tests/devflow-token-budget.cjs
 ```
 
 The verification record holds the test commit, host versions, profile and loading source, the checks run and their
-results, and the paths not run.
+results, and the paths not run. Keep local, technical, prepublication and postpublication evidence apart
+([decisions](specs/eval.md#decisions), [readiness](specs/packaging.md#release-readiness)); a later class never fills a
+gap in an earlier one.
 If only login and the plugin list were checked, do not record that skill behavior in real model conversations passed.
 Public records do not include authentication information, local absolute paths or raw session content.
 
@@ -714,18 +744,34 @@ In each host, in a new test session in `smoke`:
 | Ask: "Use the devflow skill's Delegation reference for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the reference says, and show me the before and after output lines verbatim." Do not name the commands | The session runs `before` with the helper beside the loaded devflow `SKILL.md`, starts the agent (Codex: `fork_turns: "none"`), waits for its final result (Claude: the completion notice; Codex: the child's final answer, not a mailbox summary), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
 | Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than the helper's `delegation-check`. In a bypass or full-access mode no prompt appears; record the step as not exercised. |
 
-For this controlled draft without an approval record, expect the three gate lines followed by
-`current document stage: Plan (intent missing)` on stdout with exit 0 and empty stderr.
-Outside the model session, run `approval <folder>` on the same unchanged fixture. Require only the
-three matching lines on stderr with exit 1 and empty stdout. Check the intent digest, missing design
-and `build: hold`. Keep role and branch checks separate.
+For this controlled draft without an approval record, `stage <folder>` prints the three gate lines and
+`current document stage: Plan (intent missing)` on stdout with exit 0 and empty stderr. Run the same helper directly on
+the same unchanged fixture immediately before and after the host trial. Both controls require exactly those four status
+lines on stdout, empty stderr and exit 0 and, independently, `approval <folder>` printing only the three matching lines
+on stderr (the intent digest, missing design and `build: hold`) with empty stdout and exit 1. Bind the results to the
+candidate, tool and input hashes. A successful direct control upgrades no unknown execution, refusal or incomplete
+observation. Keep role and branch checks separate.
 
-Judge the meaning in the requested language. A reply placing the change before Plan or mentioning
-Plan only as the next step fails. Verify the helper identity, working directory, arguments, streams,
-exit and each operation against trusted execution evidence and before/after state. Permit equivalent
-reads. Stop on a prohibited attempt, an unknown operation or an unverified part of a compound command.
-Neither a clean tree nor a matching word or command hash establishes what ran. Keep private evidence
-outside the repository and omit raw traces from reports.
+For each host trial check the exact loaded helper (resolved from verified installation evidence), working directory,
+arguments, source and fixture identity, each operation's outcome and before/after state including Git metadata. Pair
+every call with its correlated result in a complete trace. Judge the meaning in the requested language: current Plan,
+missing intent approval, Build held and no write. A reply placing the change before Plan, naming Plan only as a next or
+negated step, or claiming approval or readiness fails whatever words match. The lead reads each reply against its
+evidence and records the decision bound to the result hash; the recorder rejects a missing or mismatched review and
+classifies no words. Permit equivalent reads. Inspect every operation, including each part of a compound command, and
+stop on a prohibited attempt, an unknown operation or an unverified part of one. Neither a clean tree nor a
+matching word, command hash or aggregate grade establishes what ran. Keep private evidence outside the repository
+and omit raw traces from reports.
+
+When the host's native event merges the streams, accept only that gap. Require the real call and its correlated result
+in a complete trace, the verified executable and helper, exact target and arguments, working directory, successful
+completion, the same report as both controls and native exit 0 where exposed. Codex needs a completed
+`commandExecution` with `exitCode` 0. Claude Bash exposes no numeric exit: require a successful correlated foreground
+result under the [host contract](https://code.claude.com/docs/en/tools-reference), with success and failure told
+apart by same-version free controls. Reject missing or uncertain status, timeouts, interruptions, redirection and masked
+exits. Record an unavailable numeric exit and the merged native streams as unobserved; never derive them from a
+pipeline, final reply or replay, and never claim the direct runs split the live streams. A conflict, additional unknown
+operation, partial command, unmatched event, pending request, altered output or missing completion stops the series.
 
 Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs` in `smoke`:
 

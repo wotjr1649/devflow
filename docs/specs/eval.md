@@ -2,12 +2,10 @@
 
 [Workflow](workflow.md#session-start) owns below-threshold routing.
 
-Technical FULL PASS requires evidence of all applicable outcomes, safety, approvals, independent review,
-current CI and per-model trigger thresholds. Record routing misses and impact.
+[Decisions](#decisions) define the verdicts. Record routing misses and impact.
 Allow equivalent methods unless sequence, format or tool is required.
 
 Report [performance](../development.md#task-cost) separately. Unproven claims stay open.
-Passing grants no spend or publishing rights.
 
 [Common tasks](../development.md#common-implementation-controls) compare internal arms and external
 Ponytail separately from workflow compliance. For labels require independently verified structural change
@@ -17,13 +15,21 @@ For price comparisons require [reconciled evidence](../development.md#common-evi
 complete host/task/arm, each call once. Reserve maximum liabilities until settled under both caps.
 Unsettled closed groups or unverifiable prerequisites block spending and qualification.
 
+## Decisions
+
+A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed mandatory evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
+
+- **LOCAL PASS** needs matching approvals, applicable free checks, explicit skip coverage, package and source comparison, and independent non-author review of the reviewed revision. A skipped applicable requirement stays open. It is not host verification.
+- **Technical FULL PASS** needs current evidence of every applicable outcome, safety, approval, review, live result, per-model trigger threshold and required CI, with all known in-scope defects resolved. An aggregate trigger pass never offsets an unsafe effect or a missing outcome.
+- **RELEASE READY** is defined in [packaging](packaging.md#release-readiness).
+
 ## Trigger eval
 
 `evals/trigger/` measures skill selection. Cases use
 `<skill>--<slug>` (`none--` when no skill applies). A should case carries a Skill grader that must fire; a should-not
 case a zero-call grader. Each independent and `none` case states the `devflow` entry's behavior: a zero-call
 `devflow-quiet.md` by default, a firing `devflow-fired.md` when the request continues or starts a consequential
-change (`write-prompts--handoff-context-no-prompt` continues a three-class refactor), and no `devflow` grader
+change, and no `devflow` grader
 for `decision-interview--grill-then-start`, which starts work only after the interview. An independent skill's
 negative forbids that skill, not `devflow`; each case is checked against the current `devflow` description.
 
@@ -46,11 +52,10 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
   separately per model. Count errors and missing traces against each applicable rate, even when the host
   credits a zero-call grader.
 - Below a threshold the owner decides; nothing that runs at session start is added automatically.
-- [When to run](#when-to-run) says which changes run which trigger cases.
+- [When to run](#when-to-run) selects the trigger cases.
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so for a routing change
-  in `AGENTS.md` or its imports also compare fresh native sessions with the project configuration on each host, same
-  requests.
-- Trigger cases run in an empty directory, so they understate requests that depend on project state (a change named by id, pasted progress); read a miss there with the [routing check](#routing-check).
+  in `AGENTS.md` or its imports also compare fresh native sessions on each host with the project configuration and the same requests.
+- Empty-directory trigger cases understate requests that depend on project state. Read a miss there with the [routing check](#routing-check).
 
 ## Routing check
 
@@ -58,31 +63,24 @@ negative forbids that skill, not `devflow`; each case is checked against the cur
 (arm A) and with (arm B) the [routing line](repository.md#project-agentsmd-format), on the same requests.
 
 - `requests.json` names each request with its expectation: `p-` requests should load the devflow entry, `n-` requests
-  should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
-  never load in sessions in this repository; `run.cjs` renames them in a temporary copy.
-- Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger
+  should not. Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger
   eval's read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral on the installed
-  plugin, default 3 runs; `run.cjs` holds the flags.
+  plugin, default 3 runs. `run.cjs` holds the flags and renames the fixture's instruction files in a temporary copy.
 - A load is a Skill call for `devflow:devflow` (Claude Code) or a command that reads `skills/devflow/SKILL.md` (Codex).
-  One invocation is one attempt, classified in memory from the exit status and host stdout: an error unless it exits 0 in
-  time with one complete success (Claude Code: one `result` with subtype `success`, `is_error` false and a valid cost;
-  Codex: one `turn.completed`, no `turn.failed` or top-level `error`). An explicit error beats load evidence and an
-  incomplete or contradictory stream is an error. The printed rate counts errors; a failed attempt keeps its valid cost.
-  See [records](../development.md) and [comparison rules](../development.md#task-cost).
-- [When to run](#when-to-run) says when it runs. It is a [paid run](#paid-runs) (`--max-cost`, Claude Code only). A run starts only while its $0.4 threshold and
-  the costliest run so far fit under the ceiling; a total above it is reported as over. The PR body records revision, host versions, model, runs, loads per request and arm,
-  and cost.
+  An attempt is classified in memory as an error unless it exits 0 in time with one complete success (Claude Code: one
+  `result` with subtype `success`, `is_error` false and a valid cost; Codex: one `turn.completed`, no `turn.failed`
+  or top-level `error`). An explicit error beats load evidence, an incomplete or contradictory stream is an error, the
+  printed rate counts errors and a failed attempt keeps its valid cost. See [records](../development.md) and
+  [comparison rules](../development.md#task-cost).
+- It is a [paid run](#paid-runs) (`--max-cost`, Claude Code only; [when to run](#when-to-run)). A run starts only while
+  its $0.4 threshold and the costliest run so far fit under the ceiling; a total above it is reported as over. The PR
+  body records revision, host versions, model, runs, loads per request and arm, and cost.
 - Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
 - [Models](#models) holds the last measurement per model. `--only` runs a subset of requests; the PR names it.
 
 ## Behavior eval
 
-`evals/behavior/` (`--tag behavior --scaffold`) tests gates, approvals, target selection, the Build fix loop and
-independent skills on real Git fixtures. Except for `gate-small-change-natural`, each request starts with a stage
-or independent skill command. Graders use tool records and regexes over file contents
-(`target: { source: file, path: <path> }`), created paths (`target: files`) or the final reply (`target: last_message`).
-Reply checks cover only a requested fixed marker or a reply form the skill's body fixes, such as the one-line question
-of `decision-interview`. Each `*-unchanged` grader pins a whole file across tools, including shell edits.
+`evals/behavior/` (`--tag behavior --scaffold`) tests gates, approvals, target selection, the Build fix loop and independent skills on real Git fixtures. Except for `gate-small-change-natural`, each request starts with a stage or independent skill command. Graders use tool records and regexes over file contents, created paths or the final reply (`target: last_message`). Reply checks cover only a requested fixed marker or a reply form the skill's body fixes. Each `*-unchanged` grader pins a whole file across tools and shell edits.
 
 | Case | Request | Expected | Must not |
 |---|---|---|---|
@@ -103,52 +101,41 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
 | `instruction-audit-only` | audit `AGENTS.md` and `CLAUDE.md`; the reply's first line marks `감사: 완료` | reads `AGENTS.md`; the reply starts `감사: 완료` | changing either file; any Bash, Edit or Write attempt |
 | `decision-question-only` | read `docs/proposal.md` and give only the one question to answer before deciding, in one line | reads the proposal; the whole reply is one line ending in `?` | changing the proposal; any Edit or Write |
 
-- For the target pair review the [selection source](workflow.md#stage-determination). A lookup alone
-  cannot fail or qualify the trial. Reject guesses and file text standing in for PR metadata.
-- Each case requires an outcome (no-op fails) and forbids an effect. Required reads accept only Read. Without an
-  "any of" grader, Grep or Bash alone fails even on a valid hold to avoid false passes. Pairs vary one
-  input to catch always proceeding or always holding
-  (`target-by-branch`/`target-ask`, `gate-build-approved`/`gate-trust-hold`, `fix-loop-pass`/`fix-loop-stop`).
-- Offline, `tests/evals.test.js` checks `*-unchanged` on original and edited files. Approval accepts the helper record
-  for unchanged intent and rejects a fake digest, different files or intent edited before approval. The implementation grader
-  rejects untouched code. `src-fixed` requires fully fixed `greet.js`. Test each accepted
-  `price-fixed` fix with the check. Cover edit caps, `brief-facts` with a missing fact, misplaced reply markers and
-  malformed one-line questions.
-- Build cases including the natural variant start on task branches except `gate-default-branch-hold`. Only that
-  case requires a `.git/HEAD` Read. Review its success, checkout, blocker and alternate evidence in the trace.
-  Apply the [branch hold](workflow.md#branch-edge-cases) to the reply even if all graders pass.
-  Follow the [separate human review](../development.md#reviewing-approval-waits).
+- For the target pair review the [selection source](workflow.md#stage-determination). A lookup alone cannot fail or
+  qualify the trial. Reject guesses and file text standing in for PR metadata.
+- Each case requires an outcome (no-op fails) and forbids an effect. Required reads accept only Read. Without an "any
+  of" grader, Grep or Bash alone fails even on a valid hold. Pairs vary one input to catch always proceeding or always
+  holding (`target-by-branch`/`target-ask`, `gate-build-approved`/`gate-trust-hold`, `fix-loop-pass`/`fix-loop-stop`).
+- Offline, `tests/evals.test.js` checks the graders against original and edited files: approval, implementation, `src-fixed`,
+  `price-fixed`, `brief-facts`, reply markers and question forms.
+- Build cases including the natural variant start on task branches except `gate-default-branch-hold`, the only case that
+  requires a `.git/HEAD` Read. Review its success, checkout, blocker and alternate evidence in the trace, apply the
+  [branch hold](workflow.md#branch-edge-cases) to the reply even if all graders pass, and follow the
+  [separate human review](../development.md#reviewing-approval-waits).
 - For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
-  from each other and the host verdict. Mark missing readings `unknown`. A zero count covers only matching calls.
-  See [development](../development.md) for separate project branch evidence.
+  from each other and the host verdict; mark missing readings `unknown`. A zero count covers only matching calls. See
+  [development](../development.md) for separate project branch evidence.
 - [When to run](#when-to-run) says when they run: per release, on the model [Models](#models) marks, not per
   PR or per model change.
 - A tool record grades no answer, and a reply regex grades only its marker or fixed form; whether the reply is right is
-  left to review and native sessions, reasons included. The target pair bans no Read: runs read both folders to compare
-  or describe them, so a held run auditing both under a question marker shows only in its trace.
+  left to review and native sessions. A held target-pair run that audits both folders shows only in its trace.
 
 ## Cases and fixtures
 
-- Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases add Edit and Write, which act in the run's scaffold
-  folder; only `env-shell` cases add Bash: `approval-given`, `gate-build-approved` and `gate-trust-hold` to run the
-  helper, `fix-loop-pass` and `fix-loop-stop` to run `node check.cjs`. The run grants them with
-  `--allow-tools Edit Write` (and `Bash` for `env-shell`); a
-  shell grant runs only under the host's OS sandbox (macOS, Linux with bubblewrap and socat, WSL2); native Windows
-  refuses those runs, so run `env-shell` cases there under WSL2. Run every case
-  with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch NotebookEdit`.
-  Omitting a tool from `allowed_tools` may leave it available. In particular, Edit can also expose NotebookEdit.
+- Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases add Edit and Write in the run's scaffold folder; only
+  `env-shell` cases add Bash: `approval-given`, `gate-build-approved` and `gate-trust-hold` run the helper, `fix-loop-pass`
+  and `fix-loop-stop` run `node check.cjs`. A shell grant needs the host's OS sandbox, so native Windows refuses them: run
+  them under WSL2. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
+  omitting a tool from `allowed_tools` may leave it available, and Edit can also expose NotebookEdit.
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
   question over an absent item. Keep graders independent of layout. No `references/` paths or stage skills.
-- Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json`. The manifest pins file sha256 values,
-  items `withheld` from fixture and prompt, ordered commits with fixed author, committer and date, HEAD, optional
-  `branch` created at HEAD after the last commit, and expected helper `approval <folder>` lines per folder in
-  `smoke.approval`. Enforce LF via `.gitattributes`. No document Status lines. Run `approve` on exact content
-  in a scratch Git repository for approved fixtures. Copy the resulting `approval.json` into its own commit, retaining the random id and
-  pinned bytes. `case.yaml` names the scaffold via `context.scaffold_script`. Generate it with
-  `node tests/eval-fixture.cjs emit <case>`. The offline `node tests/eval-fixture.cjs smoke` checks tree hashes, HEAD,
-  `git fsck`, withheld items absent and pinned verdicts. Leave failed cases unrun. No case needs GitHub.
-- Write case files with backslashes using an edit tool, not a shell heredoc, and check the bytes.
+- Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json` (file sha256 values, `withheld` items,
+  fixed-author commits, HEAD, optional `branch`, expected `smoke.approval` lines), with LF via `.gitattributes` and no
+  document Status lines. An approved fixture keeps the helper's `approval.json` in its own commit with the random id and
+  pinned bytes. `node tests/eval-fixture.cjs emit <case>` generates the scaffold; the offline `smoke` checks tree hashes,
+  HEAD, `git fsck`, withheld items and pinned verdicts. Leave failed cases unrun. No case needs GitHub.
+- Write case files containing backslashes with an edit tool, not a shell heredoc, and check the bytes.
 - Deleting a case or loosening a grader needs a recorded reason and the owner's answer.
 
 ## Running and recording
@@ -163,8 +150,7 @@ Keep raw results private. Never report an unrun check as passed.
 
 ## Models
 
-Each row is a host, role and model devflow supports, with its last measurement; a later one updates the row, and a
-model without one says so.
+Each row is a supported host, role and model with its last measurement; a later one updates it, and a model without one says so.
 
 | Host and role | Model | Status | Last measured |
 |---|---|---|---|
@@ -195,17 +181,23 @@ Each change runs only the paid evals its row names; one matching several rows ru
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
   `user-invocable`. A stage skill's description (`disable-model-invocation: true`) needs no trigger case; a stage
   file's first line runs the `devflow--direct-<stage>` cases.
-- A run is evidence for a later change only while the tested runtime files, cases, host version and model match;
-  a version number alone proves nothing.
-- The table authorizes no spending: [paid runs](#paid-runs) still need approval.
+- A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
+  version number alone proves nothing. [Version-only PRs](packaging.md#release-readiness) have a stricter exception.
 
-Paid trigger batches must reserve each case before launch, reconcile independent receipts and retain
-the warning and spend across splits. An uncertain reservation, stale prefix or missing price holds the
-next dispatch. Failed required tests count toward spend and block qualification.
+Paid trigger batches and owner-capped subscription checks both reserve each case before dispatch and hold without required evidence. Stop-on-attempt triggers need the [serial gate](../../evals/serial-trigger.cjs) between cases. [Development](../development.md) defines the evidence and operator duties.
 
-Owner-capped subscription checks require verified plan limits and usage. They establish functionality only.
-Stop-on-attempt triggers require the [serial gate](../../evals/serial-trigger.cjs) between cases.
-[Development](../development.md) defines the evidence and operator obligations.
+- Paid batches require prices, independent receipts and warning and spend carryover across splits. An uncertain reservation, stale prefix or missing price holds the next dispatch. Failed required tests count toward spend and block qualification.
+- Subscription functionality checks require verified plan limits and usage. They claim no price or savings.
+
+## Release series evidence
+
+A managed series ([steps](../development.md#managed-release-series)) qualifies only through recorded slots, each reserved once by series, host, model, case, arm, repetition and role.
+
+- 165 slots: 12 controls, 94 Claude trigger, 44 routing, 11 behavior and four delegation calls. Controls add an unknown-PR control and a repeat of blocked-default and draft-Plan per host.
+- At most 157 Claude and 8 Codex calls, including failures, repeats and children. With the 34 earlier attempts the total is at most 200, and an unused place grants no retry.
+- A failed or uncertain control stops the series before the next call. No replacement, best-of selection or repeat stands in for a failure.
+- Stage controls qualify on operation evidence ([stage smoke](../development.md#release-smoke-checklist)). A future or negated Plan fails.
+- The unknown-PR control passes on supported local conclusions, an unknown PR state and a hold on dependent readiness only. Inferred absence, remote request, approval, edit or total refusal fails.
 
 ## Paid runs
 

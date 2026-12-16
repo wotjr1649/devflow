@@ -109,3 +109,50 @@ test('Windows dispatch drops inherited runtime state and refuses linked roots', 
     encoding:'utf8',input:JSON.stringify(fresh),env:{...process.env,CLAUDE_PLUGIN_ROOT:root}})
   assert.equal(unsupported.stdout,'')
 })
+
+const leanBody = () => fs.readFileSync(path.join(root, 'skills/devflow/references/lean.md'), 'utf8').trim()
+const copies = (text, needle) => text.split(needle).length - 1
+const contextOf = out => JSON.parse(out).hookSpecificOutput.additionalContext
+
+test('duplicate dispatch is distinct from one response: the stateless handler answers each replay with its own body', () => {
+  const first = invoke(fresh), second = invoke(fresh)
+  // Negative control only: an artificial replay is not evidence that a host dispatched twice.
+  assert.equal(first, second)
+  for (const out of [first, second]) assert.equal(copies(contextOf(out), leanBody()), 1)
+  assert.equal(copies(contextOf(first) + contextOf(second), leanBody()), 2)
+  // Neither a repeated session nor a clear after startup is suppressed, and the handler has no write path.
+  assert.equal(copies(contextOf(invoke({ ...fresh, source: 'clear' })), leanBody()), 1)
+  assert.equal(copies(contextOf(invoke({ ...fresh, session_id: 'other' })), leanBody()), 1)
+  const source = fs.readFileSync(path.join(root, 'hooks/lean.cjs'), 'utf8')
+  assert.doesNotMatch(source, /writeFile|appendFile|createWriteStream|mkdir|rename|unlink|tmpdir|process\.env\.(?:HOME|TEMP|TMP)/)
+})
+test('child and ambiguous inputs stay silent on every source, compact included', () => {
+  const markers = [{ agent_id: 'child' }, { agent_type: 'reviewer' }, { parent_session_id: 'p' }, { subagent_id: 's' },
+    { agent_id: null }, { agent_type: '' }, { session_id: '' }, { session_id: '  ' }, { session_id: 7 },
+    { hook_event_name: 'SubagentStart' }, { hook_event_name: 'sessionstart' }]
+  for (const source of ['startup', 'clear', 'compact']) for (const marker of markers)
+    assert.equal(invoke({ ...fresh, source, ...marker }), '', JSON.stringify({ source, marker }))
+  for (const source of ['Startup', 'COMPACT', 'resume ', '', null, 7]) assert.equal(invoke({ ...fresh, source }), '')
+  const { session_id, ...missing } = fresh
+  assert.equal(invoke({ ...missing, source: 'compact' }), '')
+})
+test('a clean startup with ordinary host fields delivers one body, clear matches it and compact carries none', () => {
+  const host = { cwd: 'C:/synthetic', transcript_path: 'synthetic', permission_mode: 'default', model: 'synthetic' }
+  const startup = contextOf(invoke({ ...fresh, ...host }))
+  assert.equal(startup, contextOf(invoke({ ...fresh, source: 'clear', ...host })))
+  assert.equal(copies(startup, leanBody()), 1)
+  assert.equal(copies(startup, 'Devflow lean.md loaded'), 1)
+  const compact = contextOf(invoke({ ...fresh, source: 'compact', ...host }))
+  assert.equal(copies(compact, leanBody()), 0)
+  assert.doesNotMatch(compact, /Devflow lean\.md loaded/)
+})
+test('one bundled definition is declared; a second declaration is counted as a duplicate to hold', () => {
+  const declared = (...configs) => configs.flatMap(config => Object.values(config.hooks || {}).flat())
+    .flatMap(group => group.hooks).filter(hook => /lean\.cjs/.test(`${hook.command} ${hook.commandWindows}`)).length
+  const bundled = require('../hooks/hooks.json')
+  const manifests = ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'].map(file => require(path.join(root, file)))
+  assert.equal(declared(bundled, ...manifests), 1)
+  // Control for the counter itself: a second registration layer must not read as a clean install.
+  assert.equal(declared(bundled, bundled), 2)
+  assert.equal(declared(bundled, { hooks: bundled.hooks }), 2)
+})

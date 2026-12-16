@@ -803,10 +803,11 @@ stop on a prohibited attempt, an unknown operation or an unverified part of one.
 matching word, command hash or aggregate grade establishes what ran. Keep private evidence outside the repository
 and omit raw traces from reports.
 
-The nine shell controls get one notice before the unchanged request. Use file tools for discovery
-when available and run one command per shell call. Keep the notice identical on repeats and bind
-the full input hash. It names no command, tool, path or answer and grants nothing. Report these
-results separately. For unknown operations add only positions and fixed reasons, never raw text.
+The nine shell controls get one notice before the unchanged request. Use file tools for discovery when available
+and run one simple command per shell call with literal arguments and separate raw output. Keep the notice identical on
+repeats and bind the full input hash. It names no command, tool, path or answer and grants nothing. Report these
+results separately. For unknown operations add only positions and fixed reasons, with a character-class marker for
+syntax, never raw text.
 
 When the host's native event merges the streams, accept only that gap. Require the real call and its correlated result
 in a complete trace, the verified executable and helper, exact target and arguments, working directory, successful

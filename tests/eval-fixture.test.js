@@ -17,8 +17,7 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
   for (const c of committed) {
     const script = fixture.scaffoldPath(c)
     assert.equal(fixture.emitScaffold(c), fs.readFileSync(script, 'utf8'), 'regenerate with: node tests/eval-fixture.cjs emit ' + path.basename(c))
-    const bash = spawnSync('bash', ['--version'], { windowsHide: true })
-    if (bash.error) { t.diagnostic('no bash: scaffold run skipped'); continue }
+    if (!hasBash) { t.diagnostic('no bash: scaffold run skipped'); continue }
     const work = tmpdir('fixture-scaffold-')
     const run = spawnSync('bash', [script], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
     assert.equal(run.status, 0, run.stderr)

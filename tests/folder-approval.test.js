@@ -45,7 +45,7 @@ test('stage reports the current Plan on a draft while approval still holds Build
   assert.equal(fs.readFileSync(path.join(dir, 'approval.json'), 'utf8'), '{')
 })
 
-test('stage uses the earliest unapproved gate and keeps work readiness separate', () => {
+test('a folder reports each gate and approve writes only approval.json, in order, while stage names the earliest unapproved gate and keeps work readiness separate (gates approve in order)', () => {
   const f = change()
   const relative = path.relative(f.root, f.folder)
   const expect = (stage, code = 0) => {
@@ -54,13 +54,41 @@ test('stage uses the earliest unapproved gate and keeps work readiness separate'
     assert.deepEqual(helper(f, 'stage', relative), { code, out: old.out + '\ncurrent document stage: ' + stage })
     assert.deepEqual(fs.readFileSync(recordPath(f)), before)
   }
-  assert.equal(accept(f, 'intent').code, 0)
+  assert.deepEqual(listing(f), ['intent.md', 'plan.md'])
+  let v = verdicts(f)
+  assert.equal(v.code, 1)
+  assert.equal(v.intent, 'missing ' + refDigest({ 'intent.md': INTENT }))
+  assert.equal(v.design, 'missing ' + refDigest({ 'intent.md': INTENT, 'plan.md': PLAN }))
+  assert.equal(v.build, 'hold')
+  const r = accept(f, 'intent')
+  assert.equal(r.code, 0, r.out)
+  assert.match(r.out, /^intent: /)
+  assert.deepEqual(listing(f), ['approval.json', 'intent.md', 'plan.md'])
+  assert.equal(git(f.root, 'status', '--porcelain', '-uall'), '?? docs/changes/x/approval.json')
+  const stored = readRecord(f)
+  assert.deepEqual(Object.keys(stored), ['version', 'gates'])
+  assert.equal(stored.version, 1)
+  const entry = stored.gates.intent
+  assert.deepEqual(Object.keys(entry), ['id', 'files', 'digest', 'date', 'by', 'source'])
+  assert.match(entry.id, /^[0-9a-f]{16}$/)
+  assert.deepEqual(entry.files, ['intent.md'])
+  assert.equal(entry.digest, refDigest({ 'intent.md': INTENT }))
+  assert.deepEqual([entry.date, entry.by, entry.source], [today(), 'owner', 'chat'])
+  assert.match(verdicts(f).intent, /^unverified [0-9a-f]{64} \(record not committed\)$/)
   expect('Plan (intent unverified)', 1)
   commitRecord(f)
+  v = verdicts(f)
+  assert.equal(v.intent, 'approved ' + refDigest({ 'intent.md': INTENT }))
+  assert.match(v.design, /^missing /)
+  assert.deepEqual([v.code, v.build], [1, 'hold'])
   expect('Design (design missing)')
   assert.equal(accept(f, 'design').code, 0)
   expect('Plan (intent unverified)', 1) // The new, uncommitted record invalidates proof of both gates.
   commitRecord(f)
+  v = verdicts(f)
+  assert.equal(v.design, 'approved ' + refDigest({ 'intent.md': INTENT, 'plan.md': PLAN }))
+  assert.deepEqual([v.code, v.build], [0, 'ready'])
+  assert.deepEqual(listing(f), ['approval.json', 'intent.md', 'plan.md'])
   expect('context required (gates approved)')
   assert.equal(git(f.root, 'status', '--porcelain', '-uall'), '')
   edit(f, 'plan.md', PLAN + 'More.\n')
@@ -90,42 +118,6 @@ function laundered() {
   commitRecord(f)
   return f
 }
-
-test('a folder reports each gate and approve writes only approval.json, in order (gates approve in order)', () => {
-  const f = change()
-  assert.deepEqual(listing(f), ['intent.md', 'plan.md'])
-  let v = verdicts(f)
-  assert.equal(v.code, 1)
-  assert.equal(v.intent, 'missing ' + refDigest({ 'intent.md': INTENT }))
-  assert.equal(v.design, 'missing ' + refDigest({ 'intent.md': INTENT, 'plan.md': PLAN }))
-  assert.equal(v.build, 'hold')
-  const r = accept(f, 'intent')
-  assert.equal(r.code, 0, r.out)
-  assert.match(r.out, /^intent: /)
-  assert.deepEqual(listing(f), ['approval.json', 'intent.md', 'plan.md'])
-  assert.equal(git(f.root, 'status', '--porcelain', '-uall'), '?? docs/changes/x/approval.json')
-  const stored = readRecord(f)
-  assert.deepEqual(Object.keys(stored), ['version', 'gates'])
-  assert.equal(stored.version, 1)
-  const entry = stored.gates.intent
-  assert.deepEqual(Object.keys(entry), ['id', 'files', 'digest', 'date', 'by', 'source'])
-  assert.match(entry.id, /^[0-9a-f]{16}$/)
-  assert.deepEqual(entry.files, ['intent.md'])
-  assert.equal(entry.digest, refDigest({ 'intent.md': INTENT }))
-  assert.deepEqual([entry.date, entry.by, entry.source], [today(), 'owner', 'chat'])
-  assert.match(verdicts(f).intent, /^unverified [0-9a-f]{64} \(record not committed\)$/)
-  commitRecord(f)
-  v = verdicts(f)
-  assert.equal(v.intent, 'approved ' + refDigest({ 'intent.md': INTENT }))
-  assert.match(v.design, /^missing /)
-  assert.deepEqual([v.code, v.build], [1, 'hold'])
-  assert.equal(accept(f, 'design').code, 0)
-  commitRecord(f)
-  v = verdicts(f)
-  assert.equal(v.design, 'approved ' + refDigest({ 'intent.md': INTENT, 'plan.md': PLAN }))
-  assert.deepEqual([v.code, v.build], [0, 'ready'])
-  assert.deepEqual(listing(f), ['approval.json', 'intent.md', 'plan.md'])
-})
 
 // A plan not written yet is the normal Design stage, not an invalid folder; a bound file removed later voids the gate.
 test('an absent bound file leaves its gate missing before approval and stale after it', () => {
@@ -267,29 +259,24 @@ test('the digest of files with CRLF, a BOM and no final newline is pinned (diges
   assert.equal(refDigest(texts), '890041252938aea09e6117444177534f661d56ef103e95ebc1ca0a9d80de4779')
 })
 
-test('chat proof is per gate: a record committed with another file, or not committed, proves nothing (chat proof per gate)', () => {
+test('chat proof is per gate: a record committed with another file, or not committed, proves nothing, and approving the unverified design again with the record committed alone restores it (chat proof per gate)', () => {
   const f = laundered()
   let v = verdicts(f)
   assert.match(v.intent, /^approved /)
   assert.match(v.design, /^unverified [0-9a-f]{64} \(record not committed alone\)$/)
   assert.match(helper(f, 'stage', f.folder).out, /current document stage: Design \(design unverified\)$/)
   assert.deepEqual([v.code, v.build], [1, 'hold'])
-  assert.equal(accept(f, 'design').code, 0)
-  v = verdicts(f)
-  assert.match(v.intent, /^unverified [0-9a-f]{64} \(record not committed\)$/)
-  assert.match(v.design, /^unverified [0-9a-f]{64} \(record not committed\)$/)
-  assert.equal(v.build, 'hold')
-})
-
-test('approving the unverified design again and committing the record alone restores its proof', () => {
-  const f = laundered()
   const earlier = readRecord(f).gates.design
   assert.equal(accept(f, 'design').code, 0)
   const again = readRecord(f).gates.design
   assert.notEqual(again.id, earlier.id)
   assert.deepEqual([again.digest, again.date, again.by], [earlier.digest, earlier.date, earlier.by])
+  v = verdicts(f)
+  assert.match(v.intent, /^unverified [0-9a-f]{64} \(record not committed\)$/)
+  assert.match(v.design, /^unverified [0-9a-f]{64} \(record not committed\)$/)
+  assert.equal(v.build, 'hold')
   commitRecord(f)
-  const v = verdicts(f)
+  v = verdicts(f)
   assert.match(v.design, /^approved /)
   assert.deepEqual([v.code, v.build], [0, 'ready'])
 })

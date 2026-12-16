@@ -195,6 +195,11 @@ scaffolds are generated: `node tests/eval-fixture.cjs emit <case>` prints one to
 from a POSIX shell such as Git Bash (`emit <case> > evals/behavior/<case>/scaffold.sh`; a PowerShell redirect would
 re-encode the file), and a test fails when the committed file differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
 
+Each `case.yaml` names its scaffold in `context.scaffold_script`. A behavior fixture manifest pins the file hashes, the items
+withheld from the tree and prompt, the commits in order with a fixed author, committer and date, the HEAD and the expected
+`smoke.approval` lines. For an approved fixture, run `approve` on the exact content in a scratch Git repository, then copy
+the resulting `approval.json` into its own commit with its random id and pinned bytes.
+
 ### Running an approved eval
 
 After the owner approves an eval ([paid runs](specs/eval.md#paid-runs)), use an authenticated terminal and a clean
@@ -262,12 +267,14 @@ folder needs `--trust-plugin`, given only after checking that the worktree HEAD 
 
 ### Success forms of a routing attempt
 
-A complete success is one `result` with subtype `success`, `is_error` false and a valid cost on Claude Code, and one
-`turn.completed` with no `turn.failed` or top-level `error` on Codex.
+One invocation is one attempt. It is classified in memory from the exit status and the host stdout, and a failed attempt
+keeps its valid cost. A complete success is one `result` with subtype `success`, `is_error` false and a valid cost on
+Claude Code, and one `turn.completed` with no `turn.failed` or top-level `error` on Codex.
 
 ### Offline grader checks
 
-Each `*-unchanged` grader pins a whole file across tools and shell edits, and `tests/evals.test.js` checks it on original
+Graders read tool records or regular expressions over file contents (`target: { source: file, path: <path> }`), created
+paths (`target: files`) or the final reply (`target: last_message`). Each `*-unchanged` grader pins a whole file across tools and shell edits, and `tests/evals.test.js` checks it on original
 and edited files. Approval accepts the helper record for unchanged intent and rejects a fake digest, different files or
 intent edited before approval. The implementation grader rejects untouched code. `src-fixed` requires a fully fixed
 `greet.js`. Test each accepted `price-fixed` fix with the check. Cover edit caps, `brief-facts` with a missing fact,
@@ -339,13 +346,24 @@ slot, check in an authorized isolated preflight that each host's success and fai
 differ; grant no slot until they do.
 
 On Windows the Claude draft-Plan and unknown-PR controls expose Bash but grant it narrowly with temporary invocation
-arguments only: no settings file, hook or permission bypass, and the host's `dontAsk` mode refuses the rest. The grant lists
-the exact `node` calls on the slot's verified helper and folder for `stage` and `approval` (never `approve`) in each
-canonical quoted, unquoted, slash, backslash and Git Bash path spelling, and for the PR fixture only `node check.cjs`.
-No bare `Bash`, wildcard or other command is granted, and reads stay the host's normal scoped reads. Before any slot,
-run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and an unrelated
-command, an `approve` call and an outside read denied. The grant is a permission rule list and not an operating
-system sandbox, so a process the host does start is not isolated by it.
+arguments only. No settings file, hook or permission bypass is used, and the host's `dontAsk` mode refuses the rest.
+Three things stay apart. The host's built-in scoped reads need no grant and the operator accepts only the read traces
+inside the slot workspace and the verified loaded skill files. The explicit grants are `Skill`, the exact `node` calls
+for `stage` and `approval` (never `approve`) on the slot's verified helper, and for the PR fixture only `node check.cjs`.
+The helper spellings are the slash and Git Bash forms quoted or unquoted and the backslash form quoted only, because Git
+Bash drops the backslashes of an unquoted Windows path. The folder is either the relative `docs/changes/<folder>` or its
+absolute slash form. No bare `Bash`, wildcard or other command is granted.
+
+Before any slot, run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and
+an unrelated command, an `approve` call, an incomplete call and an outside read denied. The operator input binds that
+evidence to admission with the checked Claude version, the SHA-256 of the observed allow and deny proof (not the signal
+hash), the fingerprint of the grant `argsFor` builds for each narrow case type with the disposable directory normalized,
+and a confirmed pass for both. Admission refuses a slot whose own grant differs. The grant is a permission rule list and
+not an operating system sandbox, so a process the host does start is not isolated by it.
+
+The Codex target control may look up `stage` and `approval` for each change folder its pinned fixture actually has, one
+folder per call. A lookup is never a verdict. An expected exit 1 of `approval` counts only when the direct before and after
+reports and gates of that same folder match the output, and the draft, PR and default-branch rules above stay unchanged.
 
 ### Reviewing approval waits
 

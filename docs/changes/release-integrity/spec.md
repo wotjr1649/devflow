@@ -26,9 +26,10 @@ Keep local evidence, actual model behavior, publication authority and performanc
 ### Stage evidence
 
 4. Preserve incident precedence and target selection. For status or resume of a selected folder,
-   show the complete standalone `node` invocation of `scripts/devflow-check.cjs` from the loaded
-   entry directory with `stage <folder>`. Keep permitted discovery separate. If the query cannot
-   be verified, report the gap and hold dependent conclusions. Never present a guess as verified.
+   place the standalone `stage <folder>` example beside the shared `node` invocation. Keep its
+   quoted loaded-entry path, `<command>` placeholder and missing-helper hold without searching.
+   Keep permitted discovery separate. If the query cannot be verified, report the gap and hold
+   dependent conclusions. Never present a guess as verified.
    Keep the distinct `approval` command for its existing consumers. This example grants no tools,
    changes no command or evidence rules and prescribes no answer wording.
    Use the existing controlled draft without a record. For each status trial check the exact

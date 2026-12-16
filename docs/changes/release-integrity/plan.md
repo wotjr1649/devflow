@@ -9,10 +9,13 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    Distinguish duplicate dispatch from a single handler response. Use existing free operator probes
    for host evidence only after authorization. Do not change hooks or add a state file.
 2. AC2. In `tests/skills.test.js` first show that an arrow alone fails to require the query.
-   Replace the separated command template and stage shorthand in `skills/devflow/SKILL.md` with
-   one standalone example. Keep the helper location, target and route order, deferral, missing
-   evidence hold, approval consumers and other safety checks. Test omission, substitution and
-   compound examples without requiring a particular reply.
+   Replace the stage shorthand in `skills/devflow/SKILL.md` with an instruction to run
+   `stage <folder>` alone for status or resume. Put it next to the unchanged general
+   `node "<entry directory>/scripts/devflow-check.cjs" <command>` form. Retain its existing
+   tests and the missing-helper rule. Shorten equivalent wording in the body as needed. Preserve
+   triggers, target and route order, deferral, evidence holds, approval consumers and all
+   safeguards within the same budget. Test omission, substitution
+   and compound examples without requiring a particular reply.
    Use the private copy of the previously reviewed Windows trial recorder. Preserve historic
    directories and records. Adapt only the command classifier, Claude and Codex control readers,
    condition list, reservation checks and their focused offline tests. Resolve a loaded helper from

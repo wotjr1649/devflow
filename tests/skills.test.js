@@ -247,7 +247,7 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   const entry = read(ENTRY)
   const order = entry.split('\n').filter(l => l.includes('→'))
   assert.deepEqual(order, [
-    'Incident/regression→Maintain', 'New→Plan', '`stage <folder>` result→Plan/Design',
+    'Incident/regression→Maintain', 'New→Plan', 'Resume/status run `stage <folder>` alone→Plan/Design',
     'Approved criteria unmet→Build→Test (trust/security: READY audit)',
     'Review due→Test', 'Open PR/archive→Deploy',
   ])
@@ -267,11 +267,31 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
 
 test('status uses the document stage and defers decisions that need work evidence', () => {
   // The package ships the entry, not workflow.md. Check the fallback there, including its position.
-  const route = /New→Plan\s+`stage <folder>` result→Plan\/Design\s+Deferred blocks approval\/remote\. Evidence gaps hold\.\s+Approved criteria unmet→Build/
+  // The shared helper form sits on the line right after an imperative that runs the stage query alone for the selected folder.
+  const route = /New→Plan\s+Resume\/status run `stage <folder>` alone→Plan\/Design\r?\n`node "<entry directory>\/scripts\/devflow-check\.cjs" <command>`\. Missing: hold without searching\.\r?\nDeferred blocks approval\/remote\. Evidence gaps hold\.\s+Approved criteria unmet→Build/
   const entry = read(ENTRY)
   assert.match(entry, route)
-  for (const term of ['New→Plan', 'result', 'Deferred', 'blocks', 'approval/remote', 'Evidence gaps hold', 'Approved criteria unmet'])
-    assert.doesNotMatch(entry.replace(route, line => line.replace(term, '')), route)
+  for (const term of ['New→Plan', 'Resume/status', 'run ', 'alone', '→Plan/Design', 'node "<entry directory>/scripts/devflow-check.cjs" <command>', 'Missing: hold without searching', 'Deferred', 'blocks', 'approval/remote', 'Evidence gaps hold', 'Approved criteria unmet'])
+    assert.doesNotMatch(entry.replace(route, line => line.replace(term, '')), route, 'counterexample: no ' + term)
+  // Essential actions, not a reply: each mutation of the standalone query must leave the route.
+  const helperLine = '`node "<entry directory>/scripts/devflow-check.cjs" <command>`. Missing: hold without searching.'
+  for (const [why, from, to] of [
+    ['the old arrow alone, nothing run', 'Resume/status run `stage <folder>` alone→', '`stage <folder>` result→'],
+    ['a missing action', 'run `stage', '`stage'],
+    ['approval instead of stage', 'run `stage <folder>`', 'run `approval <folder>`'],
+    ['another command', 'run `stage <folder>`', 'run `approve <folder>`'],
+    ['a wrong selection', 'run `stage <folder>`', 'run `stage .`'],
+    ['no status or resume', 'Resume/status', 'New'],
+    ['a compound command', 'alone', 'with `git status`'],
+    ['a lost standalone limit', ' alone→', '→'],
+    ['a wrong helper', 'scripts/devflow-check.cjs', 'scripts/devflow-stage'],
+    ['a lost missing-helper hold', 'Missing: hold without searching.', 'Missing: search for it.'],
+    ['a lost evidence hold', ' Evidence gaps hold.', ''],
+  ]) {
+    assert.ok(entry.includes(from), 'anchor: ' + why)
+    assert.doesNotMatch(entry.replace(from, to), route, 'counterexample: ' + why)
+  }
+  assert.doesNotMatch(entry.replace(helperLine + '\n', '').replace(/\s*$/, '\n' + helperLine + '\n'), route, 'counterexample: the helper form moved away from the instruction')
   assert.doesNotMatch(entry.replace('Approved criteria unmet', 'Approved with gaps'), route, 'missing evidence cannot trigger Build')
   const workflow = flat(section(read('docs/specs/workflow.md'), '## Stage determination'))
   assert.match(workflow, /`stage <folder>`/)
@@ -335,7 +355,7 @@ test('evidence fields: checks and reviews record what reuse and staleness depend
   assertPins('evidence fields', entry, [
     ['check scope', /scope\/revision per check\(command\/exit\/conditions\)/],
     ['review scope', /scope\/revision per check\([^)]+\), review\(by\/findings\/action\)/],
-    ['source', /Stateless docs\/Git\/PR only\./],
+    ['source', /Only docs\/Git\/PR state\./],
   ])
   assert.match(read(stageFile('build')), /Evidence per criterion\/HEAD\./)
   assert.match(read(stageFile('test')), /reviewer, scope, head SHA or file hashes, findings and handling/)
@@ -502,10 +522,10 @@ test('the entry keeps the safety rules for secrets, shared text, timeouts and re
     ['public writes', /Verify Issue\/PR\/comment targets\. No local paths\/logs/],
     ['freshness', /Shared: reread, stop on drift, conditional writes if available/],
     ['read-back', /Verify exact read-back\. No stale retries/],
-    ['uncertainty', /Timeout\/uncertain write: verify tree exit\/partial effects/],
+    ['uncertainty', /Timeout or uncertain write: verify tree exit\/partial effects/],
     ['retry', /Retry only absent effects or idempotently/],
     ['processes', /No timeout kills or stopping others' processes/],
-    ['preservation', /Preserve others' work\. Skip\/weaken checks only with equivalent coverage or user approval/],
+    ['preservation', /Keep others' work\. Skip\/weaken checks only with equivalent coverage or user approval/],
     ['default', /Never push default/],
   ])
 })

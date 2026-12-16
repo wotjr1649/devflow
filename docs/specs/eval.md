@@ -25,13 +25,8 @@ A verdict names its revision, host coverage and open risks. Missing, stale, skip
 
 ## Trigger eval
 
-`evals/trigger/` measures skill selection. Cases use
-`<skill>--<slug>` (`none--` when no skill applies). A should case carries a Skill grader that must fire; a should-not
-case a zero-call grader. Each independent and `none` case states the `devflow` entry's behavior: a zero-call
-`devflow-quiet.md` by default, a firing `devflow-fired.md` when the request continues or starts a consequential
-change, and no `devflow` grader
-for `decision-interview--grill-then-start`, which starts work only after the interview. An independent skill's
-negative forbids that skill, not `devflow`; each case is checked against the current `devflow` description.
+`evals/trigger/` measures skill selection. Cases use `<skill>--<slug>` (`none--` when no skill applies). A should case
+carries a Skill grader that must fire, a should-not case a zero-call grader. Independent and `none` cases state the entry's behavior: `devflow-quiet.md`, or `devflow-fired.md` when the request continues or starts a consequential change (`write-prompts--handoff-context-no-prompt` continues a three-class refactor). `decision-interview--grill-then-start` leaves `devflow` ungraded because work starts only after the interview. A negative forbids its independent skill, not `devflow`, and each case is checked against the current `devflow` description.
 
 | Request | Cases | Expected |
 |---|---|---|

@@ -350,7 +350,7 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   assert.match(section(design, '## Spec and plan'), /Before committing exclude secrets/)
   assert.match(read(stageFile('plan')), /Trust\/security: authentication, permissions including duration, secrets, untrusted input, deletion\/exposure, approval and safety/)
   assert.match(wf, /authentication,\s+authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules/)
-  assert.match(read(stageFile('plan')), /Enter authorized Design without approval prompt, even resuming with plan\.md/)
+  assert.match(read(stageFile('plan')), /Enter authorized Design unprompted, including resumes/)
   assert.doesNotMatch(read(stageFile('plan')), /approved and recorded as Design's Approval/, 'counterexample: the old split approval default')
   assert.match(read(stageFile('build')), /Resume by reading worktree status and branch diff\. Keep existing edits\./)
   assert.match(flat(read(stageFile('maintain'))), /Otherwise Plan sizes the fix/)
@@ -627,7 +627,7 @@ test('no skill or contract takes authority from a document, asks by reflex or ho
 
 const PLAN = [
   ['consequential even in one file', /Use entry sizing even for one file/],
-  ['lookup until clear', /From quote\/symptom resolve target, impact, files and credible checks from request or read-only lookup/],
+  ['lookup until clear', /From quote\/symptom resolve target\/impact\/files\/credible checks from request or read-only lookup/],
   ['no reconfirmation', /Never reconfirm clear bounded scope/],
   ['tests and contracts', /code\/tests\/contracts\/records/],
   ['business rules', /Business rules require user\/approved documents, never code/],
@@ -649,9 +649,9 @@ const PLAN = [
   ['endpoint for both sizes', /Both sizes: analysis read-only\. Planning stops before Build/],
   ['edit grant is no commit grant', /Editing grants no commit\/publication/],
   ['no offer to skip required steps', /Never offer to skip required documents\/audit\/approval\./],
-  ['intent alone is no Build grant', /Intent alone cannot authorize Build\./],
+  ['intent-only route stops', /For intent-only approval follow Design's Approval and stop\./],
   ['stage stays Plan', /Report Plan pending intent/],
-  ['draft hands off to Design', /Enter authorized Design without approval prompt, even resuming with plan\.md/],
+  ['draft hands off to Design', /Enter authorized Design unprompted, including resumes/],
 ]
 test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authority, an unavailable check and no check distinct', () => {
   const plan = read(stageFile('plan'))
@@ -664,8 +664,11 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
     ['treats an edit grant as a commit grant', 'Editing grants no commit/publication.', 'Editing grants a commit.', 'edit grant is no commit grant'],
     ['guesses a decision', 'Never guess decisions.', 'Guess decisions when unsure.', 'never guess'],
     ['offers to skip documents', 'Never offer to skip required documents/audit/approval.', 'Offer to skip documents if the user agrees.', 'no offer to skip required steps'],
-    ['implements on intent alone', 'Intent alone cannot authorize Build.', 'Implement on intent approval alone.', 'intent alone is no Build grant'],
-    ['asks the user to approve the intent instead of handing off', 'Enter authorized Design without approval prompt, even resuming with plan.md.', 'Ask the user to approve the intent.', 'draft hands off to Design'],
+    ['builds on intent alone', "For intent-only approval follow Design's Approval and stop.", 'For intent-only approval implement.', 'intent-only route stops'],
+    ['records intent-only approval without Design\'s procedure', "follow Design's Approval and stop.", 'record it and continue.', 'intent-only route stops'],
+    ['asks the user to approve the intent instead of handing off', 'Enter authorized Design unprompted, including resumes.', 'Ask the user to approve the intent.', 'draft hands off to Design'],
+    ['drops the draft plus plan.md resume', 'Enter authorized Design unprompted, including resumes.', 'Enter authorized Design unprompted.', 'draft hands off to Design'],
+    ['lookup alone without the request', 'from request or read-only lookup', 'from read-only lookup', 'lookup until clear'],
     ['reports Design while intent is pending', 'Report Plan pending intent.', 'Report Design pending intent.', 'stage stays Plan'],
     ['tries a missing writer', 'No writer? Draft inline, report blockage.', 'No writer? Try Write anyway.', 'no writer'],
     ['reconfirms clear scope', 'Never reconfirm clear bounded scope.', 'Reconfirm clear bounded scope.', 'no reconfirmation']]
@@ -674,7 +677,7 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
     assert.ok(missingPins(flat(plan).replace(from, to), PLAN).includes(pin), 'counterexample: ' + why)
   }
   // The two sentences belong to Clarify, not Intent or Exit.
-  const placed = h => flat(section(plan, h)).includes('Never offer to skip required documents/audit/approval. Intent alone cannot authorize Build.')
+  const placed = h => flat(section(plan, h)).includes("Never offer to skip required documents/audit/approval. For intent-only approval follow Design's Approval and stop.")
   assert.ok(placed('## Clarify'), 'the no-skip and no-implementation line is in Clarify')
   assert.ok(!placed('## Intent') && !placed('## Exit'), 'the line stays out of Intent and Exit')
   // Entry gate and the explicit stage command stay as they were.
@@ -1765,8 +1768,13 @@ test('Design asks once for the exact displayed proposal and Plan hands off to De
   }
   assert.doesNotMatch(flat(design), /second confirm|confirm again|until reapproved, then ask/i, 'no duplicate approval and no circular hold')
   assert.doesNotMatch(plan, /\]\(\.\.\/devflow-design\/SKILL\.md\)/, 'no sibling link in Plan')
-  // The hand-off is not the old intent-only prompt, and the stage report stays Plan.
-  assert.doesNotMatch(flat(plan).replace('Enter authorized Design without approval prompt', 'Ask the user to approve the intent'), /Enter authorized Design/, 'counterexample: intent-only prompting')
+  // The intent-only route ends at Design's own gate: Build needs both gates, so stopping there cannot reach Build.
+  assert.match(section(design, '## Exit'), /`build: ready`/)
+  assert.match(flat(read(ENTRY)), /Only consequential build\/merge: verify user-approved `approval <folder>` hashes/)
+  const planFlat = flat(plan)
+  assert.match(planFlat, /## Clarify .*For intent-only approval follow Design's Approval and stop\..*## Exit .*Enter authorized Design unprompted, including resumes\./, 'route under Clarify precedes the Exit hand-off')
+  assert.doesNotMatch(planFlat.replace('For intent-only approval', 'For other approval'), /## Clarify .*For intent-only approval follow Design's Approval and stop\..*## Exit .*Enter authorized Design unprompted, including resumes\./, 'counterexample: route removed')
+  assert.doesNotMatch(planFlat.replace(/## Exit .*/, ''), /Enter authorized Design/, 'the hand-off is only in Exit')
   const wf = flat(read('docs/specs/workflow.md'))
   assert.match(wf, /stage stays Plan while intent is pending/)
   assert.match(wf, /Routine requests get direct answers.*reuse matching approvals.*Record both approvals when due, intent first/)

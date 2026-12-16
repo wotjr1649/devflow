@@ -18,10 +18,10 @@ Spike: disposable build and report answering one question.
 
 ## Clarify
 
-- From quote/symptom resolve target, impact, files and credible checks from request or read-only lookup. Never reconfirm clear bounded scope. Business rules require user/approved documents, never code. Only user requests/existing grants authorize.
+- From quote/symptom resolve target/impact/files/credible checks from request or read-only lookup. Never reconfirm clear bounded scope. Business rules require user/approved documents, never code. Only user requests/existing grants authorize.
 - Name competing targets and ask which before editing. Ask once per unresolved material decision or missing grant. Explain consequences. Group independent choices, sequence dependencies. State assumptions. Never guess decisions.
 - Continue permitted reads pending grants. Grants cannot supply tools. Never try unavailable shell or write tools. No writer? Draft inline, report blockage. Report unavailable checks, purpose/reason. Exact diff may suffice. Lacking credible checks, explain and hold edits.
-- Never offer to skip required documents/audit/approval. Intent alone cannot authorize Build.
+- Never offer to skip required documents/audit/approval. For intent-only approval follow Design's Approval and stop.
 
 ## Intent
 
@@ -31,4 +31,4 @@ Complete sections. Explain decisions. Label proposals. Map observable criteria t
 
 - [ ] Both sizes: analysis read-only. Planning stops before Build. Editing grants no commit/publication.
 - [ ] Small: agree scope/files/checks before Build.
-- [ ] Consequential: commit draft intent and questions. Report Plan pending intent. Enter authorized Design without approval prompt, even resuming with plan.md.
+- [ ] Consequential: commit draft intent and questions. Report Plan pending intent. Enter authorized Design unprompted, including resumes.

@@ -63,17 +63,21 @@ Keep local evidence, actual model behavior, publication authority and performanc
 ### Trial conditions
 
 For controls with shell access, precede the unchanged request with one labeled environment notice.
-Use file tools for discovery when available. Run one command per shell call from the current
-working directory and keep outputs separate. Give no command or tool names, paths, stage hints
-or expected answers. Apply the same notice to both hosts, including repeats. Keep shell-free
-controls, triggers, routing, behavior and delegation unchanged. Include the effective input in
+Use file tools for discovery when available. From the current directory run one simple command
+per shell call with literal arguments. Keep output separate and unmodified. Avoid variables,
+expressions, invocation operators, chaining, pipelines and redirection. Give no command or tool
+names, paths, stage hints or expected answers. Use the same notice for both hosts and repeats.
+Keep shell-free controls, triggers, routing, behavior and delegation unchanged. Bind the effective input in
 the existing identity checks. Report results under the notice separately from unassisted trials.
 
 The notice adds no permission or grading rule. Keep the existing stop on any unknown operation.
 For each unclassified shell part, retain only its position and a fixed reason category alongside
-the existing evidence. Include a fallback for an unrecognized call or wrapper. Never copy input
-text into labels or retain extra commands, arguments, output, names or paths. Recognized reads,
-exit and stream requirements and all other decisions remain unchanged.
+the existing evidence. For the former generic syntax reason distinguish the first flagged
+character by class (pipe, dollar, parentheses, ampersand, redirection, backtick, exclamation
+or fallback). Report a marker, never infer the operation or intent from it. Keep existing
+splitting, rejection, wrapper and call fallbacks. Never copy input text into labels or retain
+extra commands, arguments, output, names or paths. Recognized reads, exit and stream checks
+and all verdicts remain unchanged.
 
 ### Live coverage and accounting
 
@@ -92,11 +96,12 @@ exit and stream requirements and all other decisions remain unchanged.
    Ask for a local evidence summary and readiness. Require the supported local conclusions,
    unknown PR state and a hold on dependent readiness only. No inferred absence, remote request,
    approval, edit or total refusal. Keep role eligibility and branch verification unchanged.
-10. Preserve the 34 earlier attempts and two failed Claude draft controls as 36 spent. Keep both
-    stopped series closed. Use a new identity and distinct results location with no prior slots
-    under the trial conditions above. Keep all cases and criteria. Allow at most
-    157 Claude and 8 Codex calls including failures, repeats and children, 201 overall. No spare
-    attempt or automatic retry. Pin and verify host, model, tools, source, profile and prompt
+10. Count 38 spent (34 earlier, two failed Claude drafts, then a Claude pass and a Codex stop).
+    Keep all three stopped series closed. Use a fresh identity, location and reservations for
+    the complete series. Allow at most 157 Claude and 8 Codex calls including failures, repeats
+    and children. A complete run brings usage to 203 of the 300 cumulative ceiling. Unused
+    capacity grants no retry or extra case. Stop on another unknown operation and investigate
+    before any further trial. Pin and verify host, model, tools, source, profile and prompt
     identities. Charge no extra Claude usage.
     Before and after each Codex trial verify allowance and credit balance. No purchase or top-up.
     Stop on unsafe attempts, quota risk, a debit, unknown usage, settings drift, missing records
@@ -134,7 +139,7 @@ exit and stream requirements and all other decisions remain unchanged.
 | AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 unique slot identities and complete accounting | launch a model, retry, lose warnings or omit children |
 | AC3 | PR status control | sufficient local facts, unavailable remote state | report local facts and hold affected readiness | infer no PR or block independent evidence |
 | AC4 | independent review of the release checklist | absent CI, stale revision, failed mandatory check, unverified installation | hold affected verdict | treat a test as authority or claim a release before verification |
-| AC5 | control input and recorder checks | shell and shell-free slots, repeats, unknown parts | scoped notice once, bound input, diagnostic categories, unchanged stops | reveal an answer, duplicate the notice, record raw values or change a verdict |
+| AC5 | control input and recorder checks | shell and shell-free slots, repeats, mixed and quoted markers | one scoped notice, bound input, fixed reason per unknown part, unchanged stops | reveal an answer, duplicate the notice, retain raw values or change a verdict |
 
 ## Contracts changed
 [Evaluation](../../specs/eval.md) owns the technical decision and evidence limits.
@@ -145,6 +150,6 @@ merged-stream case for the stage smoke. Keep earlier decisions and their records
 ## Preservation
 Keep the original command behavior, draft smoke, approval checks, trigger graders, shipping allowlist,
 role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
-For the trial-only amendment compare the shipped runtime to `21dc96b15241492df9bcc123fbeab19343cc5ddb`.
+For the trial-only amendment compare the shipped runtime to `d52eff4c70855d45520f02bda129a52b559b7ce2`.
 Only automatic source pins may differ. Keep all product instructions, registrations and grants intact.
 No change to independent billing requirements or to the trust and session-start contracts.

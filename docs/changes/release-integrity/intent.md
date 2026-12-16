@@ -32,12 +32,12 @@ None for local design. Installation, live trials and shared actions need their o
 - AC2. After selecting a change for status or resume, direct both hosts to run the loaded helper's
   stage query alone. Require trusted execution evidence even for a correct answer. Distinguish an
   inference from a verified stage. Reject unknown effects, incomplete reads and false readiness.
-- AC3. Count 36 spent and at most 165 new attempts, 201 overall. Verify roles,
+- AC3. Count every attempt toward 300 overall. Limit the next series to 165. Verify roles,
   limits, independent repeats, outcomes and stop rules without spending during local checks.
 - AC4. Separate local, technical, prepublication and postpublication evidence. Prevent promotion on
   stale, missing or failed mandatory evidence. Keep performance research separate.
-- AC5. Tell shell-capable controls how to keep evidence separate without revealing commands or
-  expected answers. Identify unclassified operations by reason without storing their raw text.
+- AC5. Tell shell-capable controls to use one simple command with literal arguments per call.
+  Give no solution hints. Distinguish rejected syntax markers without retaining raw text.
   Report this condition separately from unassisted behavior. Keep product files unchanged in this step.
 
 ## Scope, exclusions, dependencies and permissions

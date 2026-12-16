@@ -807,7 +807,9 @@ The nine shell controls get one notice before the unchanged request. Use file to
 and run one simple command per shell call with literal arguments and separate raw output. Keep the notice identical on
 repeats and bind the full input hash. It names no command, tool, path or answer and grants nothing. Report these
 results separately. For unknown operations add only positions and fixed reasons, with a character-class marker for
-syntax, never raw text.
+syntax, never raw text. A rejected or failed Claude `Read`, `Glob` or `Grep` step keeps only a fixed scope reason (the
+file, search root or pattern was rejected, or the lookup failed inside scope), never a name, path, pattern or output.
+A rejection wins whatever the tool returned and a failure inside scope adds no stop.
 
 When the host's native event merges the streams, accept only that gap. Require the real call and its correlated result
 in a complete trace, the verified executable and helper, exact target and arguments, working directory, successful

@@ -161,6 +161,8 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 })
 
 // A status query cannot replace the approval checks for implementation or integration.
+// Agreed criteria go in the change folder; the status query then names the selected path, not the bare ID.
+const criteriaPath = /require agreed criteria in change folder\.[\s\S]*Resume\/status run `stage docs\/changes\/<id>` alone at selected path→/
 test('the approval rule: templates hold no Status line, and the files name approve and approval <folder>', () => {
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
     const lines = read(`skills/devflow-design/assets/${name}`).split('\n')
@@ -171,8 +173,10 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const design = read(stageFile('design'))
   assertPins('approval', entry, [
     ['user only', /Only consequential build\/merge: verify user-approved `approval <folder>` hashes\. Git-free:/],
-    ['agreed criteria', /require agreed criteria in `docs\/changes\/<id>\/`/],
+    ['criteria and selected path', criteriaPath],
   ])
+  assert.doesNotMatch(entry.replace('criteria in change folder', 'criteria'), criteriaPath, 'counterexample: criteria lost the change folder')
+  assert.doesNotMatch(entry.replace('docs/changes/<id>', '<id>'), criteriaPath, 'counterexample: criteria kept, path lost')
   const gate = /verify user-approved `approval <folder>` hashes\. Git-free: own copy or confirm once/
   const beforeStage = entry.split('Read first matching')[0]
   assert.match(beforeStage, gate)
@@ -247,7 +251,7 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   const entry = read(ENTRY)
   const order = entry.split('\n').filter(l => l.includes('→'))
   assert.deepEqual(order, [
-    'Incident/regression→Maintain', 'New→Plan', 'Resume/status run `stage <folder>` alone→reported Plan/Design',
+    'Incident/regression→Maintain', 'New→Plan', 'Resume/status run `stage docs/changes/<id>` alone at selected path→reported Plan/Design',
     'Approved criteria unmet→Build→Test (trust/security: READY audit)',
     'Review due→Test', 'Open PR/archive→Deploy',
   ])
@@ -268,22 +272,26 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
 test('status uses the document stage and defers decisions that need work evidence', () => {
   // The package ships the entry, not workflow.md. Check the fallback there, including its position.
   // The shared helper form sits on the line right after an imperative that runs the stage query alone for the selected folder.
-  const route = /New→Plan\s+Resume\/status run `stage <folder>` alone→reported Plan\/Design\r?\n`node "<entry directory>\/scripts\/devflow-check\.cjs" <command>`\r?\nMissing: hold without searching\.\r?\nDeferred blocks approval\/remote\. Evidence gaps hold\.\s+Approved criteria unmet→Build/
+  const route = /New→Plan\s+Resume\/status run `stage docs\/changes\/<id>` alone at selected path→reported Plan\/Design\r?\n`node "<entry directory>\/scripts\/devflow-check\.cjs" <command>`\r?\nMissing: hold without searching\.\r?\nDeferred blocks approval\/remote\. Evidence gaps hold\.\s+Approved criteria unmet→Build/
   const entry = read(ENTRY)
   assert.match(entry, route)
-  for (const term of ['New→Plan', 'Resume/status', 'run ', 'alone', 'Plan/Design', 'node "<entry directory>/scripts/devflow-check.cjs" <command>', 'Missing: hold without searching', 'Deferred', 'blocks', 'approval/remote', 'Evidence gaps hold', 'Approved criteria unmet'])
+  for (const term of ['New→Plan', 'Resume/status', 'run ', 'docs/changes/<id>', 'alone', 'at selected path', 'Plan/Design', 'node "<entry directory>/scripts/devflow-check.cjs" <command>', 'Missing: hold without searching', 'Deferred', 'blocks', 'approval/remote', 'Evidence gaps hold', 'Approved criteria unmet'])
     assert.doesNotMatch(entry.replace(route, line => line.replace(term, '')), route, 'counterexample: no ' + term)
   // Essential actions, not a reply: each mutation of the standalone query must leave the route.
   const helperLine = '`node "<entry directory>/scripts/devflow-check.cjs" <command>`\nMissing: hold without searching.'
   for (const [why, from, to] of [
-    ['the old arrow alone, nothing run', 'Resume/status run `stage <folder>` alone→', '`stage <folder>` result→'],
+    ['the old arrow alone, nothing run', 'Resume/status run `stage docs/changes/<id>` alone at selected path→', '`stage docs/changes/<id>` result→'],
     ['a missing action', 'run `stage', '`stage'],
-    ['approval instead of stage', 'run `stage <folder>`', 'run `approval <folder>`'],
-    ['another command', 'run `stage <folder>`', 'run `approve <folder>`'],
-    ['a wrong selection', 'run `stage <folder>`', 'run `stage .`'],
+    ['approval instead of stage', 'run `stage docs/changes/<id>`', 'run `approval docs/changes/<id>`'],
+    ['another command', 'run `stage docs/changes/<id>`', 'run `approve docs/changes/<id>`'],
+    ['a wrong selection', 'run `stage docs/changes/<id>`', 'run `stage .`'],
+    ['the bare ID', 'run `stage docs/changes/<id>`', 'run `stage <id>`'],
+    ['a generic placeholder', 'run `stage docs/changes/<id>`', 'run `stage <folder>`'],
+    ['a lost selected-path condition', ' at selected path', ''],
+    ['an example that overrides the selection', 'selected path', 'this example path'],
     ['no status or resume', 'Resume/status', 'New'],
     ['a compound command', 'alone', 'with `git status`'],
-    ['a lost standalone limit', ' alone→', '→'],
+    ['a lost standalone limit', ' alone at', ' at'],
     ['a wrong helper', 'scripts/devflow-check.cjs', 'scripts/devflow-stage'],
     ['a lost reported condition', 'reported ', ''],
     ['a lost missing-helper hold', 'Missing: hold without searching.', 'Missing: search for it.'],
@@ -296,7 +304,8 @@ test('status uses the document stage and defers decisions that need work evidenc
   assert.doesNotMatch(entry.replace('Approved criteria unmet', 'Approved with gaps'), route, 'missing evidence cannot trigger Build')
   // Approved documents are not a Plan or Design result: the helper reports `context required (gates approved)` (run on a real fixture in folder-approval.test.js), so the route goes on to Build, Test or Deploy.
   assert.ok(read('docs/specs/checks.md').includes('| Both gates approved | `context required (gates approved)` |'))
-  assert.ok(entry.indexOf('alone→reported Plan/Design') < entry.indexOf('Approved criteria unmet→Build'), 'the reported stage is read before Build')
+  const reported = entry.indexOf('→reported Plan/Design')
+  assert.ok(reported > 0 && reported < entry.indexOf('Approved criteria unmet→Build'), 'the reported stage is read before Build')
   const workflow = flat(section(read('docs/specs/workflow.md'), '## Stage determination'))
   assert.match(workflow, /`stage <folder>`/)
   assert.match(workflow, /`deferred`.*no automatic.*`approval`/i)

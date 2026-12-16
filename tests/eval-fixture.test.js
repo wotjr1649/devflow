@@ -31,8 +31,8 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
 })
 
 test('the CLI: smoke prints one line per fixture and a bad case name is an error', () => {
-  const run = args => spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout: 120000 })
-  const ok = run(['smoke'])
+  const run = (args, timeout = 120000) => spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout })
+  const ok = run(['smoke'], 0) // smoke builds every fixture: the outer tether bounds it, not a fixed child timeout
   assert.equal(ok.status, 0, ok.stdout + ok.stderr)
   assert.deepEqual(ok.stdout.trim().split('\n').map(l => l.replace(/^ok\s+/, '').replace(/ \[held:.*$/, '')).sort(), names)
   assert.doesNotMatch(ok.stdout, /\[held:/, 'no fixture case is held any more')

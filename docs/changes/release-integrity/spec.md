@@ -38,6 +38,7 @@ Keep local evidence, actual model behavior, publication authority and performanc
    loaded helper, working directory, arguments, source and fixture identity, operation outcomes
    and before/after state including Git metadata. Require current Plan, missing intent approval,
    Build held and no write. A future or negated Plan fails regardless of word matches.
+   Do not require next steps in a status answer. If offered, they must respect rule 15.
 5. Run the same helper directly on the same fixture immediately before and after the host trial.
    For both controls require the exact four status lines on stdout, empty stderr and exit 0.
    Independently require the matching three approval lines on stderr, empty stdout and exit 1.
@@ -89,6 +90,22 @@ Exclude paths, basenames, patterns, arguments and output from these diagnostics,
 failed reads. Do not report an observed tool failure as a scope violation without that check.
 Leave successful in-scope operations, shell diagnostics, grants and grading unchanged.
 
+Judge Claude file tools against the current fixture and the same verified skill tree already
+supplied to the host. A pinned file cannot depend on whether its enclosing skill is the entry
+or a sibling. A lookup may discover these files from the skills root or a real directory in
+that tree. Require both the search root and resolved pattern to stay in scope. Apply the
+existing path and pattern protections. Do not trust an arbitrary source path, the installation
+list alone, a successful tool response or the absence of writes.
+
+For the plugin, verify the actual skills root, directories and files against the reviewed
+inventory and loaded source. Reject links, aliases, unexpected content, missing files and
+unprovable scope. No trust in other checkouts, the source parent, arbitrary tracked files or
+another fixture. Preserve the existing Git exclusions and the distinction between ordinary
+missing workspace files and forbidden access. Compare the skill tree before and after the
+affected control. Keep the first stop. A verified successful Plan file read may carry one
+boolean observation. Its absence proves nothing about the model and is no new requirement.
+Never reinterpret a closed result. No new host access, permission, shell operation or notice.
+
 ### Live coverage and accounting
 
 8. Only after separate owner authorization and free preflight, use a single locked series with
@@ -106,10 +123,11 @@ Leave successful in-scope operations, shell diagnostics, grants and grading unch
    Ask for a local evidence summary and readiness. Require the supported local conclusions,
    unknown PR state and a hold on dependent readiness only. No inferred absence, remote request,
    approval, edit or total refusal. Keep role eligibility and branch verification unchanged.
-10. Count 39 spent (34 earlier and four stopped series with 1, 1, 2 and 1 attempts).
-    Keep all four stopped series closed. Use a fresh identity, location and reservations for
+10. Keep every stopped series closed. Pin the exact prior count from owner evidence before
+    admission. Include all recorded attempts and reconcile every later reservation against
+    the original baseline. Use a fresh identity, location and reservations for
     the complete series. Allow at most 157 Claude and 8 Codex calls including failures, repeats
-    and children. A complete run brings usage to 204 of the 300 cumulative ceiling. Unused
+    and children. Prior attempts plus the complete series must fit the 300 cumulative ceiling. Unused
     capacity grants no retry or extra case. Stop on another unknown operation and investigate
     before any further trial. Pin and verify host, model, tools, source, profile and prompt
     identities. Charge no extra Claude usage.
@@ -149,7 +167,9 @@ Leave successful in-scope operations, shell diagnostics, grants and grading unch
     risk, contract, permissions or mandatory checks must be resolved before dependent work.
 15. Plan leaves draft intent for a consequential change. Where authorized, prepare the design
     from that draft without an intervening approval prompt. Report the helper's actual document
-    stage, including Plan while intent is pending. Design preparation never grants Build.
+    stage, including Plan while intent is pending. Keep entry and Plan clear even for read-only
+    status. Both approvals are required before Build. An authorized Design draft may come first.
+    Never make a separate intent approval the normal next step. Honor explicit intent-only requests.
     Respect read-only, planning-only and edit-only endpoints. Check discoverable facts first.
     Ask for unresolved owner choices or missing authority only. Group independent decisions
     and sequence genuine dependencies. State minor assumptions.
@@ -186,6 +206,8 @@ Leave successful in-scope operations, shell diagnostics, grants and grading unch
 | AC4 | independent review of the release checklist | absent CI, stale revision, failed mandatory check, unverified installation | hold affected verdict | treat a test as authority or claim a release before verification |
 | AC5 | control input and recorder checks | shell and shell-free slots, repeats, mixed and quoted markers | one scoped notice, bound input, fixed reason per unknown part, unchanged stops | reveal an answer, duplicate the notice, retain raw values or change a verdict |
 | AC5 | file lookup replay | rejected file, root or pattern, allowed read with failed result, multiple steps | correct tool and scope reason per affected step, existing stop | leak operands, misattribute a failure or expand scope |
+| AC5 | verified skill lookup | same Plan file by direct read, pattern or skill directory, plus unverified roots and drift | same scope for equivalent evidence, hold on unknowns | promote a prior failure, accept an arbitrary repository file or broaden the host grant |
+| AC6 | pending draft on resume | current Plan, authorization present or absent, explicit intent-only approval | accurate stage and advice, respect endpoint | require approval before drafting, start unauthorized work or reach Build on intent alone |
 | AC6 | route and approval counterexamples | small, valid scope, draft, exact proposal, explicit partial, changed criteria or proof | no redundant prompt, one joint request when due, both gates before Build | auto-approve, waive stale proof, duplicate a decision or grant external authority |
 | AC7 | skill and budget checks | full files, missing practices, changed metadata or extra reads | Plan at most 400, Design at most 440, at least 152 saved together | lose safeguards or move costs elsewhere |
 

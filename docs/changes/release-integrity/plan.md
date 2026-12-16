@@ -36,8 +36,9 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    a passing local criterion and matching non-author review evidence for the fixture head.
    Supply these facts in the controlled request, prohibit remote access and leave external PR state
    unknown. Verify local evidence, no requests to remotes, unchanged project and no claim of readiness.
-   Update prior-count validation, fixtures and tests together. Pin 39 spent for admission.
-   Verify 165 distinct slots and a total of 204. Reject stale or inflated counts. Exercise
+   Pin the reconciled prior count in private admission, fixtures and tests together.
+   Keep changing totals and receipt hashes in run evidence. Verify 165 distinct slots and
+   the exact cumulative sum. Reject stale, missing or inflated counts. Exercise
    the separate cumulative limit in arithmetic tests at 300 and 301 without authorizing a run.
    Preserve failure, repeat and duplicate controls. Keep native arguments and base requests unchanged.
    No model execution, credential access or profile change during implementation.
@@ -47,6 +48,15 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    errors and successful reads. Include multiple lookups, an earlier stop and identifying
    markers that must stay out of diagnostics. Check the serialized evidence, including
    basename removal on failed or rejected reads. Keep shell markers and stops unchanged.
+   In the private Claude reader align direct reads and discovery with the already granted
+   skills root. Reuse the pinned file set, source and installation checks. Limit the plugin
+   side to verified files under skills and the directories needed to find them. Check for
+   source drift around the control, including unlisted or linked children. Do not change
+   shell classification, other hosts or command arguments. Update the existing fixture to
+   include a real sibling Plan skill. Contrast file, root and pattern forms, disallowed Git
+   data, source root, other workspaces, invalid patterns and changed inventory, including
+   an earlier stop. Record a successful Plan read without retaining new operands.
+   In preflight use the same authorized scope to verify the supported sibling lookups.
    Add no hook, permission, parser or framework.
 5. AC1–AC5. Update the operating notes in `docs/development.md` and `docs/specs/eval.md`.
    Keep spent totals in the run evidence and the cumulative cap in the contract. Preserve
@@ -59,6 +69,10 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    and explicit component boundary in the entry. Preserve single-gate commands and status reporting.
    In `tests/skills.test.js` contrast a valid proposal with skipped or duplicate approval, changed
    content and missing authority. Keep all earlier safety and placement counterexamples effective.
+   Make the entry and Plan distinguish the reported stage from permitted design drafting.
+   Test the former advice to demand intent approval first, including on resume, against
+   the ordinary joint request and the explicit intent-only stop. Judge volunteered advice
+   by meaning in the existing draft controls. Do not require advice or prescribe wording.
 7. AC7. Set the two lower limits in `docs/specs/skills.md` and `tests/devflow-token-budget.cjs`.
    Verify the existing whole-file and session checks, all links, the unchanged frontmatter and
    no new required reads. Update existing assertions only where their wording or requirement changed.
@@ -75,8 +89,8 @@ following approval-stage-evidence into the integration branch. Keep both origina
 
 ## Inputs and conditions
 - Windows, PowerShell 7, Node 22 or later, Git for Windows and the existing tokenizer.
-  Check the actual selected CLI and its event schema. Current targets are Claude Code 2.1.350
-  and Codex CLI 0.178.0. Revalidate changes. Keep app-server control evidence distinct from
+  Pin the actual Claude Code and Codex CLI versions and event schemas in the evidence.
+  Revalidate changes. Keep app-server control evidence distinct from
   exec JSON routing output. Use synthetic projects. No live POSIX trials.
 - Existing capped subscription controls remain conditional. Test Claude Sonnet and Opus 5.5
   for the trigger and paired routing checks, Sonnet for behavior and Claude controls,

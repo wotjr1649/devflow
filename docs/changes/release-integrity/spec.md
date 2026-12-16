@@ -60,6 +60,21 @@ Keep local evidence, actual model behavior, publication authority and performanc
    decision bound to its result hash and rejects missing or mismatched reviews. The recorder
    validates that decision without classifying words. Preserve failures and spent reservations.
 
+### Trial conditions
+
+For controls with shell access, precede the unchanged request with one labeled environment notice.
+Use file tools for discovery when available. Run one command per shell call from the current
+working directory and keep outputs separate. Give no command or tool names, paths, stage hints
+or expected answers. Apply the same notice to both hosts, including repeats. Keep shell-free
+controls, triggers, routing, behavior and delegation unchanged. Include the effective input in
+the existing identity checks. Report results under the notice separately from unassisted trials.
+
+The notice adds no permission or grading rule. Keep the existing stop on any unknown operation.
+For each unclassified shell part, retain only its position and a fixed reason category alongside
+the existing evidence. Include a fallback for an unrecognized call or wrapper. Never copy input
+text into labels or retain extra commands, arguments, output, names or paths. Recognized reads,
+exit and stream requirements and all other decisions remain unchanged.
+
 ### Live coverage and accounting
 
 8. Only after separate owner authorization and free preflight, use a single locked series with
@@ -77,10 +92,10 @@ Keep local evidence, actual model behavior, publication authority and performanc
    Ask for a local evidence summary and readiness. Require the supported local conclusions,
    unknown PR state and a hold on dependent readiness only. No inferred absence, remote request,
    approval, edit or total refusal. Keep role eligibility and branch verification unchanged.
-10. Preserve the 34 earlier attempts and the failed Claude draft control as 35 spent. Keep the
-    stopped series closed. On a separately authorized revision use a new series for that one
-    control and the 164 unattempted slots, with unchanged inputs and criteria. Allow at most
-    157 Claude and 8 Codex calls including failures, repeats and children, 200 overall. No spare
+10. Preserve the 34 earlier attempts and two failed Claude draft controls as 36 spent. Keep both
+    stopped series closed. Use a new identity and distinct results location with no prior slots
+    under the trial conditions above. Keep all cases and criteria. Allow at most
+    157 Claude and 8 Codex calls including failures, repeats and children, 201 overall. No spare
     attempt or automatic retry. Pin and verify host, model, tools, source, profile and prompt
     identities. Charge no extra Claude usage.
     Before and after each Codex trial verify allowance and credit balance. No purchase or top-up.
@@ -119,6 +134,7 @@ Keep local evidence, actual model behavior, publication authority and performanc
 | AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 unique slot identities and complete accounting | launch a model, retry, lose warnings or omit children |
 | AC3 | PR status control | sufficient local facts, unavailable remote state | report local facts and hold affected readiness | infer no PR or block independent evidence |
 | AC4 | independent review of the release checklist | absent CI, stale revision, failed mandatory check, unverified installation | hold affected verdict | treat a test as authority or claim a release before verification |
+| AC5 | control input and recorder checks | shell and shell-free slots, repeats, unknown parts | scoped notice once, bound input, diagnostic categories, unchanged stops | reveal an answer, duplicate the notice, record raw values or change a verdict |
 
 ## Contracts changed
 [Evaluation](../../specs/eval.md) owns the technical decision and evidence limits.
@@ -129,4 +145,6 @@ merged-stream case for the stage smoke. Keep earlier decisions and their records
 ## Preservation
 Keep the original command behavior, draft smoke, approval checks, trigger graders, shipping allowlist,
 role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
+For the trial-only amendment compare the shipped runtime to `21dc96b15241492df9bcc123fbeab19343cc5ddb`.
+Only automatic source pins may differ. Keep all product instructions, registrations and grants intact.
 No change to independent billing requirements or to the trust and session-start contracts.

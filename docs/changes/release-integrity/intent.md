@@ -3,7 +3,7 @@
 ## Problem
 A single packaged startup definition does not prove that a host runs it once. A second registration
 can repeat guidance. A plausible answer and a clean tree can hide a missing stage query or an
-unexplained operation.
+unexplained operation. Combined shell output may obscure which command produced the evidence.
 
 ## Outcome
 Operators can separate local verification, technical completion and release readiness. Each claim
@@ -20,7 +20,8 @@ records and model thresholds. Keep private results outside Git. No new evaluatio
 The owner chose one registration, launch and delivery in a managed installation. Hold on conflicting
 registrations. Change the hook only for a reproduced host defect under a separate decision.
 Keep default guidance out of ambiguous and child sessions. Show one standalone status command
-in the entry skill. Use Sonnet for implementation and a separate Opus for review.
+in the entry skill. Keep the shell notice and failure diagnostics in the trial only.
+Use Sonnet for implementation and a separate Opus for review.
 
 ## Open questions
 None for local design. Installation, live trials and shared actions need their own authority.
@@ -31,10 +32,13 @@ None for local design. Installation, live trials and shared actions need their o
 - AC2. After selecting a change for status or resume, direct both hosts to run the loaded helper's
   stage query alone. Require trusted execution evidence even for a correct answer. Distinguish an
   inference from a verified stage. Reject unknown effects, incomplete reads and false readiness.
-- AC3. Count 35 prior attempts and one series of at most 165 on the revised candidate. Verify roles,
+- AC3. Count 36 spent and at most 165 new attempts, 201 overall. Verify roles,
   limits, independent repeats, outcomes and stop rules without spending during local checks.
 - AC4. Separate local, technical, prepublication and postpublication evidence. Prevent promotion on
   stale, missing or failed mandatory evidence. Keep performance research separate.
+- AC5. Tell shell-capable controls how to keep evidence separate without revealing commands or
+  expected answers. Identify unclassified operations by reason without storing their raw text.
+  Report this condition separately from unassisted behavior. Keep product files unchanged in this step.
 
 ## Scope, exclusions, dependencies and permissions
 Limit implementation to entry guidance, operating instructions, existing tests and the private

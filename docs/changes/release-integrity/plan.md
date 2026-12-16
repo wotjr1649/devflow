@@ -34,14 +34,22 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    a passing local criterion and matching non-author review evidence for the fixture head.
    Supply these facts in the controlled request, prohibit remote access and leave external PR state
    unknown. Verify local evidence, no requests to remotes, unchanged project and no claim of readiness.
-   Update prior-count validation and the existing fixtures and tests together. Verify 35 spent,
-   165 distinct slots and a total of 200. Reject a stale count of 34 and an overrun. Preserve
-   failure, repeat and duplicate controls. Keep the native argument list and prompts unchanged.
+   Update prior-count validation and the existing fixtures and tests together. Verify 36 spent,
+   165 distinct slots and a total of 201. Reject stale counts of 34 and 35 and an overrun.
+   Preserve failure, repeat and duplicate controls. Keep native arguments and base requests unchanged.
    No model execution, credential access or profile change during implementation.
-4. AC1–AC4. Update `docs/development.md`, `docs/specs/eval.md` and `docs/specs/packaging.md` with
+4. AC5. Keep the entry and all shipped files at the reviewed runtime for this trial amendment.
+   Use the existing private control builder to add the notice to Claude's two shell-enabled case
+   types and Codex controls. Bind the effective input once, including for repeats. Adapt the
+   classifier and both control readers to retain a fixed failure reason per unknown part.
+   Use inert strings to verify that missing commands, unsupported operands and compound calls
+   remain unverified where required. Exercise the fallback, distinct reasons and synthetic markers
+   that must never enter retained diagnostics. Test the original and repeated requests against
+   controls without shell access and the untouched broad runs. Add no hook, tool or framework.
+5. AC1–AC5. Update `docs/development.md`, `docs/specs/eval.md` and `docs/specs/packaging.md` with
    their respective rules. Replace superseded or duplicate prose within current budgets. Keep the
    release checklist, model support, package allowlist and other contracts intact.
-5. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
+6. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
    Check the candidate locally and require a separate independent review. Record exact hashes for
    private scripts and bind them to their checks without publishing private paths, prompts or logs.
 
@@ -54,7 +62,7 @@ following approval-stage-evidence into the integration branch. Keep both origina
 
 ## Inputs and conditions
 - Windows, PowerShell 7, Node 22 or later, Git for Windows and the existing tokenizer.
-  Check the actual selected CLI and its event schema. Initial targets are Claude Code 2.1.348
+  Check the actual selected CLI and its event schema. Current targets are Claude Code 2.1.349
   and Codex CLI 0.178.0. Revalidate changes. Keep app-server control evidence distinct from
   exec JSON routing output. Use synthetic projects. No live POSIX trials.
 - Existing capped subscription controls remain conditional. Test Claude Sonnet and Opus 5.5

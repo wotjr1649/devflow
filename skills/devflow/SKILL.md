@@ -17,8 +17,9 @@ Incident/regression→Maintain
 
 New→Plan
 
-Resume/status run `stage <folder>` alone→Plan/Design
-`node "<entry directory>/scripts/devflow-check.cjs" <command>`. Missing: hold without searching.
+Resume/status run `stage <folder>` alone→reported Plan/Design
+`node "<entry directory>/scripts/devflow-check.cjs" <command>`
+Missing: hold without searching.
 Deferred blocks approval/remote. Evidence gaps hold.
 
 Approved criteria unmet→Build→Test (trust/security: READY audit)

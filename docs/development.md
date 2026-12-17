@@ -419,10 +419,39 @@ Use five repetitions per task and arm. Pair by task and repetition. Bootstrap th
 all repetitions together (10,000 draws, seed 427). Compare new on separately with new off, main, prior on
 (294add9) and isolated Ponytail 5.4.0 full. Apply the task-cost conditions above to each comparison. Report
 each interval and source delta. For the common fixtures, require a strict decrease over defect and
-refactor tasks even when the new chunks feature alone shrinks. Count the full set separately. Inspect
-the labels refactor in the isolated Node harness with ordinary V8 call sites. Missing stack evidence is
-inconclusive. Verify the structural result independently. Keep external performance separate from internal qualification.
+refactor tasks even when the new chunks feature alone shrinks. Count the full set separately.
+For labels use an independent structural review of the original and final function source (SHA-256 of
+the exact function text). Reject unchanged structure, comments, formatting or renames alone. A partial
+extraction can pass. Record residual duplication without changing functional success. Never treat a
+submitted verdict or raw line count as a structural review. Keep external performance separate.
 No result generalizes beyond these bounded tasks. No live launch follows from this offline schedule.
+
+### Common evidence
+
+Run `node --test tests/common-comparison.test.js tests/common-evidence.test.js` offline.
+`evals/common-evidence.cjs` has no provider client. Use the exact `schedule(candidate)` and `pin(row)`.
+The operator must authenticate host, review, approval and settlement records outside model workspaces.
+Pin a distinct run ID and the SHA-256 of JSON.stringify(schedule(revision)) to the authorized batch.
+Include both values as run and schedule on all results, usage, receipts and group charges.
+
+- Before live work require fresh operator evidence under exclusive ownership. `eligibility` checks both
+  host snapshots against the candidate and schedule digest. Include the maximum next liability, every
+  pending reservation across interleaved groups, settled charges, attempts and remaining call limits.
+  The authenticated tail binds run, schedule and complete ordered history. Hash each JSON schedule row
+  to identify the reservation. Baseline spend and calls exclude this history. Count individual settlements
+  once per row, or keep the five rows unsettled until an exclusive group charge replaces their reservations.
+  Bind each prior row's callIds to the verified usage list. Individual receipts must cover every call,
+  groupCharges must cover the exact group, and receipt IDs must be unique across both resolutions.
+  Use integer USD millionths. Keep completed but unbilled reservations until independent settlement.
+  Do not infer permission from the predicate. Verify provider enforcement, deny unsafe attempts and
+  recheck the latest durable tail before resuming. An interrupted or uncertain reservation holds.
+- `compare(revision, results, usage, receipts, batch)` checks outcomes in plan order, independent call metadata
+  and exclusive settled amounts. Receipts list unique call IDs for one call or one complete host/task/arm
+  group, including all repetitions and setup. Keep usage per call and sum money directly per task.
+  Never assign group spend to individual observations. Omit no failed trial or retry. The common plan
+  excludes workers. Keep worker schedules and dedicated API experiments separate.
+- A qualified comparison applies only to the named host and control. `verdict` checks role separation
+  using verified actor identities. No offline function approves execution, publishes, or grants FULL PASS.
 
 ### Comparing small-request routing
 

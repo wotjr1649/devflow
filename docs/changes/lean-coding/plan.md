@@ -4,7 +4,7 @@
 Implement the [spec](spec.md) in one reviewed batch.
 
 ## Files and order
-1. AC1-2. Update skills/devflow/references/lean.md, docs/specs/skills.md, tests/devflow-token-budget.cjs and tests/skills.test.js. Review description-only edits to the SKILL.md files of agent-instruction-design, decision-interview and write-prompts against existing trigger cases. Preserve behavior boundaries and negative checks. Keep Build unchanged.
+1. AC1-2. Update skills/devflow/references/lean.md, docs/specs/skills.md, tests/devflow-token-budget.cjs and tests/skills.test.js. Keep Git policy exclusion, hook checks and counterexamples. Check the agent-instruction-design/SKILL.md description against existing trigger cases before removing only the subagent path example. Leave all other skills and workflow behavior unchanged.
 2. AC3. Align docs/specs/packaging.md, docs/specs/eval.md and docs/development.md. Keep evaluation code and signed folders unchanged.
 3. Pin the reviewed candidate, original comparison sources and operator inputs. Check VM isolation, submission controls, host identity, charge eligibility and usage accounting first. Only after explicit authorization run the bounded comparison and preserve private evidence.
 

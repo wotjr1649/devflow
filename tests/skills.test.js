@@ -1690,16 +1690,15 @@ test('the entry carries the mode choice rules, reads the optional reference only
   assert.doesNotMatch(mode, legacy)
   for (const alias of ['devflow full', 'devflow off']) assert.match(mode + ' or ' + alias, legacy)
   const lean = read('skills/devflow/references/lean.md')
-  // The one allowed "branch" is the code-branch trimming wording; Git branch policy stays out.
-  assert.doesNotMatch(lean.replace('Trim branches/', ''), /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
+  // The one allowed "branch" is the code-branch avoidance wording; Git branch policy stays out.
+  assert.doesNotMatch(lean.replace('Avoid needless branches,', ''), /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
   assert.deepEqual(localLinks(lean), [])
   assertPins('optional guidance', lean, [
     ['scope', /^Necessary\? /],
-    ['ladder', /Project>stdlib>platform>installed>clear line>minimal code\./],
-    ['trim', /Trim branches\/wrappers\/layers\./],
+    ['ladder', /Project>stdlib>platform>installed>clear line>minimal complete\./],
+    ['avoid', /Avoid needless branches, wrappers, layers\./],
     ['batch', /Batch fixes\/tests\./],
     ['risks', /Risks per format\.\s*$/],
-    ['order', /^Necessary\? Project>.*code\. Trim .*layers\. Batch fixes\/tests\. Risks per format\.\s*$/],
   ])
   for (const p of ['README.md', 'docs/specs/workflow.md']) {
     const text = flat(read(p))

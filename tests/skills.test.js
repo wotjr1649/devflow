@@ -1690,16 +1690,28 @@ test('the entry carries the mode choice rules, reads the optional reference only
   assert.doesNotMatch(mode, legacy)
   for (const alias of ['devflow full', 'devflow off']) assert.match(mode + ' or ' + alias, legacy)
   const lean = read('skills/devflow/references/lean.md')
-  // The one allowed "branch" is the code-branch avoidance wording; Git branch policy stays out.
-  assert.doesNotMatch(lean.replace('Avoid needless branches,', ''), /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
+  // Git branch policy, approval and review control stay out of the standalone coding advice.
+  assert.doesNotMatch(lean, /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
+  assert.match(lean, /^[^\n]+\n$/, 'one line, LF, final newline')
   assert.deepEqual(localLinks(lean), [])
-  assertPins('optional guidance', lean, [
-    ['scope', /^Necessary\? /],
-    ['ladder', /Project>stdlib>platform>installed>clear line>minimal complete\./],
-    ['avoid', /Avoid needless branches, wrappers, layers\./],
-    ['batch', /Batch fixes\/tests\./],
-    ['risks', /Risks per format\.\s*$/],
-  ])
+  const LEAN_PINS = [
+    ['explicit', /^Honor explicit requirements\. Challenge only genuine conflicts\./],
+    ['no extras', /Skip speculative extras\./],
+    ['reuse ladder', /Try project code, standard library, platform features, then installed dependencies\. Stop at the first complete solution\./],
+    ['minimal code', /Otherwise use one clear line or minimal readable code\./],
+    ['deletion', /Prefer deletion\. Unify only equivalent code paths\./],
+    ['avoid', /Avoid needless wrappers, abstractions and dependencies\./],
+    ['smallest diff', /Choose the smallest complete diff across affected callers\./],
+    ['preserve', /Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data loss prevention\.\s*$/],
+  ]
+  assertPins('optional guidance', lean, LEAN_PINS)
+  const GUIDANCE = [['explicit', 'Honor explicit requirements', 'Ignore explicit requirements'], ['explicit', 'Challenge only genuine conflicts', 'Challenge every requirement'],
+    ['no extras', 'Skip speculative extras', 'Add speculative extras'], ['reuse ladder', 'then installed dependencies', 'then new dependencies'],
+    ['reuse ladder', 'Stop at the first complete solution', 'Keep adding solutions'], ['minimal code', 'one clear line or minimal readable code', 'a framework'],
+    ['deletion', 'Prefer deletion', 'Prefer addition'], ['deletion', 'Unify only equivalent', 'Unify all similar'],
+    ['avoid', 'Avoid needless wrappers', 'Add wrappers'], ['smallest diff', 'smallest complete diff', 'smallest diff'],
+    ['preserve', 'error handling, security', 'security'], ['preserve', 'accessibility and data loss prevention', 'accessibility']]
+  for (const [pin, from, to] of GUIDANCE) assert.ok(missingPins(lean.replace(from, to), LEAN_PINS).includes(pin), 'counterexample: ' + to)
   for (const p of ['README.md', 'docs/specs/workflow.md']) {
     const text = flat(read(p))
     for (const state of ['on', 'off']) assert.ok(text.includes('devflow lean ' + state), p)

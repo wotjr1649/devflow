@@ -13,7 +13,7 @@ const CAPS = {
   [ENTRY]: 500,
   ...Object.fromEntries(Object.entries(stageLimits).map(([stage, n]) => [`devflow-${stage}/SKILL.md`, n])),
   'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350,
-  'devflow/references/recovery.md': 180, 'devflow/references/lean.md': 32,
+  'devflow/references/recovery.md': 180, 'devflow/references/lean.md': 100,
 }
 // A session loads the entry and the one stage file its request needs.
 const ROUTE_CAP = 1300

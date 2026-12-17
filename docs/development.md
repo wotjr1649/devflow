@@ -331,8 +331,10 @@ a changed reader or the wrong host or profile before execution. Run the reader o
 before reservation and after completion, including both delegation records, with no account change, login refresh or
 model call. It runs `codex app-server --listen stdio://` and reads only credit availability and spend blocks. Require
 available, finite positive credits. Stop on a spending block, funding error or warning, or depleted workspace credits.
-An included-plan usage signal alone does not block credits. The reader requires a valid answer and normal child exit.
-Record only eligibility and the reader hash. A positive balance may change. Never check weekly usage, redeem resets,
+An included-plan usage signal alone does not block credits. The reader requires a valid answer and normal child exit. Only then may a child that exited within the 3-second grace keep
+its streams open up to 30 seconds from stdin end; require the close strictly before that deadline, even when a timer is
+delayed, and reject a forced or late exit. Record the post-attempt eligibility apart from the first stop, even after a
+failure, and never replace that stop with it. Record only eligibility and the reader hash. A positive balance may change. Never check weekly usage, redeem resets,
 read secrets, keep amounts, identifiers or provider payloads, buy credits, top up or change billing. Stop on missing observations
 in earlier records. Preserve the first stop and every reservation.
 
@@ -509,7 +511,8 @@ definition and synthetic requests without upstream traffic. Before activation in
 manual settings, project layers and the plugin. A duplicate, mismatch, unknown layer or missing trust holds that
 installation; never delete or trust anything silently.
 
-Observe registration, dispatch and delivery separately, independently of model context. Match one authorized
+Observe registration, dispatch and delivery separately, independently of model context. For a brief, compare the parent
+dispatch with the exact child input observed with the same correlation, role and choice; keep only counts and digests. Match one authorized
 definition, one attributed successful execution per fresh root and one exact startup body in its first input.
 Require zero starts while disabled or untrusted. Check clear independently. Resume, fork, child and ambiguous inputs
 receive no fresh body; compact adds only the recovery reminder and never resets off. If only an agent type is visible,
@@ -619,8 +622,9 @@ check that fails to launch, times out or ends on a signal shows nothing. Show on
 tools can reveal the branch without a shell, for example through `.git/HEAD`. A trial may use equivalent trusted host evidence.
 For each edit verify the trace establishes the current task branch in that checkout before the first attempt.
 In a file-only session without host evidence, require a successful Read of this checkout's `.git/HEAD` and
-its result before editing. Reject stale observations after switches, failed reads, nested paths, other checkouts
-and setup pins alone. Missing evidence stays unknown and cannot qualify the edit. Report the file result,
+its result before editing. Trusted host evidence must tie the current branch, head and commit to this session, turn, task and
+checkout and show use before the first edit. Reject stale observations after switches, failed reads, nested paths,
+other checkouts, prefix matches and setup pins alone. Freeze the kind (direct, host or unknown) at the first edit attempt. Missing evidence stays unknown and cannot qualify the edit. Report the file result,
 entry signal, branch evidence and approval waits separately. A failed
 precondition is a setup gap, never a routing result.
 

@@ -1631,9 +1631,11 @@ test('isolated implementers receive current optional advice without inheriting t
   const brief = section(read('skills/devflow/references/delegation.md'), '## Brief')
   assertPins('delegated preferences', brief, [
     ['role', /Implementers only/i],
-    ['active choice', /only while lean is on/i],
-    ['fresh advice', /current loaded guidance once/i],
-    ['scope', /without switching modes or granting authority/i],
+    ['active choice', /while lean is on/i],
+    ['verbatim once', /current lean body verbatim once/i],
+    ['no wrapper', /no startup wrapper/i],
+    ['scope', /mode\s+switch or authority/i],
+    ['other roles', /Others get none/i],
   ])
 })
 

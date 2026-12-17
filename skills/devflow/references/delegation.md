@@ -5,8 +5,8 @@
 Fresh Claude Code `general-purpose` or Codex `spawn_agent` (`fork_turns: "none"`). English brief:
 - Goal, role, scope, authority, exclusions. Never publish, push, write Issues/PRs or delegate.
 - Read paths, checks, expected results and exact editable files for implementers.
-- Implementers only, and only while lean is on: include current loaded guidance once as task advice,
-  without switching modes or granting authority.
+- Implementers only, while lean is on: the current lean body verbatim once in the brief, replacements too, no startup wrapper, mode
+  switch or authority. Others get none.
 - Report attempts, checks, limits and `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (failed check) or `NEEDS_DECISION` (scope).
 
 Haiku: read-only explorer only. Before launch verify host-enforced exact read paths and read tools only.

@@ -231,7 +231,7 @@ cannot erase context or change external Ponytail, authority, scope, independent 
 
 ## Delegation and models
 
-Pass active lean guidance once per implementer, including replacements. Skip reviewers, off and
+Pass lean verbatim once per implementer, including replacements. Skip reviewers, off and
 unknown. No extra grants. Switches affect future work.
 
 - Follow the user's staffing first; otherwise work alone, delegate or parallelize within host

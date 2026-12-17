@@ -7,8 +7,8 @@ Listed tools only. Flag gaps. No Bash? Read.
 Verify current Git task branch via trusted host or `.git/HEAD`. Default/unknown blocks edits/edit requests. Never request/offer exceptions. Only blocker + “I must verify first.”
 Clear bounded verifiable request/lookup skips docs unless shared contracts/architecture/component boundaries/trust/security require agreed change-folder criteria.
 
-Fresh roots default on. Preserve through resume/fork/compact. Only exact direct unquoted user commands devflow lean on/off switch. Clarify material conflicts/loss.
-On only [read](references/lean.md) unless trusted devflow SessionStart/read supplied current source/revision. Same boundaries.
+Fresh roots default on. Resume/fork/compact preserve. Only exact direct unquoted user commands devflow lean on/off switch. Clarify material conflicts/loss.
+Reuse trusted devflow SessionStart/read matching source/revision. If on and missing [read](references/lean.md). Same boundaries.
 
 Named>active branch diff/suffix/open PR `Change:` (check exact archive move at head)>sole. Ask ties.
 Both approvals together after Design. For consequential build/merge verify user-approved `approval <folder>` hashes. Git-free: own copy or confirm once.

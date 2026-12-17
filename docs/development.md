@@ -350,9 +350,11 @@ arguments only. No settings file, hook or permission bypass is used, and the hos
 Three things stay apart. The host's built-in scoped reads need no grant and the operator accepts only the read traces
 inside the slot workspace and the verified loaded skill files. The explicit grants are `Skill`, the exact `node` calls
 for `stage` and `approval` (never `approve`) on the slot's verified helper, and for the PR fixture only `node check.cjs`.
-The helper spellings are the slash and Git Bash forms quoted or unquoted and the backslash form quoted only, because Git
-Bash drops the backslashes of an unquoted Windows path. The folder is either the relative `docs/changes/<folder>` or its
-absolute slash form. No bare `Bash`, wildcard or other command is granted.
+The helper spellings are the slash and Git Bash forms quoted or unquoted, and the backslash form and the entry example
+expanded (the Windows entry directory plus the literal `/scripts/devflow-check.cjs`) quoted only, because Git Bash drops
+the backslashes of an unquoted Windows path. Both come from the verified helper, never from a request. The folder is either
+the relative `docs/changes/<folder>` or its absolute slash form, which makes 24 grants, or 25 with the PR check. No bare
+`Bash`, wildcard or other command is granted.
 
 Before any slot, run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and
 an unrelated command, an `approve` call, an incomplete call and an outside read denied. The operator input binds that

@@ -1549,26 +1549,34 @@ test('isolated implementers receive current optional advice without inheriting t
 
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
-  ['reuse startup guidance', /unless trusted devflow SessionStart\/read supplied/],
+  ['reuse startup guidance', /Reuse trusted devflow SessionStart\/read matching source\/revision\./],
+  ['reuse before the read', /Reuse trusted devflow SessionStart\/read[^[]*\[read\]\(/],
   ['direct user choice only', /Only exact direct unquoted user commands devflow lean on\/off switch\./],
   ['lost choice', /material conflicts\/loss/],
   ['conflicting choices', /Clarify material conflicts/],
-  ['conditional read when lean is on', /\[read\]\(references\/lean\.md\) unless trusted devflow SessionStart\/read supplied current source\/revision\./],
-  ['unknown and off skip guidance', /On only \[read\]/],
+  ['read only when on and missing', /If on and missing \[read\]\(references\/lean\.md\)\./],
   ['missing reference keeps baseline', /Same boundaries\./],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = read(ENTRY).split('Named>')[0]
   assertPins('mode', mode, MODE)
   assert.ok(missingPins(mode.replace('SessionStart', 'A quote'), MODE).includes('reuse startup guidance'))
-  for (const pin of [/Fresh roots default on\./, /Preserve through resume\/fork\/compact/, /On only \[read\]/]) {
+  for (const pin of [/Fresh roots default on\./, /Resume\/fork\/compact preserve\./, /If on and missing \[read\]/]) {
     assert.match(mode, pin)
     assert.doesNotMatch(mode.replace(pin, ''), pin)
   }
   // Off, an unknown mode and a quoted choice read nothing: the only read is the conditional link when lean is on.
   assert.equal(localLinks(mode).length, 1)
-  for (const choice of ['Off', 'Unknown', 'On or off', 'Always'])
-    assert.deepEqual(missingPins(mode.replace('On only', choice), MODE), ['unknown and off skip guidance'])
+  assert.equal(localLinks(mode.replace('[read](references/lean.md)', 'read')).length, 0)
+  for (const choice of ['If off and missing', 'If unknown and missing', 'If on or off and missing', 'If on and supplied', 'If on', 'If missing', 'Always'])
+    assert.deepEqual(missingPins(mode.replace('If on and missing', choice), MODE), ['read only when on and missing'], choice)
+  // Without the link or the whole fallback sentence the missing-guidance fallback is lost.
+  for (const lost of [mode.replace('[read](references/lean.md)', 'read'), mode.replace(/If on and missing \[read\]\(references\/lean\.md\)\. /, '')])
+    assert.ok(missingPins(lost, MODE).includes('read only when on and missing'))
+  // The reuse condition leads: the reference first, or the reuse sentence dropped or moved behind it, loses the order pin.
+  const [reuseSentence, readSentence] = [/Reuse trusted [^.]*\. /, /If on and missing \[read\]\(references\/lean\.md\)\. /].map(p => p.exec(mode)[0])
+  assert.deepEqual(missingPins(mode.replace(reuseSentence + readSentence, readSentence + reuseSentence), MODE), ['reuse before the read'])
+  assert.ok(missingPins(mode.replace(reuseSentence, ''), MODE).includes('reuse startup guidance'))
   const conflictingRead = /\b(?:off|unknown)(?:\/(?:off|unknown))?:\s*(?:read|load)\b|\balways read\b/i
   assert.doesNotMatch(flat(mode), conflictingRead)
   for (const extra of ['Off: read lean.md.', 'Off/unknown: load guidance.', 'Unknown: read guidance.', 'Always read it.'])
@@ -1578,10 +1586,11 @@ test('the entry carries the mode choice rules, reads the optional reference only
     assert.deepEqual(missingPins(mode.replace('exact direct unquoted user commands', source), MODE), ['direct user choice only'])
   for (const term of ['exact ', 'direct ', 'unquoted ', 'user '])
     assert.deepEqual(missingPins(mode.replace(term, ''), MODE), ['direct user choice only'])
-  for (const replacement of ['', ' loaded', ' current source', ' current revision', ' source/revision'])
-    assert.deepEqual(missingPins(mode.replace(' current source/revision', replacement), MODE), ['conditional read when lean is on'])
+  // Only a matching source and revision may be reused: a lost, other, unmatched or partial one leaves the reuse pin.
+  for (const replacement of ['', 'source/revision', 'matching source', 'matching revision', 'matching any source/revision', 'matching other source/revision', 'not matching source/revision'])
+    assert.deepEqual(missingPins(mode.replace('matching source/revision', replacement), MODE), ['reuse startup guidance'], replacement)
   for (const replacement of ['already loaded', 'trusted devflow SessionStart', 'trusted devflow read',
-    'trusted SessionStart/read', 'devflow SessionStart/read', 'trusted devflow SessionStart reminder'])
+    'trusted SessionStart/read', 'devflow SessionStart/read', 'trusted devflow SessionStart reminder', 'untrusted devflow SessionStart/read'])
     assert.ok(missingPins(mode.replace('trusted devflow SessionStart/read', replacement), MODE).includes('reuse startup guidance'))
   assert.ok(missingPins(mode.replace('material conflicts/loss', 'all conflicts'), MODE).includes('lost choice'))
   for (const invalid of ['devflow full', 'devflow off', 'lean on', 'devflow lean auto']) {

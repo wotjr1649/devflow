@@ -8,6 +8,9 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    in `tests/lean-session.test.js` for repeated input, child markers and ambiguous compact if missing.
    Distinguish duplicate dispatch from a single handler response. Use existing free operator probes
    for host evidence only after authorization. Do not change hooks or add a state file.
+   In `skills/devflow/SKILL.md` lead with trusted reuse. In `tests/skills.test.js` cover a
+   matching startup, prior read, stale source, missing guidance, off and unknown. Preserve
+   the link and source checks. Compare real reads with delivery in the existing controls.
 2. AC2. In `tests/skills.test.js` first reject a route without a selected path or standalone action.
    In `skills/devflow/SKILL.md` move the active path example into `stage docs/changes/<id>`.
    Require the selected directory, including a verified moved path, beside the unchanged general
@@ -18,10 +21,14 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    compound calls and placement. Reject a bare ID and an example that overrides the selection.
    Demonstrate with synthetic folders that the bare ID can fail or report on a namesake.
    Verify the selected active and moved paths against their own evidence. Do not prescribe reply text.
-   Use the private copy of the previously reviewed Windows trial recorder. Preserve historic
-   directories and records. Adapt only the command classifier, Claude and Codex control readers,
-   condition list, reservation checks and their focused offline tests. Resolve a loaded helper from
-   verified installation evidence. Pair each call and result. Check exact CLI output and exit separately
+   Use the private copy of the reviewed Windows trial recorder. Keep historic records intact.
+   Extend its exact Claude helper rules as specified. Test the literal combination
+   of the Windows entry directory and documented suffix, both verbs and both folder forms.
+   Check each original grant and four additions per case, their fingerprints and denial controls.
+   Update the spellings in `docs/development.md`. Otherwise limit work to the command
+   classifier, Claude and Codex control readers, condition list, reservation checks and
+   their focused offline tests. Resolve a loaded helper from verified installation evidence.
+   Pair each call and result. Check exact CLI output and exit separately
    from the native event. Do not loosen the file behavior graders, automate a model verdict or add
    a general shell parser.
    For each host pin the event schema and host documentation. Check successful, failed and missing
@@ -40,7 +47,7 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    Keep changing totals and receipt hashes in run evidence. Verify 165 distinct slots and
    the exact cumulative sum. Reject stale, missing or inflated counts. Exercise
    the separate cumulative limit in arithmetic tests at 300 and 301 without authorizing a run.
-   Preserve failure, repeat and duplicate controls. Keep native arguments and base requests unchanged.
+   Preserve failure, repeat and duplicate controls. Keep native case arguments and base requests unchanged.
    No model execution, credential access or profile change during implementation.
 4. AC5. Preserve the nine notices, repeat binding, shell-free controls and all other inputs.
    Reuse the existing Claude reader's scope checks, tool steps and result correlation.
@@ -52,12 +59,12 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    skills root. Reuse the pinned file set, source and installation checks. Limit the plugin
    side to verified files under skills and the directories needed to find them. Check for
    source drift around the control, including unlisted or linked children. Do not change
-   shell classification, other hosts or command arguments. Update the existing fixture to
+   shell classification, other hosts or helper arguments. Update the existing fixture to
    include a real sibling Plan skill. Contrast file, root and pattern forms, disallowed Git
    data, source root, other workspaces, invalid patterns and changed inventory, including
    an earlier stop. Record a successful Plan read without retaining new operands.
    In preflight use the same authorized scope to verify the supported sibling lookups.
-   Add no hook, permission, parser or framework.
+   Add no file-tool permission, hook, parser or framework.
 5. AC1–AC5. Update the operating notes in `docs/development.md` and `docs/specs/eval.md`.
    Keep spent totals in the run evidence and the cumulative cap in the contract. Preserve
    `docs/specs/packaging.md`. Replace superseded or duplicate prose within current budgets. Keep the

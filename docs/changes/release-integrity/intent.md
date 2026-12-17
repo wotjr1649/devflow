@@ -30,8 +30,9 @@ Use Sonnet for implementation and a separate Opus for review.
 None for local design. Installation, live trials and shared actions need their own authority.
 
 ## Acceptance criteria
-- AC1. Distinguish the packaged definition, effective registration, invocation and delivered body.
-  Reject duplicate or uncertain delivery and preserve clear, resume, fork, compact and child rules.
+- AC1. Distinguish the packaged definition, effective registration, launch, delivery and later reads.
+  Reuse matching trusted guidance. Reject duplicate or uncertain delivery.
+  Preserve clear, resume, fork, compact and child rules.
 - AC2. After selecting a change for status or resume, run the loaded helper's stage query alone
   on the selected directory path. Show the active path and preserve exact archive moves.
   Require trusted execution evidence even for a correct answer. Distinguish an
@@ -53,5 +54,6 @@ None for local design. Installation, live trials and shared actions need their o
 
 ## Scope, exclusions, dependencies and permissions
 Limit implementation to entry, Plan and Design guidance, operating instructions, existing tests and the private
-recorder. Preserve the other skills, helper, hooks and permissions. Trials, profile updates, shared
-actions and paid comparisons require separate authority.
+recorder. Preserve other skills, the helper and hooks. The only grant change is an exact Windows
+spelling of the same read-only helper calls in two isolated Claude controls. Trials, profile updates,
+shared actions and paid comparisons require separate authority.

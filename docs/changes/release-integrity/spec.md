@@ -18,6 +18,9 @@ Keep local evidence, actual model behavior, publication authority and performanc
    ambiguous inputs receive no fresh body. Compact adds only the recovery reminder. Preserve off.
    If only an agent type is visible, do not assume a fresh root. Check fallback separately.
    A model assertion, a count of installed files or a single body cannot prove execution count.
+   Before the fallback link in the entry, tell the agent to reuse trusted devflow startup
+   guidance or a prior trusted read for the current source and revision. Read only
+   missing guidance when on. Distinguish redundant reads from duplicate launches.
 3. Keep the stateless handler. Two artificial invocations with the same startup input can each
    return a body. This is a negative control for duplicate dispatch, never evidence of a host defect.
    If a managed host duplicates delivery, stop before live work, isolate the responsible layer and
@@ -88,7 +91,7 @@ root or pattern from a failed operation inside scope. A scope rejection takes pr
 regardless of tool outcome. Preserve the first stop and existing outcome and branch evidence.
 Exclude paths, basenames, patterns, arguments and output from these diagnostics, including on
 failed reads. Do not report an observed tool failure as a scope violation without that check.
-Leave successful in-scope operations, shell diagnostics, grants and grading unchanged.
+Keep successful in-scope operations, shell diagnostics and grading unchanged.
 
 Judge Claude file tools against the current fixture and the same verified skill tree already
 supplied to the host. A pinned file cannot depend on whether its enclosing skill is the entry
@@ -104,7 +107,21 @@ another fixture. Preserve the existing Git exclusions and the distinction betwee
 missing workspace files and forbidden access. Compare the skill tree before and after the
 affected control. Keep the first stop. A verified successful Plan file read may carry one
 boolean observation. Its absence proves nothing about the model and is no new requirement.
-Never reinterpret a closed result. No new host access, permission, shell operation or notice.
+Never reinterpret a closed result. Keep file-tool permissions and the notice unchanged.
+
+### Exact Windows helper spelling
+
+Only in the isolated Claude draft and unknown-PR controls, also allow the literal expansion
+of the entry example. Use the verified Windows entry directory with backslashes followed
+by `/scripts/devflow-check.cjs`. Double-quote the entire helper path. Keep the same `node`
+executable, `stage` and `approval` verbs, and existing relative and absolute slash folder forms.
+Derive the spelling from the pinned helper. Never take a grant from a model request.
+Keep every prior exact rule. No new operation, destination, tool, wildcard or persistent setting.
+
+Bind all spellings to the existing grant fingerprint. Before live execution require offline
+host evidence for every spelling and both cases, including the PR check. Verify the same
+helper results. Keep the denials, including a different target and the mutating `approve`
+verb. An unmatched grant, denied command or missing result still stops the series.
 
 ### Live coverage and accounting
 
@@ -198,6 +215,8 @@ Never reinterpret a closed result. No new host access, permission, shell operati
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
 | AC1 | lean-session controls and isolated delivery observations | fresh, clear, compact, off, child, untrusted and double dispatch | distinct counts and holds above | infer one launch from one body or reset off |
+| AC1 | entry and read trace | current, missing, stale, off or untrusted | reuse trusted guidance, fallback only when on and missing | reread current guidance or trust task text |
+| AC2 | isolated Claude command grants | both controls, original and mixed paths, wrong target, missing argument, mutation | same pinned calls and results, full grant evidence | drop an existing rule, grant another command or credit a denied attempt |
 | AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
 | AC2 | entry routing and draft smoke | active path, moved archive, absent or colliding bare ID | standalone query at the selected path, verified stage | use the ID as a path, infer from listing or exit alone, skip approval |
 | AC2 | negative recorder replay | wrong location, partial command, stream drift, missing or failed result | stop before the next dispatch | execute supplied text or store raw private data |
@@ -223,5 +242,6 @@ merged-stream case for the stage smoke. Keep earlier decisions and their records
 Keep the original command behavior, draft smoke, approval checks, trigger graders, shipping allowlist,
 role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
 Compare the shipped runtime to `362ff2aa45829b6baf41ae42df984e794f9194c0`.
-Only the entry, Plan and Design bodies and automatic source pins may differ. Keep registrations and grants intact.
+Only the entry, Plan and Design bodies and automatic source pins may differ. Keep registrations
+and all grants outside the exact Windows spelling above intact.
 No change to independent billing requirements or to the trust and session-start contracts.

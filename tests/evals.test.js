@@ -644,7 +644,7 @@ test('eval.md names the supported models and when each is measured (#427)', () =
     noCodex: [spec.replace(/`gpt-6\.1-sol`/g, '`other`'), readme],
     emptyCell: [spec.replace(/(\| `gpt-6\.1-sol` \| Supported \|)[^|\n]*\|/, '$1  |'), readme],
     oldBehaviorBullet: [spec.replace('not per\n  PR or per model change', 'not per PR, and per default model change'), readme],
-    behaviorRerun: [spec.replace(routingRow, routingRow.replace('Models | ', 'Models; on a model change, the behavior cases too | ')), readme],
+    behaviorRerun: [spec.replace(routingRow, routingRow.replace('when separately authorized;', 'when separately authorized; on a model change, the behavior cases too;')), readme],
     unlistedBehaviorModel: [spec.replace('Behavior on `claude-sonnet-5-5`', 'Behavior on `claude-other`'), readme],
     readmeFigures: [spec, readme.replace('[eval contract](docs/specs/eval.md#models)', 'eval contract (92.5%)')],
   }

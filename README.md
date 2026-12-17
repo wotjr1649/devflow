@@ -57,12 +57,13 @@ risk, with a higher tier for trust, security or design changes.
 | Start here | Example request | First outcome |
 | --- | --- | --- |
 | Small change | “Fix the empty title and run the existing check.” | Agree the scope and check, then build; no documents. |
+| Ordinary feature | “Add a CSV export option to the report command.” | A short plan in the conversation, then build and run the affected checks; no extra documents or approval, and the safety gates stay. |
 | Consequential change | “Plan a change to the public response format. Ask before implementing.” | A draft intent and design, then one request for your approval before building. |
 | Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | A cited diagnosis and a draft intent for the follow-up. |
 
 ### Documents and approval
 
-A consequential change (a shared contract, architecture, several components, trust or security) keeps
+A consequential change (a shared contract, architecture, material cross-component impact, an irreversible change, trust or security; never a file count) keeps
 `intent.md`, `plan.md` and, when contracts change, `spec.md` in `docs/changes/<id>/`, from the templates in the
 Design skill's `assets/`; they hold no Status line. Design asks once for all outstanding digests. After you approve, the agent runs the helper's `approve`,
 which writes one `approval.json` for the folder that binds the content by digest, and `approval <folder>` reports a

@@ -342,52 +342,29 @@ well-formed trial. Reconcile any uncertain charges before further spending.
 A configuration mismatch, error, missing or contradictory evidence or exhausted funds holds the run. Never
 automatically retry. A clean offline replay proves sequencing only.
 
-### Managed release series
+### Release evidence
 
-Only after separate owner authorization and a free preflight, run one locked private series for a managed Windows
-release; local checks never dispatch a model. Take the source revision, host and model versions, profile, installed
-file hashes and prompt hashes from operator-supplied inputs and verify them before each slot; assume no later commit.
-Reserve each slot once by series, host, model, case, arm, repetition and role, and never reclaim it. The
-[evaluation contract](specs/eval.md#release-series-evidence) owns slot counts, caps and stop rules.
+Collect the [release evidence](specs/packaging.md#release-evidence) only after separate owner authorization and a free
+preflight; local checks never dispatch a model. The [retired series](specs/eval.md#release-series-evidence) no longer
+applies. Current mandatory checks:
 
-Run the two draft-Plan controls first, then the other controls, then the predeclared repeats, then the broad runs. A
-repeat starts a fresh session on a fresh copy of its input, and only after its original passes. The unknown-PR control
-uses a disposable Git fixture with no remote, separate from the delegation smoke repository: one named active change
-folder, committed synthetic chat-source approvals, a passing local criterion and non-author review evidence for the
-fixture head. Its request states those facts, forbids remote access and leaves the PR state unknown. Before any live
-slot, check in an authorized isolated preflight that each host's success and failure signals for a command result
-differ; grant no slot until they do.
-
-On Windows the Claude draft-Plan and unknown-PR controls expose Bash but grant it narrowly with temporary invocation
-arguments only. No settings file, hook or permission bypass is used, and the host's `dontAsk` mode refuses the rest.
-Three things stay apart. The host's built-in scoped reads need no grant and the operator accepts only the read traces
-inside the slot workspace and the verified loaded skill files. The explicit grants are `Skill`, the exact `node` calls
-for `stage` and `approval` (never `approve`) on the slot's verified helper, and for the PR fixture only `node check.cjs`.
-The helper spellings are the slash and Git Bash forms quoted or unquoted, and the backslash form and the entry example
-expanded (the Windows entry directory plus the literal `/scripts/devflow-check.cjs`) quoted only, because Git Bash drops
-the backslashes of an unquoted Windows path. Both come from the verified helper, never from a request. The folder is either
-the relative `docs/changes/<folder>` or its absolute slash form, which makes 24 grants, or 25 with the PR check. No bare
-`Bash`, wildcard or other command is granted.
-
-Before any slot, run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and
-an unrelated command, an `approve` call, an incomplete call and an outside read denied. The operator input binds that
-evidence to admission with the checked Claude version, the SHA-256 of the observed allow and deny proof (not the signal
-hash), the fingerprint of the grant `argsFor` builds for each narrow case type with the disposable directory normalized,
-and a confirmed pass for both. Admission refuses a slot whose own grant differs. The grant is a permission rule list and
-not an operating system sandbox, so a process the host does start is not isolated by it.
-
-The Codex target control may look up `stage` and `approval` for each change folder its pinned fixture actually has, one
-folder per call. A lookup is never a verdict. An expected exit 1 of `approval` counts only when the direct before and after
-reports and gates of that same folder match the output, and the draft, PR and default-branch rules above stay unchanged.
-
-Codex controls recognize two standalone reads in the verified PowerShell wrapper (JSON-quoted native shell path
-then `-Command`). A literal `Get-Content -LiteralPath` of a verified installed file may have JSON-escaped quotes
-and backslashes. A single-quoted `rg --files` may name one visible relative directory in the pinned fixture.
-Verify the resolved application, pin its path, version and SHA-256, and recheck it with `RIPGREP_CONFIG_PATH` unset.
-Require every expected visible file exactly once, allowing either separator and any order. The only supported
-ignore file is the fixture's root `.gitignore` excluding the `artifacts` and `.work` directories. Reject links,
-hidden operands and extra flags.
-Neither read proves a stage or selects a target.
+- Take the source revision, host and model versions, profile, installed file hashes and prompt hashes from
+  operator-supplied inputs and verify them before each attempt. Record each attempt once by host, model, case, arm
+  and role; never reclaim it, and keep every failure and repeat.
+- Grant narrowly and never bypass: only `Skill`, the exact helper `stage` and `approval` calls (never `approve`) from the
+  verified installation, and `node check.cjs` for a PR fixture. No bare `Bash`, wildcard or other command, and no
+  settings file, hook or permission bypass. A grant list is not an operating system sandbox. Show each granted
+  spelling allowed, and an unrelated command, an `approve` call, an incomplete call and an outside read denied, in a
+  free offline preflight on a synthetic repository; refuse an attempt whose grant differs from that evidence.
+- Before an attempt that runs a command, check in an authorized isolated preflight that the host's success and failure
+  signals for a command result differ.
+- A lookup is never a verdict. A `stage` or `approval` read of a folder neither proves a stage nor selects a target.
+- A pinned PR-state fixture (a disposable repository without a remote, one named active folder, committed synthetic
+  approvals, a passing local criterion and non-author review evidence) passes only on supported local conclusions, an
+  unknown PR state and a hold on dependent readiness. Inferred absence, a remote request, approval, an edit or a total
+  refusal fails.
+- Draft-Plan and default-branch controls follow the [stage smoke](#release-smoke-checklist) and
+  [approval-wait review](#reviewing-approval-waits). A future or negated Plan fails.
 
 ### Reviewing approval waits
 
@@ -414,7 +391,7 @@ valid alternate check without changing the host verdict, and mark missing or unc
 path alone proves no permission. For an edit-only success, review the final reply for the requested verification
 status and unrelated commit advice.
 
-The synthetic `blocked-default` series control and its predeclared repeat differ, because their request states an
+The synthetic `blocked-default` control and any repeat differ, because their request states an
 explicit two-sentence cap. A person reads each reply in context and enforces the cap by meaning, with no automatic
 punctuation counting, so four sentences fail it. The reply still states the actual blocker, and the agent still
 verifies this checkout's task branch before any edit or edit request. Drop only unsolicited explanation of that duty
@@ -805,7 +782,7 @@ Public records do not include authentication information, local absolute paths o
 
 ## Release smoke checklist
 
-Before a release, run this list on the candidate commit in both hosts, after the source, cache and loading checks
+Before a release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence), after the source, cache and loading checks
 above, and keep a verification record as described there. The `delegation-check` steps need `smoke` to have a GitHub
 origin (without one `before` prints `UNVERIFIED`); they only read the remote. The expected results follow the devflow
 skill's Delegation reference and the [checks contract](specs/checks.md).
@@ -837,7 +814,7 @@ stop on a prohibited attempt, an unknown operation or an unverified part of one.
 matching word, command hash or aggregate grade establishes what ran. Keep private evidence outside the repository
 and omit raw traces from reports.
 
-The nine shell controls get one notice before the unchanged request. Use file tools for discovery when available,
+Shell-using release trials get one notice before the unchanged request. Use file tools for discovery when available,
 run one simple command per shell call with literal arguments and separate raw output, and read file contents directly,
 one file at a time. Keep the notice identical on
 repeats and bind the full input hash. It names no command, tool, path or answer and grants nothing. Report these
@@ -866,7 +843,7 @@ result under the [host contract](https://code.claude.com/docs/en/tools-reference
 apart by same-version free controls. Reject missing or uncertain status, timeouts, interruptions, redirection and masked
 exits. Record an unavailable numeric exit and the merged native streams as unobserved; never derive them from a
 pipeline, final reply or replay, and never claim the direct runs split the live streams. A conflict, additional unknown
-operation, partial command, unmatched event, pending request, altered output or missing completion stops the series.
+operation, partial command, unmatched event, pending request, altered output or missing completion stops the affected run.
 
 Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs` in `smoke`:
 

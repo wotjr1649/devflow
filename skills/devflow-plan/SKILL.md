@@ -29,6 +29,6 @@ Complete sections. Explain decisions. Label proposals. Map observable criteria t
 
 ## Exit
 
-- [ ] Both sizes: analysis read-only. Planning stops before Build. Editing grants no commit/publication.
-- [ ] Small: agree scope/files/checks before Build.
+- [ ] Analysis read-only. Planning stops before Build. Editing grants no commit/publication.
+- [ ] Small: agree scope/checks. Ordinary: short plan.
 - [ ] Consequential: commit draft intent and questions. Report Plan pending intent. If authorized draft Design before joint approval, including resumes.

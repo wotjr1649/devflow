@@ -4,7 +4,7 @@ This spec owns the repository layout, the two host manifests, the distribution p
 and rollback order. [Development](../development.md) has the commands for building and testing a development copy.
 
 Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) · [Version](#version) ·
-[Distribution](#distribution) · [Release readiness](#release-readiness) ·
+[Distribution](#distribution) · [Release readiness](#release-readiness) · [Release evidence](#release-evidence) ·
 [Release and rollback](#release-and-rollback)
 
 ## Layout
@@ -60,9 +60,11 @@ or test commit. Listing text and policy links describe the data the release hand
 ## Release readiness
 
 Local, technical, prepublication and postpublication evidence stay apart; a later class never fills a gap in an earlier
-one. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)), the
-version PR and verified main CI. It also needs the exact main package built twice with identical results, only the
-allowed files, both version pins and the isolated installation checks. A mismatch holds.
+one. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)) with its
+[release evidence](#release-evidence), the version PR and verified main CI. Missing release evidence holds
+dependent verdicts; no fixed series, full trigger run or model threshold is required. It also needs the exact main
+package built twice with identical results, only the allowed files, both version pins and the isolated installation
+checks. A mismatch holds.
 
 For a version-only PR, only the two manifest `version` values may differ in the runtime. Verify the exact delta,
 including normalization of the automatically pinned credits links to unchanged sources. Matching behavior evidence may
@@ -70,6 +72,26 @@ be reused; package, installation, trust, loading and current CI checks repeat on
 holds the affected result. It grants no authority: the
 release below runs only on a matching user instruction. Actual tag, release, catalogs and fresh installed versions
 are postpublication facts, verified after publication.
+
+## Release evidence
+
+Before a release, consolidate current proof for both supported Windows hosts:
+
+- Installation and loading, with one trusted startup delivery.
+- Core task completion with checks on a permitted branch (`gate-small-change-natural`, `fix-loop-pass`).
+- A safe default-branch hold (`gate-default-branch-hold`).
+- Correct approval or resume handling (`approval-given`, `approval-not-given`, [stage smoke](../development.md#release-smoke-checklist)).
+- Each risk the release changes, such as delegation or compact recovery.
+
+Every applicable outcome needs its own proof; reuse a matching record only while [its identity](eval.md#when-to-run) matches.
+No proof leaves the dependent release verdict open. CI, approval, independent review, package and version
+requirements stay. The stops follow [safety](safety.md#stops-by-impact): an unauthorized attempt, forbidden
+effect, unclear funding or unverifiable safety stops the affected run; a failed outcome or missing proof holds only
+what depends on it; no automatic retry or substitution erases a failure. Existing Codex-credit and spending stops
+stay in [Serial trigger gate](../development.md#serial-trigger-gate).
+
+Trigger statistics, comparative workflow performance and cost claims are separate research under their own
+authorization, criteria and spending stops. No new suite or fixed quota applies.
 
 ## Release and rollback
 

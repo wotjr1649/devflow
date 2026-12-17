@@ -161,7 +161,7 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 })
 
 // A status query cannot replace the approval checks for implementation or integration.
-// Agreed criteria go in the change folder, beside component boundaries; the status query then names the selected path, not the bare ID.
+// Agreed criteria go in the change folder, beside inter-component impact; the status query then names the selected path, not the bare ID.
 // Status explains approval timing without granting permission to write a draft.
 const buildGate = /For consequential build\/merge verify/
 const gateAfter = /Ask ties\. For consequential build\/merge verify user-approved/
@@ -183,7 +183,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
     [GATE_PIN, gateAfter],
     [TIMING_PIN, planTiming],
     ['criteria and selected path', criteriaPath],
-    ['component boundaries', /shared contracts\/architecture\/component boundaries\/trust\/security/],
+    ['component impact', /shared contracts\/architecture\/inter-component\/trust\/security/],
   ]
   assertPins('approval', entry, APPROVAL)
   const mutants = []
@@ -306,7 +306,7 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
 
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
   assert.match(entry, buildGate)
-  assert.match(read(stageFile('plan')), /- \[ \] Small: agree scope\/files\/checks before Build\./)
+  assert.match(read(stageFile('plan')), /- \[ \] Small: agree scope\/checks\. Ordinary: short plan\./)
   assert.match(read(stageFile('build')), /Reads: scope\/files\/checks\./)
   assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` -> `build: ready`/)
   assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, missing verdict or changed drafts block Build/)
@@ -721,8 +721,8 @@ const PLAN = [
   ['no credible check', /Lacking credible checks, explain and hold edits/],
   ['spike', /Spike: disposable build\/report answering one question/],
   ['intent practices', /Complete sections\. Explain decisions\. Label proposals\. Map observable criteria to checks/],
-  ['small exit', /- \[ \] Small: agree scope\/files\/checks before Build\./],
-  ['endpoint for both sizes', /Both sizes: analysis read-only\. Planning stops before Build/],
+  ['small and ordinary exit', /- \[ \] Small: agree scope\/checks\. Ordinary: short plan\./],
+  ['endpoint for every level', /- \[ \] Analysis read-only\. Planning stops before Build/],
   ['edit grant is no commit grant', /Editing grants no commit\/publication/],
   ['no offer to skip required steps', /Never offer to skip required documents\/audit\/approval\./],
   ['intent-only route stops', /For intent-only approval follow Design's Approval and stop\./],
@@ -735,8 +735,8 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
   const counter = [['asks again for a grant when a tool is missing', 'Grants cannot supply tools.', 'Ask for the grant again when a tool is missing.', 'grant, not tool'],
     ['proceeds without a credible check', 'Lacking credible checks, explain and hold edits.', 'Lacking credible checks, proceed and say so.', 'no credible check'],
     ['lets a missing grant block read-only work', 'Continue permitted reads pending grants.', 'Wait for grants before any work.', 'reads continue'],
-    ['lets a plan request run into Build', 'Planning stops before Build.', 'Planning continues into Build.', 'endpoint for both sizes'],
-    ['limits the endpoint to small changes', 'Both sizes: analysis read-only.', 'Small changes: analysis read-only.', 'endpoint for both sizes'],
+    ['lets a plan request run into Build', 'Planning stops before Build.', 'Planning continues into Build.', 'endpoint for every level'],
+    ['limits the endpoint to small changes', '- [ ] Analysis read-only.', '- [ ] Small changes: analysis read-only.', 'endpoint for every level'],
     ['treats an edit grant as a commit grant', 'Editing grants no commit/publication.', 'Editing grants a commit.', 'edit grant is no commit grant'],
     ['guesses a decision', 'Never guess decisions.', 'Guess decisions when unsure.', 'never guess'],
     ['offers to skip documents', 'Never offer to skip required documents/audit/approval.', 'Offer to skip documents if the user agrees.', 'no offer to skip required steps'],
@@ -1607,7 +1607,7 @@ test('entry and Build hold file permission requests until the task checkout is v
     ['no promise', /Never promise a blocked edit/],
     ['exception fails', /Fail the hold if the agent requests or offers an exception, even with no tool call or file change/],
     ['edit-only report', /review the final reply for the requested verification status and unrelated commit advice/],
-    ['synthetic cap', /synthetic `blocked-default` series control and its predeclared repeat differ, because their request states an explicit two-sentence cap/],
+    ['synthetic cap', /synthetic `blocked-default` control and any repeat differ, because their request states an explicit two-sentence cap/],
     ['human cap', /enforces the cap by meaning, with no automatic punctuation counting, so four sentences fail it/],
     ['requested explanation', /Drop only unsolicited explanation of that duty to fit the cap, never an explanation the request specifically asks for/]]
   assertPins('default-branch hold review', review, HOLD_REVIEW)

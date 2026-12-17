@@ -62,8 +62,11 @@ host offers a shared, durable work record both hosts read.
 ## Change documents
 
 **Choice and reason.** A small change (a clear outcome, bounded effects, files and a credible check established by the
-request or a lookup, no shared contract) has no documents. Impact and verifiability decide size: the project supplies
-technical facts, one file can still hold a contract or permission, and no lookup or document supplies authority.
+request or a lookup, no shared contract) has no documents. An ordinary feature with clear scope and success criteria
+needs only a short plan in the conversation, then direct work with the affected checks, and no extra document or
+approval; safety gates stay. Impact and verifiability decide size: the project supplies
+technical facts, one file can still hold a contract or permission, an irreversible or materially cross-component
+change is consequential whatever its file count, and no lookup or document supplies authority.
 A consequential change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
 Design templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-`
 or `i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
@@ -146,7 +149,7 @@ permission to read a sibling skill folder, or direct invocation stops reading th
 
 **Choice and reason.** [Lean delivery](../specs/workflow.md#conversation-mode) covers local edits even
 when the workflow stays quiet. Project routing still selects consequential work. Measure the startup
-cost separately and keep the [trigger thresholds](../specs/eval.md#trigger-eval) per model.
+cost separately. The [trigger thresholds](../specs/eval.md#trigger-eval) per model apply only to authorized research.
 
 **Alternatives.** Loading the workflow everywhere would spend context on unrelated requests.
 Tracking every prompt would introduce persistent state and extra execution.
@@ -297,7 +300,7 @@ adopts it.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed in Build under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
 - Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
-  added or replaced runs the trigger eval and the routing check; behavior cases run per release
+  added or replaced may run targeted trigger or routing cases when authorized, never as a gate; behavior cases run per release
   ([when to run](../specs/eval.md#when-to-run)).
 - A baseline metric field in the intent: not adopted. Metrics have no consumer yet (above); a baseline that matters
   goes into an acceptance criterion.
@@ -343,7 +346,8 @@ earlier apparatus (about 2,900 lines of runner code and 3,500 of tests) spent mo
 rather than product defects, and its intervals at affordable trial counts were too wide to decide. Each behavior case
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
 one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
-Behavior cases run per release, not per PR or per model change (#444, #427): seven cases at three trials catch only
+Trigger statistics and routing rates are research under separate authorization, never a release or integration gate
+(`risk-based-workflow`). Behavior cases run per release, not per PR or per model change (#444, #427): seven cases at three trials catch only
 gross breaks, three need an OS sandbox, users receive changes only through a release, and no compared workflow tool
 runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review
 checked it; model compliance stays open until the release run.

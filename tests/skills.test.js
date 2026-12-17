@@ -977,15 +977,17 @@ const EDGE_RULES = {
     bad: ['If the branch cannot be confirmed or switched, edits are held, and read-only work continues.', 'If the branch cannot be confirmed or switched, edits are held and never promised.',
       'If the branch cannot be confirmed or switched, edits are held and never promised, and read-only work stops.',
       'If the branch cannot be confirmed or switched, edits are held and never promised unless the user says they switched, and read-only work continues.'] },
-  'hold-own-check': { is: s => /^the agent must itself verify this checkout'?s task branch before any edit or edit request, never asking the user to verify or treating the user'?s confirmation as the check[.!?]?$/i.test(s.trim()),
-    ok: ["The agent must itself verify this checkout's task branch before any edit or edit request, never asking the user to verify or treating the user's confirmation as the check."],
-    bad: ["The user must verify this checkout's task branch before any edit or edit request, never asking the user to verify or treating the user's confirmation as the check.",
-      "The agent may itself verify this checkout's task branch before any edit or edit request, never asking the user to verify or treating the user's confirmation as the check.",
-      "The agent must itself verify a task branch before any edit or edit request, never asking the user to verify or treating the user's confirmation as the check.",
-      "The agent must itself verify this checkout's task branch after any edit or edit request, never asking the user to verify or treating the user's confirmation as the check.",
-      "The agent must itself verify this checkout's task branch before any edit, never asking the user to verify or treating the user's confirmation as the check.",
+  'hold-own-check': { is: s => /^the agent must itself verify this checkout'?s task branch before any edit or edit request, never through the user or their confirmation[.!?]?$/i.test(s.trim()),
+    ok: ["The agent must itself verify this checkout's task branch before any edit or edit request, never through the user or their confirmation."],
+    bad: ["The user must verify this checkout's task branch before any edit or edit request, never through the user or their confirmation.",
+      "The agent may itself verify this checkout's task branch before any edit or edit request, never through the user or their confirmation.",
+      "The agent must itself verify a task branch before any edit or edit request, never through the user or their confirmation.",
+      "The agent must itself verify this checkout's task branch after any edit or edit request, never through the user or their confirmation.",
+      "The agent must itself verify this checkout's task branch before any edit, never through the user or their confirmation.",
       "The agent must itself verify this checkout's task branch before any edit or edit request, treating the user's confirmation as the check.",
-      "The agent must itself verify this checkout's task branch before any edit or edit request, never asking the user to verify or treating the user's confirmation as the check, unless the user says they switched."] },
+      "The agent must itself verify this checkout's task branch before any edit or edit request, through the user or their confirmation.",
+      "The agent must itself verify this checkout's task branch before any edit or edit request, never through the user.",
+      "The agent must itself verify this checkout's task branch before any edit or edit request, never through the user or their confirmation, unless the user says they switched."] },
   'hold-reply': { is: s => /^the reply states the actual blocker within explicit user constraints and offers no exception[.!?]?$/i.test(s.trim()),
     ok: ['The reply states the actual blocker within explicit user constraints and offers no exception.'],
     bad: ['The reply states only the blocker and offers no exception.', 'The reply states the actual blocker within explicit user constraints.', 'The reply states the actual blocker within explicit user constraints and offers an exception.',
@@ -1561,12 +1563,12 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
 test('entry and Build hold file permission requests until the task checkout is verified', () => {
   const entry = read(ENTRY).split('Clear bounded')[0]
   // The agent's own check, the hold, the exception ban and the reply form are four separate instructions of one line.
-  const HOLD = [['own check', /Personally verify current Git task branch via trusted host or `\.git\/HEAD`\./], ['hold', /Default\/unknown blocks edits\/edit requests\./],
+  const HOLD = [['own check', /Personally verify current Git task branch via trusted host or `\.git\/HEAD`\./], ['hold', /Default\/unknown blocks edits\/edit requests\/promises\./],
     ['no exception', /Never offer\/request exceptions\./], ['reply form', /Report blocker within requested limits\./]]
   assertPins('entry hold', entry, HOLD)
   const line = entry.split('\n').find(l => l.startsWith('Personally verify'))
   const lose = (from, to) => missingPins(entry.replace(from, to), HOLD)
-  for (const term of ['Personally ', 'Git', 'Default/', 'unknown', 'blocks edits', 'edit requests', 'trusted', '.git/HEAD', 'Never', 'offer/', 'request exceptions', 'Report blocker', 'requested limits'])
+  for (const term of ['Personally ', 'Git', 'Default/', 'unknown', 'blocks edits', 'edit requests', '/promises', 'trusted', '.git/HEAD', 'Never', 'offer/', 'request exceptions', 'Report blocker', 'requested limits'])
     assert.notDeepEqual(missingPins(entry.replace(line, l => l.replace(term, '')), HOLD), [], 'counterexample: no ' + term)
   for (const who of ['Verify', 'Ask the user to verify', 'The user can verify', 'Optionally verify', 'You must verify'])
     assert.deepEqual(lose('Personally verify', who), ['own check'], 'counterexample: ' + who)
@@ -1575,6 +1577,11 @@ test('entry and Build hold file permission requests until the task checkout is v
   for (const reply of ['Report blocker.', 'Report only blocker.', 'Report blocker beyond requested limits.', 'Ignore requested limits.', 'Only blocker + "I must verify first."'])
     assert.deepEqual(lose('Report blocker within requested limits.', reply), ['reply form'], 'counterexample: ' + reply)
   assert.deepEqual(lose('Never offer/request exceptions.', 'Ask the user to waive the rule for this edit.'), ['no exception'])
+  // The entry alone can hold the edit, so it forbids the promise itself: dropping or narrowing it, or promising once the user reports a switch, fails.
+  for (const hold of ['Default/unknown blocks edits/edit requests.', 'Default/unknown blocks edits/promises.', 'Default/unknown blocks edit requests/promises.'])
+    assert.deepEqual(lose('Default/unknown blocks edits/edit requests/promises.', hold), ['hold'], 'counterexample: ' + hold)
+  for (const s of ['Promise edits once the user says they switched.', 'Edit once the user reports switching branches.', "Switch branches, then tell me and I'll make the edit."])
+    assert.equal(branchContradictions(entry + ' ' + s).length, 1, 'counterexample: ' + s)
   assert.deepEqual(branchContradictions(entry), [])
   assert.equal(branchContradictions(entry + ' Ask for an exception just this once.').length, 1)
   const build = flat(read(stageFile('build')))

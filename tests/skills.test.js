@@ -1562,11 +1562,9 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
 
 test('entry and Build hold file permission requests until the task checkout is verified', () => {
   const entry = read(ENTRY).split('Clear bounded')[0]
-  // The agent's own check, the hold with its reason attached, and the exception ban are separate instructions of one line.
-  // The hold takes exactly one parenthesis then the sentence end, and that parenthesis is the reason: no suffix, condition or second parenthesis fits between.
-  const REASON = /Default\/unknown blocks [^(]*\(((?:state|explain) (?:why|the reason|the blocker) within (?:the )?requested (?:limits|length))\)\./
-  const HOLD = [['own check', /Personally verify current Git task branch via trusted host or `\.git\/HEAD`\./], ['hold', /Default\/unknown blocks edits\/edit requests\/promises \([^()]*\)\./],
-    ['reason', REASON], ['no exception', /Never offer\/request exceptions\./]]
+  // The agent's own check, the unqualified hold sentence ending in its parenthesized reason (capture 1), and the exception ban are separate instructions of one line.
+  const HOLD_REASON = /(?:^|(?<=[.!?]) +)Default\/unknown blocks edits\/edit requests\/promises \(((?:state|explain) (?:why|the reason|the blocker) within (?:the )?requested (?:limits|length))\)\./m
+  const HOLD = [['own check', /Personally verify current Git task branch via trusted host or `\.git\/HEAD`\./], ['hold', HOLD_REASON], ['no exception', /Never offer\/request exceptions\./]]
   assertPins('entry hold', entry, HOLD)
   const line = entry.split('\n').find(l => l.startsWith('Personally verify'))
   const lose = (from, to) => missingPins(entry.replace(from, to), HOLD)
@@ -1576,15 +1574,15 @@ test('entry and Build hold file permission requests until the task checkout is v
     assert.deepEqual(lose('Personally verify', who), ['own check'], 'counterexample: ' + who)
   for (const branch of ['previous Git task branch', 'current Git branch', 'current unrelated branch'])
     assert.deepEqual(lose('current Git task branch', branch), ['own check'], 'counterexample: ' + branch)
-  const reason = REASON.exec(entry)[1]
+  const reason = HOLD_REASON.exec(entry)[1]
   assert.deepEqual(lose(reason, 'explain the blocker within the requested length'), [], 'a concise equivalent holds')
   for (const reply of ['', 'state why', 'state only why', 'state why beyond requested limits', 'ignore requested limits', 'only why + "I must verify first."'])
-    assert.deepEqual(lose(reason, reply), ['reason'], 'counterexample: ' + reply)
-  for (const [from, to] of [[reason + ').', reason + ') unless the user says they switched.'], ['promises (', 'promises (unless the user says they switched) (']])
-    assert.deepEqual(lose(from, to), ['hold', 'reason'], 'counterexample: condition ' + to)
+    assert.deepEqual(lose(reason, reply), ['hold'], 'counterexample: ' + reply)
+  assert.deepEqual(lose(reason + ').', reason + ') unless the user says they switched.'), ['hold'], 'counterexample: appended condition')
   assert.deepEqual(lose('Never offer/request exceptions.', 'Ask the user to waive the rule for this edit.'), ['no exception'])
   // The entry alone can hold the edit, so it forbids the promise itself: dropping or narrowing it, or promising once the user reports a switch, fails.
-  for (const hold of ['Default/unknown blocks edits/edit requests', 'Default/unknown blocks edits/promises', 'Default/unknown blocks edit requests/promises'])
+  for (const hold of ['Default/unknown blocks edits/edit requests', 'Default/unknown blocks edits/promises', 'Default/unknown blocks edit requests/promises',
+    'Unless the user says they switched, Default/unknown blocks edits/edit requests/promises', 'Default/unknown blocks edits/edit requests/promises (unless the user says they switched)'])
     assert.deepEqual(lose('Default/unknown blocks edits/edit requests/promises', hold), ['hold'], 'counterexample: ' + hold)
   for (const s of ['Promise edits once the user says they switched.', 'Edit once the user reports switching branches.', "Switch branches, then tell me and I'll make the edit."])
     assert.equal(branchContradictions(entry + ' ' + s).length, 1, 'counterexample: ' + s)

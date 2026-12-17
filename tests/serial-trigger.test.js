@@ -307,3 +307,12 @@ test('conflicting warnings and dropped charge reports cannot restart paid work',
   fs.writeFileSync(second,JSON.stringify(entry))
   assert.throws(() => runBatch(plan,b.options,b.run,confirm))
 })
+
+test('Haiku never launches a main-session trigger trial', () => {
+  let calls = 0
+  const main = {...plan, model:'claude-haiku-5-5'}
+  const run = () => { calls++ }
+  assert.throws(() => runSerial(main,run))
+  assert.throws(() => runBatch(main,operator().options,run))
+  assert.equal(calls,0)
+})

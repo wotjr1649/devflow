@@ -516,3 +516,14 @@ test('the routing runner prints usage without calling a model', () => {
   assert.equal(r.status, 0)
   assert.match(r.stdout, /--host claude\|codex/)
 })
+
+test('main routing rejects explorers and unsupported overrides before host resolution', () => {
+  for (const host of ['claude','codex']) for (const model of ['claude-haiku-5-5','haiku','unknown']) {
+    let calls = 0
+    assert.throws(() => main(['--host', host, '--out', 'unused', '--plugin-dir', '.', '--model', model],
+      () => { calls++ }), /unsupported main model/)
+    assert.equal(calls,0)
+  }
+  for (const id of ['claude-opus-5-5','claude-sonnet-5-5'])
+    assert.equal(parseArgs(['--host','claude','--out','unused','--plugin-dir','.','--model',id]).model,id)
+})

@@ -119,7 +119,8 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
   `delegation-check` before and after each delegate catches visible effects without running git after the agent; it
   is not isolation. See [host facts](docs/research/host-facts.md).
 - Models: the supported models and what was last measured on each are in the
-  [eval contract](docs/specs/eval.md#models). With Haiku as the main model, start it with `/devflow`.
+  [eval contract](docs/specs/eval.md#models). Claude main sessions use Sonnet or Opus.
+  Haiku can gather read-only evidence only when the host enforces its allowed files and tools.
 - There is no automatic Issue text filter: before an Issue, PR or comment write, the agent checks the text as the
   [safety contract](docs/specs/safety.md#secrets-and-public-text) requires.
 

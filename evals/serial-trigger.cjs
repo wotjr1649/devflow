@@ -6,7 +6,7 @@ const path = require('node:path')
 const tools = ['Glob', 'Grep', 'Read', 'Skill']
 const money = value => Number.isFinite(value) && value >= 0
 const single = items => Array.isArray(items) && items.length === 1 ? items[0] : null
-const models = ['claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-opus-5-5']
+const models = ['claude-sonnet-5-5', 'claude-opus-5-5']
 
 function traceProblem(trace, model, host, cost, sessions, denial) {
   const init = trace?.[0]
@@ -232,4 +232,4 @@ function runBatch(plan, { directory, revision, receipts, take = 1 }, runOne, rev
   }
 }
 
-module.exports = { runSerial, runBatch }
+module.exports = { runSerial, runBatch, models: Object.freeze(models) }

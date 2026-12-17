@@ -6,11 +6,11 @@ const { get_encoding } = require('tiktoken')
 const skills = path.join(__dirname, '..', 'skills')
 // Caps of docs/specs/skills.md (Budgets) and spec rule 7 of docs/archive/i407-workflow-redesign/spec.md, counted whole with
 // frontmatter, LF line endings, limits inclusive.
-const stageLimits = { plan: 523, design: 527, build: 548, test: 463, deploy: 515, maintain: 263 }
+const stageLimits = { plan: 500, design: 500, build: 500, test: 463, deploy: 500, maintain: 263 }
 const STAGES = Object.keys(stageLimits).map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
 const CAPS = {
-  [ENTRY]: 609,
+  [ENTRY]: 500,
   ...Object.fromEntries(Object.entries(stageLimits).map(([stage, n]) => [`devflow-${stage}/SKILL.md`, n])),
   'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350,
   'devflow/references/recovery.md': 180, 'devflow/references/lean.md': 32,

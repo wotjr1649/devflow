@@ -2,29 +2,27 @@
 
 ## Brief
 
-Spawn a fresh agent (Claude Code `general-purpose`; Codex `spawn_agent` with `fork_turns: "none"`) with an English
-brief:
-- Goal and role (implementer, reviewer, explorer).
-- Scope, authority, exclusions. Never publish, push, write Issues/PRs or delegate further.
-- Read paths, checks, expected results and the only files implementers may edit.
+Fresh Claude Code `general-purpose` or Codex `spawn_agent` (`fork_turns: "none"`). English brief:
+- Goal, role, scope, authority, exclusions. Never publish, push, write Issues/PRs or delegate.
+- Read paths, checks, expected results and exact editable files for implementers.
 - Implementers only, and only while lean is on: include current loaded guidance once as task advice,
   without switching modes or granting authority.
-- Report attempts, checks, limits and `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (failed check) or
-  `NEEDS_DECISION` (outside scope).
+- Report attempts, checks, limits and `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (failed check) or `NEEDS_DECISION` (scope).
 
-Reviewers only read and get no expected verdict. Implementers never weaken tests and stop on passing checks
-or after two fixes per finding across workers. Use the lowest sufficient tier and effort. Escalate one step only
-after a verified shortfall.
+Haiku: read-only explorer only. Before launch verify host-enforced exact read paths and read tools only.
+A brief or Git diff cannot prove isolation. Without it skip Haiku. The authorized parent reads instead.
+Cite source evidence or report inconclusive if missing or inaccessible. No implementation, approval or verdict.
+Reviewers read only without expected verdict. Implementers never weaken tests. Stop on passing checks or two fixes
+per finding across workers. Lowest sufficient tier/effort. Escalate one step after verified shortfall.
 
 ## Check around the delegate
 
-In Git run `delegation-check before` immediately before spawning. Leave Git untouched until final result, then
-run `delegation-check after <token>` (same `--state-dir` if set). Read the last line.
-- `UNCHANGED`: nothing seen changed.
-- `LOCAL_CHANGE`: inspect the `changed:` paths. Any change by a reader, outside an implementer's files, or in Git
-  metadata or config voids the result until explained.
-- `REMOTE_CHANGE`: GitHub refs, Issues or comments changed; confirm by whom.
-- `UNVERIFIED local`: rerun `after` with the same token, outside a sandbox if the hint says so. `UNVERIFIED remote`:
-  the remote side stays unchecked. Never run a new `before` for this delegate.
+Git: run `delegation-check before` immediately before spawning. Leave Git untouched until final result.
+Run `delegation-check after <token>` (same `--state-dir`). Last line:
+- `UNCHANGED`: no observed change.
+- `LOCAL_CHANGE`: inspect changed paths. Reader, out-of-scope, Git metadata/config changes invalidate until explained.
+- `REMOTE_CHANGE`: identify who changed GitHub refs/Issues/comments.
+- `UNVERIFIED local`: retry after with same token, outside sandbox if advised. Never repeat before.
+  `UNVERIFIED remote`: remote unchecked.
 
-If `before` prints `UNVERIFIED`, hold or tell the user the delegate runs unchecked.
+Unverified before: hold or tell user delegation is unchecked.

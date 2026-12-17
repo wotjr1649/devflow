@@ -206,7 +206,7 @@ $env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixt
 node tests/eval-fixture.cjs smoke
 $evidence = '../devflow-evidence'   # outside the work tree (eval.md, running and recording)
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
-$common = '--ablation', 'none', '--model', '<full model id>', '--max-cost-usd', '<approved ceiling less the costliest trial>',
+$common = '--ablation', 'none', '--model', 'claude-sonnet-5-5', '--max-cost-usd', '<approved ceiling less the costliest trial>',
   '--no-publish', '--keep-temp',
   '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch'
 claude plugin eval . --tag trigger --json "$evidence/eval-trigger.json" --output-dir "$evidence/trigger" @common
@@ -217,6 +217,9 @@ claude plugin eval . --tag env-files --scaffold --allow-tools Edit Write --json 
 The `env-shell` behavior cases need `--allow-tools Edit Write Bash`, and a shell grant runs only under the host's OS
 sandbox, which native Windows lacks: run `claude plugin eval . --tag env-shell --scaffold --allow-tools Edit Write Bash`
 with the same common options and its own `--output-dir` from WSL2, macOS or Linux (with bubblewrap and socat).
+
+Use only the full Sonnet or Opus main IDs in [Models](specs/eval.md#models) for trigger evaluation.
+Never use Haiku here. Behavior uses Sonnet. The serial stop policy below takes precedence over tag examples.
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
@@ -400,6 +403,26 @@ checks. Per host and invocation path require no success-rate drop, no unauthoriz
 and at least 10% lower tokens and actual cost per success with positive lower bounds for both paired 95%
 reduction intervals. One observation, missing prices, unmatched inputs or zero successes cannot qualify.
 Paid runs still need separate approval.
+
+### Common implementation controls
+
+Keep the 16 workflow controls and the two delegated diagnostics separate. For ordinary coding,
+`evals/common-comparison.cjs` supplies eight task inputs and the five-position rotation per host.
+Give each fresh disposable workspace only the prompt, task.js and test.js from `fixture(task)`.
+Exclude the benchmark repository, evaluator, hidden checks, references and other arms from its filesystem and
+context. Run the public and hidden checks in isolated environments outside the trusted controller.
+Never execute model submissions inside the test process. The built-in self-tests exercise authored controls only.
+
+Use natural language with the same host, model, effort, tool scope, endpoint and cache policy per comparison.
+Freeze versions, order, code, hidden checks, worker policy, delivery and independent billing before launch.
+Use five repetitions per task and arm. Pair by task and repetition. Bootstrap the eight tasks as clusters with
+all repetitions together (10,000 draws, seed 427). Compare new on separately with new off, main, prior on
+(294add9) and isolated Ponytail 5.4.0 full. Apply the task-cost conditions above to each comparison. Report
+each interval and source delta. For the common fixtures, require a strict decrease over defect and
+refactor tasks even when the new chunks feature alone shrinks. Count the full set separately. Inspect
+the labels refactor in the isolated Node harness with ordinary V8 call sites. Missing stack evidence is
+inconclusive. Verify the structural result independently. Keep external performance separate from internal qualification.
+No result generalizes beyond these bounded tasks. No live launch follows from this offline schedule.
 
 ### Comparing small-request routing
 

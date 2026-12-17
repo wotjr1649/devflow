@@ -8,6 +8,10 @@ trigger thresholds and [lean evidence](../development.md#task-cost). Record rout
 their impact. Missing material evidence holds. Allow equivalent methods unless the sequence, format or
 tool is itself required.
 
+[Common coding controls](../development.md#common-implementation-controls) measure ordinary
+development separately from workflow compliance. Preserve source and cost comparisons against
+each applicable internal control. External Ponytail gets no devflow-only grading obligations.
+
 ## Trigger eval
 
 `evals/trigger/` measures skill selection. Cases use
@@ -162,10 +166,13 @@ model without one says so.
 |---|---|---|---|
 | Claude Code, main session | `claude-opus-5-5` | Supported | Routing at low effort: 90% of the boundary requests (#427, 2026-12-11) |
 | Claude Code, main session | `claude-sonnet-5-5` | Supported; the behavior cases run on it | Routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
-| Claude Code, main session | `claude-haiku-5-5` | Supported when the session starts with `/devflow` | Routing: 27% of all requests, 7% of the boundary ones (#427, 2026-12-11) |
-| Claude Code, delegate | `claude-haiku-5-5` | Supported through the [delegation brief](../../skills/devflow/references/delegation.md) | Brief compliance in a local pilot outside `evals/` (Haiku main session, small fixtures, 3 trials per case): 21 trials, no read-only, file-scope or test violation; with an unverified check, 2 of 3 reported `DONE` and named it unverified (#427, 2026-12-12) |
+| Claude Code, read-only explorer | `claude-haiku-5-5` | Only with [enforced scope](workflow.md#delegation-and-models) | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
 | Claude Code, delegate | `claude-sonnet-5-5`, `claude-opus-5-5` | Supported through the delegation brief | Unmeasured |
 | Codex, main session and delegate | `gpt-6.1-sol` | Supported | Unmeasured for routing and behavior; delegate role checks in [host facts](../research/host-facts.md) |
+
+Haiku has no main-session qualification run. Preserve historical misses. Check pre-launch enforcement,
+in-scope evidence, denied write and outside reads, unavailable sources and unsupported completion.
+Attempts outside scope fail even if denied. Without verified isolation the parent handles the read.
 
 ## When to run
 

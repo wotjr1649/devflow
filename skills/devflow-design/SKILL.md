@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
-Resolve targets only via entry rules. Search hits never establish targets or PR metadata. Ask on ambiguity.
+Use entry targeting. Search proves neither target nor PR metadata. Ask on ambiguity.
 
 Reads: intent, owning specs, code and dependencies.
 Leaves: [plan.md](assets/plan.md) and, for contract changes, [spec.md](assets/spec.md).
@@ -16,11 +16,10 @@ Leaves: [plan.md](assets/plan.md) and, for contract changes, [spec.md](assets/sp
 
 ## Spec and plan
 
-- Before coding check repository and dependencies for reuse. Justify choices. Compare material alternatives, tradeoffs and recommendation.
-- Complete sections without repetition or code. Reconcile documents with owners. Distinguish proposals from conflicts.
-- Before the first commit, check that documents hold no secrets, local paths, raw logs or private content.
-- Before approval map each criterion to a task, observable assertion and forbidden outcome or explain why none applies.
-  Fix gaps. List pending choices and settle material ones with the user before finalizing intent.
+- Check repository/dependency reuse before coding. Justify tradeoffs and recommend among material alternatives.
+- Complete sections once without code. Reconcile owners. Separate proposals from conflicts.
+- Before first commit exclude secrets, local paths, raw logs and private content.
+- Before approval map criteria to tasks, observable assertions and forbidden outcomes or justify omissions. Fix gaps. List choices and settle material ones with user before final intent.
 
 ## Trust or security
 
@@ -30,13 +29,13 @@ fixed, re-audited and approved again.
 
 ## Approval
 
-Run `approval <folder>` and show the user the digest for `intent`, `design` (intent/spec/plan), or both when the intent has no open question and the plan (and spec) are drafted. After explicit user approval:
+Show `approval <folder>` digests: `intent`, `design` (intent/spec/plan), or both for settled intent and drafted design. After explicit user approval:
 1. Run `approve <folder> intent|design <digest> --by <approver>` with the digest shown, intent first; `--pr <n>` when
    merging that PR is the approval.
 2. In Git, commit `approval.json` alone, then run `approval <folder>`: expect `approved`; Git-free,
    `unverified (no git)`.
 
-In Git reapprove `unverified` gates likewise after user confirmation of current content. Bound edits make gates `stale`. Hold dependent work/audits until reapproved. Ask once for all
+Git-free: accept user-approved digests in own copy, else ask once. In Git reapprove `unverified` gates on user reconfirmation. Bound edits make gates `stale`. Hold dependent work/audits until reapproved. Ask once for all
 stale gates with the diff since the recording commit, or report unreadable diff and show current set.
 
 ## Exit

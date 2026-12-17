@@ -204,8 +204,18 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const own = /Git-free: accept matching user-approved digests in own copy, otherwise confirm once/
   assert.match(design, own)
   assert.doesNotMatch(design.replace('in own copy, otherwise confirm once',''),own)
-  assert.match(design, /Run `approve <folder> intent\|design <digest> --by <approver>` per approved digest shown, intent first\. `--pr <n>` for merged PR approval\.\s+2\. In Git commit `approval\.json` alone\./)
-  assert.match(section(design, '## Exit'), /`approval <folder>` shows both gates `build: ready` or confirmed Git-free `unverified \(no git\)`/)
+  assert.match(design, /Run `approve <folder> intent\|design <digest> --by <approver>` per approved digest shown, intent first\. `--pr <n>` for merged PR approval\.\s+2\. In Git commit `approval\.json` alone\. Verify both via `approval <folder>`\./)
+  // Approval binds the reread of both actual gates after the commit, even for one requested gate; Exit keeps only the readiness states.
+  const approval = flat(section(design, '## Approval')), exit = flat(section(design, '## Exit'))
+  const verify = /In Git commit `approval\.json` alone\. Verify both via `approval <folder>`\./
+  assert.match(approval, verify)
+  assert.doesNotMatch(exit, /approval <folder>|Verify both/, 'the reread is not an Exit-only step')
+  for (const [why, text] of [['omitted', approval.replace(' Verify both via `approval <folder>`.', '')], ['exit only', exit], ['wrong helper', approval.replace('via `approval <folder>`', 'via `stage <folder>`')],
+    ['one gate only', approval.replace('Verify both', 'Verify intent')], ['before the commit', approval.replace('In Git commit `approval.json` alone. Verify both via `approval <folder>`.', 'Verify both via `approval <folder>`. In Git commit `approval.json` alone.')]])
+    assert.doesNotMatch(text, verify, 'counterexample: ' + why)
+  assert.doesNotMatch(approval, /second (?:approval|question)|approve again/i, 'verifying both never asks for a second approval')
+  assert.match(exit, /`build: ready` or confirmed Git-free `unverified \(no git\)`/)
+  assert.doesNotMatch(exit.replace('confirmed Git-free `unverified (no git)`', ''), /unverified/, 'counterexample: Git-free needs its confirmed condition')
   assert.match(design, /Git: reapprove unverified gates after user confirmation/)
   assert.match(section(design, '## Trust or security'), /Require independent read-only Test-style audit before asking\. Show READY naming current design digest from `approval <folder>`/)
   assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
@@ -1784,7 +1794,7 @@ test('Design asks once for the exact displayed proposal and Plan hands off to De
     ['changed proposal', /Changed proposals need fresh evidence and approval/],
     ['single gate and matching approvals', /Honor single-gate requests\. Reuse matching approvals/],
     ['pr source', /`--pr <n>` for merged PR approval/],
-    ['record alone', /In Git commit `approval\.json` alone/],
+    ['record alone', /In Git commit `approval\.json` alone\. Verify both via `approval <folder>`\./],
     ['audit before reapproval', /After required audits ask once for all with diff since recording/],
     ['downstream hold', /Hold Build\/review until approved/],
   ]

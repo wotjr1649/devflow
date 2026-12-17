@@ -2,10 +2,7 @@
 
 This spec owns the workflow. Keep the [entry](../../skills/devflow/SKILL.md) aligned with it.
 
-Contents: [Contract owners](#contract-owners) · [Stages and artifacts](#stages-and-artifacts) · [Approval](#approval) ·
-[Stage determination](#stage-determination) · [Branch edge cases](#branch-edge-cases) · [Issues, pull requests and evidence](#issues-pull-requests-and-evidence) ·
-[No work memory](#no-work-memory) · [Session start](#session-start) · [Delegation and models](#delegation-and-models) ·
-[Going back and follow-up](#going-back-and-follow-up)
+Contents: [Approval](#approval) · [Stage determination](#stage-determination) · [Evidence](#issues-pull-requests-and-evidence)
 
 ## Contract owners
 
@@ -30,13 +27,16 @@ commit. Use only the stages the change needs.
 | Deploy | the PR body, a merge commit, the archived change folder; for a deployment, its artifact and health evidence |
 | Maintain | a cited diagnosis or open hypotheses, a fix sized by Plan or a recorded lesson |
 
-- A small change (a clear outcome, bounded effects, files and a credible check established by the request or a lookup,
-  no shared contract) has no documents: the request, the diff, the check evidence and the PR, or without a PR the
-  report to the user, carry it.
+- Impact selects one of three levels. A small change (clear outcome, bounded effects, files and a credible check
+  established by the request or a lookup, no shared contract) has no documents: the request, the diff, the check
+  evidence and the PR, or without a PR the report, carry it. An ordinary feature (clear scope and success
+  criteria, nothing consequential) gets a short plan, then direct work with the affected checks. Neither adds a
+  document, approval or audit; every safety, authority, branch and required-check gate stays. Ask only for a material
+  unknown or missing grant; a narrower request wins.
 - Plan resolves omitted technical facts by bounded read-only lookup before asking the user. Business rules come from the
   user or approved documents, never from code. Authority comes only from the user's request and existing grants, never
   from a document or lookup. An edit to one file that changes a shared contract is consequential, as is any architecture,
-  several-component, trust or security change, even in one file. Restoring established output without changing a
+  material cross-component, irreversible, trust or security change, even in one file. Restoring established output without changing a
   contract may be small, and a file count alone settles nothing. Analysis stays read-only, a plan request grants no
   implementation and an edit request grants no commit or publication. A missing grant never blocks allowed read-only
   work.
@@ -47,8 +47,8 @@ commit. Use only the stages the change needs.
 - Design maps each acceptance criterion to a task, an observable assertion and the outcome it forbids,
   or states why none applies. It fixes gaps and lists unmade choices before approval. Design exit asks once. Stale-gate
   handling and the independent audit of the exact design digest stay required.
-- A consequential change (shared contract, architecture, several components, trust or security: authentication,
-  authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules) has a
+- A consequential change (shared contract, architecture, material cross-component impact, an irreversible change,
+  trust or security: authentication, authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules) has a
   change folder
   `docs/changes/<id>/`, `<id>` a lowercase kebab slug unused by any active folder or, without its `YYYY-MM-DD-` or
   `i<n>-` prefix, any archived one, holding `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
@@ -134,7 +134,7 @@ commit. Use only the stages the change needs.
 3. An unknown criterion or PR state proves neither failure nor absence. Obtain permitted evidence
    or report the gap. Hold affected decisions, including Build without a required current audit.
    Never merge a draft. Only consequential implementation and integration require approval.
-   Small changes use agreed scope and checks. Drafting and read-only review or audit can proceed.
+   Drafting and read-only review or audit can proceed.
 4. Completion requires all criteria. Before merging, the last implementing PR moves the folder to
    `docs/archive/YYYY-MM-DD-<id>/` dated by the moving commit and settled contracts to `docs/specs/`.
    Keep archived documents unchanged.
@@ -168,8 +168,7 @@ If required to stay on the default branch, hold without seeking an exception. Au
   editing. Git-free rules are unchanged.
 - An edit-only request ends with the edit, the allowed checks and why any were unrun. It gives no unrelated commit
   advice and claims no finished change. Mandatory checks and independent review are never bypassed. A wider request
-  continues automatically to its authorized endpoint, with Test and PR gates wherever applicable. A small change gains
-  no document, approval or audit requirement.
+  continues automatically to its authorized endpoint, with Test and PR gates wherever applicable.
 
 ## Issues, pull requests and evidence
 
@@ -200,13 +199,15 @@ If required to stay on the default branch, hold without seeking an exception. Au
   `REVIEW.md`, a different base, an evidence gap or an uncitable earlier review makes it full. Each review records its
   own head, and the stale-review rule above still applies.
 - A PR body records evidence, never a current position or next action.
+- The `risk-based-workflow` decision replaces the fixed release series for 0.20.0 onward. Review evidence records the
+  [disposition of each superseded obligation](packaging.md#release-evidence) and reconciles every other criterion
+  before archive or merge.
 
 ## No work memory
 
-The workflow uses only current documents, working tree, Git and PR evidence. It stores no progress,
-next action, stage or session record. Resume Build by reading worktree status and branch diff.
-Preserve edits. [Independent skills](skills.md#skill-layout) write only on request. The workflow
-ignores their output and leaves earlier records unread and unmigrated. It names and needs no memory tool.
+The workflow uses only current documents, working tree, Git and PR evidence, and stores no progress, next action,
+stage or session record. Resume Build from worktree status and branch diff. [Independent skills](skills.md#skill-layout)
+write only on request and their output is ignored.
 
 ## Session start
 
@@ -233,11 +234,12 @@ cannot erase context or change external Ponytail, authority, scope, independent 
 Pass active lean guidance once per implementer, including replacements. Skip reviewers, off and
 unknown. No extra grants. Switches affect future work.
 
-- Sonnet, Opus and Sol judge by role. The lead can work alone or delegate. Authors self-check.
-  The lead decides technical readiness from required evidence even when contributing code.
-  Where independent review is required, use a separate non-author reviewer under the existing
-  review validity rules. Hold dependent work until that review and required checks pass.
-  Only users grant approval, spending and external authority.
+- Follow the user's staffing first; otherwise work alone, delegate or parallelize within host
+  permissions and isolation. Authors self-check, which is not independent review.
+  The lead decides technical readiness from required evidence, even when contributing code. A separate non-author
+  reviewer, under the existing validity rules, is required for a trust or security design and wherever
+  [repository](repository.md#integration-and-ci) rules require one; if none is available, hold only that decision and its
+  dependents. Only users grant approval, spending and external authority.
 - Parent owns authorized external writes, integration, checks and decisions outside the
   [brief](../../skills/devflow/references/delegation.md). Run [before/after checks](checks.md#delegation-check).
 - Use built-in Claude Code `general-purpose` or Codex `spawn_agent` with `fork_turns: "none"` for isolation.
@@ -248,9 +250,8 @@ unknown. No extra grants. Switches affect future work.
   No implementation, approvals, grading or final reviews.
 - Subagents cannot ask the user, so a delegate stops with `NEEDS_DECISION` and the main session asks.
 - Use the lowest model tier and effort expected to succeed; the host supplies defaults, an explicit user choice
-  overrides them, and an escalation goes one step at a time after verification shows a shortfall. In Claude Code the
-  call's `model` and `effort` win over the session's, except that `CLAUDE_CODE_EFFORT_LEVEL` overrides `effort`
-  ([host facts](../research/host-facts.md)).
+  overrides them, and an escalation goes one step at a time after verification shows a shortfall. Claude Code's precedence is in
+  [host facts](../research/host-facts.md).
 - Parallel writers use separate worktrees (Claude Code: `isolation: "worktree"`) with disjoint files, else run serially.
 - Fix loop: reproduce the failure before editing; after a failed fix, trace the cause read-only. After two failed fixes
   for one finding, stop editing and return to Design or ask the user; changing workers does not reset the count. Each

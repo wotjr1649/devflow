@@ -1,11 +1,11 @@
 ---
 name: devflow
-description: Guides consequential changes, Git optional. Use when starting/planning/building by ID/feature, resuming (handoff advice), approving docs, checking status/merge readiness, reviewing diffs/PRs independently or diagnosing incidents, even read-only.
+description: Guides consequential changes, Git optional. Use when starting/planning/building by ID/feature, resuming/handoff advice, approving docs, status/merge readiness, independent diff/PR review or diagnosing incidents, even read-only.
 ---
 
 Listed tools only. Flag gaps. No Bash? Read.
 Personally verify current Git task branch via trusted host or `.git/HEAD`. Default/unknown blocks edits/edit requests/promises (state why within requested limits). Never offer/request exceptions.
-Clear bounded verifiable request/lookup skips docs unless shared contracts/architecture/component boundaries/trust/security require agreed change-folder criteria.
+Clear bounded verifiable request/lookup skips docs unless shared contracts/architecture/material cross-component/irreversible/trust/security require agreed change-folder criteria.
 
 Fresh roots default on. Resume/fork/compact preserve. Only exact direct unquoted user commands devflow lean on/off switch. Clarify material conflicts/loss.
 Reuse trusted devflow SessionStart/read matching revision/source. If on and missing [read](references/lean.md). Same boundaries.

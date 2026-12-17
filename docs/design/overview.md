@@ -20,7 +20,7 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
    protection decide what code can decide. Lean delivery provides advice only.
    [Why](current-decisions.md#instructions-and-protections)
 5. **Short instructions, measured routing.** Token caps per skill; hosts pick skills by description, load devflow automatically through
-   the project routing line, and the trigger eval and routing check measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
+   the project routing line, and an authorized trigger eval and routing check can measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
 6. **People only at gates.** Once the scope is set, work proceeds and asks only about effects outside the user's
    existing authority and decisions only the user can make.
 

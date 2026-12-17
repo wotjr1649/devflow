@@ -822,10 +822,10 @@ Public records do not include authentication information, local absolute paths o
 ## Release smoke checklist
 
 Before a release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence), after the source, cache and loading checks
-above, and keep a verification record as described there. For 0.20.0 only, the Codex live model steps are
+above, and keep a verification record as described there. For 0.20.0 only, the Codex live model steps and the live child receipt step are
 [deferred until after publication](specs/packaging.md#release-0200-codex-live-timing): record them as open in the release
-record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Installation,
-loading, one trusted startup delivery, offline checks and all Claude steps still run before release. The `delegation-check` steps need `smoke` to have a GitHub
+record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. Installation,
+loading, one trusted startup delivery, offline checks, the delegation checks and all other Claude steps still run before release. The `delegation-check` steps need `smoke` to have a GitHub
 origin (without one `before` prints `UNVERIFIED`); they only read the remote. The expected results follow the devflow
 skill's Delegation reference and the [checks contract](specs/checks.md).
 

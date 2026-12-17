@@ -5,7 +5,8 @@ A single packaged startup definition does not prove that a host runs it once. A 
 can repeat guidance. A plausible answer and a clean tree can hide a missing stage query or an
 unexplained operation. A bare change ID can select an unrelated directory of the same name.
 Combined shell output may obscure which command produced the evidence.
-Separate requests for approval can also interrupt the same decision twice. Recording progress
+The first missing gate can be mistaken for a requirement to approve intent before drafting
+Design. Separate requests can interrupt the same decision twice. Recording progress
 in approved documents invalidates their digests without changing the work the owner requested.
 
 ## Outcome
@@ -36,7 +37,9 @@ None for local design. Installation, live trials and shared actions need their o
 - AC2. After selecting a change for status or resume, run the loaded helper's stage query alone
   on the selected directory path. Show the active path and preserve exact archive moves.
   Require trusted execution evidence even for a correct answer. Distinguish an
-  inference from a verified stage. Reject unknown effects, incomplete reads and false readiness.
+  inference from a verified stage. For an unapproved draft, explain joint approval timing
+  in the status line without granting writes. Preserve the gate lines and both approval
+  commands. Reject unknown effects, incomplete reads and false readiness.
 - AC3. Count every attempt toward 300 overall. Limit the next series to 165. Verify roles,
   limits, independent repeats, outcomes and stop rules without spending during local checks.
 - AC4. Separate local, technical, prepublication and postpublication evidence. Prevent promotion on
@@ -53,7 +56,8 @@ None for local design. Installation, live trials and shared actions need their o
   without increasing session input or requiring more reads.
 
 ## Scope, exclusions, dependencies and permissions
-Limit implementation to entry, Plan and Design guidance, operating instructions, existing tests and the private
-recorder. Preserve other skills, the helper and hooks. The only grant change is an exact Windows
+Limit implementation to entry, Plan and Design guidance, the draft status line, owning contracts,
+operating instructions, existing tests and the private recorder. Preserve all other helper behavior,
+skills and hooks. The only grant change is an exact Windows
 spelling of the same read-only helper calls in two isolated Claude controls. Trials, profile updates,
 shared actions and paid comparisons require separate authority.

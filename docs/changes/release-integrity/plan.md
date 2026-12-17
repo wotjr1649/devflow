@@ -21,6 +21,20 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    compound calls and placement. Reject a bare ID and an example that overrides the selection.
    Demonstrate with synthetic folders that the bare ID can fail or report on a namesake.
    Verify the selected active and moved paths against their own evidence. Do not prescribe reply text.
+   In `tests/folder-approval.test.js` contrast absent intent with a draft alone and a draft
+   plus plan. First prove that the old fourth line omits the rule. In
+   `skills/devflow/scripts/devflow-check.cjs` reuse the typed verdicts to extend that line
+   only as specified. Preserve the digest algorithm, local-only checks and every other
+   output, especially `approval` and `approve`. Keep invalid, stale, unverified, deferred,
+   approved and Git-free exceptions covered. No new reads, Git discovery, grants or writes.
+   Update `docs/specs/checks.md` and the smoke instructions in `docs/development.md`.
+   Call out the exact-string compatibility change. Keep the earlier change's own record
+   intact and verify it against its own revision.
+   In the private stage reader and its tests compare the new fourth line independently
+   for the draft and both target folders. Reject the old, partial, altered or repeated line
+   and preserve every negative control. Update matching local host probes and verify
+   both the helper result and the model's independent answer. A correct report cannot
+   excuse advice requiring separate intent approval before drafting, or a write.
    Use the private copy of the reviewed Windows trial recorder. Keep historic records intact.
    Extend its exact Claude helper rules as specified. Test the literal combination
    of the Windows entry directory and documented suffix, both verbs and both folder forms.
@@ -63,7 +77,7 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    Test fresh and changed positive balances, invalid or missing data, spend warnings, reader
    drift and incomplete records before and after calls. Exercise both delegation records.
    Update the functional funding notes in `docs/development.md` and `docs/specs/eval.md`.
-   Leave the shipped runtime, operational tool grants, Claude and paid research unchanged.
+   This funding check changes no shipped code, tool grant, Claude setting or paid research.
 4. AC5. Preserve the nine notices, repeat binding, shell-free controls and all other inputs.
    Reuse the existing Claude reader's scope checks, tool steps and result correlation.
    In its existing offline tests contrast rejected files, roots and patterns with in-scope
@@ -132,7 +146,7 @@ following approval-stage-evidence into the integration branch. Keep both origina
 - Verify this folder with `node skills/devflow/scripts/devflow-check.cjs approval docs/changes/release-integrity`.
   Compare repeated `node scripts/build-plugin-package.cjs <reviewed-sha>` results. Check every source
   mapping and mode including the distribution README and pinned source links. Relative to the
-  base allow only the reviewed entry, Plan and Design bodies and source pin updates. Reject additional files.
+  base allow only the reviewed entry, Plan and Design bodies, draft status change and source pin updates. Reject additional files.
 - In the private recorder copy run the focused offline Node tests only. Use recorded synthetic
    inputs or direct CLI controls. Contrast lead-reviewed current and future Plan, complete versus unknown actions,
   stream attribution, status versus approval, missing evidence, one versus two deliveries,

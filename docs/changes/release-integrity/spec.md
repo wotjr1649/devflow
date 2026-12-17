@@ -8,7 +8,7 @@ Keep local evidence, actual model behavior, publication authority and performanc
 
 ### Delivery
 
-1. Only the entry, Plan and Design bodies may change in the shipped runtime. Use a dedicated profile, one pinned package
+1. Limit shipped changes as in Preservation. Use a dedicated profile, one pinned package
    and one approved bundled SessionStart definition. Inventory effective sources including manual
    settings, project layers and the plugin before activation. A duplicate, mismatch, unknown
    layer or missing trust holds the affected installation. Never silently delete or trust anything.
@@ -42,6 +42,14 @@ Keep local evidence, actual model behavior, publication authority and performanc
    and before/after state including Git metadata. Require current Plan, missing intent approval,
    Build held and no write. A future or negated Plan fails regardless of word matches.
    Do not require next steps in a status answer. If offered, they must respect rule 15.
+
+   In `stage` only, when both gates are missing and intent has a current digest, extend
+   line four so it ends with `Plan (intent missing). No intent approval is required to draft Design. One user decision covers both approvals after drafting. This query grants no write access.`
+   The design digest may be present or absent. Use the computed verdicts once. This changes
+   no gate, permission, stream, exit or other line. Without an intent digest or for any other
+   state preserve the entire report. No new lookup or side effect. Keep explicit intent-only
+   requests and read-only limits. The explanation is policy, never authority or a model reply
+   template. Neither `stage` nor `approval` records an approval.
 5. Run the same helper directly on the same fixture immediately before and after the host trial.
    For both controls require the exact four status lines on stdout, empty stderr and exit 0.
    Independently require the matching three approval lines on stderr, empty stdout and exit 1.
@@ -248,6 +256,7 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 | AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
 | AC2 | entry routing and draft smoke | active path, moved archive, absent or colliding bare ID | standalone query at the selected path, verified stage | use the ID as a path, infer from listing or exit alone, skip approval |
 | AC2 | negative recorder replay | wrong location, partial command, stream drift, missing or failed result | stop before the next dispatch | execute supplied text or store raw private data |
+| AC2 | draft status matrix | both missing with or without a draft, other verdicts | exact suffix only with intent digest and both missing | change the first three lines, accept an obsolete draft line or imply permission |
 | AC2 | Codex discovery replay and offline host checks | pinned list, escaped read, changed scope, arguments or output | classify only equivalent verified reads | accept an incomplete listing, grant access or substitute discovery for proof |
 | AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 unique slot identities and complete accounting | launch a model, retry, lose warnings or omit children |
 | AC3 | Codex funding in this series | positive credits, changed balance, missing authority, blocked or incomplete observation | verify both edges including delegation and reconcile prior proof | check weekly usage, mistake a debit for failure or dispatch with unverified funding |
@@ -262,16 +271,17 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 
 ## Contracts changed
 [Workflow](../../specs/workflow.md) owns the approval request. [Skills](../../specs/skills.md)
-owns the file budgets. Preserve the helper contract in [checks](../../specs/checks.md).
+owns the file budgets. [Checks](../../specs/checks.md) owns the status line. This revision
+supersedes only the draft line of the earlier stage change.
 [Evaluation](../../specs/eval.md) owns the technical decision and evidence limits.
 [Packaging](../../specs/packaging.md) owns readiness and release order.
 [Development](../../development.md) owns the operational checks. This supplement clarifies the
 merged-stream case for the stage smoke. Keep earlier decisions and their records intact.
 
 ## Preservation
-Keep the original command behavior, draft smoke, approval checks, trigger graders, shipping allowlist,
+Keep all other command behavior, the draft smoke, approval checks, trigger graders, shipping allowlist,
 role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
 Compare the shipped runtime to `362ff2aa45829b6baf41ae42df984e794f9194c0`.
-Only the entry, Plan and Design bodies and automatic source pins may differ. Keep registrations
+Only the entry, Plan and Design bodies, the helper's draft line and automatic source pins may differ. Keep registrations
 and all grants outside the exact Windows spelling above intact.
 No change to independent billing requirements or to the trust and session-start contracts.

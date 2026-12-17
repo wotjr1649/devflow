@@ -5,7 +5,7 @@ Apply the [spec](spec.md) to this change, without expanding evaluation infrastru
 
 ## Files and order
 1. AC1-2. Align docs/specs/workflow.md, AGENTS.md and affected entry and stage guidance. Preserve safeguards, stages and explicit routing.
-2. AC3. Reconcile docs/specs/eval.md, docs/development.md and affected release references including packaging. Distinguish historical protocol and optional research. Leave signed records intact.
+2. AC3. Reconcile docs/specs/eval.md, docs/development.md and affected release references including docs/specs/packaging.md. Apply the transition in the spec to the run table, verdicts and active evidence. Distinguish historical protocol and optional research. Leave signed records intact.
 3. AC4. Adapt affected tests in place. Remove redundant wording constraints, retain distinct risk examples. No new runner, hook or state. Keep all unrelated files unchanged.
 
 ## Git

@@ -1,1 +1,1 @@
-Necessary only. Project>stdlib>platform>installed libs>clear line>minimal complete code. Avoid needless branches/wrappers/layers. Batch fixes/tests.
+Necessary? Project>stdlib>platform>installed>clear line>minimal code. Trim branches/wrappers/layers. Batch fixes/tests. Risks per format.

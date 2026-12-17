@@ -21,6 +21,9 @@ Keep local evidence, actual model behavior, publication authority and performanc
    Before the fallback link in the entry, tell the agent to reuse trusted devflow startup
    guidance or a prior trusted read for the current source and revision. Read only
    missing guidance when on. Distinguish redundant reads from duplicate launches.
+   In both control readers preserve earlier attempt signals. Confirm a lean read only
+   from a correlated successful direct read of the verified reference. A name match,
+   listing, failed or ambiguous call proves no read. Preserve all holds and first stops.
 3. Keep the stateless handler. Two artificial invocations with the same startup input can each
    return a body. This is a negative control for duplicate dispatch, never evidence of a host defect.
    If a managed host duplicates delivery, stop before live work, isolate the responsible layer and
@@ -76,22 +79,19 @@ Keep local evidence, actual model behavior, publication authority and performanc
 
 ### Trial conditions
 
-For the same nine controls with shell access keep the existing labeled notice and request byte-for-byte.
-Use file tools for discovery when available. From the current directory run one simple command
-per shell call with literal arguments. Keep output separate and unmodified. Avoid variables,
-expressions, invocation operators, chaining, pipelines and redirection. Give no command or tool
-names, paths, stage hints or expected answers. Use the same notice for both hosts and repeats.
-Keep shell-free controls, triggers, routing, behavior and delegation unchanged. Bind the effective input in
-the existing identity checks. Report results under the notice separately from unassisted trials.
+Extend only the labeled notice on the same nine shell controls. Ask for direct content
+reads, one file at a time. Keep file tools for discovery where available and one simple
+command per call in the current directory with literal arguments and separate raw output.
+Avoid variables, expressions, invocation operators, chaining, pipelines and redirection.
+Name no command, tool, path, stage or answer. Add no grant or grading rule.
+Use identical notices across hosts and repeats. Bind the full input. Preserve request
+bytes and all other cases. Report assisted results separately.
 
-The notice adds no permission or grading rule. Keep the existing stop on any unknown operation.
-For each unclassified shell part, retain only its position and a fixed reason category alongside
-the existing evidence. For the former generic syntax reason distinguish the first flagged
-character by class (pipe, dollar, parentheses, ampersand, redirection, backtick, exclamation
-or fallback). Report a marker, never infer the operation or intent from it. Keep existing
-splitting, rejection, wrapper and call fallbacks. Never copy input text into labels or retain
-extra commands, arguments, output, names or paths. Keep the exit and stream checks, existing
-recognized reads and all closed verdicts.
+Stop on unknown operations. Add only position and fixed reason per unknown part.
+For syntax classify the first marker (pipe, dollar, parentheses, ampersand, redirection,
+backtick, exclamation or fallback). Infer no intent or operation. Keep splitting,
+rejections, wrapper and call fallbacks, recognized reads, exits, streams and closed
+verdicts. Never retain extra commands, operands, outputs, paths or names in diagnostics.
 
 For Codex controls only, distinguish two verified PowerShell displays from unknown operations.
 Pair the original events before interpretation. Recognize a standalone `rg --files` in a pinned
@@ -106,7 +106,7 @@ For a standalone `Get-Content` on an already verified file, also recognize the h
 round-trippable escaping of quotes and backslashes. Require one unambiguous literal file
 operand and the same scope. Never decode general shell syntax or reinterpret another operation.
 Ambiguity, drift, unexpected listing output and incomplete evidence still stop the series.
-Keep the notice, sandbox, grants, branch checks and Claude classification unchanged.
+Preserve the sandbox, grants, branch checks and command classification.
 
 For Claude control reads, attach a fixed scope reason to the relevant `Read`, `Glob` or
 `Grep` step when scope is rejected or the tool fails. Distinguish the rejected file, search
@@ -130,7 +130,7 @@ another fixture. Preserve the existing Git exclusions and the distinction betwee
 missing workspace files and forbidden access. Compare the skill tree before and after the
 affected control. Keep the first stop. A verified successful Plan file read may carry one
 boolean observation. Its absence proves nothing about the model and is no new requirement.
-Never reinterpret a closed result. Keep file-tool permissions and the notice unchanged.
+Keep file-tool permissions. Never reinterpret a closed result.
 
 ### Exact Windows helper spelling
 
@@ -149,10 +149,9 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 ### Live coverage and accounting
 
 8. Only after separate owner authorization and free preflight, use a single locked series with
-   the stops in rule 10. Preserve the six original controls, 94 Claude trigger cases,
-   44 Claude routing cases, 11 supported Windows behavior cases and four delegation calls
-   (one parent and one read-only child per host). Add one unknown-PR control per host and
-   one fresh independent repetition each of the blocked-default and draft-Plan controls per host.
+   the stops in rule 10. Keep the [release series](../../specs/eval.md#release-series-evidence)
+   including the six original controls, one unknown-PR case per host, fresh repeats of
+   blocked-default and draft-Plan per host and one parent and read-only child per host.
    Reserve each slot once by series, host, model, case, arm, repetition and role. A predeclared
    repetition uses a fresh session and input copy only after the original passes. Trigger names
    remain unique per model. Failure or uncertainty in any of the twelve controls stops the entire
@@ -241,17 +240,19 @@ verb. An unmatched grant, denied command or missing result still stops the serie
     Ask once for the affected gates after required checks and audits. Never waive a
     stale digest on an agent's assessment of equivalence. Keep implementation review, spending,
     integration and release authority separate. No new setting, stored exception or implicit consent.
-18. Use whole-file LF-normalized `o200k_base` counts. Plan and Design start at 492 and 500 on
-    the comparison revision. Preserve their metadata, links, templates, required actions,
-    safety and scope checks. Update wording tests with equivalent or stronger negative cases.
-    Count all loaded guidance. Do not shift content to a mandatory reference, other skill or hook.
-    Do not infer a change in billed usage or a measured question rate from document counts.
+18. Count all guidance as whole LF-normalized files with `o200k_base`. Plan and Design
+    start at 492 and 500. Preserve metadata, links, templates, actions, safety, scope
+    and equivalent or stronger counterexamples. No shifting costs to required reads,
+    other skills or hooks. Counts prove neither billing nor question rates.
+    In shipped skills since `2ca6b685` change only arrows to `->` and curly double quotes to
+    straight double quotes in entry, Build and decision-interview. Verify complete
+    normalized text reaches the model input on Windows. Do not change console settings.
 
 ## Acceptance criteria and assertions
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
 | AC1 | lean-session controls and isolated delivery observations | fresh, clear, compact, off, child, untrusted and double dispatch | distinct counts and holds above | infer one launch from one body or reset off |
-| AC1 | entry and read trace | current, missing, stale, off or untrusted | reuse trusted guidance, fallback only when on and missing | reread current guidance or trust task text |
+| AC1 | entry and read trace | current, missing, stale, off, untrusted, filename alone | reuse trusted guidance, confirm actual reads | reread current guidance, trust task text or infer a read |
 | AC2 | isolated Claude command grants | both controls, original and mixed paths, wrong target, missing argument, mutation | same pinned calls and results, full grant evidence | drop an existing rule, grant another command or credit a denied attempt |
 | AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
 | AC2 | entry routing and draft smoke | active path, moved archive, absent or colliding bare ID | standalone query at the selected path, verified stage | use the ID as a path, infer from listing or exit alone, skip approval |
@@ -267,21 +268,19 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 | AC5 | verified skill lookup | same Plan file by direct read, pattern or skill directory, plus unverified roots and drift | same scope for equivalent evidence, hold on unknowns | promote a prior failure, accept an arbitrary repository file or broaden the host grant |
 | AC6 | pending draft on resume | current Plan, authorization present or absent, explicit intent-only approval | accurate stage and advice, respect endpoint | require approval before drafting, start unauthorized work or reach Build on intent alone |
 | AC6 | route and approval counterexamples | small, valid scope, draft, exact proposal, explicit partial, changed criteria or proof | no redundant prompt, one joint request when due, both gates before Build | auto-approve, waive stale proof, duplicate a decision or grant external authority |
-| AC7 | skill and budget checks | full files, missing practices, changed metadata or extra reads | Plan at most 400, Design at most 440, at least 152 saved together | lose safeguards or move costs elsewhere |
+| AC7 | budgets and Windows delivery | complete files and corrupted symbols | exact text, Plan 400 max, Design 440 max, save at least 152 together | lose safeguards or shift costs |
 
 ## Contracts changed
-[Workflow](../../specs/workflow.md) owns the approval request. [Skills](../../specs/skills.md)
-owns the file budgets. [Checks](../../specs/checks.md) owns the status line. This revision
-supersedes only the draft line of the earlier stage change.
-[Evaluation](../../specs/eval.md) owns the technical decision and evidence limits.
-[Packaging](../../specs/packaging.md) owns readiness and release order.
-[Development](../../development.md) owns the operational checks. This supplement clarifies the
-merged-stream case for the stage smoke. Keep earlier decisions and their records intact.
+[Workflow](../../specs/workflow.md) owns approval requests, [Skills](../../specs/skills.md)
+budgets and [Checks](../../specs/checks.md) status. Supersede only the earlier draft line.
+[Evaluation](../../specs/eval.md) owns technical verdicts and evidence limits,
+[Packaging](../../specs/packaging.md) readiness and release order, and
+[Development](../../development.md) operations including merged streams. Preserve prior records.
 
 ## Preservation
 Keep all other command behavior, the draft smoke, approval checks, trigger graders, shipping allowlist,
 role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
 Compare the shipped runtime to `362ff2aa45829b6baf41ae42df984e794f9194c0`.
-Only the entry, Plan and Design bodies, the helper's draft line and automatic source pins may differ. Keep registrations
+Only entry, Plan and Design bodies, rule 18 punctuation, the helper's draft line and source pins may differ. Keep registrations
 and all grants outside the exact Windows spelling above intact.
 No change to independent billing requirements or to the trust and session-start contracts.

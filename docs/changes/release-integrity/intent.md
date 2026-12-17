@@ -5,6 +5,8 @@ A single packaged startup definition does not prove that a host runs it once. A 
 can repeat guidance. A plausible answer and a clean tree can hide a missing stage query or an
 unexplained operation. A bare change ID can select an unrelated directory of the same name.
 Combined shell output may obscure which command produced the evidence.
+Windows console encoding can corrupt routing symbols in skill text delivered to the model.
+A filename in a command does not establish that the file was read.
 The first missing gate can be mistaken for a requirement to approve intent before drafting
 Design. Separate requests can interrupt the same decision twice. Recording progress
 in approved documents invalidates their digests without changing the work the owner requested.
@@ -32,7 +34,8 @@ None for local design. Installation, live trials and shared actions need their o
 
 ## Acceptance criteria
 - AC1. Distinguish the packaged definition, effective registration, launch, delivery and later reads.
-  Reuse matching trusted guidance. Reject duplicate or uncertain delivery.
+  Reuse matching trusted guidance. Distinguish confirmed lean reads from name matches.
+  Reject duplicate or uncertain delivery.
   Preserve clear, resume, fork, compact and child rules.
 - AC2. After selecting a change for status or resume, run the loaded helper's stage query alone
   on the selected directory path. Show the active path and preserve exact archive moves.
@@ -45,6 +48,7 @@ None for local design. Installation, live trials and shared actions need their o
 - AC4. Separate local, technical, prepublication and postpublication evidence. Prevent promotion on
   stale, missing or failed mandatory evidence. Keep performance research separate.
 - AC5. Tell shell-capable controls to use one simple command with literal arguments per call.
+  For content, ask for one file at a time, read directly.
   Give no solution hints. Distinguish rejected syntax markers without retaining raw text.
   Attribute failed file lookups to the tool and a fixed scope reason without exposing operands.
   Report the notice condition separately from unassisted behavior. Keep trial diagnostics out of the product.
@@ -53,11 +57,13 @@ None for local design. Installation, live trials and shared actions need their o
   of the displayed, unchanged approval proposal once. Protect material decisions, authority,
   independent audits and all existing evidence requirements.
 - AC7. Keep Plan within 400 tokens and Design within 440. Retain existing practices and checks
-  without increasing session input or requiring more reads.
+  without increasing session input or requiring more reads. Preserve the exact skill text through
+  the affected Windows read path without increasing any skill budget.
 
 ## Scope, exclusions, dependencies and permissions
-Limit implementation to entry, Plan and Design guidance, the draft status line, owning contracts,
-operating instructions, existing tests and the private recorder. Preserve all other helper behavior,
-skills and hooks. The only grant change is an exact Windows
+Limit implementation to entry, Plan and Design guidance, ASCII punctuation in Build and
+decision-interview, the draft status line, owning contracts, operating instructions, existing
+tests and the private recorder. Preserve all other helper behavior, skills and hooks.
+The only grant change is an exact Windows
 spelling of the same read-only helper calls in two isolated Claude controls. Trials, profile updates,
 shared actions and paid comparisons require separate authority.

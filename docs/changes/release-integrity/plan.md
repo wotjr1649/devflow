@@ -78,7 +78,8 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    drift and incomplete records before and after calls. Exercise both delegation records.
    Update the functional funding notes in `docs/development.md` and `docs/specs/eval.md`.
    This funding check changes no shipped code, tool grant, Claude setting or paid research.
-4. AC5. Preserve the nine notices, repeat binding, shell-free controls and all other inputs.
+4. AC5. Extend the notice once for the nine shell controls as specified. Check the exact
+   suffix, repeat binding and coverage. Leave shell-free controls and all other inputs intact.
    Reuse the existing Claude reader's scope checks, tool steps and result correlation.
    In its existing offline tests contrast rejected files, roots and patterns with in-scope
    errors and successful reads. Include multiple lookups, an earlier stop and identifying
@@ -94,6 +95,14 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    an earlier stop. Record a successful Plan read without retaining new operands.
    In preflight use the same authorized scope to verify the supported sibling lookups.
    Add no file-tool permission, hook, parser or framework.
+   For AC1 keep all existing control attempt counters and exclusions. In both private readers
+   record confirmed lean reads separately. Reuse the classifier's resolved literal operand,
+   pinned file and paired successful result. A shell read needs one direct file operation
+   and the matching body. A native read needs the verified reference and successful content
+   evidence. Preserve the first failure, incomplete evidence and approval checks. Test
+   current and missing files, lookalikes, names in listings or arguments, failed and partial
+   results, unknown operations and repeated reads without retaining operands or raw output.
+   Update the control notes in `docs/development.md`. No new allowance or automatic verdict.
 5. AC1–AC5. Update the operating notes in `docs/development.md` and `docs/specs/eval.md`.
    Keep spent totals in the run evidence and the cumulative cap in the contract. Preserve
    `docs/specs/packaging.md`. Replace superseded or duplicate prose within current budgets. Keep the
@@ -112,6 +121,15 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
 7. AC7. Set the two lower limits in `docs/specs/skills.md` and `tests/devflow-token-budget.cjs`.
    Verify the existing whole-file and session checks, all links, the unchanged frontmatter and
    no new required reads. Update existing assertions only where their wording or requirement changed.
+   For the Windows correction compare the entry, `skills/devflow-build/SKILL.md` and
+   `skills/decision-interview/SKILL.md` against the exact punctuation substitutions
+   from the prior revision. Adapt `tests/skills.test.js` including its negative examples.
+   Check that the three files use ASCII without constraining user text or other skills.
+   Confirm no growth against 500, 500 and 429. In the isolated Codex preflight use the
+   existing local response fixture and the installed files. Compare actual tool output and
+   subsequent model input with each complete file after newline normalization. Include
+   the unchanged lean reference as a control. Reject substitutions, missing or clipped
+   text even with a successful exit. No provider calls or console configuration changes.
 8. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
    Check the candidate locally and require a separate independent review. Record exact hashes for
    private scripts and bind them to their checks without publishing private paths, prompts or logs.
@@ -146,7 +164,8 @@ following approval-stage-evidence into the integration branch. Keep both origina
 - Verify this folder with `node skills/devflow/scripts/devflow-check.cjs approval docs/changes/release-integrity`.
   Compare repeated `node scripts/build-plugin-package.cjs <reviewed-sha>` results. Check every source
   mapping and mode including the distribution README and pinned source links. Relative to the
-  base allow only the reviewed entry, Plan and Design bodies, draft status change and source pin updates. Reject additional files.
+  base allow only the reviewed skill and helper changes in the spec and automatic source pin updates.
+  Reject additional files. Against `2ca6b685` allow only punctuation in the three skills and automatic pins in the package.
 - In the private recorder copy run the focused offline Node tests only. Use recorded synthetic
    inputs or direct CLI controls. Contrast lead-reviewed current and future Plan, complete versus unknown actions,
   stream attribution, status versus approval, missing evidence, one versus two deliveries,

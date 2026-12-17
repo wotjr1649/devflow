@@ -19,7 +19,7 @@ The owner chose exact implementation briefs, attributable branch evidence and a 
 None.
 
 ## Acceptance criteria
-- AC1. Each on implementer receives the current advice once. Other roles, off and unknown receive none. A summary cannot prove delivery.
+- AC1. The brief rule requires one current body per on implementer and none for other roles, off or unknown. The evidence check accepts only observed matching receipt. Live delivery remains a separate release requirement.
 - AC2. Attribute task-branch evidence to the current checkout before the first edit attempt. Distinguish direct lookup, trusted host and unknown.
 - AC3. Preserve the first stop and independent funding result. Only a valid reply with normal process exit qualifies for extended stream drainage.
 

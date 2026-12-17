@@ -21,7 +21,7 @@ Resume/status run `stage docs/changes/<id>` alone at selected path→reported Pl
 `node "<entry directory>/scripts/devflow-check.cjs" <command>`
 Missing: hold without searching.
 Deferred blocks approval/remote. Evidence gaps hold.
-Plan blocks Build. Draft Design before joint approval.
+Plan blocks Build. Joint approval follows Design drafting.
 
 Approved criteria unmet→Build→Test (trust/security: READY audit)
 

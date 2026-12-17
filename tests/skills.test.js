@@ -162,10 +162,13 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 
 // A status query cannot replace the approval checks for implementation or integration.
 // Agreed criteria go in the change folder, beside component boundaries; the status query then names the selected path, not the bare ID.
-// The status block holds the timing (Plan blocks Build; Design is drafted before joint approval); the selector keeps only the gate, so no standalone approval step can sit between Plan and Design.
+// Status explains approval timing without granting permission to write a draft.
 const buildGate = /For consequential build\/merge verify/
 const gateAfter = /Ask ties\. For consequential build\/merge verify user-approved/
-const planTiming = /Deferred blocks approval\/remote\. Evidence gaps hold\. Plan blocks Build\. Draft Design before joint approval\. Approved criteria unmet→Build/
+const planTiming = /Deferred blocks approval\/remote\. Evidence gaps hold\. Plan blocks Build\. Joint approval follows Design drafting\. Approved criteria unmet→Build/
+const GATE_PIN = 'gate right after the selector'
+const TIMING_PIN = 'Plan blocks Build and joint approval follows Design drafting, at the status'
+const STATUS_LINE = 'Plan blocks Build. Joint approval follows Design drafting.\n'
 const criteriaPath = /require agreed change-folder criteria\.[\s\S]*Resume\/status run `stage docs\/changes\/<id>` alone at selected path→/
 test('the approval rule: templates hold no Status line, and the files name approve and approval <folder>', () => {
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
@@ -177,38 +180,39 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const design = read(stageFile('design'))
   const APPROVAL = [
     ['user only', /For consequential build\/merge verify user-approved `approval <folder>` hashes\. Git-free:/],
-    ['gate right after the selector', gateAfter],
-    ['Plan blocks Build and Design is drafted before joint approval, at the status', planTiming],
+    [GATE_PIN, gateAfter],
+    [TIMING_PIN, planTiming],
     ['criteria and selected path', criteriaPath],
     ['component boundaries', /shared contracts\/architecture\/component boundaries\/trust\/security/],
   ]
   assertPins('approval', entry, APPROVAL)
-  const gatePin = 'gate right after the selector', timingPin = 'Plan blocks Build and Design is drafted before joint approval, at the status'
-  const tline = 'Plan blocks Build. Draft Design before joint approval.\n'
   const mutants = []
   for (const [why, from, to, pin] of [
-    ['old ambiguous text', 'Ask ties.\nFor consequential build/merge verify', 'Ask ties.\nJoint approval follows Design. Only consequential build/merge: verify', gatePin],
-    ['the old selector sentence returns', 'Ask ties.\n', 'Ask ties.\nBoth approvals together after Design. ', gatePin],
-    ['intent approval first at the selector', 'Ask ties.\n', 'Ask ties.\nIntent approval follows Plan. ', gatePin],
-    ['standalone Plan approval before the gate', 'Ask ties.\n', 'Ask ties.\nApprove intent after Plan.\n', gatePin],
-    ['standalone Plan approval on the selector line', 'Ask ties.', 'Ask ties. Approve intent after Plan.', gatePin],
-    ['early approval between stages', 'Ask ties.\n', 'Ask ties.\nApprove intent before Design.\n', gatePin],
-    ['absent status timing', tline, '', timingPin],
-    ['no Build hold', 'Plan blocks Build. ', '', timingPin],
-    ['Build allowed on Plan', 'Plan blocks Build.', 'Plan allows Build.', timingPin],
-    ['intent approval requested first', 'Draft Design before joint approval.', 'Ask for intent approval first.', timingPin],
-    ['separate intent approval before drafting', 'Draft Design before joint approval.', 'Approve intent before drafting Design.', timingPin],
-    ['reversed timing', 'before joint approval', 'after joint approval', timingPin],
-    ['separate approvals', 'before joint approval', 'before separate approvals', timingPin],
-    ['intent approval alone', 'joint approval', 'intent approval', timingPin]]) {
+    ['old ambiguous text', 'Ask ties.\nFor consequential build/merge verify', 'Ask ties.\nJoint approval follows Design. Only consequential build/merge: verify', GATE_PIN],
+    ['the old selector sentence returns', 'Ask ties.\n', 'Ask ties.\nBoth approvals together after Design. ', GATE_PIN],
+    ['intent approval first at the selector', 'Ask ties.\n', 'Ask ties.\nIntent approval follows Plan. ', GATE_PIN],
+    ['standalone Plan approval before the gate', 'Ask ties.\n', 'Ask ties.\nApprove intent after Plan.\n', GATE_PIN],
+    ['standalone Plan approval on the selector line', 'Ask ties.', 'Ask ties. Approve intent after Plan.', GATE_PIN],
+    ['early approval between stages', 'Ask ties.\n', 'Ask ties.\nApprove intent before Design.\n', GATE_PIN],
+    ['absent status timing', STATUS_LINE, '', TIMING_PIN],
+    ['no Build hold', 'Plan blocks Build. ', '', TIMING_PIN],
+    ['Build allowed on Plan', 'Plan blocks Build.', 'Plan allows Build.', TIMING_PIN],
+    ['the old imperative form, which orders drafting from a status', 'Joint approval follows Design drafting.', 'Draft Design before joint approval.', TIMING_PIN],
+    ['a drafting instruction', 'Joint approval follows Design drafting.', 'Draft Design first.', TIMING_PIN],
+    ['intent approval requested first', 'Joint approval follows Design drafting.', 'Ask for intent approval first.', TIMING_PIN],
+    ['separate intent approval before drafting', 'Joint approval follows Design drafting.', 'Approve intent before drafting Design.', TIMING_PIN],
+    ['reversed timing', 'follows Design drafting', 'precedes Design drafting', TIMING_PIN],
+    ['separate approvals', 'Joint approval', 'Separate approvals', TIMING_PIN],
+    ['intent approval alone', 'Joint approval', 'Intent approval', TIMING_PIN]]) {
     assert.ok(entry.includes(from), 'counterexample anchor: ' + why)
     mutants.push([why, entry.replace(from, to), pin])
   }
   // The status line follows the query block: before the query or after the Build row it is misplaced.
-  mutants.push(['status line before the query', entry.replace(tline, '').replace('Resume/status run', tline + 'Resume/status run'), timingPin],
-    ['status line after the Build row', entry.replace(tline, '').replace('READY audit)\n', 'READY audit)\n' + tline), timingPin],
-    ['both old versions together', entry.replace(tline, '').replace('Ask ties.\n', 'Ask ties.\nBoth approvals together after Design. '), timingPin],
-    ['both old versions together', entry.replace(tline, '').replace('Ask ties.\n', 'Ask ties.\nBoth approvals together after Design. '), gatePin])
+  const oldBoth = entry.replace(STATUS_LINE, '').replace('Ask ties.\n', 'Ask ties.\nBoth approvals together after Design. ')
+  mutants.push(['status line before the query', entry.replace(STATUS_LINE, '').replace('Resume/status run', STATUS_LINE + 'Resume/status run'), TIMING_PIN],
+    ['status line after the Build row', entry.replace(STATUS_LINE, '').replace('READY audit)\n', 'READY audit)\n' + STATUS_LINE), TIMING_PIN],
+    ['both old versions together: no status timing', oldBoth, TIMING_PIN],
+    ['both old versions together: the old selector sentence', oldBoth, GATE_PIN])
   for (const [why, mutated, pin] of mutants) assert.ok(missingPins(mutated, APPROVAL).includes(pin), 'counterexample: ' + why)
   assert.doesNotMatch(entry.replace('change-folder criteria', 'criteria'), criteriaPath, 'counterexample: criteria lost the change folder')
   assert.doesNotMatch(entry.replace('docs/changes/<id>', '<id>'), criteriaPath, 'counterexample: criteria kept, path lost')
@@ -314,10 +318,10 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
 test('status uses the document stage and defers decisions that need work evidence', () => {
   // The package ships the entry, not workflow.md. Check the fallback there, including its position.
   // The shared helper form sits on the line right after an imperative that runs the stage query alone for the selected folder.
-  const route = /New→Plan\s+Resume\/status run `stage docs\/changes\/<id>` alone at selected path→reported Plan\/Design\r?\n`node "<entry directory>\/scripts\/devflow-check\.cjs" <command>`\r?\nMissing: hold without searching\.\r?\nDeferred blocks approval\/remote\. Evidence gaps hold\.\r?\nPlan blocks Build\. Draft Design before joint approval\.\s+Approved criteria unmet→Build/
+  const route = /New→Plan\s+Resume\/status run `stage docs\/changes\/<id>` alone at selected path→reported Plan\/Design\r?\n`node "<entry directory>\/scripts\/devflow-check\.cjs" <command>`\r?\nMissing: hold without searching\.\r?\nDeferred blocks approval\/remote\. Evidence gaps hold\.\r?\nPlan blocks Build\. Joint approval follows Design drafting\.\s+Approved criteria unmet→Build/
   const entry = read(ENTRY)
   assert.match(entry, route)
-  for (const term of ['New→Plan', 'Resume/status', 'run ', 'docs/changes/<id>', 'alone', 'at selected path', 'Plan/Design', 'node "<entry directory>/scripts/devflow-check.cjs" <command>', 'Missing: hold without searching', 'Deferred', 'blocks', 'approval/remote', 'Evidence gaps hold', 'Plan blocks Build', 'Draft Design before joint approval', 'Approved criteria unmet'])
+  for (const term of ['New→Plan', 'Resume/status', 'run ', 'docs/changes/<id>', 'alone', 'at selected path', 'Plan/Design', 'node "<entry directory>/scripts/devflow-check.cjs" <command>', 'Missing: hold without searching', 'Deferred', 'blocks', 'approval/remote', 'Evidence gaps hold', 'Plan blocks Build', 'Joint approval follows Design drafting', 'Approved criteria unmet'])
     assert.doesNotMatch(entry.replace(route, line => line.replace(term, '')), route, 'counterexample: no ' + term)
   // Essential actions, not a reply: each mutation of the standalone query must leave the route.
   const helperLine = '`node "<entry directory>/scripts/devflow-check.cjs" <command>`\nMissing: hold without searching.'
@@ -338,14 +342,18 @@ test('status uses the document stage and defers decisions that need work evidenc
     ['a lost reported condition', 'reported ', ''],
     ['a lost missing-helper hold', 'Missing: hold without searching.', 'Missing: search for it.'],
     ['a lost evidence hold', ' Evidence gaps hold.', ''],
-    ['a lost status line', 'Plan blocks Build. Draft Design before joint approval.\n', ''],
+    ['a lost status line', STATUS_LINE, ''],
     ['a lost Build hold', 'Plan blocks Build. ', ''],
-    ['a lost draft before approval', 'Draft Design before joint approval.', 'Ask for intent approval first.'],
-    ['reversed timing', 'before joint approval', 'after joint approval'],
+    ['the old imperative form', 'Joint approval follows Design drafting.', 'Draft Design before joint approval.'],
+    ['an intent-first instruction before drafting', 'Joint approval follows Design drafting.', 'Ask for intent approval first.'],
+    ['reversed timing', 'follows Design drafting', 'precedes Design drafting'],
+    ['a contradictory instruction between New and Resume', 'New→Plan\n', 'New→Plan\nApprove intent first.\n'],
   ]) {
     assert.ok(entry.includes(from), 'anchor: ' + why)
     assert.doesNotMatch(entry.replace(from, to), route, 'counterexample: ' + why)
   }
+  assert.doesNotMatch(entry.replace(STATUS_LINE, '').replace('Resume/status run', STATUS_LINE + 'Resume/status run'), route, 'counterexample: the status line before the query')
+  assert.doesNotMatch(entry.replace(STATUS_LINE, '').replace('READY audit)\n', 'READY audit)\n' + STATUS_LINE), route, 'counterexample: the status line after the Build row')
   assert.doesNotMatch(entry.replace(helperLine + '\n', '').replace(/\s*$/, '\n' + helperLine + '\n'), route, 'counterexample: the helper form moved away from the instruction')
   assert.doesNotMatch(entry.replace('Approved criteria unmet', 'Approved with gaps'), route, 'missing evidence cannot trigger Build')
   // Approved documents are not a Plan or Design result: the helper reports `context required (gates approved)` (run on a real fixture in folder-approval.test.js), so the route goes on to Build, Test or Deploy.

@@ -385,7 +385,8 @@ then `-Command`). A literal `Get-Content -LiteralPath` of a verified installed f
 and backslashes. A single-quoted `rg --files` may name one visible relative directory in the pinned fixture.
 Verify the resolved application, pin its path, version and SHA-256, and recheck it with `RIPGREP_CONFIG_PATH` unset.
 Require every expected visible file exactly once, allowing either separator and any order. The only supported
-ignore file is a root `.gitignore` excluding `artifacts/` and `.work/`. Reject links, hidden operands and extra flags.
+ignore file is the fixture's root `.gitignore` excluding the `artifacts` and `.work` directories. Reject links,
+hidden operands and extra flags.
 Neither read proves a stage or selects a target.
 
 ### Reviewing approval waits

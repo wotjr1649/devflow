@@ -4,7 +4,8 @@ This spec owns the repository layout, the two host manifests, the distribution p
 and rollback order. [Development](../development.md) has the commands for building and testing a development copy.
 
 Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) · [Version](#version) ·
-[Distribution](#distribution) · [Release and rollback](#release-and-rollback)
+[Distribution](#distribution) · [Release readiness](#release-readiness) ·
+[Release and rollback](#release-and-rollback)
 
 ## Layout
 
@@ -56,21 +57,35 @@ package tag. The catalogs inside this repository keep the development name `devf
 uses a separate worktree with no private files, and the installed copy is compared with the tracked files of the tag
 or test commit. Listing text and policy links describe the data the release handles.
 
+## Release readiness
+
+Local, technical, prepublication and postpublication evidence stay apart; a later class never fills a gap in an earlier
+one. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)), the
+version PR and verified main CI. It also needs the exact main package built twice with identical results, only the
+allowed files, both version pins and the isolated installation checks. A mismatch holds.
+
+For a version-only PR, only the two manifest `version` values may differ in the runtime. Verify the exact delta,
+including normalization of the automatically pinned credits links to unchanged sources. Matching behavior evidence may
+be reused; package, installation, trust, loading and current CI checks repeat on the versioned revision. Other drift
+holds the affected result. It grants no authority: the
+release below runs only on a matching user instruction. Actual tag, release, catalogs and fresh installed versions
+are postpublication facts, verified after publication.
+
 ## Release and rollback
 
 A user-instructed release runs in this order:
 
 1. Bump both manifest versions; re-pin the Codex policy URLs if `docs/policies.md` changed. Pass checks, review and the
    [merge gate](repository.md#integration-and-ci), and merge into main.
-2. Confirm remote main, its merge commit and its passing CI. Build the package from that commit, verify it, and
-   publish `package-v0.y.z` on it from a separate distribution checkout, keeping the source pre-push gate intact. It is
-   the release's only tag; never rewrite an existing tag.
+2. Confirm remote main, its merge commit, its passing CI and [RELEASE READY](#release-readiness). Build the package
+   from that commit, verify it, and publish `package-v0.y.z` on it from a separate distribution checkout, keeping the
+   source pre-push gate intact. It is the release's only tag; never rewrite an existing tag.
 3. Write the GitHub Release on that tag: changes, verification, limitations, tested environments, the source commit,
    a comparison with the previous package's source and a link to the
    [data handling policy](../policies.md#privacy-and-data-handling).
 4. Point both shared catalog entries at the verified package URL and tag, validate them and publish the catalog.
 5. On both hosts, update the marketplace and install or update the plugin; compare the installed source, version and
-   files with the tag in a new session. The user sets up automatic updates.
+   files with the tag in a new session; this is the postpublication verification. The user sets up automatic updates.
 
 Rollback restores the previous verified source in both catalogs together and publishes them; the user then updates
 the hosts and both installed versions are verified. A host that refuses an older version gets only this plugin

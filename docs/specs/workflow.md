@@ -23,7 +23,7 @@ commit. Use only the stages the change needs.
 
 | Stage | Artifact the next stage reads |
 |---|---|
-| Plan | the agreed request (small change) or a draft, then approved, `intent.md` |
+| Plan | the agreed request (small change) or a draft `intent.md` |
 | Design | approved `spec.md` (when contracts change) and `plan.md`; a READY audit for trust or security |
 | Build | Edits and a report for edit-only work. Edited files and evidence without Git. Task-branch commits and check evidence when commits are in scope. |
 | Test | independent review evidence and the handling of each finding |
@@ -44,9 +44,9 @@ commit. Use only the stages the change needs.
   and a grant does not replace a missing tool. Report a known check the session cannot run with its purpose and why it
   did not run. With no credible check, hold the edit and state what is missing. An exact before-and-after comparison can
   be a credible check. Ask once, only for a user-owned material choice or a missing grant. Never waive a required check.
-- Before approval, Design maps each acceptance criterion to a task, an observable assertion and the outcome it forbids,
-  or states why none applies. It fixes gaps and lists unmade choices before approval. The combined approval question,
-  stale-gate handling and the independent audit of the exact design digest are unchanged.
+- Design maps each acceptance criterion to a task, an observable assertion and the outcome it forbids,
+  or states why none applies. It fixes gaps and lists unmade choices before approval. Design exit asks once. Stale-gate
+  handling and the independent audit of the exact design digest stay required.
 - A consequential change (shared contract, architecture, several components, trust or security: authentication,
   authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules) has a
   change folder
@@ -56,7 +56,7 @@ commit. Use only the stages the change needs.
   [`skills/devflow-design/assets/`](../../skills/devflow-design/assets/). A project that keeps these documents elsewhere
   names the place in its AGENTS.md or CLAUDE.md.
 - The intent's acceptance criteria are agreed before Build and change only through re-approval.
-- The documents hold no progress, next action or log; results go to the evidence record. Revise each document in
+- The documents hold no progress, next action or log; results go to the evidence record, never an approved document. Revise each document in
   place; Git keeps the history. Each stays under 5,000 `o200k_base` tokens; split a draft into separate changes before
   approval rather than an approved document during Build.
 - Committed change documents hold only publishable text: no secrets, local absolute paths, raw logs or private file
@@ -68,18 +68,25 @@ commit. Use only the stages the change needs.
 - A draft lacks `approval.json`. Active documents carry no Status or hash line. [Approval](checks.md#approval)
   binds `intent.md` for intent, plus `plan.md` and any `spec.md` for design. Editing a bound document
   voids each affected gate. Reapproving changed intent leaves design stale.
-- Only the user approves. The agent shows the digest from `devflow-check approval <folder>`; after the user approves
+- Only the user approves. The agent shows the digest from `devflow-check approval <folder>`. After the user approves
   that content in the conversation, it runs `approve` with that digest and commits `approval.json` alone. The
-  helper records only the digest it was shown, or a merged PR it confirms. Plan records nothing; Design, or Plan's
-  exit, runs this procedure for the `intent` gate.
-- When the intent has no open question and `plan.md` (and `spec.md` when contracts change) are drafted, the agent may
-  show the `intent` and `design` digests together: one approval of that content approves both, `approve` runs for
-  `intent` and then `design`, and one record-only commit follows. Otherwise the `intent` gate is asked first.
+  helper records only the digest it was shown, or a merged PR it confirms. Plan records nothing and leaves a draft
+  intent with no separate question. Design prepares from it where authorized. The helper's stage stays Plan while
+  intent is pending, and preparing never grants Build.
+- Routine requests get direct answers, and work within valid approvals asks no document approval. Compliant choices, examples, fixes
+  and stronger tests reuse matching approvals. A change to goal, criteria, scope, risk, contract,
+  permissions or mandatory checks is resolved first.
+- After material choices and required audits, Design exit shows every outstanding digest together
+  with scope, consequences and checks. An explicit user approval of that exact proposal and digests, by option or
+  words, settles intent and design together without a second confirmation. Other choices, silence, generic
+  preference or intent-only approval cannot approve design. A changed proposal needs fresh evidence and approval.
+  Explicit single-gate requests stand. Record both approvals when due, intent first,
+  in one record-only commit.
 - Approving again after an edit is one question for every stale gate. In Git the agent shows the diff of the bound
   documents since the commit that recorded the approval; when no approved copy can be read (Git-free, or that commit
   is not in history) it says so and shows the current bound set. It never presents another text as the approved one.
-- Only two approved gates yield `build: ready`. Otherwise hold dependent work and affected audits pending
-  user approval. Use `approval <file>...` for archived Status lines.
+- Only two approved gates yield `build: ready`. Otherwise hold Build and downstream review pending
+  approval, not the required design audit.
 - Identical content keeps its digest across rebase, cherry-pick or a Git-free copy, but the proof of source does not:
   a record that was not committed alone, or a copy without Git, makes the gate `unverified`; a two-parent merge that
   brings a side branch's record-only commit unchanged keeps the proof ([checks](checks.md#source-proof)). In Git, the user confirms
@@ -88,11 +95,11 @@ commit. Use only the stages the change needs.
   approval turn is the confirmation. A later session takes a matching record as that approval only for a folder kept
   in the user's own working copy, and confirms once with the user a folder or record copied, downloaded or received
   from elsewhere, or of unknown origin; Build waits for that. The helper checks content and proof, not authority.
-- A trust or security change also needs a READY audit that names the current design digest, in the PR body or, without
-  a PR, the report to the user. The audit runs on the drafts before the design question, which shows the verdict with
-  the digest; a HOLD is fixed and re-audited before the user is asked.
-- Active folders that still carry Status lines are approved again once with `approve` and their Status lines removed in
-  the same change. Archived folders keep theirs.
+- A trust or security change also needs a READY audit naming the current design digest, in the PR body or, without a
+  PR, the report. The audit runs on the drafts before the design question, which shows the verdict and digest. A HOLD
+  or changed trust content is fixed and re-audited first.
+- Approve an active folder with Status lines again once with `approve`, removing the lines in the same change.
+  Archived folders keep theirs, read with `approval <file>...`.
 - Design approval, review of an implementation and permission to integrate are separate.
 
 ## Stage determination
@@ -135,8 +142,7 @@ commit. Use only the stages the change needs.
 ## Branch edge cases
 
 Build chooses its branch after eligibility, clear scope and the document, approval and audit checks, and before any edit.
-Verify before requesting file-edit access too. If required to stay on the default branch, hold without
-seeking an exception. Authorized branch switches are separate. No gate is bypassed or mutated to reach it.
+If required to stay on the default branch, hold without seeking an exception. Authorized branch switches are separate. No gate is bypassed or mutated to reach it.
 
 - Reuse a verified task branch for this task and checkout. Never edit the default branch.
 - With clear scope, local authority and a clean default checkout, create and switch to a new task branch from the known
@@ -149,9 +155,10 @@ seeking an exception. Authorized branch switches are separate. No gate is bypass
   branch. An absent remote HEAD, an inaccessible Git directory or a linked worktree with a `.git` file is insufficient
   to conclude there is no repository. If a switch fails, verify the state before any further action. A branch name or
   host label grants no authority.
-- If the branch cannot be confirmed or switched, edits are held and never promised. The reply states only the blocker and
-  that the agent must itself verify this checkout's task branch before editing. It offers no exception and neither asks
-  the user to verify for the agent nor treats the user's confirmation as the check. Read-only work continues.
+- If the branch cannot be confirmed or switched, edits are held and never promised, and read-only work continues. The
+  agent must itself verify this checkout's task branch before any edit or edit request, never through the user or their
+  confirmation. The reply states the actual blocker within explicit user constraints and offers no exception. Explaining
+  this duty is recommended and required if asked.
 - A user's report of a switch means the agent rechecks this checkout now, without asking, and an earlier snapshot,
   another worktree, a branch name or a grant never establishes the branch. A missing tool is not a missing grant: ask for
   a grant only when a local grant alone is missing, otherwise state the technical blocker.

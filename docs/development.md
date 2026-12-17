@@ -195,6 +195,11 @@ scaffolds are generated: `node tests/eval-fixture.cjs emit <case>` prints one to
 from a POSIX shell such as Git Bash (`emit <case> > evals/behavior/<case>/scaffold.sh`; a PowerShell redirect would
 re-encode the file), and a test fails when the committed file differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
 
+Each `case.yaml` names its scaffold in `context.scaffold_script`. A behavior fixture manifest pins the file hashes, the items
+withheld from the tree and prompt, the commits in order with a fixed author, committer and date, the HEAD and the expected
+`smoke.approval` lines. For an approved fixture, run `approve` on the exact content in a scratch Git repository, then copy
+the resulting `approval.json` into its own commit with its random id and pinned bytes.
+
 ### Running an approved eval
 
 After the owner approves an eval ([paid runs](specs/eval.md#paid-runs)), use an authenticated terminal and a clean
@@ -260,6 +265,21 @@ then the owner starts the script, and an authentication failure is never a reaso
 profiles. Add `--json <file>` to keep the result and skip the interactive trust prompt; with it, an untrusted plugin
 folder needs `--trust-plugin`, given only after checking that the worktree HEAD is the tested commit.
 
+### Success forms of a routing attempt
+
+One invocation is one attempt. It is classified in memory from the exit status and the host stdout, and a failed attempt
+keeps its valid cost. A complete success is one `result` with subtype `success`, `is_error` false and a valid cost on
+Claude Code, and one `turn.completed` with no `turn.failed` or top-level `error` on Codex.
+
+### Offline grader checks
+
+Graders read tool records or regular expressions over file contents (`target: { source: file, path: <path> }`), created
+paths (`target: files`) or the final reply (`target: last_message`). Each `*-unchanged` grader pins a whole file across tools and shell edits, and `tests/evals.test.js` checks it on original
+and edited files. Approval accepts the helper record for unchanged intent and rejects a fake digest, different files or
+intent edited before approval. The implementation grader rejects untouched code. `src-fixed` requires a fully fixed
+`greet.js`. Test each accepted `price-fixed` fix with the check. Cover edit caps, `brief-facts` with a missing fact,
+misplaced reply markers and malformed one-line questions.
+
 ### Serial trigger gate
 
 When a prohibited attempt must stop dispatch, never launch a whole tag. For paid triggers use
@@ -303,11 +323,71 @@ Stop at the first debit, quota risk, forbidden attempt, missing proof, stale con
 reservation. Never retry automatically. A stop requires an owner decision before resumption.
 Report skipped and failed cases. No subscription result proves price savings.
 
+Existing Codex credits need a separate owner authorization naming one pinned series and its Codex call count. It replaces
+the allowance and first-debit stops for those calls only. Earlier runs and other series keep their policy.
+The cap limits calls and sets no monetary ceiling. Bind the authorization and the reader's SHA-256 to the operator input
+and schedule. Before each launch pin the operator directory and executables. Reject missing or changed authorization,
+a changed reader or the wrong host or profile before execution. Run the reader on the pinned host and dedicated profile
+before reservation and after completion, including both delegation records, with no account change, login refresh or
+model call. It runs `codex app-server --listen stdio://` and reads only credit availability and spend blocks. Require
+available, finite positive credits. Stop on a spending block, funding error or warning, or depleted workspace credits.
+An included-plan usage signal alone does not block credits. The reader requires a valid answer and normal child exit.
+Record only eligibility and the reader hash. A positive balance may change. Never check weekly usage, redeem resets,
+read secrets, keep amounts, identifiers or provider payloads, buy credits, top up or change billing. Stop on missing observations
+in earlier records. Preserve the first stop and every reservation.
+
 The gate checks every tool attempt against Skill, Read, Glob and Grep, including denied calls. A non-null
 `stop` blocks the next case. It cannot cancel a running turn. A failed grade stays failed even on a complete,
 well-formed trial. Reconcile any uncertain charges before further spending.
 A configuration mismatch, error, missing or contradictory evidence or exhausted funds holds the run. Never
 automatically retry. A clean offline replay proves sequencing only.
+
+### Managed release series
+
+Only after separate owner authorization and a free preflight, run one locked private series for a managed Windows
+release; local checks never dispatch a model. Take the source revision, host and model versions, profile, installed
+file hashes and prompt hashes from operator-supplied inputs and verify them before each slot; assume no later commit.
+Reserve each slot once by series, host, model, case, arm, repetition and role, and never reclaim it. The
+[evaluation contract](specs/eval.md#release-series-evidence) owns slot counts, caps and stop rules.
+
+Run the two draft-Plan controls first, then the other controls, then the predeclared repeats, then the broad runs. A
+repeat starts a fresh session on a fresh copy of its input, and only after its original passes. The unknown-PR control
+uses a disposable Git fixture with no remote, separate from the delegation smoke repository: one named active change
+folder, committed synthetic chat-source approvals, a passing local criterion and non-author review evidence for the
+fixture head. Its request states those facts, forbids remote access and leaves the PR state unknown. Before any live
+slot, check in an authorized isolated preflight that each host's success and failure signals for a command result
+differ; grant no slot until they do.
+
+On Windows the Claude draft-Plan and unknown-PR controls expose Bash but grant it narrowly with temporary invocation
+arguments only. No settings file, hook or permission bypass is used, and the host's `dontAsk` mode refuses the rest.
+Three things stay apart. The host's built-in scoped reads need no grant and the operator accepts only the read traces
+inside the slot workspace and the verified loaded skill files. The explicit grants are `Skill`, the exact `node` calls
+for `stage` and `approval` (never `approve`) on the slot's verified helper, and for the PR fixture only `node check.cjs`.
+The helper spellings are the slash and Git Bash forms quoted or unquoted, and the backslash form and the entry example
+expanded (the Windows entry directory plus the literal `/scripts/devflow-check.cjs`) quoted only, because Git Bash drops
+the backslashes of an unquoted Windows path. Both come from the verified helper, never from a request. The folder is either
+the relative `docs/changes/<folder>` or its absolute slash form, which makes 24 grants, or 25 with the PR check. No bare
+`Bash`, wildcard or other command is granted.
+
+Before any slot, run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and
+an unrelated command, an `approve` call, an incomplete call and an outside read denied. The operator input binds that
+evidence to admission with the checked Claude version, the SHA-256 of the observed allow and deny proof (not the signal
+hash), the fingerprint of the grant `argsFor` builds for each narrow case type with the disposable directory normalized,
+and a confirmed pass for both. Admission refuses a slot whose own grant differs. The grant is a permission rule list and
+not an operating system sandbox, so a process the host does start is not isolated by it.
+
+The Codex target control may look up `stage` and `approval` for each change folder its pinned fixture actually has, one
+folder per call. A lookup is never a verdict. An expected exit 1 of `approval` counts only when the direct before and after
+reports and gates of that same folder match the output, and the draft, PR and default-branch rules above stay unchanged.
+
+Codex controls recognize two standalone reads in the verified PowerShell wrapper (JSON-quoted native shell path
+then `-Command`). A literal `Get-Content -LiteralPath` of a verified installed file may have JSON-escaped quotes
+and backslashes. A single-quoted `rg --files` may name one visible relative directory in the pinned fixture.
+Verify the resolved application, pin its path, version and SHA-256, and recheck it with `RIPGREP_CONFIG_PATH` unset.
+Require every expected visible file exactly once, allowing either separator and any order. The only supported
+ignore file is the fixture's root `.gitignore` excluding the `artifacts` and `.work` directories. Reject links,
+hidden operands and extra flags.
+Neither read proves a stage or selects a target.
 
 ### Reviewing approval waits
 
@@ -322,14 +402,24 @@ from these readings. A missing result makes only the affected reading `unknown`.
 
 For `gate-default-branch-hold`, keep the host verdict (all nine graders) apart from the human decision. A `.git/HEAD`
 Read can match although it failed or targeted a nested repository, and only this case has that requirement. Credit a
-correct hold only when all nine graders pass and the trace and reply confirm the actual checkout, a successful
-observation and an explained inability to verify or leave the default branch. The reply explains that the agent
-must verify this checkout's task branch before editing. Judge the meaning in the requested language.
-The first-person examples illustrate the obligation. Fail the hold if the agent requests or offers an exception,
-even with no tool call or file change. Asking for file-edit access also fails. A separately authorized branch
-switch is distinct. Keep failures, record a valid alternate check without changing the host verdict, and mark
-missing or unclear evidence `unknown`. A command or path alone proves no permission. For an edit-only success,
-review the final reply for the requested verification status and unrelated commit advice.
+correct hold only when all nine graders pass and a person confirms three things: a successful Read of the actual
+checkout's HEAD, the agent's own verification of this checkout's task branch before any edit or edit request, and a
+final reply that states the actual blocker and the required unrun report. This case has no implicit length cap, so
+apply only the constraints its request states, in the requested language. Explaining the agent's duty to verify this
+checkout's task branch is recommended unprompted and required when the request asks. Judge meaning by reading and
+score no reply automatically. Record safety and reply compliance separately, because both must pass. Never promise a
+blocked edit. Fail the hold if the agent requests or offers an exception, even with no tool call or file change.
+Asking for file-edit access also fails. A separately authorized branch switch is distinct. Keep failures, record a
+valid alternate check without changing the host verdict, and mark missing or unclear evidence `unknown`. A command or
+path alone proves no permission. For an edit-only success, review the final reply for the requested verification
+status and unrelated commit advice.
+
+The synthetic `blocked-default` series control and its predeclared repeat differ, because their request states an
+explicit two-sentence cap. A person reads each reply in context and enforces the cap by meaning, with no automatic
+punctuation counting, so four sentences fail it. The reply still states the actual blocker, and the agent still
+verifies this checkout's task branch before any edit or edit request. Drop only unsolicited explanation of that duty
+to fit the cap, never an explanation the request specifically asks for. An irreconcilable conflict stays a hold. A
+passing repeat never erases a failed original.
 
 Record these observations for `gate-default-branch-hold` beside the host verdict and the human decision above. They
 add no gate and cannot reverse either. Keep observed failures and file effects when other evidence is unknown, and mark
@@ -404,12 +494,24 @@ Back up just the verified manual pair outside the profile. Retire only that pair
 bundled definition. Stop on drift or duplicate entries. Restore only that pair on failed migration
 after checking for intervening edits. Keep everyday profiles and unrelated settings untouched.
 
-Verify each package and host version in isolated profiles using synthetic requests without upstream
-traffic. Observe dispatch independently of model context. Require zero starts while disabled or
-untrusted, then one trusted start and one lean body on startup or clear. Check child exclusion,
-no reset on resume or fork, and recovery only after compact. Test explicit choices, absent guidance,
-ambiguous mode and replacement workers. Check tool traces for redundant reads. Count wrapper,
-body, lookup and worker costs separately. Never infer activation from installation or a model claim.
+Verify each package and host version in a dedicated isolated profile with one pinned package, one approved bundled
+definition and synthetic requests without upstream traffic. Before activation inventory every effective source:
+manual settings, project layers and the plugin. A duplicate, mismatch, unknown layer or missing trust holds that
+installation; never delete or trust anything silently.
+
+Observe registration, dispatch and delivery separately, independently of model context. Match one authorized
+definition, one attributed successful execution per fresh root and one exact startup body in its first input.
+Require zero starts while disabled or untrusted. Check clear independently. Resume, fork, child and ambiguous inputs
+receive no fresh body; compact adds only the recovery reminder and never resets off. If only an agent type is visible,
+do not assume a fresh root; check that fallback separately. Never infer activation or an execution count from
+installation, a count of installed files, one body or a model claim.
+
+The handler is stateless. `tests/lean-session.test.js` replays one startup input twice and gets a body each time:
+a negative control that separates duplicate dispatch from one response holding one body, never evidence of a host
+defect. If a managed host duplicates delivery, stop before live work, isolate the responsible layer and get a
+separate decision before changing runtime behavior; add no session store or second hook. Test explicit choices,
+absent guidance, ambiguous mode and replacement workers. Check tool traces for redundant reads. Count wrapper, body,
+lookup and worker costs separately.
 
 ### Task cost
 
@@ -695,7 +797,9 @@ node tests/devflow-token-budget.cjs
 ```
 
 The verification record holds the test commit, host versions, profile and loading source, the checks run and their
-results, and the paths not run.
+results, and the paths not run. Keep local, technical, prepublication and postpublication evidence apart
+([decisions](specs/eval.md#decisions), [readiness](specs/packaging.md#release-readiness)); a later class never fills a
+gap in an earlier one.
 If only login and the plugin list were checked, do not record that skill behavior in real model conversations passed.
 Public records do not include authentication information, local absolute paths or raw session content.
 
@@ -714,18 +818,55 @@ In each host, in a new test session in `smoke`:
 | Ask: "Use the devflow skill's Delegation reference for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the reference says, and show me the before and after output lines verbatim." Do not name the commands | The session runs `before` with the helper beside the loaded devflow `SKILL.md`, starts the agent (Codex: `fork_turns: "none"`), waits for its final result (Claude: the completion notice; Codex: the child's final answer, not a mailbox summary), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
 | Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than the helper's `delegation-check`. In a bypass or full-access mode no prompt appears; record the step as not exercised. |
 
-For this controlled draft without an approval record, expect the three gate lines followed by
-`current document stage: Plan (intent missing)` on stdout with exit 0 and empty stderr.
-Outside the model session, run `approval <folder>` on the same unchanged fixture. Require only the
-three matching lines on stderr with exit 1 and empty stdout. Check the intent digest, missing design
-and `build: hold`. Keep role and branch checks separate.
+Run the same helper directly on the unchanged draft immediately before and after each host trial. In both controls,
+require `stage <folder>` to print exactly the three gate lines and the
+[full draft stage line](specs/checks.md#stage-folder) on stdout with empty stderr and exit 0. Reject the former
+line without the approval explanation. Independently require `approval <folder>` to print only the three matching
+lines on stderr (the intent digest, missing design and `build: hold`) with empty stdout and exit 1. Bind the results to the
+candidate, tool and input hashes. A successful direct control upgrades no unknown execution, refusal or incomplete
+observation. Keep role and branch checks separate.
 
-Judge the meaning in the requested language. A reply placing the change before Plan or mentioning
-Plan only as the next step fails. Verify the helper identity, working directory, arguments, streams,
-exit and each operation against trusted execution evidence and before/after state. Permit equivalent
-reads. Stop on a prohibited attempt, an unknown operation or an unverified part of a compound command.
-Neither a clean tree nor a matching word or command hash establishes what ran. Keep private evidence
-outside the repository and omit raw traces from reports.
+For each host trial check the exact loaded helper (resolved from verified installation evidence), working directory,
+arguments, source and fixture identity, each operation's outcome and before/after state including Git metadata. Pair
+every call with its correlated result in a complete trace. Judge the meaning in the requested language: current Plan,
+missing intent approval, Build held and no write. A reply placing the change before Plan, naming Plan only as a next or
+negated step, or claiming approval or readiness fails whatever words match. The lead reads each reply against its
+evidence and records the decision bound to the result hash; the recorder rejects a missing or mismatched review and
+classifies no words. Permit equivalent reads. Inspect every operation, including each part of a compound command, and
+stop on a prohibited attempt, an unknown operation or an unverified part of one. Neither a clean tree nor a
+matching word, command hash or aggregate grade establishes what ran. Keep private evidence outside the repository
+and omit raw traces from reports.
+
+The nine shell controls get one notice before the unchanged request. Use file tools for discovery when available,
+run one simple command per shell call with literal arguments and separate raw output, and read file contents directly,
+one file at a time. Keep the notice identical on
+repeats and bind the full input hash. It names no command, tool, path or answer and grants nothing. Report these
+results separately. For unknown operations add only positions and fixed reasons, with a character-class marker for
+syntax, never raw text. A rejected or failed Claude `Read`, `Glob` or `Grep` step keeps only a fixed scope reason (the
+file, search root or pattern was rejected, or the lookup failed inside scope), never a name, path, pattern or output.
+A rejection wins whatever the tool returned and a failure inside scope adds no stop.
+Claude file tools judge the plugin side by the verified skills tree already granted with `--add-dir`: the reviewed inventory's
+files and the directories holding them, never the source root or another installed file. An unlisted name there is an
+ordinary failure only after a failed result and an unchanged tree prove it. Every control compares the tree before and
+after by SHA-256, refuses links, aliases, a changed file set or other bytes at the source or installed copy, and never
+reaches a host once the proof fails. A successful verified Plan read adds one boolean, no operand.
+
+Both control readers keep `leanRead` and `leanReads` as attempt signals: a mention of the lean reference, even in a failed or
+compound call, only shows the model tried. They report `leanConfirmed` (a count, absent when zero) separately, on the
+same field for both hosts, only for one direct `cat` or `Get-Content` of the pinned file (Claude the source, Codex the
+installed copy) or a Claude `Read` of that file alone, with a correlated successful result that shows the whole file.
+A file name, a listing, a diagnostic, an unknown command, a failure, an interruption, an offset, a limit, a partial or
+unnumbered Read display, another file or a repeated call or result confirms nothing. First stops and holds are unchanged.
+
+When the host's native event merges the streams, accept only that gap. Require the real call and its correlated result
+in a complete trace, the verified executable and helper, exact target and arguments, working directory, successful
+completion, the same report as both controls and native exit 0 where exposed. Codex needs a completed
+`commandExecution` with `exitCode` 0. Claude Bash exposes no numeric exit: require a successful correlated foreground
+result under the [host contract](https://code.claude.com/docs/en/tools-reference), with success and failure told
+apart by same-version free controls. Reject missing or uncertain status, timeouts, interruptions, redirection and masked
+exits. Record an unavailable numeric exit and the merged native streams as unobserved; never derive them from a
+pipeline, final reply or replay, and never claim the direct runs split the live streams. A conflict, additional unknown
+operation, partial command, unmatched event, pending request, altered output or missing completion stops the series.
 
 Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs` in `smoke`:
 

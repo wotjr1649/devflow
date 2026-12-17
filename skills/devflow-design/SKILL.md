@@ -8,36 +8,30 @@ disable-model-invocation: true
 
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
-Use entry targeting. Search proves neither target nor PR metadata. Ask on ambiguity.
+Use entry targeting. Ask on ambiguity. Search proves neither target nor PR state.
 
-Reads: intent, owning specs, code and dependencies.
-Leaves: [plan.md](assets/plan.md) and, for contract changes, [spec.md](assets/spec.md).
-[REVIEW.md](assets/REVIEW.md) templates project review rules.
+Reads: intent, specs, code, dependencies.
+Leaves: [plan.md](assets/plan.md), [spec.md](assets/spec.md) for contracts. [REVIEW.md](assets/REVIEW.md) template.
 
 ## Spec and plan
 
-- Check repository/dependency reuse before coding. Justify tradeoffs and recommend among material alternatives.
-- Complete sections once without code. Reconcile owners. Separate proposals from conflicts.
-- Before first commit exclude secrets, local paths, raw logs and private content.
-- Before approval map criteria to tasks, observable assertions and forbidden outcomes or justify omissions. Fix gaps. List choices and settle material ones with user before final intent.
+Check project/dependency reuse before coding. Justify tradeoffs and recommend. Reconcile owners. Separate conflicts and proposals. Complete sections once without code. Before committing exclude secrets, local paths, private data, logs.
+List choices. Resolve material ones with user before final intent. Map criteria to tasks, observable assertions and forbidden outcomes or justify omissions. Fix gaps. Record progress separately.
 
 ## Trust or security
 
-An independent read-only audit of the drafts, briefed like a Test review, must return READY naming the design digest
-from `approval <folder>`; the design question shows it. HOLD, a missing verdict or a content change holds Build until
-fixed, re-audited and approved again.
+Require independent read-only Test-style audit before asking. Show READY naming current design digest from `approval <folder>`. HOLD, missing verdict or changed drafts block Build pending correction, audit and approval.
 
 ## Approval
 
-Show `approval <folder>` digests: `intent`, `design` (intent/spec/plan), or both for settled intent and drafted design. After explicit user approval:
-1. Run `approve <folder> intent|design <digest> --by <approver>` with the digest shown, intent first; `--pr <n>` when
-   merging that PR is the approval.
-2. In Git, commit `approval.json` alone, then run `approval <folder>`: expect `approved`; Git-free,
-   `unverified (no git)`.
+Ask once with scope, consequences, checks and all outstanding `approval <folder>` digests. Honor single-gate requests. Reuse matching approvals. Explicit user approval of that exact proposal covers both gates once. Silence, alternatives or intent alone cannot approve design. Changed proposals need fresh evidence and approval.
+1. Run `approve <folder> intent|design <digest> --by <approver>` per approved digest shown, intent first. `--pr <n>` for merged PR approval.
+2. In Git commit `approval.json` alone. Verify both via `approval <folder>`.
 
-Git-free: accept user-approved digests in own copy, else ask once. In Git reapprove `unverified` gates on user reconfirmation. Bound edits make gates `stale`. Hold dependent work/audits until reapproved. Ask once for all
-stale gates with the diff since the recording commit, or report unreadable diff and show current set.
+Bound edits stale affected gates. After required audits ask once for all with diff since recording or explain unavailable history and show current set. Hold Build/review until approved.
+
+Git: reapprove unverified gates after user confirmation. Git-free: accept matching user-approved digests in own copy, otherwise confirm once.
 
 ## Exit
 
-- [ ] `approval <folder>` reports `build: ready` (Git-free: `unverified (no git)`); trust/security: current design digest audited READY.
+- [ ] `build: ready` or confirmed Git-free `unverified (no git)`.

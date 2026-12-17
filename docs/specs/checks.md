@@ -99,6 +99,11 @@ Append `current document stage: ` and the first applicable result for the earlie
 | Design | `Design (design <state>)` |
 | Both gates approved | `context required (gates approved)` |
 
+When both gates are `missing` and intent has a digest, the fourth line is
+`current document stage: Plan (intent missing). No intent approval is required to draft Design. One user decision covers both approvals after drafting. This query grants no write access.`
+Use the computed verdicts regardless of the design digest. A missing intent file or any other state keeps the table
+result. Readers matching the old draft line exactly must update. Only `approve` records an approval.
+
 Replace `<state>` with the state word alone. Exit 1 if either gate is invalid, unverified or deferred.
 Otherwise exit 0, including for missing or stale documents. Only `approval <folder>` checks readiness
 for Build or integration. A successful status read grants nothing.

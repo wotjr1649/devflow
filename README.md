@@ -57,14 +57,14 @@ risk, with a higher tier for trust, security or design changes.
 | Start here | Example request | First outcome |
 | --- | --- | --- |
 | Small change | “Fix the empty title and run the existing check.” | Agree the scope and check, then build; no documents. |
-| Consequential change | “Plan a change to the public response format. Ask before implementing.” | A draft intent, then a spec and plan you approve before building. |
+| Consequential change | “Plan a change to the public response format. Ask before implementing.” | A draft intent and design, then one request for your approval before building. |
 | Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | A cited diagnosis and a draft intent for the follow-up. |
 
 ### Documents and approval
 
 A consequential change (a shared contract, architecture, several components, trust or security) keeps
 `intent.md`, `plan.md` and, when contracts change, `spec.md` in `docs/changes/<id>/`, from the templates in the
-Design skill's `assets/`; they hold no Status line. After you approve a gate, the agent runs the helper's `approve`,
+Design skill's `assets/`; they hold no Status line. Design asks once for all outstanding digests. After you approve, the agent runs the helper's `approve`,
 which writes one `approval.json` for the folder that binds the content by digest, and `approval <folder>` reports a
 later edit as stale. Active folders from earlier versions carry Status lines: approve them once and remove the lines.
 Check and review evidence goes to the pull request body, or without a PR to the report.

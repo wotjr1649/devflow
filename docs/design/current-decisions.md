@@ -100,8 +100,9 @@ added questions and no evidence (#444); an octopus merge or a changed entry stil
 content and proof, not authority; a trust or security change still needs a READY audit that names the design digest. Active folders were approved again once and archived folders keep their
 Status lines, read by `approval <file>`.
 
-Approval asks as little as the two gates allow (#444): with no open question and the design drafted, one answer
-approves both gates; re-approval asks once for every stale gate and shows the diff since the recording commit, or says
+Approval asks as little as the two gates allow (#444): small changes and work within valid approvals ask none. Plan leaves a draft
+intent, and Design exit asks once for every outstanding digest. Only an explicit approval of the shown proposal counts,
+once. Re-approval asks once for every stale gate and shows the diff since the recording commit, or says
 no approved copy is readable; Git-free, the approval turn is the confirmation, and a later session asks again only for
 a folder not kept in the user's own working copy. A review stays valid across commits that only record approval or
 move a change folder unchanged.

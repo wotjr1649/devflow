@@ -17,6 +17,8 @@ const today = () => {
 }
 
 const listing = f => fs.readdirSync(f.folder).sort()
+// The draft status line explains joint approval timing once; written out again, independently of the helper.
+const DRAFT_RULE = '. No intent approval is required to draft Design. One user decision covers both approvals after drafting. This query grants no write access.'
 
 test('stage reports the current Plan on a draft while approval still holds Build', () => {
   const cwd = tmp()
@@ -29,13 +31,15 @@ test('stage reports the current Plan on a draft while approval still holds Build
     assert.ifError(r.error)
     return [r.status, r.stdout, r.stderr]
   }
-  for (const present of [false, true]) {
-    if (present) fs.writeFileSync(path.join(dir, 'intent.md'), INTENT)
-    const digest = present ? ' ' + refDigest({ 'intent.md': INTENT }) : ''
-    const lines = 'intent: missing' + digest + '\ndesign: missing\nbuild: hold\n'
+  // No draft, an intent alone, then an intent with a plan: only a current intent digest adds the rule.
+  for (const names of [[], ['intent.md'], ['intent.md', 'plan.md']]) {
+    for (const name of names.slice(-1)) fs.writeFileSync(path.join(dir, name), name === 'intent.md' ? INTENT : PLAN)
+    const digest = names.length ? ' ' + refDigest({ 'intent.md': INTENT }) : ''
+    const design = names.length > 1 ? ' ' + refDigest({ 'intent.md': INTENT, 'plan.md': PLAN }) : ''
+    const lines = 'intent: missing' + digest + '\ndesign: missing' + design + '\nbuild: hold\n'
     assert.deepEqual(run('approval'), [1, '', lines])
-    assert.deepEqual(run('stage'), [0, lines + 'current document stage: Plan (intent missing)\n', ''])
-    assert.deepEqual(fs.readdirSync(dir), present ? ['intent.md'] : [])
+    assert.deepEqual(run('stage'), [0, lines + 'current document stage: Plan (intent missing)' + (names.length ? DRAFT_RULE : '') + '\n', ''])
+    assert.deepEqual(fs.readdirSync(dir).sort(), names)
   }
   fs.writeFileSync(path.join(dir, 'approval.json'), '{')
   const bad = 'invalid (approval.json: not a valid approval record)\n'
@@ -101,6 +105,38 @@ test('a folder reports each gate and approve writes only approval.json, in order
   expect('Plan (intent stale)', 1) // A later invalid gate still makes the status query fail.
   edit(f, 'plan.md', PLAN)
   expect('Plan (intent stale)')
+})
+
+test('stage reports the draft rule once and only when both gates are missing and the intent digest is current', () => {
+  const f = change()
+  const stage = () => helper(f, 'stage', f.folder)
+  const gates = () => helper(f, 'approval', f.folder).out
+  const rule = 'current document stage: Plan (intent missing)' + DRAFT_RULE
+  const both = { 'intent.md': INTENT, 'plan.md': PLAN }
+  assert.deepEqual(stage(), { code: 0, out: gates() + '\n' + rule })
+  assert.deepEqual(stage(), { code: 0, out: gates() + '\n' + rule }) // a repeated query does not extend the line again
+  assert.equal(helper(f, 'approval', f.folder).code, 1)
+  assert.equal(gates().includes('current document stage'), false) // approval prints only the three gate lines
+  const entry = (files, digest) => ({ id: '0123456789abcdef', files, digest, date: today(), by: 'owner', source: 'chat' })
+  const record = gate => fs.writeFileSync(recordPath(f), JSON.stringify({ version: 1, gates: { design: gate } }))
+  const stale = 'ab'.repeat(32)
+  // A design gate that is not missing keeps the earlier report, whatever the intent verdict is.
+  record(entry(['intent.md', 'plan.md'], refDigest(both)))
+  assert.deepEqual(stage(), { code: 1, out: gates() + '\ncurrent document stage: Plan (intent missing)' })
+  assert.match(gates(), /\ndesign: unverified [0-9a-f]{64} \(record not committed\)\n/)
+  record(entry(['intent.md', 'plan.md'], stale))
+  assert.deepEqual(stage(), { code: 0, out: gates() + '\ncurrent document stage: Plan (intent missing)' })
+  assert.match(gates(), /\ndesign: stale [0-9a-f]{64}\n/)
+  fs.unlinkSync(recordPath(f))
+  edit(f, 'plan.md', Buffer.from([0xff]))
+  assert.deepEqual(stage(), { code: 1, out: gates() + '\ncurrent document stage: Plan (intent missing)' })
+  assert.match(gates(), /\ndesign: invalid /)
+  edit(f, 'plan.md', PLAN)
+  assert.deepEqual(stage(), { code: 0, out: gates() + '\n' + rule }) // the same folder restored reports the rule again
+  // Without a current intent digest the report is unchanged.
+  fs.unlinkSync(path.join(f.folder, 'intent.md'))
+  assert.deepEqual(stage(), { code: 0, out: gates() + '\ncurrent document stage: Plan (intent missing)' })
+  assert.match(gates(), /^intent: missing\n/)
 })
 
 // Both gates approved in one record that is committed together with another file, then the intent gate alone approved

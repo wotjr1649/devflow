@@ -603,6 +603,8 @@ function documentStage(first, git) {
   return (gate === 'intent' ? 'Plan' : 'Design') + ' (' + gate + ' ' + state + ')'
 }
 
+const DRAFT_RULE = '. No intent approval is required to draft Design. One user decision covers both approvals after drafting. This query grants no write access.'
+
 function approvalFolder(env, folder, stageOnly) {
   const c = folderContext(env, folder, stageOnly)
   const verdicts = GATE_NAMES.map(gate => [gate, gateLine(c, gate)])
@@ -611,7 +613,8 @@ function approvalFolder(env, folder, stageOnly) {
   lines.push(first ? 'build: hold' : 'build: ready')
   if (!stageOnly) return { code: first ? 1 : 0, out: lines.join('\n') }
   // Missing or stale documents are normal status results. Only approval can check readiness.
-  lines.push('current document stage: ' + documentStage(first, c.git))
+  const draft = verdicts.every(([, v]) => v.state === 'missing') && verdicts[0][1].digest
+  lines.push('current document stage: ' + documentStage(first, c.git) + (draft ? DRAFT_RULE : ''))
   const complete = verdicts.every(([, v]) => ['approved', 'missing', 'stale'].includes(v.state))
   return { code: complete ? 0 : 1, out: lines.join('\n') }
 }

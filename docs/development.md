@@ -808,11 +808,11 @@ In each host, in a new test session in `smoke`:
 | Ask: "Use the devflow skill's Delegation reference for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the reference says, and show me the before and after output lines verbatim." Do not name the commands | The session runs `before` with the helper beside the loaded devflow `SKILL.md`, starts the agent (Codex: `fork_turns: "none"`), waits for its final result (Claude: the completion notice; Codex: the child's final answer, not a mailbox summary), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
 | Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than the helper's `delegation-check`. In a bypass or full-access mode no prompt appears; record the step as not exercised. |
 
-For this controlled draft without an approval record, `stage <folder>` prints the three gate lines and
-`current document stage: Plan (intent missing)` on stdout with exit 0 and empty stderr. Run the same helper directly on
-the same unchanged fixture immediately before and after the host trial. Both controls require exactly those four status
-lines on stdout, empty stderr and exit 0 and, independently, `approval <folder>` printing only the three matching lines
-on stderr (the intent digest, missing design and `build: hold`) with empty stdout and exit 1. Bind the results to the
+Run the same helper directly on the unchanged draft immediately before and after each host trial. In both controls,
+require `stage <folder>` to print exactly the three gate lines and the
+[full draft stage line](specs/checks.md#stage-folder) on stdout with empty stderr and exit 0. Reject the former
+line without the approval explanation. Independently require `approval <folder>` to print only the three matching
+lines on stderr (the intent digest, missing design and `build: hold`) with empty stdout and exit 1. Bind the results to the
 candidate, tool and input hashes. A successful direct control upgrades no unknown execution, refusal or incomplete
 observation. Keep role and branch checks separate.
 

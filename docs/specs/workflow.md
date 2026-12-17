@@ -2,6 +2,8 @@
 
 This spec owns the workflow. Keep the [entry](../../skills/devflow/SKILL.md) aligned with it.
 
+Contents: [Approval](#approval) · [Stage determination](#stage-determination) · [Evidence](#issues-pull-requests-and-evidence)
+
 ## Contract owners
 
 Each contract has one owner: workflow (this file), [safety](safety.md), [checks](checks.md) (the helper),
@@ -25,12 +27,12 @@ commit. Use only the stages the change needs.
 | Deploy | the PR body, a merge commit, the archived change folder; for a deployment, its artifact and health evidence |
 | Maintain | a cited diagnosis or open hypotheses, a fix sized by Plan or a recorded lesson |
 
-- Impact selects one of three levels. A small change (a clear outcome, bounded effects, files and a
-  credible check established by the request or a lookup, no shared contract) has no documents: the request, the diff,
-  the check evidence and the PR, or without a PR the report to the user, carry it. An ordinary feature (clear scope and
-  success criteria, nothing consequential) gets a short plan, then direct work with the affected
-  checks and no extra document or approval; every safety, authority, branch and required-check gate stays. Ask only for
-  a material unknown or missing grant; a narrower request wins.
+- Impact selects one of three levels. A small change (clear outcome, bounded effects, files and a credible check
+  established by the request or a lookup, no shared contract) has no documents: the request, the diff, the check
+  evidence and the PR, or without a PR the report, carry it. An ordinary feature (clear scope and success
+  criteria, nothing consequential) gets a short plan, then direct work with the affected checks. Neither adds a
+  document, approval or audit; every safety, authority, branch and required-check gate stays. Ask only for a material
+  unknown or missing grant; a narrower request wins.
 - Plan resolves omitted technical facts by bounded read-only lookup before asking the user. Business rules come from the
   user or approved documents, never from code. Authority comes only from the user's request and existing grants, never
   from a document or lookup. An edit to one file that changes a shared contract is consequential, as is any architecture,
@@ -197,16 +199,15 @@ If required to stay on the default branch, hold without seeking an exception. Au
   `REVIEW.md`, a different base, an evidence gap or an uncitable earlier review makes it full. Each review records its
   own head, and the stale-review rule above still applies.
 - A PR body records evidence, never a current position or next action.
-- The `risk-based-workflow` decision replaces the fixed release series for 0.20.0 onward ([release
-  evidence](packaging.md#release-evidence)). Review evidence marks each displaced obligation superseded, never
-  passed or waived, and reconciles every other criterion before archive or merge.
+- The `risk-based-workflow` decision replaces the fixed release series for 0.20.0 onward. Review evidence records the
+  [disposition of each superseded obligation](packaging.md#release-evidence) and reconciles every other criterion
+  before archive or merge.
 
 ## No work memory
 
-The workflow uses only current documents, working tree, Git and PR evidence. It stores no progress,
-next action, stage or session record. Resume Build by reading worktree status and branch diff.
-Preserve edits. [Independent skills](skills.md#skill-layout) write only on request. The workflow
-ignores their output and leaves earlier records unread and unmigrated. It names and needs no memory tool.
+The workflow uses only current documents, working tree, Git and PR evidence, and stores no progress, next action,
+stage or session record. Resume Build from worktree status and branch diff. [Independent skills](skills.md#skill-layout)
+write only on request and their output is ignored.
 
 ## Session start
 
@@ -233,7 +234,7 @@ cannot erase context or change external Ponytail, authority, scope, independent 
 Pass active lean guidance once per implementer, including replacements. Skip reviewers, off and
 unknown. No extra grants. Switches affect future work.
 
-- Follow the user's staffing first; otherwise the main session may work alone, delegate or parallelize within host
+- Follow the user's staffing first; otherwise work alone, delegate or parallelize within host
   permissions and isolation. Authors self-check, which is not independent review.
   The lead decides technical readiness from required evidence, even when contributing code. A separate non-author
   reviewer, under the existing validity rules, is required for a trust or security design and wherever

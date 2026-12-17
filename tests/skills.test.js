@@ -161,7 +161,7 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 })
 
 // A status query cannot replace the approval checks for implementation or integration.
-// Agreed criteria go in the change folder, beside inter-component impact; the status query then names the selected path, not the bare ID.
+// Agreed criteria go in the change folder, beside material cross-component impact and irreversible changes; the status query then names the selected path, not the bare ID.
 // Status explains approval timing without granting permission to write a draft.
 const buildGate = /For consequential build\/merge verify/
 const gateAfter = /Ask ties\. For consequential build\/merge verify user-approved/
@@ -183,7 +183,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
     [GATE_PIN, gateAfter],
     [TIMING_PIN, planTiming],
     ['criteria and selected path', criteriaPath],
-    ['component impact', /shared contracts\/architecture\/inter-component\/trust\/security/],
+    ['material cross-component and irreversible', /shared contracts\/architecture\/material cross-component\/irreversible\/trust\/security/],
   ]
   assertPins('approval', entry, APPROVAL)
   const mutants = []
@@ -214,6 +214,8 @@ test('the approval rule: templates hold no Status line, and the files name appro
     ['both old versions together: no status timing', oldBoth, TIMING_PIN],
     ['both old versions together: the old selector sentence', oldBoth, GATE_PIN])
   for (const [why, mutated, pin] of mutants) assert.ok(missingPins(mutated, APPROVAL).includes(pin), 'counterexample: ' + why)
+  for (const [why, from, to] of [['irreversible changes dropped', '/irreversible', ''], ['cross-component impact dropped', 'material cross-component/', ''], ['all cross-component work consequential', 'material cross-component', 'cross-component']])
+    assert.ok(missingPins(entry.replace(from, to), APPROVAL).includes('material cross-component and irreversible'), 'counterexample: ' + why)
   assert.doesNotMatch(entry.replace('change-folder criteria', 'criteria'), criteriaPath, 'counterexample: criteria lost the change folder')
   assert.doesNotMatch(entry.replace('docs/changes/<id>', '<id>'), criteriaPath, 'counterexample: criteria kept, path lost')
   const gate = /verify user-approved `approval <folder>` hashes\. Git-free: own copy or confirm once/
@@ -306,7 +308,7 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
 
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
   assert.match(entry, buildGate)
-  assert.match(read(stageFile('plan')), /- \[ \] Small: agree scope\/checks\. Ordinary: short plan\./)
+  assert.match(read(stageFile('plan')), /- \[ \] Small: agree scope\/checks\. Ordinary: short plan, affected checks, no extra approval; gates stay\./)
   assert.match(read(stageFile('build')), /Reads: scope\/files\/checks\./)
   assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` -> `build: ready`/)
   assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, missing verdict or changed drafts block Build/)
@@ -501,8 +503,8 @@ test('skill descriptions: two sentences, what then when, third person; the entry
 })
 
 test('the entry description cues consequential implementation and handoff advice and keeps its earlier routes', () => {
-  const routes = [/^Guides consequential changes, Git optional\./, /\bstarting\/planning\/building by ID\/feature, resuming \(handoff advice\)/,
-    /approving docs, checking status\/merge readiness/, /reviewing diffs\/PRs independently/, /diagnosing incidents, even read-only\.$/]
+  const routes = [/^Guides consequential changes, Git optional\./, /\bstarting\/planning\/building by ID\/feature, resuming\/handoff advice/,
+    /approving docs, status\/merge readiness/, /independent diff\/PR review/, /diagnosing incidents, even read-only\.$/]
   const d = unquoted(descriptionOf(read(ENTRY)))
   for (const re of routes) assert.match(d, re)
   assert.doesNotMatch(d, /\b(any|every|each|small|routine) (edit|change|request)/i, 'the description does not claim small edits')
@@ -510,7 +512,7 @@ test('the entry description cues consequential implementation and handoff advice
   assert.ok(!routes[1].test(d.replace('ID/', '')), 'missing named implementation')
   assert.ok(!routes[4].test(d.replace(', even read-only','')), 'retain read-only advice and reviews')
   assert.ok(!routes[1].test(prev), 'counterexample: the previous description')
-  assert.ok(!routes[1].test(d.replace('/building', '')) && !routes[1].test(d.replace(' (handoff advice)', '')), 'counterexample: a dropped cue')
+  assert.ok(!routes[1].test(d.replace('/building', '')) && !routes[1].test(d.replace('/handoff advice', '')), 'counterexample: a dropped cue')
 })
 
 test('size: lifecycle SKILL.md files stay under 500 lines (token limits: tests/devflow-token-budget.cjs)', () => {
@@ -721,7 +723,7 @@ const PLAN = [
   ['no credible check', /Lacking credible checks, explain and hold edits/],
   ['spike', /Spike: disposable build\/report answering one question/],
   ['intent practices', /Complete sections\. Explain decisions\. Label proposals\. Map observable criteria to checks/],
-  ['small and ordinary exit', /- \[ \] Small: agree scope\/checks\. Ordinary: short plan\./],
+  ['small and ordinary exit', /- \[ \] Small: agree scope\/checks\. Ordinary: short plan, affected checks, no extra approval; gates stay\./],
   ['endpoint for every level', /- \[ \] Analysis read-only\. Planning stops before Build/],
   ['edit grant is no commit grant', /Editing grants no commit\/publication/],
   ['no offer to skip required steps', /Never offer to skip required documents\/audit\/approval\./],
@@ -737,6 +739,8 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
     ['lets a missing grant block read-only work', 'Continue permitted reads pending grants.', 'Wait for grants before any work.', 'reads continue'],
     ['lets a plan request run into Build', 'Planning stops before Build.', 'Planning continues into Build.', 'endpoint for every level'],
     ['limits the endpoint to small changes', '- [ ] Analysis read-only.', '- [ ] Small changes: analysis read-only.', 'endpoint for every level'],
+    ['requires an extra approval for an ordinary feature', 'no extra approval; gates stay', 'approval first; gates stay', 'small and ordinary exit'],
+    ['waives the gates for an ordinary feature', 'no extra approval; gates stay.', 'no extra approval.', 'small and ordinary exit'],
     ['treats an edit grant as a commit grant', 'Editing grants no commit/publication.', 'Editing grants a commit.', 'edit grant is no commit grant'],
     ['guesses a decision', 'Never guess decisions.', 'Guess decisions when unsure.', 'never guess'],
     ['offers to skip documents', 'Never offer to skip required documents/audit/approval.', 'Offer to skip documents if the user agrees.', 'no offer to skip required steps'],

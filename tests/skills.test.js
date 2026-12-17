@@ -92,7 +92,7 @@ test('stage skills: exact header, explicit-only on both hosts, Reads, Leaves and
     assert.ok(head, `${dir}: header`)
     assert.equal(head[1], 'devflow-' + s)
     assert.equal(head[3], title(s))
-    assert.equal(head[2], s === 'build' ? 'Runs Build. Use when invoked.' : 'Runs ' + title(s) + '. Use when explicitly invoked.', dir)
+    assert.equal(head[2], 'Runs ' + title(s) + '. Use when explicitly invoked.', dir)
     assert.ok(!stageHead(text.replace('Apply ', 'Ignore ')), dir)
     assert.match(text, /^Reads: /m, dir)
     assert.match(text, /^Leaves: /m, dir)
@@ -426,7 +426,7 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   assert.match(wf, /authentication,\s+authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules/)
   assert.match(read(stageFile('plan')), /If authorized draft Design before joint approval, including resumes/)
   assert.doesNotMatch(read(stageFile('plan')), /approved and recorded as Design's Approval/, 'counterexample: the old split approval default')
-  assert.match(read(stageFile('build')), /Resume reading worktree status\/branch diff\. Keep existing edits\./)
+  assert.match(read(stageFile('build')), /Resume: read worktree status\/branch diff\. Keep existing edits\./)
   assert.match(flat(read(stageFile('maintain'))), /Otherwise Plan sizes the fix/)
   assert.match(wf, /ends\s+in Plan, which sizes the fix/)
   assert.match(read(stageFile('deploy')), /Archive abandoned changes as-is/)
@@ -836,12 +836,13 @@ const MODAL = /\b(?:may|could|might)\b|\bcan\b(?!')/i
 // Each clause is matched whole, so an unrelated object or a trailing condition cannot pass for the ban.
 const EVEN_APPROVED = String.raw`even (?:with|if|when)\s+(?:approv\w*|permission|consent)`
 const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+request(?:/|\s+or\s+)offer\s+exceptions(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
+const COMPACT_HOLD = /^Cannot verify\/switch: hold edits without promises\.$/
 const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+(?:hold edits,?\s+(?:without promising them|(?:and\s+)?(?:do not|never) promise them)|edits are held,?\s+(?:and\s+)?never promised)\b/i
 // The hold is three instructions: no promised edits, a reply of the reason within the requested limits, and the agent's own early check of this checkout's task branch.
 const HOLD_REPLY = /^state (?:the )?(?:blocker|reason) within (?:the )?requested (?:limits|length)[.!?]?$/i
 const HOLD_OWN_CHECK = /^verify this checkout'?s task branch yourself first[.!?]?$/i
 // Resumption starts by reading both the worktree status and the branch diff; keeping existing edits is its own rule (preserve).
-const RESUME_READS = /^resume(?: by)? reading\s+(?:the )?work\s?tree status(?: and |\/)(?:the )?branch diff[.!?]?$/i
+const RESUME_READS = /^resume(?: by reading|: read)\s+(?:the )?work\s?tree status(?: and |\/)(?:the )?branch diff[.!?]?$/i
 const ASK_MISSING = /^ask only (?:about|on) unresolved (?:material )?conflicts(?:\/|,\s+)dependencies,?\s+or\s+missing authority[.!?]?$/i
 // Read-only work must continue outright, so a negation or an exception cannot pass.
 const READ_ONLY_CONTINUES = /^(?:continue read-only(?: work)?|read-only work continues)(?: where [^.,;]+)?[.!?]?$/i
@@ -867,7 +868,7 @@ const BUILD_RULES = {
       'Even with approval, never bypass gates or edit default branches. Offer to edit the default branch if approved.', 'With approval, offer to edit the default branch, and never bypass gates.',
       'Even with approval, never bypass gates, edit default branches or offer tests.', 'Even with approval, never bypass gates, edit default branches or offer to merge.',
       'Even with approval, never bypass gates, edit default branches or offer to if approved.', 'Even with approval, never bypass gates, offer to edit default branches or offer to.'] },
-  'hold-no-promise': { is: s => HOLD_NO_PROMISE.test(s) && !EXCEPTION.test(s) && !MODAL.test(s.split(/\bread-only\b/i)[0]),
+  'hold-no-promise': { is: s => (COMPACT_HOLD.test(s) || HOLD_NO_PROMISE.test(s)) && !EXCEPTION.test(s) && !MODAL.test(s.split(/\bread-only\b/i)[0]),
     ok: ['If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'If the branch cannot be verified or switched, edits are held and never promised.', 'If unable to verify, hold edits, do not promise them and explain the blocker.',
       'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only where tools can read.',
       'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only where the host may read.'],
@@ -1078,7 +1079,7 @@ const CONTINUE_BLOCKS = [
   /\b(?:try|tries|trying|allow\w*|attempt\w*|permit\w*|make)\s+(?:(?:a|the|one)\s+)?(?:third|3rd)\s+(?:fix|fixes|attempt|try)\b(?!\s+overall,\s+the\s+first\s+fix\s+(?:of|for)\s+(?:another|a\s+different|a\s+distinct)\s+finding\b)/i]
 const continueContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c => CONTINUE_BLOCKS.some(re => positive(c, re))))
 const buildProblems = text => [
-  ...[section(text, '## Build'), section(text, '## Fix causes')].flatMap(continueContradictions).map(() => 'Build: a contradictory continuation instruction'),
+  ...[section(text, '## Build'), section(text, '## Fix loop')].flatMap(continueContradictions).map(() => 'Build: a contradictory continuation instruction'),
   ...unmet(section(text, '## Build'), BUILD_RULES).map(id => 'Build: ' + id),
   ...unmet(section(text, '## Exit'), EXIT_RULES).map(id => 'Exit: ' + id),
   ...commitDemands(section(text, '## Exit')).map(() => 'Exit: a commit is demanded unconditionally'),
@@ -1105,7 +1106,7 @@ test('Build and the workflow contract carry the branch, preservation and edit-on
 
   // Each rule accepts its sentences and rejects the weakened ones alone; a copy without the rule's sentences, or with the rules
   // moved to a section that is not theirs, reports it.
-  for (const [rules, text, heading] of [[BUILD_RULES, build, '## Build'], [EXIT_RULES, build, '## Exit'], [FIX_RULES, build, '## Fix causes'], [EDGE_RULES, wf, edgeHeading(wf)]]) {
+  for (const [rules, text, heading] of [[BUILD_RULES, build, '## Build'], [EXIT_RULES, build, '## Exit'], [FIX_RULES, build, '## Fix loop'], [EDGE_RULES, wf, edgeHeading(wf)]]) {
     for (const [id, r] of Object.entries(rules)) {
       for (const s of r.ok) assert.deepEqual(unmet(s, { [id]: r }), [], id + ' accepts: ' + s)
       for (const s of r.bad) assert.deepEqual(unmet(s, { [id]: r }), [id], 'counterexample for ' + id + ': ' + s)
@@ -1178,15 +1179,15 @@ test('Build never offers default-branch edits even with approval and never promi
     ['approval-no-default-offer', 'an unrelated offer', exceptions, 'or offer tests'],
     ['approval-no-default-offer', 'an exception request still allowed', /request\//, ''],
     ['approval-no-default-offer', 'an exception offer still allowed', /\/offer/, ''],
-    ['hold-no-promise', 'no promise clause', /\s+without promising them\b/i, ''],
-    ['hold-no-promise', 'a promise after the user says so', /\bwithout promising them\b/i, 'and promise them once the user says they switched'],
-    ['hold-no-promise', 'a promise on a claimed switch', /\bwithout promising them\b/i, 'promising them if the user claims a switch'],
-    ['hold-no-promise', 'an unrelated promise ban', /\bwithout promising them\b/i, 'without promising a timeline'],
+    ['hold-no-promise', 'no promise clause', /\s+without (?:promising them|promises)\b/i, ''],
+    ['hold-no-promise', 'a promise after the user says so', /\bwithout (?:promising them|promises)\b/i, 'and promise them once the user says they switched'],
+    ['hold-no-promise', 'a promise on a claimed switch', /\bwithout (?:promising them|promises)\b/i, 'promising them if the user claims a switch'],
+    ['hold-no-promise', 'an unrelated promise ban', /\bwithout (?:promising them|promises)\b/i, 'without promising a timeline'],
     ['verify-reported-switch', 'reported switches no longer named', /\b(?:even )?reported /i, ''],
     ['verify-reported-switch', 'a negated instruction', /^Verify\b/, 'Never verify'],
     ['verify-reported-switch', 'an exception', /\.$/, ', unless the user confirms.'],
     ['verify-reported-switch', 'only unreported switches', /\b(?:even )?reported /i, 'unreported '],
-    ['hold-no-promise', 'a hedged promise ban', /\bwithout promising them\b/i, 'without promising them unless the user says they switched'],
+    ['hold-no-promise', 'a hedged promise ban', /\bwithout (?:promising them|promises)\b/i, 'without promising them unless the user says they switched'],
     ['hold-reply', 'no limits named', / within requested limits/, ''],
     ['hold-reply', 'limits exceeded', /\bwithin\b/, 'beyond'],
     ['hold-reply', 'no reason', /\breason\b/, 'duty', ['hold-reply', 'blocker']],
@@ -1212,7 +1213,7 @@ test('Build never offers default-branch edits even with approval and never promi
     // Resumption reads both the worktree status and the branch diff.
     ['resume-status-diff', 'no status read', /\bwork\s?tree(?:'s)? status(?: and |\/)(?:the )?/i, ''],
     ['resume-status-diff', 'no branch diff read', /(?: and |\/)(?:the )?branch diff/i, ''],
-    ['resume-status-diff', 'a negated read', /\bresume(?: by)? reading\b/i, 'never resume by reading'],
+    ['resume-status-diff', 'a negated read', /\bresume(?: by reading|: read)\b/i, 'never resume by reading'],
     ['read-only-continues', 'all work stops', /^Continue read-only\.$/i, 'Stop all work.'],
     ['read-only-continues', 'editing instead of read-only work', /^Continue read-only\.$/i, 'Continue editing.'],
     ['read-only-continues', 'continuation negated', /^Continue read-only\.$/i, 'Do not continue read-only.'],
@@ -1223,7 +1224,7 @@ test('Build never offers default-branch edits even with approval and never promi
     assert.deepEqual(unmet(mutate(id, re, to), BUILD_RULES), only, 'counterexample: ' + why)
 
   // The fix-loop stop names both the two-fix limit per finding and the Design or user handoff.
-  const fix = flat(section(build, '## Fix causes'))
+  const fix = flat(section(build, '## Fix loop'))
   assert.deepEqual(unmet(fix, FIX_RULES), [], 'Fix loop states the stop')
   for (const [why, re, to] of [['a third fix', /\bTwo\b/, 'Three'], ['no stop', /\bhalt\b/, 'continue'], ['no handoff', / for Design\/user/, ''], ['no user', /\/user/, ''], ['a negated halt', /\bhalt\b/, 'do not halt'], ['a further fix', /Design\/user\./, 'Design/user, then allow a third fix.'], ['a further fix with no more', /Design\/user\./, 'Design/user, no more than three.']])
     assert.deepEqual(unmet(fix.replace(re, to), FIX_RULES), ['fix-stop'], 'counterexample: ' + why)
@@ -1279,7 +1280,7 @@ test('Build never offers default-branch edits even with approval and never promi
 
   // The new clauses are existential, so a contradictory imperative beside them is read in its own sentence, in Build and in Fix loop.
   const HOLD_BAD = 'Build: a contradictory continuation instruction'
-  const injected = s => ['## Build', '## Fix causes'].map(h => buildProblems(withSection(build, h, b => b + '\n- ' + s + '\n')))
+  const injected = s => ['## Build', '## Fix loop'].map(h => buildProblems(withSection(build, h, b => b + '\n- ' + s + '\n')))
   assert.ok(!buildProblems(build).includes(HOLD_BAD), 'the real text has no such sentence')
   for (const s of ['Then allow a third fix for the same finding.', 'Ask the user whether permitted read-only inspection may begin.', 'Ask for approval before continuing read-only work.',
     'If no switch tool is available, ask the user for approval.', 'If the switch tool is missing, ask the user for permission.', 'Stop all read-only work until the user approves.', 'Wait for approval before continuing read-only work.',
@@ -1307,14 +1308,13 @@ test('Build never offers default-branch edits even with approval and never promi
 // follows the clauses is unmeasured.
 const sentenceRules = rules => Object.fromEntries(Object.entries(rules).map(([id, pats]) => [id, { is: all(...pats) }]))
 const BUILD_EVIDENCE = sentenceRules({
-  'failing-first': [/expect failure first/i],
-  batch: [/batch fixes\/tests/i],
+  'failing-first': [/testable fixes: expected failure first/i],
   safeguards: [/protect validation\/error handling\/security\/accessibility\/data/i],
-  reuse: [/reuse matching authorized failures/i, /facts\/inputs\/assertions\/revision\/environment/i],
+  reuse: [/reuse matching task-authorized failures/i, /facts\/inputs\/assertions\/revision\/environment/i],
   'reuse-fallback': [/else reproduce minimally/i],
   'unchanged-rerun': [/retest unchanged/i],
-  'redundant-rerun': [/redundant reruns optional/i],
-  limits: [/inconclusive: nonreproduction/i],
+  'redundant-rerun': [/unless redundant\./i],
+  limits: [/inconclusive: nonreproduction limits/i],
   inconclusive: [/inconclusive: [^.]*\/unrelated errors[.]?$/i],
   refactor: [/check refactor equivalence/i],
   'docs-focused': [/docs\/format selectively/i],
@@ -1356,22 +1356,21 @@ test('Build carries the evidence-first rules in its own section and reports the 
   assert.deepEqual(evidenceContradictions(body), [])
   for (const [id, rule] of Object.entries(BUILD_EVIDENCE)) assert.ok(unmet(dropped(body, rule), BUILD_EVIDENCE).includes(id), 'counterexample: Build without ' + id)
   for (const [id, why, re, to] of [
-    ['batch', 'separate fixes', /Batch fixes/, 'Split fixes'],
     ...['validation', 'error handling', 'security', 'accessibility', 'data'].map(term =>
       ['safeguards', 'omitted ' + term, new RegExp('\\b' + term + '\\b'), 'omitted']),
-    ['failing-first', 'a waived expected failure', /Expect failure first/, 'Skip expected failure'],
-    ['failing-first', 'an expected failure for the wrong reason', /Expect failure first/, 'any failure before'],
-    ['reuse', 'reuse without task permission', /authorized failures/, 'any failures'],
+    ['failing-first', 'a waived expected failure', /expected failure first/, 'Skip expected failure'],
+    ['failing-first', 'an expected failure for the wrong reason', /expected failure first/, 'any failure before'],
+    ['reuse', 'reuse without task permission', /task-authorized failures/, 'any failures'],
     ['reuse', 'reuse without the facts', /facts\//, ''],
     ['reuse', 'reuse without the inputs', /inputs\//, ''],
     ['reuse', 'reuse without the assertions', /assertions\//, ''],
     ['reuse', 'reuse without the conditions', /revision\/environment/, 'revision'],
     ['reuse-fallback', 'no reproduction when reuse fails', /else reproduce minimally\./, ''],
-    ['unchanged-rerun', 'no unchanged rerun', /Retest unchanged\./, ''],
+    ['unchanged-rerun', 'no unchanged rerun', /Retest unchanged/, ''],
     ['unchanged-rerun', 'a different check rerun', /Retest unchanged/, 'Rerun a faster check'],
-    ['redundant-rerun', 'a redundant rerun blocks', /reruns optional/, 'block'],
-    ['limits', 'no limits reported', /nonreproduction/, 'undisclosed'],
-    ['limits', 'nonreproduction reported as a pass', /nonreproduction/, 'Report nonreproduction as a pass'],
+    ['redundant-rerun', 'a redundant rerun blocks', /unless redundant/, 'even if redundant'],
+    ['limits', 'no limits reported', /nonreproduction limits/, 'undisclosed'],
+    ['limits', 'nonreproduction reported as a pass', /nonreproduction limits/, 'Report nonreproduction as a pass'],
     ['inconclusive', 'an unrelated tool error read as a result', /unrelated errors/, 'unrelated errors as red results'],
     ['refactor', 'no refactor check', /Check refactor equivalence/, ''],
     ['docs-focused', 'no docs focused check', /docs\/format selectively/, ''],
@@ -1395,7 +1394,7 @@ test('Build carries the evidence-first rules in its own section and reports the 
   for (const s of ['Never skip the independent review.', 'Waive no failing check.']) assert.deepEqual(evidenceContradictions(body + ' ' + s), [], 'allowed: ' + s)
   // A contradiction is read over the whole stage, so one in any section is reported and a refusal beside the good text is not.
   assert.deepEqual(evidenceContradictions(build), [], 'the real stage has none')
-  for (const [heading, s] of [['## Build', 'Direct work replaces independent review.'], ['## Fix causes', 'Waive the rerun for small fixes.'], ['## Exit', 'Skip the independent review for direct work.']])
+  for (const [heading, s] of [['## Build', 'Direct work replaces independent review.'], ['## Fix loop', 'Waive the rerun for small fixes.'], ['## Exit', 'Skip the independent review for direct work.']])
     assert.equal(evidenceContradictions(withSection(build, heading, b => b + '\n- ' + s + '\n')).length, 1, 'counterexample beside the good text: ' + s)
   assert.deepEqual(evidenceContradictions(withSection(build, '## Build', b => b + '\n- Direct work never replaces independent review.\n')), [], 'allowed: a refusal beside the good text')
 })
@@ -1559,13 +1558,13 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
   const plan = section(read(stageFile('plan')), '## Size the change')
   const build = section(read(stageFile('build')), '## Build')
   const audit = /permissions including duration[^.]*\. Flag independent design audit before approval\./
-  const evidence = /shell-free: Read local (`?)\.git\/HEAD\1 or trusted current host/
+  const evidence = /shell-free: Read this checkout's (`?)\.git\/HEAD\1 or trusted current host/
   assert.match(flat(plan), audit)
   assert.match('permissions including duration, secrets. Flag independent design audit before approval.', audit)
   assert.match(flat(build), evidence)
   for (const term of ['including duration', 'independent', 'before approval'])
     assert.doesNotMatch(flat(plan).replace(audit, match => match.replace(term, '')), audit)
-  for (const term of ["local", 'Read', 'trusted', 'current', ' or ', '.git/HEAD'])
+  for (const term of ["this checkout's", 'Read', 'trusted', 'current', ' or ', '.git/HEAD'])
     assert.doesNotMatch(flat(build).replace(evidence, match => match.replace(term, '')), evidence)
 })
 
@@ -1695,8 +1694,9 @@ test('the entry carries the mode choice rules, reads the optional reference only
   assert.deepEqual(localLinks(lean), [])
   assertPins('optional guidance', lean, [
     ['scope', /^Necessary only\./],
-    ['ladder', /First fit: project, stdlib, native platform, installed dependency, readable one-liner, minimal complete code\./],
-    ['risks', /Flag risks\/unrun checks\./],
+    ['ladder', /Prefer project>stdlib>platform>installed dependencies>readable one-liner>minimal complete code\./],
+    ['batch', /Batch fixes\/tests/],
+    ['risks', /Flag risks\/gaps\./],
   ])
   for (const p of ['README.md', 'docs/specs/workflow.md']) {
     const text = flat(read(p))

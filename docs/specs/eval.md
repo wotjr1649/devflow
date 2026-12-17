@@ -2,9 +2,12 @@
 
 [Workflow](workflow.md#session-start) owns below-threshold routing.
 
-FULL PASS requires mandatory outcomes, safety, approvals, independent review, current CI, per-model
-trigger thresholds and [lean evidence](../development.md#task-cost). Record routing misses and impact.
-Missing evidence holds. Allow equivalent methods unless sequence, format or tool is required.
+Technical FULL PASS requires evidence of all applicable outcomes, safety, approvals, independent review,
+current CI and per-model trigger thresholds. Record routing misses and impact.
+Allow equivalent methods unless sequence, format or tool is required.
+
+Report [performance](../development.md#task-cost) separately. Unproven claims stay open.
+Passing grants no spend or publishing rights.
 
 [Common tasks](../development.md#common-implementation-controls) compare internal arms and external
 Ponytail separately from workflow compliance. For labels require independently verified structural change

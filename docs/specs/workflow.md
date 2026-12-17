@@ -224,9 +224,11 @@ cannot erase context or change external Ponytail, authority, scope, independent 
 Pass active lean guidance once per implementer, including replacements. Skip reviewers, off and
 unknown. No extra grants. Switches affect future work.
 
-- Sonnet, Opus and Sol judge by role. Authors self-check. A non-author reviews independently.
-  A separate non-author integrator decides technical readiness from evidence. An authoring parent relays
-  that verdict. Only users grant approval, spending and external authority.
+- Sonnet, Opus and Sol judge by role. The lead can work alone or delegate. Authors self-check.
+  The lead decides technical readiness from required evidence even when contributing code.
+  Where independent review is required, use a separate non-author reviewer under the existing
+  review validity rules. Hold dependent work until that review and required checks pass.
+  Only users grant approval, spending and external authority.
 - Parent owns authorized external writes, integration, checks and decisions outside the
   [brief](../../skills/devflow/references/delegation.md). Run [before/after checks](checks.md#delegation-check).
 - Use built-in Claude Code `general-purpose` or Codex `spawn_agent` with `fork_turns: "none"` for isolation.

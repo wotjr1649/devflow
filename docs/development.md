@@ -451,7 +451,9 @@ Include both values as run and schedule on all results, usage, receipts and grou
   Never assign group spend to individual observations. Omit no failed trial or retry. The common plan
   excludes workers. Keep worker schedules and dedicated API experiments separate.
 - A qualified comparison applies only to the named host and control. `verdict` checks role separation
-  using verified actor identities. No offline function approves execution, publishes, or grants FULL PASS.
+  using verified actor identities on the exact revision. The lead may contribute code. The reviewer
+  must be distinct from the lead and every author. No offline function approves execution, publishes,
+  or grants [technical FULL PASS](specs/eval.md).
 
 ### Comparing small-request routing
 

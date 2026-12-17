@@ -5,7 +5,7 @@ Implement the [spec](spec.md) once at the existing release boundary.
 
 ## Files and order
 1. AC1 and AC2. Update docs/specs/packaging.md including earlier timing and all-Claude statements.
-2. AC1. Align docs/specs/eval.md on grade versus evidence. AC2. Align docs/development.md on collection and disclosure. Link to the owner.
+2. AC1 and AC2. Align docs/specs/eval.md on grade versus evidence and both timing exceptions in Technical FULL PASS. AC2. Align docs/development.md on collection and disclosure. Link to the owner.
 
 ## Git
 Base c5429226, branch change/release-outcomes. Commit owner approval alone first.

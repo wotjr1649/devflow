@@ -4,9 +4,11 @@
 Implement the [spec](spec.md) in one reviewed batch.
 
 ## Files and order
-1. AC1-2. Adjust skills/devflow/references/lean.md, affected phase guidance only if needed, and related tests/skills.test.js assertions. Reuse existing protections.
+1. AC1-2. Update skills/devflow/references/lean.md, docs/specs/skills.md, tests/devflow-token-budget.cjs and tests/skills.test.js. Review description-only edits to the SKILL.md files of agent-instruction-design, decision-interview and write-prompts against existing trigger cases. Preserve behavior boundaries and negative checks. Keep Build unchanged.
 2. AC3. Align docs/specs/packaging.md, docs/specs/eval.md and docs/development.md. Keep evaluation code and signed folders unchanged.
 3. Pin the reviewed candidate, original comparison sources and operator inputs. Check VM isolation, submission controls, host identity, charge eligibility and usage accounting first. Only after explicit authorization run the bounded comparison and preserve private evidence.
+
+The guidance follow-up is local only. No new model trials, submission execution, installation or remote action. AC3 stays on hold. Historical comparison limits below grant no fresh authority.
 
 ## Git
 Base ce958cf523b8fcf9e498fa807d551d021d2c2bb1, change/lean-coding in its own worktree. Separate approval commit. Sonnet implements, Opus independently reviews.

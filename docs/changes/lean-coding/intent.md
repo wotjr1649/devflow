@@ -19,7 +19,7 @@ Put implementation economy in lean. Scope decisions and verification belong in t
 None.
 
 ## Acceptance criteria
-- AC1. Shared lean guidance conveys complete, clear minimal implementation, reuse and no speculative extras in at most 32 tokens.
+- AC1. Shared lean guidance conveys complete, clear minimal implementation, reuse and no speculative extras in at most 100 tokens. Target 79 with four implicit descriptions totaling 156, preserving routing and the current 261-token startup-plus-description baseline where possible.
 - AC2. Keep material questions in Plan, root-cause and affected scope in Build and risk-based checks in Test. Reuse existing guidance.
 - AC3. Before release, demonstrate practical replacement under the paired controls and limits in the spec. Hold release without passing evidence.
 

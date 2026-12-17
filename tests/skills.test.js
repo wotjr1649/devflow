@@ -1690,13 +1690,18 @@ test('the entry carries the mode choice rules, reads the optional reference only
   assert.doesNotMatch(mode, legacy)
   for (const alias of ['devflow full', 'devflow off']) assert.match(mode + ' or ' + alias, legacy)
   const lean = read('skills/devflow/references/lean.md')
-  assert.doesNotMatch(lean, /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
+  // The one allowed "branch" is the code-branch avoidance wording; Git branch policy stays out.
+  assert.doesNotMatch(lean.replace('needless branches/', ''), /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
   assert.deepEqual(localLinks(lean), [])
   assertPins('optional guidance', lean, [
     ['scope', /^Necessary only\./],
-    ['ladder', /Prefer project>stdlib>platform>installed dependencies>readable one-liner>minimal complete code\./],
-    ['batch', /Batch fixes\/tests/],
-    ['risks', /Flag risks\/gaps\./],
+    ['ladder', /Project>stdlib>platform>installed libs>clear line>minimal complete code\./],
+    ['avoid', /Avoid needless branches\/wrappers\/layers\./],
+    ['batch', /Batch fixes\/tests\./],
+  ])
+  // Contextual risk reporting lives in Build and follows the requested output format.
+  assertPins('contextual reporting', read('skills/devflow-build/SKILL.md'), [
+    ['risks', /unrun reasons\/risks per format, no commit/],
   ])
   for (const p of ['README.md', 'docs/specs/workflow.md']) {
     const text = flat(read(p))

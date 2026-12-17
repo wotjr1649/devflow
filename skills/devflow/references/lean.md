@@ -1,1 +1,1 @@
-Necessary only. Prefer project>stdlib>platform>installed dependencies>readable one-liner>minimal complete code. Batch fixes/tests. Flag risks/gaps.
+Necessary only. Project>stdlib>platform>installed libs>clear line>minimal complete code. Avoid needless branches/wrappers/layers. Batch fixes/tests.

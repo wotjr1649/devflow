@@ -81,7 +81,7 @@ Each SKILL.md is at most 500 tokens. Keep lower limits below. Counted with `o200
 | `references/delegation.md` | 400 |
 | `references/diagnosis.md` | 350 |
 | `references/recovery.md` | 180 |
-| `references/lean.md` | 32 |
+| `references/lean.md` | 100 |
 | entry plus any one stage, with or without `references/lean.md` | 1,300 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |

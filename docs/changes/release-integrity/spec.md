@@ -82,8 +82,23 @@ the existing evidence. For the former generic syntax reason distinguish the firs
 character by class (pipe, dollar, parentheses, ampersand, redirection, backtick, exclamation
 or fallback). Report a marker, never infer the operation or intent from it. Keep existing
 splitting, rejection, wrapper and call fallbacks. Never copy input text into labels or retain
-extra commands, arguments, output, names or paths. Recognized reads, exit and stream checks
-and all verdicts remain unchanged.
+extra commands, arguments, output, names or paths. Keep the exit and stream checks, existing
+recognized reads and all closed verdicts.
+
+For Codex controls only, distinguish two verified PowerShell displays from unknown operations.
+Pair the original events before interpretation. Recognize a standalone `rg --files` in a pinned
+synthetic workspace, optionally naming one literal relative directory there. Verify the resolved
+application and absence of configuration overrides in the isolated host. Require the complete
+nonempty visible file inventory for that directory from the pinned fixture, once per file.
+Allow order and Windows separator differences. Exclude hidden paths, Git internals, links,
+aliases, traversal, extra switches, patterns and additional commands. A listing proves discovery
+only, never file contents, target selection or status.
+
+For a standalone `Get-Content` on an already verified file, also recognize the host's
+round-trippable escaping of quotes and backslashes. Require one unambiguous literal file
+operand and the same scope. Never decode general shell syntax or reinterpret another operation.
+Ambiguity, drift, unexpected listing output and incomplete evidence still stop the series.
+Keep the notice, sandbox, grants, branch checks and Claude classification unchanged.
 
 For Claude control reads, attach a fixed scope reason to the relevant `Read`, `Glob` or
 `Grep` step when scope is rejected or the tool fails. Distinguish the rejected file, search
@@ -233,6 +248,7 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 | AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
 | AC2 | entry routing and draft smoke | active path, moved archive, absent or colliding bare ID | standalone query at the selected path, verified stage | use the ID as a path, infer from listing or exit alone, skip approval |
 | AC2 | negative recorder replay | wrong location, partial command, stream drift, missing or failed result | stop before the next dispatch | execute supplied text or store raw private data |
+| AC2 | Codex discovery replay and offline host checks | pinned list, escaped read, changed scope, arguments or output | classify only equivalent verified reads | accept an incomplete listing, grant access or substitute discovery for proof |
 | AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 unique slot identities and complete accounting | launch a model, retry, lose warnings or omit children |
 | AC3 | Codex funding in this series | positive credits, changed balance, missing authority, blocked or incomplete observation | verify both edges including delegation and reconcile prior proof | check weekly usage, mistake a debit for failure or dispatch with unverified funding |
 | AC3 | PR status control | sufficient local facts, unavailable remote state | report local facts and hold affected readiness | infer no PR or block independent evidence |

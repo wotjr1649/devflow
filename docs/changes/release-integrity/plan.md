@@ -35,6 +35,12 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    command results with the existing local response probes in an authorized isolated preflight.
    Never grant a live slot until those signals distinguish success from failure. During offline work
    use inert events. The lead supplies independent semantic decisions for positive and negative replies.
+   In the private Codex reader and command classifier reproduce the two misclassified reads.
+   Check the exact wrapper, original event pair, workspace, literal operands and pinned inventory.
+   Reuse the host preflight and source checks. Compare sorted paths without dropping duplicates.
+   Cover mixed separators, quote escaping, duplicate or omitted files, extra output, configuration
+   drift, links, outside paths, other verbs, flags and compound calls. Test that the reads cannot
+   satisfy a required query. Confirm both forms using local responses before live work.
 3. AC3. Exercise the existing private scheduler offline with inert synthetic inputs. Count distinct slots
    including independent repeats, all failures and both parent/child pairs. Keep the existing trigger,
    routing, behavior and delegation checks. Reject an old reservation or a second dispatch on a stop.
@@ -67,8 +73,8 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    In the private Claude reader align direct reads and discovery with the already granted
    skills root. Reuse the pinned file set, source and installation checks. Limit the plugin
    side to verified files under skills and the directories needed to find them. Check for
-   source drift around the control, including unlisted or linked children. Do not change
-   shell classification, other hosts or helper arguments. Update the existing fixture to
+   source drift around the control, including unlisted or linked children. Keep Claude
+   shell classification and helper arguments. Update the existing fixture to
    include a real sibling Plan skill. Contrast file, root and pattern forms, disallowed Git
    data, source root, other workspaces, invalid patterns and changed inventory, including
    an earlier stop. Record a successful Plan read without retaining new operands.

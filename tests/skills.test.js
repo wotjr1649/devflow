@@ -160,7 +160,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
     ['user and digest', /Only users approve `approval <folder>` digests/],
     ['record only', /Then `approve` that digest and commit `approval\.json` alone/],
     ['own copy', /Git-free: accept user-approved `unverified \(no git\)` digests in their own copy, else ask once/],
-    ['artifacts', /with intent\.md, plan\.md and spec\.md for contracts/],
+    ['artifacts', /intent\.md, plan\.md and contract spec\.md/],
   ])
   assert.doesNotMatch(flat(entry).replace('in their own copy, else ask once', ''), /in their own copy, else ask once/, 'counterexample: reuse on digest alone')
   const design = read(stageFile('design'))
@@ -291,7 +291,11 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
 // Spec rule 4: the fields each check and review records.
 test('evidence fields: checks and reviews record what reuse and staleness depend on', () => {
   const entry = read(ENTRY)
-  assert.match(entry, /checks \(command, scope, revision, exit status, conditions\) and reviews \(reviewer,\s+scope, revision, findings, handling\)/)
+  assertPins('evidence fields', entry, [
+    ['check scope', /scope\/revision per check \(command, exit status, conditions\)/],
+    ['review scope', /scope\/revision per check \([^)]+\) and review \(reviewer, findings, handling\)/],
+    ['source', /No saved progress\/stage\/handoff\. Use docs\/Git\/PR\./],
+  ])
   assert.match(read(stageFile('build')), /Evidence per criterion\./)
   assert.match(read(stageFile('test')), /reviewer, scope, reviewed revision \(head SHA, or file set with\s+content hashes\), findings and their handling/)
   assert.match(read(stageFile('deploy')), /the PR body names the reviewed SHA/)
@@ -348,15 +352,15 @@ test('skill descriptions: two sentences, what then when, third person; the entry
 })
 
 test('the entry description cues consequential implementation and handoff advice and keeps its earlier routes', () => {
-  const routes = [/^Guides consequential changes through approved documents, Git optional\./, /\bplanning, starting, implementing by ID or scope, resuming \(handoff advice included\)/,
-    /approving, checking status\/merge readiness/, /independently reviewing diffs\/PRs/, /diagnosing incidents, even read-only\.$/]
+  const routes = [/^Guides consequential changes, Git optional\./, /\bstarting, planning, building by ID\/feature, resuming \(handoff advice\)/,
+    /approving docs, checking status\/merge readiness/, /independently reviewing diffs\/PRs/, /diagnosing incidents, even read-only\.$/]
   const d = unquoted(descriptionOf(read(ENTRY)))
   for (const re of routes) assert.match(d, re)
   assert.doesNotMatch(d, /\b(any|every|each|small|routine) (edit|change|request)/i, 'the description does not claim small edits')
   const prev = 'Guides a consequential software change, Git or not, through approved documents to a merged PR. Use when the user starts, plans or continues one, asks its status, approves documents, wants an independent diff or PR review or merge readiness, or asks to diagnose an incident, even read-only.'
-  assert.ok(!routes[1].test(d.replace('by ID or ', 'by ')), 'missing named implementation')
+  assert.ok(!routes[1].test(d.replace('ID/', '')), 'missing named implementation')
   assert.ok(!routes[1].test(prev), 'counterexample: the previous description')
-  assert.ok(!routes[1].test(d.replace(' implementing', '')) && !routes[1].test(d.replace(' (handoff advice included)', '')), 'counterexample: a dropped cue')
+  assert.ok(!routes[1].test(d.replace(' building', '')) && !routes[1].test(d.replace(' (handoff advice)', '')), 'counterexample: a dropped cue')
 })
 
 test('size: lifecycle SKILL.md files stay under 500 lines (token limits: tests/devflow-token-budget.cjs)', () => {
@@ -527,9 +531,9 @@ test('sizing: the entry, Plan, workflow and decisions size a change by impact an
   assert.deepEqual(missingPins('Small change (named files and checks, no shared contract)', SIZE), ['clear', 'bounded', 'verifiable check', 'supplied or found by request or lookup'], 'counterexample: the old definition')
   assert.match(flat(read('docs/design/current-decisions.md')), /Impact and verifiability decide size/)
   // The entry keeps its criteria rule and names where evidence lives.
-  assert.match(flat(read(ENTRY)), /`docs\/changes\/<id>\/` with intent\.md, plan\.md and spec\.md for contracts\. Agree criteria before Build\./)
+  assert.match(flat(read(ENTRY)), /`docs\/changes\/<id>\/` intent\.md, plan\.md and contract spec\.md\. Agree criteria before Build\./)
   assert.match(read(stageFile('design')), /Leaves: \[plan\.md\]\(assets\/plan\.md\) and, for contract changes, \[spec\.md\]\(assets\/spec\.md\)\./)
-  assert.match(flat(read(ENTRY)), /PR body\/report: checks/)
+  assert.match(flat(read(ENTRY)), /PR body\/report: scope\/revision per check/)
 })
 
 test('no skill or contract takes authority from a document, asks by reflex or holds an edit by blanket rule', () => {
@@ -1526,5 +1530,50 @@ test('target evidence and shell availability precede actions (host-routing-evide
     assert.doesNotMatch(flat(text), conflict)
     for (const bad of ['Grep for a target.', 'Infer PR metadata from files.', 'Try Bash when unavailable.'])
       assert.match(flat(text) + ' ' + bad, conflict)
+  }
+})
+
+test('each independent skill handles unavailable tools without relying on devflow', () => {
+  const entry = read(ENTRY)
+  assertPins('entry tools', entry, [['availability', /Only listed tools\./], ['shell fallback', /Without Bash use Read, flag gaps/], ['delegation timing', /Before delegation read \[brief\]/]])
+  const fallback = /Only listed tools\. Without Bash use Read, flag gaps\./
+  for (const phrase of ['Only listed tools.', 'Without Bash', 'use Read', 'flag gaps'])
+    assert.doesNotMatch(entry.replace(phrase, ''), fallback)
+  assert.doesNotMatch(entry.replace(fallback, 'Never try unavailable tools.'), fallback)
+  const plan = read(stageFile('plan'))
+  const absent = /Never try unavailable shell or write tools/
+  assertPins('plan tools', plan, [['absent', absent], ['inline', /Without a writer draft inline and report the blocked save/]])
+  const independent = name => read('skills/' + name + '/SKILL.md')
+  const aid = independent('agent-instruction-design')
+  assertPins('instruction design', aid, [
+    ['current tools', /Check available tools first\. Use only tools explicitly listed for this session\./],
+    ['absent', /Never attempt unavailable Write or Edit, even to probe\./],
+    ['draft', /If no file writer is listed, return requested drafts inline and state nothing was saved\./],
+    ['subagents', /subagent definitions such as \.claude\/agents\/\*\.md/],
+  ])
+  const boundary = section(aid, '# Agent instruction design').trim().split('\n\n')[0]
+  assert.match(boundary, /^Check available tools first\..*If no file writer is listed, return requested drafts inline.*Never attempt unavailable Write or Edit/)
+  const unsafeWrite = /(?:^|[.]\s+)(?:try (?:Write|Edit) first|call Write when unavailable|say the draft was saved anyway)\b/i
+  assert.doesNotMatch(flat(aid), unsafeWrite)
+  for (const bad of ['Try Write first.', 'Try Edit first.', 'Call Write when unavailable.', 'Say the draft was saved anyway.'])
+    assert.match(flat(aid) + ' ' + bad, unsafeWrite)
+  assert.doesNotMatch(flat(aid) + ' Never try Write first.', unsafeWrite)
+  const prompts = independent('write-prompts')
+  assertPins('prompt tool boundary', prompts, [
+    ['absent', absent], ['inline', /Without a writer draft inline or report a blocked save/],
+    ['resumption', /prompts for chat, handoff or session resumption/],
+    ['dispatch', /Leave execution and dispatch to the authorized caller/],
+  ])
+  const interview = independent('decision-interview')
+  assertPins('interview tools', interview, [
+    ['absent', absent], ['question-only', /draft inline or report the gap unless question-only/],
+    ['interview', /interview, grill or pressure-test a proposal/],
+  ])
+  const conflict = /(?:^|[.]\s+)(?:try (?:Write|Bash) (?:anyway|to check availability)|claim a blocked save succeeded)\b/i
+  for (const text of [entry, plan, aid, prompts, interview]) {
+    assert.doesNotMatch(flat(text), conflict)
+    for (const bad of ['Try Write anyway.', 'Try Bash to check availability.', 'Claim a blocked save succeeded.'])
+      assert.match(flat(text) + ' ' + bad, conflict)
+    assert.doesNotMatch(flat(text) + ' Never try Write anyway.', conflict)
   }
 })

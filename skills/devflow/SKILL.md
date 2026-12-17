@@ -1,10 +1,11 @@
 ---
 name: devflow
-description: Guides consequential changes through approved documents, Git optional. Use when planning, starting, implementing by ID or scope, resuming (handoff advice included), approving, checking status/merge readiness, independently reviewing diffs/PRs or diagnosing incidents, even read-only.
+description: Guides consequential changes, Git optional. Use when starting, planning, building by ID/feature, resuming (handoff advice), approving docs, checking status/merge readiness, independently reviewing diffs/PRs or diagnosing incidents, even read-only.
 ---
 
+Only listed tools. Without Bash use Read, flag gaps.
 Small (clear, bounded, verifiable from request or lookup, no shared contract): no documents.
-Consequential (shared contract, architecture, multiple components, trust/security): `docs/changes/<id>/` with intent.md, plan.md and spec.md for contracts. Agree criteria before Build.
+Consequential (shared contract, architecture, multiple components, trust/security): `docs/changes/<id>/` intent.md, plan.md and contract spec.md. Agree criteria before Build.
 
 ## Mode
 
@@ -28,8 +29,8 @@ Gate consequential builds/merges only. Read applicable `../devflow-<plan|design|
 Only users approve `approval <folder>` digests. Then `approve` that digest and commit `approval.json` alone.
 Git-free: accept user-approved `unverified (no git)` digests in their own copy, else ask once.
 
-PR body/report: checks (command, scope, revision, exit status, conditions) and reviews (reviewer, scope, revision, findings, handling). Reuse only identical evidence.
-No saved progress/stage/handoff. Infer from docs/Git/PR.
+PR body/report: scope/revision per check (command, exit status, conditions) and review (reviewer, findings, handling). Reuse only identical evidence.
+No saved progress/stage/handoff. Use docs/Git/PR.
 
 ## Safety
 
@@ -40,4 +41,4 @@ Shared edits: reread first, stop on changes, write conditionally where supported
 Timeout/uncertain write: verify process tree exit and partial effects. Retry only absent effects or idempotent writes. Timeouts grant no kill. Never stop others' processes.
 Preserve others' work. Skipping/weakening checks requires equivalent coverage or user approval. Never push to default branches.
 
-`node "<directory of this SKILL.md>/scripts/devflow-check.cjs" <command>`; if unknown hold, never search. Before delegating read [brief](references/delegation.md).
+`node "<directory of this SKILL.md>/scripts/devflow-check.cjs" <command>`; if unknown hold, never search. Before delegation read [brief](references/delegation.md).

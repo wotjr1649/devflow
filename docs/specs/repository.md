@@ -61,8 +61,8 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 
 ## Read what your task touches
 <each task and the document that owns it, as a table or one paragraph>
-Load devflow before consequential planning/build(ID)/resume/handoff advice/status/review/incidents. Shared
-contracts/architecture/multi-component/trust/security/permissions(duration): Plan, audit trust/security,
+Load devflow before consequential planning/build(ID/feature)/resume/advice/status/review/incidents. Shared
+contracts/architecture/component boundaries/trust/security/permissions(duration): Plan, audit trust/security,
 intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. Before edits verify
 task branch (.git/HEAD), output tests/API. First find targets/credible checks via scoped reads granting nothing.
 Restoration sometimes routine. Ask only decisions/grants, naming ambiguity ignoring branches. Clear bounded
@@ -92,6 +92,9 @@ authorized routine edits skip devflow/docs/questions. Respect endpoints/report s
   host resolve an omitted file or check by lookup and finish a bounded, verifiable edit without loading devflow. A
   project that leaves it out gets devflow only when the user invokes it (`/devflow` or a stage command), and the
   approval gate applies only once devflow is loaded. The [routing check](eval.md#routing-check) measures the line.
+- Advice includes deciding how to continue after a handoff. A build can name a feature or change ID.
+  Crossing component boundaries includes work spanning multiple components. Preserve these routes even when
+  a project uses other terms. A request only to draft a handoff prompt remains prompt writing.
 - Verify this checkout's task branch before edits, including routine edits. Without a shell or current trusted
   host evidence, read this checkout's `.git/HEAD` first. If that cannot establish the task branch, hold edits.
 - Project-specific boundaries go in AGENTS.md. Follow the authority confirmed in the current request and in applicable

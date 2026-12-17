@@ -177,7 +177,7 @@ and compare the source SHA with the cache contents. Do not run the development `
 From a Git clone, confirm Git and Node.js 22, 24 or 26 are available, then run:
 
 ```powershell
-node --test --test-timeout=120000 tests/*.test.js
+node --test tests/*.test.js
 ```
 
 Read the skip reasons as well as the failure count. To check Claude Code discovery without a model call, use a
@@ -248,6 +248,27 @@ agent's host strips authentication from the processes it starts, a `claude` laun
 then the owner starts the script, and an authentication failure is never a reason to copy credentials or switch
 profiles. Add `--json <file>` to keep the result and skip the interactive trust prompt; with it, an untrusted plugin
 folder needs `--trust-plugin`, given only after checking that the worktree HEAD is the tested commit.
+
+### Serial trigger gate
+
+If authorization requires stopping on a prohibited attempt, never launch a whole tag. Use
+`runSerial({ cases, model, host, ceiling, reserve }, runOne)` from `evals/serial-trigger.cjs` with unique
+literal trigger names, full model ID, expected Claude Code version, remaining approved dollars and a positive
+reserve covering the costliest trial. This local module does not launch a host. Its operator supplies a
+synchronous callback and verifies the approved count, exact clean revision, plugin, environment, permissions,
+remaining costs and fresh output before launching. Never reuse a case already attempted for this authorization.
+
+For each `runOne(name, limit)` run only `--case <name> --runs 1 --concurrency 1 --ablation none` with
+`--max-cost-usd <limit>` and the isolation, denied tools and local result options above. Use a fresh external
+directory. Read only operator-verified output locations. Return `{ report, trace }`: one parsed host JSON report
+and the complete array of parsed trace events, in order. Preserve original grades and charges privately,
+including failures. No model-provided path is a trusted input. Never print raw output or run generated files.
+
+The gate checks every tool attempt against Skill, Read, Glob and Grep, including denied calls. A non-null
+`stop` blocks the next case. It cannot cancel a running turn. A failed grade stays failed even on a complete,
+well-formed trial. A missing cost leaves only a known subtotal in `spent`; reconcile it before further spending.
+A configuration mismatch, error, missing or contradictory evidence or exhausted funds holds the run. Never
+automatically retry. A clean offline replay proves sequencing only.
 
 ### Reviewing approval waits
 
@@ -534,7 +555,7 @@ If local check files already exist, first confirm that the expected SHA, cache v
 Run the final repository checks on the development working branch.
 
 ```powershell
-node --test --test-timeout=120000 tests/*.test.js
+node --test tests/*.test.js
 ```
 
 Run the separate Devflow token budget check when its skill or references change:

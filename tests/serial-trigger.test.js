@@ -1,0 +1,154 @@
+'use strict'
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { runSerial } = require('../evals/serial-trigger.cjs')
+
+const model = 'claude-sonnet-5-5'
+const host = '2.1.346'
+const plan = { cases: ['devflow--continue', 'devflow--incident'], model, host, ceiling: 1, reserve: 0.25 }
+const message = (role, block) => ({ type: role, message: { role, model, content: [block] } })
+function sample(name, tool = 'Read') {
+  const trace = [
+    { type: 'system', subtype: 'init', model, claude_code_version: host, tools: ['Read', 'Glob', 'Grep', 'Skill'] },
+    message('assistant', { type: 'tool_use', name: tool, id: 'u', input: {} }),
+    message('user', { type: 'tool_result', tool_use_id: 'u', is_error: true }),
+    message('user', { type: 'text', text: 'skill content' }),
+    message('assistant', { type: 'text', text: 'private example' }),
+    { type: 'result', subtype: 'success', is_error: false, total_cost_usd: 0.125 }
+  ].map(e => ({ ...e, session_id: name }))
+  const trial = { error: null, score: 0, passed: false, graders: [{ name: 'skill-fired', passed: false }], costUsd: 0.125, judgeCostUsd: 0 }
+  const report = { claudeVersion: host, suite: { plugins: [{ name: 'devflow' }], modelOverride: model, concurrency: 1, ablation: 'none' },
+    partial: false, costUsd: 0.125, cases: [{ name, arms: { with: [trial] } }] }
+  return { report, trace }
+}
+
+test('serial trigger checks one literal case before another and preserves failed grades', () => {
+  const calls = []
+  const result = runSerial(plan, (name, limit) => {
+    calls.push([name, limit])
+    return sample(name)
+  })
+  assert.deepEqual(calls, [[plan.cases[0], 0.75], [plan.cases[1], 0.625]])
+  assert.equal(result.stop, null)
+  assert.equal(result.spent, 0.25)
+  assert.deepEqual(result.records.map(r => r.passed), [false, false])
+  assert.ok(!JSON.stringify(result).includes('private example'))
+})
+
+test('forbidden tool calls stop even on denial, before dispatching a later case', () => {
+  for (const tool of ['Write', 'Edit', 'NotebookEdit', 'Bash', 'unknown']) for (const denied of [true, false]) {
+    let count = 0
+    const result = runSerial(plan, name => {
+      count++
+      const a = sample(name, tool)
+      a.trace[2].message.content[0].is_error = denied
+      return a
+    })
+    assert.equal(count, 1)
+    assert.equal(result.stop, 'tool')
+    assert.equal(result.spent, 0.125)
+    assert.equal(result.records[0].passed, false)
+  }
+  const result = runSerial({ ...plan, cases: [...plan.cases, 'devflow--status'] },
+    name => sample(name, name === plan.cases[1] ? 'Write' : 'Read'))
+  assert.equal(result.records.length, 2)
+  assert.equal(result.stop, 'tool')
+})
+
+test('the trigger driver rejects bad plans and stops at reserve without rounding up', () => {
+  for (const override of [{ cases: ['*'] }, { cases: ['a', 'a'] }, { cases: [] }, { model: 'sonnet' },
+    { cases: ['devflow--incident', 'devflow--incident'] }, { reserve: 0 }, { ceiling: Infinity }, { host: '' }]) {
+    let started = false
+    assert.throws(() => runSerial({ ...plan, ...override }, () => { started = true }))
+    assert.equal(started, false)
+  }
+  const result = runSerial({ ...plan, ceiling: 0.375 }, sampleOne)
+  function sampleOne(name) { return sample(name) }
+  assert.equal(result.stop, 'budget')
+  assert.equal(result.records.length, 1)
+})
+
+test('missing, conflicting or failed trigger evidence never advances or returns raw output', () => {
+  const cases = [
+    a => { a.report.suite.plugins[0].name = 'other' },
+    a => { a.report.cases[0].arms.with[0].passed = true },
+    a => { a.trace.at(-1).permission_denials = [{ tool_name: 'Write' }] },
+    a => { a.trace[1].message.content[0].input = null },
+    a => { a.report.partial = true },
+    a => { a.report.claudeVersion = 'old' },
+    a => { a.report.suite.modelOverride = 'other' },
+    a => { a.report.suite.ablation = 'with-without' },
+    a => { a.report.suite.concurrency = 2 },
+    a => { a.report.cases[0].name = 'other' },
+    a => { a.report.cases.push(a.report.cases[0]) },
+    a => { a.report.cases[0].arms.without = [] },
+    a => { a.report.cases[0].arms.with.push({}) },
+    a => { a.report.cases[0].arms.with[0].error = 'private example' },
+    a => { a.report.cases[0].arms.with[0].passed = null },
+    a => { a.report.costUsd = null },
+    a => { a.report.costUsd = 0.1 },
+    a => { a.trace[0].tools.push('Write') },
+    a => { a.trace[1].session_id = 'other' },
+    a => { a.trace[1].message.model = 'wrong' },
+    a => { a.trace.splice(1, 1) },
+    a => { a.trace.splice(2, 1) },
+    a => { a.trace[1].message.content = 'invalid' },
+    a => { a.trace[1].message.content[0].type = 'server_tool_use' },
+    a => { a.trace.push(a.trace.at(-1)) },
+    a => { a.trace.at(-1).total_cost_usd = -1 },
+    a => { a.trace.at(-1).is_error = true },
+    a => { a.trace.pop() },
+    a => { a.trace = [] },
+    a => { throw new Error('private example') }
+  ]
+  for (const corrupt of cases) {
+    let calls = 0
+    const result = runSerial(plan, name => {
+      calls++
+      const a = sample(name)
+      corrupt(a)
+      return a
+    })
+    assert.equal(calls, 1, String(corrupt))
+    assert.ok(result.stop, String(corrupt))
+    assert.ok(!JSON.stringify(result).includes('private example'))
+  }
+})
+
+test('duplicate trace sessions and unaffordable trials block the next callback', () => {
+  const result = runSerial({ ...plan, cases: [...plan.cases, 'devflow--status'] }, name => {
+    const a = sample(name)
+    for (const event of a.trace) event.session_id = 'reused'
+    return a
+  })
+  assert.equal(result.stop, 'trace')
+  assert.equal(result.records.length, 2)
+  assert.equal(result.spent, 0.25)
+  const blocked = runSerial({ ...plan, ceiling: 0.24 }, () => assert.fail('not affordable'))
+  assert.equal(blocked.stop, 'budget')
+  assert.deepEqual(blocked.records, [])
+})
+
+test('all required trigger grades must occur exactly once, including a sibling grade', () => {
+  const cases = ['write-prompts--handoff-context-no-prompt', 'devflow--incident']
+  const run = names => runSerial({ ...plan, cases }, name => {
+    const a = sample(name)
+    if (name === cases[0]) {
+      const trial = a.report.cases[0].arms.with[0]
+      trial.graders = names.map(name => ({ name, passed: true }))
+      trial.passed = true
+    }
+    return a
+  })
+  const required = ['skill-quiet', 'devflow-fired']
+  const good = run(required)
+  assert.equal(good.stop, null)
+  assert.equal(good.records.length, 2)
+  for (const names of [[], Array(2), ['skill-quiet'], ['devflow-fired'], ['skill-quiet', 'skill-quiet'],
+    ['skill-quiet', 'wrong'], [...required, 'extra'], [...required, 'devflow-fired']]) {
+    const result = run(names)
+    assert.equal(result.stop, 'trial', names.join(','))
+    assert.deepEqual(result.records, [{ name: cases[0], cost: 0.125, passed: true }])
+    assert.equal(result.spent, 0.125)
+  }
+})

@@ -1,11 +1,11 @@
 ---
 name: decision-interview
-description: Asks one open owner question, challenges a proposal or hands off decisions. Use when asked for a decision interview, a single deciding question or a pressure test, excluding rewrites, settled choices, routine clarification, finished reviews and execution.
+description: Asks one open owner question, challenges proposals or hands off decisions. Use when asked to interview, grill or pressure-test a proposal or ask one deciding question, excluding rewrites, settled choices, routine clarification, finished reviews and execution.
 ---
 
 # Decision interview
 
-Follow live intent. Check relevant records or primary sources when missing facts could change the question. Distinguish facts, assumptions and proposals. Use permitted reads or authorized throwaway experiments. Defaults cover only low-risk, reversible choices in scope; silence gives no consent.
+Never try unavailable shell or write tools. For unavailable saves draft inline or report the gap unless question-only. Follow live intent. Check relevant records or primary sources when missing facts could change the question. Distinguish facts, assumptions and proposals. Use permitted reads or authorized throwaway experiments. Defaults cover only low-risk, reversible choices in scope; silence gives no consent.
 
 Challenging a proposal means asking about its open decisions and failure cases; finding defects in a finished artifact is review, not an interview. Choose the decision that changes the outcome or action. Ask one short question with one answer field. Keep each original alternative in the user's words, including modal verbs such as “can” and conditions such as “only before launch.” A question-only request explicitly asks for only the question or a single line: output exactly one line ending with a question mark, then wait, and add options only if requested.
 

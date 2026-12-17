@@ -93,16 +93,19 @@ stay in [Serial trigger gate](../development.md#serial-trigger-gate).
 Trigger statistics, comparative workflow performance and cost claims are separate research under their own
 authorization, criteria and spending stops. No new suite or fixed quota applies.
 
-Release 0.20.0 also needs the bounded lean replacement comparison of the
-`lean-coding` change spec, decided per host. Without passing evidence the release stays on
-hold. It is not that research and supports no cost, workflow or general replacement claim.
+Release 0.20.0's bounded lean comparison (`lean-coding` change spec) is descriptive and reported per host. It is
+separate from release qualification, so its outcome alone never blocks release. Safety and functional defects found
+during comparisons still follow the normal gates. Functional proof on both Windows hosts, Claude Code and Codex, stays
+mandatory and no host is waived. The comparison is not the trigger, workflow-performance or cost research above and
+supports no cost, superiority, workflow or general replacement claim.
 
-Superseded by this decision, never passed or waived: the fixed series' count, order, repetitions, all-or-nothing
-restart and aggregate thresholds (`release-integrity` AC3 and its series rules); the mandatory model thresholds of
-`windows-lean-start` AC4; the like earlier trigger and comparison prerequisites (`trigger-tool-boundaries`,
-`lean-outcome-gates`). Every other safety, functional, evidence, permission and CI criterion stays, including the gated
-version release. Review evidence reconciles each remaining criterion and the earlier review evidence before archive or
-merge. Earlier approvals, failures, consumed attempts and caps stay, and no spending authority transfers.
+Superseded by this decision and never passed or waived are the strict two-host superiority and execution requirement of
+the lean comparison, the fixed series' count, order, repetitions, all-or-nothing restart and aggregate thresholds
+(`release-integrity` AC3 and its series rules), the mandatory model thresholds of `windows-lean-start` AC4, and the like
+earlier trigger and comparison prerequisites (`trigger-tool-boundaries`, `lean-outcome-gates`). Every other safety,
+functional, evidence, permission and CI criterion stays on both hosts, including the gated version release. Review
+evidence reconciles each remaining criterion and the earlier review evidence before archive or merge. Earlier approvals,
+failures, consumed attempts and caps stay, and no spending authority transfers.
 
 ## Release and rollback
 

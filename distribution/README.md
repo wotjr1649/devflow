@@ -9,6 +9,6 @@ Use a host that supports the marketplace's `git-subdir` source. See the release 
 See the [Devflow source repository](https://github.com/wotjr1649/devflow) for usage, development and verification
 documentation, and [GitHub Releases](https://github.com/wotjr1649/devflow/releases) for versioned release notes.
 
-This package contains the host manifests and the skills with their helper script, templates and one optional full-mode
-reference (read only after an explicit `devflow full` choice); it ships no hooks. Its
+This package contains the host manifests and the skills with their helper script, templates and an optional lean
+reference for `devflow lean on`; it ships no hooks. Its
 commit message identifies the exact source commit. License and source credits accompany the package.

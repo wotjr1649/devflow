@@ -36,8 +36,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
 - `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
   failure needs it. It adds no gate, file or store.
-- `skills/devflow/references/full.md`: the optional full-mode text, at most 60 tokens, read only after an explicit
-  `devflow full` choice ([mode](workflow.md#conversation-mode)); mandatory rules never live in it.
+- `skills/devflow/references/lean.md`: optional guidance for `devflow lean on` ([mode](workflow.md#conversation-mode)); mandatory rules never live in it.
 - `skills/devflow/references/recovery.md`: the rare Git re-approval, Git-free approval and Git-free evidence restart rules
   that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
@@ -60,7 +59,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 - References sit one level below the skill that links them. Stage files link the entry, Design's templates (Plan) and
   the delegation reference (Build, Test) and the diagnosis reference (Build, Test, Maintain) and the recovery reference (Build
-  only); the entry links the stage files, the delegation reference and the optional full-mode reference. No reference links another.
+  only); the entry links the stage files, the delegation reference and the optional lean reference. No reference links another.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
 - The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted. Every stage
   applies the current entry first and inherits its safeguards and helper path. Never search for the helper.
@@ -82,8 +81,8 @@ Counted with `o200k_base` over the whole file including frontmatter, line ending
 | `references/delegation.md` | 400 |
 | `references/diagnosis.md` | 350 |
 | `references/recovery.md` | 180 |
-| `references/full.md` | 60 |
-| entry plus any one stage, with or without `references/full.md` | 1,300 |
+| `references/lean.md` | 32 |
+| entry plus any one stage, with or without `references/lean.md` | 1,300 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |

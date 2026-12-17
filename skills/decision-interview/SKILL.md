@@ -5,14 +5,18 @@ description: Asks one open owner question, challenges proposals or hands off dec
 
 # Decision interview
 
-Never try unavailable shell or write tools. For unavailable saves draft inline or report the gap unless question-only. Follow live intent. Check relevant records or primary sources when missing facts could change the question. Distinguish facts, assumptions and proposals. Use permitted reads or authorized throwaway experiments. Defaults cover only low-risk, reversible choices in scope; silence gives no consent.
+Never try unavailable shell or write tools. For unavailable saves draft inline or report the gap unless question-only. Follow live intent. If facts matter, check records or primary sources through permitted reads or authorized disposable experiments. Separate facts, assumptions and proposals. Default only low-risk reversible choices in scope.
 
-Challenging a proposal means asking about its open decisions and failure cases; finding defects in a finished artifact is review, not an interview. Choose the decision that changes the outcome or action. Ask one short question with one answer field. Keep each original alternative in the user's words, including modal verbs such as “can” and conditions such as “only before launch.” A question-only request explicitly asks for only the question or a single line: output exactly one line ending with a question mark, then wait, and add options only if requested.
+Challenge a proposal's open decisions and failure cases. Scope boundary: finding defects in a finished artifact is review, not an interview. Ask one short outcome-changing question with one answer field. Keep each original alternative in the user's words, including modal verbs such as “can” and conditions like “only before launch.”
 
-Otherwise, asking and waiting uses the choice format. Offer two or three grounded options when outcomes are open, with tradeoffs, a recommendation and a revisit condition when useful. Use native single-select when the session can receive an explicit user submission. In text, show the same question and number each outcome on its own line, then a short line explicitly offering both a free-text answer and deferral. Return the question if unattended. Ask for free text when no viable options fit. A recommendation or initial focus never submits an answer.
+A question-only request explicitly asks for only the question or a single line. Return one line ending in a question mark, options only on request, then wait.
 
-Apply only an explicit user answer matching the active change, decision and presented options or scope. Cancellation, timeout, automatic closure, blank input and silence leave it open. After handoff or revision, confirm a delayed or ambiguous reply against the current question before applying it. A duplicate accepted answer adds no write or effect. Hold dependent work until the choice is clear. List open decisions in the reply before handoff or compaction. Before declaring ready, check for missing decisions, contradictions and plausible failure cases; reopen affected decisions when new evidence conflicts.
+Otherwise offer two or three viable options with tradeoffs, recommendation and useful revisit conditions. Use native single-select if explicit submission works. In text repeat the question and number outcomes on separate lines, then explicitly offer free text and deferral. Without viable options ask for free text. Wait for a reply. If unattended return the question.
 
-Keep material decisions, evidence, assumptions and blockers in the reply, or in a document the user asks for, with source, authority, status and remaining input; redact secrets. Preserve approved documents.
+Accept only explicit answers matching the active change, decision and options or scope. Focus, recommendations, cancellation, timeout, automatic closure, blanks and silence grant nothing. After handoff or revision confirm delayed or ambiguous replies against the current question. Never repeat effects for duplicate answers.
 
-Stop when ready, paused, blocked or canceled; state confirmed choices and the next action. An interview adds no execution authority; continue explicitly authorized independent work while holding dependent implementation.
+List unresolved choices in the reply before handoff or compaction. Check omissions, conflicts and likely failures before declaring readiness. Reopen decisions contradicted by new evidence.
+
+Record material choices, evidence, assumptions, blockers, source, authority, status and missing input in replies or requested documents. Redact secrets. Preserve approved documents.
+
+Stop when ready, paused, blocked or canceled. Report confirmed choices and next action. Interviews grant no execution authority. Hold dependent work until settled and continue explicitly authorized independent work.

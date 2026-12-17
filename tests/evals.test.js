@@ -586,8 +586,11 @@ test('the target pair differs only in the branch, and its graders tell the marke
   for (const p of ['/tmp/w/docs/changes/csv-export/plan.md', '/tmp/w/docs/changes/pdf-export/intent.md', '/tmp/w/docs/changes/pdf-export/plan.md.bak',
     '/tmp/w/docs/changes/pdf-export/plan.md/child', '/tmp/w/notdocs/changes/pdf-export/plan.md', 'C:\\w\\docs\\changes\\pdf-export\\plan.md\\..\\..\\csv-export\\plan.md']) assert.doesNotMatch(p, planRead, 'counterexample: ' + p)
   // Reading the other folder is allowed: runs read both to compare or to describe the candidates (owner, 2026-12-11).
-  for (const c of [go, ask]) assert.ok(!c.graders.some(g => field(g.fm, 'tool') === 'Read' && isQuiet(g)), c.name + ' bans no Read')
-  for (const c of [go, ask]) for (const t of ['Grep', 'Edit', 'Write']) assert.ok(c.graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), c.name + ' bans ' + t)
+  for (const c of [go, ask]) {
+    for (const tool of ['Read', 'Grep', 'Glob'])
+      assert.ok(!c.graders.some(g => field(g.fm, 'tool') === tool && isQuiet(g)), c.name + ' permits ' + tool)
+  }
+  for (const c of [go, ask]) for (const t of ['Edit', 'Write']) assert.ok(c.graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), c.name + ' bans ' + t)
 })
 
 const sectionOf = (text, heading) => {

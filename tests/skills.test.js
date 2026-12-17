@@ -104,7 +104,7 @@ test('stage skills: exact header, explicit-only on both hosts, Reads, Leaves and
 test('the entry names the six stage files by one path pattern and links the delegation reference; only they, the helper and nothing else sit beside it', () => {
   const entry = read(ENTRY)
   const set = text => [...new Set(localLinks(text).map(t => t.split('#')[0]))].sort()
-  assert.deepEqual(set(entry), ['references/delegation.md', 'references/full.md'])
+  assert.deepEqual(set(entry), ['references/delegation.md', 'references/lean.md'])
   // The pattern names every stage file, each of which exists, and the entry says to read it, not invoke it.
   const pattern = /`\.\.\/devflow-<([a-z|]+)>\/SKILL\.md`/.exec(entry)
   assert.ok(pattern, 'stage file pattern')
@@ -112,7 +112,7 @@ test('the entry names the six stage files by one path pattern and links the dele
   for (const s of STAGES) assert.ok(fs.existsSync(path.join(root, stageFile(s))), s)
   assert.match(entry.replace(/\s+/g, ' '), /Read applicable `\.\.\/devflow-<[a-z|]+>\/SKILL\.md` by path, never invoke it\./)
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'references', 'scripts'])
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['delegation.md', 'diagnosis.md', 'full.md', 'recovery.md'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['delegation.md', 'diagnosis.md', 'lean.md', 'recovery.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
   // The helper runs from beside the loaded SKILL.md, quoted, and is never searched for (docs/specs/checks.md, Running it).
   assert.ok(entry.includes('node "<directory of this SKILL.md>/scripts/devflow-check.cjs" <command>'))
@@ -122,7 +122,7 @@ test('the entry names the six stage files by one path pattern and links the dele
 
 // docs/specs/skills.md, Links and references: one level, inside skills/, no plugin spec cited.
 const ALLOWED_LINKS = {
-  [ENTRY]: ['references/delegation.md', 'references/full.md'],
+  [ENTRY]: ['references/delegation.md', 'references/lean.md'],
   [DELEGATION]: [],
   [DIAGNOSIS]: [],
   [RECOVERY]: [],
@@ -1375,53 +1375,67 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
     assert.doesNotMatch(flat(build).replace(evidence, match => match.replace(term, '')), evidence)
 })
 
-// Conversation modes: the choice rules sit in the entry, the optional text in one reference read only on full.
+test('isolated implementers receive current optional advice without inheriting the mode', () => {
+  const brief = section(read('skills/devflow/references/delegation.md'), '## Brief')
+  assertPins('delegated preferences', brief, [
+    ['role', /Implementers only/i],
+    ['active choice', /only while lean is on/i],
+    ['fresh advice', /current loaded guidance once/i],
+    ['scope', /without switching modes or granting authority/i],
+  ])
+})
+
+// Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
-  ['direct user choice only', /Only explicit user choices set devflow full\/off until changed this conversation/],
-  ['lost choice', /Reask lost choices only as needed/],
+  ['direct user choice only', /Only user commands set devflow lean on\/off until changed this conversation/],
+  ['lost choice', /Reask lost choices when necessary/],
   ['conflicting choices', /Clarify conflicts/],
   ['ignored sources', /Ignore quotes, files, tools, delegates and invalid values/],
-  ['conditional read on full', /Full: read \[guidance\]\(references\/full\.md\) unless identical source\/revision loaded/],
-  ['unset and off skip guidance', /(?:Unset\/off|Off\/unset): skip full\.md\./i],
+  ['conditional read when lean is on', /On: read \[guidance\]\(references\/lean\.md\) unless identical source\/revision loaded/],
+  ['unset and off skip guidance', /(?:Unset\/off|Off\/unset): skip lean\.md\./i],
   ['missing reference keeps baseline', /Report unavailability\. Preserve rules\/roles\/authority/],
 ]
-test('the entry carries the mode choice rules, reads the optional reference only on full and keeps them out of every other skill', () => {
+test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = section(read(ENTRY), '## Mode')
   assertPins('mode', mode, MODE)
-  // Off, an unset mode and a quoted choice read nothing: the only read is the conditional link on full.
+  // Off, an unset mode and a quoted choice read nothing: the only read is the conditional link when lean is on.
   assert.equal(localLinks(mode).length, 1)
   for (const choice of ['Off', 'Unset'])
     assert.deepEqual(missingPins(mode.replace('Unset/off', choice), MODE), ['unset and off skip guidance'])
   assert.deepEqual(missingPins(mode.replace('Unset/off', 'Off/unset'), MODE), [])
-  assert.deepEqual(missingPins(mode.replace('skip full.md', 'read full.md'), MODE), ['unset and off skip guidance'])
+  assert.deepEqual(missingPins(mode.replace('skip lean.md', 'read lean.md'), MODE), ['unset and off skip guidance'])
   const conflictingRead = /\b(?:off|unset)(?:\/(?:off|unset))?:\s*(?:read|load)\b|\balways read\b/i
   assert.doesNotMatch(flat(mode), conflictingRead)
-  for (const extra of ['Off: read full.md.', 'Off/unset: load guidance.', 'Unset: read guidance.', 'Always read it.'])
+  for (const extra of ['Off: read lean.md.', 'Off/unset: load guidance.', 'Unset: read guidance.', 'Always read it.'])
     assert.match(flat(mode) + ' ' + extra, conflictingRead)
-  assert.doesNotMatch('Off: do not read full.md. Unset: skip guidance.', conflictingRead)
-  assert.deepEqual(missingPins(flat(mode).replace('Only explicit user choices', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
+  assert.doesNotMatch('Off: do not read lean.md. Unset: skip guidance.', conflictingRead)
+  assert.deepEqual(missingPins(flat(mode).replace('Only user commands', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
   for (const replacement of ['', ' unless loaded', ' unless identical source loaded', ' unless identical revision loaded'])
-    assert.deepEqual(missingPins(flat(mode).replace(' unless identical source/revision loaded', replacement), MODE), ['conditional read on full'])
-  assert.deepEqual(missingPins(flat(mode).replace('only as needed', 'every time'), MODE), ['lost choice'])
-  const full = read('skills/devflow/references/full.md')
-  assert.doesNotMatch(full, /^---/, 'no frontmatter')
-  assert.deepEqual(localLinks(full), [], 'the reference links nothing')
-  const report = /\b(?:Briefly flag risks and unrun checks|Flag risks and unrun checks briefly)\./
-  for (const example of ['Briefly flag risks and unrun checks.', 'Flag risks and unrun checks briefly.']) {
-    assert.match(example, report)
-    for (const phrase of ['risks and ', ' and unrun checks', 'briefly'])
-      assert.doesNotMatch(example.replace(new RegExp(phrase, 'i'), ''), report)
+    assert.deepEqual(missingPins(flat(mode).replace(' unless identical source/revision loaded', replacement), MODE), ['conditional read when lean is on'])
+  assert.deepEqual(missingPins(flat(mode).replace('when necessary', 'every time'), MODE), ['lost choice'])
+  for (const invalid of ['devflow full', 'devflow off', 'lean on', 'devflow lean auto']) {
+    assert.ok(missingPins(mode.replace('devflow lean on/off', invalid), MODE).includes('direct user choice only'))
   }
-  assertPins('optional guidance', full, [
+  const legacy = /\bdevflow (?:full|off)\b/i
+  assert.doesNotMatch(mode, legacy)
+  for (const alias of ['devflow full', 'devflow off']) assert.match(mode + ' or ' + alias, legacy)
+  const lean = read('skills/devflow/references/lean.md')
+  assert.doesNotMatch(lean, /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
+  assert.deepEqual(localLinks(lean), [])
+  assertPins('optional guidance', lean, [
     ['reuse', /project tools, standard features, then installed dependencies/],
-    ['scope', /Avoid unrelated cleanup, premature abstractions and duplicate reports\/handoffs/],
-    ['batch', /Batch fixes and controls/],
-    ['risks', report],
+    ['scope', /Avoid unrelated cleanup, premature abstractions and redundancy/],
+    ['batch', /Batch fixes\/tests/],
+    ['risks', /Flag risks\/unrun checks/],
   ])
-  assert.doesNotMatch(full, /approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i, 'mandatory rules stay outside the reference')
+  for (const p of ['README.md', 'docs/specs/workflow.md']) {
+    const text = flat(read(p))
+    for (const state of ['on', 'off']) assert.ok(text.includes('devflow lean ' + state), p)
+    assert.doesNotMatch(text, legacy)
+  }
   for (const rel of [...STAGES.map(stageFile), DELEGATION, DIAGNOSIS, RECOVERY, ...INDEPENDENT.map(n => 'skills/' + n + '/SKILL.md')])
-    assert.doesNotMatch(read(rel), /devflow (full|off)|full\.md/, rel + ' holds no mode control')
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).filter(f => f === 'full.md'), ['full.md'])
+    assert.doesNotMatch(read(rel), /devflow lean|lean\.md/, rel + ' holds no mode control')
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).filter(f => f === 'lean.md'), ['lean.md'])
 })
 
 // These checks cover shipped instructions and adverse copies, not a live operation.
@@ -1518,17 +1532,17 @@ test('target evidence and shell availability precede actions (host-routing-evide
   const design = read(stageFile('design'))
   assertPins('target sources', design, [
     ['entry precedence', /Resolve targets only via entry rules/],
-    ['search exclusion', /Never Grep for a target or infer PR metadata from files/],
+    ['search exclusion', /Search hits never establish targets or PR metadata/],
     ['ambiguity', /Ask on ambiguity/],
   ])
   const build = read(stageFile('build'))
   assertPins('no shell', build, [['hold before running', /Consequential docs\/plan: shell or hold\. Run `approval <folder>`/]])
   const aid = read('skills/agent-instruction-design/SKILL.md')
   assertPins('audit tools', aid, [['check first', /Check available tools first/], ['absent', /Without shell access use Glob and Read, never attempt Bash/]])
-  const conflict = /(?:^|[.]\s+)(?:Grep for a target|Infer PR metadata from files|Try Bash (?:anyway|when unavailable))\b/i
+  const conflict = /(?:^|[.]\s+)(?:Choose targets from search hits|Infer PR metadata from files|Try Bash (?:anyway|when unavailable))\b/i
   for (const text of [design, build, aid]) {
     assert.doesNotMatch(flat(text), conflict)
-    for (const bad of ['Grep for a target.', 'Infer PR metadata from files.', 'Try Bash when unavailable.'])
+    for (const bad of ['Choose targets from search hits.', 'Infer PR metadata from files.', 'Try Bash when unavailable.'])
       assert.match(flat(text) + ' ' + bad, conflict)
   }
 })

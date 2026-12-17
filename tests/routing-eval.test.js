@@ -14,7 +14,9 @@ const root = path.join(__dirname, '..')
 const dir = path.join(root, 'evals', 'routing')
 const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
 const flat = s => s.replace(/\s+/g, ' ')
-const LINE = 'Load devflow before consequential planning/build(ID/feature)/resume/advice/status/review/incidents. Shared contracts/architecture/component boundaries/trust/security/permissions(duration): Plan, audit trust/security, intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. Before edits verify task branch (.git/HEAD), output tests/API. First find targets/credible checks via scoped reads granting nothing. Restoration sometimes routine. Ask only decisions/grants, naming ambiguity ignoring branches. Clear bounded authorized routine edits skip devflow/docs/questions. Respect endpoints/report skips.'
+// The routing paragraph of a mirror: from its first sentence to the blank line, flattened.
+const routingParagraph = text => flat(/^Load devflow[^\n]*(?:\n(?!\n)[^\n]*)*/m.exec(text)?.[0] ?? '')
+const LINE = routingParagraph(read('docs/specs/repository.md'))
 const files = d => fs.readdirSync(d, { withFileTypes: true })
   .flatMap(e => e.isDirectory() ? files(path.join(d, e.name)) : [path.join(d, e.name)])
 
@@ -96,8 +98,6 @@ const CONFLICTS = [
 ]
 const lineProblems = text => [...CLAUSES.filter(([, re]) => !re.test(text)).map(([n]) => 'missing ' + n),
   ...CONFLICTS.filter(([, re]) => re.test(text)).map(([n]) => 'conflicts: ' + n)]
-// The routing paragraph of a mirror: from its first sentence to the blank line, flattened.
-const routingParagraph = text => flat(/^Load devflow[^\n]*(?:\n(?!\n)[^\n]*)*/m.exec(text)?.[0] ?? '')
 test('the routing line carries the small-request rules on every mirror and survives no conflicting imperative', () => {
   for (const p of ['docs/specs/repository.md', 'AGENTS.md', 'evals/routing/fixture/agents-b.md']) {
     const paragraph = routingParagraph(read(p))

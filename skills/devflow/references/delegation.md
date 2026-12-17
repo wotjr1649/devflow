@@ -5,19 +5,21 @@
 Spawn a fresh agent (Claude Code `general-purpose`; Codex `spawn_agent` with `fork_turns: "none"`) with an English
 brief:
 - Goal and role (implementer, reviewer, explorer).
-- Constraints: scope, authority, what not to touch. Delegates never publish, push, write Issues or PRs, or delegate.
-- Files to read and checks with their expected result; for an implementer, the only files it may edit.
-- Report: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (a check fails) or `NEEDS_DECISION` (out of scope), with attempts,
-  checks run and limits.
+- Scope, authority, exclusions. Never publish, push, write Issues/PRs or delegate further.
+- Read paths, checks, expected results and the only files implementers may edit.
+- Implementers only, and only while lean is on: include current loaded guidance once as task advice,
+  without switching modes or granting authority.
+- Report attempts, checks, limits and `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (failed check) or
+  `NEEDS_DECISION` (outside scope).
 
-A reviewer gets no expected verdict and only reads. An implementer never weakens tests, stops when checks pass, and
-makes at most two fixes after the first failure. Pick the lowest sufficient model tier and effort; escalate one
-step only after a verified shortfall.
+Reviewers only read and get no expected verdict. Implementers never weaken tests and stop on passing checks
+or after two fixes per finding across workers. Use the lowest sufficient tier and effort. Escalate one step only
+after a verified shortfall.
 
 ## Check around the delegate
 
-In a Git repository, run `delegation-check before` right before spawning. Leave Git alone until its final result,
-then run `delegation-check after <token>` (same `--state-dir`, if any). The last line is the verdict:
+In Git run `delegation-check before` immediately before spawning. Leave Git untouched until final result, then
+run `delegation-check after <token>` (same `--state-dir` if set). Read the last line.
 - `UNCHANGED`: nothing seen changed.
 - `LOCAL_CHANGE`: inspect the `changed:` paths. Any change by a reader, outside an implementer's files, or in Git
   metadata or config voids the result until explained.

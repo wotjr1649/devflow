@@ -13,12 +13,12 @@ const CAPS = {
   [ENTRY]: 610,
   ...Object.fromEntries(Object.entries(stageLimits).map(([stage, n]) => [`devflow-${stage}/SKILL.md`, n])),
   'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350,
-  'devflow/references/recovery.md': 180, 'devflow/references/full.md': 60,
+  'devflow/references/recovery.md': 180, 'devflow/references/lean.md': 32,
 }
 // A session loads the entry and the one stage file its request needs.
 const ROUTE_CAP = 1300
-// The optional full-mode reference is read on top of the entry and a stage only after an explicit devflow full choice.
-const FULL = 'devflow/references/full.md'
+// The optional lean reference is read on top of the entry and a stage only after an explicit devflow lean on choice.
+const LEAN = 'devflow/references/lean.md'
 // Discovery differs by host. Keep the all-skill ceiling and measure the implicit subset separately.
 const IMPLICIT_CAP = 250
 const ROUTING_CAP = 112
@@ -67,10 +67,10 @@ try {
     const n = sizes[ENTRY] + sizes[stage]
     console.log(`entry + ${stage}: ${n}/${ROUTE_CAP}`)
     if (over(n, ROUTE_CAP)) fail(`entry + ${stage}: over the cap by ${n - ROUTE_CAP}`)
-    if (sizes[FULL] !== undefined) {
-      const full = n + sizes[FULL]
-      console.log(`entry + ${stage} + full: ${full}/${ROUTE_CAP}`)
-      if (over(full, ROUTE_CAP)) fail(`entry + ${stage} + full: over the cap by ${full - ROUTE_CAP}`)
+    if (sizes[LEAN] !== undefined) {
+      const combined = n + sizes[LEAN]
+      console.log(`entry + ${stage} + lean: ${combined}/${ROUTE_CAP}`)
+      if (over(combined, ROUTE_CAP)) fail(`entry + ${stage} + lean: over the cap by ${combined - ROUTE_CAP}`)
     }
   }
   let descriptions = 0, implicit = 0

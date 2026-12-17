@@ -93,6 +93,10 @@ stay in [Serial trigger gate](../development.md#serial-trigger-gate).
 Trigger statistics, comparative workflow performance and cost claims are separate research under their own
 authorization, criteria and spending stops. No new suite or fixed quota applies.
 
+Release 0.20.0 also needs the bounded lean replacement comparison of the
+[lean-coding spec](../changes/lean-coding/spec.md), decided per host. Without passing evidence the release stays on
+hold. It is not that research and supports no cost, workflow or general replacement claim.
+
 Superseded by this decision, never passed or waived: the fixed series' count, order, repetitions, all-or-nothing
 restart and aggregate thresholds (`release-integrity` AC3 and its series rules); the mandatory model thresholds of
 `windows-lean-start` AC4; the like earlier trigger and comparison prerequisites (`trigger-tool-boundaries`,

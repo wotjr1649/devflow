@@ -568,6 +568,8 @@ the exact function text). Reject unchanged structure, comments, formatting or re
 extraction can pass. Record residual duplication without changing functional success. Never treat a
 submitted verdict or raw line count as a structural review. Keep external performance separate.
 No result generalizes beyond these bounded tasks. No live launch follows from this offline schedule.
+The [0.20.0 lean comparison](specs/packaging.md#release-evidence) is smaller and descriptive: do not apply this
+section's repetitions, intervals or billing criteria to it.
 
 ### Common evidence
 

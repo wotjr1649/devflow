@@ -9,7 +9,8 @@ Report [performance](../development.md#task-cost) separately. Unproven claims st
 
 [Common tasks](../development.md#common-implementation-controls) compare internal arms and external
 Ponytail separately from workflow compliance. For labels require independently verified structural change
-and preserved behavior. Duplication is diagnostic. Grade savings separately.
+and preserved behavior. Duplication is diagnostic. Grade savings separately. The 0.20.0 lean comparison
+([packaging](packaging.md#release-evidence)) is a limited descriptive check, not price or research evidence.
 
 For price comparisons require [reconciled evidence](../development.md#common-evidence): exclusive actual USD per call or
 complete host/task/arm, each call once. Reserve maximum liabilities until settled under both caps.

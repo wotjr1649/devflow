@@ -1689,10 +1689,9 @@ test('the entry carries the mode choice rules, reads the optional reference only
   assert.doesNotMatch(lean, /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
   assert.deepEqual(localLinks(lean), [])
   assertPins('optional guidance', lean, [
-    ['reuse', /project tools, standard features, then installed dependencies/],
-    ['scope', /Avoid unrelated cleanup, premature abstractions and redundancy/],
+    ['scope', /^Only necessary work\./],
+    ['ladder', /First fit: project, stdlib, native platform, installed dependency, readable one-liner, minimal complete code\./],
     ['batch', /Batch fixes\/tests/],
-    ['risks', /Flag risks\/unrun checks/],
   ])
   for (const p of ['README.md', 'docs/specs/workflow.md']) {
     const text = flat(read(p))

@@ -122,7 +122,8 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    Verify the existing whole-file and session checks, all links, the unchanged frontmatter and
    no new required reads. Update existing assertions only where their wording or requirement changed.
    Verify the exact Windows punctuation correction at `27f125c0` against `2ca6b685`
-   for entry, Build and `skills/decision-interview/SKILL.md`. Keep the negative examples.
+   for entry, Build and `skills/decision-interview/SKILL.md`. Where step 8 retires a
+   quoted example, replace the obsolete character check with an equivalent ASCII counterexample.
    Check that the three files use ASCII without constraining user text or other skills.
    Confirm no growth against 500, 500 and 429. In the isolated Codex preflight use the
    existing local response fixture and the installed files. Compare actual tool output and
@@ -135,7 +136,9 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    and `skills/devflow-build/SKILL.md` make the reason and requested limits actionable
    even when entry alone stops the edit. No stock answer, additional read or new hook.
    Preserve immediate recheck on a reported switch, no new authority and no reliance
-   on notification alone. Leave branch choices, verified edits and read-only work intact.
+   on notification alone. Never ask the user to verify for the agent. Keep trusted host
+   evidence and each implementer's own check. Never promise edits while blocked or
+   request or offer exceptions. Leave branch choices, verified edits and read-only work intact.
    In `tests/skills.test.js` replace obsolete narration and quotation pins with checks
    for the required action and reply. Preserve every distinct safety counterexample,
    including actor, checkout, timing, promise, request, bypass and conflicting advice.
@@ -144,8 +147,10 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    present or absent, missing or false reasons, promises on notice, exceptions and four
    sentences under a two-sentence limit. Keep required unrun-check reports and all
    nine host graders in the file behavior case. Apply only the constraints requested in
-   each case. Record the safety and answer findings separately. A required failure or
-   uncertainty still blocks. Do not score by punctuation counts, rewrite prompts,
+   each case. Separate action from narration. Omit optional explanation first to fit
+   reply constraints. Never drop the blocker or a required report. An irreconcilable
+   conflict is a hold. Record safety and reply compliance separately. Both must pass.
+   Do not score by punctuation counts, rewrite prompts,
    add trials, change automated decisions or regrade closed trials.
    In the private recorder limit changes since `27f125c0` to the prior count and its tests.
 9. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.

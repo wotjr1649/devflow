@@ -67,7 +67,7 @@ None for local design. Installation, live trials and shared actions need their o
 
 ## Scope, exclusions, dependencies and permissions
 Limit implementation to entry, Plan and Design guidance, branch holds in Build, ASCII
-punctuation in Build and decision-interview, the draft status line, contracts, instructions, existing
+punctuation in Build and decision-interview, the draft status line, owning contracts, operating instructions, existing
 tests and the private recorder. Preserve all other helper behavior, skills and hooks.
 The only grant change is an exact Windows
 spelling of the same read-only helper calls in two isolated Claude controls. Trials, profile updates,

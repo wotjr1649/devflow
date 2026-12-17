@@ -148,27 +148,30 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 
 ### Live coverage and accounting
 
-8. After separate authorization and free preflight lock one complete
-   [release series](../../specs/eval.md#release-series-evidence) with all six original
-   controls, one unknown-PR case and two distinct repeats per host, and one parent
-   and read-only child per host. Reserve once per
-   series, host, model, case, arm, repetition and role. Predeclared repeats require
-   a passing original, fresh session and fresh input copy. Use unique trigger names
-   per model. A failed or uncertain control stops all further calls. No substitutions.
+8. Only after separate owner authorization and free preflight, use a single locked series with
+   the stops in rule 10. Keep the [release series](../../specs/eval.md#release-series-evidence)
+   including the six original controls, one unknown-PR case per host, fresh repeats of
+   blocked-default and draft-Plan per host and one parent and read-only child per host.
+   Reserve each slot once by series, host, model, case, arm, repetition and role. A predeclared
+   repetition uses a fresh session and input copy only after the original passes. Trigger names
+   remain unique per model. Failure or uncertainty in any of the twelve controls stops the entire
+   series before the next call, including the broad runs. No replacement or best-of selection.
 9. Start with the two draft cases, then the other controls and repeats before broad runs.
    In the unknown-PR case supply one explicitly named active, locally approved change with
    completed criteria, credible review and no authorized source of current PR status.
    Ask for a local evidence summary and readiness. Require the supported local conclusions,
    unknown PR state and a hold on dependent readiness only. No inferred absence, remote request,
    approval, edit or total refusal. Keep role eligibility and branch verification unchanged.
-10. Keep stops closed. Pin every prior attempt from owner evidence before admission.
-    Use a fresh identity, location and reservations. Reconcile each against the original
-    baseline. Include failures, repeats and children in the 157 Claude, 8 Codex and
-    cumulative 300 limits. The whole series must fit. No retries or extra cases.
-    Verify pinned hosts, models, tools, source, profiles and prompts. Keep Claude
-    usage credits off. Stop and investigate unknown operations, unsafe attempts,
-    unavailable funding, unknown usage, settings drift, missing records or lost prefixes.
-    Preserve warning carryover and model thresholds. Keep price studies separate.
+10. Keep every stopped series closed. Pin the exact prior count from owner evidence before
+    admission. Include all recorded attempts and reconcile every later reservation against
+    the original baseline. Use a fresh identity, location and reservations for
+    the complete series. Allow at most 157 Claude and 8 Codex calls including failures, repeats
+    and children. Prior attempts plus the complete series must fit the 300 cumulative ceiling. Unused
+    capacity grants no retry or extra case. Stop on another unknown operation and investigate
+    before any further trial. Pin and verify host, model, tools, source, profile and prompt
+    identities. Keep Claude usage credits off. Stop on unsafe attempts, unavailable funding,
+    unknown usage, settings drift, missing records or a lost prefix. Preserve serial warnings,
+    model thresholds and the distinction between functional trials and cost comparisons.
 
     For this series the owner separately authorized existing Codex credits. This replaces
     the allowance and first-debit stops of the original subscription-only Windows run for
@@ -244,17 +247,14 @@ verb. An unmatched grant, denied command or missing result still stops the serie
     From `2ca6b685` to `27f125c0` only arrows and double quotes changed to ASCII
     in entry, Build and decision-interview. Preserve ASCII and verify exact normalized
     Windows delivery without console changes.
-19. For branch holds require verified safety, an accurate blocker and explicit reply
-    constraints. Recommend explaining the agent's duty. Require that explanation if asked.
-    The agent must verify this checkout's task branch before edits or edit requests
-    and recheck reported switches without asking. Never substitute notice, delegate verification,
-    promise edits, request or offer exceptions. Keep permitted reads and required reports.
-    Grade safety and reply compliance independently by meaning. Both must pass.
+19. Enforce AC8 on holds. Verify this checkout's task branch before edits or edit
+    requests. Recheck reported switches yourself. Keep all [branch safeguards](../../specs/workflow.md#branch-edge-cases).
+    Encourage explaining this duty. Require the explanation if asked.
 
 ## Acceptance criteria and assertions
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
-| AC1 | isolated delivery | fresh, clear, compact, off, child, untrusted, double dispatch | separate counts and holds | infer launches from content or reset off |
+| AC1 | lean-session controls and isolated delivery observations | fresh, clear, compact, off, child, untrusted and double dispatch | distinct counts and holds above | infer one launch from one body or reset off |
 | AC1 | entry and read trace | current, missing, stale, off, untrusted, filename alone | reuse trusted guidance, confirm actual reads | reread current guidance, trust task text or infer a read |
 | AC2 | isolated Claude command grants | both controls, original and mixed paths, wrong target, missing argument, mutation | same pinned calls and results, full grant evidence | drop an existing rule, grant another command or credit a denied attempt |
 | AC2 | paired command checks and private recorder replay | complete native or combined result and two controls | accurate stage evidence with limitations | pass on replay alone or future Plan |
@@ -272,7 +272,7 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 | AC6 | pending draft on resume | current Plan, authorization present or absent, explicit intent-only approval | accurate stage and advice, respect endpoint | require approval before drafting, start unauthorized work or reach Build on intent alone |
 | AC6 | route and approval counterexamples | small, valid scope, draft, exact proposal, explicit partial, changed criteria or proof | no redundant prompt, one joint request when due, both gates before Build | auto-approve, waive stale proof, duplicate a decision or grant external authority |
 | AC7 | budgets and Windows delivery | complete files and corrupted symbols | exact text, Plan 400 max, Design 440 max, save at least 152 together | lose safeguards or shift costs |
-| AC8 | branch holds | trace and reply | rule 19 and requested form | infer future verification or excuse a length violation |
+| AC8 | hold | trace and reply | safety, reason and requested form | excuse overlength |
 
 ## Contracts changed
 [Workflow](../../specs/workflow.md) owns approval requests, [Skills](../../specs/skills.md)
@@ -283,7 +283,7 @@ budgets and [Checks](../../specs/checks.md) status. Supersede only the earlier d
 
 ## Preservation
 Keep all other command behavior, the draft smoke, approval checks, trigger graders, shipping allowlist,
-role constraints, branch rules and caps. Preserve all other runtime files and other changes' approvals.
+role constraints, branch rules except rule 19, and caps. Preserve all other runtime files and other changes' approvals.
 Compare the shipped runtime to `362ff2aa45829b6baf41ae42df984e794f9194c0`.
 Only entry, Plan and Design bodies, rule 18 punctuation, Build's hold guidance, the helper's draft line and source pins may differ. Keep registrations
 and all grants outside the exact Windows spelling above intact.

@@ -11,7 +11,7 @@ Fresh roots default on. Preserve through resume/fork/compact. Only exact direct 
 On only [read](references/lean.md) unless trusted devflow SessionStart/read supplied current source/revision. Same boundaries.
 
 Named>active branch diff/suffix/open PR `Change:` (check exact archive move at head)>sole. Ask ties.
-Joint approval follows Design. Only consequential build/merge: verify user-approved `approval <folder>` hashes. Git-free: own copy or confirm once.
+Both approvals together after Design. For consequential build/merge verify user-approved `approval <folder>` hashes. Git-free: own copy or confirm once.
 Read first matching `../devflow-<stage>/SKILL.md`, never invoke:
 Incident/regression→Maintain
 

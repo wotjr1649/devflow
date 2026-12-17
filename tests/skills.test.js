@@ -162,6 +162,9 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 
 // A status query cannot replace the approval checks for implementation or integration.
 // Agreed criteria go in the change folder, beside component boundaries; the status query then names the selected path, not the bare ID.
+// Both approvals come together after Design, directly after the branch/change selector, so no standalone approval step can sit between Plan and Design.
+const buildGate = /For consequential build\/merge verify/
+const jointAfter = /Ask ties\. Both approvals together after Design\. For consequential build\/merge verify user-approved/
 const criteriaPath = /require agreed change-folder criteria\.[\s\S]*Resume\/status run `stage docs\/changes\/<id>` alone at selected path→/
 test('the approval rule: templates hold no Status line, and the files name approve and approval <folder>', () => {
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
@@ -172,13 +175,23 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const entry = read(ENTRY)
   const design = read(stageFile('design'))
   assertPins('approval', entry, [
-    ['user only', /Only consequential build\/merge: verify user-approved `approval <folder>` hashes\. Git-free:/],
-    ['joint approval after Design', /Joint approval follows Design\. Only consequential build\/merge:/],
+    ['user only', /For consequential build\/merge verify user-approved `approval <folder>` hashes\. Git-free:/],
+    ['both approvals together after Design, next to the selector', jointAfter],
     ['criteria and selected path', criteriaPath],
     ['component boundaries', /shared contracts\/architecture\/component boundaries\/trust\/security/],
   ])
-  for (const [why, from, to] of [['intent approval first', 'Joint approval follows Design.', 'Intent approval follows Plan.'], ['no joint request', 'Joint approval follows Design. ', ''], ['joint request before Design', 'Joint approval follows Design.', 'Joint approval precedes Design.'], ['separate gates', 'Joint approval', 'Separate approval']])
-    assert.ok(!/Joint approval follows Design\. Only consequential build\/merge:/.test(flat(entry.replace(from, to))), 'counterexample: ' + why)
+  for (const [why, from, to] of [
+    ['old ambiguous text', 'Both approvals together after Design. For consequential build/merge verify', 'Joint approval follows Design. Only consequential build/merge: verify'],
+    ['intent approval first', 'Both approvals together after Design.', 'Intent approval follows Plan.'],
+    ['standalone Plan approval before the sentence', 'Ask ties.\n', 'Ask ties.\nApprove intent after Plan.\n'],
+    ['standalone Plan approval on the selector line', 'Ask ties.', 'Ask ties. Approve intent after Plan.'],
+    ['absent', 'Both approvals together after Design. ', ''],
+    ['premature', 'together after Design', 'together before Design'],
+    ['reversed', 'Both approvals together after Design', 'Design after both approvals'],
+    ['separate gates', 'Both approvals together', 'Separate approvals']]) {
+    assert.ok(entry.includes(from), 'counterexample anchor: ' + why)
+    assert.doesNotMatch(flat(entry.replace(from, to)), jointAfter, 'counterexample: ' + why)
+  }
   assert.doesNotMatch(entry.replace('change-folder criteria', 'criteria'), criteriaPath, 'counterexample: criteria lost the change folder')
   assert.doesNotMatch(entry.replace('docs/changes/<id>', '<id>'), criteriaPath, 'counterexample: criteria kept, path lost')
   const gate = /verify user-approved `approval <folder>` hashes\. Git-free: own copy or confirm once/
@@ -260,7 +273,7 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   assert.match(entry, /Named>active branch/)
 
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
-  assert.match(entry, /Only consequential build\/merge:/)
+  assert.match(entry, buildGate)
   assert.match(read(stageFile('plan')), /- \[ \] Small: agree scope\/files\/checks before Build\./)
   assert.match(read(stageFile('build')), /Reads: scope\/files\/checks\./)
   assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` → `build: ready`/)
@@ -695,7 +708,7 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
   assert.ok(placed('## Clarify'), 'the no-skip and no-implementation line is in Clarify')
   assert.ok(!placed('## Intent') && !placed('## Exit'), 'the line stays out of Intent and Exit')
   // Entry gate and the explicit stage command stay as they were.
-  assert.match(read(ENTRY), /Only consequential build\/merge:/)
+  assert.match(read(ENTRY), buildGate)
   assert.ok(stageHead(plan), 'direct invocation header')
 })
 
@@ -1784,7 +1797,7 @@ test('Design asks once for the exact displayed proposal and Plan hands off to De
   assert.doesNotMatch(plan, /\]\(\.\.\/devflow-design\/SKILL\.md\)/, 'no sibling link in Plan')
   // The intent-only route ends at Design's own gate: Build needs both gates, so stopping there cannot reach Build.
   assert.match(section(design, '## Exit'), /`build: ready`/)
-  assert.match(flat(read(ENTRY)), /Only consequential build\/merge: verify user-approved `approval <folder>` hashes/)
+  assert.match(flat(read(ENTRY)), /For consequential build\/merge verify user-approved `approval <folder>` hashes/)
   const planFlat = flat(plan)
   assert.match(planFlat, /## Clarify .*For intent-only approval follow Design's Approval and stop\..*## Exit .*Report Plan pending intent\. If authorized draft Design before joint approval, including resumes\./, 'route under Clarify precedes the Exit hand-off')
   assert.doesNotMatch(planFlat.replace('For intent-only approval', 'For other approval'), /## Clarify .*For intent-only approval follow Design's Approval and stop\..*## Exit .*Report Plan pending intent\. If authorized draft Design before joint approval, including resumes\./, 'counterexample: route removed')

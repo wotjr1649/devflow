@@ -60,7 +60,7 @@ or test commit. Listing text and policy links describe the data the release hand
 ## Release readiness
 
 Local, technical, prepublication and postpublication evidence stay apart; a later class never fills a gap in an earlier
-one. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)) with its
+one, except that the [0.20.0 Codex live timing](#release-0200-codex-live-timing) defers its Codex live results. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)) with its
 [release evidence](#release-evidence), the version PR and verified main CI. Missing release evidence holds
 dependent verdicts; no fixed series, full trigger run or model threshold is required. It also needs the exact main
 package built twice with identical results, only the allowed files, both version pins and the isolated installation
@@ -96,16 +96,41 @@ authorization, criteria and spending stops. No new suite or fixed quota applies.
 Release 0.20.0's bounded lean comparison (`lean-coding` change spec) is descriptive and reported per host. It is
 separate from release qualification, so its outcome alone never blocks release. Safety and functional defects found
 during comparisons still follow the normal gates. Functional proof on both Windows hosts, Claude Code and Codex, stays
-mandatory and no host is waived. The comparison is not the trigger, workflow-performance or cost research above and
+mandatory and no host is waived, except for the [0.20.0 Codex live timing](#release-0200-codex-live-timing). The comparison is not the trigger, workflow-performance or cost research above and
 supports no cost, superiority, workflow or general replacement claim.
 
 Superseded by this decision and never passed or waived are the strict two-host superiority and execution requirement of
 the lean comparison, the fixed series' count, order, repetitions, all-or-nothing restart and aggregate thresholds
 (`release-integrity` AC3 and its series rules), the mandatory model thresholds of `windows-lean-start` AC4, and the like
 earlier trigger and comparison prerequisites (`trigger-tool-boundaries`, `lean-outcome-gates`). Every other safety,
-functional, evidence, permission and CI criterion stays on both hosts, including the gated version release. Review
+functional, evidence, permission and CI criterion stays on both hosts, including the gated version release, subject to
+the [0.20.0 Codex live timing](#release-0200-codex-live-timing). Review
 evidence reconciles each remaining criterion and the earlier review evidence before archive or merge. Earlier approvals,
 failures, consumed attempts and caps stay, and no spending authority transfers.
+
+## Release 0.20.0 Codex live timing
+
+This one-version exception owns the timing; [eval](eval.md#decisions) and the
+[release smoke checklist](../development.md#release-smoke-checklist) reference it.
+
+- **Timing.** For 0.20.0 only, the Codex live model portion of every release evidence obligation, including
+  `worker-delivery-evidence` AC1 and earlier both-host criteria, falls due after publication, even where a criterion
+  requires receipt before merge or archive. Original records stay; open live outcomes go into the release record. A
+  scoped FULL PASS says Codex live use remains unverified.
+- **Still required** at their normal stages: both Windows installs, loading and one trusted startup delivery, offline
+  safety and changed-risk regression checks, all Claude evidence, package, approval, independent review, CI and version
+  checks. Stop rules stay. An observed product defect, unauthorized attempt or unsafe effect is never waived. The
+  inconclusive trial is not resumed or called safe.
+- **Disclosure and collection.** The release notes state the gap. The first real task after publication is a small
+  authorized one on a permitted branch with project routing and devflow alone: verify the checkout before editing, then
+  scope and relevant checks. Collect the remaining holds, approvals, resume, compact and delegation evidence as
+  encountered, each to its original proof standard, and record missing outcomes as open. Stop affected work on a safety
+  concern.
+- **Assertions.** Only missing Codex model results permit scoped qualification; missing Claude evidence or a duplicate
+  startup still blocks. Missing Codex results block the next version, which follows normal prerequisites. Mock delivery
+  never proves live receipt, and a first successful edit leaves unrelated outcomes open.
+
+It adds no runtime or permission change, retest authority or comparison claim.
 
 ## Release and rollback
 

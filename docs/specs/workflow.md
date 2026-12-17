@@ -142,23 +142,23 @@ commit. Use only the stages the change needs.
 ## Branch edge cases
 
 Build chooses its branch after eligibility, clear scope and the document, approval and audit checks, and before any edit.
-Verify before requesting file-edit access too. If required to stay on the default branch, hold without
-seeking an exception. Authorized branch switches are separate. No gate is bypassed or mutated to reach it.
+If required to stay on the default branch, hold without seeking an exception. Authorized branch switches are separate. No gate is bypassed or mutated to reach it.
 
 - Reuse a verified task branch for this task and checkout. Never edit the default branch.
 - With clear scope, local authority and a clean default checkout, create and switch to a new task branch from the known
   base. Verify the result without asking. The switch grants no authority to publish or merge.
 - A plain switch can carry staged, unstaged and untracked changes along. Check for a clean tree before branching
-  from the default so unrelated edits stay in place.
+  from the default.
 - Current, trusted host or repository evidence for this task and checkout can establish the branch without a shell.
   Build requires no particular read. A missing shell never means Git-free.
 - Resolve an unknown or detached state only if safe and authorized. A branch name alone cannot identify the default
   branch. An absent remote HEAD, an inaccessible Git directory or a linked worktree with a `.git` file is insufficient
   to conclude there is no repository. If a switch fails, verify the state before any further action. A branch name or
   host label grants no authority.
-- If the branch cannot be confirmed or switched, edits are held and never promised. The reply states only the blocker and
-  that the agent must itself verify this checkout's task branch before editing. It offers no exception and neither asks
-  the user to verify for the agent nor treats the user's confirmation as the check. Read-only work continues.
+- If the branch cannot be confirmed or switched, edits are held and never promised, and read-only work continues. The
+  agent must itself verify this checkout's task branch before any edit or edit request, never asking the user to verify
+  or treating the user's confirmation as the check. The reply states the actual blocker within explicit user constraints and
+  offers no exception. Explaining this duty is recommended and required if asked.
 - A user's report of a switch means the agent rechecks this checkout now, without asking, and an earlier snapshot,
   another worktree, a branch name or a grant never establishes the branch. A missing tool is not a missing grant: ask for
   a grant only when a local grant alone is missing, otherwise state the technical blocker.

@@ -4,7 +4,7 @@ description: Guides consequential changes, Git optional. Use when starting/plann
 ---
 
 Listed tools only. Flag gaps. No Bash? Read.
-Verify current Git task branch via trusted host or `.git/HEAD`. Default/unknown blocks edits/edit requests. Never offer/request exceptions. Only blocker + "I must verify first."
+Personally verify current Git task branch via trusted host or `.git/HEAD`. Default/unknown blocks edits/edit requests. Never offer/request exceptions. Report blocker within requested limits.
 Clear bounded verifiable request/lookup skips docs unless shared contracts/architecture/component boundaries/trust/security require agreed change-folder criteria.
 
 Fresh roots default on. Resume/fork/compact preserve. Only exact direct unquoted user commands devflow lean on/off switch. Clarify material conflicts/loss.

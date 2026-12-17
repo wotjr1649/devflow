@@ -19,7 +19,7 @@ After gates/clear scope before edits/edit requests reuse verified task branches 
 Missing shell never means Git-free. Even with approval never bypass gates, edit default branches or request/offer exceptions.
 With authority create/switch new branch from known clean default.
 Verify reported switches without asking (no new authority).
-If unable to verify/switch, hold edits without promising them, state only blocker and "I must verify this checkout's task branch first". Continue read-only.
+If unable to verify/switch, hold edits without promising them. State reason within requested limits. Verify this checkout's task branch yourself first. Continue read-only.
 
 Never reset/force/autostash/takeover or discard/stage/commit others' work.
 Parallel writers(disjoint)/isolated tasks: separate worktrees, known bases, authority.

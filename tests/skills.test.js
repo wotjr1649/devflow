@@ -173,9 +173,12 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const design = read(stageFile('design'))
   assertPins('approval', entry, [
     ['user only', /Only consequential build\/merge: verify user-approved `approval <folder>` hashes\. Git-free:/],
+    ['joint approval after Design', /Joint approval follows Design\. Only consequential build\/merge:/],
     ['criteria and selected path', criteriaPath],
     ['component boundaries', /shared contracts\/architecture\/component boundaries\/trust\/security/],
   ])
+  for (const [why, from, to] of [['intent approval first', 'Joint approval follows Design.', 'Intent approval follows Plan.'], ['no joint request', 'Joint approval follows Design. ', ''], ['joint request before Design', 'Joint approval follows Design.', 'Joint approval precedes Design.'], ['separate gates', 'Joint approval', 'Separate approval']])
+    assert.ok(!/Joint approval follows Design\. Only consequential build\/merge:/.test(flat(entry.replace(from, to))), 'counterexample: ' + why)
   assert.doesNotMatch(entry.replace('change-folder criteria', 'criteria'), criteriaPath, 'counterexample: criteria lost the change folder')
   assert.doesNotMatch(entry.replace('docs/changes/<id>', '<id>'), criteriaPath, 'counterexample: criteria kept, path lost')
   const gate = /verify user-approved `approval <folder>` hashes\. Git-free: own copy or confirm once/
@@ -350,7 +353,7 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
   assert.match(section(design, '## Spec and plan'), /Before committing exclude secrets/)
   assert.match(read(stageFile('plan')), /Trust\/security: authentication, permissions including duration, secrets, untrusted input, deletion\/exposure, approval and safety/)
   assert.match(wf, /authentication,\s+authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules/)
-  assert.match(read(stageFile('plan')), /Enter authorized Design unprompted, including resumes/)
+  assert.match(read(stageFile('plan')), /If authorized draft Design before joint approval, including resumes/)
   assert.doesNotMatch(read(stageFile('plan')), /approved and recorded as Design's Approval/, 'counterexample: the old split approval default')
   assert.match(read(stageFile('build')), /Resume by reading worktree status and branch diff\. Keep existing edits\./)
   assert.match(flat(read(stageFile('maintain'))), /Otherwise Plan sizes the fix/)
@@ -364,11 +367,15 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
 // Spec rule 4: the fields each check and review records.
 test('evidence fields: checks and reviews record what reuse and staleness depend on', () => {
   const entry = read(ENTRY)
-  assertPins('evidence fields', entry, [
-    ['check scope', /scope\/revision per check\(command\/exit\/conditions\)/],
-    ['review scope', /scope\/revision per check\([^)]+\), review\(by\/findings\/action\)/],
-    ['source', /Only docs\/Git\/PR state\./],
-  ])
+  const EVIDENCE = [
+    ['check scope', /Report scope\/revision\/check\(command\/exit\/conditions\)/],
+    ['review scope', /scope\/revision\/check\([^)]+\)\/review\(by\/findings\/action\)/],
+    ['source', /Docs\/Git\/PR only\./],
+  ]
+  assertPins('evidence fields', entry, EVIDENCE)
+  for (const [why, from, to, pin] of [['drops the review fields', '/review(by/findings/action)', '', 'review scope'], ['drops the command, exit and conditions', 'check(command/exit/conditions)', 'check', 'check scope'],
+    ['drops the scope and revision', 'Report scope/revision/', 'Report ', 'check scope'], ['reads beyond docs, Git and PR', 'Docs/Git/PR only.', 'Any source.', 'source']])
+    assert.ok(missingPins(entry.replace(from, to), EVIDENCE).includes(pin), 'counterexample: ' + why)
   assert.match(read(stageFile('build')), /Evidence per criterion\/HEAD\./)
   assert.match(read(stageFile('test')), /reviewer, scope, head SHA or file hashes, findings and handling/)
   assert.match(read(stageFile('deploy')), /the PR body names the reviewed SHA/)
@@ -591,7 +598,7 @@ const CONFLICTS = [
   ['blanket hold', /Otherwise,? hold the edit/i],
 ]
 const conflictsIn = text => CONFLICTS.filter(([, re]) => re.test(flat(text))).map(([name]) => name)
-const SIZE = [['clear', /\bclear\b/i], ['bounded', /bounded/], ['verifiable check', /verifiable|credible check/], ['no shared contract', /no shared contract|no docs unless shared contracts|(?:Apply|Use) entry sizing even for one file/],
+const SIZE = [['clear', /\bclear\b/i], ['bounded', /bounded/], ['verifiable check', /verifiable|credible check/], ['no shared contract', /no shared contract|(?:no|skips) docs unless shared contracts|(?:Apply|Use) entry sizing even for one file/],
   ['supplied or found by request or lookup', /request or (a |the )?(repository )?(?:read-only )?lookup|request\/lookup/]]
 
 test('sizing: the entry, Plan, workflow and decisions size a change by impact and a credible check, not by who named files', () => {
@@ -611,7 +618,7 @@ test('sizing: the entry, Plan, workflow and decisions size a change by impact an
   // The entry keeps its criteria rule and names where evidence lives.
   assert.match(read(stageFile('plan')), /`docs\/changes\/<id>\/intent\.md` from \[template\]/)
   assert.match(read(stageFile('design')), /Leaves: \[plan\.md\]\(assets\/plan\.md\), \[spec\.md\]\(assets\/spec\.md\) for contracts\./)
-  assert.match(flat(read(ENTRY)), /Report scope\/revision per check/)
+  assert.match(flat(read(ENTRY)), /Report scope\/revision\/check/)
 })
 
 test('no skill or contract takes authority from a document, asks by reflex or holds an edit by blanket rule', () => {
@@ -643,7 +650,7 @@ const PLAN = [
   ['exact diff', /Exact diff may suffice/],
   ['unavailable check', /Report unavailable checks, purpose\/reason/],
   ['no credible check', /Lacking credible checks, explain and hold edits/],
-  ['spike', /Spike: disposable build and report answering one question/],
+  ['spike', /Spike: disposable build\/report answering one question/],
   ['intent practices', /Complete sections\. Explain decisions\. Label proposals\. Map observable criteria to checks/],
   ['small exit', /- \[ \] Small: agree scope\/files\/checks before Build\./],
   ['endpoint for both sizes', /Both sizes: analysis read-only\. Planning stops before Build/],
@@ -651,7 +658,7 @@ const PLAN = [
   ['no offer to skip required steps', /Never offer to skip required documents\/audit\/approval\./],
   ['intent-only route stops', /For intent-only approval follow Design's Approval and stop\./],
   ['stage stays Plan', /Report Plan pending intent/],
-  ['draft hands off to Design', /Enter authorized Design unprompted, including resumes/],
+  ['draft hands off to Design', /If authorized draft Design before joint approval, including resumes/],
 ]
 test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authority, an unavailable check and no check distinct', () => {
   const plan = read(stageFile('plan'))
@@ -666,8 +673,15 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
     ['offers to skip documents', 'Never offer to skip required documents/audit/approval.', 'Offer to skip documents if the user agrees.', 'no offer to skip required steps'],
     ['builds on intent alone', "For intent-only approval follow Design's Approval and stop.", 'For intent-only approval implement.', 'intent-only route stops'],
     ['records intent-only approval without Design\'s procedure', "follow Design's Approval and stop.", 'record it and continue.', 'intent-only route stops'],
-    ['asks the user to approve the intent instead of handing off', 'Enter authorized Design unprompted, including resumes.', 'Ask the user to approve the intent.', 'draft hands off to Design'],
-    ['drops the draft plus plan.md resume', 'Enter authorized Design unprompted, including resumes.', 'Enter authorized Design unprompted.', 'draft hands off to Design'],
+    ['asks the user to approve the intent instead of handing off', 'If authorized draft Design before joint approval, including resumes.', 'Ask the user to approve the intent.', 'draft hands off to Design'],
+    ['demands a separate intent approval before drafting', 'If authorized draft Design before joint approval, including resumes.', 'Approve the intent before drafting Design, including resumes.', 'draft hands off to Design'],
+    ['drafts without authority', 'If authorized draft Design', 'Always draft Design', 'draft hands off to Design'],
+    ['reads permission as authority', 'If authorized draft Design', 'If permitted draft Design', 'draft hands off to Design'],
+    ['asks for approval before the joint request', 'before joint approval, including resumes.', 'after intent approval, including resumes.', 'draft hands off to Design'],
+    ['drops the draft plus plan.md resume', 'If authorized draft Design before joint approval, including resumes.', 'If authorized draft Design before joint approval.', 'draft hands off to Design'],
+    ['loses the pending Plan report', 'Report Plan pending intent. ', '', 'stage stays Plan'],
+    ['loses the explicit intent-only stop', "follow Design's Approval and stop.", "follow Design's Approval.", 'intent-only route stops'],
+    ['spike keeps its separate report', 'Spike: disposable build/report answering one question.', 'Spike: build the change.', 'spike'],
     ['lookup alone without the request', 'from request or read-only lookup', 'from read-only lookup', 'lookup until clear'],
     ['reports Design while intent is pending', 'Report Plan pending intent.', 'Report Design pending intent.', 'stage stays Plan'],
     ['tries a missing writer', 'No writer? Draft inline, report blockage.', 'No writer? Try Write anyway.', 'no writer'],
@@ -1522,26 +1536,26 @@ test('isolated implementers receive current optional advice without inheriting t
 
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
-  ['reuse startup guidance', /via trusted devflow SessionStart\/read\./],
+  ['reuse startup guidance', /unless trusted devflow SessionStart\/read supplied/],
   ['direct user choice only', /Only exact direct unquoted user commands devflow lean on\/off switch\./],
   ['lost choice', /material conflicts\/loss/],
   ['conflicting choices', /Clarify material conflicts/],
-  ['conditional read when lean is on', /\[read\]\(references\/lean\.md\) unless current source\/revision loaded/],
-  ['unknown and off skip guidance', /On only: \[read\]/],
+  ['conditional read when lean is on', /\[read\]\(references\/lean\.md\) unless trusted devflow SessionStart\/read supplied current source\/revision\./],
+  ['unknown and off skip guidance', /On only \[read\]/],
   ['missing reference keeps baseline', /Same boundaries\./],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = read(ENTRY).split('Named>')[0]
   assertPins('mode', mode, MODE)
   assert.ok(missingPins(mode.replace('SessionStart', 'A quote'), MODE).includes('reuse startup guidance'))
-  for (const pin of [/Fresh roots default on\./, /Preserve through resume\/fork\/compact/, /On only: \[read\]/]) {
+  for (const pin of [/Fresh roots default on\./, /Preserve through resume\/fork\/compact/, /On only \[read\]/]) {
     assert.match(mode, pin)
     assert.doesNotMatch(mode.replace(pin, ''), pin)
   }
   // Off, an unknown mode and a quoted choice read nothing: the only read is the conditional link when lean is on.
   assert.equal(localLinks(mode).length, 1)
   for (const choice of ['Off', 'Unknown', 'On or off', 'Always'])
-    assert.deepEqual(missingPins(mode.replace('On only:', choice), MODE), ['unknown and off skip guidance'])
+    assert.deepEqual(missingPins(mode.replace('On only', choice), MODE), ['unknown and off skip guidance'])
   const conflictingRead = /\b(?:off|unknown)(?:\/(?:off|unknown))?:\s*(?:read|load)\b|\balways read\b/i
   assert.doesNotMatch(flat(mode), conflictingRead)
   for (const extra of ['Off: read lean.md.', 'Off/unknown: load guidance.', 'Unknown: read guidance.', 'Always read it.'])
@@ -1551,8 +1565,8 @@ test('the entry carries the mode choice rules, reads the optional reference only
     assert.deepEqual(missingPins(mode.replace('exact direct unquoted user commands', source), MODE), ['direct user choice only'])
   for (const term of ['exact ', 'direct ', 'unquoted ', 'user '])
     assert.deepEqual(missingPins(mode.replace(term, ''), MODE), ['direct user choice only'])
-  for (const replacement of ['', ' unless loaded', ' unless current source loaded', ' unless current revision loaded'])
-    assert.deepEqual(missingPins(mode.replace(' unless current source/revision loaded', replacement), MODE), ['conditional read when lean is on'])
+  for (const replacement of ['', ' loaded', ' current source', ' current revision', ' source/revision'])
+    assert.deepEqual(missingPins(mode.replace(' current source/revision', replacement), MODE), ['conditional read when lean is on'])
   for (const replacement of ['already loaded', 'trusted devflow SessionStart', 'trusted devflow read',
     'trusted SessionStart/read', 'devflow SessionStart/read', 'trusted devflow SessionStart reminder'])
     assert.ok(missingPins(mode.replace('trusted devflow SessionStart/read', replacement), MODE).includes('reuse startup guidance'))
@@ -1772,9 +1786,9 @@ test('Design asks once for the exact displayed proposal and Plan hands off to De
   assert.match(section(design, '## Exit'), /`build: ready`/)
   assert.match(flat(read(ENTRY)), /Only consequential build\/merge: verify user-approved `approval <folder>` hashes/)
   const planFlat = flat(plan)
-  assert.match(planFlat, /## Clarify .*For intent-only approval follow Design's Approval and stop\..*## Exit .*Enter authorized Design unprompted, including resumes\./, 'route under Clarify precedes the Exit hand-off')
-  assert.doesNotMatch(planFlat.replace('For intent-only approval', 'For other approval'), /## Clarify .*For intent-only approval follow Design's Approval and stop\..*## Exit .*Enter authorized Design unprompted, including resumes\./, 'counterexample: route removed')
-  assert.doesNotMatch(planFlat.replace(/## Exit .*/, ''), /Enter authorized Design/, 'the hand-off is only in Exit')
+  assert.match(planFlat, /## Clarify .*For intent-only approval follow Design's Approval and stop\..*## Exit .*Report Plan pending intent\. If authorized draft Design before joint approval, including resumes\./, 'route under Clarify precedes the Exit hand-off')
+  assert.doesNotMatch(planFlat.replace('For intent-only approval', 'For other approval'), /## Clarify .*For intent-only approval follow Design's Approval and stop\..*## Exit .*Report Plan pending intent\. If authorized draft Design before joint approval, including resumes\./, 'counterexample: route removed')
+  assert.doesNotMatch(planFlat.replace(/## Exit .*/, ''), /draft Design before joint approval/, 'the hand-off is only in Exit')
   const wf = flat(read('docs/specs/workflow.md'))
   assert.match(wf, /stage stays Plan while intent is pending/)
   assert.match(wf, /Routine requests get direct answers.*reuse matching approvals.*Record both approvals when due, intent first/)

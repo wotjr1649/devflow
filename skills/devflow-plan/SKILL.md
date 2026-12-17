@@ -14,7 +14,7 @@ Leaves: small agreement or `docs/changes/<id>/intent.md` from [template](../devf
 ## Size the change
 
 Use entry sizing even for one file. Trust/security: authentication, permissions including duration, secrets, untrusted input, deletion/exposure, approval and safety. Flag independent design audit before approval.
-Spike: disposable build and report answering one question.
+Spike: disposable build/report answering one question.
 
 ## Clarify
 
@@ -31,4 +31,4 @@ Complete sections. Explain decisions. Label proposals. Map observable criteria t
 
 - [ ] Both sizes: analysis read-only. Planning stops before Build. Editing grants no commit/publication.
 - [ ] Small: agree scope/files/checks before Build.
-- [ ] Consequential: commit draft intent and questions. Report Plan pending intent. Enter authorized Design unprompted, including resumes.
+- [ ] Consequential: commit draft intent and questions. Report Plan pending intent. If authorized draft Design before joint approval, including resumes.

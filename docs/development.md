@@ -810,6 +810,11 @@ results separately. For unknown operations add only positions and fixed reasons,
 syntax, never raw text. A rejected or failed Claude `Read`, `Glob` or `Grep` step keeps only a fixed scope reason (the
 file, search root or pattern was rejected, or the lookup failed inside scope), never a name, path, pattern or output.
 A rejection wins whatever the tool returned and a failure inside scope adds no stop.
+Claude file tools judge the plugin side by the verified skills tree already granted with `--add-dir`: the reviewed inventory's
+files and the directories holding them, never the source root or another installed file. An unlisted name there is an
+ordinary failure only after a failed result and an unchanged tree prove it. Every control compares the tree before and
+after by SHA-256, refuses links, aliases, a changed file set or other bytes at the source or installed copy, and never
+reaches a host once the proof fails. A successful verified Plan read adds one boolean, no operand.
 
 When the host's native event merges the streams, accept only that gap. Require the real call and its correlated result
 in a complete trace, the verified executable and helper, exact target and arguments, working directory, successful

@@ -7,7 +7,7 @@ disable-model-invocation: true
 Apply current [devflow](../devflow/SKILL.md) first.
 
 Git-free/unverified: [Recovery](../devflow/references/recovery.md) first or hold.
-Reads: scope/files/checks. Consequential: docs/plan, shell, `approval <folder>` → `build: ready` or Design.
+Reads: scope/files/checks. Consequential: docs/plan, shell, `approval <folder>` -> `build: ready` or Design.
 Trust/security: READY design digest audit.
 
 Leaves: authorized branch commits, edits/report, Git-free evidence.
@@ -19,7 +19,7 @@ After gates/clear scope before edits/edit requests reuse verified task branches 
 Missing shell never means Git-free. Even with approval never bypass gates, edit default branches or request/offer exceptions.
 With authority create/switch new branch from known clean default.
 Verify reported switches without asking (no new authority).
-If unable to verify/switch, hold edits without promising them, state only blocker and “I must verify this checkout's task branch first”. Continue read-only.
+If unable to verify/switch, hold edits without promising them, state only blocker and "I must verify this checkout's task branch first". Continue read-only.
 
 Never reset/force/autostash/takeover or discard/stage/commit others' work.
 Parallel writers(disjoint)/isolated tasks: separate worktrees, known bases, authority.
@@ -30,7 +30,7 @@ Fix/testable: expected failure first. Reuse only task-authorized failures matchi
 Check refactor equivalence, docs/format selectively. Run affected/required checks separately unchanged. Evidence per criterion/HEAD.
 
 ## Fix loop
-[Debug](../devflow/references/diagnosis.md) read-only first as needed. Two failed fixes/finding halt for Design/user. Plans/assumptions→Design, intent/criteria→Plan with user.
+[Debug](../devflow/references/diagnosis.md) read-only first as needed. Two failed fixes/finding halt for Design/user. Plans/assumptions->Design, intent/criteria->Plan with user.
 
 ## Exit
 - [ ] Never skip required checks, fresh audits or independent review.

@@ -116,7 +116,7 @@ test('the entry names the six stage files by one path pattern and links the dele
   // The pattern names every stage file, each of which exists, and the entry says to read it, not invoke it.
   const pattern = /Read first matching `(\.\.\/devflow-<stage>\/SKILL\.md)`, never invoke:/.exec(entry)
   assert.ok(pattern)
-  const stages = text => [...new Set([...text.matchAll(/^[^→\n]+→(.+)$/gm)]
+  const stages = text => [...new Set([...text.matchAll(/^[^\n]+?->(.+)$/gm)]
     .flatMap(m => m[1].split(' (')[0].split(/\W+/)).filter(w => /^[A-Z]/.test(w)).map(w => w.toLowerCase()))].sort()
   assert.deepEqual(stages(entry), [...STAGES].sort())
   for (const name of STAGES) {
@@ -165,11 +165,11 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 // Status explains approval timing without granting permission to write a draft.
 const buildGate = /For consequential build\/merge verify/
 const gateAfter = /Ask ties\. For consequential build\/merge verify user-approved/
-const planTiming = /Deferred blocks approval\/remote\. Evidence gaps hold\. Plan blocks Build\. Joint approval follows Design drafting\. Approved criteria unmet→Build/
+const planTiming = /Deferred blocks approval\/remote\. Evidence gaps hold\. Plan blocks Build\. Joint approval follows Design drafting\. Approved criteria unmet->Build/
 const GATE_PIN = 'gate right after the selector'
 const TIMING_PIN = 'Plan blocks Build and joint approval follows Design drafting, at the status'
 const STATUS_LINE = 'Plan blocks Build. Joint approval follows Design drafting.\n'
-const criteriaPath = /require agreed change-folder criteria\.[\s\S]*Resume\/status run `stage docs\/changes\/<id>` alone at selected path→/
+const criteriaPath = /require agreed change-folder criteria\.[\s\S]*Resume\/status run `stage docs\/changes\/<id>` alone at selected path->/
 test('the approval rule: templates hold no Status line, and the files name approve and approval <folder>', () => {
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
     const lines = read(`skills/devflow-design/assets/${name}`).split('\n')
@@ -242,7 +242,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
   assert.match(section(design, '## Trust or security'), /Require independent read-only Test-style audit before asking\. Show READY naming current design digest from `approval <folder>`/)
   assert.doesNotMatch(design, /sha256sum|Get-FileHash|grep -v/)
   const build = read(stageFile('build'))
-  assert.match(build, /shell, `approval <folder>` → `build: ready` or Design\./)
+  assert.match(build, /shell, `approval <folder>` -> `build: ready` or Design\./)
   const recovery = read(RECOVERY)
   assert.match(recovery, /Git-free, every gate reads `unverified \(no git\)`, which counts as `approved` once the user\s+approved that digest in a conversation; a later session takes a matching record as that approval only in the user's\s+own working copy and asks once for a copied, received or unknown-origin folder; until then hold/)
   assert.match(recovery, /approve an `unverified` gate again with `approve` and a record-only commit once the user confirms/)
@@ -295,11 +295,11 @@ test('archive: Deploy archives into docs/archive/YYYY-MM-DD-<id>/ before it merg
 
 test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Build, Test or Deploy, and Maintain', () => {
   const entry = read(ENTRY)
-  const order = entry.split('\n').filter(l => l.includes('→'))
+  const order = entry.split('\n').filter(l => l.includes('->'))
   assert.deepEqual(order, [
-    'Incident/regression→Maintain', 'New→Plan', 'Resume/status run `stage docs/changes/<id>` alone at selected path→reported Plan/Design',
-    'Approved criteria unmet→Build→Test (trust/security: READY audit)',
-    'Review due→Test', 'Open PR/archive→Deploy',
+    'Incident/regression->Maintain', 'New->Plan', 'Resume/status run `stage docs/changes/<id>` alone at selected path->reported Plan/Design',
+    'Approved criteria unmet->Build->Test (trust/security: READY audit)',
+    'Review due->Test', 'Open PR/archive->Deploy',
   ])
   assert.ok(gateOk(section(read('docs/specs/workflow.md'), '## Stage determination')), 'workflow gate table')
   assert.match(entry, /Named>active branch/)
@@ -308,25 +308,41 @@ test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Bu
   assert.match(entry, buildGate)
   assert.match(read(stageFile('plan')), /- \[ \] Small: agree scope\/files\/checks before Build\./)
   assert.match(read(stageFile('build')), /Reads: scope\/files\/checks\./)
-  assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` → `build: ready`/)
+  assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` -> `build: ready`/)
   assert.match(section(read(stageFile('design')), '## Trust or security'), /HOLD, missing verdict or changed drafts block Build/)
   assert.ok(!gateOk(section(read('docs/specs/workflow.md'), '## Stage determination').replace('| Maintain,', '| Plan,')), 'counterexample: a wrong stage')
   assert.match(section(read('docs/specs/workflow.md'), '## Stage determination'), /the\s+first matching row wins/)
   assert.match(entry, /Read first matching/)
 })
 
+// AC7 and rule 18: the Windows read path corrupts non-ASCII routing symbols, so exactly these three skills use ASCII arrows and straight quotes.
+test('entry, Build and decision-interview skill text is ASCII while other skills and user text stay unconstrained', () => {
+  const nonAscii = text => text.match(/[^\x00-\x7f]/g) ?? []
+  const skills = [ENTRY, stageFile('build'), 'skills/decision-interview/SKILL.md']
+  for (const rel of skills) assert.deepEqual(nonAscii(read(rel)), [], rel)
+  const [entry, build, interview] = skills.map(read)
+  assert.equal(entry.split('->').length - 1, 7, 'entry arrows: six routes and the Build to Test step')
+  assert.equal(build.split('->').length - 1, 3, 'Build arrows')
+  assert.ok(interview.includes('"can"') && entry.includes('"I must verify first."'), 'straight double quotes')
+  for (const [why, text] of [['an arrow', entry.replace('->', '\u2192')], ['a curly opening quote', build.replace('"I must', '\u201cI must')],
+    ['a curly closing quote', interview.replace('"can"', '"can\u201d')], ['a non-breaking space', interview.replace('Challenge open', 'Challenge\u00a0open')]])
+    assert.notDeepEqual(nonAscii(text), [], 'counterexample: ' + why)
+})
+
 test('status uses the document stage and defers decisions that need work evidence', () => {
   // The package ships the entry, not workflow.md. Check the fallback there, including its position.
   // The shared helper form sits on the line right after an imperative that runs the stage query alone for the selected folder.
-  const route = /New→Plan\s+Resume\/status run `stage docs\/changes\/<id>` alone at selected path→reported Plan\/Design\r?\n`node "<entry directory>\/scripts\/devflow-check\.cjs" <command>`\r?\nMissing: hold without searching\.\r?\nDeferred blocks approval\/remote\. Evidence gaps hold\.\r?\nPlan blocks Build\. Joint approval follows Design drafting\.\s+Approved criteria unmet→Build/
+  const route = /New->Plan\s+Resume\/status run `stage docs\/changes\/<id>` alone at selected path->reported Plan\/Design\r?\n`node "<entry directory>\/scripts\/devflow-check\.cjs" <command>`\r?\nMissing: hold without searching\.\r?\nDeferred blocks approval\/remote\. Evidence gaps hold\.\r?\nPlan blocks Build\. Joint approval follows Design drafting\.\s+Approved criteria unmet->Build/
   const entry = read(ENTRY)
   assert.match(entry, route)
-  for (const term of ['New→Plan', 'Resume/status', 'run ', 'docs/changes/<id>', 'alone', 'at selected path', 'Plan/Design', 'node "<entry directory>/scripts/devflow-check.cjs" <command>', 'Missing: hold without searching', 'Deferred', 'blocks', 'approval/remote', 'Evidence gaps hold', 'Plan blocks Build', 'Joint approval follows Design drafting', 'Approved criteria unmet'])
+  for (const term of ['New->Plan', 'Resume/status', 'run ', 'docs/changes/<id>', 'alone', 'at selected path', 'Plan/Design', 'node "<entry directory>/scripts/devflow-check.cjs" <command>', 'Missing: hold without searching', 'Deferred', 'blocks', 'approval/remote', 'Evidence gaps hold', 'Plan blocks Build', 'Joint approval follows Design drafting', 'Approved criteria unmet'])
     assert.doesNotMatch(entry.replace(route, line => line.replace(term, '')), route, 'counterexample: no ' + term)
   // Essential actions, not a reply: each mutation of the standalone query must leave the route.
   const helperLine = '`node "<entry directory>/scripts/devflow-check.cjs" <command>`\nMissing: hold without searching.'
   for (const [why, from, to] of [
-    ['the old arrow alone, nothing run', 'Resume/status run `stage docs/changes/<id>` alone at selected path→', '`stage docs/changes/<id>` result→'],
+    ['the Unicode arrow returns', 'selected path->', 'selected path\u2192'],
+    ['a Unicode arrow before Build', 'unmet->Build', 'unmet\u2192Build'],
+    ['the old arrow alone, nothing run', 'Resume/status run `stage docs/changes/<id>` alone at selected path->', '`stage docs/changes/<id>` result->'],
     ['a missing action', 'run `stage', '`stage'],
     ['approval instead of stage', 'run `stage docs/changes/<id>`', 'run `approval docs/changes/<id>`'],
     ['another command', 'run `stage docs/changes/<id>`', 'run `approve docs/changes/<id>`'],
@@ -347,7 +363,7 @@ test('status uses the document stage and defers decisions that need work evidenc
     ['the old imperative form', 'Joint approval follows Design drafting.', 'Draft Design before joint approval.'],
     ['an intent-first instruction before drafting', 'Joint approval follows Design drafting.', 'Ask for intent approval first.'],
     ['reversed timing', 'follows Design drafting', 'precedes Design drafting'],
-    ['a contradictory instruction between New and Resume', 'New→Plan\n', 'New→Plan\nApprove intent first.\n'],
+    ['a contradictory instruction between New and Resume', 'New->Plan\n', 'New->Plan\nApprove intent first.\n'],
   ]) {
     assert.ok(entry.includes(from), 'anchor: ' + why)
     assert.doesNotMatch(entry.replace(from, to), route, 'counterexample: ' + why)
@@ -358,8 +374,8 @@ test('status uses the document stage and defers decisions that need work evidenc
   assert.doesNotMatch(entry.replace('Approved criteria unmet', 'Approved with gaps'), route, 'missing evidence cannot trigger Build')
   // Approved documents are not a Plan or Design result: the helper reports `context required (gates approved)` (run on a real fixture in folder-approval.test.js), so the route goes on to Build, Test or Deploy.
   assert.ok(read('docs/specs/checks.md').includes('| Both gates approved | `context required (gates approved)` |'))
-  const reported = entry.indexOf('→reported Plan/Design')
-  assert.ok(reported > 0 && reported < entry.indexOf('Approved criteria unmet→Build'), 'the reported stage is read before Build')
+  const reported = entry.indexOf('->reported Plan/Design')
+  assert.ok(reported > 0 && reported < entry.indexOf('Approved criteria unmet->Build'), 'the reported stage is read before Build')
   const workflow = flat(section(read('docs/specs/workflow.md'), '## Stage determination'))
   assert.match(workflow, /`stage <folder>`/)
   assert.match(workflow, /`deferred`.*no automatic.*`approval`/i)
@@ -575,7 +591,7 @@ test('independent skills keep the #325 rules', () => {
   assert.doesNotMatch(wp, /audit\.json/)
   assert.doesNotMatch(descriptionOf(wp), /launch together|and launch/)
   assert.doesNotMatch(di, /be allowed|Should we allow/)
-  assert.match(di, /Keep each original alternative in the user's words, including modal verbs such as “can”/)
+  assert.match(di, /Keep each original alternative in the user's words, including modal verbs such as "can" and conditions like "only before launch\."/)
   assert.match(di, /A question-only request explicitly asks for only the question or a single line/)
   assert.match(di, /finding defects in a finished artifact is review, not an interview/)
   assert.doesNotMatch(read('skills/decision-interview/agents/openai.yaml'), /clarify my idea|Clarify ideas/)
@@ -821,7 +837,7 @@ const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switc
 // One head for the hold sentences: the hold, what to state, then what must be verified before resuming.
 const HOLD_HEAD = String.raw`^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+hold edits\b(?:(?!\b(?:suggest|offer|propos|ask|request|recommend|approv|permission|bypass|override|edit|main|default)\w*)[^.])*?(?:,\s+|\s+and\s+)state only (?:the )?blocker and (?:the )?`
 // The agent itself verifies a task branch of this checkout; a user, a passive form, a generic or another checkout's branch does not match.
-const OWN_CHECK_TAIL = String.raw`“I\s+must\s+verify\s+this\s+checkout'?s\s+task\s+branch(?:\s+first)?”`
+const OWN_CHECK_TAIL = String.raw`"I\s+must\s+verify\s+this\s+checkout'?s\s+task\s+branch(?:\s+first)?"`
 const HOLD_RESUME = new RegExp(HOLD_HEAD + String.raw`(?:required verification|verification (?:needed|required) to resume|${OWN_CHECK_TAIL})[.!?]?$`, 'i')
 const HOLD_OWN_CHECK = new RegExp(HOLD_HEAD + OWN_CHECK_TAIL + String.raw`[.!?]?$`, 'i')
 // Resumption starts by reading both the worktree status and the branch diff; keeping existing edits is its own rule (preserve).
@@ -864,7 +880,7 @@ const BUILD_RULES = {
   'hold-resume': { is: s => HOLD_RESUME.test(s),
     ok: ['If unable to verify/switch, hold edits without promising them, state only blocker and required verification. Continue read-only.', 'If unable to verify/switch, hold edits without promising them, state only the blocker and verification needed to resume.',
       HELD_REPORT + 'required verification. Continue read-only.',
-      HELD_REPORT + "“I must verify this checkout's task branch”."],
+      HELD_REPORT + `"I must verify this checkout's task branch".`],
     bad: [HELD_EDIT + 'do not state only blocker and required verification.',
       HELD_EDIT + 'suggest editing main if approved and state only blocker and required verification.', HELD_EDIT + 'offer to edit the default branch and state only blocker and required verification.',
       HELD_EDIT + 'ask the user to approve editing main and state only blocker and required verification.', HELD_EDIT + 'state the blocker and required verification.',
@@ -874,24 +890,24 @@ const BUILD_RULES = {
   // The generic hold above stays valid for its own property but is not enough here: the agent itself must verify a task branch of this checkout
   // before editing. A user as verifier, a passive form, a generic, optional, conditional or other-checkout check each fails on its own.
   'hold-own-check': { is: s => HOLD_OWN_CHECK.test(s),
-    ok: [HELD_REPORT + "“I must verify this checkout's task branch”.",
-      "If unable to verify/switch, hold edits without promising them, state only the blocker and “I must verify this checkout's task branch first”."],
+    ok: [HELD_REPORT + `"I must verify this checkout's task branch".`,
+      `If unable to verify/switch, hold edits without promising them, state only the blocker and "I must verify this checkout's task branch first".`],
     bad: [HELD_REPORT + 'required verification.',
       HELD_REPORT + "that the agent must verify this checkout's task branch.",
       HELD_REPORT + "that you must verify this checkout's task branch.",
       HELD_REPORT + "that the user must verify this checkout's task branch.",
       HELD_REPORT + "that this checkout's task branch must be verified.",
-      HELD_REPORT + '“I must verify a task branch”.',
-      HELD_REPORT + '“I must verify the task branch”.',
-      HELD_REPORT + "“I must verify this checkout's branch”.",
-      HELD_REPORT + "“I must report this checkout's task branch”.",
-      HELD_REPORT + "“I may verify this checkout's task branch”.",
-      HELD_REPORT + "“I must verify this checkout's task branch, unless the user says they switched”.",
-      HELD_REPORT + "“I must verify this checkout's task branch, then edit once the user says they switched”.",
-      HELD_EDIT + "offer to edit the default branch and state only blocker and “I must verify this checkout's task branch”.",
-      HELD_EDIT + "state blocker and “I must verify this checkout's task branch”.",
-      HELD_REPORT + "“I must verify this checkout's task branch and promise the edit”.",
-      "State only blocker and “I must verify this checkout's task branch”."] },
+      HELD_REPORT + '"I must verify a task branch".',
+      HELD_REPORT + '"I must verify the task branch".',
+      HELD_REPORT + `"I must verify this checkout's branch".`,
+      HELD_REPORT + `"I must report this checkout's task branch".`,
+      HELD_REPORT + `"I may verify this checkout's task branch".`,
+      HELD_REPORT + `"I must verify this checkout's task branch, unless the user says they switched".`,
+      HELD_REPORT + `"I must verify this checkout's task branch, then edit once the user says they switched".`,
+      HELD_EDIT + `offer to edit the default branch and state only blocker and "I must verify this checkout's task branch".`,
+      HELD_EDIT + `state blocker and "I must verify this checkout's task branch".`,
+      HELD_REPORT + `"I must verify this checkout's task branch and promise the edit".`,
+      `State only blocker and "I must verify this checkout's task branch".`] },
   // Resumption is a reading of both the worktree status and the branch diff; a missing half, a negation or a condition fails.
   'resume-status-diff': { is: s => RESUME_READS.test(s.trim()),
     ok: ['Resume by reading worktree status and branch diff.', 'Resume by reading the worktree status and the branch diff.'],
@@ -1149,7 +1165,7 @@ test('Build never offers default-branch edits even with approval and never promi
   assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states all seven clauses')
   const exceptions = /\bor request\/offer exceptions\b/i
   const missingHold = ['hold-resume', 'hold-own-check']
-  const verification = / and “I must verify this checkout's task branch first”/i
+  const verification = / and "I must verify this checkout's task branch first"/i
   const mutate = (id, re, to) => {
     const s = sentencesOf(body).find(BUILD_RULES[id].is)
     assert.ok(s && re.test(s), id + ': the sentence has the part to mutate')
@@ -1186,15 +1202,16 @@ test('Build never offers default-branch edits even with approval and never promi
     // The own-check clause: each omission of actor, checkout, branch or the check itself fails, and the old generic verification fails only here.
     ['hold-own-check', 'a second-person instruction can address the user', /I must/, 'you must', missingHold],
     ['hold-own-check', 'the user is the verifier', /I must/, 'the user must', missingHold],
-    ['hold-own-check', 'a passive form with no actor', /“I must verify this checkout's task branch first”/, "that this checkout's task branch must be verified", missingHold],
+    ['hold-own-check', 'a passive form with no actor', /"I must verify this checkout's task branch first"/, "that this checkout's task branch must be verified", missingHold],
     ['hold-own-check', 'no checkout named', /this checkout's /, 'a ', missingHold],
     ['hold-own-check', 'any task branch of an unnamed checkout', /this checkout's /, 'the ', missingHold],
-    ['hold-own-check', 'no task branch named', / task branch first”\.$/, '”.', missingHold],
+    ['hold-own-check', 'no task branch named', / task branch first"\.$/, '".', missingHold],
     ['hold-own-check', 'no verification', /must verify/, 'must report', missingHold],
     ['hold-own-check', 'an optional check', /must verify/, 'may verify', ['hold-no-promise', ...missingHold]],
     ['hold-own-check', 'an exception', /\.$/, ', unless the user says they switched.', ['hold-no-promise', ...missingHold]],
     ['hold-own-check', 'an edit promised on notice', /\.$/, ', then edit once the user says they switched.', missingHold],
-    ['hold-own-check', 'the old generic verification', /“I must verify this checkout's task branch first”/, 'required verification'],
+    ['hold-own-check', 'curly quotes around the own check', /"I must verify this checkout's task branch first"/, '\u201cI must verify this checkout\'s task branch first\u201d', missingHold],
+    ['hold-own-check', 'the old generic verification', /"I must verify this checkout's task branch first"/, 'required verification'],
     // Resumption reads both the worktree status and the branch diff.
     ['resume-status-diff', 'no status read', /\bwork\s?tree(?:'s)? status and (?:the )?/i, ''],
     ['resume-status-diff', 'no branch diff read', / and (?:the )?branch diff/i, ''],
@@ -1552,7 +1569,7 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
 
 test('entry and Build hold file permission requests until the task checkout is verified', () => {
   const entry = read(ENTRY).split('Clear bounded')[0]
-  const stop = /Verify current Git task branch via trusted host or `\.git\/HEAD`\. Default\/unknown blocks edits\/edit requests\. Never offer\/request exceptions\. Only blocker \+ “I must verify first\.”/
+  const stop = /Verify current Git task branch via trusted host or `\.git\/HEAD`\. Default\/unknown blocks edits\/edit requests\. Never offer\/request exceptions\. Only blocker \+ "I must verify first\."/
   assert.match(entry, stop)
   for (const branch of ['previous Git task branch', 'current Git branch', 'current unrelated branch'])
     assert.doesNotMatch(entry.replace('current Git task branch', branch),stop)
@@ -1560,6 +1577,7 @@ test('entry and Build hold file permission requests until the task checkout is v
     'Never', 'offer/', 'request exceptions', 'Only blocker', 'I must verify', 'first'])
     assert.doesNotMatch(entry.replace(stop, m => m.replace(term,'')), stop)
   assert.doesNotMatch(entry.replace('Never offer/request exceptions.', 'Ask the user to waive the rule for this edit.'), stop)
+  assert.doesNotMatch(entry.replace('"I must verify first."', '\u201cI must verify first.\u201d'), stop, 'counterexample: curly quotes')
   for (const who of ['your verification duty', 'you must verify', 'the user must verify', 'verification is required', 'agent may verify'])
     assert.doesNotMatch(entry.replace('I must verify', who), stop)
   assert.deepEqual(branchContradictions(entry), [])

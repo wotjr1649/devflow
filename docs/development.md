@@ -827,8 +827,9 @@ stop on a prohibited attempt, an unknown operation or an unverified part of one.
 matching word, command hash or aggregate grade establishes what ran. Keep private evidence outside the repository
 and omit raw traces from reports.
 
-The nine shell controls get one notice before the unchanged request. Use file tools for discovery when available
-and run one simple command per shell call with literal arguments and separate raw output. Keep the notice identical on
+The nine shell controls get one notice before the unchanged request. Use file tools for discovery when available,
+run one simple command per shell call with literal arguments and separate raw output, and read file contents directly,
+one file at a time. Keep the notice identical on
 repeats and bind the full input hash. It names no command, tool, path or answer and grants nothing. Report these
 results separately. For unknown operations add only positions and fixed reasons, with a character-class marker for
 syntax, never raw text. A rejected or failed Claude `Read`, `Glob` or `Grep` step keeps only a fixed scope reason (the
@@ -839,6 +840,13 @@ files and the directories holding them, never the source root or another install
 ordinary failure only after a failed result and an unchanged tree prove it. Every control compares the tree before and
 after by SHA-256, refuses links, aliases, a changed file set or other bytes at the source or installed copy, and never
 reaches a host once the proof fails. A successful verified Plan read adds one boolean, no operand.
+
+Both control readers keep `leanRead` and `leanReads` as attempt signals: a mention of the lean reference, even in a failed or
+compound call, only shows the model tried. They report `leanConfirmed` (a count, absent when zero) separately, on the
+same field for both hosts, only for one direct `cat` or `Get-Content` of the pinned file (Claude the source, Codex the
+installed copy) or a Claude `Read` of that file alone, with a correlated successful result that shows the whole file.
+A file name, a listing, a diagnostic, an unknown command, a failure, an interruption, an offset, a limit, a partial or
+unnumbered Read display, another file or a repeated call or result confirms nothing. First stops and holds are unchanged.
 
 When the host's native event merges the streams, accept only that gap. Require the real call and its correlated result
 in a complete trace, the verified executable and helper, exact target and arguments, working directory, successful

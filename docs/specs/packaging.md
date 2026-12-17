@@ -94,7 +94,7 @@ Trigger statistics, comparative workflow performance and cost claims are separat
 authorization, criteria and spending stops. No new suite or fixed quota applies.
 
 Release 0.20.0 also needs the bounded lean replacement comparison of the
-[lean-coding spec](../changes/lean-coding/spec.md), decided per host. Without passing evidence the release stays on
+`lean-coding` change spec, decided per host. Without passing evidence the release stays on
 hold. It is not that research and supports no cost, workflow or general replacement claim.
 
 Superseded by this decision, never passed or waived: the fixed series' count, order, repetitions, all-or-nothing

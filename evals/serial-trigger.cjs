@@ -8,18 +8,47 @@ const money = value => Number.isFinite(value) && value >= 0
 const single = items => Array.isArray(items) && items.length === 1 ? items[0] : null
 const models = ['claude-sonnet-5-5', 'claude-opus-5-5']
 
+// Claude Code can record the plugin's startup before init. Never discard arbitrary system events.
+function validStartup(events, init) {
+  const start = events[0], response = events.at(-1)
+  const common = ['type', 'subtype', 'session_id', 'hook_event', 'hook_name', 'hook_id', 'uuid', 'written_at']
+  const output = [...common, 'stdout', 'stderr', 'output']
+  const result = [...output, 'exit_code', 'outcome']
+  const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+  if (!events.every((event, i) => event?.type === 'system' && event.session_id === init.session_id &&
+      typeof event.uuid === 'string' && uuid.test(event.uuid) &&
+      typeof event.written_at === 'string' && Number.isFinite(Date.parse(event.written_at)) &&
+      new Date(event.written_at).toISOString() === event.written_at &&
+      (!i || event.written_at >= events[i-1].written_at) &&
+      event.hook_event === 'SessionStart' && event.hook_name === 'SessionStart:startup' && event.hook_id === start.hook_id) ||
+      new Set(events.map(e => e.uuid.toLowerCase())).size !== events.length ||
+      typeof start.hook_id !== 'string' || !start.hook_id.trim() || Object.keys(start).some(k => !common.includes(k)) ||
+      response.subtype !== 'hook_response' || response.outcome !== 'success' || response.exit_code !== 0) return false
+  // A progress notification can echo the same output while the launcher exits.
+  for (const event of events.slice(1)) {
+    const fields = event === response ? result : output
+    if (Object.keys(event).some(k => !fields.includes(k)) || event.stderr !== '' ||
+        event.stdout !== response.stdout || event.output !== response.stdout) return false
+  }
+  const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').trim()
+  const additionalContext = JSON.parse(read('hooks/lean.json')).startup + '\n' + read('skills/devflow/references/lean.md')
+  return response.stdout === JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } })
+}
+
 function traceProblem(trace, model, host, cost, sessions, denial) {
-  const init = trace?.[0]
+  const offset = trace?.[0]?.subtype !== 'hook_started' ? 0 : trace[1]?.subtype === 'hook_progress' ? 3 : 2
+  const init = trace?.[offset]
   if (!Array.isArray(trace) || init?.type !== 'system' || init.subtype !== 'init' ||
-      typeof init.session_id !== 'string' || !init.session_id || init.model !== model ||
-      init.claude_code_version !== host || !Array.isArray(init.tools) || init.tools.length !== tools.length ||
+      typeof init.session_id !== 'string' || !init.session_id.trim() || (offset && !validStartup(trace.slice(0, offset), init)) ||
+      init.model !== model || init.claude_code_version !== host ||
+      !Array.isArray(init.tools) || init.tools.length !== tools.length ||
       !tools.every(t => init.tools.includes(t))) return 'configuration'
   if (sessions.has(init.session_id)) return 'trace'
   sessions.add(init.session_id)
   const calls = new Set()
   const pending = new Set()
   let assistant = false
-  for (const event of trace.slice(1, -1)) {
+  for (const event of trace.slice(offset + 1, -1)) {
     if (event?.session_id !== init.session_id || event.is_error) return 'trace'
     if (event.type === 'rate_limit_event') continue
     if (event.type === 'system') {
@@ -108,7 +137,11 @@ function inspect(row, name, model, host, result, sessions, reviewDeniedRead) {
   return null
 }
 
-function runSerial({ cases, model, host, ceiling, reserve }, runOne, reviewDeniedRead) {
+function runSerial(plan, runOne, reviewDeniedRead) {
+  return runTrials(plan, runOne, reviewDeniedRead, new Set())
+}
+
+function runTrials({ cases, model, host, ceiling, reserve }, runOne, reviewDeniedRead, sessions) {
   const known = new Set(fs.readdirSync(path.join(__dirname, 'trigger')))
   if (!Array.isArray(cases) || !cases.length || new Set(cases).size !== cases.length ||
       !cases.every(name => known.has(name) && /^[a-z0-9-]+$/.test(name)) ||
@@ -118,7 +151,6 @@ function runSerial({ cases, model, host, ceiling, reserve }, runOne, reviewDenie
     throw new Error('Invalid trigger plan')
   }
   const records = []
-  const sessions = new Set()
   let spent = 0
   let stop = null
   for (const name of [...cases]) {
@@ -165,10 +197,10 @@ function runBatch(plan, { directory, revision, receipts, take = 1 }, runOne, rev
     verifiedSubtotal = 0
     for (const [i, row] of records.entries()) {
       const receipt = ledger[i]
-      requireEvidence(receipt?.actual === true && receipt.name === row.name &&
+      requireEvidence(row.session && receipt?.actual === true && receipt.name === row.name &&
         money(receipt.cost) && sessionHash(receipt.session) === row.session)
       verifiedSubtotal += receipt.cost
-      requireEvidence(row.session && receipt.cost === row.cost && receipt.warning === (row.warning || null) &&
+      requireEvidence(receipt.cost === row.cost && receipt.warning === (row.warning || null) &&
         receipt.stop === row.stop && receipt.passed === row.passed)
     }
   }
@@ -208,12 +240,11 @@ function runBatch(plan, { directory, revision, receipts, take = 1 }, runOne, rev
       const name = cases[i]
       if (ceiling - spent <= reserve) { stop = 'budget'; break }
       save(i + '.pending', name)
-      let session
-      const result = runSerial({ cases: [name], model, host, ceiling: ceiling - spent, reserve }, (n, limit) => {
-        const trial = runOne(n, limit)
-        session = sessionHash(trial?.trace?.[0]?.session_id)
-        return trial
-      }, reviewDeniedRead)
+      // Only a validated init identifies the receipt. Record the reported cost before inspecting the trace.
+      const observed = new Set()
+      const result = runTrials({ cases: [name], model, host, ceiling: ceiling - spent, reserve },
+        runOne, reviewDeniedRead, observed)
+      const session = sessionHash(single([...observed]))
       const row = { ...result.records[0], session }
       records.push(row)
       spent += result.spent

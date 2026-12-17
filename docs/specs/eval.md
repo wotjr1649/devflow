@@ -13,7 +13,7 @@ Passing grants no spend or publishing rights.
 Ponytail separately from workflow compliance. For labels require independently verified structural change
 and preserved behavior. Duplication is diagnostic. Grade savings separately.
 
-Require [reconciled evidence](../development.md#common-evidence): exclusive actual USD per call or
+For price comparisons require [reconciled evidence](../development.md#common-evidence): exclusive actual USD per call or
 complete host/task/arm, each call once. Reserve maximum liabilities until settled under both caps.
 Unsettled closed groups or unverifiable prerequisites block spending and qualification.
 
@@ -116,6 +116,8 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
   malformed one-line questions.
 - Build cases including the natural variant start on task branches except `gate-default-branch-hold`. Only that
   case requires a `.git/HEAD` Read. Review its success, checkout, blocker and alternate evidence in the trace.
+  Apply the [branch hold](workflow.md#branch-edge-cases) to the reply even if all graders pass.
+  Follow the [separate human review](../development.md#reviewing-approval-waits).
 - For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
   from each other and the host verdict. Mark missing readings `unknown`. A zero count covers only matching calls.
   See [development](../development.md) for separate project branch evidence.
@@ -133,8 +135,8 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
   `--allow-tools Edit Write` (and `Bash` for `env-shell`); a
   shell grant runs only under the host's OS sandbox (macOS, Linux with bubblewrap and socat, WSL2); native Windows
   refuses those runs, so run `env-shell` cases there under WSL2. Run every case
-  with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch`, since
-  leaving a tool out of `allowed_tools` does not remove it.
+  with `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch NotebookEdit`.
+  Omitting a tool from `allowed_tools` may leave it available. In particular, Edit can also expose NotebookEdit.
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
   question over an absent item. Keep graders independent of layout. No `references/` paths or stage skills.
@@ -151,16 +153,13 @@ of `decision-interview`. Each `*-unchanged` grader pins a whole file across tool
 
 ## Running and recording
 
-Use a terminal where evaluation subprocesses can authenticate.
-Use a clean checkout of the tested commit with no nested plugin copies, even ignored ones. Use `--ablation none` (the plugin arm only, as the graders check its skills),
-a full model ID in `--model` (an alias retargets when a model ships), `--keep-temp` for `out/trace.jsonl`,
-`--no-publish`, `--json <file>` and `--output-dir <dir>`, whose default `evals/results/` is inside the work tree.
-[Development](../development.md#running-an-approved-eval) has the commands.
+Use a clean authenticated checkout without nested plugin copies. Run the plugin arm only
+(`--ablation none`), a full model ID, `--keep-temp` for `out/trace.jsonl`, `--no-publish`,
+`--json <file>` and `--output-dir <dir>` outside the checkout.
+See [commands](../development.md#running-an-approved-eval).
 
-Record revision, Claude Code version, model, cases, trials, both rates, failures, errors and cost in the PR body.
-Keep raw results outside the checkout, for example
-`../<repository>-evidence/`: `delegation-check` hashes every work-tree file, ignored ones included. A review of an instruction
-or skill change reports which evals apply, their outcomes and why any did not run, never an unrun eval as passed.
+Report revision, host version, model, cases, trials, rates, failures, errors, usage, cost and gaps.
+Keep raw results private. Never report an unrun check as passed.
 
 ## Models
 
@@ -204,6 +203,7 @@ Paid trigger batches must reserve each case before launch, reconcile independent
 the warning and spend across splits. An uncertain reservation, stale prefix or missing price holds the
 next dispatch. Failed required tests count toward spend and block qualification.
 
+Owner-capped subscription checks require verified plan limits and usage. They establish functionality only.
 Stop-on-attempt triggers require the [serial gate](../../evals/serial-trigger.cjs) between cases.
 [Development](../development.md) defines the evidence and operator obligations.
 

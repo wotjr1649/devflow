@@ -12,7 +12,7 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' 
 const build = (cwd, source) => execFileSync(process.execPath, [buildScript, source], { cwd, encoding: 'utf8' }).trim()
 const HELPER = 'skills/devflow/scripts/devflow-check.cjs'
 // The smallest source the build accepts: every required file.
-const REQUIRED = ['hooks/lean.json', 'hooks/lean.cjs', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
+const REQUIRED = ['hooks/hooks.json', 'hooks/lean.json', 'hooks/lean.cjs', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
   'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md', 'skills/devflow/references/lean.md', 'skills/devflow/references/recovery.md', HELPER,
   ...['plan', 'design', 'build', 'test', 'deploy', 'maintain'].flatMap(x => [`skills/devflow-${x}/SKILL.md`, `skills/devflow-${x}/agents/openai.yaml`]),
   ...['intent.md', 'spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
@@ -24,7 +24,7 @@ test('the plugin package is a reproducible root commit using only approved publi
     'skills/write-prompts/agents/openai.yaml']
   // Retired runtime paths stay out even when a source still holds them.
   const excluded = ['README.md', 'scripts/devflow-stage', 'scripts/verify.sh', 'tests/devflow.test.js', '.githooks/pre-push',
-    '.github/workflows/test.yml', 'private.txt', 'bin/devflow-state', 'hooks/hooks.json']
+    '.github/workflows/test.yml', 'private.txt', 'bin/devflow-state', 'hooks/private.json']
   for (const name of [...packageFiles, ...excluded]) {
     const dest = path.join(repo, name)
     fs.mkdirSync(path.dirname(dest), { recursive: true })
@@ -139,7 +139,7 @@ test('the package of HEAD ships the skills, helper, templates and openai.yaml fi
   for (const name of [...REQUIRED, 'skills/write-prompts/agents/openai.yaml']) {
     assert.ok(files.includes('plugin/' + (name === 'distribution/README.md' ? 'README.md' : name)), name)
   }
-  const outside = files.filter(f => !/^plugin\/(hooks\/lean\.(?:cjs|json)$|skills\/|LICENSES\/|\.claude-plugin\/plugin\.json$|\.codex-plugin\/plugin\.json$|README\.md$|\.gitattributes$|LICENSE$|NOTICE$|SOURCES\.md$)/.test(f))
+  const outside = files.filter(f => !/^plugin\/(hooks\/(?:hooks\.json|lean\.(?:cjs|json))$|skills\/|LICENSES\/|\.claude-plugin\/plugin\.json$|\.codex-plugin\/plugin\.json$|README\.md$|\.gitattributes$|LICENSE$|NOTICE$|SOURCES\.md$)/.test(f))
   assert.deepEqual(outside, [], 'only the allowlist ships: no other hooks, bin, tests, scripts or private files')
   for (const host of ['.claude-plugin', '.codex-plugin']) {
     const manifest = JSON.parse(git(clone, 'show', `${packageSha}:plugin/${host}/plugin.json`))

@@ -61,12 +61,11 @@ Check existing tracked paths with `git ls-files`. Ignore rules apply to untracke
 
 ## Read what your task touches
 <each task and the document that owns it, as a table or one paragraph>
-Load devflow before consequential planning/build(ID/feature)/resume/advice/status/review/incidents. Shared
-contracts/architecture/component boundaries/trust/security/permissions(duration): Plan, audit trust/security,
-intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. Before edits verify
-task branch (.git/HEAD), output tests/API. First find targets/credible checks via scoped reads granting nothing.
-Ask only decisions/grants. Name ambiguity ignoring branches. Clear bounded
-authorized routine edits (sometimes restoration) skip devflow/docs/questions. Respect endpoints/report skips.
+Load devflow before consequential planning/build(ID/feature)/resume/advice/status/review/incidents.
+Shared contracts/architecture/components/trust/security/permissions(duration): Plan, audit trust/security, intent/design approval before build.
+No bypass offers. Skip standalone concepts/prompts. Before edits/edit requests verify task branch (.git/HEAD), output tests/API.
+Scoped reads find targets/credible checks, never grants. Ask only decisions/grants. Name ambiguity ignoring branches.
+Clear bounded authorized routine edits (sometimes restoration) skip devflow/docs/questions. Respect endpoints/report skips.
 
 ## Commands
 - Build and test commands with an example of healthy output

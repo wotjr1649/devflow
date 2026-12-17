@@ -15,14 +15,14 @@ Leaves: authorized branch commits, edits/report, Git-free evidence.
 ## Build
 Resume by reading worktree status and branch diff. Keep existing edits. Never edit approved documents. Bundle plan/code conflicts before editing.
 
-After gates/clear scope before edits reuse verified task branches (shell-free: Read this checkout's `.git/HEAD` or trusted current host).
-Missing shell never means Git-free. Even with approval never bypass gates, edit default branches or offer to.
+After gates/clear scope before edits/edit requests reuse verified task branches (shell-free: Read this checkout's .git/HEAD or trusted current host).
+Missing shell never means Git-free. Even with approval never bypass gates, edit default branches or request/offer exceptions.
 With authority create/switch new branch from known clean default.
 Verify reported switches without asking (no new authority).
-If unable to verify/switch, hold edits without promising them, state only blocker and that you must verify this checkout's task branch. Continue read-only.
+If unable to verify/switch, hold edits without promising them, state only blocker and “I must verify this checkout's task branch first”. Continue read-only.
 
 Never reset/force/autostash/takeover or discard/stage/commit others' work.
-Parallel writers (disjoint)/isolated tasks: separate worktrees, known bases, authority.
+Parallel writers(disjoint)/isolated tasks: separate worktrees, known bases, authority.
 Ask only on unresolved conflicts/dependencies or missing authority.
 
 Minimal complete edits. Small/coupled: direct. [Delegate](../devflow/references/delegation.md) for isolation/parallelism per user roles.
@@ -30,8 +30,8 @@ Fix/testable: expected failure first. Reuse only task-authorized failures matchi
 Check refactor equivalence, docs/format selectively. Run affected/required checks separately unchanged. Evidence per criterion/HEAD.
 
 ## Fix loop
-[Diagnose](../devflow/references/diagnosis.md) read-only first as needed. Two failed fixes/finding halt for Design/user. Plans/assumptions→Design, intent/criteria→Plan with user.
+[Debug](../devflow/references/diagnosis.md) read-only first as needed. Two failed fixes/finding halt for Design/user. Plans/assumptions→Design, intent/criteria→Plan with user.
 
 ## Exit
 - [ ] Never skip required checks, fresh audits or independent review.
-- [ ] Edit-only: report edits/checks/unrun reasons, no commit advice/finished claims. Continue authorized wider Test/PR.
+  Edit-only: report edits/checks/unrun reasons, no commit advice/finished claims. Continue authorized wider Test/PR.

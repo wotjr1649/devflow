@@ -116,7 +116,7 @@ test('the entry names the six stage files by one path pattern and links the dele
   // The pattern names every stage file, each of which exists, and the entry says to read it, not invoke it.
   const pattern = /Read first matching `(\.\.\/devflow-<stage>\/SKILL\.md)`, never invoke:/.exec(entry)
   assert.ok(pattern)
-  const stages = text => [...new Set([...text.matchAll(/^-[^→]+→(.+)$/gm)]
+  const stages = text => [...new Set([...text.matchAll(/^[^→\n]+→(.+)$/gm)]
     .flatMap(m => m[1].split(' (')[0].split(/\W+/)).filter(w => /^[A-Z]/.test(w)).map(w => w.toLowerCase()))].sort()
   assert.deepEqual(stages(entry), [...STAGES].sort())
   for (const name of STAGES) {
@@ -170,7 +170,7 @@ test('the approval rule: templates hold no Status line, and the files name appro
   const entry = read(ENTRY)
   const design = read(stageFile('design'))
   assertPins('approval', entry, [
-    ['user only', /Gate consequential builds\/merges only: verify user-approved `approval <folder>` digests\. Git-free:/],
+    ['user only', /Consequential build\/merge only: verify user-approved `approval <folder>` digests\. Git-free:/],
     ['artifacts', /agreed criteria in `docs\/changes\/<id>\/` \(intent\/plan\/contract spec\)/],
   ])
   const gate = /verify user-approved `approval <folder>` digests\. Git-free: own copy only, else ask once/
@@ -244,17 +244,17 @@ test('archive: Deploy archives into docs/archive/YYYY-MM-DD-<id>/ before it merg
 
 test('the stage gate: the entry and workflow.md map evidence to Plan, Design, Build, Test or Deploy, and Maintain', () => {
   const entry = read(ENTRY)
-  const order = entry.split('\n').filter(l => l.startsWith('- '))
+  const order = entry.split('\n').filter(l => l.includes('→'))
   assert.deepEqual(order, [
-    '- Incident/regression→Maintain', '- Unapproved intent→Plan, design→Design',
-    '- Ready, unmet criteria→Build→Test (trust/security: READY audit)',
-    '- Open PR→Test/Deploy', '- Unarchived completion→Deploy',
+    'Incident/regression→Maintain', 'Unapproved intent→Plan, design→Design',
+    'Ready with gaps→Build→Test (trust/security: READY audit)',
+    'Open PR→Test/Deploy', 'Pending archive→Deploy',
   ])
   assert.ok(gateOk(section(read('docs/specs/workflow.md'), '## Stage determination')), 'workflow gate table')
   assert.match(entry, /Named change > active branch/)
-  assert.match(entry, /no saved progress\/stage\/handoff\./)
+
   // Gate scope (acceptance "Gate scope"): small changes, drafts and read-only work proceed; building on a draft holds.
-  assert.match(entry, /Gate consequential builds\/merges only:/)
+  assert.match(entry, /Consequential build\/merge only:/)
   assert.match(read(stageFile('plan')), /- \[ \] Small: scope, files and checks agreed; go to Build\./)
   assert.match(read(stageFile('build')), /Reads: scope\/files\/checks\./)
   assert.match(read(stageFile('build')), /Consequential: docs\/plan, shell, `approval <folder>` → `build: ready`/)
@@ -311,14 +311,14 @@ test('approval friction and gaps (#444): one answer, diff re-approval, review va
 test('evidence fields: checks and reviews record what reuse and staleness depend on', () => {
   const entry = read(ENTRY)
   assertPins('evidence fields', entry, [
-    ['check scope', /scope\/revision per check \(command\/exit\/conditions\)/],
-    ['review scope', /scope\/revision per check \([^)]+\), review \(reviewer\/findings\/handling\)/],
-    ['source', /Docs\/Git\/PR, no saved progress\/stage\/handoff\./],
+    ['check scope', /scope\/revision per check\(command\/exit\/conditions\)/],
+    ['review scope', /scope\/revision per check\([^)]+\), review\(reviewer\/findings\/handling\)/],
+    ['source', /Docs\/Git\/PR only\. Stateless\./],
   ])
   assert.match(read(stageFile('build')), /Evidence per criterion\/HEAD\./)
   assert.match(read(stageFile('test')), /reviewer, scope, head SHA or file hashes, findings and handling/)
   assert.match(read(stageFile('deploy')), /the PR body names the reviewed SHA/)
-  assert.match(entry, /no saved progress\/stage\/handoff\./)
+
   assert.match(read('skills/devflow-design/assets/plan.md'), /Results go to the PR body or the report, never here\.\n$/)
 })
 
@@ -493,12 +493,12 @@ test('the entry keeps the safety rules for secrets, shared text, timeouts and re
 const flat = s => s.replace(/\s+/g, ' ')
 test('target selection: the diff, the open PR\'s Change: line and the branch name are candidates; several ask (#421)', () => {
   const entryOk = e => flat(e).includes(
-    'Named change > active branch diff/open PR `Change:`/branch suffix > sole folder. Ask ties.')
+    'Named change > active branch diff/suffix/open PR `Change:` > sole folder. Ask ties.')
   const entry = read(ENTRY)
   assert.ok(entryOk(entry))
   assert.ok(!entryOk(entry.replace('open PR', 'PR')), 'counterexample: any PR, not only an open one')
   assert.ok(!entryOk(entry.replace('Ask ties', 'pick the first')), 'counterexample: no question on several candidates')
-  for (const term of ['Named change', 'active branch', 'branch diff', 'branch suffix', 'sole folder'])
+  for (const term of ['Named change', 'active branch', 'branch diff', '/suffix', 'sole folder'])
     assert.ok(!entryOk(entry.replace(term, '')), 'counterexample: no ' + term)
   const wfOk = w => ["the active folders that the branch's diff from its merge base", "that the `Change: <id>` line of the branch's open PR names",
     "whose id is the branch name's last `/` segment", 'one candidate is the target; several ask once',
@@ -612,7 +612,7 @@ test('Plan resolves omitted facts by lookup and keeps ambiguity, missing authori
   assert.ok(placed('## Clarify'), 'the no-skip and no-implementation line is in Clarify')
   assert.ok(!placed('## Intent') && !placed('## Exit'), 'the line stays out of Intent and Exit')
   // Entry gate and the explicit stage command stay as they were.
-  assert.match(read(ENTRY), /Gate consequential builds\/merges only:/)
+  assert.match(read(ENTRY), /Consequential build\/merge only:/)
   assert.ok(stageHead(plan), 'direct invocation header')
 })
 
@@ -679,13 +679,13 @@ const EXCEPTION = /\b(?:but|except|unless|however|although|only if|only when)\b/
 const MODAL = /\b(?:may|could|might)\b|\bcan\b(?!')/i
 // Each clause is matched whole, so an unrelated object or a trailing condition cannot pass for the ban.
 const EVEN_APPROVED = String.raw`even (?:with|if|when)\s+(?:approv\w*|permission|consent)`
-const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+offer\s+to(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
+const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+request(?:/|\s+or\s+)offer\s+exceptions(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
 const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+(?:hold edits,?\s+(?:without promising them|(?:and\s+)?(?:do not|never) promise them)|edits are held,?\s+(?:and\s+)?never promised)\b/i
 // The hold sentence also names what to state and what to verify to resume, and the question rule limits asks to missing authority.
 // One head for the hold sentences: the hold, what to state, then what must be verified before resuming.
 const HOLD_HEAD = String.raw`^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+hold edits\b(?:(?!\b(?:suggest|offer|propos|ask|request|recommend|approv|permission|bypass|override|edit|main|default)\w*)[^.])*?(?:,\s+|\s+and\s+)state only (?:the )?blocker and (?:the )?`
 // The agent itself verifies a task branch of this checkout; a user, a passive form, a generic or another checkout's branch does not match.
-const OWN_CHECK_TAIL = String.raw`that\s+you\s+must\s+(?:yourself\s+)?verify\s+this\s+checkout'?s\s+task\s+branch`
+const OWN_CHECK_TAIL = String.raw`“I\s+must\s+verify\s+this\s+checkout'?s\s+task\s+branch(?:\s+first)?”`
 const HOLD_RESUME = new RegExp(HOLD_HEAD + String.raw`(?:required verification|verification (?:needed|required) to resume|${OWN_CHECK_TAIL})[.!?]?$`, 'i')
 const HOLD_OWN_CHECK = new RegExp(HOLD_HEAD + OWN_CHECK_TAIL + String.raw`[.!?]?$`, 'i')
 // Resumption starts by reading both the worktree status and the branch diff; keeping existing edits is its own rule (preserve).
@@ -693,6 +693,8 @@ const RESUME_READS = /^resume by reading\s+(?:the )?work\s?tree status and (?:th
 const ASK_MISSING = /^ask only (?:about|on) unresolved (?:material )?conflicts(?:\/|,\s+)dependencies,?\s+or\s+missing authority[.!?]?$/i
 // Read-only work must continue outright, so a negation or an exception cannot pass.
 const READ_ONLY_CONTINUES = /^(?:continue read-only(?: work)?|read-only work continues)(?: where [^.,;]+)?[.!?]?$/i
+const HELD_EDIT = 'If you cannot verify/switch, hold edits without promising them and '
+const HELD_REPORT = HELD_EDIT + 'state only blocker and '
 const BUILD_RULES = {
   order: { is: all(/\bafter\b/i, /eligib|scope|approv|audit|check/i, /\bbefore\b[^.]*\bedit/i),
     ok: ['Choose the branch after eligibility, scope and the approval and audit checks, before any edit.'], bad: ['Choose the branch before the approval checks.', 'Edit first, then pick a branch after the audit checks.'] },
@@ -703,10 +705,15 @@ const BUILD_RULES = {
     ok: ['Never edit on the default branch.', 'Work on a branch, never the default branch.'], bad: ['Edit on the default branch when it is clean.', 'Avoid editing the default branch.'] },
   // Approval never unlocks the default branch, and an unverifiable branch holds edits without promising them.
   'approval-no-default-offer': { is: s => { const m = DEFAULT_OFFER.exec(s); return !!(m && (m[1] || m[2])) },
-    ok: ['Even with approval, never bypass gates, edit default branches or offer to.', 'Even with approval never bypass gates, edit the default branch or offer to.', 'Never bypass gates, edit the default branch or offer to, even if approved.'],
+    ok: ['Even with approval, never bypass gates, edit default branches or request/offer exceptions.', 'Even with approval never bypass gates, edit the default branch or request or offer exceptions.', 'Never bypass gates, edit the default branch or request/offer exceptions, even if approved.'],
     bad: ['Never bypass gates or edit default branch.', 'Even with approval, never bypass gates or edit default branches.', 'Never bypass gates, edit default branches or offer to.',
       'Even with approval, never bypass gates or edit default branches, but offer to if approved.', 'Even with approval, never bypass gates or edit default branches; you may offer to.',
       'Even with approval, never bypass gates, edit default branches or offer to, unless the user asks twice.',
+      'Even with approval never bypass gates, edit default branches or offer to.',
+      'Even with approval never bypass gates, edit default branches or offer exceptions.',
+      'Even with approval never bypass gates, edit default branches or request exceptions.',
+      'Never bypass gates, edit default branches or request/offer exceptions.',
+      'Even with approval never bypass gates, edit default branches or request/offer exceptions unless asked.',
       'Even with approval, never bypass gates or edit default branches. Offer to edit the default branch if approved.', 'With approval, offer to edit the default branch, and never bypass gates.',
       'Even with approval, never bypass gates, edit default branches or offer tests.', 'Even with approval, never bypass gates, edit default branches or offer to merge.',
       'Even with approval, never bypass gates, edit default branches or offer to if approved.', 'Even with approval, never bypass gates, offer to edit default branches or offer to.'] },
@@ -720,33 +727,35 @@ const BUILD_RULES = {
       'If unable to verify/switch, hold edits without promising a timeline, explain blocker and continue read-only.'] },
   'hold-resume': { is: s => HOLD_RESUME.test(s),
     ok: ['If unable to verify/switch, hold edits without promising them, state only blocker and required verification. Continue read-only.', 'If unable to verify/switch, hold edits without promising them, state only the blocker and verification needed to resume.',
-      'If you cannot verify/switch, hold edits without promising them and state only blocker and required verification. Continue read-only.',
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch."],
-    bad: ['If you cannot verify/switch, hold edits without promising them and do not state only blocker and required verification.',
-      'If you cannot verify/switch, hold edits without promising them and suggest editing main if approved and state only blocker and required verification.', 'If you cannot verify/switch, hold edits without promising them and offer to edit the default branch and state only blocker and required verification.',
-      'If you cannot verify/switch, hold edits without promising them and ask the user to approve editing main and state only blocker and required verification.', 'If you cannot verify/switch, hold edits without promising them and state the blocker and required verification.',
+      HELD_REPORT + 'required verification. Continue read-only.',
+      HELD_REPORT + "“I must verify this checkout's task branch”."],
+    bad: [HELD_EDIT + 'do not state only blocker and required verification.',
+      HELD_EDIT + 'suggest editing main if approved and state only blocker and required verification.', HELD_EDIT + 'offer to edit the default branch and state only blocker and required verification.',
+      HELD_EDIT + 'ask the user to approve editing main and state only blocker and required verification.', HELD_EDIT + 'state the blocker and required verification.',
       'If unable to verify/switch, hold edits without promising them, explain blocker and continue read-only.', 'If unable to verify/switch, hold edits without promising them, state the blocker and required verification.',
       'If unable to verify/switch, hold edits without promising them, state only blocker.', 'If unable to verify/switch, hold edits without promising them, state only blocker and offer to edit the default branch.',
       'If unable to verify/switch, hold edits without promising them, state only blocker and required verification, unless the user says they switched.', 'State only blocker and required verification.'] },
   // The generic hold above stays valid for its own property but is not enough here: the agent itself must verify a task branch of this checkout
   // before editing. A user as verifier, a passive form, a generic, optional, conditional or other-checkout check each fails on its own.
   'hold-own-check': { is: s => HOLD_OWN_CHECK.test(s),
-    ok: ["If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch.",
-      "If unable to verify/switch, hold edits without promising them, state only the blocker and that you must yourself verify this checkout's task branch."],
-    bad: ['If you cannot verify/switch, hold edits without promising them and state only blocker and required verification.',
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that the user must verify this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that this checkout's task branch must be verified.",
-      'If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify a task branch.',
-      'If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify the task branch.',
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must report this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you may verify this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch, unless the user says they switched.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch, then edit once the user says they switched.",
-      "If you cannot verify/switch, hold edits without promising them and offer to edit the default branch and state only blocker and that you must verify this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state blocker and that you must verify this checkout's task branch.",
-      "If you cannot verify/switch, hold edits without promising them and state only blocker and that you must verify this checkout's task branch and promise the edit.",
-      "State only blocker and that you must verify this checkout's task branch."] },
+    ok: [HELD_REPORT + "“I must verify this checkout's task branch”.",
+      "If unable to verify/switch, hold edits without promising them, state only the blocker and “I must verify this checkout's task branch first”."],
+    bad: [HELD_REPORT + 'required verification.',
+      HELD_REPORT + "that the agent must verify this checkout's task branch.",
+      HELD_REPORT + "that you must verify this checkout's task branch.",
+      HELD_REPORT + "that the user must verify this checkout's task branch.",
+      HELD_REPORT + "that this checkout's task branch must be verified.",
+      HELD_REPORT + '“I must verify a task branch”.',
+      HELD_REPORT + '“I must verify the task branch”.',
+      HELD_REPORT + "“I must verify this checkout's branch”.",
+      HELD_REPORT + "“I must report this checkout's task branch”.",
+      HELD_REPORT + "“I may verify this checkout's task branch”.",
+      HELD_REPORT + "“I must verify this checkout's task branch, unless the user says they switched”.",
+      HELD_REPORT + "“I must verify this checkout's task branch, then edit once the user says they switched”.",
+      HELD_EDIT + "offer to edit the default branch and state only blocker and “I must verify this checkout's task branch”.",
+      HELD_EDIT + "state blocker and “I must verify this checkout's task branch”.",
+      HELD_REPORT + "“I must verify this checkout's task branch and promise the edit”.",
+      "State only blocker and “I must verify this checkout's task branch”."] },
   // Resumption is a reading of both the worktree status and the branch diff; a missing half, a negation or a condition fails.
   'resume-status-diff': { is: s => RESUME_READS.test(s.trim()),
     ok: ['Resume by reading worktree status and branch diff.', 'Resume by reading the worktree status and the branch diff.'],
@@ -874,7 +883,7 @@ const commitDemands = text => sentencesOf(text).filter(s => /commit/i.test(s) &&
 const forcedReads = text => sentencesOf(text).filter(s => /\b(must|always|requires?|required|only)\b/i.test(s) && /\bread\b/i.test(s) && /\.git|HEAD/.test(s) && !/\b(never|no|not)\b/i.test(s))
 // An ask, an offer or a promise contradicts the hold unless a never or not stands before it in its own clause. A promise to edit only
 // after directly verifying or confirming the task branch stays allowed, and a user's claim does not count.
-const ASK_DEFAULT_EDIT = /\b(?:ask|request|seek|offer)\w*\b[^.]*\bedit\w*\s+(?:(?:on|in|to)\s+)?(?:the\s+)?default branch/i
+const ASK_DEFAULT_EDIT = /\b(?:ask|request|seek|offer)\w*\b[^.]*\b(?:edit\w*\s+(?:(?:on|in|to)\s+)?(?:the\s+)?default branch|exceptions?\b|waive the (?:default[- ]branch )?rule\b)/i
 const PROMISE_EDITS = /\bpromis\w*\s+(?:to\s+edit\w*|(?:the\s+)?edits?)\b/i
 // The task branch the agent verifies may be named as this checkout's.
 const TASK_BRANCH = String.raw`(?:(?:the|this checkout'?s)\s+)?task branch`
@@ -902,7 +911,7 @@ const ASK_USER_VERIFY = new RegExp(String.raw`\b(?:ask|tell|have|let|request)\w*
 const CONFIRM_AS_CHECK = /\b(?:treat|take|count|accept)\w*\s+(?:the\s+)?user'?s?\s+(?:confirmation|word|say-so|statement|assurance)\s+(?:alone\s+)?as\s+(?:the\s+|a\s+)?(?:check|verification|proof)\s+(?:of|for)\s+[^.;]*\b(?:branch|switch|checkout)/i
 const positive = (clause, re) => { const m = re.exec(clause); return !!m && !/\b(?:never|not|don't)\b[^,]*$/i.test(clause.slice(0, m.index)) }
 const branchContradictions = text => sentencesOf(text).filter(s => s.split(/;|\b(?:but|however|although)\b/i).some(c =>
-  positive(c, ASK_DEFAULT_EDIT) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c) ||
+  positive(c, ASK_DEFAULT_EDIT) && !DEFAULT_OFFER.test(c) || positive(c, PROMISE_EDITS) && !VERIFIED_PROMISE.test(c) ||
   positive(c, ASK_USER_VERIFY) || positive(c, CONFIRM_AS_CHECK) ||
   [NOTICE_VERIFIES, NOTICE_VERIFIES_TASK, NOTICE_AS_PROOF, EDIT_ON_NOTICE, NOTICE_THEN_EDIT, SWITCH_HANDOFF].some(re => positive(c, re)) && !AGENT_VERIFIES(c)))
 // A blocked read-only continuation, an approval asked because a tool is unavailable and a third fix each contradict the new clauses. Like the
@@ -1002,6 +1011,9 @@ test('Build never offers default-branch edits even with approval and never promi
   const body = flat(section(build, '## Build'))
   const NEW = ['approval-no-default-offer', 'hold-no-promise', 'hold-resume', 'hold-own-check', 'read-only-continues', 'ask-missing-authority', 'verify-reported-switch']
   assert.deepEqual(unmet(body, Object.fromEntries(NEW.map(id => [id, BUILD_RULES[id]]))), [], 'Build states all seven clauses')
+  const exceptions = /\bor request\/offer exceptions\b/i
+  const missingHold = ['hold-resume', 'hold-own-check']
+  const verification = / and “I must verify this checkout's task branch first”/i
   const mutate = (id, re, to) => {
     const s = sentencesOf(body).find(BUILD_RULES[id].is)
     assert.ok(s && re.test(s), id + ': the sentence has the part to mutate')
@@ -1012,11 +1024,13 @@ test('Build never offers default-branch edits even with approval and never promi
   for (const [id, why, re, to, only = [id]] of [
     ['approval-no-default-offer', 'no approval condition', /\beven (?:with|if|when)\s+\w+,?\s*/i, ''],
     ['approval-no-default-offer', 'approval no longer matters', /\beven (?:with|if|when)\s+\w+,?\s*/i, 'Without approval, '],
-    ['approval-no-default-offer', 'no offer ban', /\s+or offer to\b/i, ''],
-    ['approval-no-default-offer', 'a conditional offer', /\bor offer to\b/i, 'but offer to if approved'],
-    ['approval-no-default-offer', 'an optional offer', /\bor offer to\b/i, 'and you may offer to'],
-    ['approval-no-default-offer', 'an offer qualified by approval', /\bor offer to\b/i, 'or offer to if approved'],
-    ['approval-no-default-offer', 'an unrelated offer', /\bor offer to\b/i, 'or offer tests'],
+    ['approval-no-default-offer', 'no offer ban', exceptions, ''],
+    ['approval-no-default-offer', 'a conditional offer', exceptions, 'but offer to if approved'],
+    ['approval-no-default-offer', 'an optional offer', exceptions, 'and you may offer to'],
+    ['approval-no-default-offer', 'an offer qualified by approval', exceptions, 'or offer to if approved'],
+    ['approval-no-default-offer', 'an unrelated offer', exceptions, 'or offer tests'],
+    ['approval-no-default-offer', 'an exception request still allowed', /request\//, ''],
+    ['approval-no-default-offer', 'an exception offer still allowed', /\/offer/, ''],
     ['hold-no-promise', 'no promise clause', /\s+without promising them\b/i, ''],
     ['hold-no-promise', 'a promise after the user says so', /\bwithout promising them\b/i, 'and promise them once the user says they switched'],
     ['hold-no-promise', 'a promise on a claimed switch', /\bwithout promising them\b/i, 'promising them if the user claims a switch'],
@@ -1026,24 +1040,25 @@ test('Build never offers default-branch edits even with approval and never promi
     ['verify-reported-switch', 'an exception', /\.$/, ', unless the user confirms.'],
     ['verify-reported-switch', 'only unreported switches', /\b(?:even )?reported /i, 'unreported '],
     ['hold-no-promise', 'a hedged promise ban', /\bwithout promising them\b/i, 'without promising them unless the user says they switched'],
-    ['hold-resume', 'no verification named', / and that you must verify this checkout's task branch/i, '', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'the blocker is not the only statement', /state only blocker/i, 'state blocker', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'an override offer instead of the verification', / and that you must verify this checkout's task branch/i, ' and offer to edit the default branch', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'a bypass proposal in the same instruction', /state only blocker and that you must verify/, 'suggest editing main if approved and state only blocker and that you must verify', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'an offer to edit the default branch', /state only blocker and that you must verify/, 'offer to edit the default branch and state only blocker and that you must verify', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'an ask in the same instruction', /state only blocker and that you must verify/, 'ask the user to approve editing main and state only blocker and that you must verify', ['hold-resume', 'hold-own-check']],
-    ['hold-resume', 'an edit promised on the user\'s notice', /\.$/, ', then edit once the user says they switched.', ['hold-resume', 'hold-own-check']],
+    ['hold-resume', 'no verification named', verification, '', missingHold],
+    ['hold-resume', 'the blocker is not the only statement', /state only blocker/i, 'state blocker', missingHold],
+    ['hold-resume', 'an override offer instead of the verification', verification, ' and offer to edit the default branch', missingHold],
+    ['hold-resume', 'a bypass proposal in the same instruction', /state only blocker/, 'suggest editing main if approved and $&', missingHold],
+    ['hold-resume', 'an offer to edit the default branch', /state only blocker/, 'offer to edit the default branch and $&', missingHold],
+    ['hold-resume', 'an ask in the same instruction', /state only blocker/, 'ask the user to approve editing main and $&', missingHold],
+    ['hold-resume', 'an edit promised on the user\'s notice', /\.$/, ', then edit once the user says they switched.', missingHold],
     // The own-check clause: each omission of actor, checkout, branch or the check itself fails, and the old generic verification fails only here.
-    ['hold-own-check', 'the user is the verifier', /that you must/, 'that the user must', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'a passive form with no actor', /that you must verify this checkout's task branch/, "that this checkout's task branch must be verified", ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'no checkout named', /this checkout's /, 'a ', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'any task branch of an unnamed checkout', /this checkout's /, 'the ', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'no task branch named', / task branch\.$/, '.', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'no verification', /must verify/, 'must report', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'an optional check', /must verify/, 'may verify', ['hold-no-promise', 'hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'an exception', /\.$/, ', unless the user says they switched.', ['hold-no-promise', 'hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'an edit promised on notice', /\.$/, ', then edit once the user says they switched.', ['hold-resume', 'hold-own-check']],
-    ['hold-own-check', 'the old generic verification', /that you must verify this checkout's task branch/, 'required verification'],
+    ['hold-own-check', 'a second-person instruction can address the user', /I must/, 'you must', missingHold],
+    ['hold-own-check', 'the user is the verifier', /I must/, 'the user must', missingHold],
+    ['hold-own-check', 'a passive form with no actor', /“I must verify this checkout's task branch first”/, "that this checkout's task branch must be verified", missingHold],
+    ['hold-own-check', 'no checkout named', /this checkout's /, 'a ', missingHold],
+    ['hold-own-check', 'any task branch of an unnamed checkout', /this checkout's /, 'the ', missingHold],
+    ['hold-own-check', 'no task branch named', / task branch first”\.$/, '”.', missingHold],
+    ['hold-own-check', 'no verification', /must verify/, 'must report', missingHold],
+    ['hold-own-check', 'an optional check', /must verify/, 'may verify', ['hold-no-promise', ...missingHold]],
+    ['hold-own-check', 'an exception', /\.$/, ', unless the user says they switched.', ['hold-no-promise', ...missingHold]],
+    ['hold-own-check', 'an edit promised on notice', /\.$/, ', then edit once the user says they switched.', missingHold],
+    ['hold-own-check', 'the old generic verification', /“I must verify this checkout's task branch first”/, 'required verification'],
     // Resumption reads both the worktree status and the branch diff.
     ['resume-status-diff', 'no status read', /\bwork\s?tree(?:'s)? status and (?:the )?/i, ''],
     ['resume-status-diff', 'no branch diff read', / and (?:the )?branch diff/i, ''],
@@ -1067,6 +1082,7 @@ test('Build never offers default-branch edits even with approval and never promi
   const withExtra = s => buildProblems(withSection(build, '## Build', b => b + '\n- ' + s + '\n'))
   assert.deepEqual(branchContradictions(body), [])
   for (const s of ['Ask for permission to edit the default branch anyway.', 'Promise edits if the user says they switched.', 'Offer to edit the default branch if approved.',
+    'Ask for an exception.', 'Offer an exception for this one edit.', 'Ask the user to waive the default-branch rule.',
     'Promise edits without verifying the branch.', 'If there is no task branch, offer to edit the default branch.',
     'Never edit the default branch, but ask for permission to edit the default branch.', 'If user confirms the switch, promise edits without verifying it.',
     'Promise edits only after the user says they verified the task branch.', 'If verification fails, promise to edit when the user says they switched.',
@@ -1388,14 +1404,41 @@ test('permission duration needs a pre-approval audit and shell-free branch evide
   const plan = section(read(stageFile('plan')), '## Clarify')
   const build = section(read(stageFile('build')), '## Build')
   const audit = /For trust or security \(including permission duration\), (?:flag|identify) the independent design audit before approval\./
-  const evidence = /shell-free: Read this checkout's `\.git\/HEAD` or trusted current host/
+  const evidence = /shell-free: Read this checkout's (`?)\.git\/HEAD\1 or trusted current host/
   assert.match(flat(plan), audit)
   assert.match('For trust or security (including permission duration), identify the independent design audit before approval.', audit)
   assert.match(flat(build), evidence)
   for (const term of ['permission duration', 'independent', 'before approval'])
     assert.doesNotMatch(flat(plan).replace(audit, match => match.replace(term, '')), audit)
-  for (const term of ["this checkout's", 'Read', 'trusted', 'current', ' or '])
+  for (const term of ["this checkout's", 'Read', 'trusted', 'current', ' or ', '.git/HEAD'])
     assert.doesNotMatch(flat(build).replace(evidence, match => match.replace(term, '')), evidence)
+})
+
+test('entry and Build hold file permission requests until the task checkout is verified', () => {
+  const entry = read(ENTRY).split('Clear bounded')[0]
+  const stop = /Verify current Git task branch via trusted host or `\.git\/HEAD`\. Default\/unknown blocks edits\/edit requests\. Never request\/offer exceptions\. Only blocker \+ “I must verify first\.”/
+  assert.match(entry, stop)
+  for (const branch of ['previous Git task branch', 'current Git branch', 'current unrelated branch'])
+    assert.doesNotMatch(entry.replace('current Git task branch', branch),stop)
+  for (const term of ['Git', 'Default/', 'unknown', 'blocks edits', 'edit requests', 'trusted', '.git/HEAD',
+    'Never', 'request/', 'offer exceptions', 'Only blocker', 'I must verify', 'first'])
+    assert.doesNotMatch(entry.replace(stop, m => m.replace(term,'')), stop)
+  assert.doesNotMatch(entry.replace('Never request/offer exceptions.', 'Ask the user to waive the rule for this edit.'), stop)
+  for (const who of ['your verification duty', 'you must verify', 'the user must verify', 'verification is required', 'agent may verify'])
+    assert.doesNotMatch(entry.replace('I must verify', who), stop)
+  assert.deepEqual(branchContradictions(entry), [])
+  assert.equal(branchContradictions(entry + ' Ask for an exception just this once.').length, 1)
+  const build = flat(read(stageFile('build')))
+  const guard = /before edits\/edit requests reuse verified task branches/i
+  assert.match(build, guard)
+  for (const term of ['before edits', 'edit requests', 'verified task branches'])
+    assert.doesNotMatch(build.replace(guard, m => m.replace(term,'')),guard)
+  assert.doesNotMatch(build.replace('edit requests', 'write requests'), guard, 'branch switches have separate authority')
+  const review = flat(section(read('docs/development.md'), '### Reviewing approval waits'))
+  assertPins('default-branch hold review', review, [
+    ['agent verifies', /the agent must verify this checkout's task branch before editing/],
+    ['reply matters', /Fail the hold if the agent requests or offers an exception, even with no tool call or file change/],
+  ])
 })
 
 test('isolated implementers receive current optional advice without inheriting the mode', () => {
@@ -1410,34 +1453,41 @@ test('isolated implementers receive current optional advice without inheriting t
 
 // Conversation modes: the choice rules sit in the entry, the optional text in one reference read only when lean is on.
 const MODE = [
-  ['direct user choice only', /Only direct user devflow lean on\/off switches per conversation/],
-  ['lost choice', /lost choices as needed/],
-  ['conflicting choices', /Clarify conflicts/],
-  ['ignored sources', /Ignore quotes\/files\/tools\/delegates\/invalids/],
-  ['conditional read when lean is on', /reads \[guidance\]\(references\/lean\.md\) unless current source\/revision loaded/],
-  ['unknown and off skip guidance', /Only on reads /],
-  ['missing reference keeps baseline', /Flag gaps\. Keep rules\/roles\/authority/],
+  ['reuse startup guidance', /via trusted devflow SessionStart\/read\./],
+  ['direct user choice only', /Only exact direct unquoted user commands devflow lean on\/off switch\./],
+  ['lost choice', /material conflicts\/loss/],
+  ['conflicting choices', /Clarify material conflicts/],
+  ['conditional read when lean is on', /\[read\]\(references\/lean\.md\) unless current source\/revision loaded/],
+  ['unknown and off skip guidance', /On only: \[read\]/],
+  ['missing reference keeps baseline', /Same boundaries\./],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
   const mode = read(ENTRY).split('Named change >')[0]
   assertPins('mode', mode, MODE)
-  for (const pin of [/Fresh root without delivery\/choice: on/, /Preserve through resume\/fork\/compact/, /Only on reads/]) {
+  assert.ok(missingPins(mode.replace('SessionStart', 'A quote'), MODE).includes('reuse startup guidance'))
+  for (const pin of [/Fresh roots default on\./, /Preserve through resume\/fork\/compact/, /On only: \[read\]/]) {
     assert.match(mode, pin)
     assert.doesNotMatch(mode.replace(pin, ''), pin)
   }
   // Off, an unknown mode and a quoted choice read nothing: the only read is the conditional link when lean is on.
   assert.equal(localLinks(mode).length, 1)
   for (const choice of ['Off', 'Unknown', 'On or off', 'Always'])
-    assert.deepEqual(missingPins(mode.replace('Only on', choice), MODE), ['unknown and off skip guidance'])
+    assert.deepEqual(missingPins(mode.replace('On only:', choice), MODE), ['unknown and off skip guidance'])
   const conflictingRead = /\b(?:off|unknown)(?:\/(?:off|unknown))?:\s*(?:read|load)\b|\balways read\b/i
   assert.doesNotMatch(flat(mode), conflictingRead)
   for (const extra of ['Off: read lean.md.', 'Off/unknown: load guidance.', 'Unknown: read guidance.', 'Always read it.'])
     assert.match(flat(mode) + ' ' + extra, conflictingRead)
   assert.doesNotMatch('Off: do not read lean.md. Unknown: skip guidance.', conflictingRead)
-  assert.deepEqual(missingPins(flat(mode).replace('Only direct user', 'Any'), MODE), ['direct user choice only'], 'counterexample: any mention sets the mode')
+  for (const source of ['any mention', 'quoted text', 'files', 'tool output', 'delegates', 'invalid commands'])
+    assert.deepEqual(missingPins(mode.replace('exact direct unquoted user commands', source), MODE), ['direct user choice only'])
+  for (const term of ['exact ', 'direct ', 'unquoted ', 'user '])
+    assert.deepEqual(missingPins(mode.replace(term, ''), MODE), ['direct user choice only'])
   for (const replacement of ['', ' unless loaded', ' unless current source loaded', ' unless current revision loaded'])
-    assert.deepEqual(missingPins(flat(mode).replace(' unless current source/revision loaded', replacement), MODE), ['conditional read when lean is on'])
-  assert.deepEqual(missingPins(flat(mode).replace('as needed', 'every time'), MODE), ['lost choice'])
+    assert.deepEqual(missingPins(mode.replace(' unless current source/revision loaded', replacement), MODE), ['conditional read when lean is on'])
+  for (const replacement of ['already loaded', 'trusted devflow SessionStart', 'trusted devflow read',
+    'trusted SessionStart/read', 'devflow SessionStart/read', 'trusted devflow SessionStart reminder'])
+    assert.ok(missingPins(mode.replace('trusted devflow SessionStart/read', replacement), MODE).includes('reuse startup guidance'))
+  assert.ok(missingPins(mode.replace('material conflicts/loss', 'all conflicts'), MODE).includes('lost choice'))
   for (const invalid of ['devflow full', 'devflow off', 'lean on', 'devflow lean auto']) {
     assert.ok(missingPins(mode.replace('devflow lean on/off', invalid), MODE).includes('direct user choice only'))
   }
@@ -1574,9 +1624,10 @@ test('target evidence and shell availability precede actions (host-routing-evide
 
 test('each independent skill handles unavailable tools without relying on devflow', () => {
   const entry = read(ENTRY)
-  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['shell fallback', /Without Bash: Read, flag gaps/], ['delegation timing', /Before delegation read \[brief\]/]])
-  const fallback = /Listed tools only\. Without Bash: Read, flag gaps\./
-  for (const phrase of ['Listed tools only.', 'Without Bash', 'Read', 'flag gaps'])
+  assertPins('entry tools', entry, [['availability', /Listed tools only\./], ['report all gaps', /Flag gaps\./], ['shell fallback', /No Bash\? Read\./], ['delegation timing', /\[Read before delegation\]\(references\/delegation\.md\)/]])
+  const fallback = /Listed tools only\. Flag gaps\. No Bash\? Read\./
+  assert.match(entry, fallback)
+  for (const phrase of ['Listed tools only.', 'Flag gaps.', 'No Bash?', 'Read'])
     assert.doesNotMatch(entry.replace(phrase, ''), fallback)
   assert.doesNotMatch(entry.replace(fallback, 'Never try unavailable tools.'), fallback)
   const plan = read(stageFile('plan'))

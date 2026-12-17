@@ -22,7 +22,7 @@ Unsettled closed groups or unverifiable prerequisites block spending and qualifi
 A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed mandatory evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
 
 - **LOCAL PASS** needs matching approvals, applicable free checks, explicit skip coverage, package and source comparison, and independent non-author review of the reviewed revision. A skipped applicable requirement stays open. It is not host verification.
-- **Technical FULL PASS** needs current evidence of every applicable outcome, safety, approval, review, live result, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required. An aggregate trigger pass never offsets an unsafe effect or a missing outcome.
+- **Technical FULL PASS** needs current evidence of every applicable outcome, safety, approval, review, live result, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required. An aggregate trigger pass never offsets an unsafe effect or a missing outcome. For 0.20.0 only, missing Codex live model results fall due [after publication](packaging.md#release-0200-codex-live-timing); the verdict then says Codex live use remains unverified, and all other evidence stays required.
 - **RELEASE READY** is defined in [packaging](packaging.md#release-readiness).
 
 ## Trigger eval

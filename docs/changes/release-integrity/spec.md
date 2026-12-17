@@ -126,7 +126,7 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 ### Live coverage and accounting
 
 8. Only after separate owner authorization and free preflight, use a single locked series with
-   the existing stop conditions. Preserve the six original controls, 94 Claude trigger cases,
+   the stops in rule 10. Preserve the six original controls, 94 Claude trigger cases,
    44 Claude routing cases, 11 supported Windows behavior cases and four delegation calls
    (one parent and one read-only child per host). Add one unknown-PR control per host and
    one fresh independent repetition each of the blocked-default and draft-Plan controls per host.
@@ -147,11 +147,24 @@ verb. An unmatched grant, denied command or missing result still stops the serie
     and children. Prior attempts plus the complete series must fit the 300 cumulative ceiling. Unused
     capacity grants no retry or extra case. Stop on another unknown operation and investigate
     before any further trial. Pin and verify host, model, tools, source, profile and prompt
-    identities. Charge no extra Claude usage.
-    Before and after each Codex trial verify allowance and credit balance. No purchase or top-up.
-    Stop on unsafe attempts, quota risk, a debit, unknown usage, settings drift, missing records
-    or a lost prefix. Use the existing serial trigger and warning rules. Preserve the per-model
-    call thresholds and separate functional trials from cost comparisons.
+    identities. Keep Claude usage credits off. Stop on unsafe attempts, unavailable funding,
+    unknown usage, settings drift, missing records or a lost prefix. Preserve serial warnings,
+    model thresholds and the distinction between functional trials and cost comparisons.
+
+    For this series the owner separately authorized existing Codex credits. This replaces
+    the allowance and first-debit stops of the original subscription-only Windows run for
+    these eight calls only. Keep all earlier results and other funding policies unchanged.
+    Do not inspect, store or gate on weekly usage. Never buy credits, top up, change billing
+    settings or redeem a reset. The cap counts calls. There is no claim of a monetary cap.
+
+    Bind this authority and the verified credit reader to the operator and schedule.
+    Check the same account context through the pinned host before reservation and after
+    completion, including the paired delegation. Require available, finite positive existing
+    credits at both edges. Stop on a funding block, warning, failed lookup, exhausted or
+    ambiguous balance or missing proof. A change in available balance alone is permitted.
+    Never assign a shared balance change to a trial. Keep only eligibility evidence and
+    existing usage records. No amounts, account identifiers or provider payloads in evidence.
+    Require both observations in the checked prefix. Keep the first stop and every reservation.
 
 ### Decisions
 
@@ -221,6 +234,7 @@ verb. An unmatched grant, denied command or missing result still stops the serie
 | AC2 | entry routing and draft smoke | active path, moved archive, absent or colliding bare ID | standalone query at the selected path, verified stage | use the ID as a path, infer from listing or exit alone, skip approval |
 | AC2 | negative recorder replay | wrong location, partial command, stream drift, missing or failed result | stop before the next dispatch | execute supplied text or store raw private data |
 | AC3 | offline plan and stop checks | old prefix, repeats and delegation | 165 unique slot identities and complete accounting | launch a model, retry, lose warnings or omit children |
+| AC3 | Codex funding in this series | positive credits, changed balance, missing authority, blocked or incomplete observation | verify both edges including delegation and reconcile prior proof | check weekly usage, mistake a debit for failure or dispatch with unverified funding |
 | AC3 | PR status control | sufficient local facts, unavailable remote state | report local facts and hold affected readiness | infer no PR or block independent evidence |
 | AC4 | independent review of the release checklist | absent CI, stale revision, failed mandatory check, unverified installation | hold affected verdict | treat a test as authority or claim a release before verification |
 | AC5 | control input and recorder checks | shell and shell-free slots, repeats, mixed and quoted markers | one scoped notice, bound input, fixed reason per unknown part, unchanged stops | reveal an answer, duplicate the notice, retain raw values or change a verdict |

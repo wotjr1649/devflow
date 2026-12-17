@@ -49,6 +49,15 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
    the separate cumulative limit in arithmetic tests at 300 and 301 without authorizing a run.
    Preserve failure, repeat and duplicate controls. Keep native case arguments and base requests unchanged.
    No model execution, credential access or profile change during implementation.
+   For this series use the existing private operator with a credit-only reader for Codex.
+   Keep old readers and receipts with their original runs. Pin the reader and funding
+   choice, reject missing or changed authority and reuse one eligibility check for direct
+   and delegated trials. Project only credit availability and funding errors from host
+   responses. Do not read weekly fields. Reconcile both observations on later admissions.
+   Test fresh and changed positive balances, invalid or missing data, spend warnings, reader
+   drift and incomplete records before and after calls. Exercise both delegation records.
+   Update the functional funding notes in `docs/development.md` and `docs/specs/eval.md`.
+   Leave the shipped runtime, operational tool grants, Claude and paid research unchanged.
 4. AC5. Preserve the nine notices, repeat binding, shell-free controls and all other inputs.
    Reuse the existing Claude reader's scope checks, tool steps and result correlation.
    In its existing offline tests contrast rejected files, roots and patterns with in-scope
@@ -126,6 +135,11 @@ following approval-stage-evidence into the integration branch. Keep both origina
   cases and four delegation calls. Verify the per-host totals and overall ceiling before any
   later owner-approved run. Never substitute a successful repeat for a failure. Compare the
   runtime before and after a version-only change with one non-version counterexample.
+- For this operational change keep the verified trial source if all loaded and tested
+  content, cases, hosts, profiles, paths and grants remain identical. Compare both revisions,
+  package maps and source pins. Record each actual revision and the new operator separately.
+  Reuse only matching free observations. Repeat changed or unproven checks before dispatch.
+  No previous live result qualifies a new condition.
 
 ## CI
 If separately authorized, check each intermediate head using the approved workflow dispatch.

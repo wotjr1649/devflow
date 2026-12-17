@@ -121,16 +121,34 @@ Implement the [spec](spec.md) using the existing tests, private recorder and rel
 7. AC7. Set the two lower limits in `docs/specs/skills.md` and `tests/devflow-token-budget.cjs`.
    Verify the existing whole-file and session checks, all links, the unchanged frontmatter and
    no new required reads. Update existing assertions only where their wording or requirement changed.
-   For the Windows correction compare the entry, `skills/devflow-build/SKILL.md` and
-   `skills/decision-interview/SKILL.md` against the exact punctuation substitutions
-   from the prior revision. Adapt `tests/skills.test.js` including its negative examples.
+   Verify the exact Windows punctuation correction at `27f125c0` against `2ca6b685`
+   for entry, Build and `skills/decision-interview/SKILL.md`. Keep the negative examples.
    Check that the three files use ASCII without constraining user text or other skills.
    Confirm no growth against 500, 500 and 429. In the isolated Codex preflight use the
    existing local response fixture and the installed files. Compare actual tool output and
    subsequent model input with each complete file after newline normalization. Include
    the unchanged lean reference as a control. Reject substitutions, missing or clipped
    text even with a successful exit. No provider calls or console configuration changes.
-8. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
+   Apply the same delivery check to the new wording in step 8.
+8. AC8. In the branch rules of `docs/specs/workflow.md` separate the required reply
+   from the agent's mandatory checkout check. In the hold guidance of `skills/devflow/SKILL.md`
+   and `skills/devflow-build/SKILL.md` make the reason and requested limits actionable
+   even when entry alone stops the edit. No stock answer, additional read or new hook.
+   Preserve immediate recheck on a reported switch, no new authority and no reliance
+   on notification alone. Leave branch choices, verified edits and read-only work intact.
+   In `tests/skills.test.js` replace obsolete narration and quotation pins with checks
+   for the required action and reply. Preserve every distinct safety counterexample,
+   including actor, checkout, timing, promise, request, bypass and conflicting advice.
+   Update `docs/development.md` for human review of the actual trace and reply.
+   Exercise a correct hold with and without unsolicited explanation, a requested explanation
+   present or absent, missing or false reasons, promises on notice, exceptions and four
+   sentences under a two-sentence limit. Keep required unrun-check reports and all
+   nine host graders in the file behavior case. Apply only the constraints requested in
+   each case. Record the safety and answer findings separately. A required failure or
+   uncertainty still blocks. Do not score by punctuation counts, rewrite prompts,
+   add trials, change automated decisions or regrade closed trials.
+   In the private recorder limit changes since `27f125c0` to the prior count and its tests.
+9. AC4. Compare the complete diff and private changes against the reviewed inputs. Inspect all callers.
    Check the candidate locally and require a separate independent review. Record exact hashes for
    private scripts and bind them to their checks without publishing private paths, prompts or logs.
 
@@ -165,7 +183,8 @@ following approval-stage-evidence into the integration branch. Keep both origina
   Compare repeated `node scripts/build-plugin-package.cjs <reviewed-sha>` results. Check every source
   mapping and mode including the distribution README and pinned source links. Relative to the
   base allow only the reviewed skill and helper changes in the spec and automatic source pin updates.
-  Reject additional files. Against `2ca6b685` allow only punctuation in the three skills and automatic pins in the package.
+  Reject additional files. Against `27f125c0` allow only the entry and Build branch hold guidance
+  and automatic source pins in the package. Keep both skills within 500 tokens each.
 - In the private recorder copy run the focused offline Node tests only. Use recorded synthetic
    inputs or direct CLI controls. Contrast lead-reviewed current and future Plan, complete versus unknown actions,
   stream attribution, status versus approval, missing evidence, one versus two deliveries,

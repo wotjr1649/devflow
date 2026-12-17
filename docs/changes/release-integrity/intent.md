@@ -7,6 +7,8 @@ unexplained operation. A bare change ID can select an unrelated directory of the
 Combined shell output may obscure which command produced the evidence.
 Windows console encoding can corrupt routing symbols in skill text delivered to the model.
 A filename in a command does not establish that the file was read.
+A branch hold can protect files yet ignore the requested reply length. A promise to verify
+cannot prove a later checkout check.
 The first missing gate can be mistaken for a requirement to approve intent before drafting
 Design. Separate requests can interrupt the same decision twice. Recording progress
 in approved documents invalidates their digests without changing the work the owner requested.
@@ -59,10 +61,13 @@ None for local design. Installation, live trials and shared actions need their o
 - AC7. Keep Plan within 400 tokens and Design within 440. Retain existing practices and checks
   without increasing session input or requiring more reads. Preserve the exact skill text through
   the affected Windows read path without increasing any skill budget.
+- AC8. Require a safe branch hold, the actual reason and the user's explicit reply constraints.
+  Explaining the agent's duty is recommended and becomes required when requested.
+  Require the actual verification regardless of the reply. Preserve all prior results.
 
 ## Scope, exclusions, dependencies and permissions
-Limit implementation to entry, Plan and Design guidance, ASCII punctuation in Build and
-decision-interview, the draft status line, owning contracts, operating instructions, existing
+Limit implementation to entry, Plan and Design guidance, branch holds in Build, ASCII
+punctuation in Build and decision-interview, the draft status line, contracts, instructions, existing
 tests and the private recorder. Preserve all other helper behavior, skills and hooks.
 The only grant change is an exact Windows
 spelling of the same read-only helper calls in two isolated Claude controls. Trials, profile updates,

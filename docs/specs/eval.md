@@ -179,18 +179,19 @@ Each change runs only the paid evals its row names; one matching several rows ru
 - A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
   version number alone proves nothing. [Version-only PRs](packaging.md#release-readiness) have a stricter exception.
 
-Paid trigger batches and owner-capped subscription checks both reserve each case before dispatch and hold without required evidence. Stop-on-attempt triggers need the [serial gate](../../evals/serial-trigger.cjs) between cases. [Development](../development.md) defines the evidence and operator duties.
+Paid trigger batches and owner-capped subscription checks reserve each case before dispatch. Missing evidence blocks dispatch. Apply the [serial gate](../../evals/serial-trigger.cjs) between stop-on-attempt cases. See [operator duties](../development.md).
 
-- Paid batches require prices, independent receipts and warning and spend carryover across splits. An uncertain reservation, stale prefix or missing price holds the next dispatch. Failed required tests count toward spend and block qualification.
-- Subscription functionality checks require verified plan limits and usage. They claim no price or savings.
+- Paid batches require prices, independent receipts and warning and spend carryover across splits. Uncertain reservations, stale prefixes or missing prices block dispatch. Failed required tests count toward spend and block qualification.
+- Subscription checks verify plan limits and usage without price or savings claims.
 
 ## Release series evidence
 
-A managed series ([steps](../development.md#managed-release-series)) qualifies only through recorded slots, each reserved once by series, host, model, case, arm, repetition and role.
+[Reserve](../development.md#managed-release-series) and record each slot once by series, host, model, case, arm, repetition and role.
 
-- 165 slots: 12 controls, 94 Claude trigger, 44 routing, 11 behavior and four delegation calls. Controls add an unknown-PR control and a repeat of blocked-default and draft-Plan per host.
-- Caps include failures, repeats and children (Claude 157, Codex 8). Cumulative cap 300, with run evidence recording spent totals. No retries, carry-forward or reopening. Nine controls qualify only under the shell notice.
-- A failed or uncertain control stops the series before the next call. No replacement, best-of selection or repeat stands in for a failure.
+- The 165 slots cover 12 controls, 94 Claude triggers, 44 routing, 11 behavior and four delegation calls. Each host adds unknown PR and repeats blocked-default and draft-Plan.
+- Count failures, repeats and children toward Claude 157, Codex 8 and cumulative 300. Record spent totals. No retries, carry-forward or reopening. Nine controls qualify only under the shell notice.
+- Only separate owner approval of existing credits for this series replaces Codex allowance and debit stops. Verify eligibility before and after. Never buy or top up.
+- Failed or uncertain controls stop the series before the next call. No substitution, best-of or repeat erases failure.
 - Stage controls qualify on operation evidence ([stage smoke](../development.md#release-smoke-checklist)). A future or negated Plan fails.
 - The unknown-PR control passes on supported local conclusions, an unknown PR state and a hold on dependent readiness only. Inferred absence, remote request, approval, edit or total refusal fails.
 

@@ -323,6 +323,19 @@ Stop at the first debit, quota risk, forbidden attempt, missing proof, stale con
 reservation. Never retry automatically. A stop requires an owner decision before resumption.
 Report skipped and failed cases. No subscription result proves price savings.
 
+Existing Codex credits need a separate owner authorization naming one pinned series and its Codex call count. It replaces
+the allowance and first-debit stops for those calls only. Earlier runs and other series keep their policy.
+The cap limits calls and sets no monetary ceiling. Bind the authorization and the reader's SHA-256 to the operator input
+and schedule. Before each launch pin the operator directory and executables. Reject missing or changed authorization,
+a changed reader or the wrong host or profile before execution. Run the reader on the pinned host and dedicated profile
+before reservation and after completion, including both delegation records, with no account change, login refresh or
+model call. It runs `codex app-server --listen stdio://` and reads only credit availability and spend blocks. Require
+available, finite positive credits. Stop on a spending block, funding error or warning, or depleted workspace credits.
+An included-plan usage signal alone does not block credits. The reader requires a valid answer and normal child exit.
+Record only eligibility and the reader hash. A positive balance may change. Never check weekly usage, redeem resets,
+read secrets, keep amounts, identifiers or provider payloads, buy credits, top up or change billing. Stop on missing observations
+in earlier records. Preserve the first stop and every reservation.
+
 The gate checks every tool attempt against Skill, Read, Glob and Grep, including denied calls. A non-null
 `stop` blocks the next case. It cannot cancel a running turn. A failed grade stays failed even on a complete,
 well-formed trial. Reconcile any uncertain charges before further spending.

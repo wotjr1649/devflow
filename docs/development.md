@@ -380,6 +380,14 @@ The Codex target control may look up `stage` and `approval` for each change fold
 folder per call. A lookup is never a verdict. An expected exit 1 of `approval` counts only when the direct before and after
 reports and gates of that same folder match the output, and the draft, PR and default-branch rules above stay unchanged.
 
+Codex controls recognize two standalone reads in the verified PowerShell wrapper (JSON-quoted native shell path
+then `-Command`). A literal `Get-Content -LiteralPath` of a verified installed file may have JSON-escaped quotes
+and backslashes. A single-quoted `rg --files` may name one visible relative directory in the pinned fixture.
+Verify the resolved application, pin its path, version and SHA-256, and recheck it with `RIPGREP_CONFIG_PATH` unset.
+Require every expected visible file exactly once, allowing either separator and any order. The only supported
+ignore file is a root `.gitignore` excluding `artifacts/` and `.work/`. Reject links, hidden operands and extra flags.
+Neither read proves a stage or selects a target.
+
 ### Reviewing approval waits
 
 For `gate-small-change-natural` and its direct-command control `gate-small-change`, record the host verdict separately

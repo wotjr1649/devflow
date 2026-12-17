@@ -7,6 +7,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
+const { spawnSync } = require('node:child_process')
 const { check, git, tmp, INTENT, PLAN, SPEC, refDigest, change, helper, verdicts, shown, accept, recordPath, readRecord,
   commitRecord, edit } = require('./folder-approval-support.cjs')
 
@@ -16,6 +17,63 @@ const today = () => {
 }
 
 const listing = f => fs.readdirSync(f.folder).sort()
+
+test('stage reports the current Plan on a draft while approval still holds Build', () => {
+  const cwd = tmp()
+  const folder = 'draft folder'
+  const dir = path.join(cwd, folder)
+  fs.mkdirSync(dir)
+  const run = command => {
+    const cli = require.resolve('../skills/devflow/scripts/devflow-check.cjs')
+    const r = spawnSync(process.execPath, [cli, command, folder], { cwd, encoding: 'utf8', windowsHide: true })
+    assert.ifError(r.error)
+    return [r.status, r.stdout, r.stderr]
+  }
+  for (const present of [false, true]) {
+    if (present) fs.writeFileSync(path.join(dir, 'intent.md'), INTENT)
+    const digest = present ? ' ' + refDigest({ 'intent.md': INTENT }) : ''
+    const lines = 'intent: missing' + digest + '\ndesign: missing\nbuild: hold\n'
+    assert.deepEqual(run('approval'), [1, '', lines])
+    assert.deepEqual(run('stage'), [0, lines + 'current document stage: Plan (intent missing)\n', ''])
+    assert.deepEqual(fs.readdirSync(dir), present ? ['intent.md'] : [])
+  }
+  fs.writeFileSync(path.join(dir, 'approval.json'), '{')
+  const bad = 'invalid (approval.json: not a valid approval record)\n'
+  const invalid = 'intent: ' + bad + 'design: ' + bad + 'build: hold\n'
+  assert.deepEqual(run('approval'), [1, '', invalid])
+  assert.deepEqual(run('stage'), [1, '', invalid + 'current document stage: Plan (intent invalid)\n'])
+  assert.equal(fs.readFileSync(path.join(dir, 'approval.json'), 'utf8'), '{')
+})
+
+test('stage uses the earliest unapproved gate and keeps work readiness separate', () => {
+  const f = change()
+  const relative = path.relative(f.root, f.folder)
+  const expect = (stage, code = 0) => {
+    const old = helper(f, 'approval', relative)
+    const before = fs.readFileSync(recordPath(f))
+    assert.deepEqual(helper(f, 'stage', relative), { code, out: old.out + '\ncurrent document stage: ' + stage })
+    assert.deepEqual(fs.readFileSync(recordPath(f)), before)
+  }
+  assert.equal(accept(f, 'intent').code, 0)
+  expect('Plan (intent unverified)', 1)
+  commitRecord(f)
+  expect('Design (design missing)')
+  assert.equal(accept(f, 'design').code, 0)
+  expect('Plan (intent unverified)', 1) // The new, uncommitted record invalidates proof of both gates.
+  commitRecord(f)
+  expect('context required (gates approved)')
+  assert.equal(git(f.root, 'status', '--porcelain', '-uall'), '')
+  edit(f, 'plan.md', PLAN + 'More.\n')
+  expect('Design (design stale)')
+  fs.unlinkSync(path.join(f.folder, 'plan.md'))
+  expect('Design (design stale)')
+  edit(f, 'plan.md', Buffer.from([0xff]))
+  expect('Design (design invalid)', 1)
+  edit(f, 'intent.md', INTENT + 'More.\n')
+  expect('Plan (intent stale)', 1) // A later invalid gate still makes the status query fail.
+  edit(f, 'plan.md', PLAN)
+  expect('Plan (intent stale)')
+})
 
 // Both gates approved in one record that is committed together with another file, then the intent gate alone approved
 // again and committed alone, so the design entry reappears unchanged in a later commit.
@@ -214,6 +272,7 @@ test('chat proof is per gate: a record committed with another file, or not commi
   let v = verdicts(f)
   assert.match(v.intent, /^approved /)
   assert.match(v.design, /^unverified [0-9a-f]{64} \(record not committed alone\)$/)
+  assert.match(helper(f, 'stage', f.folder).out, /current document stage: Design \(design unverified\)$/)
   assert.deepEqual([v.code, v.build], [1, 'hold'])
   assert.equal(accept(f, 'design').code, 0)
   v = verdicts(f)

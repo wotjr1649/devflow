@@ -12,7 +12,7 @@ Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation chec
 
 - Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command> ...`, the path quoted for spaces: the
   directory of the loaded devflow `SKILL.md`, which a stage `SKILL.md` names as `../devflow`.
-  Commands: `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>]`, `approval <file>...`,
+  Commands: `stage <folder>`, `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>]`, `approval <file>...`,
   `delegation-check before|after <token>`, `merge-impact`.
   An unknown path holds that check only; the helper is never found by searching, because a found path grants no
   authority.
@@ -55,7 +55,7 @@ A change folder holds at most one `approval.json`, written only by `approve`:
 1. `intent` binds `intent.md`. `design` binds `intent.md`, `plan.md` and `spec.md` when it exists.
 2. A bound file is a plain local file under 1 MiB of valid UTF-8, refused as the archived-file check below refuses one
    (network-shaped paths, links, a directory, a file larger than 1 MiB, bytes that are not UTF-8). A refused or
-   missing bound file gives that gate `invalid (<file>: <reason>)`.
+   unreadable bound file gives that gate `invalid (<file>: <reason>)`. Absence follows the missing or stale rules below.
 3. The digest is the SHA-256 in lowercase hex over, for each bound file in byte order of its name: the name, an LF
    byte, the byte length of its LF-normalized content in decimal, an LF byte, and that content. CRLF becomes LF and
    nothing else changes; a BOM stays content. A reference vector in the tests pins it.
@@ -74,6 +74,34 @@ files). It prints one line per gate, `intent` then `design`, and a last line, an
 
 The last line is `build: ready` when both gates are `approved`, else `build: hold`. A spec added or removed after
 `design` was approved makes `design` `stale` (the bound set differs), not the record invalid.
+
+### stage <folder>
+
+For [status or continuation](workflow.md#stage-determination) supply one nonempty local directory,
+absolute or relative to the working directory. Before normalization reject network spellings,
+drive-relative paths and `..` components. Apply the strict local walk before directory access.
+Refusal prints `refused: not a local path` and exits 1. Wrong arity, empty input, a missing path
+or a non-directory prints `usage: devflow-check stage <folder>` and exits 2. No file mode.
+
+Compute both gate verdicts once and print the same three lines as folder approval using local proof.
+Keep the Git-free and Git error checks. Where a matching PR record would require remote proof, print
+`<gate>: deferred <digest> (PR proof)` and hold Build. Never discover a branch, look up a remote,
+invoke `gh`, write files or lock the record. Only local source proof runs Git, without the Windows
+temporary file retry on any call. A folder without a record needs no Git.
+
+Append `current document stage: ` and the first applicable result for the earliest gate without approval.
+
+| Evidence | Result |
+|---|---|
+| Git-free unverified gate | `context required (Git-free approval)` |
+| Deferred PR proof | `context required (PR proof)` |
+| Intent | `Plan (intent <state>)` |
+| Design | `Design (design <state>)` |
+| Both gates approved | `context required (gates approved)` |
+
+Replace `<state>` with the state word alone. Exit 1 if either gate is invalid, unverified or deferred.
+Otherwise exit 0, including for missing or stale documents. Only `approval <folder>` checks readiness
+for Build or integration. A successful status read grants nothing.
 
 ### approve
 

@@ -113,6 +113,18 @@ test('strictLocalPath distinguishes existing paths and the first missing compone
   assert.deepEqual(state.strictLocalPath(missing + path.sep + '..' + path.sep + 'file'), { ok: true, absent: resolvedMissing })
 })
 
+test('stage refuses ambiguous and network input before normalization or file access', t => {
+  const cwd = tmpdir('stage-path-')
+  const paths = ['//h/s/x', '\\\\h\\s\\x', 'link/../draft', '..']
+  if (process.platform === 'win32') paths.push('D:draft', 'link\\..\\draft')
+  const calls = []
+  for (const name of ['statSync', 'lstatSync', 'openSync', 'readlinkSync'])
+    t.mock.method(fs, name, () => { calls.push(name); throw new Error('unexpected access') })
+  for (const target of paths)
+    assert.deepEqual(state.main(['stage', target], () => '', {}, cwd), { code: 1, out: 'refused: not a local path' }, target)
+  assert.deepEqual(calls, [])
+})
+
 test('strictLocalPath refuses network spellings before calling the filesystem', t => {
   let calls = 0
   const lstat = fs.lstatSync

@@ -85,6 +85,41 @@ function pullRequest({ pick = s => s.merge, merged = true, repo = 'example/proje
   return f
 }
 
+test('stage defers PR proof before remote lookup while approval still checks the actual source', () => {
+  const f = pullRequest()
+  const run = f.env.run
+  const queries = []
+  f.env.run = (cmd, args, opts) => {
+    queries.push([cmd, args])
+    return run(cmd, args, opts)
+  }
+  const stage = () => check.main(['stage', f.folder], () => '', f.env, f.root)
+  const deferred = {
+    code: 1,
+    out: 'intent: deferred ' + refDigest({ 'intent.md': INTENT }) + ' (PR proof)\n' +
+      'design: deferred ' + refDigest({ 'intent.md': INTENT, 'plan.md': PLAN }) + ' (PR proof)\n' +
+      'build: hold\ncurrent document stage: context required (PR proof)',
+  }
+  assert.deepEqual(stage(), deferred)
+  git(f.root, 'remote', 'set-url', 'origin', 'https://github.com/other/project.git')
+  assert.deepEqual(stage(), deferred)
+  assert.deepEqual(queries.map(([cmd, args]) => [cmd, args.includes('--is-inside-work-tree')]), [['git', true], ['git', true]])
+  assert.equal(verdicts(f).build, 'hold')
+  git(f.root, 'remote', 'set-url', 'origin', 'https://github.com/example/project.git')
+  assert.equal(verdicts(f).build, 'ready')
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  queries.length = 0
+  const mixed = stage()
+  assert.equal(mixed.code, 1)
+  assert.equal(mixed.out, deferred.out.replace(/^intent:.+/, 'intent: approved ' + refDigest({ 'intent.md': INTENT })))
+  assert.ok(queries.every(([cmd, args]) => cmd === 'git' && !args.includes('remote')))
+  edit(f, 'intent.md', INTENT + 'Revised.\n')
+  queries.length = 0
+  assert.match(stage().out, /current document stage: Plan \(intent stale\)$/)
+  assert.deepEqual(queries, [])
+})
+
 test('a PR source is approved only when the fake gh reports it merged with the same content (PR proof)', () => {
   const ok = pullRequest()
   const v = verdicts(ok)

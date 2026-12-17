@@ -29,7 +29,9 @@ claude plugin marketplace add wotjr1649/marketplace
 claude plugin install devflow@wotjr1649
 ```
 
-Open a new session. The plugin ships skills and a helper script; it ships no hooks and adds nothing at session start.
+The package does not auto-register on installation. Verify the single `SessionStart` definition and its launcher before trusting it.
+Enable only in a verified environment with trusted Node resolution, shell startup and no runtime preloads.
+See [delivery checks](docs/development.md#lean-delivery).
 [Version-specific release and CI evidence](https://github.com/wotjr1649/devflow/releases)
 
 ## Use
@@ -40,8 +42,9 @@ documents, Git and the pull request on every request; nothing is stored between 
 directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
 skill on its own.
 
-After invoking the entry, say `devflow lean on` to favor reuse and concise changes or `devflow lean off` to
-skip the optional guidance. The choice lasts for this conversation. Both settings keep all approvals and checks.
+Lean favors reuse and focused edits. It defaults on at verified fresh startup, with entry fallback
+on confirmed new conversations. Say `devflow lean off` to disable or `devflow lean on` to enable.
+Compaction adds a recovery reminder only. An unknown choice stays inactive. The choice lasts for this conversation. Both settings keep all approvals and checks.
 See [measurement criteria](docs/development.md#task-cost) before claiming savings.
 
 A long session costs more than devflow's own text: in one measured change cycle, the devflow entry and one stage file

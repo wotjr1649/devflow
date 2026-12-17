@@ -55,7 +55,7 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
   - Each stage produces a committed artifact that the next stage reads, and the PR is the audit record. Devflow keeps the
     intent in the change folder and treats an Issue as an optional link.
   - One source of truth per artifact.
-  - A short CLAUDE.md, skills as advice and hooks as enforcement. Devflow ships no hooks and leaves enforcement to the
+  - A short CLAUDE.md, skills as advice and hooks as enforcement. Devflow leaves enforcement to the
     helper, tests, CI and server protection ([why](../design/current-decisions.md#instructions-and-protections)). Plan
     mode is not adopted ([why](../design/current-decisions.md#playbook-practices-not-adopted)).
   - Feedback loops, configuration evals, REVIEW.md.
@@ -79,6 +79,8 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
   - [Skills](https://code.claude.com/docs/en/skills): frontmatter, invocation control, listing budget, what is
     re-attached after compact, eval. External advice to move repeated rules into hooks is kept separate from devflow's
     [current choice](../design/current-decisions.md#instructions-and-protections).
+  - [Claude session events](https://code.claude.com/docs/en/hooks#sessionstart) and
+    [Codex events and trust](https://developers.openai.com/codex/hooks/) inform the lean delivery checks.
   - [Plugin reference](https://code.claude.com/docs/en/plugins-reference),
     [Plugin components](https://code.claude.com/docs/en/plugins/components),
     [Plugin loading](https://code.claude.com/docs/en/plugins/loading): namespaces, agent frontmatter limits,

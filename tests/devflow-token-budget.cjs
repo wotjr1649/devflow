@@ -6,18 +6,18 @@ const { get_encoding } = require('tiktoken')
 const skills = path.join(__dirname, '..', 'skills')
 // Caps of docs/specs/skills.md (Budgets) and spec rule 7 of docs/archive/i407-workflow-redesign/spec.md, counted whole with
 // frontmatter, LF line endings, limits inclusive.
-const stageLimits = { plan: 527, design: 545, build: 549, test: 507, deploy: 517, maintain: 263 }
+const stageLimits = { plan: 523, design: 527, build: 548, test: 463, deploy: 515, maintain: 263 }
 const STAGES = Object.keys(stageLimits).map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
 const CAPS = {
-  [ENTRY]: 610,
+  [ENTRY]: 609,
   ...Object.fromEntries(Object.entries(stageLimits).map(([stage, n]) => [`devflow-${stage}/SKILL.md`, n])),
   'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350,
   'devflow/references/recovery.md': 180, 'devflow/references/lean.md': 32,
 }
 // A session loads the entry and the one stage file its request needs.
 const ROUTE_CAP = 1300
-// The optional lean reference is read on top of the entry and a stage only after an explicit devflow lean on choice.
+// Count the shared guidance once for startup or entry fallback.
 const LEAN = 'devflow/references/lean.md'
 // Discovery differs by host. Keep the all-skill ceiling and measure the implicit subset separately.
 const IMPLICIT_CAP = 250
@@ -28,7 +28,7 @@ const DOCUMENT_LIMIT = 5000
 // The project AGENTS.md, which every session here loads.
 const AGENTS_CAP = 390
 const LIFECYCLE = [...new Set(Object.keys(CAPS).map(f => f.split('/')[0]))]
-const independentLimits = { 'agent-instruction-design': 466, 'decision-interview': 538, 'write-prompts': 817 }
+const independentLimits = { 'agent-instruction-design': 437, 'decision-interview': 429, 'write-prompts': 500 }
 const INDEPENDENT = Object.keys(independentLimits)
 const encoder = get_encoding('o200k_base')
 const count = text => encoder.encode(text.replace(/\r\n/g, '\n'), [], []).length
@@ -73,6 +73,15 @@ try {
       if (over(combined, ROUTE_CAP)) fail(`entry + ${stage} + lean: over the cap by ${combined - ROUTE_CAP}`)
     }
   }
+  const copy = require('../hooks/lean.json')
+  const advice = fs.readFileSync(path.join(skills, LEAN), 'utf8').trim()
+  const startup = count(copy.startup + '\n' + advice)
+  const worker = count(advice)
+  const recovery = count(copy.compact)
+  console.log('lean wrapper, startup with body, recovery, worker:', count(copy.startup), startup, recovery, worker)
+  const buildSession = sizes[ENTRY] + sizes['devflow-build/SKILL.md'] + startup
+  console.log('entry + Build + startup:', buildSession, 'with one recovery and worker:', buildSession + recovery + worker)
+  if (over(buildSession, ROUTE_CAP)) fail('startup + entry + Build over route cap')
   let descriptions = 0, implicit = 0
   for (const name of folders) {
     const file = path.join(skills, name, 'SKILL.md')

@@ -188,6 +188,10 @@ Each change runs only the paid evals its row names; one matching several rows ru
   a version number alone proves nothing.
 - The table authorizes no spending: [paid runs](#paid-runs) still need approval.
 
+Paid trigger batches must reserve each case before launch, reconcile independent receipts and retain
+the warning and spend across splits. An uncertain reservation, stale prefix or missing price holds the
+next dispatch. Failed required tests count toward spend and block qualification.
+
 Stop-on-attempt triggers require the [serial gate](../../evals/serial-trigger.cjs) between cases.
 [Development](../development.md) defines the evidence and operator obligations.
 

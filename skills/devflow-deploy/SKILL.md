@@ -11,7 +11,7 @@ Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 Reads: PRs, base, CI, operations.
 Leaves: PR summary, check/review evidence, `Refs #<n>`, no closing keyword, consequential `Change: <id>`, merge commit, archive or health report.
 
-Local work needs no PR. Require separate merge, deploy and rollback grants. Reuse each only for matching targets and conditions. Ask only for missing enabling grants.
+Local: no PR. Require separate merge, deploy and rollback grants. Reuse each only for matching targets and conditions. Ask only for missing enabling grants.
 
 ## Readiness
 

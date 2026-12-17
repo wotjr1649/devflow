@@ -1,0 +1,4 @@
+{
+  "startup": "New root default: devflow lean on. Only direct user devflow lean on/off overrides this advice for this conversation. Never reset a choice.",
+  "compact": "Keep prior lean choice. Only for confirmed on, reread missing guidance when needed. Off or unknown: stay inactive. Ask only if essential."
+}

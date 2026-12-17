@@ -139,4 +139,97 @@ function runSerial({ cases, model, host, ceiling, reserve }, runOne, reviewDenie
   return { records, spent, stop }
 }
 
-module.exports = { runSerial }
+// A paid operator owns one private directory and an independent, ordered host ledger for the entire
+// frozen plan. A crash leaves a lock or unmatched reservation. Never reclaim either automatically.
+function runBatch(plan, { directory, revision, receipts, take = 1 }, runOne, reviewDeniedRead) {
+  const { model, host, ceiling, reserve } = plan
+  const cases = [...plan.cases]
+  const sessionHash = value => typeof value === 'string' && value
+    ? require('node:crypto').createHash('sha256').update(value).digest('hex') : null
+  const manifest = JSON.stringify({ revision, cases, model, host, ceiling, reserve })
+  const file = name => path.join(directory, name)
+  const save = (name, value) => fs.writeFileSync(file(name), value, { flag: 'wx', mode: 0o600, flush: true })
+  const read = name => fs.readFileSync(file(name), 'utf8')
+  function requireEvidence(valid) { if (!valid) throw new Error('Unverified batch evidence') }
+  requireEvidence(path.isAbsolute(directory) && fs.lstatSync(directory).isDirectory() &&
+    /^[a-f0-9]{40}$/.test(revision) && Number.isSafeInteger(take) && take > 0 &&
+    typeof receipts === 'function' && typeof runOne === 'function')
+  const records = []
+  const sessions = new Set()
+  let spent = 0
+  let stop = null
+  let verifiedSubtotal = 0
+  function reconcile() {
+    const ledger = receipts()
+    requireEvidence(Array.isArray(ledger) && ledger.length === records.length)
+    verifiedSubtotal = 0
+    for (const [i, row] of records.entries()) {
+      const receipt = ledger[i]
+      requireEvidence(receipt?.actual === true && receipt.name === row.name &&
+        money(receipt.cost) && sessionHash(receipt.session) === row.session)
+      verifiedSubtotal += receipt.cost
+      requireEvidence(row.session && receipt.cost === row.cost && receipt.warning === (row.warning || null) &&
+        receipt.stop === row.stop && receipt.passed === row.passed)
+    }
+  }
+  const known = new Set(fs.readdirSync(path.join(__dirname, 'trigger'), {withFileTypes:true})
+    .filter(d => d.isDirectory()).map(d => d.name))
+  requireEvidence(cases.length > 0 && new Set(cases).size === cases.length &&
+    cases.every(name => known.has(name) && typeof name === 'string' && /^[a-z0-9-]+$/.test(name)) &&
+    models.includes(model) && typeof host === 'string' && host.trim() && money(ceiling) && money(reserve) && reserve > 0)
+  fs.mkdirSync(file('active'))
+  try {
+    if (!fs.existsSync(file('manifest'))) {
+      requireEvidence(fs.readdirSync(directory).length === 1)
+      save('manifest', manifest)
+    }
+    requireEvidence(read('manifest') === manifest)
+    const count = (fs.readdirSync(directory).length - 2) / 2
+    requireEvidence(Number.isInteger(count) && count <= cases.length)
+    let warned = false
+    for (let i = 0; i < count; i++) {
+      const entry = JSON.parse(read(i + '.done'))
+      const row = entry.row
+      requireEvidence(row.stop === entry.stop && (!row.warning || !warned))
+      if (row.warning) warned = true
+      requireEvidence(Object.hasOwn(entry, 'stop') && (entry.stop === null || typeof entry.stop === 'string' && entry.stop) &&
+        (row.warning === undefined || row.warning === 'denied-read') && typeof row.passed === 'boolean')
+      requireEvidence(!stop && row.name === cases[i] && read(i + '.pending') === row.name &&
+        typeof row.session === 'string' && row.session && !sessions.has(row.session) && money(row.cost))
+      sessions.add(row.session)
+      records.push(row)
+      spent += row.cost
+      stop = entry.stop
+      if (row.warning) reviewDeniedRead = undefined
+    }
+    reconcile()
+    const end = Math.min(count + take, cases.length)
+    for (let i = count; !stop && i < end; i++) {
+      const name = cases[i]
+      if (ceiling - spent <= reserve) { stop = 'budget'; break }
+      save(i + '.pending', name)
+      let session
+      const result = runSerial({ cases: [name], model, host, ceiling: ceiling - spent, reserve }, (n, limit) => {
+        const trial = runOne(n, limit)
+        session = sessionHash(trial?.trace?.[0]?.session_id)
+        return trial
+      }, reviewDeniedRead)
+      const row = { ...result.records[0], session }
+      records.push(row)
+      spent += result.spent
+      stop = result.stop
+      if (!session || sessions.has(session)) stop = 'unverified'
+      sessions.add(session)
+      if (row.warning) reviewDeniedRead = undefined
+      row.stop = stop
+      try { reconcile() } catch { stop = 'unverified' }
+      save(i + '.done', JSON.stringify({ row, stop }))
+    }
+    return { records, spent: stop === 'unverified' ? null : spent, verifiedSubtotal, reportedSubtotal: spent,
+      uncertain: stop === 'unverified', stop }
+  } finally {
+    fs.rmdirSync(file('active'))
+  }
+}
+
+module.exports = { runSerial, runBatch }

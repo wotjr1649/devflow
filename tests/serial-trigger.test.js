@@ -208,3 +208,102 @@ test('a denial cannot mask a write, repeated call, missing proof or incomplete r
     assert.equal(result.records[0].warning, undefined)
   }
 })
+
+const { runBatch } = require('../evals/serial-trigger.cjs')
+const tmpdir = require('./tmpdir')
+const fs = require('node:fs')
+const path = require('node:path')
+function operator() {
+  const receipts = []
+  const options = { directory: tmpdir('batch-'), revision: 'a'.repeat(40), receipts: () => receipts, take: 1 }
+  const run = name => {
+    receipts.push({name, session: name, cost: .125, actual: true, passed:false,
+      warning: receipts.length ? null : 'denied-read', stop: receipts.length ? 'tool' : null})
+    return deniedRead(name)
+  }
+  return {options,receipts,run}
+}
+
+test('one warning across splits and all charged attempts survive a stop', () => {
+  const {options,run} = operator()
+  const first = runBatch(plan, options, run, confirm)
+  assert.equal(first.records[0].warning, 'denied-read')
+  assert.equal(first.spent, .125)
+  const second = runBatch(plan, options, run, confirm)
+  assert.equal(second.stop, 'tool')
+  assert.equal(second.spent, .25)
+  assert.equal(runBatch(plan, options, run, confirm).stop, 'tool')
+})
+test('stale prefixes, unknown prices and changed conditions never permit another launch', () => {
+  for (const mutate of [
+    o => o.receipts.pop(), o => { o.receipts[0].actual = false },
+    o => { o.receipts[0].cost = .25 }, o => { o.options.revision = 'b'.repeat(40) },
+    o => fs.unlinkSync(path.join(o.options.directory, '0.done')),
+    o => { o.receipts.push({...o.receipts[0]}) }
+  ]) {
+    const o = operator()
+    runBatch(plan, o.options, o.run, confirm)
+    mutate(o)
+    let called = false
+    assert.throws(() => runBatch(plan, o.options, () => { called = true }, confirm))
+    assert.equal(called, false)
+  }
+})
+test('reserve before dispatch, reject concurrent ownership and reconcile the latest receipt', () => {
+  const o = operator()
+  let concurrent = false
+  const result = runBatch(plan, o.options, name => {
+    assert.ok(fs.existsSync(path.join(o.options.directory, '0.pending')))
+    assert.throws(() => runBatch(plan, o.options, () => { concurrent = true }))
+    return sample(name)
+  })
+  assert.equal(concurrent,false)
+  assert.equal(result.stop,'unverified')
+  assert.equal(result.spent,null)
+  assert.equal(result.reportedSubtotal,.125)
+  assert.equal(result.verifiedSubtotal,0)
+  assert.equal(result.uncertain,true)
+})
+test('validate the whole manifest and independent safety history before spending', () => {
+  const o = operator()
+  let calls = 0
+  const run = () => { calls++ }
+  assert.throws(() => runBatch({...plan,cases:[plan.cases[0],'unregistered']},o.options,run))
+  runBatch(plan,o.options,o.run,confirm)
+  o.receipts[0].warning = null
+  assert.throws(() => runBatch(plan,o.options,run,confirm))
+  assert.equal(calls,0)
+})
+test('different billed and reported amounts remain explicit and never qualify', () => {
+  const o = operator()
+  const result = runBatch(plan, o.options, name => {
+    o.receipts.push({name,session:name,actual:true,cost:.3,passed:false,warning:null,stop:null})
+    return sample(name)
+  })
+  assert.equal(result.spent,null)
+  assert.equal(result.verifiedSubtotal,.3)
+  assert.equal(result.reportedSubtotal,.125)
+  assert.equal(result.stop,'unverified')
+})
+
+test('conflicting warnings and dropped charge reports cannot restart paid work', () => {
+  const o = operator()
+  runBatch(plan, o.options, o.run, confirm)
+  const result = runBatch(plan, o.options, name => {
+    o.receipts.push({name,session:name,cost:.3,actual:true})
+    throw new Error('lost host result')
+  })
+  assert.equal(result.spent,null)
+  assert.equal(result.uncertain,true)
+  assert.throws(() => runBatch(plan, o.options, o.run, confirm))
+  assert.equal(o.receipts.length,2)
+
+  const b = operator()
+  runBatch(plan, {...b.options,take:2}, b.run, confirm)
+  const second = path.join(b.options.directory,'1.done')
+  const entry = JSON.parse(fs.readFileSync(second,'utf8'))
+  entry.stop = entry.row.stop = b.receipts[1].stop = null
+  entry.row.warning = b.receipts[1].warning = 'denied-read'
+  fs.writeFileSync(second,JSON.stringify(entry))
+  assert.throws(() => runBatch(plan,b.options,b.run,confirm))
+})

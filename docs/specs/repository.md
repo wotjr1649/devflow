@@ -65,8 +65,8 @@ Load devflow before consequential planning/build(ID/feature)/resume/advice/statu
 contracts/architecture/component boundaries/trust/security/permissions(duration): Plan, audit trust/security,
 intent/design approval before build. No bypass offers. Skip standalone concepts/prompts. Before edits verify
 task branch (.git/HEAD), output tests/API. First find targets/credible checks via scoped reads granting nothing.
-Restoration sometimes routine. Ask only decisions/grants, naming ambiguity ignoring branches. Clear bounded
-authorized routine edits skip devflow/docs/questions. Respect endpoints/report skips.
+Ask only decisions/grants. Name ambiguity ignoring branches. Clear bounded
+authorized routine edits (sometimes restoration) skip devflow/docs/questions. Respect endpoints/report skips.
 
 ## Commands
 - Build and test commands with an example of healthy output

@@ -12,7 +12,7 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' 
 const build = (cwd, source) => execFileSync(process.execPath, [buildScript, source], { cwd, encoding: 'utf8' }).trim()
 const HELPER = 'skills/devflow/scripts/devflow-check.cjs'
 // The smallest source the build accepts: every required file.
-const REQUIRED = ['.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
+const REQUIRED = ['hooks/lean.json', 'hooks/lean.cjs', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
   'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md', 'skills/devflow/references/lean.md', 'skills/devflow/references/recovery.md', HELPER,
   ...['plan', 'design', 'build', 'test', 'deploy', 'maintain'].flatMap(x => [`skills/devflow-${x}/SKILL.md`, `skills/devflow-${x}/agents/openai.yaml`]),
   ...['intent.md', 'spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
@@ -128,7 +128,7 @@ test('an inherited Git environment neither redirects the build nor changes the p
 })
 
 // The package of this repository's HEAD, built in a shared clone so the build writes no object into this checkout.
-test('the package of HEAD ships the skills, helper, templates and openai.yaml files, and no hooks (#407)', () => {
+test('the package of HEAD ships the skills, helper, templates and openai.yaml files, and only lean delivery', () => {
   const root = path.resolve(__dirname, '..')
   const clone = path.join(tmpdir('package-head-'), 'clone')
   execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, clone], { encoding: 'utf8' })
@@ -139,8 +139,8 @@ test('the package of HEAD ships the skills, helper, templates and openai.yaml fi
   for (const name of [...REQUIRED, 'skills/write-prompts/agents/openai.yaml']) {
     assert.ok(files.includes('plugin/' + (name === 'distribution/README.md' ? 'README.md' : name)), name)
   }
-  const outside = files.filter(f => !/^plugin\/(skills\/|LICENSES\/|\.claude-plugin\/plugin\.json$|\.codex-plugin\/plugin\.json$|README\.md$|\.gitattributes$|LICENSE$|NOTICE$|SOURCES\.md$)/.test(f))
-  assert.deepEqual(outside, [], 'only the allowlist ships: no hooks, bin, tests, scripts or private files')
+  const outside = files.filter(f => !/^plugin\/(hooks\/lean\.(?:cjs|json)$|skills\/|LICENSES\/|\.claude-plugin\/plugin\.json$|\.codex-plugin\/plugin\.json$|README\.md$|\.gitattributes$|LICENSE$|NOTICE$|SOURCES\.md$)/.test(f))
+  assert.deepEqual(outside, [], 'only the allowlist ships: no other hooks, bin, tests, scripts or private files')
   for (const host of ['.claude-plugin', '.codex-plugin']) {
     const manifest = JSON.parse(git(clone, 'show', `${packageSha}:plugin/${host}/plugin.json`))
     assert.equal(Object.hasOwn(manifest, 'hooks'), false, host)

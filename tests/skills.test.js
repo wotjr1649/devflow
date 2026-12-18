@@ -1692,28 +1692,46 @@ test('the entry carries the mode choice rules, reads the optional reference only
   assert.doesNotMatch(mode, legacy)
   for (const alias of ['devflow full', 'devflow off']) assert.match(mode + ' or ' + alias, legacy)
   const lean = read('skills/devflow/references/lean.md')
-  // Git branch policy, approval and review control stay out of the standalone coding advice.
-  assert.doesNotMatch(lean, /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i)
+  // The approved text, one line plus one LF, compared on the raw bytes so a CRLF or a trailing space fails.
+  const LEAN_TEXT = "Honor explicit requirements; challenge only genuine conflicts. Skip speculative extras and needless wrappers, abstractions or dependencies. Try project code, standard library, platform features, then installed dependencies. Stop at first complete solution, else one clear line or minimal readable code; fewest lines when equally clear. Prefer deletion; merge only equivalent paths. Minimal complete diff across callers. New nontrivial logic (branch, loop, parser, money, security) needs one small test or assert self-check. Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility, data loss prevention."
+  assert.equal(fs.readFileSync(path.join(root, 'skills/devflow/references/lean.md'), 'utf8'), LEAN_TEXT + '\n', 'exact approved text')
+  // Git branch policy, approval and review control stay out of the standalone coding advice. Only the rule's example list
+  // may name a branch, so the original exclusion applies to the text without that list.
+  const POLICY = /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i
+  const EXAMPLES = '(branch, loop, parser, money, security) '
+  assert.ok(lean.includes(EXAMPLES))
+  assert.doesNotMatch(lean.replace(EXAMPLES, ''), POLICY)
+  const plain = lean.replace(EXAMPLES, '')
+  for (const bad of [lean, plain + 'Never edit on the default branch.\n', plain.replace('Prefer deletion', 'Prefer branch deletion'),
+    plain.replace('Minimal complete diff', 'Get approval, then a minimal complete diff'), plain.replace('Skip speculative extras', 'Skip the test'),
+    plain + 'Ask an independent reviewer.\n'])
+    assert.match(bad, POLICY, 'counterexample: ' + bad.slice(-40))
   assert.match(lean, /^[^\n]+\n$/, 'one line, LF, final newline')
   assert.deepEqual(localLinks(lean), [])
   const LEAN_PINS = [
-    ['explicit', /^Honor explicit requirements\. Challenge only genuine conflicts\./],
-    ['no extras', /Skip speculative extras\./],
-    ['reuse ladder', /Try project code, standard library, platform features, then installed dependencies\. Stop at the first complete solution\./],
-    ['minimal code', /Otherwise use one clear line or minimal readable code\./],
-    ['deletion', /Prefer deletion\. Unify only equivalent code paths\./],
-    ['avoid', /Avoid needless wrappers, abstractions and dependencies\./],
-    ['smallest diff', /Choose the smallest complete diff across affected callers\./],
-    ['preserve', /Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data loss prevention\.\s*$/],
+    ['explicit', /^Honor explicit requirements; challenge only genuine conflicts\./],
+    ['no extras', /Skip speculative extras and needless wrappers, abstractions or dependencies\./],
+    ['reuse ladder', /Try project code, standard library, platform features, then installed dependencies\. Stop at first complete solution, /],
+    ['minimal code', /else one clear line or minimal readable code; fewest lines when equally clear\./],
+    ['deletion', /Prefer deletion; merge only equivalent paths\./],
+    ['smallest diff', /Minimal complete diff across callers\./],
+    ['test rule', /New nontrivial logic \(branch, loop, parser, money, security\) needs one small test or assert self-check\./],
+    ['preserve', /Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility, data loss prevention\.\s*$/],
   ]
   assertPins('optional guidance', lean, LEAN_PINS)
-  const GUIDANCE = [['explicit', 'Honor explicit requirements', 'Ignore explicit requirements'], ['explicit', 'Challenge only genuine conflicts', 'Challenge every requirement'],
-    ['no extras', 'Skip speculative extras', 'Add speculative extras'], ['reuse ladder', 'then installed dependencies', 'then new dependencies'],
-    ['reuse ladder', 'Stop at the first complete solution', 'Keep adding solutions'], ['minimal code', 'one clear line or minimal readable code', 'a framework'],
-    ['deletion', 'Prefer deletion', 'Prefer addition'], ['deletion', 'Unify only equivalent', 'Unify all similar'],
-    ['avoid', 'Avoid needless wrappers', 'Add wrappers'], ['smallest diff', 'smallest complete diff', 'smallest diff'],
-    ['preserve', 'error handling, security', 'security'], ['preserve', 'accessibility and data loss prevention', 'accessibility']]
-  for (const [pin, from, to] of GUIDANCE) assert.ok(missingPins(lean.replace(from, to), LEAN_PINS).includes(pin), 'counterexample: ' + to)
+  const GUIDANCE = [['explicit', 'Honor explicit requirements', 'Ignore explicit requirements'], ['explicit', 'challenge only genuine conflicts', 'challenge every requirement'],
+    ['no extras', 'Skip speculative extras', 'Add speculative extras'], ['no extras', 'abstractions or dependencies', 'abstractions'],
+    ['reuse ladder', 'then installed dependencies', 'then new dependencies'], ['reuse ladder', 'Stop at first complete solution', 'Keep adding solutions'],
+    ['minimal code', 'one clear line or minimal readable code', 'a framework'], ['minimal code', 'fewest lines when equally clear', 'most lines'],
+    ['deletion', 'Prefer deletion', 'Prefer addition'], ['deletion', 'merge only equivalent paths', 'merge all similar paths'],
+    ['smallest diff', 'Minimal complete diff', 'Minimal diff'],
+    ['test rule', 'needs one small test or assert self-check', 'needs no test'], ['test rule', 'needs one small test', 'needs a full test suite'],
+    ['test rule', 'New nontrivial logic ' + EXAMPLES + 'needs one small test or assert self-check. ', ''], ['test rule', 'New nontrivial logic', 'Any logic'],
+    ['preserve', 'error handling, security', 'security'], ['preserve', 'accessibility, data loss prevention', 'accessibility']]
+  for (const [pin, from, to] of GUIDANCE) {
+    assert.notEqual(lean.replace(from, to), lean, 'counterexample applies: ' + to)
+    assert.ok(missingPins(lean.replace(from, to), LEAN_PINS).includes(pin), 'counterexample: ' + to)
+  }
   for (const p of ['README.md', 'docs/specs/workflow.md']) {
     const text = flat(read(p))
     for (const state of ['on', 'off']) assert.ok(text.includes('devflow lean ' + state), p)

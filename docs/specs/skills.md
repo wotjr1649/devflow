@@ -36,7 +36,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
 - `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
   failure needs it. It adds no gate, file or store.
-- `skills/devflow/references/lean.md`: shared startup and fallback implementation advice, including one small test or assert self-check for new nontrivial logic, for `devflow lean on` ([mode](workflow.md#conversation-mode)); mandatory rules never live in it.
+- `devflow-lean`: explicit-only like the stage skills (`disable-model-invocation: true`, `agents/openai.yaml` with `allow_implicit_invocation: false`). Its `SKILL.md` body is the shared startup, compact and fallback implementation advice, including one small test or assert self-check for new nontrivial logic, for `devflow lean on` ([mode](workflow.md#conversation-mode)); lean delivery builds its injection from that body, and mandatory rules never live in it.
 - `skills/devflow/references/recovery.md`: the rare Git re-approval, Git-free approval and Git-free evidence restart rules
   that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
@@ -59,19 +59,19 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 - References sit one level below the skill that links them. Stage files link the entry, Design's templates (Plan) and
   the delegation reference (Build, Test) and the diagnosis reference (Build, Test, Maintain) and the recovery reference (Build
-  only); the entry links the stage files, the delegation reference and the optional lean reference. No reference links another.
+  only); the entry links the stage files, the delegation reference and the optional lean skill. No reference links another.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
 - The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted. Every stage
   applies the current entry first and inherits its safeguards and helper path. Never search for the helper.
 
 ## Budgets
 
-Each SKILL.md is at most 500 tokens. Keep lower limits below. Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
+Each SKILL.md is at most 500 tokens, except the entry at 505 for its one link to `devflow-lean` until the later entry rewrite lowers it. Keep lower limits below. Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
 `tests/devflow-token-budget.cjs` enforces them.
 
 | Unit | Limit |
 |---|---|
-| entry `skills/devflow/SKILL.md` | 500 |
+| entry `skills/devflow/SKILL.md` | 505 |
 | each stage `SKILL.md` | 500 |
 | Plan / Design / Build | 400 / 451 / 500 |
 | Test / Deploy / Maintain | 463 / 500 / 263 |
@@ -81,8 +81,10 @@ Each SKILL.md is at most 500 tokens. Keep lower limits below. Counted with `o200
 | `references/delegation.md` | 400 |
 | `references/diagnosis.md` | 350 |
 | `references/recovery.md` | 180 |
-| `references/lean.md` | 120 |
-| entry plus any one stage, with or without `references/lean.md` | 1,300 |
+| `devflow-lean/SKILL.md` | 205 |
+| startup injection (built text, startup and clear) | 200 |
+| compact injection (built text) | 200 |
+| entry plus any one stage, with or without the startup injection or `devflow-lean/SKILL.md` | 1,300 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |

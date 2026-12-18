@@ -515,7 +515,7 @@ Use [Claude plugin discovery](https://code.claude.com/docs/en/plugins-reference)
 Enable the plugin in a trusted folder. In Codex review the exact definition in `/hooks` after
 installation or update. Never bypass trust. No project configuration is needed for lean startup.
 Both hosts allow up to 10 seconds for this hook to tolerate slow Windows process startup.
-Treat cancellation or timeout as missing delivery. Preserve the prior choice on compact.
+Treat cancellation or timeout as missing delivery. On compact, preserve a prior choice the conversation still shows.
 
 On Windows, Claude Code dispatches via Git Bash and Codex via PowerShell. Both start Windows PowerShell
 on C: without profiles, then `C:\Program Files\nodejs\node.exe`. Before granting trust, compare the installed
@@ -536,9 +536,11 @@ installation; never delete or trust anything silently.
 Observe registration, dispatch and delivery separately, independently of model context. For a brief, compare the parent
 dispatch with the exact child input observed with the same correlation, role and choice; keep only counts and digests. On Codex with an encrypted task payload, the observed input is that payload, matched byte
 for byte, and its content is not observable ([release evidence](specs/packaging.md#release-evidence)). Match one authorized
-definition, one attributed successful execution per fresh root and one exact startup body in its first input.
+definition, one attributed successful execution per fresh root and one exact startup body in its first input, whose hash8 equals the
+first 8 hex characters of the SHA-256 of the body in `skills/devflow-lean/SKILL.md`.
 Require zero starts while disabled or untrusted. Check clear independently. Resume, fork, child and ambiguous inputs
-receive no fresh body; compact adds only the recovery reminder and never resets off. If only an agent type is visible,
+receive no fresh body; compact delivers the body under the conditional header, applied unless the conversation shows lean off.
+After an observed compaction record the number of bodies in context. If only an agent type is visible,
 do not assume a fresh root; check that fallback separately. Never infer activation or an execution count from
 installation, a count of installed files, one body or a model claim.
 

@@ -45,7 +45,7 @@ skill on its own.
 
 Lean favors reuse and focused edits. It defaults on at verified fresh startup, with entry fallback
 on confirmed new conversations. Say `devflow lean off` to disable or `devflow lean on` to enable.
-Compaction adds a recovery reminder only. An unknown choice stays inactive. The choice lasts for this conversation. Both settings keep all approvals and checks.
+Compaction delivers the lean text again, applied unless the conversation shows you turned it off, so a choice a summary loses counts as on. The choice lasts for this conversation. Both settings keep all approvals and checks.
 See [measurement criteria](docs/development.md#task-cost) before claiming savings.
 
 A long session costs more than devflow's own text: in one measured change cycle, the devflow entry and one stage file

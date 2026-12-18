@@ -8,7 +8,7 @@ Personally verify current Git task branch via trusted host or `.git/HEAD`. Defau
 Clear bounded verifiable request/lookup skips docs unless shared contracts/architecture/material cross-component/irreversible/trust/security require agreed change-folder criteria.
 
 Fresh roots default on. Resume/fork/compact preserve. Only exact direct unquoted user commands devflow lean on/off switch. Clarify material conflicts/loss.
-Reuse trusted devflow SessionStart/read matching revision/source. If on and missing [read](references/lean.md). Same boundaries.
+Reuse trusted devflow SessionStart/read matching revision/source. If on and missing [read](../devflow-lean/SKILL.md). Same boundaries.
 
 Named>active branch diff/suffix/open PR `Change:` (check exact archive move at head)>sole. Ask ties.
 For consequential build/merge verify user-approved `approval <folder>` hashes. Git-free: own copy or confirm once.

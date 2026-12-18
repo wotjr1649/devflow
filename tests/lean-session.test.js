@@ -16,22 +16,24 @@ function invoke(input, pluginRoot = root) {
   assert.equal(result.stderr, '')
   return result.stdout
 }
-test('only a fresh root gets one lean body and compaction gets recovery without activation', () => {
-  const body = fs.readFileSync(path.join(root, 'skills/devflow/references/lean.md'), 'utf8').trim()
+const SKILL = 'skills/devflow-lean/SKILL.md'
+const skillText = () => fs.readFileSync(path.join(root, SKILL), 'utf8')
+const bodyOf = text => /^---\n[\s\S]*?\n---\n([\s\S]*)$/.exec(text)[1].trim()
+const sha = text => require('node:crypto').createHash('sha256').update(text, 'utf8').digest('hex')
+const hash8Of = body => sha(body).slice(0, 8)
+const expectedStartup = body => `devflow-lean on (${hash8Of(body)}).\n${body}\nOff: the user says \`devflow lean off\`.`
+const expectedCompact = body => `devflow-lean on (${hash8Of(body)}) unless the user turned it off before compaction.\n${body}`
+test('startup and clear deliver the header, body and Off line; compact the conditional header and body (spec rules 3-5)', () => {
+  const body = bodyOf(skillText())
   for (const source of ['startup', 'clear', 'compact']) {
     const out = JSON.parse(invoke({ ...fresh, source, prompt: 'untrusted example' }))
     const text = out.hookSpecificOutput.additionalContext
     assert.deepEqual(out, { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text } })
-    assert.equal(text.split(body).length - 1, source === 'compact' ? 0 : 1)
+    assert.equal(text, source === 'compact' ? expectedCompact(body) : expectedStartup(body))
+    assert.equal(text.split(body).length - 1, 1)
     assert.doesNotMatch(text, /untrusted example/)
-    if (source === 'compact') {
-      assert.match(text, /confirmed on/)
-      assert.match(text, /off or unknown/i)
-      assert.doesNotMatch(text, /default on/)
-    } else {
-      assert.match(text, /devflow lean on\/off/)
-      assert.match(text, /lean\.md loaded/i)
-    }
+    assert.equal(/\nOff: /.test(text), source !== 'compact')
+    assert.doesNotMatch(text, /lean\.md loaded|recovery|stay inactive/i)
   }
 })
 test('missing evidence, child, resume, fork, invalid events and oversized input are silent', () => {
@@ -120,7 +122,7 @@ test('Windows dispatch drops inherited runtime state and refuses linked roots', 
   assert.equal(unsupported.stdout,'')
 })
 
-const leanBody = () => fs.readFileSync(path.join(root, 'skills/devflow/references/lean.md'), 'utf8').trim()
+const leanBody = () => bodyOf(skillText())
 const copies = (text, needle) => text.split(needle).length - 1
 const contextOf = out => JSON.parse(out).hookSpecificOutput.additionalContext
 
@@ -146,15 +148,16 @@ test('child and ambiguous inputs stay silent on every source, compact included',
   const { session_id, ...missing } = fresh
   assert.equal(invoke({ ...missing, source: 'compact' }), '')
 })
-test('a clean startup with ordinary host fields delivers one body, clear matches it and compact carries none', () => {
+test('a clean startup with ordinary host fields delivers one body, clear matches it and compact carries one', () => {
   const host = { cwd: 'C:/synthetic', transcript_path: 'synthetic', permission_mode: 'default', model: 'synthetic' }
   const startup = contextOf(invoke({ ...fresh, ...host }))
   assert.equal(startup, contextOf(invoke({ ...fresh, source: 'clear', ...host })))
   assert.equal(copies(startup, leanBody()), 1)
-  assert.equal(copies(startup, 'Devflow lean.md loaded'), 1)
+  assert.equal(copies(startup, 'devflow-lean on ('), 1)
   const compact = contextOf(invoke({ ...fresh, source: 'compact', ...host }))
-  assert.equal(copies(compact, leanBody()), 0)
-  assert.doesNotMatch(compact, /Devflow lean\.md loaded/)
+  assert.equal(copies(compact, leanBody()), 1)
+  assert.equal(copies(compact, 'devflow-lean on ('), 1)
+  assert.doesNotMatch(compact, /Off: /)
 })
 test('one bundled definition is declared; a second declaration is counted as a duplicate to hold', () => {
   const declared = (...configs) => configs.flatMap(config => Object.values(config.hooks || {}).flat())
@@ -165,4 +168,70 @@ test('one bundled definition is declared; a second declaration is counted as a d
   // Control for the counter itself: a second registration layer must not read as a clean install.
   assert.equal(declared(bundled, bundled), 2)
   assert.equal(declared(bundled, { hooks: bundled.hooks }), 2)
+})
+
+// Frozen bytes (spec rule 8). The 0.22.0 measurement (A) tests exactly these startup bytes. Change a constant only with a new
+// (A) measurement of the new bytes, never to make this test pass.
+const FROZEN = {
+  startup: '4fbf186ae22a24368c9d93cd57032a8f4461cdc758ef232c1fd11371887be437',
+  compact: '6ff6a49452013426014d3cd4f15fe74b3bef437f23b129738b4e45c1b21ea900',
+  body: '2b05741eeafed759eb04a3424dac8989f9a36feb2e4361b8edd30989b046cb71'
+}
+test('the startup, clear and compact outputs are frozen byte for byte and hash8 names the body', () => {
+  const startup = contextOf(invoke(fresh))
+  assert.equal(sha(startup), FROZEN.startup)
+  assert.equal(sha(contextOf(invoke({ ...fresh, source: 'clear' }))), FROZEN.startup)
+  assert.equal(sha(contextOf(invoke({ ...fresh, source: 'compact' }))), FROZEN.compact)
+  assert.equal(sha(leanBody()), FROZEN.body)
+  assert.equal(hash8Of(leanBody()), '2b05741e')
+  assert.ok(startup.startsWith('devflow-lean on (2b05741e).\n'))
+  // Counterexamples: one byte in the body, the header or the Off line changes the digest.
+  for (const changed of [startup.replace('Prefer deletion', 'Prefer addition'), startup.replace('(2b05741e)', '(2b05741f)'), startup.replace('Off:', 'Off'), startup + '\n'])
+    assert.notEqual(sha(changed), FROZEN.startup)
+})
+test('the hook file exports context without running as a handler, and context equals the hook output', () => {
+  const { context } = require('../hooks/lean.cjs')
+  assert.equal(typeof context, 'function')
+  assert.equal(context(fresh), contextOf(invoke(fresh)))
+  assert.equal(context({ ...fresh, source: 'compact' }), contextOf(invoke({ ...fresh, source: 'compact' })))
+  for (const change of [{ source: 'resume' }, { source: 'fork' }, { agent_id: 'child' }, { session_id: '' }])
+    assert.equal(context({ ...fresh, ...change }), undefined)
+})
+test('a malformed skill file or wrapper copy gives no output and a good copy still delivers (spec rules 3 and 5)', () => {
+  const copy = mutate => {
+    const dir = fs.realpathSync(require('./tmpdir')('lean copy '))
+    for (const rel of ['hooks/lean.cjs', 'hooks/lean.json', SKILL]) {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true })
+      fs.copyFileSync(path.join(root, rel), path.join(dir, rel))
+    }
+    mutate?.(dir)
+    return dir
+  }
+  const run = (dir, source = 'startup') => {
+    const result = spawnSync(process.execPath, [path.join(dir, 'hooks/lean.cjs')], {
+      encoding: 'utf8', input: JSON.stringify({ ...fresh, source }),
+      env: { CLAUDE_PLUGIN_ROOT: dir, SystemRoot: process.env.SystemRoot }, timeout: 10000
+    })
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(result.stderr, '')
+    return result.stdout
+  }
+  assert.equal(contextOf(run(copy())), contextOf(invoke(fresh)), 'control: an unmodified copy delivers')
+  const text = skillText()
+  const body = bodyOf(text)
+  const skill = dir => path.join(dir, SKILL)
+  const cases = {
+    'a missing file': dir => fs.rmSync(skill(dir)),
+    'no opening delimiter': dir => fs.writeFileSync(skill(dir), body + '\n'),
+    'no closing delimiter': dir => fs.writeFileSync(skill(dir), '---\nname: devflow-lean\n\n' + body + '\n'),
+    'an empty body': dir => fs.writeFileSync(skill(dir), '---\nname: devflow-lean\n---\n\n'),
+    'a CRLF file': dir => fs.writeFileSync(skill(dir), text.replace(/\n/g, '\r\n')),
+    'a missing end wrapper': dir => fs.writeFileSync(path.join(dir, 'hooks/lean.json'), JSON.stringify({ ...require('../hooks/lean.json'), end: undefined })),
+    'a non-string startup wrapper': dir => fs.writeFileSync(path.join(dir, 'hooks/lean.json'), JSON.stringify({ ...require('../hooks/lean.json'), startup: 7 })),
+  }
+  for (const [name, mutate] of Object.entries(cases)) assert.equal(run(copy(mutate)), '', name)
+  // A missing or non-string wrapper key gives no output for every source (spec rule 5).
+  for (const key of ['startup', 'end', 'compact']) for (const source of ['startup', 'clear', 'compact'])
+    for (const bad of [undefined, 7, null])
+      assert.equal(run(copy(dir => fs.writeFileSync(path.join(dir, 'hooks/lean.json'), JSON.stringify({ ...require('../hooks/lean.json'), [key]: bad }))), source), '', `${key}=${bad} on ${source}`)
 })

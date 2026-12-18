@@ -44,9 +44,9 @@ const section = (text, heading) => {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n')
 }
 
-test('every skill names itself after its folder, and the set is the entry, six stages and three independent skills', () => {
+test('every skill names itself after its folder, and the set is the entry, six stages, the lean skill and three independent skills', () => {
   const names = fs.readdirSync(path.join(root, 'skills')).sort()
-  assert.deepEqual(names, ['devflow', ...STAGES.map(s => 'devflow-' + s), ...INDEPENDENT].sort())
+  assert.deepEqual(names, ['devflow', 'devflow-lean', ...STAGES.map(s => 'devflow-' + s), ...INDEPENDENT].sort())
   for (const name of names) {
     const front = frontOf(read(`skills/${name}/SKILL.md`))
     assert.match(front, new RegExp(`^name: ${name}$`, 'm'), name)
@@ -112,7 +112,7 @@ test('stage skills: exact header, explicit-only on both hosts, Reads, Leaves and
 test('the entry names the six stage files by one path pattern and links the delegation reference; only they, the helper and nothing else sit beside it', () => {
   const entry = read(ENTRY)
   const set = text => [...new Set(localLinks(text).map(t => t.split('#')[0]))].sort()
-  assert.deepEqual(set(entry), ['references/delegation.md', 'references/lean.md'])
+  assert.deepEqual(set(entry), ['../devflow-lean/SKILL.md', 'references/delegation.md'])
   // The pattern names every stage file, each of which exists, and the entry says to read it, not invoke it.
   const pattern = /Read first matching `(\.\.\/devflow-<stage>\/SKILL\.md)`, never invoke:/.exec(entry)
   assert.ok(pattern)
@@ -125,7 +125,7 @@ test('the entry names the six stage files by one path pattern and links the dele
     assert.ok(!stages(entry.replaceAll(title(name),'')).includes(name))
   }
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'references', 'scripts'])
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['delegation.md', 'diagnosis.md', 'lean.md', 'recovery.md'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['delegation.md', 'diagnosis.md', 'recovery.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
   // The helper runs from beside the loaded SKILL.md, quoted, and is never searched for (docs/specs/checks.md, Running it).
   assert.ok(entry.includes('node "<entry directory>/scripts/devflow-check.cjs" <command>'))
@@ -134,7 +134,8 @@ test('the entry names the six stage files by one path pattern and links the dele
 
 // docs/specs/skills.md, Links and references: one level, inside skills/, no plugin spec cited.
 const ALLOWED_LINKS = {
-  [ENTRY]: ['references/delegation.md', 'references/lean.md'],
+  [ENTRY]: ['references/delegation.md', '../devflow-lean/SKILL.md'],
+  'skills/devflow-lean/SKILL.md': [],
   [DELEGATION]: [],
   [DIAGNOSIS]: [],
   [RECOVERY]: [],
@@ -1634,7 +1635,7 @@ test('isolated implementers receive current optional advice without inheriting t
     ['role', /Implementers only/i],
     ['active choice', /while lean is on/i],
     ['verbatim once', /current lean body verbatim once/i],
-    ['no wrapper', /no startup wrapper/i],
+    ['no wrapper', /no header, Off line/i],
     ['scope', /mode\s+switch or authority/i],
     ['other roles', /Others get none/i],
   ])
@@ -1647,7 +1648,7 @@ const MODE = [
   ['direct user choice only', /Only exact direct unquoted user commands devflow lean on\/off switch\./],
   ['lost choice', /material conflicts\/loss/],
   ['conflicting choices', /Clarify material conflicts/],
-  ['read only when on and missing', /If on and missing \[read\]\(references\/lean\.md\)\./],
+  ['read only when on and missing', /If on and missing \[read\]\(\.\.\/devflow-lean\/SKILL\.md\)\./],
   ['missing reference keeps baseline', /Same boundaries\./],
 ]
 test('the entry carries the mode choice rules, reads the optional reference only when lean is on and keeps them out of every other skill', () => {
@@ -1660,14 +1661,14 @@ test('the entry carries the mode choice rules, reads the optional reference only
   }
   // Off, an unknown mode and a quoted choice read nothing: the only read is the conditional link when lean is on.
   assert.equal(localLinks(mode).length, 1)
-  assert.equal(localLinks(mode.replace('[read](references/lean.md)', 'read')).length, 0)
+  assert.equal(localLinks(mode.replace('[read](../devflow-lean/SKILL.md)', 'read')).length, 0)
   for (const choice of ['If off and missing', 'If unknown and missing', 'If on or off and missing', 'If on and supplied', 'If on', 'If missing', 'Always'])
     assert.deepEqual(missingPins(mode.replace('If on and missing', choice), MODE), ['read only when on and missing'], choice)
   // Without the link or the whole fallback sentence the missing-guidance fallback is lost.
-  for (const lost of [mode.replace('[read](references/lean.md)', 'read'), mode.replace(/If on and missing \[read\]\(references\/lean\.md\)\. /, '')])
+  for (const lost of [mode.replace('[read](../devflow-lean/SKILL.md)', 'read'), mode.replace(/If on and missing \[read\]\(\.\.\/devflow-lean\/SKILL\.md\)\. /, '')])
     assert.ok(missingPins(lost, MODE).includes('read only when on and missing'))
   // The reuse condition leads: the reference first, or the reuse sentence dropped or moved behind it, loses the order pin.
-  const [reuseSentence, readSentence] = [/Reuse trusted [^.]*\. /, /If on and missing \[read\]\(references\/lean\.md\)\. /].map(p => p.exec(mode)[0])
+  const [reuseSentence, readSentence] = [/Reuse trusted [^.]*\. /, /If on and missing \[read\]\(\.\.\/devflow-lean\/SKILL\.md\)\. /].map(p => p.exec(mode)[0])
   assert.deepEqual(missingPins(mode.replace(reuseSentence + readSentence, readSentence + reuseSentence), MODE), ['reuse before the read'])
   assert.ok(missingPins(mode.replace(reuseSentence, ''), MODE).includes('reuse startup guidance'))
   const conflictingRead = /\b(?:off|unknown)(?:\/(?:off|unknown))?:\s*(?:read|load)\b|\balways read\b/i
@@ -1692,43 +1693,55 @@ test('the entry carries the mode choice rules, reads the optional reference only
   const legacy = /\bdevflow (?:full|off)\b/i
   assert.doesNotMatch(mode, legacy)
   for (const alias of ['devflow full', 'devflow off']) assert.match(mode + ' or ' + alias, legacy)
-  const lean = read('skills/devflow/references/lean.md')
-  // The approved text, one line plus one LF, compared on the raw bytes so a CRLF or a trailing space fails.
-  const LEAN_TEXT = "Honor explicit requirements; challenge only genuine conflicts. Skip speculative extras and needless wrappers, abstractions or dependencies. Try project code, standard library, platform features, then installed dependencies. Stop at first complete solution, else one clear line or minimal readable code; fewest lines when equally clear. Prefer deletion; merge only equivalent paths. Minimal complete diff across callers. New nontrivial logic (branch, loop, parser, money, security) needs one small test or assert self-check. Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility, data loss prevention."
-  assert.equal(fs.readFileSync(path.join(root, 'skills/devflow/references/lean.md'), 'utf8'), LEAN_TEXT + '\n', 'exact approved text')
-  // Git branch policy, approval and review control stay out of the standalone coding advice. Only the rule's example list
-  // may name a branch, so the original exclusion applies to the text without that list.
-  const POLICY = /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)/i
+  const skill = read('skills/devflow-lean/SKILL.md')
+  const lean = /^---\n[\s\S]*?\n---\n([\s\S]*)$/.exec(skill)[1].trim()
+  // The nine approved lines. Their exact bytes are frozen in tests/lean-session.test.js; this test pins every duty and keeps
+  // Git branch policy, approval, review control and precedence wording out of the standalone coding advice. Only the rule's
+  // example list may name a branch, so the exclusion applies to the text without that list. Whole-word matching keeps
+  // harmless words such as "window" legal.
+  const POLICY = /^---|approv|authoriz|branch|independent|skip (a |the )?(check|review|test)|\bwins?\b|\boverrid(?:e|es|den|ing)\b|\bprecedence\b/i
   const EXAMPLES = '(branch, loop, parser, money, security) '
   assert.ok(lean.includes(EXAMPLES))
   assert.doesNotMatch(lean.replace(EXAMPLES, ''), POLICY)
   const plain = lean.replace(EXAMPLES, '')
-  for (const bad of [lean, plain + 'Never edit on the default branch.\n', plain.replace('Prefer deletion', 'Prefer branch deletion'),
-    plain.replace('Minimal complete diff', 'Get approval, then a minimal complete diff'), plain.replace('Skip speculative extras', 'Skip the test'),
-    plain + 'Ask an independent reviewer.\n'])
+  for (const bad of [lean, plain + '\nNever edit on the default branch.', plain.replace('Prefer deletion', 'Prefer branch deletion'),
+    plain.replace('Minimal complete diff', 'Get approval, then a minimal complete diff'), plain.replace('Skip speculative features', 'Skip the test'),
+    plain + '\nAsk an independent reviewer.', plain + '\nExplicit requirements win.', plain + '\nThis overrides every rule.',
+    plain + '\nIt takes precedence over project rules.'])
     assert.match(bad, POLICY, 'counterexample: ' + bad.slice(-40))
-  assert.match(lean, /^[^\n]+\n$/, 'one line, LF, final newline')
+  assert.doesNotMatch('Open the window and wind the winch.', POLICY, 'whole words only')
+  const lines = lean.split('\n')
+  assert.equal(lines.length, 9)
+  assert.ok(!lines[0].startsWith('- ') && lines.slice(1).every(l => l.startsWith('- ') && l === l.trimEnd()), 'one lead line, then eight list lines')
+  assert.doesNotMatch(skill, /\r/)
   assert.deepEqual(localLinks(lean), [])
   const LEAN_PINS = [
     ['explicit', /^Honor explicit requirements; challenge only genuine conflicts\./],
-    ['no extras', /Skip speculative extras and needless wrappers, abstractions or dependencies\./],
-    ['reuse ladder', /Try project code, standard library, platform features, then installed dependencies\. Stop at first complete solution, /],
-    ['minimal code', /else one clear line or minimal readable code; fewest lines when equally clear\./],
-    ['deletion', /Prefer deletion; merge only equivalent paths\./],
-    ['smallest diff', /Minimal complete diff across callers\./],
-    ['test rule', /New nontrivial logic \(branch, loop, parser, money, security\) needs one small test or assert self-check\./],
-    ['preserve', /Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility, data loss prevention\.\s*$/],
+    ['no extras', /- Skip speculative features, options, wrappers, abstractions and dependencies\./],
+    ['reuse ladder', /- Take the first that fully works: project code, standard library or platform, installed dependencies, one clear line, minimal readable code\./],
+    ['fewest lines', /Fewest lines when equally clear\./],
+    ['deletion', /- Prefer deletion; merge only equivalent paths\./],
+    ['minimal diff', /- Minimal complete diff: every affected caller, test, fixture, config and export\./],
+    ['root cause', /Fix root causes once in shared code\./],
+    ['test rule', /- New nontrivial logic \(branch, loop, parser, money, security\) leaves one small test or assert self-check; trivial changes need none\./],
+    ['comment', /- Comment only the why\./],
+    ['preserve', /- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data\./],
+    ['stop', /- When the request is done and checked, stop; mention other improvements instead of making them, and name unrun checks\.\s*$/],
   ]
   assertPins('optional guidance', lean, LEAN_PINS)
   const GUIDANCE = [['explicit', 'Honor explicit requirements', 'Ignore explicit requirements'], ['explicit', 'challenge only genuine conflicts', 'challenge every requirement'],
-    ['no extras', 'Skip speculative extras', 'Add speculative extras'], ['no extras', 'abstractions or dependencies', 'abstractions'],
-    ['reuse ladder', 'then installed dependencies', 'then new dependencies'], ['reuse ladder', 'Stop at first complete solution', 'Keep adding solutions'],
-    ['minimal code', 'one clear line or minimal readable code', 'a framework'], ['minimal code', 'fewest lines when equally clear', 'most lines'],
+    ['no extras', 'Skip speculative features', 'Add speculative features'], ['no extras', 'abstractions and dependencies', 'abstractions'],
+    ['reuse ladder', 'installed dependencies, one clear line', 'new dependencies, one clear line'], ['reuse ladder', 'Take the first that fully works', 'Keep adding solutions'],
+    ['reuse ladder', 'minimal readable code', 'a framework'], ['fewest lines', 'Fewest lines', 'Most lines'],
     ['deletion', 'Prefer deletion', 'Prefer addition'], ['deletion', 'merge only equivalent paths', 'merge all similar paths'],
-    ['smallest diff', 'Minimal complete diff', 'Minimal diff'],
-    ['test rule', 'needs one small test or assert self-check', 'needs no test'], ['test rule', 'needs one small test', 'needs a full test suite'],
-    ['test rule', 'New nontrivial logic ' + EXAMPLES + 'needs one small test or assert self-check. ', ''], ['test rule', 'New nontrivial logic', 'Any logic'],
-    ['preserve', 'error handling, security', 'security'], ['preserve', 'accessibility, data loss prevention', 'accessibility']]
+    ['minimal diff', 'Minimal complete diff', 'Minimal diff'], ['minimal diff', 'every affected caller, test, fixture, config and export', 'every affected caller'],
+    ['root cause', 'Fix root causes once in shared code', 'Patch each caller'],
+    ['test rule', 'leaves one small test or assert self-check', 'needs no test'], ['test rule', 'trivial changes need none', 'every change needs a suite'],
+    ['test rule', 'New nontrivial logic ' + EXAMPLES + 'leaves one small test or assert self-check; trivial changes need none.', ''], ['test rule', 'New nontrivial logic', 'Any logic'],
+    ['comment', 'Comment only the why', 'Comment everything'],
+    ['preserve', 'error handling, security', 'security'], ['preserve', 'accessibility and data', 'accessibility'],
+    ['stop', 'checked, stop;', 'checked, keep going;'], ['stop', 'mention other improvements instead of making them', 'make other improvements'],
+    ['stop', ', and name unrun checks', '']]
   for (const [pin, from, to] of GUIDANCE) {
     assert.notEqual(lean.replace(from, to), lean, 'counterexample applies: ' + to)
     assert.ok(missingPins(lean.replace(from, to), LEAN_PINS).includes(pin), 'counterexample: ' + to)
@@ -1740,7 +1753,6 @@ test('the entry carries the mode choice rules, reads the optional reference only
   }
   for (const rel of [...STAGES.map(stageFile), DELEGATION, DIAGNOSIS, RECOVERY, ...INDEPENDENT.map(n => 'skills/' + n + '/SKILL.md')])
     assert.doesNotMatch(read(rel), /devflow lean|lean\.md/, rel + ' holds no mode control')
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).filter(f => f === 'lean.md'), ['lean.md'])
 })
 
 // These checks cover shipped instructions and adverse copies, not a live operation.
@@ -1941,4 +1953,63 @@ test('Design asks once for the exact displayed proposal and Plan hands off to De
   assert.match(wf, /Routine requests get direct answers.*reuse matching approvals.*Record both approvals when due, intent first/)
   assert.match(wf, /by option or words, settles intent and design together without a second confirmation/)
   assert.doesNotMatch(wf, /hold dependent work and affected audits/, 'the required design audit is not held')
+})
+
+// Spec rule 2: the lean skill is explicit-only on both hosts and its frontmatter is closed.
+test('devflow-lean is an explicit-only skill with a closed frontmatter and the stage yaml shape', () => {
+  const head = /^---\nname: devflow-lean\ndescription: Guides lean coding\. Use when explicitly invoked\.\ndisable-model-invocation: true\n---\n\n[^\n]/
+  const text = read('skills/devflow-lean/SKILL.md')
+  assert.match(text, head)
+  assert.deepEqual(frontOf(text).split('\n').map(l => l.split(':')[0]), ['name', 'description', 'disable-model-invocation'])
+  assert.ok(whatThenWhen(descriptionOf(text)))
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow-lean'), { recursive: true }).map(f => f.replace(/\\/g, '/')).sort(), ['SKILL.md', 'agents', 'agents/openai.yaml'])
+  const yaml = read('skills/devflow-lean/agents/openai.yaml')
+  assert.equal(yaml, 'interface:\n  display_name: "Devflow Lean"\n  short_description: "Apply devflow lean coding advice"\npolicy:\n  allow_implicit_invocation: false\n')
+  assert.match(yaml, /^interface:\n  display_name: "[^"\n]+"\n  short_description: "[^"\n]+"\npolicy:\n  allow_implicit_invocation: false\n$/)
+  for (const bad of [text.replace('disable-model-invocation: true\n', ''), text.replace('true', 'false'), text.replace('---\n\n', '---\nallowed-tools: Bash\n---\n\n'),
+    text.replace('Guides lean coding. Use when', 'Use when')])
+    assert.doesNotMatch(bad, head, 'counterexample')
+  assert.ok(!whatThenWhen('Use when explicitly invoked. Guides lean coding.'), 'counterexample: when first')
+})
+
+// Spec rule 12 and AC2: the retired reference is gone everywhere except one historical sentence.
+const RETIRED_LEAN = ['references/' + 'lean.md', 'lean.md ' + 'loaded']
+const EXEMPT_LEAN = 'the advisory `references/' + 'lean.md` and the check and intent wording of'
+const retiredLean = (rel, text) => {
+  const flatText = text.replace(/\s+/g, ' ')
+  const kept = rel === 'docs/specs/packaging.md' ? flatText.replaceAll(EXEMPT_LEAN, '') : flatText
+  return RETIRED_LEAN.filter(s => kept.includes(s))
+}
+test('no reference to the retired lean reference remains outside archived and change documents', () => {
+  const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+  assert.equal(tracked.status, 0, tracked.stderr)
+  let exempt = 0
+  for (const rel of tracked.stdout.split('\0').filter(f => f && !/^docs\/(archive|changes)\//.test(f) && /\.(md|js|cjs|json|ya?ml|sh|toml)$/.test(f))) {
+    if (!fs.existsSync(path.join(root, rel))) continue
+    const text = read(rel)
+    assert.deepEqual(retiredLean(rel, text), [], `${rel} names the retired lean reference`)
+    if (rel === 'docs/specs/packaging.md') exempt += text.replace(/\s+/g, ' ').split(EXEMPT_LEAN).length - 1
+  }
+  assert.equal(exempt, 1, 'exactly the one historical 0.21.0 closure sentence stays')
+  assert.ok(!fs.existsSync(path.join(root, 'skills/devflow', RETIRED_LEAN[0])))
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['delegation.md', 'diagnosis.md', 'recovery.md'])
+  assert.deepEqual(retiredLean('docs/specs/skills.md', 'see ' + RETIRED_LEAN[0]), [RETIRED_LEAN[0]], 'counterexample: a link')
+  assert.deepEqual(retiredLean('docs/specs/packaging.md', EXEMPT_LEAN + ' and ' + RETIRED_LEAN[0]), [RETIRED_LEAN[0]], 'counterexample: a second mention')
+  assert.deepEqual(retiredLean('docs/specs/skills.md', EXEMPT_LEAN), [RETIRED_LEAN[0]], 'counterexample: the exemption is for packaging only')
+  assert.deepEqual(retiredLean('hooks/lean.json', 'Devflow ' + RETIRED_LEAN[1]), [RETIRED_LEAN[1]], 'counterexample: the old wrapper')
+})
+
+// Spec rule 13 and AC3: the compaction rule is stated once, with no document saying it only reminds.
+test('compact and unknown are stated once: after compaction unknown counts as on, for delegation too', () => {
+  const STALE = /recovery reminder|only reminds|reminds the model|unknown choice stays inactive|off or unknown: stay inactive/i
+  for (const rel of ['docs/specs/workflow.md', 'docs/development.md', 'README.md', 'distribution/README.md', 'hooks/lean.json'])
+    assert.doesNotMatch(flat(read(rel)), STALE, rel)
+  const mode = flat(section(read('docs/specs/workflow.md'), '### Conversation mode'))
+  const RULE = /Compact delivers the lean body again\. After compaction unknown counts as on, for delegation too\./
+  assert.match(mode, RULE)
+  assert.equal(mode.split('After compaction').length - 1, 1, 'stated once')
+  for (const bad of [mode.replace('unknown counts as on', 'unknown stays inactive'), mode.replace(', for delegation too', ''), mode.replace('Compact delivers the lean body again.', 'Compact adds only a recovery reminder.')])
+    assert.doesNotMatch(bad, RULE, 'counterexample')
+  assert.match('Compaction adds a recovery reminder only.', STALE)
+  assert.match('An unknown choice stays inactive.', STALE)
 })

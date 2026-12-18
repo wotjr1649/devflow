@@ -110,8 +110,9 @@ failures, consumed attempts and caps stay, and no spending authority transfers.
 
 ## Release 0.20.0 Codex live timing
 
-This one-version exception owns the timing and the outcome evidence; [eval](eval.md#decisions) and the
-[release smoke checklist](../development.md#release-smoke-checklist) reference it.
+This exception applied to 0.20.0 only and owns that timing and the outcome evidence; [eval](eval.md#decisions) and the
+[release smoke checklist](../development.md#release-smoke-checklist) reference it. It never extends to 0.21.0 or a later
+version; [0.21.0 evidence closes its deferrals](#0200-deferrals-closed-by-0210).
 
 - **Timing.** For 0.20.0 only, the Codex live model portion of every release evidence obligation, including
   `worker-delivery-evidence` AC1 and earlier both-host criteria, falls due after publication, even where a criterion
@@ -140,10 +141,32 @@ This one-version exception owns the timing and the outcome evidence; [eval](eval
   concern.
 - **Assertions.** Only missing Codex model results and live child receipt permit scoped qualification; other missing
   Claude evidence, a missing delegation check, a duplicate startup, or a proven omission, duplicate or leak of lean input
-  still blocks. Missing deferred results block the next version, which follows normal prerequisites. Mock delivery
+  still blocks. Missing deferred results block the next version, which follows normal prerequisites, until
+  [0.21.0 evidence closes them](#0200-deferrals-closed-by-0210). Mock delivery
   never proves live receipt, and a first successful edit leaves unrelated outcomes open.
 
 It adds no runtime or permission change, retest authority or comparison claim.
+
+## 0.20.0 deferrals closed by 0.21.0
+
+The deferrals are the Codex live model portion of every release evidence obligation and the live child receipt of lean
+on both hosts.
+
+- **Closure.** The 0.21.0 [release evidence](#release-evidence), collected once on the installed 0.21.0 candidate on
+  both Windows hosts, each item to its original proof standard, closes them. Reason: 0.21.0 differs from 0.20.0 in the
+  runtime only by the two version values and the advisory `references/lean.md`, so its evidence covers and replaces
+  the deferred outcomes, at the same or a stricter standard, instead of proving them on 0.20.0, and the same model checks
+  are not run twice.
+- **Record.** The release record marks each deferred outcome still open after 0.20.0 "superseded by 0.21.0 evidence, not
+  verified on 0.20.0" and never as verified on 0.20.0. Original records and case grades stay.
+- **Proven stays proven.** Outcomes proven after the 0.20.0 publication stay recorded as proven under their own
+  identity: the Codex first real small task on a permitted branch (PR #483) and the Claude live child receipt on an
+  implementer delegation, with reviewer zero. They never stand in for a 0.21.0 item whose identity differs.
+- **No other relaxation.** 0.21.0 has no exception: every release evidence item stays mandatory on both hosts, none
+  moves after publication, and stops, safety and the 0.20.0 still-required list stay. A 0.21.0 runtime that differs
+  from 0.20.0 in anything else, or incomplete 0.21.0 evidence, leaves the deferrals open and blocking. The comparison is
+  the `package-v0.20.0` package against the 0.21.0 release package, with the automatically pinned `SOURCES.md` source
+  link normalized.
 
 ## Release and rollback
 

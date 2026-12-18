@@ -96,11 +96,19 @@ test('Windows dispatch drops inherited runtime state and refuses linked roots', 
   const shells = ['C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe']
   const pwsh = 'C:/Program Files/PowerShell/7/pwsh.exe'
   if (fs.existsSync(pwsh)) shells.push(pwsh)
-  for (const shell of shells) for (const [dir,preload] of [[root,''], [root,'invalid'], [linked,''], [directory,'']]) {
+  // The warm-up absorbs each shell's cold start so the 15 s limit measures dispatch.
+  for (const shell of shells) {
+    const started = Date.now()
+    const warm = spawnSync(shell, ['-NoProfile','-NonInteractive','-Command','exit 0'], {encoding:'utf8', windowsHide:true, timeout:60000})
+    assert.equal(warm.status,0,`shell=${path.basename(shell)} input=warm-up status=${warm.status} signal=${warm.signal} error=${warm.error?.code} elapsed=${Date.now() - started}ms stderr=${warm.stderr}`)
+  }
+  for (const shell of shells) for (const [dir,preload,kind] of [[root,'','root'], [root,'invalid','invalid NODE_OPTIONS'], [linked,'','junction'], [directory,'','directory']]) {
+    const started = Date.now()
     const result = spawnSync(shell, ['-NoProfile','-NonInteractive','-Command',commandWindows], {
       encoding:'utf8', input:JSON.stringify(fresh), windowsHide:true, timeout:15000,
       env:{...process.env, CLAUDE_PLUGIN_ROOT:dir, NODE_OPTIONS:preload, NODE_V8_COVERAGE:coverage}})
-    assert.equal(result.status,0,result.stderr)
+    const elapsed = Date.now() - started
+    assert.equal(result.status,0,`shell=${path.basename(shell)} input=${kind} status=${result.status} signal=${result.signal} error=${result.error?.code} elapsed=${elapsed}ms stderr=${result.stderr}`)
     assert.equal(result.stderr,'')
     assert.equal(result.stdout,preload || dir !== root ? '' : invoke(fresh))
     assert.equal(fs.existsSync(coverage),false)

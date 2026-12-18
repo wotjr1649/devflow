@@ -17,10 +17,10 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 3. **One owner for decisions and integration.** The main session decides, writes externally and integrates; delegates
    report. [Why](current-decisions.md#execution-and-delegation)
 4. **Instructions guide, code enforces.** Skills carry judgment; the helper, tests, CI, the pre-push gate and server
-   protection decide what code can decide. The plugin ships no hooks.
+   protection decide what code can decide. Lean delivery provides advice only.
    [Why](current-decisions.md#instructions-and-protections)
 5. **Short instructions, measured routing.** Token caps per skill; hosts pick skills by description, load devflow automatically through
-   the project routing line, and the trigger eval and routing check measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
+   the project routing line, and an authorized trigger eval and routing check can measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
 6. **People only at gates.** Once the scope is set, work proceeds and asks only about effects outside the user's
    existing authority and decisions only the user can make.
 

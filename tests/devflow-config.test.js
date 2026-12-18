@@ -13,7 +13,7 @@ test('both plugin manifests carry the same release version (#51)', () => {
   assert.equal(manifest('.codex').version, claude)
 })
 
-test('both plugin manifests carry the same name and description and no hooks key (#407)', () => {
+test('both plugin manifests carry the same name and description and no unverified launcher', () => {
   const [claude, codex] = [manifest('.claude'), manifest('.codex')]
   assert.equal(codex.name, claude.name)
   assert.equal(codex.description, claude.description)

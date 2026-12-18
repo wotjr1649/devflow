@@ -1,47 +1,37 @@
 ---
 name: devflow-design
-description: "Runs devflow's Design stage: spec, plan, audits and approval. Use when the user runs this command."
+description: Runs Design. Use when explicitly invoked.
 disable-model-invocation: true
 ---
 
 # Design
 
-Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
-Helper: `../devflow/scripts/devflow-check.cjs`.
+Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
-Reads: the intent, owning specs (`docs/specs/` or equivalent), the code and dependencies.
-Leaves: `spec.md` when contracts change and `plan.md`, from [spec](assets/spec.md) and [plan](assets/plan.md);
-[REVIEW.md](assets/REVIEW.md) templates a project's review rules.
+Use entry targeting. Ask on ambiguity. Search proves neither target nor PR state.
+
+Reads: intent, specs, code, dependencies.
+Leaves: [plan.md](assets/plan.md), [spec.md](assets/spec.md) for contracts. [REVIEW.md](assets/REVIEW.md) template.
 
 ## Spec and plan
 
-- Before new code, look in the repository and dependencies for something to reuse; record what is reused or why
-  not. For a material choice, compare viable alternatives with trade-offs and a recommendation.
-- Fill every template section: one fact in one place, each criterion mapped to a task and assertion, no code bodies.
-- Reconcile intent, spec and plan with owning specs; tell a proposed contract change from a contradiction.
-- Before the first commit, check that documents hold no secrets, local paths, raw logs or private content.
+Check project/dependency reuse before coding. Justify tradeoffs and recommend. Reconcile owners. Separate conflicts and proposals. Complete sections once without code. Before committing exclude secrets, local paths, private data, logs.
+List choices. Resolve material ones with user before final intent. Map criteria to tasks, observable assertions and forbidden outcomes or justify omissions. Fix gaps. Record progress separately.
 
 ## Trust or security
 
-An independent read-only audit of the drafts, briefed like a Test review, must return READY naming the design digest
-from `approval <folder>`; the design question shows it. HOLD, a missing verdict or a content change holds Build until
-fixed, re-audited and approved again.
+Require independent read-only Test-style audit before asking. Show READY naming current design digest from `approval <folder>`. HOLD, missing verdict or changed drafts block Build pending correction, audit and approval.
 
 ## Approval
 
-Run `approval <folder>` and show the user the digest of the gate to approve: `intent`, `design` (intent, spec and
-plan as one set), or both when the intent has no open question and the plan (and spec) are drafted. After the user
-approves that content in the conversation:
-1. Run `approve <folder> intent|design <digest> --by <approver>` with the digest shown, intent first; `--pr <n>` when
-   merging that PR is the approval.
-2. In Git, commit `approval.json` alone, then run `approval <folder>`: expect `approved`; Git-free,
-   `unverified (no git)`.
+Ask once with scope, consequences, checks and all outstanding `approval <folder>` digests. Honor single-gate requests. Reuse matching approvals. Explicit user approval of that exact proposal covers both gates once. Silence, alternatives or intent alone cannot approve design. Changed proposals need fresh evidence and approval.
+1. Run `approve <folder> intent|design <digest> --by <approver>` per approved digest shown, intent first. `--pr <n>` for merged PR approval.
+2. In Git commit `approval.json` alone. Verify both via `approval <folder>`.
 
-In Git, an `unverified` gate is approved again the same way once the user confirms the current content. An edit to a
-bound document makes its gate `stale`: dependent work and audits hold until approved again. Ask once for all
-stale gates with the diff since the recording commit, or say none is readable and show the current set.
+Bound edits stale affected gates. After required audits ask once for all with diff since recording or explain unavailable history and show current set. Hold Build/review until approved.
+
+Git: reapprove unverified gates after user confirmation. Git-free: accept matching user-approved digests in own copy, otherwise confirm once.
 
 ## Exit
 
-- [ ] `approval <folder>` reports `build: ready` (Git-free: `unverified (no git)`); trust or security: a READY audit
-  of the current design digest.
+- [ ] `build: ready` or confirmed Git-free `unverified (no git)`.

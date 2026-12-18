@@ -11,6 +11,30 @@ const { spawnSync } = require('child_process')
 const { check, GITC, cleanEnv, git, tmp, INTENT, refDigest, change, helper, verdicts, shown, accept, recordPath,
   readRecord, commitRecord, archive } = require('./folder-approval-support.cjs')
 
+test('stage distinguishes a Git-free copy from a failed source check and needs no Git on a draft', () => {
+  const f = change({ 'intent.md': INTENT })
+  const calls = []
+  const env = { run(cmd) {
+    calls.push(cmd)
+    return { code: 'ENOENT', stdout: '', stderr: '' }
+  } }
+  const stage = folder => helper({ ...f, env }, 'stage', folder)
+  assert.equal(stage(f.folder).code, 0)
+  assert.deepEqual(calls, [])
+  assert.equal(accept(f, 'intent').code, 0)
+  commitRecord(f)
+  const copy = tmp()
+  fs.cpSync(f.folder, copy, { recursive: true })
+  const digest = refDigest({ 'intent.md': INTENT })
+  for (const [folder, reason, label] of [[f.folder, 'git failed', 'Plan (intent unverified)'],
+    [copy, 'no git', 'context required (Git-free approval)']]) {
+    assert.deepEqual(stage(folder), {
+      code: 1, out: 'intent: unverified ' + digest + ' (' + reason + ')\ndesign: missing\nbuild: hold\ncurrent document stage: ' + label,
+    })
+  }
+  assert.deepEqual(calls, ['git', 'git'])
+})
+
 test('approval runs no program a repository configures: no git status, no fsmonitor (chat proof)', () => {
   const f = change()
   assert.equal(accept(f, 'intent').code, 0)

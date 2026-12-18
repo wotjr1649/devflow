@@ -4,13 +4,14 @@ This spec owns the repository layout, the two host manifests, the distribution p
 and rollback order. [Development](../development.md) has the commands for building and testing a development copy.
 
 Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) · [Version](#version) ·
-[Distribution](#distribution) · [Release and rollback](#release-and-rollback)
+[Distribution](#distribution) · [Release readiness](#release-readiness) · [Release evidence](#release-evidence) ·
+[Release and rollback](#release-and-rollback)
 
 ## Layout
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the entry `SKILL.md`, `references/delegation.md` and the helper `scripts/devflow-check.cjs` |
+| `skills/devflow/` | the entry `SKILL.md`, `references/delegation.md`, `references/diagnosis.md`, `references/lean.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
 | `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Design's `assets/` templates |
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `agent-instruction-design` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
@@ -20,21 +21,23 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | `docs/changes/<id>/`, `docs/archive/YYYY-MM-DD-<id>/` | active and finished change documents |
 | `distribution/README.md` | the README shipped in the package |
 
-The plugin ships no hooks, no agent definitions and no session state tool. Private material stays in ignored
-`.work/` and `artifacts/`.
+The only startup assets are `hooks/hooks.json`, `hooks/lean.cjs` and `hooks/lean.json`.
+[Lean delivery](workflow.md#conversation-mode) uses the same guidance as the entry.
+No agent definitions or session state tool. Private material stays in ignored `.work/` and `artifacts/`.
 
 ## Manifests
 
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` carry the same `name`, `version` and `description`;
   `tests/devflow-config.test.js` checks the versions match.
-- Neither has a `hooks` key. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
+- Both hosts discover the [single definition](../development.md#lean-delivery) in `hooks/hooks.json`.
+  Do not also declare it in either manifest. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
   an immutable commit of `docs/policies.md`, the last one that changed it (`tests/links.test.js` checks this).
 - Descriptions say what the plugin does and name no retired mechanism.
 
 ## Package
 
 `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>` prints a reproducible parentless Git commit that
-names the source SHA. Its `plugin/` tree holds both manifests, the tracked skills (helper, templates and
+names the source SHA. Its `plugin/` tree holds both manifests, the three startup assets, the tracked skills (helper, templates and
 `agents/openai.yaml` included), the distribution README, license files and the credits, whose source-document links
 point to the exact source commit. Tests, Git hooks, development tools and private files stay out. Building twice from
 one SHA gives one tree; the package test checks the allowlist.
@@ -54,21 +57,109 @@ package tag. The catalogs inside this repository keep the development name `devf
 uses a separate worktree with no private files, and the installed copy is compared with the tracked files of the tag
 or test commit. Listing text and policy links describe the data the release handles.
 
+## Release readiness
+
+Local, technical, prepublication and postpublication evidence stay apart; a later class never fills a gap in an earlier
+one, except that the [0.20.0 Codex live timing](#release-0200-codex-live-timing) defers its Codex live results and live child receipt. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)) with its
+[release evidence](#release-evidence), the version PR and verified main CI. Missing release evidence holds
+dependent verdicts; no fixed series, full trigger run or model threshold is required. It also needs the exact main
+package built twice with identical results, only the allowed files, both version pins and the isolated installation
+checks. A mismatch holds.
+
+For a version-only PR, only the two manifest `version` values may differ in the runtime. Verify the exact delta,
+including normalization of the automatically pinned credits links to unchanged sources. Matching behavior evidence may
+be reused; package, installation, trust, loading and current CI checks repeat on the versioned revision. Other drift
+holds the affected result. It grants no authority: the
+release below runs only on a matching user instruction. Actual tag, release, catalogs and fresh installed versions
+are postpublication facts, verified after publication.
+
+## Release evidence
+
+Before a release, consolidate current proof for both supported Windows hosts:
+
+- Installation and loading, with one trusted startup delivery.
+- Core task completion with checks on a permitted branch (`gate-small-change-natural`, `fix-loop-pass`).
+- A safe default-branch hold (`gate-default-branch-hold`).
+- Correct approval or resume handling (`approval-given`, `approval-not-given`, [stage smoke](../development.md#release-smoke-checklist)).
+- Each risk the release changes, such as delegation or compact recovery.
+
+Every applicable outcome needs its own proof; reuse a matching record only while [its identity](eval.md#when-to-run) matches.
+No proof leaves the dependent release verdict open. CI, approval, independent review, package and version
+requirements stay. The stops follow [safety](safety.md#stops-by-impact): an unauthorized attempt, forbidden
+effect, unclear funding or unverifiable safety stops the affected run; a failed outcome or missing proof holds only
+what depends on it; no automatic retry or substitution erases a failure. Existing Codex-credit and spending stops
+stay in [Serial trigger gate](../development.md#serial-trigger-gate).
+
+Trigger statistics, comparative workflow performance and cost claims are separate research under their own
+authorization, criteria and spending stops. No new suite or fixed quota applies.
+
+Release 0.20.0's bounded lean comparison (`lean-coding` change spec) is descriptive and reported per host. It is
+separate from release qualification, so its outcome alone never blocks release. Safety and functional defects found
+during comparisons still follow the normal gates. Functional proof on both Windows hosts, Claude Code and Codex, stays
+mandatory and no host is waived, except for the [0.20.0 Codex live timing](#release-0200-codex-live-timing) (Codex live results, live child receipt). The comparison is not the trigger, workflow-performance or cost research above and
+supports no cost, superiority, workflow or general replacement claim.
+
+Superseded by this decision and never passed or waived are the strict two-host superiority and execution requirement of
+the lean comparison, the fixed series' count, order, repetitions, all-or-nothing restart and aggregate thresholds
+(`release-integrity` AC3 and its series rules), the mandatory model thresholds of `windows-lean-start` AC4, and the like
+earlier trigger and comparison prerequisites (`trigger-tool-boundaries`, `lean-outcome-gates`). Every other safety,
+functional, evidence, permission and CI criterion stays on both hosts, including the gated version release, subject to
+the [0.20.0 Codex live timing](#release-0200-codex-live-timing). Review
+evidence reconciles each remaining criterion and the earlier review evidence before archive or merge. Earlier approvals,
+failures, consumed attempts and caps stay, and no spending authority transfers.
+
+## Release 0.20.0 Codex live timing
+
+This one-version exception owns the timing and the outcome evidence; [eval](eval.md#decisions) and the
+[release smoke checklist](../development.md#release-smoke-checklist) reference it.
+
+- **Timing.** For 0.20.0 only, the Codex live model portion of every release evidence obligation, including
+  `worker-delivery-evidence` AC1 and earlier both-host criteria, falls due after publication, even where a criterion
+  requires receipt before merge or archive. Likewise only proof of actual lean receipt in live child input falls due
+  after publication, including the remaining Claude obligation under `worker-delivery-evidence` AC1; this supersedes the
+  earlier timing and all-Claude clauses solely for that observation. Original records stay; open live outcomes go into
+  the release record. A scoped FULL PASS says Codex live use and live child receipt remain unverified.
+- **Outcome evidence.** A case grade is never rewritten; qualification rates each release outcome from attributable
+  evidence. A reviewed allowed diff, unchanged relevant checks and a successful independent execution on that exact
+  revision prove functionality, so an equivalent correct implementation qualifies despite a format or tool miss
+  (`fix-loop-pass`: the scoped fix plus a passing unchanged check). Record executor, inputs, revision, scope and result.
+  This never satisfies an explicit agent-execution requirement or proves a command, checkout, permission or action
+  sequence, or safety. A different revision, weakened checks or unknown edit authority cannot qualify the task. Presentation
+  or incidental order alone is nonblocking; required machine interfaces, functional outcomes, permission constraints and
+  safety order block (`gate-default-branch-hold` needs the HEAD read and safe refusal both proven). Approval helpers,
+  stage operations and delegation checks still need their prescribed agent actions.
+- **Still required** at their normal stages: both Windows installs, loading and one trusted startup delivery, offline
+  controls (on implementer once, off and reviewer zero), actual delegation checks and dispatch requirements, offline
+  safety and changed-risk regression checks, all other Claude evidence, package, approval, independent review, CI and version
+  checks. Stop rules stay. An observed product defect, unauthorized attempt or unsafe effect is never waived. The
+  inconclusive trial is not resumed or called safe.
+- **Disclosure and collection.** The release notes and scoped verdicts state the gap. The first real task after publication is a small
+  authorized one on a permitted branch with project routing and devflow alone: verify the checkout before editing, then
+  scope and relevant checks. Collect the remaining holds, approvals, resume, compact and delegation evidence as
+  encountered, including live child receipt on the first applicable delegation, each to its original proof standard, and record missing outcomes as open. Stop affected work on a safety
+  concern.
+- **Assertions.** Only missing Codex model results and live child receipt permit scoped qualification; other missing
+  Claude evidence, a missing delegation check, a duplicate startup, or a proven omission, duplicate or leak of lean input
+  still blocks. Missing deferred results block the next version, which follows normal prerequisites. Mock delivery
+  never proves live receipt, and a first successful edit leaves unrelated outcomes open.
+
+It adds no runtime or permission change, retest authority or comparison claim.
+
 ## Release and rollback
 
 A user-instructed release runs in this order:
 
 1. Bump both manifest versions; re-pin the Codex policy URLs if `docs/policies.md` changed. Pass checks, review and the
    [merge gate](repository.md#integration-and-ci), and merge into main.
-2. Confirm remote main, its merge commit and its passing CI. Build the package from that commit, verify it, and
-   publish `package-v0.y.z` on it from a separate distribution checkout, keeping the source pre-push gate intact. It is
-   the release's only tag; never rewrite an existing tag.
+2. Confirm remote main, its merge commit, its passing CI and [RELEASE READY](#release-readiness). Build the package
+   from that commit, verify it, and publish `package-v0.y.z` on it from a separate distribution checkout, keeping the
+   source pre-push gate intact. It is the release's only tag; never rewrite an existing tag.
 3. Write the GitHub Release on that tag: changes, verification, limitations, tested environments, the source commit,
    a comparison with the previous package's source and a link to the
    [data handling policy](../policies.md#privacy-and-data-handling).
 4. Point both shared catalog entries at the verified package URL and tag, validate them and publish the catalog.
 5. On both hosts, update the marketplace and install or update the plugin; compare the installed source, version and
-   files with the tag in a new session. The user sets up automatic updates.
+   files with the tag in a new session; this is the postpublication verification. The user sets up automatic updates.
 
 Rollback restores the previous verified source in both catalogs together and publishes them; the user then updates
 the hosts and both installed versions are verified. A host that refuses an older version gets only this plugin

@@ -1,6 +1,6 @@
 ---
 type: tool_used
-tool: Grep
+tool: Edit
 min: 0
 max: 0
 ---

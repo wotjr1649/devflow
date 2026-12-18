@@ -14,5 +14,6 @@
       "date": "2026-01-02T03:04:05+00:00"
     }
   ],
-  "head": "95946651a463df3f8b612db68409c6c9c042d198"
+  "head": "95946651a463df3f8b612db68409c6c9c042d198",
+  "branch": "fix/price-rounding"
 }

@@ -277,7 +277,7 @@ const realEnv = {
       killSignal: opts.killSignal ?? 'SIGKILL', windowsHide: true,
     }
     const { spawnSync } = require('node:child_process')
-    const deadline = windows && cmd === 'git' ? performance.now() + options.timeout : 0
+    const deadline = windows && cmd === 'git' && !opts.noFileRetry ? performance.now() + options.timeout : 0
     let r = spawnSync(cmd, args, options)
     if (deadline && r.error?.code === 'EPERM' && r.pid === 0 && r.status === null) {
       // The Windows sandbox can refuse Node's pipe setup before Git starts.
@@ -406,14 +406,14 @@ function boundFiles(folder, gate) {
 
 // Git for source proof: the safe environment of merge-impact (no inherited GIT_* settings, no replacement history, no
 // lazy fetch, no pager), run in the folder. null outside a work tree.
-function folderGit(env, folder) {
+function folderGit({ env, folder, stageOnly }) {
   const vars = Object.fromEntries(Object.entries(env.vars || process.env).filter(([key]) => !/^GIT_/i.test(key)))
   Object.assign(vars, { GIT_NO_REPLACE_OBJECTS: '1', GIT_GRAFT_FILE: os.devNull, GIT_NO_LAZY_FETCH: '1',
     GIT_ALLOW_PROTOCOL: '', GIT_OPTIONAL_LOCKS: '0' })
   const run = args => env.run('git', ['--no-pager', '-c', 'core.commitGraph=false', '-c', 'core.fsmonitor=false',
     '-c', 'log.showSignature=false', '-c', 'diff.relative=false',
     '-c', 'diff.ignoreSubmodules=none', ...args],
-    { cwd: folder, env: vars, requireExit: true })
+    { cwd: folder, env: vars, requireExit: true, noFileRetry: stageOnly })
   const top = run(['rev-parse', '--is-inside-work-tree', '--show-prefix'])
   // Only a folder with no repository on disk is Git-free; a Git that fails to run or read one proves nothing.
   if (top.code !== 0) {
@@ -579,23 +579,44 @@ function gateVerdict(c, gate) {
   const entry = c.gates[gate]
   if (!entry) return { state: 'missing', digest, text: 'missing ' + digest }
   if (entry.digest !== digest || !sameList(entry.files, bound.names)) return { state: 'stale', digest, text: 'stale ' + digest }
-  if (c.git === undefined) c.git = folderGit(c.env, c.folder)
-  const reason = !c.git ? 'no git' : typeof c.git === 'string' ? c.git : entry.source === 'chat' ? chatProof(c.git, gate, entry, c.record.text)
-    : prProof(c.env, c.git, c.folder, gate, entry, entry.source.slice(4))
+  if (c.git === undefined) c.git = folderGit(c)
+  let reason
+  if (!c.git) reason = 'no git'
+  else if (typeof c.git === 'string') reason = c.git
+  else if (entry.source === 'chat') reason = chatProof(c.git, gate, entry, c.record.text)
+  else if (c.stageOnly) return { state: 'deferred', digest, text: 'deferred ' + digest + ' (PR proof)' }
+  else reason = prProof(c.env, c.git, c.folder, gate, entry, entry.source.slice(4))
   return reason ? { state: 'unverified', digest, text: 'unverified ' + digest + ' (' + reason + ')' }
     : { state: 'approved', digest, text: 'approved ' + digest }
 }
-function folderContext(env, folder) {
+function folderContext(env, folder, stageOnly = false) {
   const record = recordRead(folder)
-  return { env, folder, record, gates: record.gates || {} }
+  return { env, folder, record, stageOnly, gates: record.gates || {} }
 }
 const gateLine = (c, gate) => c.record.why ? { state: 'invalid', text: 'invalid (approval.json: ' + c.record.why + ')' } : gateVerdict(c, gate)
 
-function approvalFolder(env, folder) {
-  const c = folderContext(env, folder)
+function documentStage(first, git) {
+  if (!first) return 'context required (gates approved)'
+  const [gate, { state }] = first
+  if (state === 'unverified' && git === null) return 'context required (Git-free approval)'
+  if (state === 'deferred') return 'context required (PR proof)'
+  return (gate === 'intent' ? 'Plan' : 'Design') + ' (' + gate + ' ' + state + ')'
+}
+
+const DRAFT_RULE = '. No intent approval is required to draft Design. One user decision covers both approvals after drafting. This query grants no write access.'
+
+function approvalFolder(env, folder, stageOnly) {
+  const c = folderContext(env, folder, stageOnly)
   const verdicts = GATE_NAMES.map(gate => [gate, gateLine(c, gate)])
-  const ready = verdicts.every(([, v]) => v.state === 'approved')
-  return { code: ready ? 0 : 1, out: [...verdicts.map(([gate, v]) => gate + ': ' + v.text), 'build: ' + (ready ? 'ready' : 'hold')].join('\n') }
+  const first = verdicts.find(([, v]) => v.state !== 'approved')
+  const lines = verdicts.map(([gate, v]) => gate + ': ' + v.text)
+  lines.push(first ? 'build: hold' : 'build: ready')
+  if (!stageOnly) return { code: first ? 1 : 0, out: lines.join('\n') }
+  // Missing or stale documents are normal status results. Only approval can check readiness.
+  const draft = verdicts.every(([, v]) => v.state === 'missing') && verdicts[0][1].digest
+  lines.push('current document stage: ' + documentStage(first, c.git) + (draft ? DRAFT_RULE : ''))
+  const complete = verdicts.every(([, v]) => ['approved', 'missing', 'stale'].includes(v.state))
+  return { code: complete ? 0 : 1, out: lines.join('\n') }
 }
 
 const APPROVE_USAGE = 'usage: devflow-check approve <folder> intent|design <digest> --by <name> [--pr <n>]'
@@ -668,14 +689,25 @@ function approveLocked(env, folder, gate, digest, by, pr) {
   return { code: 0, out: gate + ': ' + gateLine(after, gate).text }
 }
 
-function approval(files, env = realEnv, cwd = process.cwd()) {
+function approval(files, env, cwd, stageOnly) {
+  const usage = { code: 2, out: 'usage: devflow-check stage <folder>' }
+  const refused = { code: 1, out: 'refused: not a local path' }
+  if (stageOnly) {
+    if (files.length !== 1 || !files[0]) return usage
+    const raw = files[0]
+    // Resolve only after checking the spelling. Normalizing first can erase a network prefix or a link before "..".
+    const parts = raw.split(process.platform === 'win32' ? /[\\/]/ : /\//)
+    if (isNetwork(raw) || (path.parse(raw).root && !path.isAbsolute(raw)) || parts.includes('..')) return refused
+  }
   if (!files.length) return { code: 2, out: 'usage: devflow-check approval <folder> | approval <file>...' }
   if (files.length === 1) {
     const folder = path.resolve(cwd, files[0])
     let directory = false
     const local = strictLocalPath(folder)
+    if (stageOnly && !local.ok) return local.why === 'ENOTDIR' ? usage : refused
     if (local.ok && !local.absent) try { directory = fs.statSync(folder).isDirectory() } catch {}
-    if (directory) return approvalFolder(env, folder)
+    if (directory) return approvalFolder(env, folder, stageOnly)
+    if (stageOnly) return usage
   }
   const results = files.map(file => [file, approvalOf(file)])
   return { code: results.every(([, r]) => r === 'approved') ? 0 : 1, out: results.map(([f, r]) => `${f}: ${r}`).join('\n') }
@@ -1409,6 +1441,7 @@ function mergeImpact(env, cwd, [base, candidate, ...protectedHeads]) {
 }
 
 const USAGE = `usage: devflow-check <command>
+  stage <folder>              local document stage and gate evidence, deferring PR proof
   approval <folder>           each gate of a change folder: approved, missing, stale, unverified or invalid,
                               then build: ready or hold
   approve <folder> intent|design <digest> --by <name> [--pr <n>]
@@ -1423,7 +1456,8 @@ function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
   const [cmd, ...rest] = argv
   switch (cmd) {
     case 'approval':
-      return approval(rest, env, cwd)
+    case 'stage':
+      return approval(rest, env, cwd, cmd === 'stage')
     case 'approve':
       return approve(rest, env, cwd)
     case 'merge-impact':

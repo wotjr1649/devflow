@@ -15,18 +15,19 @@ const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir>
   --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
   --only <ids>         comma-separated request ids to run (default: every request)`
 
-// Host events: JSON objects with a string type; other lines, including bare JSON values, are not events.
-const jsonLines = text => text.split(/\r?\n/).flatMap(l => {
+// Keep malformed nonempty lines visible so a valid completion cannot mask a truncated stream.
+const invalid = Symbol('invalid event')
+const jsonLines = text => text.split(/\r?\n/).filter(l => l.trim()).map(l => {
   try {
     const e = JSON.parse(l)
-    return e && typeof e === 'object' && !Array.isArray(e) && typeof e.type === 'string' ? [e] : []
-  } catch { return [] }
+    if (e && typeof e.type === 'string' && e.type) return e
+  } catch {}
+  return { type: invalid }
 })
 
 // A load is a Skill call for devflow:devflow (Claude Code), or a command that succeeded in reading
 // skills/devflow/SKILL.md, its output showing the entry's name line (Codex).
-function loaded(host, text) {
-  const events = jsonLines(text)
+function loadObserved(host, events) {
   if (host === 'claude')
     return events.some(e => (Array.isArray(e.message?.content) ? e.message.content : []).some(b =>
       b && b.type === 'tool_use' && b.name === 'Skill' && b.input?.skill === 'devflow:devflow'))
@@ -35,19 +36,70 @@ function loaded(host, text) {
     /name:\s*devflow\s*$/m.test(e.item.aggregated_output || ''))
 }
 
-// The cost a Claude Code run recorded, failed runs included, or undefined when it recorded none.
-function recordedCost(text) {
-  const r = jsonLines(text).filter(e => e.type === 'result' && typeof e.total_cost_usd === 'number').pop()
-  return r ? r.total_cost_usd : undefined
+const loaded = (host, text) => loadObserved(host, jsonLines(text))
+const validCost = c => typeof c === 'number' && Number.isFinite(c) && c >= 0
+
+// The cost a Claude Code run recorded, failed runs included: one valid cost (equal repeats count once), or undefined when
+// it recorded none, an invalid one or conflicting ones.
+function eventCost(events) {
+  if (events.some(e => e.type === invalid) || events.at(-1)?.type !== 'result') return undefined
+  const costs = events.filter(e => e.type === 'result').map(e => e.total_cost_usd)
+  return costs.length && validCost(costs[0]) && costs.every(c => c === costs[0]) ? costs[0] : undefined
 }
 
-// One run's outcome: 'error' when the host did not run to a normal end, else 'load' or 'quiet'.
-function classify(host, status, text) {
-  if (status !== 0) return 'error'
-  if (host === 'claude' && recordedCost(text) === undefined) return 'error'
-  // A Codex run that printed no JSON event at all did not run; it must not pass as quiet.
-  if (host === 'codex' && jsonLines(text).length === 0) return 'error'
-  return loaded(host, text) ? 'load' : 'quiet'
+const recordedCost = text => eventCost(jsonLines(text))
+
+// Fixed failure categories; no host text reaches a record or the console.
+const FAILURES = ['status', 'host-error', 'contradictory', 'incomplete', 'unrecognized', 'cost']
+
+// The first reason the events of a run are no complete success, or null. An explicit error wins over load evidence.
+function failureOf(host, events) {
+  if (events.some(e => e.type === invalid)) return 'incomplete'
+  const count = pred => events.filter(pred).length
+  if (host === 'claude') {
+    const results = events.filter(e => e.type === 'result')
+    if (results.length > 1) return 'contradictory'
+    const r = results[0]
+    if (!r) return 'incomplete'
+    if (events.at(-1) !== r) return 'contradictory'
+    if (events.some(e => e.type === 'error')) return 'contradictory'
+    if (r.is_error === true || (typeof r.subtype === 'string' && r.subtype.startsWith('error'))) return 'host-error'
+    if (r.subtype !== 'success' || r.is_error !== false) return 'unrecognized'
+    return validCost(r.total_cost_usd) ? null : 'cost'
+  }
+  // A failed tool item alone is no failed turn; a top-level error event is fatal.
+  const bad = count(e => e.type === 'turn.failed' || e.type === 'error')
+  const done = count(e => e.type === 'turn.completed')
+  if (bad) return done ? 'contradictory' : 'host-error'
+  if (!done) return 'incomplete'
+  if (done > 1 || count(e => e.type === 'turn.started') > 1 || events.at(-1).type !== 'turn.completed') return 'contradictory'
+  return null
+}
+
+// One attempt's record, from the exit status and host stdout only: outcome 'error' unless the host ran to a normal end,
+// else 'load' or 'quiet'; the observed load; the integer exit status; a fixed failure category; the validated cost.
+function record(host, status, text, processError = false) {
+  const events = jsonLines(text)
+  const observed = loadObserved(host, events)
+  // A broken stream must still stop spending when the host also failed to exit cleanly.
+  const stream = failureOf(host, events)
+  const broken = stream === 'contradictory' || stream === 'unrecognized'
+  const failure = !broken && (processError || status !== 0) ? 'status' : stream
+  const cost = host === 'claude' ? eventCost(events) ?? null : null
+  return { outcome: failure ? 'error' : observed ? 'load' : 'quiet', loaded: observed,
+    exit: Number.isInteger(status) ? status : null, failure, cost }
+}
+const classify = (host, status, text) => record(host, status, text).outcome
+
+// A record is created exclusively, so a prior one is never rewritten; assertFresh checks a whole plan before any host call.
+function saveAttempt(file, host, status, text, processError) {
+  const rec = record(host, status, text, processError)
+  fs.writeFileSync(file, JSON.stringify(rec) + '\n', { flag: 'wx' })
+  return rec
+}
+function assertFresh(files) {
+  const taken = files.filter(f => fs.existsSync(f))
+  if (taken.length) throw new Error('destination already exists: ' + taken.map(f => path.basename(f)).join(', '))
 }
 
 const RUN_TIMEOUT_MS = 10 * 60 * 1000
@@ -70,6 +122,8 @@ function parseArgs(argv) {
   }
   if (a.help) return a
   if (!['claude', 'codex'].includes(a.host) || !a.out || (a.host === 'claude' && !a['plugin-dir'])) throw new Error(USAGE)
+  const supported = a.host === 'claude' ? require('../serial-trigger.cjs').models : ['gpt-6.1-sol']
+  if (a.model !== undefined && !supported.includes(a.model)) throw new Error('unsupported main model')
   a.runs = a.runs === undefined ? (a.host === 'claude' ? 5 : 3) : Number(a.runs)
   if (!Number.isInteger(a.runs) || a.runs < 0) throw new Error('--runs must be a whole number')
   a.maxCost = a['max-cost'] === undefined ? 8 : Number(a['max-cost'])
@@ -129,12 +183,13 @@ function buildArm(root, arm) {
   return dir
 }
 
+const readTools = ['Skill', 'Read', 'Glob', 'Grep']
 function hostArgs(host, a, dir) {
   if (host === 'claude')
     return ['-p', '--output-format', 'stream-json', '--verbose', '--model', a.model || 'claude-sonnet-5-5',
       '--setting-sources', 'project', '--plugin-dir', path.resolve(a['plugin-dir']), '--strict-mcp-config',
       '--no-session-persistence', '--max-turns', '6', '--max-budget-usd', String(RUN_BUDGET_USD),
-      '--allowedTools', 'Skill', 'Read', 'Glob', 'Grep',
+      '--tools', readTools.join(','), '--allowedTools', ...readTools,
       '--disallowedTools', 'Bash', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'TodoWrite',
       'ToolSearch']
   return ['exec', '--sandbox', 'read-only', '--ephemeral', '--disable', 'hooks', '--json',
@@ -142,14 +197,19 @@ function hostArgs(host, a, dir) {
 }
 
 // Returns the exit code: 0 when every run ended normally, 1 when any run errored or the cost stop ended the check.
-function main() {
-  const a = parseArgs(process.argv.slice(2))
+function main(argv, runHost) {
+  const a = parseArgs(argv)
   if (a.help) { console.log(USAGE); return 0 }
   const host = a.host
   const bin = resolveHost(host)
   const requests = selectRequests(JSON.parse(fs.readFileSync(path.join(HERE, 'requests.json'), 'utf8')), a.only)
   const out = path.resolve(a.out)
   fs.mkdirSync(out, { recursive: true })
+  const file = (arm, id, i) => path.join(out, `${host}-${arm}-${id}-${i}.jsonl`)
+  const summaryFile = path.join(out, `${host}-summary.json`)
+  assertFresh([summaryFile])
+  for (let i = 1; i <= a.runs; i++)
+    for (const id of Object.keys(requests)) assertFresh([file('A', id, i), file('B', id, i)])
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-routing-'))
   try {
     const dirs = { A: buildArm(root, 'A'), B: buildArm(root, 'B') }
@@ -166,20 +226,18 @@ function main() {
             stopped = true
             break run
           }
-          const p = spawnSync(bin.cmd, quote(hostArgs(host, a, dirs[arm]), bin.shell), { cwd: dirs[arm], input: r.prompt,
+          const p = runHost(bin.cmd, quote(hostArgs(host, a, dirs[arm]), bin.shell), { cwd: dirs[arm], input: r.prompt,
             encoding: 'utf8', shell: bin.shell, maxBuffer: 64 * 1024 * 1024, timeout: RUN_TIMEOUT_MS, killSignal: 'SIGKILL' })
-          const text = (p.stdout || '') + (p.stderr || '') + (p.error ? `\n${p.error.message}\n` : '')
-          fs.writeFileSync(path.join(out, `${host}-${arm}-${id}-${i}.jsonl`), text)
-          const outcome = classify(host, p.status, text)
-          // Count every recorded cost, failed runs included; a Claude Code run without one cannot be limited.
-          const spent = recordedCost(text)
-          if (spent !== undefined) { cost += spent; costliest = Math.max(costliest, spent) }
+          // Only stdout is classified and nothing of it is kept but the record.
+          const { outcome, failure, cost: spent } = saveAttempt(file(arm, id, i), host, p.status, p.stdout || '', !!p.error)
+          // Count every valid recorded cost, failed runs included; a Claude Code run without one cannot be limited.
+          if (spent !== null) { cost += spent; costliest = Math.max(costliest, spent) }
           const t = ((tally[id] ||= { expect: r.expect, A: { load: 0, quiet: 0, error: 0 }, B: { load: 0, quiet: 0, error: 0 } })[arm])
           t[outcome]++
-          console.log(`${i} ${arm} ${id} exit ${p.status} ${outcome}`)
+          console.log(`${i} ${arm} ${id} exit ${p.status} ${outcome}${failure ? ' ' + failure : ''}`)
           if (outcome === 'error') errors++
-          if (host === 'claude' && spent === undefined) {
-            console.log('stopped: a Claude Code run recorded no cost')
+          if (host === 'claude' && (spent === null || failure === 'contradictory' || failure === 'unrecognized' || p.error)) {
+            console.log('stopped: incomplete or conflicting Claude Code evidence, spend is unresolved')
             stopped = true
             break run
           }
@@ -187,7 +245,7 @@ function main() {
     if (host === 'claude' && cost > a.maxCost) console.log(`over: cost ${cost.toFixed(2)} passed ${a.maxCost}`)
     const summary = { host, runs: a.runs, cost: host === 'claude' ? Number(cost.toFixed(2)) : null, errors, stopped,
       requests: tally }
-    fs.writeFileSync(path.join(out, `${host}-summary.json`), JSON.stringify(summary, null, 2) + '\n')
+    fs.writeFileSync(summaryFile, JSON.stringify(summary, null, 2) + '\n', { flag: 'wx' })
     for (const [id, t] of Object.entries(tally))
       console.log(`${id.padEnd(12)} expect ${t.expect.padEnd(5)}  A ${cell(t.A)}  B ${cell(t.B)}`)
     return errors || stopped ? 1 : 0
@@ -196,7 +254,7 @@ function main() {
   }
 }
 
-module.exports = { loaded, classify, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
+module.exports = { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
 if (require.main === module) {
-  try { process.exitCode = main() } catch (e) { console.error(e.message); process.exitCode = 2 }
+  try { process.exitCode = main(process.argv.slice(2), spawnSync) } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

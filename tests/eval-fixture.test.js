@@ -17,20 +17,21 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
   for (const c of committed) {
     const script = fixture.scaffoldPath(c)
     assert.equal(fixture.emitScaffold(c), fs.readFileSync(script, 'utf8'), 'regenerate with: node tests/eval-fixture.cjs emit ' + path.basename(c))
-    const bash = spawnSync('bash', ['--version'], { windowsHide: true })
-    if (bash.error) { t.diagnostic('no bash: scaffold run skipped'); continue }
+    if (!hasBash) { t.diagnostic('no bash: scaffold run skipped'); continue }
     const work = tmpdir('fixture-scaffold-')
     const run = spawnSync('bash', [script], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
     assert.equal(run.status, 0, run.stderr)
     const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: work, encoding: 'utf8', windowsHide: true }).stdout.trim()
     assert.equal(head, fixture.manifestOf(c).head, 'the scaffold and the builder make one tree')
     assert.deepEqual(fixture.hashes(work), fixture.manifestOf(c).files)
+    // The scaffold ends on the manifest branch, or main when there is none: the branch the agent starts on.
+    assert.equal(gitHere(work, 'symbolic-ref', '--short', 'HEAD').stdout.trim(), fixture.manifestOf(c).branch || 'main', path.basename(c) + ' starts on its branch')
   }
 })
 
 test('the CLI: smoke prints one line per fixture and a bad case name is an error', () => {
-  const run = args => spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout: 120000 })
-  const ok = run(['smoke'])
+  const run = (args, timeout = 120000) => spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout })
+  const ok = run(['smoke'], 0) // smoke builds every fixture: the outer tether bounds it, not a fixed child timeout
   assert.equal(ok.status, 0, ok.stdout + ok.stderr)
   assert.deepEqual(ok.stdout.trim().split('\n').map(l => l.replace(/^ok\s+/, '').replace(/ \[held:.*$/, '')).sort(), names)
   assert.doesNotMatch(ok.stdout, /\[held:/, 'no fixture case is held any more')
@@ -172,10 +173,13 @@ test('a manifest branch leaves the builder and the scaffold on that branch at th
   assert.deepEqual(fixture.verify(dir, a), [])
   gitHere(a, 'switch', '-q', 'main')
   assert.ok(fixture.verify(dir, a).some(p => /^branch is main, expected feat\/some-change$/.test(p)), 'counterexample: another branch')
+  // FX may start on a task branch, so the off-main counterexample uses a disposable copy with its branch removed.
+  const branchless = copyCase(byName(FX), path.join(tmpdir('fixture-branchless-'), FX))
+  writeManifest(branchless, m => { delete m.branch })
   const plain = path.join(tmpdir('fixture-branch-plain-'), 'b')
-  fixture.create(byName(FX), plain)
+  fixture.create(branchless, plain)
   gitHere(plain, 'switch', '-q', '-c', 'other')
-  assert.ok(fixture.verify(byName(FX), plain).some(p => /^branch is other, expected main$/.test(p)), 'counterexample: off main without a branch')
+  assert.ok(fixture.verify(branchless, plain).some(p => /^branch is other, expected main$/.test(p)), 'counterexample: off main without a branch')
   if (!hasBash) return t.diagnostic('no bash: scaffold run skipped')
   const script = path.join(tmpdir('fixture-branch-script-'), 'scaffold.sh')
   fs.writeFileSync(script, fixture.emitScaffold(dir))

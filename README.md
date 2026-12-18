@@ -29,7 +29,10 @@ claude plugin marketplace add wotjr1649/marketplace
 claude plugin install devflow@wotjr1649
 ```
 
-Open a new session. The plugin ships skills and a helper script; it ships no hooks and adds nothing at session start.
+Windows installations include one lean `SessionStart` definition. Enable the plugin in a trusted folder.
+Review the definition in `/hooks` before using it in Codex. Remove any earlier manual lean registration
+before upgrading. For supported paths, trust and fallback, see [delivery checks](docs/development.md#lean-delivery).
+
 [Version-specific release and CI evidence](https://github.com/wotjr1649/devflow/releases)
 
 ## Use
@@ -40,6 +43,11 @@ documents, Git and the pull request on every request; nothing is stored between 
 directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
 skill on its own.
 
+Lean favors reuse and focused edits. It defaults on at verified fresh startup, with entry fallback
+on confirmed new conversations. Say `devflow lean off` to disable or `devflow lean on` to enable.
+Compaction adds a recovery reminder only. An unknown choice stays inactive. The choice lasts for this conversation. Both settings keep all approvals and checks.
+See [measurement criteria](docs/development.md#task-cost) before claiming savings.
+
 A long session costs more than devflow's own text: in one measured change cycle, the devflow entry and one stage file
 were about 0.5% of the context each model call re-read. Start a new session for each change, or at a stage boundary of
 a long one; the stage comes back from the documents, Git and the pull request. Every change keeps the independent
@@ -49,14 +57,15 @@ risk, with a higher tier for trust, security or design changes.
 | Start here | Example request | First outcome |
 | --- | --- | --- |
 | Small change | “Fix the empty title and run the existing check.” | Agree the scope and check, then build; no documents. |
-| Consequential change | “Plan a change to the public response format. Ask before implementing.” | A draft intent, then a spec and plan you approve before building. |
+| Ordinary feature | “Add a CSV export option to the report command.” | A short plan in the conversation, then build and run the affected checks; no extra documents or approval, and the safety gates stay. |
+| Consequential change | “Plan a change to the public response format. Ask before implementing.” | A draft intent and design, then one request for your approval before building. |
 | Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | A cited diagnosis and a draft intent for the follow-up. |
 
 ### Documents and approval
 
-A consequential change (a shared contract, architecture, several components, trust or security) keeps
+A consequential change (a shared contract, architecture, material cross-component impact, an irreversible change, trust or security; never a file count) keeps
 `intent.md`, `plan.md` and, when contracts change, `spec.md` in `docs/changes/<id>/`, from the templates in the
-Design skill's `assets/`; they hold no Status line. After you approve a gate, the agent runs the helper's `approve`,
+Design skill's `assets/`; they hold no Status line. Design asks once for all outstanding digests. After you approve, the agent runs the helper's `approve`,
 which writes one `approval.json` for the folder that binds the content by digest, and `approval <folder>` reports a
 later edit as stale. Active folders from earlier versions carry Status lines: approve them once and remove the lines.
 Check and review evidence goes to the pull request body, or without a PR to the report.
@@ -112,7 +121,8 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
   `delegation-check` before and after each delegate catches visible effects without running git after the agent; it
   is not isolation. See [host facts](docs/research/host-facts.md).
 - Models: the supported models and what was last measured on each are in the
-  [eval contract](docs/specs/eval.md#models). With Haiku as the main model, start it with `/devflow`.
+  [eval contract](docs/specs/eval.md#models). Claude main sessions use Sonnet or Opus.
+  Haiku can gather read-only evidence only when the host enforces its allowed files and tools.
 - There is no automatic Issue text filter: before an Issue, PR or comment write, the agent checks the text as the
   [safety contract](docs/specs/safety.md#secrets-and-public-text) requires.
 

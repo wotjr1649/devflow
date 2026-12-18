@@ -1,31 +1,29 @@
 ---
 name: devflow-maintain
-description: "Runs devflow's Maintain stage: incidents, regressions and lessons. Use when the user runs this command."
+description: Runs Maintain. Use when explicitly invoked.
 disable-model-invocation: true
 ---
 
 # Maintain
 
-Read the [devflow](../devflow/SKILL.md) entry first unless it is loaded; its rules and safety apply here.
-Helper: `../devflow/scripts/devflow-check.cjs`.
+Apply [devflow](../devflow/SKILL.md) first. Read unless current.
 
-Reads: the signal, the affected revision or artifact, its intent, checks and owning contracts.
-Leaves: a diagnosis in the report and a fix sized by Plan, or a lesson where it belongs.
+Reads: signal, revision/artifact, intent, checks, contracts.
+Leaves: diagnosis/limits, fix or lesson.
 
 ## Diagnose
 
-- Reproduce, trace read-only or test the cause before changing anything.
-- Tie the signal to the affected revision or artifact; separate observation from diagnosis.
-- Cite each claim to a record (path:line, or a command and its output); a claim without one is a hypothesis.
-  Redact secrets and private data in quoted records.
+Diagnosis alone is read-only. Link signal to revision/artifact. Compare timing and impact against a healthy control. Trace/reproduce before edits. [Diagnose](../devflow/references/diagnosis.md) as needed.
+Separate observations and diagnosis. Cite redacted path:line or command/output per claim, else mark hypothetical. Recovery proves no cause.
+Missing evidence or no reproduction: leave open with limits, hypotheses and next discriminating check.
 
 ## Follow up
 
-- A repeated event reuses its intent; a new one goes to Plan, which sizes the fix: a small change, or a draft intent
-  linking the signal. Keep a regression check when the defect can be tested.
-- A lesson goes where it can be enforced: a test first, else the owning spec or project instruction.
+Compare prior evidence, scope and fix. Never inherit grants or edit archives. Changed scope returns to Plan.
+Only the same event with unchanged criteria reuses intent. Otherwise Plan sizes the fix. Link consequential intent to signal.
+After authorized repair recheck original symptom and control. Keep feasible regression tests.
 
 ## Exit
 
-- [ ] Signal diagnosed with cited evidence.
-- [ ] The fix sized by Plan, or the lesson recorded.
+- [ ] Report evidence/uncertainty.
+- [ ] Open, sized or lesson in test, else spec/instructions.

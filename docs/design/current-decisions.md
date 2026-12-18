@@ -61,10 +61,15 @@ host offers a shared, durable work record both hosts read.
 
 ## Change documents
 
-**Choice and reason.** A small change (named files and checks, no shared contract) has no documents. A consequential
-change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the Design
-templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-` or
-`i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
+**Choice and reason.** A small change (a clear outcome, bounded effects, files and a credible check established by the
+request or a lookup, no shared contract) has no documents. An ordinary feature with clear scope and success criteria
+needs only a short plan in the conversation, then direct work with the affected checks, and no extra document or
+approval; safety gates stay. Impact and verifiability decide size: the project supplies
+technical facts, one file can still hold a contract or permission, an irreversible or materially cross-component
+change is consequential whatever its file count, and no lookup or document supplies authority.
+A consequential change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
+Design templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-`
+or `i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
 each document stays under the spec-file budget: an ID that collects milestones grows without bound and scatters the
 current contract across history instead of `docs/specs/`.
 The last implementing PR moves the folder to `docs/archive/YYYY-MM-DD-<id>/` (OpenSpec's archive naming, #422) and
@@ -74,9 +79,10 @@ settled contracts to `docs/specs/`: dated names sort by time without an Issue, a
 Change documents hold no Status or hash line; approval is a separate record, below. Intent criteria are agreed before
 Build, as the engineers' article asks of sign-off criteria.
 
-**Alternatives.** A status file or progress section (see above). Documents for every change: the playbook's full file
-set raises the cost of small changes, and a benchmark found no benefit for one- or two-file changes
-([research](../research/sources.md#writing-on-orchestration)).
+**Alternatives.** A status file or progress section (see above). Requiring a named file asks users for facts the project
+can supply, and treating every one-file edit as small misses shared contracts and trust effects. Documents for every
+change: the playbook's full file set raises the cost of small changes, and a benchmark found no benefit for one- or
+two-file changes ([research](../research/sources.md#writing-on-orchestration)).
 
 **Revisit when.** A shared-contract change ships a defect that a different document split would have caught.
 
@@ -97,8 +103,9 @@ added questions and no evidence (#444); an octopus merge or a changed entry stil
 content and proof, not authority; a trust or security change still needs a READY audit that names the design digest. Active folders were approved again once and archived folders keep their
 Status lines, read by `approval <file>`.
 
-Approval asks as little as the two gates allow (#444): with no open question and the design drafted, one answer
-approves both gates; re-approval asks once for every stale gate and shows the diff since the recording commit, or says
+Approval asks as little as the two gates allow (#444): small changes and work within valid approvals ask none. Plan leaves a draft
+intent, and Design exit asks once for every outstanding digest. Only an explicit approval of the shown proposal counts,
+once. Re-approval asks once for every stale gate and shows the diff since the recording commit, or says
 no approved copy is readable; Git-free, the approval turn is the confirmation, and a later session asks again only for
 a folder not kept in the user's own working copy. A review stays valid across commits that only record approval or
 move a change folder unchanged.
@@ -140,17 +147,12 @@ permission to read a sibling skill folder, or direct invocation stops reading th
 
 ## Routing without a session-start card
 
-**Choice and reason.** The plugin ships no hooks and adds nothing at session start; hosts load devflow automatically through
-the project routing line, which the [routing check](../specs/eval.md#routing-check) found necessary
-([workflow](../specs/workflow.md#session-start)). The [trigger eval](../specs/eval.md#trigger-eval) measures routing
-against a should-trigger rate of 80% and a false-positive rate of 10%; below either, the owner decides, and nothing is
-added automatically. The start card cost input tokens on every start and again on each Codex resume
-([host facts](../research/host-facts.md)), and its failure blocked local work. Signing off on agreed evals rather than
-adding mechanisms follows the engineers' article; agent-skills ships no wired session hook.
+**Choice and reason.** [Lean delivery](../specs/workflow.md#conversation-mode) covers local edits even
+when the workflow stays quiet. Project routing still selects consequential work. Measure the startup
+cost separately. The [trigger thresholds](../specs/eval.md#trigger-eval) per model apply only to authorized research.
 
-**Alternatives.** Keeping a one-line start bootstrap: it would help lifecycle requests that a description misses
-(#135) but brings back per-start cost and a second routing path, so it waits for an eval result below the threshold.
-Prompt-text routing cues: an earlier version removed them because they fired in every project.
+**Alternatives.** Loading the workflow everywhere would spend context on unrelated requests.
+Tracking every prompt would introduce persistent state and extra execution.
 
 **Revisit when.** A recorded trigger eval falls below a threshold, or a host changes how it lists or drops skill
 descriptions.
@@ -289,7 +291,7 @@ adopts it.
   and an automatic transition would skip the approval gates and the merge's own request.
 - An eval for each production incident: the follow-up keeps a deterministic regression check that CI runs without
   model calls ([follow-up](../specs/workflow.md#going-back-and-follow-up)).
-- Approval prompts as gates: devflow ships no hooks and grants, asks for or denies no permission; approval prompts are
+- Approval prompts as gates: devflow grants, asks for or denies no permission; approval prompts are
   host settings the user or an administrator owns, and integration is gated by server protection and an explicit
   request.
 - Rollback rehearsal: project-owned. Deploy only requires the rollback to be named; the project supplies deployment and
@@ -298,7 +300,7 @@ adopts it.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed in Build under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
 - Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
-  added or replaced runs the trigger eval and the routing check; behavior cases run per release
+  added or replaced may run targeted trigger or routing cases when authorized, never as a gate; behavior cases run per release
   ([when to run](../specs/eval.md#when-to-run)).
 - A baseline metric field in the intent: not adopted. Metrics have no consumer yet (above); a baseline that matters
   goes into an acceptance criterion.
@@ -344,7 +346,8 @@ earlier apparatus (about 2,900 lines of runner code and 3,500 of tests) spent mo
 rather than product defects, and its intervals at affordable trial counts were too wide to decide. Each behavior case
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
 one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
-Behavior cases run per release, not per PR or per model change (#444, #427): seven cases at three trials catch only
+Trigger statistics and routing rates are research under separate authorization, never a release or integration gate
+(`risk-based-workflow`). Behavior cases run per release, not per PR or per model change (#444, #427): seven cases at three trials catch only
 gross breaks, three need an OS sandbox, users receive changes only through a release, and no compared workflow tool
 runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review
 checked it; model compliance stays open until the release run.

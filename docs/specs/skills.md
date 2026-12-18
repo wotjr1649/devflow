@@ -34,6 +34,11 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   `allow_implicit_invocation: false`. Each says what its stage reads, what artifact it leaves and its exit check, and
   links back to the entry.
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
+- `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
+  failure needs it. It adds no gate, file or store.
+- `skills/devflow/references/lean.md`: shared startup and fallback guidance for `devflow lean on` ([mode](workflow.md#conversation-mode)); mandatory rules never live in it.
+- `skills/devflow/references/recovery.md`: the rare Git re-approval, Git-free approval and Git-free evidence restart rules
+  that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
 - Templates in `skills/devflow-design/assets/`: `intent.md`, `spec.md` and `plan.md` hold no Status line and no
   progress section, and `REVIEW.md` has no Status line. A session reads a template only when it starts that document,
@@ -45,8 +50,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 ## Skill descriptions
 
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. Concrete
-  triggers apply to model-invoked skills; the explicit-only stage skills end with "Use when the user runs this
-  command." Hosts pick a skill from its description and drop long ones when many are installed; in a project, the devflow entry
+  triggers apply to model-invoked skills; the explicit-only stage skills end with "Use when explicitly invoked." Hosts pick a skill from its description and drop long ones when many are installed; in a project, the devflow entry
   loads automatically only through the [routing line](repository.md#project-agentsmd-format).
 - An independent skill's description names no other skill and does not overlap another's scope.
 - After a description change, the [trigger eval](eval.md) can measure routing.
@@ -54,25 +58,33 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 ## Links and references
 
 - References sit one level below the skill that links them. Stage files link the entry, Design's templates (Plan) and
-  the delegation reference (Build, Test); the entry links the stage files and the delegation reference. No reference
-  links another.
+  the delegation reference (Build, Test) and the diagnosis reference (Build, Test, Maintain) and the recovery reference (Build
+  only); the entry links the stage files, the delegation reference and the optional lean reference. No reference links another.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
-- The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted, which a stage
-  file names as `../devflow/scripts/devflow-check.cjs`; it is never searched for.
+- The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted. Every stage
+  applies the current entry first and inherits its safeguards and helper path. Never search for the helper.
 
 ## Budgets
 
-Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
+Each SKILL.md is at most 500 tokens. Keep lower limits below. Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
 `tests/devflow-token-budget.cjs` enforces them.
 
 | Unit | Limit |
 |---|---|
-| entry `skills/devflow/SKILL.md` | 700 |
-| each stage `SKILL.md` | 600 |
+| entry `skills/devflow/SKILL.md` | 500 |
+| each stage `SKILL.md` | 500 |
+| Plan / Design / Build | 400 / 440 / 500 |
+| Test / Deploy / Maintain | 463 / 500 / 263 |
+| decision-interview / write-prompts / agent-instruction-design | 429 / 500 / 437 |
+| entry and independent descriptions combined | 250 |
+| routing fixture B minus A | 112 |
 | `references/delegation.md` | 400 |
-| entry plus any one stage | 1,300 |
+| `references/diagnosis.md` | 350 |
+| `references/recovery.md` | 180 |
+| `references/lean.md` | 100 |
+| entry plus any one stage, with or without `references/lean.md` | 1,300 |
 | all skill descriptions together | 499 |
-| project AGENTS.md | 813, no dated or versioned text |
+| project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |
 
 Over a limit: remove duplication, then move detail the model rarely needs into a reference.
@@ -81,4 +93,4 @@ Over a limit: remove duplication, then move detail the model rarely needs into a
 
 Shipped skill text names none of the retired work-memory mechanisms (the per-session status summary injected at start,
 the private progress file, progress comments on Issues, the Issue status section, the assignment check and its state
-tool, plugin hooks) and no memory tool by name. `tests/skills.test.js` holds the exact term list.
+tool, plugin hooks except lean delivery) and no memory tool by name. `tests/skills.test.js` holds the exact term list.

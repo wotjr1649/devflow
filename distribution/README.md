@@ -9,5 +9,12 @@ Use a host that supports the marketplace's `git-subdir` source. See the release 
 See the [Devflow source repository](https://github.com/wotjr1649/devflow) for usage, development and verification
 documentation, and [GitHub Releases](https://github.com/wotjr1649/devflow/releases) for versioned release notes.
 
-This package contains the host manifests and the skills with their helper script and templates; it ships no hooks. Its
-commit message identifies the exact source commit. License and source credits accompany the package.
+Windows lean startup uses Git Bash in Claude Code and PowerShell in Codex. Both need Windows PowerShell on C: and
+`C:\Program Files\nodejs\node.exe`. Enable the plugin in a trusted folder. Review the bundled
+`SessionStart` definition in Codex with `/hooks`. Remove any manual lean registration before upgrade.
+
+New conversations default to lean. Use `devflow lean off` or `devflow lean on` for this conversation.
+If startup is unavailable, devflow applies the default on entry to a known new conversation.
+Compaction only reminds the model to respect a previous choice. No choice is persisted.
+
+The package commit identifies its source. License and source credits accompany the package.

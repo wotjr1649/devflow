@@ -80,11 +80,11 @@ test('an origin URL that is a GitHub host without a readable slug, or not in a p
     ['git@example.com:[git@github.com]:repo.git', 'unsupported origin URL'],
     ['https://example.com/%40github.com/x.git', 'unsupported origin URL'],
   ]
+  const f = fixture()
   for (const [url, reason] of cases) {
-    const f = fixture()
     f.git('remote', 'set-url', 'origin', url)
     assert.equal(command(f.env, f.root, 'before').out, 'UNVERIFIED remote ' + reason, url)
-    assert.equal(f.remote.calls.length, 0)
+    assert.equal(f.remote.calls.length, 0, url)
   }
 })
 
@@ -106,10 +106,23 @@ test('remote refuses malformed records', () => {
   assert.match(command(malformed.env, malformed.root, 'before').out, /^UNVERIFIED remote /)
 })
 
-test('a failed gh request before delegation suggests the sandbox', () => {
+test('a failed gh request suggests the sandbox before delegation and after it, with the work tree unchanged or changed', () => {
   const f = fixture()
   f.remote.fail = true
   assert.equal(command(f.env, f.root, 'before').out, `UNVERIFIED remote gh request failed\n${sandboxHint}`)
+  f.remote.fail = false
+  const token = before(f)
+  f.remote.fail = true
+  assert.equal(after(f, token), `local: unchanged\nremote: unverified gh request failed\n${remoteAfterHint}\nUNVERIFIED remote`)
+  assert.equal(fs.existsSync(manifest(token)), false)
+  f.remote.fail = false
+  const changedToken = before(f)
+  assert.notEqual(changedToken, token)
+  fs.writeFileSync(path.join(f.root, 'tracked'), 'changed')
+  f.remote.fail = true
+  const out = after(f, changedToken)
+  assert.match(out, /^local: changed\n/)
+  assert.ok(out.endsWith(`remote: unverified gh request failed\n${remoteAfterHint}\nLOCAL_CHANGE`), out)
 })
 
 test('inaccessible gh candidates suggest the sandbox', t => {
@@ -135,14 +148,6 @@ test('before and after run gh with the caller environment and a 60 second limit 
   }
 })
 
-test('a failed gh request after delegation suggests the sandbox', () => {
-  const f = fixture()
-  const token = before(f)
-  f.remote.fail = true
-  assert.equal(after(f, token), `local: unchanged\nremote: unverified gh request failed\n${remoteAfterHint}\nUNVERIFIED remote`)
-  assert.equal(fs.existsSync(manifest(token)), false)
-})
-
 test('an access error hashing the gh binary after delegation suggests the sandbox', t => {
   const f = fixture()
   const token = before(f)
@@ -152,16 +157,6 @@ test('an access error hashing the gh binary after delegation suggests the sandbo
     return open(...args)
   })
   assert.equal(after(f, token), `local: unchanged\nremote: unverified gh changed\n${remoteAfterHint}\nUNVERIFIED remote`)
-})
-
-test('a failed gh request still suggests the sandbox when the work tree changed', () => {
-  const f = fixture()
-  const token = before(f)
-  fs.writeFileSync(path.join(f.root, 'tracked'), 'changed')
-  f.remote.fail = true
-  const out = after(f, token)
-  assert.match(out, /^local: changed\n/)
-  assert.ok(out.endsWith(`remote: unverified gh request failed\n${remoteAfterHint}\nLOCAL_CHANGE`), out)
 })
 
 test('inaccessible gh config during after suggests the sandbox', t => {

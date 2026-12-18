@@ -20,11 +20,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The ruleset requires Linux and macOS on Node 22 and 24, which gate integration; the other jobs are advisory.
+        # The ruleset requires Linux and macOS on Node 24 and 26, which gate integration; the other jobs are advisory.
         # A push to main runs Linux only: a strict merge commit has the tree its PR run checked, and unassigned macOS
         # runners would hold the post-merge check (#271).
         os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
-        node: [22, 24, 26]
+        node: [24, 26]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -3,7 +3,7 @@
 Devflow is a development workflow plugin for AI agents. It guides a change through plan, design, build, test, deploy
 and maintain stages with approved documents and recorded evidence, with or without Git. GitHub Issues are optional.
 
-Install Node.js 22 or later on your PATH for the helper's approval, delegation and merge checks. Install and update
+Install Node.js 24 or later on your PATH for the helper's approval, delegation and merge checks. Install and update
 `devflow@wotjr1649` through the [shared marketplace](https://github.com/wotjr1649/marketplace).
 Use a host that supports the marketplace's `git-subdir` source. See the release notes for the verified host versions.
 See the [Devflow source repository](https://github.com/wotjr1649/devflow) for usage, development and verification

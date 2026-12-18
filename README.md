@@ -110,7 +110,7 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
 
 ## Prerequisites and limits
 
-- The helper (`approval`, `delegation-check`, `merge-impact`) needs Node.js 22 or later; the skills themselves are
+- The helper (`approval`, `delegation-check`, `merge-impact`) needs Node.js 24 or later; the skills themselves are
   Markdown. Git is optional; `delegation-check` and `merge-impact` need a Git 2.45 or later repository, and the remote part of
   `delegation-check` an authenticated GitHub CLI (`gh`) with a `github.com` origin; without a GitHub origin the check
   is local-only and says so.

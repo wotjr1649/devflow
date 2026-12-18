@@ -174,7 +174,7 @@ and compare the source SHA with the cache contents. Do not run the development `
 
 ### Verify a checkout before installation
 
-From a Git clone, confirm Git and Node.js 22, 24 or 26 are available, then run:
+From a Git clone, confirm Git and Node.js 24 or 26 are available, then run:
 
 ```powershell
 node --test tests/*.test.js

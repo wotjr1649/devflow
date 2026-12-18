@@ -16,7 +16,7 @@ Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation chec
   `delegation-check before|after <token>`, `merge-impact`.
   An unknown path holds that check only; the helper is never found by searching, because a found path grants no
   authority.
-- The helper is self-contained (Node.js 22 or later, no dependencies) and reads no project profile or work record.
+- The helper is self-contained (Node.js 24 or later, no dependencies) and reads no project profile or work record.
   `delegation-check` and `merge-impact` need Git 2.45 or later, the first with lazy fetch off. `approval <folder>` and
   `approve` run Git only to prove a source (and `gh` for a `PR #<n>` source), never the network otherwise.
 - Exit 0 writes the output to stdout; any other exit writes it to stderr. Exit 2 is a usage error (an unknown command

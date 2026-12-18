@@ -3,8 +3,9 @@
 ## Problem
 The [0.20.0 Codex live timing](../../specs/packaging.md#release-0200-codex-live-timing) exception moved the Codex live
 model portion of every release evidence obligation, and the live child receipt of lean, to after the 0.20.0
-publication. It also says missing deferred results block the next version. Tag `package-v0.20.0` exists, so 0.21.0 is
-that version, 0.21.0 rather than 0.20.1: [Version](../../specs/packaging.md#version) makes behavior changes minor, and the lean test rule is one. 0.21.0 differs from 0.20.0 in the runtime only by the two manifest version values and the advisory
+publication. It also says missing deferred results block the next version. Tag `package-v0.20.0` exists, so the next
+version is 0.21.0, not 0.20.1: [Version](../../specs/packaging.md#version) makes behavior changes minor, and the lean test
+rule is one. 0.21.0 differs from 0.20.0 in the runtime only by the two manifest version values and the advisory
 `skills/devflow/references/lean.md` (small-test rule). Collecting the same live model checks once on 0.20.0 and again
 on 0.21.0 costs time and spending and adds no information, and no document says how the deferrals end. Release
 maintainers and both hosts' evidence reviewers are affected.
@@ -28,7 +29,7 @@ the release smoke checklist in `docs/development.md` and the decisions in `docs/
 ## Decisions
 1. **The 0.20.0 deferrals are closed by the 0.21.0 release evidence** (owner). It is the evidence collected once on the
    installed 0.21.0 candidate on both Windows hosts, each item to its original proof standard. Reason: the only runtime
-   difference from 0.20.0 to 0.21.0 is `references/lean.md` (advisory), so 0.21.0 evidence proves the same functionality
+   difference from 0.20.0 to 0.21.0 is `references/lean.md` (advisory), so 0.21.0 evidence covers and replaces the deferred outcomes (it does not verify 0.20.0)
    at the same or a stricter standard and avoids running the same model checks twice.
 2. **Open 0.20.0 outcomes are recorded as "superseded by 0.21.0 evidence, not verified on 0.20.0"** in the release
    record (owner). Reason: 0.20.0 was never verified for them, and the record must not imply otherwise.
@@ -36,11 +37,14 @@ the release smoke checklist in `docs/development.md` and the decisions in `docs/
    live child receipt on an implementer delegation, with reviewer zero. Reason: they were observed and need no
    replacement.
 4. **No other relaxation** (owner): no exception for 0.21.0, every release evidence item mandatory on both hosts,
-   nothing post-publication, stops and safety unchanged. This replaces the earlier recommendation of the
-   lean-test-rule intent (collect the 0.20.0 results before the next release, then planned as 0.21.0, or approve a separate exception for it).
+   nothing post-publication, stops and safety unchanged. This replaces the recommendation in the archived
+   lean-test-rule intent, which called the release 0.20.1: collect the 0.20.0 results before that release, or approve a
+   separate exception for it.
 5. **The release is 0.21.0, not 0.20.1** (owner). Reason: the lean test rule is a behavior change, and the version rule bumps minor for those.
-6. *Proposed (parent answer, owner to approve):* closure holds only while 0.21.0 differs from 0.20.0 in nothing else in the runtime and its evidence is
-   complete; otherwise the deferrals stay open and block. Reason: the owner's reason is exactly that runtime
+6. *Proposed (parent answer, owner to approve):* closure holds only while the 0.21.0 runtime differs from 0.20.0 in
+   nothing but the two version values and `references/lean.md`, and its evidence is complete; otherwise the deferrals
+   stay open and block. The comparison is the `package-v0.20.0` package against the 0.21.0 release package, with the
+   automatically pinned `SOURCES.md` source link normalized. Reason: the owner's reason is exactly that runtime
    difference, so a wider diff voids it.
 7. *Proposed (parent answer, owner to approve):* proven items never count toward 0.21.0 items whose identity differs (the lean body changed). 0.21.0
    collects its own Claude live child receipt. Reason: [evidence reuse](../../specs/eval.md#when-to-run) needs a

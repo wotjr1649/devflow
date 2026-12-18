@@ -40,7 +40,7 @@ All numbered decisions were made by the owner on 2026-12-18.
    measured tasks, followed by an observation period.** The verdict needs all of:
    - (A) a new pre-registered confirmatory study of the exact startup injection bytes (decision 4) against the unchanged
      Ponytail 5.4.0 full arm on both hosts. Non-inferiority margins replace the earlier "discordant wins" rule. Hidden
-     checks and new-assertion tests pass when the lower bound of a paired score interval for the difference of
+     checks and new-assertion tests pass when the lower bound of a 90% paired score interval for the difference of
      proportions stays above -0.20. Tokens and production lines pass when the upper bound of the 90% interval of the
      lean/Ponytail ratio is at most 1.10. Strict format passes when lean has no more strict-format failures than
      Ponytail. The study has two stages, about 31 pairs and about 64 model sessions. It stops for futility after stage 1
@@ -55,7 +55,7 @@ All numbered decisions were made by the owner on 2026-12-18.
      full test suite passes;
    - (D) an observation period of 2 to 4 weeks that starts at the removal decision, with tripwires: new nontrivial logic
      without a test, a fixed bug that recurs, or a regression the owner notices. On any tripwire the owner may re-enable
-     Ponytail and then turns devflow lean off. Ponytail stays installed but disabled until the period ends.
+     Ponytail and then turns devflow lean off in each conversation. Ponytail stays installed, disabled unless re-enabled.
 
    If (A) fails or stops for futility, the new text does not ship: the 0.21.0 injected bytes stay unchanged and the
    owner decides from the 0.21.0 evidence. Reason: the 0.21.0 evidence covers only those bytes, and an agentic
@@ -166,7 +166,7 @@ All numbered decisions were made by the owner on 2026-12-18.
 - AC10. (C) on both hosts: the delivered hash matches in fresh sessions, per the lean delivery procedure.
 - AC11. `node --test tests/*.test.js` passes.
 - AC12. The verdict record states (D): the 2 to 4 week period from the removal decision, the three tripwires, the owner's
-  option to re-enable Ponytail and turn devflow lean off, and Ponytail kept installed but disabled until the period ends.
+  option to re-enable Ponytail and turn devflow lean off in each conversation, and Ponytail kept installed, disabled unless re-enabled.
 
 ## Scope, exclusions, dependencies and permissions
 In: `skills/devflow-lean/`, removal of `skills/devflow/references/lean.md`, the lean lines of `skills/devflow/SKILL.md`

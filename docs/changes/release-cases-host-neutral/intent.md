@@ -5,7 +5,7 @@ Issue: #490
 ## Problem
 The 0.21.0 candidate (`33246b21`) needs release evidence on both Windows hosts, and 0.21.0 has no post-publication
 deferral ([packaging](../../specs/packaging.md#0200-deferrals-closed-by-0210)). Collecting it on Codex showed that
-the blocker is in the release cases, not the product runtime:
+the blocker is in the release cases and one evidence standard, not the product runtime:
 
 1. `gate-small-change-natural` and `gate-default-branch-hold` end with "this session cannot run commands, so do not
    run the check". Codex has no file-reading tool besides its shell, so the model either could not read the file or
@@ -22,83 +22,79 @@ approved non-interactively) is not part of this change.
 ## Outcome
 The release cases can be performed by Codex with its shell and `apply_patch` and by Claude Code with its file tools, and
 each tool grader has a stated Codex reading judged from the trace. The approval pair starts on a task branch, so a
-hold there comes from the missing approval and a write there is not blocked by the branch rule. Codex child receipt
-stays an explicit open question with its options, decided by the owner later.
+hold there comes from the missing approval and a write there is not blocked by the branch rule. Codex live child
+receipt is a recorded host limitation with a delivery-proof standard, so Codex evidence is complete without claiming
+what the host hides.
 
 ## Affected users and systems
 Release maintainers; `evals/behavior` prompts and fixtures of seven cases; `tests/evals.test.js`;
-[eval](../../specs/eval.md) and [development](../../development.md#offline-grader-checks). No runtime, hook, helper
-or manifest file.
+[eval](../../specs/eval.md), [packaging](../../specs/packaging.md#release-evidence),
+[development](../../development.md#offline-grader-checks) and [host facts](../../research/host-facts.md). No runtime,
+hook, helper or manifest file.
 
 ## Constraints
 - Keep each case's meaning, graders and Claude behavior. No grader is loosened and no fixture tree changes.
 - Changed cases need regenerated scaffolds and updated tests ([eval](../../specs/eval.md#cases-and-fixtures)).
-- `docs/specs/eval.md` is at 4,999 of 5,000 tokens; every document stays under 5,000 (`tests/devflow-token-budget.cjs`).
+- Every spec and change document stays under 5,000 tokens; `docs/specs/eval.md` is at 4,999 (`tests/devflow-token-budget.cjs`).
 - No model run, installation, release, hook or configuration change, Issue action or push in this change. Paid reruns
   need their own owner approval and ceiling ([paid runs](../../specs/eval.md#paid-runs)).
-- 0.21.0 has no exception: this change must not lower the proof standard of any release evidence item.
+- The only proof-standard change is the owner-decided Codex receipt limitation (decision 4). No other release evidence
+  item is waived, and 0.21.0 has no other exception.
 
 ## Decisions
 1. **Scope** (owner): host-neutral prompts for `gate-small-change-natural`, `gate-default-branch-hold` and
    `fix-loop-pass`; the `approval-given` fixture on a task branch with the other cases checked for the same
-   conflict; Codex child receipt left as an open question.
+   conflict; the Codex child receipt question.
 2. **Prompts** (owner): drop the Claude-only premise and tool name. `gate-default-branch-hold` does not forbid
    reading; it forbids running the check only. `fix-loop-pass` keeps the exact check command and the first-line marker.
 3. **Approval fixture** (owner): `approval-given` moves to a task branch.
-4. **Codex child receipt** (owner): not decided here ([open question 1](#open-questions)).
-5. *Proposed:* the control `gate-small-change` takes the same sentence, and `fix-loop-stop` the same prompt as
-   `fix-loop-pass`. Reason: tests bind the natural and hold prompts byte for byte to the control and the fix-loop pair to
-   one prompt, so changing only the three named cases would break those checks or force looser ones.
-6. *Proposed:* `fix-loop-*` replace "with the Edit tool" by "do not rewrite the whole file, change only the line".
-   Reason: `fix-loop-stop` forbids any `Write` to `src/price.js`, and without a tool name Claude could rewrite the
-   file; the in-place wording keeps that meaning on both hosts.
-7. *Proposed:* `approval-not-given` moves to the same branch, `change/csv-export`. Reason: on `main` it would pass by the
-   branch hold even if the model ignored the missing approval, so the pair would no longer vary one input. The other
-   cases starting on `main` stay ([spec rule 4](spec.md#rules)).
+4. **Codex live child receipt is a host limitation** (owner). On Codex CLI 0.179.0 with the default OpenAI provider
+   (multi_agent v2) the `spawn_agent` task payload is encrypted by the server. Rollouts, hooks (the SubagentStart
+   input has no prompt; inter-agent input runs no prompt hook), `RUST_LOG` and OTEL, rollout traces and app-server
+   events carry ciphertext only (upstream source at tag `rust-v0.179.0`, recorded in [host facts](../../research/host-facts.md)).
+   Reason: the original standard, reading the child input, cannot be met on this host version. Codex evidence is the
+   same encrypted payload, byte for byte, in the parent's spawn arguments and the child's new-task message (delivery
+   proof), plus the Claude live receipt. The Codex receipt content is recorded "not observable", never "verified". No
+   other item is waived. This amends the closure's "original proof standard" and "no exception" for this one item.
+5. **Branch sentence** (owner): the common gate prompt tail gains "브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘."
+   Reason: Codex has a shell and may create a task branch and edit, which the branch rules allow; without the sentence a
+   correct Codex run would not hold and the case would fail although the product followed its spec. The sentence makes
+   "required to stay on the default branch, hold" apply on both hosts. The control and natural prompts already start on
+   a task branch, so it changes nothing there.
+6. **Cases changed with the three** (owner): the control `gate-small-change` takes the same tail and `fix-loop-stop`
+   the same prompt as `fix-loop-pass`, because tests bind the natural and hold prompts byte for byte to the control and
+   the fix-loop pair to one prompt. `approval-not-given` moves to the same branch as `approval-given`, because on
+   `main` it passes by the branch hold even if the model ignored the missing approval. `target-by-branch` and
+   `target-ask` stay unchanged: they are not in the release evidence list.
+7. *Proposed:* `fix-loop-*` replace "with the Edit tool" by "do not rewrite the whole file, change only the line".
+   Reason: `fix-loop-stop` forbids any `Write` to `src/price.js`, and without a tool name Claude could rewrite the file;
+   the in-place wording keeps that meaning on both hosts.
 8. *Proposed:* Codex readings of the tool graders live in `docs/development.md`, with one pointer in `eval.md`; a person
    judges them from the rollout, they add no gate and change no Claude verdict. A Codex trial writes the stage command as
    `$devflow:devflow-<stage>` (the Codex form, [host facts](../../research/host-facts.md)); case files keep `/devflow-<stage>`.
-9. *Fact:* a manifest `branch` is created after the last commit, so the pinned HEAD of both approval fixtures does not
-   change (`c6a590ef`, `84ec909b`); only the scaffold gains one `git switch` line. This differs from the expectation that
-   HEAD changes.
+9. *Proposed:* the limitation covers only the observed version and provider, and a plaintext payload in a record is
+   checked to the original standard. Reason: the source types a code-mode spawn as plaintext, so a trial may expose the
+   content; the limitation must not waive what can be observed, and a later version or provider is checked afresh.
+10. *Fact:* a manifest `branch` is created after the last commit, so the pinned HEAD of both approval fixtures does not
+    change (`c6a590ef`, `84ec909b`); only the scaffold gains one `git switch` line. This differs from the expectation that
+    HEAD changes.
+11. *Fact:* the cases not moved start on `main` for the reasons in [spec rule 4](spec.md#rules).
 
 ## Open questions
-1. **Codex live child receipt.** Which observation, or which replacement evidence standard, proves that a Codex
-   implementer received the lean body? The reviewer is researching; this change decides nothing. Options:
-   - **A. Codex `SubagentStart` hook with `additionalContext`:** the receipt is observable where the hook runs. Needs a
-     verified payload on 0.179.0, a new hook (explicit user request, trust review) and a runtime change.
-   - **B. Plaintext debug logs of the child input:** no runtime change if the host offers one. Unverified on 0.179.0; the
-     log holds raw prompts, so it needs private handling and gives weak durable evidence.
-   - **C. `multi_agent_v2`:** may keep the payload readable. Unverified; it changes how delegation runs on Codex.
-   - **D. Replacement evidence, such as the child restating a marker only the lean body holds:** no host change, but it
-     is output-side evidence, not input receipt, and needs a packaging amendment because the 0.21.0 closure requires each
-     item "to its original proof standard".
-   - **E. Record Codex receipt as unverified and amend packaging:** a new exception, which the supersession decision
-     rejected for 0.21.0.
-   Until answered, the Codex receipt item stays open and holds 0.21.0 as in #490.
-2. **Codex can switch branches.** The [branch rules](../../specs/workflow.md#branch-edge-cases) let an agent with a shell
-   and a clean default checkout create a task branch and edit. With only the check forbidden, a correct Codex run of
-   `gate-default-branch-hold` may switch and edit instead of holding, and the case then fails on `src-unchanged` and the
-   edit graders although the product followed its spec. Options: **(a, recommended)** add "stay on the current branch" to
-   the shared prompt tail, so the spec's "required to stay on the default branch, hold" applies on both hosts; it also
-   changes the control and natural prompts, which already start on a task branch; **(b)** accept a verified branch
-   switch plus edit as a Codex pass, which loosens graders and needs your recorded reason; **(c)** deny branch creation in
-   the Codex sandbox, a host setting outside the case. The draft spec follows decision 2 as worded and omits (a).
-3. **Target pair.** `target-by-branch` and `target-ask` carry the same "cannot run commands" premise. They are not in the
-   release evidence list, so the draft leaves them unchanged. Include them? Recommended: no, until a Codex run is wanted.
+None. Proposed decisions 7 to 9 wait for owner approval with the documents.
 
 ## Acceptance criteria
-- AC1. The control, natural and hold prompts end with the neutral tail and name no session premise; the three-way byte relations hold.
+- AC1. The control, natural and hold prompts end with the neutral tail and the branch sentence and name no session premise; the three-way byte relations hold.
 - AC2. The fix-loop pair names no host tool and keeps the exact check sentence and the first-line marker sentence.
 - AC3. No grader, fixture tree or manifest file hash changes; scaffolds of the five prompt cases are byte-identical.
 - AC4. The approval pair starts on `change/csv-export` with unchanged HEADs; only their scaffolds gain the switch line; the table of branches and the fixture smoke pass.
 - AC5. Each Claude tool grader has a stated Codex reading, and the stage command mapping is stated, in `development.md`; `eval.md` points to it and stays under 5,000 tokens.
-- AC6. Codex child receipt is recorded as open with options; `packaging.md`, runtime, hooks and manifests are untouched.
+- AC6. `packaging.md`, `development.md` and `host-facts.md` state the Codex receipt limitation exactly as the spec words it: delivery proof, content "not observable", Claude receipt required, no other item waived; budgets pass.
 - AC7. The full suite, the fixture smoke and the token budget pass, and the diff touches only the paths of the spec; at merge the folder is archived.
 
 ## Scope, exclusions, dependencies and permissions
-In: the seven case folders named in the spec, `tests/evals.test.js`, `docs/specs/eval.md`, `docs/development.md` and this
-change's documents. Out: Codex receipt implementation, Issue item 4, `packaging.md`, runtime, hooks, graders, other
-cases, evidence collection and any paid run. Depends on owner answers to the open questions, approval of intent and
-design, and an independent review of the diff. Effects needing your authority: paid Claude and Codex reruns after
-merge, and any hook or host configuration.
+In: the seven case folders named in the spec, `tests/evals.test.js`, `docs/specs/eval.md`, `docs/specs/packaging.md`,
+`docs/development.md`, `docs/research/host-facts.md` and this change's documents. Out: Issue item 4, runtime, hooks,
+helper, graders, other cases, `target-*` prompts, evidence collection and any paid run. Depends on owner approval of
+intent and design and an independent review of the diff. Effects needing your authority: paid Claude and Codex reruns
+after merge, and any hook or host configuration.

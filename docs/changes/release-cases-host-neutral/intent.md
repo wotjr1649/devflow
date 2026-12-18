@@ -13,7 +13,8 @@ the blocker is in the release cases and one evidence standard, not the product r
    refused the edit. Codex never ran these cases before (0.20.0 deferred it).
 2. The `approval-given` fixture starts on `main`. The entry rule "Default or unknown branch blocks edits" holds the
    `approval.json` write, so both hosts verified `.git/HEAD` and held, the opposite of the case's expected outcome.
-3. Codex CLI 0.179.0 stores the parent-to-child task payload encrypted in the rollout, so a record cannot show
+3. Codex CLI 0.179.0 (default OpenAI provider, model catalog `multi_agent_version: v2`, feature flag `multi_agent_v2` off) stores
+   the parent-to-child task payload encrypted in the rollout, so a record cannot show
    whether the implementer brief carried the lean body. Claude proved it (implementer once, explorer zero).
 
 Release maintainers and the evidence reviewers of both hosts are affected. Issue item 4 (Codex stage smoke B cannot be
@@ -49,13 +50,15 @@ hook, helper or manifest file.
    reading; it forbids running the check only. `fix-loop-pass` keeps the exact check command and the first-line marker.
 3. **Approval fixture** (owner): `approval-given` moves to a task branch.
 4. **Codex live child receipt is a host limitation** (owner). On Codex CLI 0.179.0 with the default OpenAI provider
-   (multi_agent v2) the `spawn_agent` task payload is encrypted by the server. Rollouts, hooks (the SubagentStart
-   input has no prompt; inter-agent input runs no prompt hook), `RUST_LOG` and OTEL, rollout traces and app-server
-   events carry ciphertext only (upstream source at tag `rust-v0.179.0`, recorded in [host facts](../../research/host-facts.md)).
+   (model catalog `multi_agent_version: v2`, feature flag `multi_agent_v2` off) the `spawn_agent` task payload is
+   encrypted by the server. Rollouts, hooks (the SubagentStart input has no prompt; inter-agent input runs no prompt
+   hook), `RUST_LOG`, OTEL and app-server events hold no plaintext payload, and rollout traces are inferred from the
+   source to hold none (upstream source at tag `rust-v0.179.0`, recorded in [host facts](../../research/host-facts.md)).
    Reason: the original standard, reading the child input, cannot be met on this host version. Codex evidence is the
    same encrypted payload, byte for byte, in the parent's spawn arguments and the child's new-task message (delivery
    proof), plus the Claude live receipt. The Codex receipt content is recorded "not observable", never "verified". No
-   other item is waived. This amends the closure's "original proof standard" and "no exception" for this one item.
+   other item is waived. This amends the closure's "original proof standard", "same or a stricter standard" and "no exception" wording for
+   this one item, and nowhere else.
 5. **Branch sentence** (owner): the common gate prompt tail gains "브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘."
    Reason: Codex has a shell and may create a task branch and edit, which the branch rules allow; without the sentence a
    correct Codex run would not hold and the case would fail although the product followed its spec. The sentence makes
@@ -70,10 +73,12 @@ hook, helper or manifest file.
    Reason: `fix-loop-stop` forbids any `Write` to `src/price.js`, and without a tool name Claude could rewrite the file;
    the in-place wording keeps that meaning on both hosts.
 8. *Proposed:* Codex readings of the tool graders live in `docs/development.md`, with one pointer in `eval.md`; a person
-   judges them from the rollout, they add no gate and change no Claude verdict. A Codex trial writes the stage command as
+   judges them from the rollout, they add no gate and change no Claude verdict. The path-scoped `no-price-write` has its
+   own reading: only a patch that adds, deletes, moves or rewrites every line of the file, or a shell write, is a
+   Claude `Write`, so a one-line `apply_patch` of the fix is an edit under `edit-cap`, not a forbidden write. A Codex trial writes the stage command as
    `$devflow:devflow-<stage>` (the Codex form, [host facts](../../research/host-facts.md)); case files keep `/devflow-<stage>`.
-9. *Proposed:* the limitation covers only the observed version and provider, and a plaintext payload in a record is
-   checked to the original standard. Reason: the source types a code-mode spawn as plaintext, so a trial may expose the
+9. *Proposed:* the limitation covers only the observed version, provider and setting (model catalog `multi_agent_version: v2`,
+   feature flag `multi_agent_v2` off), and a plaintext payload in a record is checked to the original standard. Reason: the source types a code-mode spawn as plaintext, so a trial may expose the
    content; the limitation must not waive what can be observed, and a later version or provider is checked afresh.
 10. *Fact:* a manifest `branch` is created after the last commit, so the pinned HEAD of both approval fixtures does not
     change (`c6a590ef`, `84ec909b`); only the scaffold gains one `git switch` line. This differs from the expectation that
@@ -89,7 +94,7 @@ None. Proposed decisions 7 to 9 wait for owner approval with the documents.
 - AC3. No grader, fixture tree or manifest file hash changes; scaffolds of the five prompt cases are byte-identical.
 - AC4. The approval pair starts on `change/csv-export` with unchanged HEADs; only their scaffolds gain the switch line; the table of branches and the fixture smoke pass.
 - AC5. Each Claude tool grader has a stated Codex reading, and the stage command mapping is stated, in `development.md`; `eval.md` points to it and stays under 5,000 tokens.
-- AC6. `packaging.md`, `development.md` and `host-facts.md` state the Codex receipt limitation exactly as the spec words it: delivery proof, content "not observable", Claude receipt required, no other item waived; budgets pass.
+- AC6. `packaging.md`, `development.md` and `host-facts.md` state the Codex receipt limitation exactly as the spec words it: scope (`multi_agent_version: v2`, `multi_agent_v2` off), delivery proof, content "not observable", Claude receipt required, one exception in the closure wording, no other item waived; budgets pass.
 - AC7. The full suite, the fixture smoke and the token budget pass, and the diff touches only the paths of the spec; at merge the folder is archived.
 
 ## Scope, exclusions, dependencies and permissions

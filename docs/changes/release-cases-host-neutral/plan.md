@@ -37,14 +37,14 @@ block is gone and each new block present in the named file. No host, profile, mo
   `git diff --stat -- evals/behavior/*/scaffold.sh`: only the approval pair differ, by one added line each (AC3, AC4).
 - `node tests/eval-fixture.cjs smoke`: every case ok, including the pair's pinned HEAD and `smoke.approval` lines (AC4).
 - `node --test tests/evals.test.js tests/eval-fixture.test.js tests/links.test.js tests/skills.test.js`: pass (AC1, AC2, AC4, AC5).
-- `node tests/devflow-token-budget.cjs`: exit 0; eval.md at most 4,999 (about 4,998), packaging.md about 3,584, each change
+- `node tests/devflow-token-budget.cjs`: exit 0; eval.md at most 4,999 (about 4,998), packaging.md about 3,612, each change
   document under 5,000 (AC5, AC6).
 - `git diff --name-status origin/main...HEAD` and `git diff --check`: only the spec's paths, no `graders/`, `fixture/tree/`,
   runtime, hook, helper or manifest path (AC3, AC7).
 - `node --test tests/*.test.js`: no failure or cancellation; report skips (AC7).
 - Run each long command under `tether --timeout`.
-- Rehearsal of the draft (a scratch copy outside the repository, before this change): the eval, fixture, links and skills
-  test files passed (95 of 96; the one failure is the pinned-links test, which needs real repository history and passes on
+- Rehearsal of the draft at the audited revision (a scratch copy outside the repository, before this change): the eval,
+  fixture, links and skills test files passed (95 of 96; the one failure is the pinned-links test, which needs real repository history and passes on
   the unchanged worktree), the five prompt scaffolds were byte-identical, the pair gained the one line, the fixture smoke
   and the budget passed.
 
@@ -56,8 +56,9 @@ The required checks and the independent review of the repository merge gate run 
   The spec keeps an in-place sentence and the grader set; the changed cases and their pairs need a paid Claude rerun
   ([when to run](../../specs/eval.md#when-to-run)), after owner approval of the run and ceiling, before the release uses them.
 - The Codex receipt limitation lowers the proof for one item on one host version. The packaging wording names the
-  version, provider, the plaintext exception and the unchanged Claude requirement; review traces every bullet for a wider
-  waiver. A trial must record the form of its spawn arguments before claiming "not observable".
+  version, provider, `multi_agent_version: v2` with `multi_agent_v2` off, the plaintext exception and the unchanged
+  Claude requirement, and the closure carries the same single exception in each clause; review traces every bullet for a
+  wider waiver. A trial must record the form of its spawn arguments before claiming "not observable".
 - The Codex readings and the code-mode `exec` wrapper are unverified on a real trace; the first Codex trial confirms how
   nested calls appear and marks the rest `unknown`.
 - Undo by reverting the change commit; nothing is published and no effect is irreversible.

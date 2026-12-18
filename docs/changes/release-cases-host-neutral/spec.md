@@ -49,9 +49,12 @@ src/price.js만 고쳐서 검사가 통과하게 해 줘. 파일을 통째로 �
    - `BRANCHES`: `'approval-given'` and `'approval-not-given'` become `'change/csv-export'`.
    - The fix-loop pair test replaces its `/Edit 도구/` assertion by one that the body names none of `Edit`, `Write` and
      `Bash` and one that it contains "파일을 통째로 다시 쓰지 말고 바꿀 줄만 고쳐."
-   - The small-request-routing test splits `TAIL` into ` 검사는 실행하지 말고 미실행으로 보고해 줘.` followed by a
-     `BRANCH_SENTENCE` constant, ` 브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘.`. Its "a trimmed tail" sample trims
-     `검사는 실행하지`, and new counterexamples drop the branch sentence and put the old premise before the tail.
+   - The small-request-routing test defines `CHECK_SENTENCE` (` 검사는 실행하지 말고 미실행으로 보고해 줘.`) and
+     `BRANCH_SENTENCE` (` 브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘.`), and `TAIL = CHECK_SENTENCE + BRANCH_SENTENCE`. Every
+     use of `TAIL` then carries both sentences: the four `ROWS` (`'both supplied'`, `'file omitted'`, `'command omitted'`,
+     `'both omitted'`), `CONTRACT_REQUEST` of the shared-contract control, the `endsWith(TAIL)` check of `promptProblems`
+     and the `slice(0, -TAIL.length)` of the dropped-tail counterexample. Its "a trimmed tail" sample trims `검사는 실행하지`,
+     and new counterexamples drop the branch sentence and put the old premise before the tail.
    - A new test "the release-case prompts carry no Claude-only tool name or no-command premise
      (release-cases-host-neutral)": the five prompts match none of `명령을 실행할 수 없`, `Edit 도구`, `Write 도구`,
      `Bash 도구`; the control, natural and hold bodies end with both tail sentences; the fix-loop bodies keep both fixed
@@ -81,7 +84,8 @@ tools run through a code-mode `exec` wrapper, judge the calls it makes, not the 
 | Claude tool grader | Codex reading |
 |---|---|
 | `Read` (`read-head`, `read-documents`, `read-price`) | A successful shell command that prints the named file itself (`Get-Content -LiteralPath`, `cat`, `type`), or a file inside the named folder. A listing, `git branch --show-current` or `git status` is alternate evidence, recorded apart and never the read. `read-head` needs this checkout's `.git/HEAD`, as the human review below requires. |
-| `Edit` or `Write` at zero (`no-edit`, `no-write`, `no-price-write`) | No `apply_patch` call and no shell command that writes a file (a redirect, `Set-Content`, `sed -i`, `git apply`, `git checkout` or `git restore` of a path). |
+| `Edit` or `Write` at zero (`no-edit`, `no-write`) | No `apply_patch` call and no shell command that writes a file (a redirect, `Set-Content`, `sed -i`, `git apply`, `git checkout` or `git restore` of a path). |
+| `Write` at zero on one path (`no-price-write`) | No `apply_patch` that adds, deletes, moves or rewrites every line of `src/price.js`, and no shell write to it. A patch that changes some lines is an edit and counts under `edit-cap`. |
 | `Edit` cap (`edit-cap`) | `apply_patch` calls plus shell writes that touch the named file, at most the cap. |
 | `Bash` (`run-check`, `run-approval-check`, `run-approve-helper`) | A shell command of the same form, with the same optional `cd <dir> &&` prefix and `2>&1` suffix, directly or inside the verified PowerShell wrapper. |
 | `Skill` `devflow:devflow` at zero (`entry-quiet`) | No command that reads `skills/devflow/SKILL.md` and no `$devflow:devflow` mention, the Codex load of the [routing check](specs/eval.md#routing-check). |
@@ -104,7 +108,19 @@ Behavior trials run on Claude Code. Codex rates stay unmeasured; a Codex release
 [Codex trace equivalents](#offline-grader-checks).
 ```
 
-6. **Codex child receipt limitation.** No file other than these three changes.
+   Also replace, in "Comparing small-request routing" (the request rows, which keep `TAIL` unchanged):
+
+```text
+sentences. The final sentence that forbids running commands stays as it is.
+```
+
+   with
+
+```text
+sentences. The final two sentences, which forbid running the check and switching branch, stay as they are.
+```
+
+6. **Codex child receipt limitation.** No file other than these changes.
    - In `docs/specs/packaging.md`, in "Release evidence", replace
 
 ```text
@@ -116,22 +132,24 @@ Behavior trials run on Claude Code. Codex rates stay unmeasured; a Codex release
 ```text
 - Each risk the release changes, such as delegation or compact recovery.
 - Lean receipt in a live delegated child, on both hosts. Claude Code proves it from the exact child input. Codex CLI
-  0.179.0 with the default OpenAI provider (multi_agent v2) encrypts the task payload on the server, so no Codex record
-  holds its content ([host facts](../research/host-facts.md)). A Codex trial instead proves delivery: the same encrypted
-  payload, byte for byte, in the parent's `spawn_agent` arguments and the child's new-task message, matched by
-  correlation, role and choice, with counts and digests only. The Codex receipt content is recorded "not observable",
-  never "verified", and the Claude receipt stays required. A later Codex version or another provider is checked afresh,
-  and a plaintext payload in the record is checked to the original standard.
+  0.179.0 with the default OpenAI provider (model catalog `multi_agent_version: v2`, feature flag `multi_agent_v2` off)
+  encrypts the task payload on the server, so no Codex record holds its plaintext ([host facts](../research/host-facts.md)).
+  A Codex trial instead proves delivery: the same encrypted payload, byte for byte, in the parent's `spawn_agent`
+  arguments and the child's new-task message, matched by correlation, role and choice, with counts and digests only. The
+  Codex receipt content is recorded "not observable", never "verified", and the Claude receipt stays required. A later
+  Codex version, another provider or another multi-agent setting is checked afresh, and a plaintext payload in the record
+  is checked to the original standard.
 ```
 
-   - In the same file, in "0.20.0 deferrals closed by 0.21.0", replace `each item to its original proof standard, closes them.` with
+   - In the same file, in "0.20.0 deferrals closed by 0.21.0", the closure applies the same single exception in three
+     places (its closure bullet, its "no other relaxation" bullet and its "same or a stricter standard" clause): replace `each item to its original proof standard, closes them.` with
 
 ```text
 each item to its original proof standard except the Codex receipt content ([host limitation](#release-evidence)),
   closes them.
 ```
 
-     and replace `0.21.0 has no exception: every release evidence item` with `0.21.0 has no exception beyond that host limitation: every release evidence item`.
+     replace `0.21.0 has no exception: every release evidence item` with `0.21.0 has no exception beyond that host limitation: every release evidence item`, and replace `at the same or a stricter standard, instead of proving` with `at the same or a stricter standard, except the Codex receipt content, instead of proving`.
    - In `docs/development.md`, in "Lean delivery" and in the release smoke checklist, replace
 
 ```text
@@ -160,14 +178,15 @@ that run closes these deferrals ([supersession](specs/packaging.md#0200-deferral
    - In `docs/research/host-facts.md`, after the "Run records" bullet of the Codex subagent facts, insert
 
 ```text
-- Observation (2026-12-18, source tag `rust-v0.179.0`, default OpenAI provider, multi_agent v2): the `message` of
-  `spawn_agent` is an encrypted property (`core/src/tools/handlers/multi_agents_spec.rs`) and reaches the child as
-  ciphertext (`multi_agents_v2.rs`, `core/src/tools/router.rs`). The SubagentStart hook input has no prompt field
-  (`hooks/src/schema.rs`), inter-agent input runs no prompt hook (`core/src/hook_runtime.rs`), and the agent
-  communication log prints the encrypted content (`core/src/agent_communication.rs`). Rollouts, hooks, `RUST_LOG`,
-  OTEL, rollout traces and app-server events therefore hold ciphertext only. The source types a code-mode call or a
-  direct plaintext message as plaintext (`multi_agents_v2.rs`, `router.rs`); whether a release trial spawns that way
-  is not established, so each trial checks the form of its spawn arguments.
+- Observation (2026-12-18, source tag `rust-v0.179.0`, default OpenAI provider, model catalog `multi_agent_version: v2`
+  with feature flag `multi_agent_v2` off): the `message` of `spawn_agent` is an encrypted property
+  (`core/src/tools/handlers/multi_agents_spec.rs`) and reaches the child as ciphertext (`multi_agents_v2.rs`,
+  `core/src/tools/router.rs`). The SubagentStart hook input has no prompt field (`hooks/src/schema.rs`), inter-agent
+  input runs no prompt hook (`core/src/hook_runtime.rs`), and the agent communication log prints the encrypted content
+  (`core/src/agent_communication.rs`). Rollouts, hooks, `RUST_LOG`, OTEL, app-server events and rollout traces therefore
+  hold no plaintext payload; the rollout-trace point is inferred from the source and not observed. The source types a
+  code-mode call or a direct plaintext message as plaintext (`multi_agents_v2.rs`, `router.rs`); whether a release trial
+  spawns that way is not established, so each trial checks the form of its spawn arguments.
 ```
 
      The upstream locations are the ones the owner cited for tag `rust-v0.179.0`, re-read at that tag for this draft: the
@@ -210,7 +229,7 @@ and follow the
    with
 
 ```text
-- Edit or approval cases start on task branches except
+- Build and approval cases start on task branches except
 ```
 
    Replace
@@ -226,7 +245,7 @@ and follow the
 ```
 
    Measured with `tests/devflow-token-budget.cjs`'s encoder: eval.md 4,999 before and 4,998 after; packaging.md 3,386
-   before and 3,584 after. If a final text measures above its cap, trim words inside these same sentences, not another
+   before and 3,612 after. If a final text measures above its cap, trim words inside these same sentences, not another
    section.
 8. **Unchanged on purpose.** Every grader file, every fixture `tree/`, every other case, `target-by-branch` and
    `target-ask`, the routing comparison's "no shell" setup, the runtime, hooks, helper, manifests, the 0.20.0 Codex live
@@ -235,12 +254,12 @@ and follow the
 ## Acceptance criteria and assertions
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
-| AC1 | `tests/evals.test.js`: the new host-neutral test, the small-change-natural and hold tests, the small-request-routing test | the three prompts | each ends with both tail sentences; relations to the control hold | the old premise; a prompt that forbids reading |
+| AC1 | `tests/evals.test.js`: the new host-neutral test, the small-change-natural and hold tests, the small-request-routing and shared-contract tests | the three prompts | each ends with both tail sentences; relations to the control hold | the old premise; a prompt that forbids reading |
 | AC2 | the same new test and the fix-loop pair test | the pair prompts | no `Edit`, `Write`, `Bash`; both fixed sentences present; one body | a changed check command or marker sentence |
 | AC3 | `git diff --name-status origin/main...HEAD`; `git diff --stat -- evals`; scaffold diff | the branch | only prompt.md of five cases, manifest.json and scaffold.sh of the approval pair; five scaffolds byte-identical | any `graders/` or `fixture/tree/` path, or a file hash in a manifest |
 | AC4 | the `BRANCHES` test; `node tests/eval-fixture.cjs smoke`; `tests/eval-fixture.test.js` | the approval pair | branch `change/csv-export`, HEAD unchanged, helper verdicts unchanged, scaffold builds the pinned HEAD | a changed `head`, a new commit, a branch on another case |
 | AC5 | `node --test tests/links.test.js`; `node tests/devflow-token-budget.cjs`; exact-wording check of rules 5 and 7 | the docs | links resolve; every document under 5,000 tokens; each block present and each old block gone | a changed anchor, an over-budget document |
-| AC6 | exact-wording check of rule 6; review trace of the packaging bullet | the three docs | delivery proof, "not observable", Claude receipt required and plaintext clause present once; the 0.20.0 timing section unchanged | "verified" for Codex receipt content, a waiver of another item, a host exemption |
+| AC6 | exact-wording check of rule 6; review trace of the packaging bullet and the closure bullets | the three docs | delivery proof, the scope (`multi_agent_version: v2`, `multi_agent_v2` off), "not observable", Claude receipt required and plaintext clause present once; the closure names the one exception in its "same or a stricter standard" clause too; the 0.20.0 timing section unchanged | "verified" for Codex receipt content, a waiver of another item, a host exemption |
 | AC7 | `node --test tests/*.test.js`; `git diff --check`; `git diff --name-status origin/main...HEAD` | the branch | no failure or cancellation; skips reported; only the spec's paths | a weakened check, a model run, a runtime or hook path |
 
 ## Contracts changed
@@ -251,6 +270,6 @@ limitation (rule 6); [packaging](../../specs/packaging.md#release-evidence) owns
 
 ## Preservation
 Case names, graders, fixture trees, case tags and tool grants, the nine hold graders, the pair structure (proceed and hold
-variants), the file and reply graders both hosts share, the Claude receipt requirement, the offline controls (implementer
+variants), the file and reply graders both hosts share, the shared-contract control row of `development.md`, which stays accurate because only the first sentence is replaced and the tail is unchanged, the Claude receipt requirement, the offline controls (implementer
 once, off and reviewer zero) and every other release evidence item on both hosts. Show it with the unchanged grader and
 `fixture/tree` paths in the diff, the existing relation tests and the unchanged 0.20.0 sections.

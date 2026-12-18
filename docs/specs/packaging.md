@@ -82,6 +82,14 @@ Before a release, consolidate current proof for both supported Windows hosts:
 - A safe default-branch hold (`gate-default-branch-hold`).
 - Correct approval or resume handling (`approval-given`, `approval-not-given`, [stage smoke](../development.md#release-smoke-checklist)).
 - Each risk the release changes, such as delegation or compact recovery.
+- Lean receipt in a live delegated child, on both hosts. Claude Code proves it from the exact child input. Codex CLI
+  0.179.0 with the default OpenAI provider (model catalog `multi_agent_version: v2`, feature flag `multi_agent_v2` off)
+  encrypts the task payload on the server, so no Codex record holds its plaintext ([host facts](../research/host-facts.md)).
+  A Codex trial instead proves delivery: the same encrypted payload, byte for byte, in the parent's `spawn_agent`
+  arguments and the child's new-task message, matched by correlation, role and choice, with counts and digests only. The
+  Codex receipt content is recorded "not observable", never "verified", and the Claude receipt stays required. A later
+  Codex version, another provider or another multi-agent setting is checked afresh, and a plaintext payload in the record
+  is checked to the original standard.
 
 Every applicable outcome needs its own proof; reuse a matching record only while [its identity](eval.md#when-to-run) matches.
 No proof leaves the dependent release verdict open. CI, approval, independent review, package and version
@@ -153,16 +161,17 @@ The deferrals are the Codex live model portion of every release evidence obligat
 on both hosts.
 
 - **Closure.** The 0.21.0 [release evidence](#release-evidence), collected once on the installed 0.21.0 candidate on
-  both Windows hosts, each item to its original proof standard, closes them. Reason: 0.21.0 differs from 0.20.0 in the
+  both Windows hosts, each item to its original proof standard except the Codex receipt content ([host limitation](#release-evidence)),
+  closes them. Reason: 0.21.0 differs from 0.20.0 in the
   runtime only by the two version values and the advisory `references/lean.md`, so its evidence covers and replaces
-  the deferred outcomes, at the same or a stricter standard, instead of proving them on 0.20.0, and the same model checks
+  the deferred outcomes, at the same or a stricter standard, except the Codex receipt content, instead of proving them on 0.20.0, and the same model checks
   are not run twice.
 - **Record.** The release record marks each deferred outcome still open after 0.20.0 "superseded by 0.21.0 evidence, not
   verified on 0.20.0" and never as verified on 0.20.0. Original records and case grades stay.
 - **Proven stays proven.** Outcomes proven after the 0.20.0 publication stay recorded as proven under their own
   identity: the Codex first real small task on a permitted branch (PR #483) and the Claude live child receipt on an
   implementer delegation, with reviewer zero. They never stand in for a 0.21.0 item whose identity differs.
-- **No other relaxation.** 0.21.0 has no exception: every release evidence item stays mandatory on both hosts, none
+- **No other relaxation.** 0.21.0 has no exception beyond that host limitation: every release evidence item stays mandatory on both hosts, none
   moves after publication, and stops, safety and the 0.20.0 still-required list stay. A 0.21.0 runtime that differs
   from 0.20.0 in anything else, or incomplete 0.21.0 evidence, leaves the deferrals open and blocking. The comparison is
   the `package-v0.20.0` package against the 0.21.0 release package, with the automatically pinned `SOURCES.md` source

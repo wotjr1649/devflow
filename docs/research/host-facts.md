@@ -406,6 +406,15 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - Run records: rollouts are in `~/.codex/sessions/YYYY/MM/DD/` and `archived_sessions/` (2026-10-02 observation).
   `session_meta.source.subagent.thread_spawn` holds the parent thread, depth and `agent_role`. The model and effort are
   in `turn_context.model` and `turn_context.effort` for each turn.
+- Observation (2026-12-18, source tag `rust-v0.179.0`, default OpenAI provider, model catalog `multi_agent_version: v2`
+  with feature flag `multi_agent_v2` off): the `message` of `spawn_agent` is an encrypted property
+  (`core/src/tools/handlers/multi_agents_spec.rs`) and reaches the child as ciphertext (`multi_agents_v2.rs`,
+  `core/src/tools/router.rs`). The SubagentStart hook input has no prompt field (`hooks/src/schema.rs`), inter-agent
+  input runs no prompt hook (`core/src/hook_runtime.rs`), and the agent communication log prints the encrypted content
+  (`core/src/agent_communication.rs`). Rollouts, hooks, `RUST_LOG`, OTEL, app-server events and rollout traces therefore
+  hold no plaintext payload; the rollout-trace point is inferred from the source and not observed. The source types a
+  code-mode call or a direct plaintext message as plaintext (`multi_agents_v2.rs`, `router.rs`); whether a release trial
+  spawns that way is not established, so each trial checks the form of its spawn arguments.
 - On Windows, a rollout file's modification time stays at its creation time (2026-10-03, 5 files, the last record up to
   1 hour 40 minutes later). The source sets the modification time itself when opening a new file. The modification time
   cannot show whether a record was newly written.

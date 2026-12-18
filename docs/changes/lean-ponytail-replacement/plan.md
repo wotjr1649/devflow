@@ -44,7 +44,7 @@ The `test` workflow runs `scripts/verify.sh` on the pull request; it must pass b
 - The frozen bytes are the (A) subject: any later byte change voids the study and the freeze test fails first.
 - The study can stop for futility, or fail, and then the new text does not ship; a 0.20 margin on about 31 pairs shows only large losses, so MEETS reads "not worse within the margins", not "equal".
 - The v3 text measured NOT MET (in the test area on Claude); v4 changes its test and stop lines on a hypothesis, which the study tests.
-- During the (D) period the owner may re-enable Ponytail on a tripwire and then turns devflow lean off, so Ponytail stays installed but disabled until the period ends.
+- During the (D) period the owner may re-enable Ponytail on a tripwire and then turns devflow lean off in each conversation, so Ponytail stays installed, disabled unless re-enabled.
 - Startup plus a later compact injection together exceed 1,300 with entry and a stage in one context (397 added tokens); a summary normally replaces the startup text, so the cap is checked per injection, not summed.
 - A CRLF or half-written skill file silently disables delivery; the entry fallback read still works, and the tests cover it.
 - Spending in (A) and installation in (C) cannot be undone; neither starts without the owner's approval.

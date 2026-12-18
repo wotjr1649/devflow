@@ -170,12 +170,12 @@ test('one bundled definition is declared; a second declaration is counted as a d
   assert.equal(declared(bundled, { hooks: bundled.hooks }), 2)
 })
 
-// Frozen bytes (spec rule 8). The 0.22.0 measurement (A) tests exactly these startup bytes. Change a constant only with a new
-// (A) measurement of the new bytes, never to make this test pass.
+// Frozen bytes (spec rule 8). The 0.22.0 confirmatory study (A) tests exactly these startup bytes. Change a constant only with a
+// new confirmatory-study measurement of the new bytes, never to make this test pass.
 const FROZEN = {
-  startup: '4fbf186ae22a24368c9d93cd57032a8f4461cdc758ef232c1fd11371887be437',
-  compact: '6ff6a49452013426014d3cd4f15fe74b3bef437f23b129738b4e45c1b21ea900',
-  body: '2b05741eeafed759eb04a3424dac8989f9a36feb2e4361b8edd30989b046cb71'
+  startup: '12fe694d6e7706575ad067dc90552b49b6981055d71f07f96216fcba6b344a64',
+  compact: '6707f5cb27821aefbadba432e0f2abc5fe4b3e0adcf7ca4ae86938cb5bb53a21',
+  body: '0a42755d80d9b8448d9ba3b67573c1ec510f00af183d856751506e7be2f991e0'
 }
 test('the startup, clear and compact outputs are frozen byte for byte and hash8 names the body', () => {
   const startup = contextOf(invoke(fresh))
@@ -183,10 +183,10 @@ test('the startup, clear and compact outputs are frozen byte for byte and hash8 
   assert.equal(sha(contextOf(invoke({ ...fresh, source: 'clear' }))), FROZEN.startup)
   assert.equal(sha(contextOf(invoke({ ...fresh, source: 'compact' }))), FROZEN.compact)
   assert.equal(sha(leanBody()), FROZEN.body)
-  assert.equal(hash8Of(leanBody()), '2b05741e')
-  assert.ok(startup.startsWith('devflow-lean on (2b05741e).\n'))
+  assert.equal(hash8Of(leanBody()), '0a42755d')
+  assert.ok(startup.startsWith('devflow-lean on (0a42755d).\n'))
   // Counterexamples: one byte in the body, the header or the Off line changes the digest.
-  for (const changed of [startup.replace('Prefer deletion', 'Prefer addition'), startup.replace('(2b05741e)', '(2b05741f)'), startup.replace('Off:', 'Off'), startup + '\n'])
+  for (const changed of [startup.replace('Prefer deletion', 'Prefer addition'), startup.replace('(0a42755d)', '(0a42755f)'), startup.replace('Off:', 'Off'), startup + '\n'])
     assert.notEqual(sha(changed), FROZEN.startup)
 })
 test('the hook file exports context without running as a handler, and context equals the hook output', () => {

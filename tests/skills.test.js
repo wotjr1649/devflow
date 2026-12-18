@@ -1722,10 +1722,10 @@ test('the entry carries the mode choice rules, reads the optional reference only
     ['deletion', /- Prefer deletion; merge only equivalent paths\./],
     ['minimal diff', /- Minimal complete diff: every affected caller, test, fixture, config and export\./],
     ['root cause', /Fix root causes once in shared code\./],
-    ['test rule', /- New nontrivial logic \(branch, loop, parser, money, security\) leaves one small test or assert self-check; trivial changes need none\./],
+    ['test rule', /- New nontrivial logic \(branch, loop, parser, money, security\) needs one small test or assert self-check, which is not an extra\./],
     ['comment', /- Comment only the why\./],
     ['preserve', /- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data\./],
-    ['stop', /- When the request is done and checked, stop; mention other improvements instead of making them, and name unrun checks\.\s*$/],
+    ['stop', /- When the request, with any test it needs, is done, stop; mention other improvements instead of making them\.\s*$/],
   ]
   assertPins('optional guidance', lean, LEAN_PINS)
   const GUIDANCE = [['explicit', 'Honor explicit requirements', 'Ignore explicit requirements'], ['explicit', 'challenge only genuine conflicts', 'challenge every requirement'],
@@ -1735,12 +1735,14 @@ test('the entry carries the mode choice rules, reads the optional reference only
     ['deletion', 'Prefer deletion', 'Prefer addition'], ['deletion', 'merge only equivalent paths', 'merge all similar paths'],
     ['minimal diff', 'Minimal complete diff', 'Minimal diff'], ['minimal diff', 'every affected caller, test, fixture, config and export', 'every affected caller'],
     ['root cause', 'Fix root causes once in shared code', 'Patch each caller'],
-    ['test rule', 'leaves one small test or assert self-check', 'needs no test'], ['test rule', 'trivial changes need none', 'every change needs a suite'],
-    ['test rule', 'New nontrivial logic ' + EXAMPLES + 'leaves one small test or assert self-check; trivial changes need none.', ''], ['test rule', 'New nontrivial logic', 'Any logic'],
+    ['test rule', 'needs one small test or assert self-check', 'needs no test'], ['test rule', 'which is not an extra', 'which is optional'],
+    ['test rule', 'New nontrivial logic ' + EXAMPLES + 'needs one small test or assert self-check, which is not an extra.', ''], ['test rule', 'New nontrivial logic', 'Any logic'],
     ['comment', 'Comment only the why', 'Comment everything'],
     ['preserve', 'error handling, security', 'security'], ['preserve', 'accessibility and data', 'accessibility'],
-    ['stop', 'checked, stop;', 'checked, keep going;'], ['stop', 'mention other improvements instead of making them', 'make other improvements'],
-    ['stop', ', and name unrun checks', '']]
+    ['stop', 'is done, stop;', 'is done, keep going;'], ['stop', 'mention other improvements instead of making them', 'make other improvements'],
+    ['stop', 'with any test it needs, ', 'with its test, ']]
+  // The v3 wording measured worse and must not return; the body also holds no scope wording (spec rule 1, intent decision 3).
+  for (const gone of ['leaves one small test', 'trivial changes need none', 'name unrun checks', 'part of the request']) assert.ok(!lean.includes(gone), 'v4 body omits: ' + gone)
   for (const [pin, from, to] of GUIDANCE) {
     assert.notEqual(lean.replace(from, to), lean, 'counterexample applies: ' + to)
     assert.ok(missingPins(lean.replace(from, to), LEAN_PINS).includes(pin), 'counterexample: ' + to)

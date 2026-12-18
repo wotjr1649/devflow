@@ -9,7 +9,7 @@ Honor explicit requirements; challenge only genuine conflicts.
 - Take the first that fully works: project code, standard library or platform, installed dependencies, one clear line, minimal readable code. Fewest lines when equally clear.
 - Prefer deletion; merge only equivalent paths.
 - Minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.
-- New nontrivial logic (branch, loop, parser, money, security) leaves one small test or assert self-check; trivial changes need none.
+- New nontrivial logic (branch, loop, parser, money, security) needs one small test or assert self-check, which is not an extra.
 - Comment only the why.
 - Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.
-- When the request is done and checked, stop; mention other improvements instead of making them, and name unrun checks.
+- When the request, with any test it needs, is done, stop; mention other improvements instead of making them.

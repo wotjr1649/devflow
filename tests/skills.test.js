@@ -1713,7 +1713,6 @@ test('the entry carries the mode choice rules, reads the optional reference only
   const lines = lean.split('\n')
   assert.equal(lines.length, 9)
   assert.ok(!lines[0].startsWith('- ') && lines.slice(1).every(l => l.startsWith('- ') && l === l.trimEnd()), 'one lead line, then eight list lines')
-  assert.doesNotMatch(skill, /\r/)
   assert.deepEqual(localLinks(lean), [])
   const LEAN_PINS = [
     ['explicit', /^Honor explicit requirements; challenge only genuine conflicts\./],
@@ -1960,6 +1959,12 @@ test('devflow-lean is an explicit-only skill with a closed frontmatter and the s
   const head = /^---\nname: devflow-lean\ndescription: Guides lean coding\. Use when explicitly invoked\.\ndisable-model-invocation: true\n---\n\n[^\n]/
   const text = read('skills/devflow-lean/SKILL.md')
   assert.match(text, head)
+  // Raw bytes: LF only, no trailing blanks and exactly one final LF (spec rule 2); read() would hide a CRLF file.
+  const wellFormed = raw => !raw.includes('\r') && !/[ \t]\n/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n')
+  const raw = fs.readFileSync(path.join(root, 'skills/devflow-lean/SKILL.md'), 'utf8')
+  assert.ok(wellFormed(raw))
+  for (const bad of [raw + ' \n\n\n', raw + '\t\t\n', raw.replace(/\n/g, '\r\n'), raw.slice(0, -1)])
+    assert.ok(!wellFormed(bad), 'counterexample: ' + JSON.stringify(bad.slice(-6)))
   assert.deepEqual(frontOf(text).split('\n').map(l => l.split(':')[0]), ['name', 'description', 'disable-model-invocation'])
   assert.ok(whatThenWhen(descriptionOf(text)))
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow-lean'), { recursive: true }).map(f => f.replace(/\\/g, '/')).sort(), ['SKILL.md', 'agents', 'agents/openai.yaml'])

@@ -163,7 +163,8 @@ on both hosts.
 - **Closure.** The 0.21.0 [release evidence](#release-evidence), collected once on the installed 0.21.0 candidate on
   both Windows hosts, each item to its original proof standard except the Codex receipt content ([host limitation](#release-evidence)),
   closes them. Reason: 0.21.0 differs from 0.20.0 in the
-  runtime only by the two version values and the advisory `references/lean.md`, so its evidence covers and replaces
+  runtime only by the two version values, the advisory `references/lean.md` and the check and intent wording of
+  `devflow-build` and `devflow-design` (PR #493), on which all 0.21.0 evidence ran, so its evidence covers and replaces
   the deferred outcomes, at the same or a stricter standard, except the Codex receipt content, instead of proving them on 0.20.0, and the same model checks
   are not run twice.
 - **Record.** The release record marks each deferred outcome still open after 0.20.0 "superseded by 0.21.0 evidence, not
@@ -173,7 +174,7 @@ on both hosts.
   implementer delegation, with reviewer zero. They never stand in for a 0.21.0 item whose identity differs.
 - **No other relaxation.** 0.21.0 has no exception beyond that host limitation: every release evidence item stays mandatory on both hosts, none
   moves after publication, and stops, safety and the 0.20.0 still-required list stay. A 0.21.0 runtime that differs
-  from 0.20.0 in anything else, or incomplete 0.21.0 evidence, leaves the deferrals open and blocking. The comparison is
+  from 0.20.0 in anything else beyond those differences, or incomplete 0.21.0 evidence, leaves the deferrals open and blocking. The comparison is
   the `package-v0.20.0` package against the 0.21.0 release package, with the automatically pinned `SOURCES.md` source
   link normalized.
 

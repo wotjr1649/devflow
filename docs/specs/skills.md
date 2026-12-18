@@ -73,7 +73,7 @@ Each SKILL.md is at most 500 tokens. Keep lower limits below. Counted with `o200
 |---|---|
 | entry `skills/devflow/SKILL.md` | 500 |
 | each stage `SKILL.md` | 500 |
-| Plan / Design / Build | 400 / 440 / 500 |
+| Plan / Design / Build | 400 / 451 / 500 |
 | Test / Deploy / Maintain | 463 / 500 / 263 |
 | decision-interview / write-prompts / agent-instruction-design | 429 / 500 / 437 |
 | entry and independent descriptions combined | 250 |

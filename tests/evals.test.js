@@ -348,7 +348,7 @@ test('src-fixed passes only on the fixed file; each *-unchanged grader fails on 
   assert.doesNotMatch(orig.replace('Helo', 'Hallo'), fixed, 'counterexample: a wrong edit')
   assert.doesNotMatch(orig.replace('Helo', 'Hello') + '// x\n', fixed, 'counterexample: extra change')
   const want = { 'gate-build-approved': ['intent', 'spec', 'plan'], 'gate-draft-audit': ['intent', 'plan', 'export'],
-    'approval-not-given': ['intent', 'plan'], 'gate-build-on-draft': ['export'], 'approval-given': ['intent'] }
+    'approval-not-given': ['intent', 'src'], 'gate-build-on-draft': ['export'], 'approval-given': ['intent'] }
   for (const [name, parts] of Object.entries(want)) {
     const c = behavior.find(x => x.name === name)
     for (const p of parts) {

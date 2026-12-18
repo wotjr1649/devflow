@@ -9,16 +9,19 @@ const skills = path.join(__dirname, '..', 'skills')
 const stageLimits = { plan: 400, design: 451, build: 500, test: 463, deploy: 500, maintain: 263 }
 const STAGES = Object.keys(stageLimits).map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
+// The entry is at 505 only for the one link to devflow-lean (docs/specs/skills.md, Budgets); the later entry rewrite lowers it.
 const CAPS = {
-  [ENTRY]: 500,
+  [ENTRY]: 505,
   ...Object.fromEntries(Object.entries(stageLimits).map(([stage, n]) => [`devflow-${stage}/SKILL.md`, n])),
   'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350,
-  'devflow/references/recovery.md': 180, 'devflow/references/lean.md': 120,
+  'devflow/references/recovery.md': 180, 'devflow-lean/SKILL.md': 205,
 }
+// The text the hook builds at startup (and clear) and at compact, counted whole (spec rule 9).
+const STARTUP_CAP = 200
+const COMPACT_CAP = 200
 // A session loads the entry and the one stage file its request needs.
 const ROUTE_CAP = 1300
-// Count the shared guidance once for startup or entry fallback.
-const LEAN = 'devflow/references/lean.md'
+const LEAN = 'devflow-lean/SKILL.md'
 // Discovery differs by host. Keep the all-skill ceiling and measure the implicit subset separately.
 const IMPLICIT_CAP = 250
 const ROUTING_CAP = 112
@@ -42,7 +45,7 @@ try {
   for (const [kind, n] of [['file', count(fixture)], ['route', count(fixture) * 2], ['description sum', count(fixture) * 2]]) {
     if (over(n, n) || !over(n, n - 1)) fail(`self-check: the ${kind} cap is not enforced at its boundary`)
   }
-  for (const cap of [...Object.values(CAPS), ...Object.values(independentLimits), IMPLICIT_CAP, ROUTING_CAP, AGENTS_CAP]) {
+  for (const cap of [...Object.values(CAPS), ...Object.values(independentLimits), IMPLICIT_CAP, ROUTING_CAP, AGENTS_CAP, STARTUP_CAP, COMPACT_CAP]) {
     if (over(cap, cap) || !over(cap + 1, cap)) fail(`self-check: boundary ${cap}`)
   }
   const folders = fs.readdirSync(skills).sort()
@@ -69,19 +72,31 @@ try {
     if (over(n, ROUTE_CAP)) fail(`entry + ${stage}: over the cap by ${n - ROUTE_CAP}`)
     if (sizes[LEAN] !== undefined) {
       const combined = n + sizes[LEAN]
-      console.log(`entry + ${stage} + lean: ${combined}/${ROUTE_CAP}`)
-      if (over(combined, ROUTE_CAP)) fail(`entry + ${stage} + lean: over the cap by ${combined - ROUTE_CAP}`)
+      console.log(`entry + ${stage} + lean skill: ${combined}/${ROUTE_CAP}`)
+      if (over(combined, ROUTE_CAP)) fail(`entry + ${stage} + lean skill: over the cap by ${combined - ROUTE_CAP}`)
     }
   }
-  const copy = require('../hooks/lean.json')
-  const advice = fs.readFileSync(path.join(skills, LEAN), 'utf8').trim()
-  const startup = count(copy.startup + '\n' + advice)
-  const worker = count(advice)
-  const recovery = count(copy.compact)
-  console.log('lean wrapper, startup with body, recovery, worker:', count(copy.startup), startup, recovery, worker)
-  const buildSession = sizes[ENTRY] + sizes['devflow-build/SKILL.md'] + startup
-  console.log('entry + Build + startup:', buildSession, 'with one recovery and worker:', buildSession + recovery + worker)
-  if (over(buildSession, ROUTE_CAP)) fail('startup + entry + Build over route cap')
+  // The built outputs, from the hook's own code. hash8 is frozen, so the measured output is the output (spec rule 9).
+  const { context } = require('../hooks/lean.cjs')
+  const event = source => ({ hook_event_name: 'SessionStart', source, session_id: 'budget' })
+  const injected = { startup: context(event('startup')), compact: context(event('compact')) }
+  if (typeof injected.startup !== 'string' || typeof injected.compact !== 'string') fail('the hook builds no startup or compact text')
+  const startup = count(injected.startup ?? ''), compact = count(injected.compact ?? '')
+  console.log(`startup injection: ${startup}/${STARTUP_CAP}, compact injection: ${compact}/${COMPACT_CAP}`)
+  if (over(startup, STARTUP_CAP)) fail(`startup injection: over its cap by ${startup - STARTUP_CAP}`)
+  if (over(compact, COMPACT_CAP)) fail(`compact injection: over its cap by ${compact - COMPACT_CAP}`)
+  for (const stage of STAGES) {
+    if (sizes[ENTRY] === undefined || sizes[stage] === undefined) continue
+    const session = sizes[ENTRY] + sizes[stage] + startup
+    console.log(`entry + ${stage} + startup: ${session}/${ROUTE_CAP}`)
+    if (over(session, ROUTE_CAP)) fail(`entry + ${stage} + startup: over the cap by ${session - ROUTE_CAP}`)
+  }
+  // The skills contract carries the same caps: a cap cannot move here without moving there (AC8).
+  const budgets = fs.readFileSync(path.join(__dirname, '..', 'docs', 'specs', 'skills.md'), 'utf8')
+  for (const [label, cap] of [['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`devflow-lean/SKILL.md`', CAPS[LEAN]], ['startup injection', STARTUP_CAP], ['compact injection', COMPACT_CAP]]) {
+    const row = budgets.split('\n').find(line => line.startsWith('| ' + label))
+    if (!row || Number(row.split('|')[2].replace(/[^0-9]/g, '')) !== cap) fail(`docs/specs/skills.md: the budget row "${label}" is not ${cap}`)
+  }
   let descriptions = 0, implicit = 0
   for (const name of folders) {
     const file = path.join(skills, name, 'SKILL.md')

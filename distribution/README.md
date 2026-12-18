@@ -15,6 +15,6 @@ Windows lean startup uses Git Bash in Claude Code and PowerShell in Codex. Both 
 
 New conversations default to lean. Use `devflow lean off` or `devflow lean on` for this conversation.
 If startup is unavailable, devflow applies the default on entry to a known new conversation.
-Compaction only reminds the model to respect a previous choice. No choice is persisted.
+Compaction delivers the lean text again, applied unless the conversation shows you turned it off. No choice is persisted.
 
 The package commit identifies its source. License and source credits accompany the package.

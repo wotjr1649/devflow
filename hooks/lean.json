@@ -1,4 +1,5 @@
 {
-  "startup": "Devflow lean.md loaded, default on. Only direct user devflow lean on/off changes this conversation. Reuse this body.",
-  "compact": "Keep prior lean choice. Only for confirmed on, reread missing guidance when needed. Off or unknown: stay inactive. Ask only if essential."
+  "startup": "devflow-lean on ({hash}).",
+  "end": "Off: the user says `devflow lean off`.",
+  "compact": "devflow-lean on ({hash}) unless the user turned it off before compaction."
 }

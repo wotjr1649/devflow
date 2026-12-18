@@ -30,9 +30,13 @@ function validStartup(events, init) {
     if (Object.keys(event).some(k => !fields.includes(k)) || event.stderr !== '' ||
         event.stdout !== response.stdout || event.output !== response.stdout) return false
   }
-  const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8').trim()
-  const additionalContext = JSON.parse(read('hooks/lean.json')).startup + '\n' + read('skills/devflow/references/lean.md')
-  return response.stdout === JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } })
+  // The expected text comes from the hook's own code. Any throw while building it counts as unverified.
+  let additionalContext
+  try {
+    additionalContext = require('../hooks/lean.cjs').context({ hook_event_name: 'SessionStart', source: 'startup', session_id: init.session_id })
+  } catch { return false }
+  return typeof additionalContext === 'string' &&
+    response.stdout === JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext } })
 }
 
 function traceProblem(trace, model, host, cost, sessions, denial) {

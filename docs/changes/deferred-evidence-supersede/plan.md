@@ -17,7 +17,7 @@ Implement the [spec](spec.md) as one documentation change, archived in its own P
 
 ## Git
 Base 26cf32a80d2b579bd0fc474e19aa3f6cb9ab2a0b (main), branch change/deferred-evidence-supersede, worktree
-.work/worktrees/deferred-evidence-supersede. Draft documents are committed first. Approval is its own commit
+.work/worktrees/deferred-evidence-supersede. Draft documents are committed first. The change folder is archived inside this same PR, before merge (files step 4). Approval is its own commit
 (`approval.json` alone) after the owner approves intent and design together. The PR carries `Change:
 deferred-evidence-supersede` and `Refs #<n>` with no closing keyword; the Issue, PR body and owner reports are Korean.
 No push, Issue or PR before approval.
@@ -36,7 +36,7 @@ touched.
 - `git diff -U0 26cf32a8 HEAD -- docs/specs/packaging.md`: three hunks; every removed line belongs to an old block of
   spec rules 1 and 2 (AC1, AC3).
 - `git diff --quiet 26cf32a8 HEAD -- docs/specs/eval.md`: exit 0 (AC4).
-- `node --test tests/links.test.js`: pass; the new anchor `#0200-deferrals-closed-by-0201` resolves from
+- `node --test tests/links.test.js`: pass; the new anchor `#0200-deferrals-closed-by-0210` resolves from
   docs/development.md and packaging.md (AC4).
 - `node tests/devflow-token-budget.cjs`: exit 0, packaging.md about 3,326, eval.md 4,999, change documents under
   5,000 (AC4).
@@ -48,15 +48,15 @@ touched.
 The required checks and independent review of the repository merge gate run on the PR; no workflow change.
 
 ## Risks
-Wording could read as a 0.20.1 exception or as 0.20.0 verification: spec rule 3 forbids both and review traces every
-bullet. The closure applies only while 0.20.1 differs from 0.20.0 only by the version values and lean.md, so a later
-runtime change to the 0.20.1 candidate reopens the deferrals; the release review must compare the final diff. The
-archive move must not alter approved bytes. Undo by reverting the change commit before the 0.20.1 release decision;
+Wording could read as a 0.21.0 exception or as 0.20.0 verification: spec rule 3 forbids both and review traces every
+bullet. The closure applies only while 0.21.0 differs from 0.20.0 only by the version values and lean.md, so a later
+runtime change to the 0.21.0 candidate reopens the deferrals; the release review must compare the final diff. The
+archive move must not alter approved bytes. Undo by reverting the change commit before the 0.21.0 release decision;
 nothing is published and no effect is irreversible.
 
 ## Dependencies
 Owner approval of intent and design (answers to the two open questions first), an independent non-author review of
-the full diff, and a merge before the 0.20.1 release decision. The 0.20.1 version PR and its release evidence are
+the full diff, and a merge before the 0.21.0 release decision. The 0.21.0 version PR and its release evidence are
 separate work and are not touched here. Docs are outside the package allowlist, so the package stays the same.
 
 ## Evidence links
@@ -65,14 +65,14 @@ packaging section.
 
 ## Decided
 Owner: the closure, the record wording, proven items staying proven, and no other relaxation (intent decisions 1 to
-4), and the same-PR archive before merge. Proposed, pending approval: intent decisions 5 to 7.
+5), and the same-PR archive before merge. Proposed from the parent's answers, pending owner approval: intent decisions 6 to 8.
 
 ## Rejected alternatives
-- A separate 0.20.1 exception: a new relaxation, which the owner rejected.
+- A separate 0.21.0 exception: a new relaxation, which the owner rejected.
 - Collecting the 0.20.0 results on 0.20.0 first: runs the same model checks twice for an advisory-only difference.
 - Deleting or rewriting the 0.20.0 section: breaks history and the anchors that other documents link to.
 - A committed test pinning the new wording: the contract is prose, review traces it, and the repository tests docs
   only for links and budgets.
-- Trimming eval.md to carry a pointer: touches an unrelated spec at its cap; offered as open question 2.
+- Trimming eval.md to carry a pointer: touches an unrelated spec at its cap; the proposed answer keeps eval.md unchanged.
 
 Results go to the PR body or the report, never here.

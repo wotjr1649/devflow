@@ -70,23 +70,24 @@ All numbered decisions were made by the owner on 2026-12-18.
    SHA-256 of the body), the body, and a last line `Off: the user says \`devflow lean off\`.` The whole injected text is at
    most 200 tokens. A test freezes the SHA-256 of the startup injection so later changes cannot alter the measured
    bytes. Reason: each session shows which text it received, and (A) stays valid.
-5. **Compact injects the body again.** Ponytail re-injects its rules on compact, while devflow's 29-token reminder lets
-   long sessions lose the body. The compact text is at most 200 tokens and its exact shape is a Design choice; it must
-   not claim lean is on when the conversation shows it off.
+5. **Compact injects the body again, and unknown counts as on.** Ponytail re-injects its rules on compact, while
+   devflow's 29-token reminder lets long sessions lose the body. After compaction the body applies unless the conversation
+   shows the user turned lean off. Reason: on is the default, and lean is advice with no authority. Accepted risk: an off
+   choice lost by a summary re-enables lean until the user repeats `devflow lean off`. The compact text is at most
+   200 tokens and must not claim lean is on when the conversation shows it off.
 6. **Lean stays advice that the user can switch off anywhere.** Reason: making it mandatory contradicts the skills
    contract and conversation mode. Stage duties against over-judgment, over-design, over-implementation and
    over-verification belong to a separate later change (Plan, Design, Build and Test each own one; a single-owner
    static test and Test review check them) that must not change the frozen injected bytes.
 7. **No new skill besides devflow-lean.** Every other Ponytail capability is rejected or an accepted loss, per row below.
-- *Proposed:* (a) after compaction the body applies unless the conversation shows the user turned lean off; unknown
-  counts as on because on is the default. (b) Ponytail's closing "skipped/unchecked and risk" line is absorbed only in
-  the narrow form of decision 3 (unrun checks), to keep the strict-format area safe.
+- *Proposed:* Ponytail's closing "skipped/unchecked and risk" line is absorbed only in the narrow form of decision 3
+  (unrun checks), to keep the strict-format area safe.
 
 ### Capability table (Ponytail 5.3.3 and 5.4.0)
 | Capability | Disposition | Reason |
 |---|---|---|
 | "Lazy senior developer" persona | reject | Lean's rules carry the behavior; a persona costs tokens |
-| Reply ends with skipped/unchecked work and risk | absorb, narrow | Unrun checks only (proposed b), to keep strict format safe |
+| Reply ends with skipped/unchecked work and risk | absorb, narrow | Unrun checks only (the proposed default), to keep strict format safe |
 | Scope list of callers, tests, fixtures, config, exports; finish the whole change | absorb | Completeness is missing and the main real-use gap |
 | Check what the change could break for users | already in lean | The preserve list keeps data, security and interfaces |
 | Option ladder, reuse, standard library, no dependency for a few lines | already in lean | Same order; naming skipped features is covered by the stop-and-mention duty |
@@ -115,17 +116,23 @@ All numbered decisions were made by the owner on 2026-12-18.
 1. Open a Korean Issue for this change? It needs the owner's instruction.
 2. What spending ceiling applies to the paid rerun in (A)?
 3. When are the release and installation, on which (C) and the final verdict depend?
+4. Which way fits the entry under its 500-token cap? The new fallback link costs 5 tokens, and no existing wording of the
+   entry can be shortened without editing a pinned safeguard. Recommended: raise the entry cap to 505 and change nothing
+   else. The alternative is a 501 cap with a plain path instead of a link and `Resume/fork preserve.`, which edits three
+   pinned entry sentences.
 
 ## Acceptance criteria
 - AC1. `skills/devflow-lean/SKILL.md` exists with `disable-model-invocation: true`, and its `agents/openai.yaml` sets
   `allow_implicit_invocation: false`, checked for both hosts.
 - AC2. `skills/devflow/references/lean.md` is removed and no reference remains in tests, `scripts/build-plugin-package.cjs`,
-  `evals/serial-trigger.cjs` or the specs (a search finds none).
+  `evals/serial-trigger.cjs` or the specs (a search finds none), except the one sentence of `docs/specs/packaging.md` that
+  records what the released 0.21.0 runtime contained.
 - AC3. Startup and clear emit the header, body and Off line in the current hook output shape. Compact emits the body again under a header
   that applies it only when the conversation does not show lean off. Resume, fork and child events emit nothing.
 - AC4. A test freezes the SHA-256 of the startup injection and fails when any byte changes.
 - AC5. The body keeps every current duty and each added duty of decision 3; a test fails when any one is removed.
-- AC6. The lean text holds no Git, approval or review rule, and mandatory rules stay outside it.
+- AC6. The lean text holds no Git, approval or review rule and no precedence wording over other rules, and mandatory
+  rules stay outside it.
 - AC7. Implementers alone get the body, and only while lean is on; reviewers, off and unknown get none.
 - AC8. The startup injection is at most 200 tokens; entry plus any one stage plus lean is at most 1,300; the
   all-descriptions cap holds; the token budget script and the skills contract carry the new caps.
@@ -136,7 +143,7 @@ All numbered decisions were made by the owner on 2026-12-18.
 ## Scope, exclusions, dependencies and permissions
 In: `skills/devflow-lean/`, removal of `skills/devflow/references/lean.md`, the lean lines of `skills/devflow/SKILL.md`
 and `references/delegation.md`, `hooks/lean.cjs`, `hooks/lean.json`, the lean parts of the workflow, skills, packaging
-and eval specs and `docs/development.md`, the compaction sentences of `README.md` and `distribution/README.md`,
+and eval specs, `docs/development.md`, the lean sentences of `README.md` and `distribution/README.md`,
 `scripts/build-plugin-package.cjs`, `evals/serial-trigger.cjs` and their tests.
 
 Out: stage-skill and entry rewrites (a later change), the `hooks/hooks.json` launcher, version bump, tag, release, host

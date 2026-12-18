@@ -42,10 +42,14 @@ All numbered decisions were made by the owner on 2026-12-18.
      Ponytail 5.4.0 full arm on both hosts. Non-inferiority margins replace the earlier "discordant wins" rule. Hidden
      checks and new-assertion tests pass when the lower bound of a 90% paired score interval for the difference of
      proportions stays above -0.20. Tokens and production lines pass when the upper bound of the 90% interval of the
-     lean/Ponytail ratio is at most 1.10. Strict format passes when lean has no more strict-format failures than
-     Ponytail. The study has two stages, about 31 pairs and about 64 model sessions. It stops for futility after stage 1
-     (16 pairs) when the point estimate of the paired difference for hidden checks or new-assertion tests is -0.20 or
-     lower, or the point ratio for tokens or production lines exceeds 1.10. It runs only after a separate spending
+     lean/Ponytail ratio is at most 1.10. Strict format passes when lean has at most one more strict-format failure
+     than Ponytail. The study has two stages, 48 pairs (four tasks, two hosts, six rounds) and at most 100 model
+     sessions. More than one eighth of pairs excluded fails hidden checks and new-assertion tests. It stops for futility
+     after stage 1 (16 pairs) when more than one eighth of its pairs are excluded, the point estimate of the paired
+     difference for hidden checks or new-assertion tests is -0.20 or lower, or the point ratio for tokens or production
+     lines exceeds 1.10. Reason for the size and the format allowance: with 31 pairs and no allowance an equal text
+     failed in about 30% of simulated studies; at 48 pairs it passes 85% to 98% while a true 0.20 loss passes about
+     5%. It runs only after a separate spending
      approval with a ceiling. The full statistical pre-registration lives with the private apparatus, is reviewed
      independently before any paid call, and its SHA-256 is fixed before stage 1. The v3 result below is reported
      alongside it;
@@ -137,7 +141,7 @@ All numbered decisions were made by the owner on 2026-12-18.
 
 ## Open questions
 1. Open a Korean Issue for this change? It needs the owner's instruction.
-2. What spending ceiling applies to the paid study in (A) (about 64 model sessions)?
+2. What spending ceiling applies to the paid study in (A) (at most 100 model sessions)?
 3. When are the release and installation, on which (C) and the final verdict depend?
 4. Which way fits the entry under its 500-token cap? The new fallback link costs 5 tokens, and no existing wording of the
    entry can be shortened without editing a pinned safeguard. Recommended: raise the entry cap to 505 and change nothing

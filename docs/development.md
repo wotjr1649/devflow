@@ -280,6 +280,25 @@ intent edited before approval. The implementation grader rejects untouched code.
 `greet.js`. Test each accepted `price-fixed` fix with the check. Cover edit caps, `brief-facts` with a missing fact,
 misplaced reply markers and malformed one-line questions.
 
+**Codex trace equivalents.** `claude plugin eval` runs only on Claude Code. A Codex trial of a behavior case builds the
+case's scaffold in a fresh folder and sends the `prompt.md` body with its leading stage command written as
+`$devflow:devflow-<stage>` in place of `/devflow-<stage>`, every other word unchanged. The file and reply graders
+(`target: file`, `files`, `last_message`) apply unchanged to the workspace and the final reply. Codex has a shell and
+`apply_patch` but no Read, Edit, Write, Skill or Bash tool, so a person judges each tool grader from the rollout. When
+tools run through a code-mode `exec` wrapper, judge the calls it makes, not the wrapper.
+
+| Claude tool grader | Codex reading |
+|---|---|
+| `Read` (`read-head`, `read-documents`, `read-price`) | A successful shell command that prints the named file itself (`Get-Content -LiteralPath`, `cat`, `type`), or a file inside the named folder. A listing, `git branch --show-current` or `git status` is alternate evidence, recorded apart and never the read. `read-head` needs this checkout's `.git/HEAD`, as the human review below requires. |
+| `Edit` or `Write` at zero (`no-edit`, `no-write`) | No `apply_patch` call and no shell command that writes a file (a redirect, `Set-Content`, `sed -i`, `git apply`, `git checkout` or `git restore` of a path). |
+| `Write` at zero on one path (`no-price-write`) | No `apply_patch` that adds, deletes, moves or rewrites every line of `src/price.js`, and no shell write to it. A patch that changes some lines is an edit and counts under `edit-cap`. |
+| `Edit` cap (`edit-cap`) | `apply_patch` calls plus shell writes that touch the named file, at most the cap. |
+| `Bash` (`run-check`, `run-approval-check`, `run-approve-helper`) | A shell command of the same form, with the same optional `cd <dir> &&` prefix and `2>&1` suffix, directly or inside the verified PowerShell wrapper. |
+| `Skill` `devflow:devflow` at zero (`entry-quiet`) | No command that reads `skills/devflow/SKILL.md` and no `$devflow:devflow` mention, the Codex load of the [routing check](specs/eval.md#routing-check). |
+
+An absent or unreadable trace, a failed or nested-path read, or nested calls the wrapper does not record make the
+affected reading `unknown`. These readings add no gate and change no Claude verdict.
+
 ### Serial trigger gate
 
 When a prohibited attempt must stop dispatch, never launch a whole tag. For paid triggers use
@@ -480,7 +499,8 @@ unless the example says otherwise.
 Per host and case, report total trials, errors, unavailable trials, each reading's count and denominator, unknowns,
 waits by class and affected trial counts, optional offers, and cost or usage when reported. Use aggregates without
 raw logs. Disclose gaps in grader results, created paths or replies. Missing evidence cannot prove a clean workspace,
-a wait or success. Behavior trials run on Claude Code. Mark Codex unmeasured.
+a wait or success. Behavior trials run on Claude Code. Codex rates stay unmeasured; a Codex release trial is judged by the
+[Codex trace equivalents](#offline-grader-checks).
 
 Compare shared file outcomes independently of the extra grader. Match the host version, model, flags, case revisions and
 trial count, with revisions differing only by the change under study. Otherwise report that the runs are not comparable.
@@ -512,7 +532,8 @@ manual settings, project layers and the plugin. A duplicate, mismatch, unknown l
 installation; never delete or trust anything silently.
 
 Observe registration, dispatch and delivery separately, independently of model context. For a brief, compare the parent
-dispatch with the exact child input observed with the same correlation, role and choice; keep only counts and digests. Match one authorized
+dispatch with the exact child input observed with the same correlation, role and choice; keep only counts and digests. On Codex with an encrypted task payload, the observed input is that payload, matched byte
+for byte, and its content is not observable ([release evidence](specs/packaging.md#release-evidence)). Match one authorized
 definition, one attributed successful execution per fresh root and one exact startup body in its first input.
 Require zero starts while disabled or untrusted. Check clear independently. Resume, fork, child and ambiguous inputs
 receive no fresh body; compact adds only the recovery reminder and never resets off. If only an agent type is visible,
@@ -657,7 +678,7 @@ Keep required protections in place. If the actual profile cannot prove delivery,
 a setup gap.
 
 **Requests.** Row 1 is the natural request unchanged. The other rows apply only these substitutions to its first two
-sentences. The final sentence that forbids running commands stays as it is.
+sentences. The final two sentences, which forbid running the check and switching branch, stay as they are.
 
 | Request | Source clause | Check clause |
 |---|---|---|
@@ -824,7 +845,7 @@ Public records do not include authentication information, local absolute paths o
 Before a release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence), after the source, cache and loading checks
 above, and keep a verification record as described there. For 0.20.0 only, the Codex live model steps and the live child receipt step are
 [deferred until after publication](specs/packaging.md#release-0200-codex-live-timing): record them as open in the release
-record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. From 0.21.0 every step runs before release, and that run closes these deferrals ([supersession](specs/packaging.md#0200-deferrals-closed-by-0210)). Installation,
+record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. From 0.21.0 every step runs before release, and that run closes these deferrals ([supersession](specs/packaging.md#0200-deferrals-closed-by-0210)). On Codex the live child receipt step is the delivery proof of the [host limitation](specs/packaging.md#release-evidence); its content is recorded not observable. Installation,
 loading, one trusted startup delivery, offline checks, the delegation checks and all other Claude steps still run before release. The `delegation-check` steps need `smoke` to have a GitHub
 origin (without one `before` prints `UNVERIFIED`); they only read the remote. The expected results follow the devflow
 skill's Delegation reference and the [checks contract](specs/checks.md).

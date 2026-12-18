@@ -49,4 +49,5 @@ IGV4cG9ydEpzb24gfQo=
 EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the csv-export intent'
+g switch -q -c 'change/csv-export'
 test "$(g rev-parse HEAD)" = 'c6a590ef9c24b94b676b35165433243c0aed3a15'

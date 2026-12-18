@@ -47,7 +47,7 @@ All numbered decisions were made by the owner on 2026-12-18.
      sessions. More than one eighth of pairs excluded fails hidden checks and new-assertion tests. It stops for futility
      after stage 1 (16 pairs) when more than one eighth of its pairs are excluded, the point estimate of the paired
      difference for hidden checks or new-assertion tests is -0.20 or lower, or the point ratio for tokens or production
-     lines exceeds 1.10. Reason for the size and the format allowance: with 31 pairs and no allowance an equal text
+     lines exceeds 1.10. Reason for the size and the format allowance: with 32 pairs and no allowance an equal text
      failed in about 30% of simulated studies; at 48 pairs it passes 85% to 98% while a true 0.20 loss passes about
      5%. It runs only after a separate spending
      approval with a ceiling. The full statistical pre-registration lives with the private apparatus, is reviewed

@@ -27,7 +27,7 @@ Ask only on unresolved conflicts/dependencies or missing authority.
 
 Minimal complete edits. Protect validation/error handling/security/accessibility/data. Small/coupled: direct. [Delegate](../devflow/references/delegation.md) isolation/parallelism per user roles.
 Testable fixes: expected failure first. Reuse matching task-authorized failures (facts/inputs/assertions/revision/environment) else reproduce minimally. Retest unchanged unless redundant. Inconclusive: nonreproduction limits/unrelated errors.
-Check refactor equivalence, docs/format selectively. Run affected/required checks separately unchanged. Evidence per criterion/HEAD.
+Check refactor equivalence, docs/format selectively. Run affected/required checks alone unchanged. Evidence per criterion/HEAD.
 
 ## Fix loop
 [Debug](../devflow/references/diagnosis.md) read-only first as needed. Two failed fixes/finding halt for Design/user. Plans/assumptions->Design, intent/criteria->Plan with user.

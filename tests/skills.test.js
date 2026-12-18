@@ -796,6 +796,7 @@ const PREFLIGHT = [
   ['fix gaps', /Fix gaps\./],
   ['pending choices', /List choices/],
   ['material choices first', /Resolve material ones with user before final intent/],
+  ['intent changes to Plan', /Goal\/criteria\/scope changes: Plan with user/],
 ]
 test('workflow.md and Design carry the lookup rules and the preflight before approval, with the approval gates unchanged', () => {
   assertPins('workflow', section(read('docs/specs/workflow.md'), '## Stages and artifacts'), WORKFLOW)
@@ -1318,7 +1319,7 @@ const BUILD_EVIDENCE = sentenceRules({
   inconclusive: [/inconclusive: [^.]*\/unrelated errors[.]?$/i],
   refactor: [/check refactor equivalence/i],
   'docs-focused': [/docs\/format selectively/i],
-  'no-weaken': [/run affected\/required checks separately unchanged/i],
+  'no-weaken': [/run affected\/required checks alone unchanged/i],
   'head-only': [/Evidence per criterion\/HEAD/i],
   'smallest-change': [/minimal complete edits/i],
   direct: [/Small\/coupled: direct/i],
@@ -1374,7 +1375,7 @@ test('Build carries the evidence-first rules in its own section and reports the 
     ['inconclusive', 'an unrelated tool error read as a result', /unrelated errors/, 'unrelated errors as red results'],
     ['refactor', 'no refactor check', /Check refactor equivalence/, ''],
     ['docs-focused', 'no docs focused check', /docs\/format selectively/, ''],
-    ['no-weaken', 'a weakened test', /separately unchanged/, 'weakening tests as needed'],
+    ['no-weaken', 'a weakened test', /alone unchanged/, 'weakening tests as needed'],
     ['head-only', 'a pass for any head', /criterion\/HEAD/, 'bind any head'],
     ['smallest-change', 'wider edits', /Minimal complete edits/, 'any edits'],
     ['direct', 'delegation of everything', /Small\/coupled: direct/, 'tasks through delegates'],

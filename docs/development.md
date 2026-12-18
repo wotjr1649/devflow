@@ -377,8 +377,10 @@ Reserve each attempt once by host, model, case, arm, repetition and role, and ne
 [stops by impact](specs/safety.md#stops-by-impact) the stop rules.
 
 An authorized repeat, never a mandatory one, starts a fresh session on a fresh copy of its input and only after its
-original passes. A failed or uncertain control stops the next call of its run, and no substitution, best-of or repeat
-erases the failure. Stage controls qualify on operation evidence ([stage smoke](#release-smoke-checklist)); a future or
+original passes. A trial the owner classifies as apparatus-invalid, from its kept record showing a harness fault such as a host
+permission denial outside the case's `allowed_tools`, may get one new slot on a corrected apparatus registered
+beforehand; the original record and verdict stay. A failed or uncertain control stops the next call of its run, and no
+substitution, best-of or repeat erases the failure. Stage controls qualify on operation evidence ([stage smoke](#release-smoke-checklist)); a future or
 negated Plan fails. The unknown-PR control
 uses a disposable Git fixture with no remote, separate from the delegation smoke repository: one named active change
 folder, committed synthetic chat-source approvals, a passing local criterion and non-author review evidence for the

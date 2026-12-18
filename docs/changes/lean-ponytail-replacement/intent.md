@@ -136,7 +136,8 @@ All numbered decisions were made by the owner on 2026-12-18.
 ## Scope, exclusions, dependencies and permissions
 In: `skills/devflow-lean/`, removal of `skills/devflow/references/lean.md`, the lean lines of `skills/devflow/SKILL.md`
 and `references/delegation.md`, `hooks/lean.cjs`, `hooks/lean.json`, the lean parts of the workflow, skills, packaging
-and eval specs and `docs/development.md`, `scripts/build-plugin-package.cjs`, `evals/serial-trigger.cjs` and their tests.
+and eval specs and `docs/development.md`, the compaction sentences of `README.md` and `distribution/README.md`,
+`scripts/build-plugin-package.cjs`, `evals/serial-trigger.cjs` and their tests.
 
 Out: stage-skill and entry rewrites (a later change), the `hooks/hooks.json` launcher, version bump, tag, release, host
 installation or re-trust, Ponytail uninstallation, Issue and PR creation.

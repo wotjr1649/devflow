@@ -36,7 +36,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
 - `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
   failure needs it. It adds no gate, file or store.
-- `skills/devflow/references/lean.md`: shared startup and fallback guidance for `devflow lean on` ([mode](workflow.md#conversation-mode)); mandatory rules never live in it.
+- `skills/devflow/references/lean.md`: shared startup and fallback implementation advice, including one small test or assert self-check for new nontrivial logic, for `devflow lean on` ([mode](workflow.md#conversation-mode)); mandatory rules never live in it.
 - `skills/devflow/references/recovery.md`: the rare Git re-approval, Git-free approval and Git-free evidence restart rules
   that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
@@ -81,7 +81,7 @@ Each SKILL.md is at most 500 tokens. Keep lower limits below. Counted with `o200
 | `references/delegation.md` | 400 |
 | `references/diagnosis.md` | 350 |
 | `references/recovery.md` | 180 |
-| `references/lean.md` | 100 |
+| `references/lean.md` | 120 |
 | entry plus any one stage, with or without `references/lean.md` | 1,300 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |

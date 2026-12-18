@@ -1,0 +1,146 @@
+# Intent: Replace Ponytail with a devflow lean skill
+
+## Problem
+Ponytail (third party, already disabled on both hosts) still carries lean-coding duties devflow lacks. Lean 0.21.0 has
+no rule for change completeness, root-cause fixes, comment discipline, stopping when done or reporting unrun checks, and
+lean is a reference file delivered by a hook, so its text and the entry's budget are entangled. Compaction can also
+drop the body, because only a short reminder follows it. Developers using Claude Code or Codex with lean on are
+affected, and so is the owner, who cannot yet remove Ponytail without losing duties.
+
+## Outcome
+- A dedicated explicit-only skill `skills/devflow-lean/SKILL.md` holds a rewritten lean text. The old reference is
+  gone and nothing points to it.
+- The startup, clear and compact hooks deliver that text, and each session shows which text it received.
+- Ponytail is removed only after a full removal verdict (decision 1). The verdict states non-inferiority on the measured
+  tasks plus owner-approved dispositions, never superiority.
+
+## Affected users and systems
+Claude Code and Codex users on Windows; the lean hook (`hooks/lean.cjs`, `hooks/lean.json`); the entry and delegation
+lean lines; the workflow, skills, packaging and eval contracts and `docs/development.md#lean-delivery`; the package
+build script, the serial-trigger eval and the tests that pin the text, caps and delivery.
+
+## Constraints
+- Lean stays advice that the user can switch off anywhere, including inside devflow stages (workflow conversation mode,
+  skills contract). It holds no Git, approval or review rule.
+- The injected startup text is at most 200 o200k_base tokens. Entry plus any one stage plus lean stays at most 1,300.
+  The all-descriptions cap of 499 includes the new skill's description even though it is explicit-only, so Design
+  must show the headroom.
+- The 0.21.0 evidence covers only the 0.21.0 injected bytes. Any byte change, the header line included, needs its own
+  measurement.
+- Tracked text makes no cost, superiority, workflow or general replacement claim ([packaging](../../specs/packaging.md#release-evidence),
+  [eval](../../specs/eval.md)). The verdict is a private, reversible owner decision. The task-cost rules in development.md
+  govern devflow performance claims and do not apply to it.
+- Compact injection and the hook change are a trust and security change: they need a READY audit and a Codex hook
+  re-trust after update, which this change only requests.
+- Paid model runs need a separate spending approval with a ceiling.
+
+## Decisions
+All numbered decisions were made by the owner on 2026-12-18.
+1. **Ponytail is removed only after a full removal verdict that the released lean is at least equal to Ponytail.** It
+   needs all of:
+   - (A) the private Risk32v2 apparatus rerun once with only the lean arm replaced by the exact final startup injection
+     bytes (same 4 tasks, 2 hosts, 2 rounds, models, graders and pooled decision rule; per-host lines descriptive)
+     meets its non-inferiority rule in all five areas: hidden checks, new-assertion test, tokens, production lines and
+     strict format;
+   - (B) every Ponytail capability in both installed versions (5.3.3 Claude, 5.4.0 Codex) has an owner-approved
+     disposition: the capability table below, and approving this intent is the sign-off;
+   - (C) the delivered lean hash is observed in fresh sessions on both hosts per the lean delivery procedure, and the
+     full test suite passes.
+
+   If (A) fails, the new text does not ship: the 0.21.0 injected bytes stay unchanged and the owner decides from the
+   0.21.0 evidence. Reason: the 0.21.0 evidence covers only those bytes, and an agentic hook-delivered comparison would
+   be a new study, not a rerun. The result is read as "not worse on these tasks", not "better in every area": hidden
+   checks sat at their ceiling and the Codex model was unverified.
+2. **Lean moves to `skills/devflow-lean/SKILL.md`**, explicit-only (`disable-model-invocation: true`, `agents/openai.yaml`
+   with `allow_implicit_invocation: false`). `skills/devflow/references/lean.md` is retired and every reference moves.
+   Reason: the owner chose earlier to split lean out of the entry, and explicit-only adds no model-routing cost.
+3. **The lean text is rewritten as plain sentences in a short list.** It keeps every current duty and adds the Ponytail
+   essentials:
+   - change completeness (callers, tests, fixtures, config, exports);
+   - fix a bug's root cause once, in shared code;
+   - comment only the why the code cannot show;
+   - when the requested work is done and checked, stop and mention other improvements instead of making them;
+   - name needed checks that did not run.
+
+   The test rule uses Ponytail's wording: new nontrivial logic (branch, loop, parser, money, security) leaves one small
+   test or assert self-check; trivial changes need none. Withdrawn earlier choices: a 160-token cap (it forced dense
+   wording) and "add test files only when asked" (it lost the test area 0-13 without a test rule and conflicts with
+   completeness).
+4. **Startup and clear inject** a first line `devflow-lean on (<hash8>).` (hash8 is the first 8 hex characters of the
+   SHA-256 of the body), the body, and a last line `Off: the user says \`devflow lean off\`.` The whole injected text is at
+   most 200 tokens. A test freezes the SHA-256 of the startup injection so later changes cannot alter the measured
+   bytes. Reason: each session shows which text it received, and (A) stays valid.
+5. **Compact injects the body again.** Ponytail re-injects its rules on compact, while devflow's 29-token reminder lets
+   long sessions lose the body. The compact text is at most 200 tokens and its exact shape is a Design choice; it must
+   not claim lean is on when the conversation shows it off.
+6. **Lean stays advice that the user can switch off anywhere.** Reason: making it mandatory contradicts the skills
+   contract and conversation mode. Stage duties against over-judgment, over-design, over-implementation and
+   over-verification belong to a separate later change (Plan, Design, Build and Test each own one; a single-owner
+   static test and Test review check them) that must not change the frozen injected bytes.
+7. **No new skill besides devflow-lean.** Every other Ponytail capability is rejected or an accepted loss, per row below.
+- *Proposed:* (a) after compaction the body applies unless the conversation shows the user turned lean off; unknown
+  counts as on because on is the default. (b) Ponytail's closing "skipped/unchecked and risk" line is absorbed only in
+  the narrow form of decision 3 (unrun checks), to keep the strict-format area safe.
+
+### Capability table (Ponytail 5.3.3 and 5.4.0)
+| Capability | Disposition | Reason |
+|---|---|---|
+| "Lazy senior developer" persona | reject | Lean's rules carry the behavior; a persona costs tokens |
+| Reply ends with skipped/unchecked work and risk | absorb, narrow | Unrun checks only (proposed b), to keep strict format safe |
+| Scope list of callers, tests, fixtures, config, exports; finish the whole change | absorb | Completeness is missing and the main real-use gap |
+| Check what the change could break for users | already in lean | The preserve list keeps data, security and interfaces |
+| Option ladder, reuse, standard library, no dependency for a few lines | already in lean | Same order; naming skipped features is covered by the stop-and-mention duty |
+| No wrapper, abstraction, type conversion or "for later" code; keep layers | already in lean | Wrappers, abstractions and conventions are covered; the rest costs tokens for small gain |
+| Shortest working diff; a one-liner needing decoding is not short | already in lean | "Fewest lines when equally clear"; the plain-list rewrite must keep it |
+| Comment only the why | absorb | Cheap, measured lines area unaffected |
+| Bug fix: grep every caller, fix the root cause once in shared code | absorb | Prevents duplicate fixes in each caller |
+| Moved code keeps validation; equal options take the edge-case-correct one; never-cut list | already in lean | Preserve list and "merge only equivalent paths" |
+| Test rule (nontrivial logic gets one small test or assert self-check) | absorb Ponytail wording | Withdrawn variants lost the test area (decision 3) |
+| Shortcut marker comments and the debt skill | reject | Extra comments and a ledger no stage owns |
+| Levels lite/full/ultra, persisted default mode, statusline badge | reject | Conflicts with "persist nothing" and on/off only; "challenge only genuine conflicts" covers the useful part |
+| Trigger phrases in the description | reject | Lean is explicit-only and hook-delivered |
+| Session persistence statement | already in entry | Resume, fork and compact preserve the choice |
+| SessionStart rule injection on startup and clear | already in lean | Same events; resume injects nothing because context persists |
+| Re-injection on compact | absorb | Decision 5; long sessions otherwise lose the body |
+| SubagentStart injection | reject; accept loss | Outside devflow, subagents get no body. Inside it, implementers get the body from the brief; reviewers and explorers get none |
+| UserPromptSubmit mode tracker | reject | Adds a per-prompt hook and trust surface; the model-followed on/off stays, a known reliability difference |
+| Codebase map at start | accept loss | Never compared against lean; adds up to 2,000 characters every start; reuse relies on search |
+| Band, board, ledger, webhook; other-host adapters and command files; 5.4.0 hook hardening and privacy defaults | reject | Telemetry and consent surface; devflow stores no flag and targets two hosts |
+| ponytail-review (lean lens, boundary probing) | reject; accept loss | Test review already checks boundaries; the "Lean: -N lines" lens has no Codex equivalent |
+| ponytail-audit | reject | Design audit runs only for trust or security designs |
+| ponytail-gain and ponytail-help | reject | Display only; its numbers are not devflow evidence |
+| ponytail-task-to-pr (5.4.0 only) | reject | Build, Test and Deploy gates are stricter, and it publishes to GitHub |
+
+## Open questions
+1. Open a Korean Issue for this change? It needs the owner's instruction.
+2. What spending ceiling applies to the paid rerun in (A)?
+3. When are the release and installation, on which (C) and the final verdict depend?
+
+## Acceptance criteria
+- AC1. `skills/devflow-lean/SKILL.md` exists with `disable-model-invocation: true`, and its `agents/openai.yaml` sets
+  `allow_implicit_invocation: false`, checked for both hosts.
+- AC2. `skills/devflow/references/lean.md` is removed and no reference remains in tests, `scripts/build-plugin-package.cjs`,
+  `evals/serial-trigger.cjs` or the specs (a search finds none).
+- AC3. Startup and clear emit the header, body and Off line in the current hook output shape. Compact emits the body again under a header
+  that applies it only when the conversation does not show lean off. Resume, fork and child events emit nothing.
+- AC4. A test freezes the SHA-256 of the startup injection and fails when any byte changes.
+- AC5. The body keeps every current duty and each added duty of decision 3; a test fails when any one is removed.
+- AC6. The lean text holds no Git, approval or review rule, and mandatory rules stay outside it.
+- AC7. Implementers alone get the body, and only while lean is on; reviewers, off and unknown get none.
+- AC8. The startup injection is at most 200 tokens; entry plus any one stage plus lean is at most 1,300; the
+  all-descriptions cap holds; the token budget script and the skills contract carry the new caps.
+- AC9. (A) MEETS in all five areas, cited by the private record's hash.
+- AC10. (C) on both hosts: the delivered hash matches in fresh sessions, per the lean delivery procedure.
+- AC11. `node --test tests/*.test.js` passes.
+
+## Scope, exclusions, dependencies and permissions
+In: `skills/devflow-lean/`, removal of `skills/devflow/references/lean.md`, the lean lines of `skills/devflow/SKILL.md`
+and `references/delegation.md`, `hooks/lean.cjs`, `hooks/lean.json`, the lean parts of the workflow, skills, packaging
+and eval specs and `docs/development.md`, `scripts/build-plugin-package.cjs`, `evals/serial-trigger.cjs` and their tests.
+
+Out: stage-skill and entry rewrites (a later change), the `hooks/hooks.json` launcher, version bump, tag, release, host
+installation or re-trust, Ponytail uninstallation, Issue and PR creation.
+
+Depends on owner approval of this intent, a READY trust and security audit of the hook change, independent review,
+and the private apparatus for (A). Spending, release, installation and Codex hook re-trust each need a separate
+instruction from the owner.

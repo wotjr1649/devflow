@@ -16,7 +16,7 @@ Leaves: [plan.md](assets/plan.md), [spec.md](assets/spec.md) for contracts. [REV
 ## Spec and plan
 
 Check project/dependency reuse before coding. Justify tradeoffs and recommend. Reconcile owners. Separate conflicts and proposals. Complete sections once without code. Before committing exclude secrets, local paths, private data, logs.
-List choices. Resolve material ones with user before final intent. Goal/criteria/scope changes: Plan with user. Map criteria to tasks, observable assertions and forbidden outcomes or justify omissions. Fix gaps. Record progress separately.
+List choices. Resolve material ones with user before final intent; meanwhile leave intent unchanged and record questions in drafts. Goal/criteria/scope changes: Plan with user. Map criteria to tasks, observable assertions and forbidden outcomes or justify omissions. Fix gaps. Record progress separately.
 
 ## Trust or security
 

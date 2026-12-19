@@ -12,7 +12,7 @@ Shrink the entry, add the shared reference and the restraint skill, per [spec](s
 6. `tests/skills.test.js`: skill set, entry link set, references list, `ALLOWED_LINKS`, restraint invocation test. Cover common and restraint in the independent-skill exclusion. No extra wording pins.
 7. `tests/devflow-token-budget.cjs`: caps, common and applicable restraint counted once in all three route checks, spec row checks, small self-check.
 8. `tests/plugin-package.test.js`: `REQUIRED` list, missing-file loop.
-9. Docs named in the spec's Contracts changed. Check `docs/design`, `docs/development.md` and both READMEs for false claims.
+9. Docs named in the spec's Contracts changed, including the limited clarification in `docs/specs/eval.md`. Check `docs/design`, `docs/development.md` and both READMEs for false claims.
 
 ## Git
 Base `0bd41fb91a6514260ab2a4b7d1469cd1160095af`, branch `change/entry-restraint`, worktree `.work/worktrees/entry-restraint`.
@@ -24,6 +24,7 @@ Use the pinned test dependency `tiktoken`, `o200k_base` and LF endings. Run loca
 - Run the focused structure and budget checks on the old files with the new expectations first. Confirm the missing direction files or links fail, then run `node --test tests/*.test.js` on the implementation commit with no failures.
 - `node tests/devflow-token-budget.cjs`: entry at most 250, restraint at most 170, common at most 200, every route at most 1300, startup and compact unchanged.
 - Entry frontmatter equals base (compare the first four lines with `git show <base>:skills/devflow/SKILL.md`).
+- Check `evals/trigger/` case names and contents for `devflow-restraint`: no matches. Verify both explicit-only flags and the exact reader set in the structure tests. Leave the cases unchanged.
 - `git diff --stat <base>` names only files listed above plus this change folder: no hooks, lean, independent skills, manifests or helper.
 - Adverse outcomes to check by review: a gate sentence lost or reworded in meaning, a route over 1300, a nested link, a missing package file, restraint text that lowers a gate, a doc still saying the entry holds lean fallback or reporting.
 

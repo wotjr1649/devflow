@@ -22,6 +22,7 @@ Shrink the entry and add the restraint skill as set in [intent](intent.md).
 5. `skills/devflow-restraint/SKILL.md`: cap 170, explicit-only frontmatter like lean (description "Guides ... Use when explicitly invoked."), no links, names no spec or independent skill, uses no emphasis words. Plain direction against over-design, over-judgment, over-verification and repeated questions, including asking each material decision once, recommended option first, with consequences. It says gates, approvals and checks stay. `agents/openai.yaml` has `allow_implicit_invocation: false`.
 6. Plan, Design and Test each add one link to `../devflow-restraint/SKILL.md`. Build, Deploy and Maintain do not.
 7. Charge each route for entry, common (even if not needed on a particular turn), its stage and any linked restraint, once each. Check that sum alone, with startup, and with the lean skill against 1,300. The existing specialist references for delegation, diagnosis and recovery retain separate caps for those exceptional operations. Templates stay excluded. Keep every other limit.
+8. An explicit-only direction skill has no implicit trigger. Apply the skill-addition row of the evaluation contract to existing trigger and boundary cases naming the skill. None names `devflow-restraint`. Check both invocation flags and the three readers deterministically. The patch adds no paid evaluation. Preserve every existing named case and the rules for changes to implicit selection.
 
 ## Acceptance criteria and assertions
 | Criterion | Test | Input | Expected | Must not |
@@ -35,6 +36,7 @@ Shrink the entry and add the restraint skill as set in [intent](intent.md).
 
 ## Contracts changed
 - `docs/specs/skills.md`: layout bullets, links rules, Budgets text and table rows (entry 250, restraint, common, route accounting).
+- `docs/specs/eval.md`: clarify how the skill-addition and patch rows apply together for explicit-only direction skills without named trigger or boundary cases.
 - `docs/specs/packaging.md`: Layout table and the lean line.
 - `docs/specs/workflow.md`: entry and common responsibilities in conversation mode.
 - `docs/specs/safety.md`: the intro line saying the entry states the rules.

@@ -6,8 +6,10 @@ Implement the [spec](spec.md) in one PR for Issue #510.
 ## Files and order
 Files to edit (adjusted after reading the sources):
 - `docs/specs/packaging.md`, `docs/specs/eval.md`, `docs/specs/workflow.md`, `docs/specs/skills.md`, `docs/development.md` (release smoke checklist and release series only).
+- `docs/design/current-decisions.md` (Evals: "Behavior cases run per release" and "model compliance stays open until the release run" distinguish a minor release from a patch).
 - `skills/devflow/SKILL.md` (resume sentence, joint approval wording). `skills/devflow-plan/SKILL.md` and `skills/devflow-design/SKILL.md` only if the joint approval wording needs it. The entry stays at most 533 tokens.
-- `tests/skills.test.js`, `tests/devflow-token-budget.cjs`. Other tests only where they pin skill wording (`tests/evals.test.js` and `tests/routing-eval.test.js` are read first).
+- `tests/skills.test.js`, `tests/devflow-token-budget.cjs`.
+- `tests/evals.test.js`: the release-policy test "behavior evals run per release, not per PR or per model change" (about lines 533 to 551) pins the `A release` row of `eval.md` and the decision text above, so it is updated with them: a patch needs no paid evals, a minor release keeps its requirements. Other tests only where they pin skill wording (`tests/routing-eval.test.js` is read first).
 
 Order:
 1. Docs: this folder, owner approval of intent and design.

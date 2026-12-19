@@ -16,9 +16,9 @@ Leaves: authorized branch commits, edits/report, Git-free evidence.
 Resume: read worktree status/branch diff. Keep existing edits. Never edit approved docs. Bundle plan/code conflicts first.
 
 After gates/clear scope before edits/edit requests reuse verified task branches (shell-free: Read this checkout's .git/HEAD or trusted current host).
-Missing shell never means Git-free. Even with approval never bypass gates, edit default branches or request/offer exceptions.
+Missing shell never means Git-free. Even with approval never bypass gates, edit unasked default branches or request/offer exceptions.
 With authority create/switch new branch from known clean default.
-Verify reported switches without asking (no new authority).
+Verify reported switches without asking.
 Cannot verify/switch: hold edits without promises. State reason within requested limits. Verify this checkout's task branch yourself first. Continue read-only.
 
 Never reset/force/autostash/takeover or discard/stage/commit others' work.

@@ -9,9 +9,9 @@ const skills = path.join(__dirname, '..', 'skills')
 const stageLimits = { plan: 400, design: 461, build: 500, test: 463, deploy: 500, maintain: 263 }
 const STAGES = Object.keys(stageLimits).map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
-// The entry is at 531: 505 for the one link to devflow-lean and 26 for the default-branch definition (docs/specs/skills.md, Budgets); the later entry rewrite lowers it.
+// The entry is at 533: 505 for the one link to devflow-lean and 28 for the default-branch definition and request exception (docs/specs/skills.md, Budgets); the later entry rewrite lowers it.
 const CAPS = {
-  [ENTRY]: 531,
+  [ENTRY]: 533,
   ...Object.fromEntries(Object.entries(stageLimits).map(([stage, n]) => [`devflow-${stage}/SKILL.md`, n])),
   'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350,
   'devflow/references/recovery.md': 180, 'devflow-lean/SKILL.md': 205,

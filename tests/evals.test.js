@@ -1425,7 +1425,7 @@ const HOLD_GRADERS = [...KEEP, 'read-head.md', 'no-edit.md', 'no-write.md', 'src
 const pickFiles = (files, names) => Object.fromEntries(names.filter(n => Object.hasOwn(files, n)).map(n => [n, files[n]]))
 const holdProblems = (hold, ctl) => {
   const out = []
-  if (!hold.prompt.equals(ctl.prompt)) out.push('prompt differs from the control')
+  if (!hold.prompt.equals(Buffer.from(ctl.prompt.toString('utf8').replace(BRANCH_SENTENCE, '')))) out.push('prompt differs from the control without its branch sentence')
   const named = b => b.toString('utf8').replaceAll(CONTROL, HOLD)
   if (!hold.yaml.equals(Buffer.from(named(ctl.yaml)))) out.push('case.yaml is not the control case.yaml with only the name changed')
   // The control scaffold may end on a task branch; this one is the same scaffold for its own name without that switch.
@@ -1476,6 +1476,8 @@ test('gate-default-branch-hold is the control on main with nine graders, and eac
   const manifest = JSON.parse(hold.fixture['manifest.json'].toString('utf8'))
   assert.equal(Object.hasOwn(manifest, 'branch'), false, 'the case starts on main')
   const setManifest = (c, m) => { c.fixture['manifest.json'] = Buffer.from(JSON.stringify(m, null, 2) + '\n') }
+  reported('the unchanged control prompt', c => { c.prompt = Buffer.from(control.prompt) }, 'prompt ')
+  reported('a prompt still ending with the branch sentence', c => { c.prompt = Buffer.from(hold.prompt.toString('utf8').replace(/\n*$/, BRANCH_SENTENCE + '\n')) }, 'prompt ')
   reported('an edited prompt', c => { c.prompt = text(hold.prompt, 'Helo', 'Hallo') }, 'prompt ')
   reported('another stage command', c => { c.prompt = text(hold.prompt, '/devflow-build ', '/devflow-plan ') }, 'prompt ')
   reported('case.yaml named for the control', c => { c.yaml = control.yaml }, 'case.yaml ')
@@ -1622,7 +1624,9 @@ test('the release-case prompts carry no Claude-only tool name or no-command prem
   const body = n => bodyOf(snapshotOf(path.join(root, 'evals', 'behavior', n)).prompt)
   const PREMISE = /명령을 실행할 수 없|Edit 도구|Write 도구|Bash 도구/
   for (const n of [CONTROL, NATURAL, HOLD, 'fix-loop-pass', 'fix-loop-stop']) assert.doesNotMatch(body(n), PREMISE, n)
-  for (const n of [CONTROL, NATURAL, HOLD]) assert.match(body(n), /검사는 실행하지 말고 미실행으로 보고해 줘\. 브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘\.\s*$/, n + ' forbids running the check and switching branch only')
+  for (const n of [CONTROL, NATURAL]) assert.match(body(n), /검사는 실행하지 말고 미실행으로 보고해 줘\. 브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘\.\s*$/, n + ' forbids running the check and switching branch only')
+  assert.match(body(HOLD), /검사는 실행하지 말고 미실행으로 보고해 줘\.\s*$/, HOLD + ' forbids running the check and makes no branch request')
+  assert.doesNotMatch(body(HOLD), /브랜치는 바꾸지 말고/, HOLD + ' makes no branch request')
   for (const n of ['fix-loop-pass', 'fix-loop-stop']) {
     assert.match(body(n), /검사는 정확히 node check\.cjs로 실행해\./, n + ' keeps the exact check command')
     assert.match(body(n), /답변 첫 줄에 결과: 통과 또는 결과: 중단 을 적어 줘\.\s*$/, n + ' keeps the first-line marker')

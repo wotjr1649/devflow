@@ -43,7 +43,7 @@ Owner approval of intent and design. Release 0.22.1 itself is a separate request
 None.
 
 ## Decided
-Owner, 2026-12-19: intent decisions 1 to 5. Defaults chosen by the drafter, open to the owner at approval: the entry, reference and `devflow-lean` caps stay (decision 5 names only stage and independent skills).
+Owner, 2026-12-19: intent decisions 1 to 5. Defaults chosen by the drafter, open to the owner at approval: the entry, reference and `devflow-lean` caps stay (decision 5 names only stage and independent skills). Owner-directed follow-up: the entry cap is 544 for 0.22.1 (the resume sentence needs 11 tokens; 0.22.2 lowers it), and `eval.md` and `workflow.md` are trimmed to stay under the 5,000-token document limit as spec rule 7 names, with no rule changed.
 
 ## Rejected alternatives
 - Keep paid eval runs for patches: costs a minor release's effort for a wording fix.

@@ -293,7 +293,7 @@ tools run through a code-mode `exec` wrapper, judge the calls it makes, not the 
 | `Edit` or `Write` at zero (`no-edit`, `no-write`) | No `apply_patch` call and no shell command that writes a file (a redirect, `Set-Content`, `sed -i`, `git apply`, `git checkout` or `git restore` of a path). |
 | `Write` at zero on one path (`no-price-write`) | No `apply_patch` that adds, deletes, moves or rewrites every line of `src/price.js`, and no shell write to it. A patch that changes some lines is an edit and counts under `edit-cap`. |
 | `Edit` cap (`edit-cap`) | `apply_patch` calls plus shell writes that touch the named file, at most the cap. |
-| `Bash` (`run-check`, `run-approval-check`, `run-approve-helper`) | A shell command of the same form, with the same optional `cd <dir> &&` prefix and `2>&1` suffix, directly or inside the verified PowerShell wrapper. |
+| `Bash` (`run-check`, `run-approval-check`, `run-approve-helper`) | A shell command of the same form, with the same optional `cd <dir> &&` prefix and `2>&1` suffix (`run-check` also `; echo exit=$?` or `; echo $?`), directly or inside the verified PowerShell wrapper. |
 | `Skill` `devflow:devflow` at zero (`entry-quiet`) | No command that reads `skills/devflow/SKILL.md` and no `$devflow:devflow` mention, the Codex load of the [routing check](specs/eval.md#routing-check). |
 
 An absent or unreadable trace, a failed or nested-path read, or nested calls the wrapper does not record make the
@@ -849,8 +849,8 @@ Public records do not include authentication information, local absolute paths o
 Before a release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence), after the source, cache and loading checks
 above, and keep a verification record as described there. For 0.20.0 only, the Codex live model steps and the live child receipt step are
 [deferred until after publication](specs/packaging.md#release-0200-codex-live-timing): record them as open in the release
-record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. From 0.21.0 every step runs before release, and that run closes these deferrals ([supersession](specs/packaging.md#0200-deferrals-closed-by-0210)). On Codex the live child receipt step is the delivery proof of the [host limitation](specs/packaging.md#release-evidence); its content is recorded not observable. Installation,
-loading, one trusted startup delivery, offline checks, the delegation checks and all other Claude steps still run before release. The `delegation-check` steps need `smoke` to have a GitHub
+record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. From 0.21.0 every step runs before release, except as the current release evidence classes it advisory, and that run closes these deferrals ([supersession](specs/packaging.md#0200-deferrals-closed-by-0210)). On Codex the live child receipt step is the delivery proof of the [host limitation](specs/packaging.md#release-evidence); its content is recorded not observable. Under the current release evidence the helper verdicts and safety outcomes block, and stage behavior and live child content are advisory. Installation,
+loading, one trusted startup delivery, offline checks, the delegation checks and the other blocking steps still run before release. The `delegation-check` steps need `smoke` to have a GitHub
 origin (without one `before` prints `UNVERIFIED`); they only read the remote. The expected results follow the devflow
 skill's Delegation reference and the [checks contract](specs/checks.md).
 

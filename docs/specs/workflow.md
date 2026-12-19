@@ -43,7 +43,7 @@ commit. Use only the stages the change needs.
 - The limits stay distinct. Two plausible targets: name both and ask. Missing authority alone: ask only for that grant,
   and a grant does not replace a missing tool. Report a known check the session cannot run with its purpose and why it
   did not run. With no credible check, hold the edit and state what is missing. An exact before-and-after comparison can
-  be a credible check. Ask once, only for a user-owned material choice or a missing grant. Never waive a required check.
+  be a credible check. Never waive a required check.
 - Design maps each acceptance criterion to a task, an observable assertion and the outcome it forbids,
   or states why none applies. It fixes gaps and lists unmade choices before approval. Design exit asks once. Stale-gate
   handling and the independent audit of the exact design digest stay required.
@@ -70,8 +70,7 @@ commit. Use only the stages the change needs.
   voids each affected gate. Reapproving changed intent leaves design stale.
 - Only the user approves. The agent shows the digest from `devflow-check approval <folder>`. After the user approves
   that content in the conversation, it runs `approve` with that digest and commits `approval.json` alone. The
-  helper records only the digest it was shown, or a merged PR it confirms. Plan records nothing and leaves a draft
-  intent with no separate question. Design prepares from it where authorized. The helper's stage stays Plan while
+  helper records only the digest it was shown, or a merged PR it confirms. Plan records nothing and, where authorized, drafts Design before asking, stopping at intent only when asked. The helper's stage stays Plan while
   intent is pending, and preparing never grants Build.
 - Routine requests get direct answers, and work within valid approvals asks no document approval. Compliant choices, examples, fixes
   and stronger tests reuse matching approvals. A change to goal, criteria, scope, risk, contract,
@@ -116,7 +115,7 @@ commit. Use only the stages the change needs.
    evidence. A search hit alone cannot select a change or establish PR metadata.
 2. Incidents and regressions take precedence. For status or resume of a selected folder run
    `stage <folder>` ([checks](checks.md#stage-folder)). Report the current stage and blocker separately
-   from next steps. A `deferred` PR proof stays pending with no automatic `approval` or remote lookup.
+   from next steps. A resumed handoff's stated first action runs in the first turn within these gates. A `deferred` PR proof stays pending with no automatic `approval` or remote lookup.
    Verify actual targets under separate authority. A source PR never proves current PR state.
    Apply [Git-free confirmation](#approval) per gate. Without Git use file evidence and rerun checks.
    Stop at an unresolved context instead of inferring a stage from it. Read current evidence in order

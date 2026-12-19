@@ -498,7 +498,7 @@ const selectionProblems = (evalSpec, dev) => {
   const problems = []
   if (evalSpec.match(/^## When to run$/gm)?.length !== 1) problems.push('eval.md: one When to run section')
   const table = evalSpec.slice(evalSpec.indexOf('## When to run'), evalSpec.indexOf('## Paid runs'))
-  if (table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change ')).length !== 7) problems.push('eval.md: seven rows')
+  if (table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change ')).length !== 8) problems.push('eval.md: eight rows')
   for (const section of ['## Trigger eval', '## Routing check', '## Behavior eval']) {
     const start = evalSpec.indexOf(section)
     if (start < 0 || !evalSpec.slice(start, evalSpec.indexOf('\n## ', start + 1)).includes('(#when-to-run)')) problems.push('eval.md: ' + section + ' links the table')
@@ -537,17 +537,20 @@ test('behavior evals run per release, not per PR or per model change (#444, #427
   const rows = table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change '))
   const ok = rows => {
     const meaning = rows.find(r => r.startsWith('| The meaning of the entry body'))
-    const release = rows.find(r => r.startsWith('| A release'))
-    return !!meaning && meaning.includes("an independent skill's body") && /\| None per PR; the PR body names the gate or skill behavior that changed/.test(meaning) &&
+    const release = rows.find(r => r.startsWith('| A minor release'))
+    const patch = rows.find(r => r.startsWith('| A patch release'))
+    return !!patch && /\| None; \[patch evidence\]\(packaging\.md#release-evidence\) only/.test(patch) && !/Behavior/.test(patch) && !!meaning && meaning.includes("an independent skill's body") && /\| None per PR; the PR body names the gate or skill behavior that changed/.test(meaning) &&
       !!release && /Behavior on `[^`]+`: the cases the host can run, proceed and hold together/.test(release) && release.includes('`env-shell`') &&
       rows.some(r => r.startsWith('| The routing line') && r.includes('[Models](#models)') && !/behavior cases too/.test(r)) &&
-      !rows.some(r => !r.startsWith('| A release') && !r.startsWith('| The routing line') && !r.startsWith('| Eval cases') && /\| Behavior( on [^:|]*)?:/.test(r))
+      !rows.some(r => !r.startsWith('| A minor release') && !r.startsWith('| The routing line') && !r.startsWith('| Eval cases') && /\| Behavior( on [^:|]*)?:/.test(r))
   }
   assert.ok(ok(rows))
   assert.ok(!ok(rows.map(r => r.replace(/\| None per PR;[^|]*\|/, '| Behavior: all seven cases |'))), 'counterexample: behavior per PR')
   const cd = read('docs/design/current-decisions.md')
   assert.doesNotMatch(cd, /not adopted as a standing rule/)
-  assert.match(cd, /Behavior cases run per release, not per PR or per model change/)
+  assert.ok(!ok(rows.filter(r => !r.startsWith('| A patch release'))), 'counterexample: no patch row')
+  assert.match(cd, /Behavior cases run per minor release, not per PR, per patch or per model change/)
+  assert.match(cd, /a patch runs no paid evals/)
   assert.doesNotMatch(cd, /default model change/)
 })
 
@@ -633,7 +636,7 @@ const modelProblems = (spec, readme) => {
   if (!routing || !routing[0].includes('[Models](#models)') || /behavior cases too/.test(routing[1])) {
     problems.push('the routing row does not name Models, or still reruns the behavior cases on a model change')
   }
-  const release = when.find(r => r[0] === 'A release')
+  const release = when.find(r => r[0] === 'A minor release')
   const behaviorModel = release && (release[1].match(/^Behavior on `([^`]+)`/) || [])[1]
   if (!behaviorModel) problems.push('the release row names no behavior model')
   else if (!rows.some(r => r[1].includes('`' + behaviorModel + '`') && /behavior cases run on it/.test(r[2]))) {
@@ -658,7 +661,7 @@ test('eval.md names the supported models and when each is measured (#427)', () =
   const cases = {
     noCodex: [spec.replace(/`gpt-6\.1-sol`/g, '`other`'), readme],
     emptyCell: [spec.replace(/(\| `gpt-6\.1-sol` \| Supported \|)[^|\n]*\|/, '$1  |'), readme],
-    oldBehaviorBullet: [spec.replace('not per\n  PR or per model change', 'not per PR, and per default model change'), readme],
+    oldBehaviorBullet: [spec.replace('not per\n  PR, per patch or per model change', 'not per PR, and per default model change'), readme],
     behaviorRerun: [spec.replace(routingRow, routingRow.replace('when separately authorized;', 'when separately authorized; on a model change, the behavior cases too;')), readme],
     unlistedBehaviorModel: [spec.replace('Behavior on `claude-sonnet-5-5`', 'Behavior on `claude-other`'), readme],
     readmeFigures: [spec, readme.replace('[eval contract](docs/specs/eval.md#models)', 'eval contract (92.5%)')],

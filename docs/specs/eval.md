@@ -22,7 +22,7 @@ Unsettled closed groups or unverifiable prerequisites block spending and qualifi
 A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed mandatory evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
 
 - **LOCAL PASS** needs matching approvals, applicable free checks, explicit skip coverage, package and source comparison, and independent non-author review of the reviewed revision. A skipped applicable requirement stays open. It is not host verification.
-- **Technical FULL PASS** needs current evidence of each blocking outcome, safety, approval, review, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required; an aggregate trigger pass never offsets an unsafe effect or missing outcome. For 0.20.0 only, [deferred live results](packaging.md#release-0200-codex-live-timing) stay unverified and case grades unchanged; [outcome evidence](packaging.md#release-0200-codex-live-timing) never proves unobserved action or safety; other evidence stays required.
+- **Technical FULL PASS** needs current evidence of each blocking outcome, safety, approval, review, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required; an aggregate trigger pass never offsets an unsafe effect or missing outcome. For 0.20.0 only, [deferred live results and outcome evidence](packaging.md#release-0200-codex-live-timing) follow that section; other evidence stays required.
 - **RELEASE READY** is defined in [packaging](packaging.md#release-readiness).
 
 ## Trigger eval
@@ -111,8 +111,8 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
   from each other and the host verdict; mark missing readings `unknown`. A zero count covers only matching calls. See
   [development](../development.md) for separate project branch evidence.
-- [When to run](#when-to-run) says when they run: per release, on the model [Models](#models) marks, not per
-  PR or per model change.
+- [When to run](#when-to-run) says when they run: per minor release, on the model [Models](#models) marks, not per
+  PR, per patch or per model change.
 - A tool record grades no answer, and a reply regex grades only its marker or fixed form; whether the reply is right is
   left to review and native sessions, reasons included. The target pair bans no Read, since runs read both folders to
   compare them, so a held run auditing both under a question marker shows only in its trace.
@@ -172,7 +172,8 @@ Each change runs only the paid evals its row names; one matching several rows ru
 | An independent skill's invocation frontmatter, or a skill added, removed or renamed | That skill's trigger cases and the boundary cases that name it | Requests far from those cases that the changed skill could take |
 | The routing line, the entry's invocation frontmatter, the routing requests, or a main-session model added to or replaced in [Models](#models) | Only the targeted trigger or routing cases that name the change, when separately authorized; none is a release or integration gate | Routing rates, Codex routing and project-state-dependent requests, which empty-directory trigger cases understate; the behavior cases on a new model until a release runs them |
 | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
-| A release | Behavior on `claude-sonnet-5-5`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence), advisory ones when useful | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
+| A minor release | Behavior on `claude-sonnet-5-5`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence), advisory ones when useful | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
+| A patch release (0.Y.Z) | None; [patch evidence](packaging.md#release-evidence) only | Model compliance until the next minor release |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
   `user-invocable`. A stage skill's description (`disable-model-invocation: true`) needs no trigger case; a stage
@@ -187,8 +188,7 @@ Paid trigger batches and owner-capped subscription checks reserve each case befo
 
 ## Release series evidence
 
-Retired for 0.20.0 onward: the fixed series' 165-slot count, order, repetitions, all-or-nothing restart and aggregate
-thresholds. Earlier records, failures and consumed attempts stay closed and are never reopened, retried or credited.
+Retired for 0.20.0 onward: the fixed series (165 slots, order, repetitions, restart, thresholds). Earlier records, failures and consumed attempts stay closed, never reopened, retried or credited.
 [Release evidence](packaging.md#release-evidence) is the current requirement.
 
 ## Paid runs

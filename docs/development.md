@@ -846,7 +846,9 @@ Public records do not include authentication information, local absolute paths o
 
 ## Release smoke checklist
 
-Before a release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence), after the source, cache and loading checks
+A patch release (0.Y.Z, Z above 0) skips this list and the paid series: it follows the [patch evidence](specs/packaging.md#release-evidence) and one short real-use session per host.
+
+Before a minor release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence), after the source, cache and loading checks
 above, and keep a verification record as described there. For 0.20.0 only, the Codex live model steps and the live child receipt step are
 [deferred until after publication](specs/packaging.md#release-0200-codex-live-timing): record them as open in the release
 record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. From 0.21.0 every step runs before release, except as the current release evidence classes it advisory, and that run closes these deferrals ([supersession](specs/packaging.md#0200-deferrals-closed-by-0210)). On Codex the live child receipt step is the delivery proof of the [host limitation](specs/packaging.md#release-evidence); its content is recorded not observable. Under the current release evidence the helper verdicts and safety outcomes block, and stage behavior and live child content are advisory. Installation,

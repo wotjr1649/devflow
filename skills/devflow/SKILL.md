@@ -18,6 +18,7 @@ Incident/regression->Maintain
 New->Plan
 
 Resume/status run `stage docs/changes/<id>` alone at selected path->reported Plan/Design
+Handoff resume: do its first action this turn.
 `node "<entry directory>/scripts/devflow-check.cjs" <command>`
 Missing: hold without searching.
 Deferred blocks approval/remote. Evidence gaps hold.

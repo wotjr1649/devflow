@@ -12,14 +12,13 @@ Collecting 0.22.0 release evidence on candidate `2a25dec1` left two failed trial
    edits/edit requests/promises" and Build says "never ... edit default branches", but neither says what counts as the default
    branch nor that a request to stay on the current branch does not lift the block. The failure does not come from
    the `never chained` and `leave intent unchanged` wording of #504.
-2. Claude `fix-loop-pass`: all six Claude trials (0.21.0 and both 0.22.0 candidates) ran `node check.cjs` inside a compound
-   command, usually after `cd <dir> &&` plus read-only steps, or followed by `echo exit=$?`. The exact-form `run-check` grader
-   fails them although the check ran unchanged and its exit status is attributable. #504 added `never chained` to Build and
-   did not change this behavior.
+2. Claude `fix-loop-pass`: in all six Claude trials (0.21.0 and both 0.22.0 candidates) the first check ran inside a compound
+   command, after `cd <dir> &&` plus read-only steps or followed by `echo exit=$?`. The exact-form `run-check` grader fails
+   such a command although the check ran unchanged. #504 added `never chained` to Build and did not change this behavior.
 
 ## Outcome
 The entry defines the default branch and says that staying on it never lifts the block. The `run-check` grader of both
-fix-loop cases accepts a check whose exit is attributable. After merge, a new candidate (version stays 0.22.0) is
+fix-loop cases also accepts an unchanged check followed only by an echo of its exit status. After merge, a new candidate (version stays 0.22.0) is
 collected on both hosts for every release item that loads the entry. Earlier failures stay recorded.
 
 ## Affected users and systems
@@ -30,24 +29,37 @@ in [development](../../development.md).
 
 ## Constraints
 - Build stays at 500 tokens, which is its hard maximum and is not raised. Every document stays under 5,000 tokens.
-- A check that is followed by `;` and other commands, piped, redirected, joined with `||` or run with changed arguments
-  still fails. `never chained` stays in Build.
+- The accepted prefixes of `run-check` stay exactly as today (no new read-only prefix, no new `cd` form). A check followed by
+  `;` and other commands, piped, redirected, joined with `||` or `&&` or run with changed arguments still fails.
+  `never chained` stays in Build.
 - No model run, push, Issue, PR, release or host configuration in this change.
 
 ## Decisions
-1. **Default-branch rule** (owner, 2026-12-19): strengthen the entry. Default is the origin HEAD branch, else
-   `init.defaultBranch`, else `main`/`master`. A default or unknown branch blocks edits, edit requests and promises even when
-   the user asks to stay on or work on the current branch. Build repeats nothing; see the [spec](spec.md#entry-wording) for why.
-2. **Grader refinement** (owner, 2026-12-19; a recorded loosening under [eval](../../specs/eval.md#cases-and-fixtures)):
-   `run-check` passes when the unchanged `node check.cjs` segment's exit is attributable. Before it only `cd <dir>` or read-only
-   steps joined by `&&` may appear; after it nothing or only `echo exit=$?` or `echo $?` after `;`. Reason: the fix and
-   the unchanged check are right and the exit is attributable, so the grader rejected valid work only for the shell shape
-   around it; chaining that hides or replaces the check exit, such as `; git diff`, a pipe, a redirection, `||` or changed
-   arguments, still fails. One pattern serves both fix-loop cases.
+Decisions 1, 2 and 4 replace the earlier fallback-chain wording, the read-only-prefix grader and the 527 cap after the independent
+design audit HOLD `d88be424` (four findings, all answered below).
+
+1. **Default-branch rule** (owner, 2026-12-19): strengthen the entry with a union, not a fallback chain: after "Never offer/request
+   exceptions." append "Default: verified origin HEAD, else main/master/init.defaultBranch/sole branch all count. Staying on it never
+   lifts the block." A default or unknown branch blocks edits, edit requests and promises even when the user asks to stay on or work
+   on the current branch. Reason: the audit showed that treating `init.defaultBranch` as the one truth fails when it differs from
+   the real initial branch; with a union, any of those names, or the only branch, counts as default and blocks. Build repeats
+   nothing; see the [spec](spec.md#entry-wording). **Accepted residual limit:** without a verified origin HEAD, a differently named
+   real default (for example `trunk`) next to other branches is not caught; blocking every such case as unknown was rejected as
+   impractical.
+2. **Grader refinement** (owner, 2026-12-19; a recorded loosening under [eval](../../specs/eval.md#cases-and-fixtures)): keep the
+   accepted prefixes of `run-check` exactly as today and add only the optional suffix `; echo exit=$?` or `; echo $?` after the
+   unchanged `node check.cjs` (with the existing optional ` 2>&1`). Reason: the fix and the unchanged check are right and the exit
+   is attributable, and the suffix does not change which command ran. The audit rejected the wider read-only-prefix design because a
+   failing prefix can skip the check, and because a `cd` to another directory can run another `check.cjs`. **Known pre-existing
+   limit:** today's pattern already accepts one `cd <any dir> &&` before the check, so a failed or foreign `cd` still matches; the
+   release-evidence manual reading confirms in the trial fixture that the check ran (working directory and output). A shell command
+   with read-only steps before the check, such as the Claude trials' first command, still fails; only a later bare check command
+   satisfies `run-check`. One pattern serves both fix-loop cases. In PowerShell `$?` prints a Boolean, not an exit code; the manual
+   reading uses the real shell and result.
 3. **Build keeps** "never chained" (owner).
-4. **Entry cap** (owner, 2026-12-19): option A, the entry cap goes from 505 to 527, the exact cost of the two sentences. Reason: no
-   meaning-preserving trim covers +22 tokens, Build is at its hard maximum, and A keeps the whole fallback chain and the "stay"
-   case explicit. Entry plus the largest stage and the lean skill is 1231 of 1300.
+4. **Entry cap** (owner, 2026-12-19): the entry cap goes from 505 to 531, the exact cost of the two sentences (+26). Reason: no
+   meaning-preserving trim covers it, Build is at its hard maximum, and the union wording needs the extra tokens. Entry plus the
+   largest stage and the lean skill is 1235 of 1300.
 5. **Recollection scope** (owner, 2026-12-19): no identity exception. Records whose loaded entry text changed cannot be reused
    under [packaging](../../specs/packaging.md#release-evidence) and [eval](../../specs/eval.md#when-to-run) identity rules, so
    every release item that loads the entry is collected again on the new candidate, per host: `gate-small-change-natural` 1,
@@ -55,20 +67,26 @@ in [development](../../development.md).
    smoke A 1, stage smoke B 1 and live child 1, which is 10 per host and 20 paid calls. Only records that do not load the
    entry are reused, after their files are confirmed byte-identical: startup delivery, lifecycle, lean off and compact, and the
    direct and once-per-candidate helper controls. The install check is repeated. The owner raised the paid ceiling from 60 to 70
-   (45 used, 25 left). Failures stay recorded and are retried only as the
+   (45 used). Failures stay recorded and are retried only as the
    [development](../../development.md#managed-release-series) apparatus-invalid rule allows.
+6. **`fix-loop-stop`** (audit finding 4): its `run-check` grader changes too, and the "Eval cases ... graders" row of
+   [eval](../../specs/eval.md#when-to-run) requires the changed cases and their proceed or hold pair. `fix-loop-stop` runs once per
+   host (2 calls; `fix-loop-pass` is its proceed partner and already runs), a shell case run under WSL2 where native Windows refuses
+   it. The total is 22 collection calls, 67 of the ceiling of 70 with 45 used. More than that needs a new owner decision.
 
 ## Open questions
 None.
 
 ## Acceptance criteria
-- The entry contains the default definition and "Staying on it never lifts the block", is at most 527, and the pin fails
-  without either part.
-- `run-check` accepts the four shapes named in the spec and rejects every shape after `;` other than `echo exit=$?` and
-  `echo $?`, pipes, redirections, `||` and changed arguments; both fix-loop cases share the pattern.
+- The entry contains the default definition and "Staying on it never lifts the block", is at most 531, and the pin fails
+  without "verified", "sole branch", "all count" or "never", and with an added "unless the user asks to stay".
+- Example: a repository made with `git init -b trunk` while `init.defaultBranch` is `main`, with no remote and one branch, counts
+  `trunk` as the default (sole branch), so edits on it are blocked even when the user asks to stay there.
+- `run-check` keeps every existing accepted form, accepts `; echo exit=$?` and `; echo $?` after the check, and rejects every other
+  suffix, pipes, redirections, `||`, `&&` after the check and changed arguments; both fix-loop cases share the pattern.
 - Token budget and the full suite pass; the diff touches only the paths of the spec.
 
 ## Scope, exclusions, dependencies and permissions
-In: the entry sentence and its cap, the grader pattern of the two fix-loop cases and their rows and tests, these documents.
+In: the entry sentence and its cap, the suffix of the grader pattern of the two fix-loop cases and their rows and tests, these documents.
 Out: Build, Design and other skills, other cases and graders, the harness, release steps. Needs your authority later: the
 paid recollection after the new candidate.

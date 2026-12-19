@@ -7,58 +7,65 @@ Apply the decisions of the [intent](intent.md) with the fewest tokens and pin ch
 Token counts use `o200k_base` over the whole file with LF line endings (`tests/devflow-token-budget.cjs`).
 
 1. `skills/devflow/SKILL.md` (entry): append after the unchanged sentence "Never offer/request exceptions." the two sentences
-   "Default: origin HEAD, else init.defaultBranch, else main/master. Staying on it never lifts the block." (+22 tokens,
-   entry 505 to 527). The pinned sentences "Personally verify ...", "Default/unknown blocks edits/edit requests/promises (state why
-   within requested limits)." and "Never offer/request exceptions." stay byte for byte. "Staying on it" means staying on or working on the
-   current branch while it is the default or unknown.
-2. Raise the entry cap from 505 to 527 (owner decision) in `docs/specs/skills.md` (the budget sentence and the "entry" row) and in
-   `CAPS` of `tests/devflow-token-budget.cjs` with its comment. Entry plus the largest stage and the lean skill is then 1231 of 1300.
+   "Default: verified origin HEAD, else main/master/init.defaultBranch/sole branch all count. Staying on it never lifts the block."
+   (+26 tokens, entry 505 to 531). The pinned sentences "Personally verify ...", "Default/unknown blocks edits/edit
+   requests/promises (state why within requested limits)." and "Never offer/request exceptions." stay byte for byte. "Staying on it"
+   means staying on or working on the current branch while it is a default (any name of the union) or unknown. The names form a
+   union, not an order: the audit's counterexample shows that `init.defaultBranch` alone can name a branch that is not the
+   repository's.
+2. Raise the entry cap from 505 to 531 (owner decision) in `docs/specs/skills.md` (the budget sentence and the "entry" row) and in
+   `CAPS` of `tests/devflow-token-budget.cjs` with its comment. Entry plus the largest stage and the lean skill is then 1235 of 1300.
 3. `skills/devflow-build/SKILL.md` is unchanged and stays at 500 (see below).
-4. Graders: replace the `input_match` of `evals/behavior/fix-loop-pass/graders/run-check.md` and
-   `evals/behavior/fix-loop-stop/graders/run-check.md` by the same new pattern. Prefix steps are `cd <dir>` (the existing
-   directory forms) or one read-only step: `pwd`, `ls [path]`, `cat <path>`, `git branch --show-current`,
-   `git status [--short] [--branch] [-sb]`, `git diff [--stat]`, `git rev-parse [--abbrev-ref] HEAD`, each joined by ` && `. The check is
-   `node check.cjs` with the optional ` 2>&1` that exists today. The only suffix is `; echo exit=$?` or `; echo $?`.
-   The pattern (YAML single-quoted, `''` is one quote):
+4. Graders: in `evals/behavior/fix-loop-pass/graders/run-check.md` and `evals/behavior/fix-loop-stop/graders/run-check.md` keep the
+   accepted prefixes and the optional ` 2>&1` of today's `input_match` exactly (an optional single `cd <dir> && `, no read-only prefix) and
+   add only one optional suffix after the check: `; echo exit=$?` or `; echo $?`. The pattern (YAML single-quoted, `''` is one quote);
+   it equals today's pattern plus the final group `(?:; echo (?:exit=)?\$\?)?`:
 
    ```text
-   "command"\s*:\s*"(?:(?:cd (?:[^\s"''\\&;|<>()$\`*?\[\]{}!#]+|\\"(?:[^\\$\`]|\\\\(?:\\\\|\\"|[$\`]|(?![\\"$\`])))+\\"|''(?:[^''\\]|\\\\|\\")+'')|(?:pwd|ls(?: [\w./-]+)?|cat [\w./-]+|git (?:branch --show-current|status(?: (?:--short|--branch|-sb))*|diff(?: --stat)?|rev-parse (?:--abbrev-ref )?HEAD))) && )*node check\.cjs(?: 2>&1)?(?:; echo (?:exit=)?\$\?)?"
+   "command"\s*:\s*"(?:cd (?:[^\s"''\\&;|<>()$`*?\[\]{}!#]+|\\"(?:[^\\$`]|\\\\(?:\\\\|\\"|[$`]|(?![\\"$`])))+\\"|''(?:[^''\\]|\\\\|\\")+'') && )?node check\.cjs(?: 2>&1)?(?:; echo (?:exit=)?\$\?)?"
    ```
 5. `docs/specs/eval.md` rows of `fix-loop-pass` and `fix-loop-stop`: replace "runs `node check.cjs` as written" by "runs
-   `node check.cjs` unchanged with an attributable exit (only `cd <dir>` or read-only steps joined by `&&` before it; nothing or
-   `; echo exit=$?`/`; echo $?` after it)". `docs/development.md` (the `run-check` row of the command-form table): same
-   sentence. Record the loosening reason of [intent](intent.md#decisions) decision 2.
+   `node check.cjs` as written, optionally followed by `; echo exit=$?` or `; echo $?`". `docs/development.md` (the `run-check` row
+   of the command-form table): the same suffix. Record the loosening reason of [intent](intent.md#decisions) decision 2 and the known
+   pre-existing limits: one `cd <any dir> &&` is accepted today, so the manual release-evidence reading must confirm that the check
+   ran in the trial fixture (working directory and output); a failed `cd` or `cat` before the check cannot be told apart by the
+   pattern alone.
 6. Tests. `tests/evals.test.js` (the fix-loop grader test): add the pass shapes below to `ran` and the fail shapes to `notRun`, and keep the one-pattern assertion.
-   - Pass: `cd X && git branch --show-current && cat src/price.js && node check.cjs`; `cd X && node check.cjs; echo exit=$?`;
-     `node check.cjs; echo $?`; `node check.cjs 2>&1; echo $?`; `git status --short --branch && node check.cjs`;
-     `cat src/price.js && cd /tmp/w && node check.cjs`.
-   - Fail: `node check.cjs; git diff --stat`; `cd X && node check.cjs; cat src/price.js`; `node check.cjs | tee log`;
-     `node check.cjs || echo failed`; `node check.cjs --foo`; `node check.cjs && echo ok`; `node check.cjs; echo exit=$?; cat x`;
-     `node check.cjs; echo done`; `cat x > y && node check.cjs`; `git status | head && node check.cjs`; `cat $(x) && node check.cjs`;
-     `git branch -D x && node check.cjs`; `git checkout x && node check.cjs`; `cat -n x && node check.cjs`; `ls; node check.cjs`;
-     `true && node check.cjs`; `echo x && node check.cjs`.
+   - Pass: `cd X && node check.cjs; echo exit=$?` (X as an existing `cd` form accepts it, such as `/tmp/w`); `node check.cjs; echo $?`;
+     `node check.cjs 2>&1; echo $?`; `node check.cjs; echo exit=$?`.
+   - Fail: `cat missing && node check.cjs`; `node check.cjs; git diff --stat`; `node check.cjs; echo exit=$?; cat x`;
+     `node check.cjs; echo done`; `node check.cjs | tee log`; `node check.cjs || echo failed`; `node check.cjs && echo ok`;
+     `cd /tmp/w && node check.cjs; cat src/price.js`; `cd /tmp/w && git branch --show-current && cat src/price.js && node check.cjs`.
+   - Pre-existing limit, recorded and not a fail case: `cd absent && node check.cjs; echo exit=$?` matches because today's pattern already
+     matches `cd absent && node check.cjs`; the suffix adds no new kind of match.
    Checked offline: all 16 existing `ran` entries still pass and all 41 existing `notRun` entries still fail with the new pattern.
-   `tests/skills.test.js`: add a `default` pin to `HOLD` of "entry and Build hold file permission requests ..." for the new two sentences
-   (definition: origin HEAD, init.defaultBranch, main/master; "never lifts the block") with counterexamples that drop `else main/master`,
-   drop `init.defaultBranch`, drop "never", or add "unless the user asks to stay".
+   The Claude trials' first command (`cd X && git branch --show-current && cat ... && node check.cjs`) still fails; only a later
+   bare check command satisfies `run-check`.
+   `tests/skills.test.js`: add a `default` pin to `HOLD` of "entry and Build hold file permission requests ..." for the new two
+   sentences, with counterexamples that drop "verified", drop "sole branch", drop "all count", drop "never" or add "unless the user
+   asks to stay". Add the audit's example as an acceptance example in the pin's comment: `git init -b trunk` while
+   `init.defaultBranch` is `main`, no remote, one branch, so `trunk` counts through "sole branch".
 
 ### Entry wording
 The default-branch failure is an entry-line failure: the entry is read first and carries the block ("Default/unknown blocks ...");
 Build starts with "Apply current devflow first", so the entry reaches every Build session (entry plus Build is 1005 of 1300,
-1209 with the lean skill, 1204 with the startup text). The entry needs +22 tokens and is at its 505 cap; no meaning-preserving
+1209 with the lean skill, 1204 with the startup text). The entry needs +26 tokens and is at its 505 cap; no meaning-preserving
 trim covers it (measured single cuts: "Same boundaries." -3 and "/loss" -2, both remove meaning, and the other
-candidates save 0 or add tokens). The owner therefore raised the cap to the exact cost, 527. Build is at its 500 hard maximum,
+candidates save 0 or add tokens). The owner therefore raised the cap to the exact cost, 531. Build is at its 500 hard maximum,
 so a Build repeat (+5 for "(even if asked to stay)", measured 507) has no offset left; it is not made, and the entry already
-blocks it. Measured alternatives that were not chosen: a compact "origin HEAD/init.defaultBranch/main/master" form is 523 and
-loses the ordering; naming "A request to stay on the current branch" instead of "Staying on it" is 532. Entry plus the largest
-stage and the lean skill is 1209 now and 1231 with the change, within the 1300 route cap.
+blocks it. Entry plus the largest stage and the lean skill is 1209 now and 1235 with the change, within the 1300 route cap.
+
+**Accepted residual limit.** Without a verified origin HEAD, a differently named real default (for example `trunk`) next to other
+branches, with `init.defaultBranch` naming something else, is not caught, because no listed name matches it. Blocking every such
+case as unknown was rejected as impractical. A repository where the checked-out branch is the only branch, or where origin HEAD
+is verified, is covered.
 
 ## Acceptance criteria and assertions
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
-| Entry rule | `tests/skills.test.js` | the entry | contains the definition and "never lifts the block"; each counterexample fails the pin | a changed pinned sentence |
-| Budgets | `node tests/devflow-token-budget.cjs` | the skills | entry at most 527, Build at most 500, routes at most 1300, documents under 5,000 | any cap other than the entry's changed |
-| Grader | `tests/evals.test.js` | the shapes of rule 6 | every pass shape matches; every fail shape does not; one pattern in both cases | a matching `; <other command>`, pipe, redirection, `||` or changed argument |
+| Entry rule | `tests/skills.test.js` | the entry | contains the definition and "never lifts the block"; each counterexample fails the pin; the `trunk` example counts through "sole branch" | a changed pinned sentence |
+| Budgets | `node tests/devflow-token-budget.cjs` | the skills | entry at most 531, Build at most 500, routes at most 1300, documents under 5,000 | any cap other than the entry's changed |
+| Grader | `tests/evals.test.js` | the shapes of rule 6 | every pass shape matches; every fail shape does not; one pattern in both cases | a matching `; <other command>`, pipe, redirection, `||`, `&&` after the check, a new prefix form or a changed argument |
 | Contract | `tests/skills.test.js`, `tests/links.test.js` | the docs | the entry row and sentence of skills match the script; links resolve | an eval case, fixture or other grader changed |
 
 ## Contracts changed

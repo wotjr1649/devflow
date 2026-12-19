@@ -62,10 +62,10 @@ try {
     console.log(`${file}: ${n}/${cap}`)
     if (over(n, cap)) fail(`${file}: over its cap by ${n - cap}`)
   }
-  // Every other Markdown file of a lifecycle skill is capped, except the stage files above and Design's templates, which a session reads only to start a document.
-  for (const name of LIFECYCLE.filter(n => folders.includes(n))) {
+  // Every Markdown file of the entry and lean skills is capped. A stage skill folder has no per-file cap (spec rule 6).
+  for (const name of ['devflow', 'devflow-lean'].filter(n => folders.includes(n))) {
     for (const rel of fs.readdirSync(path.join(skills, name), { recursive: true }).map(f => `${name}/${f.split(path.sep).join('/')}`)) {
-      if (rel.endsWith('.md') && !CAPS[rel] && !STAGES.includes(rel) && !rel.startsWith('devflow-design/assets/')) fail(`${rel}: no budget cap`)
+      if (rel.endsWith('.md') && !CAPS[rel]) fail(`${rel}: no budget cap`)
     }
   }
   for (const stage of STAGES) {

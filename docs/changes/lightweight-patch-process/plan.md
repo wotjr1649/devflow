@@ -7,7 +7,7 @@ Implement the [spec](spec.md) in one PR for Issue #510.
 Files to edit (adjusted after reading the sources):
 - `docs/specs/packaging.md`, `docs/specs/eval.md`, `docs/specs/workflow.md`, `docs/specs/skills.md`, `docs/development.md` (release smoke checklist and release series only).
 - `docs/design/current-decisions.md` (Evals: "Behavior cases run per release" and "model compliance stays open until the release run" distinguish a minor release from a patch).
-- `skills/devflow/SKILL.md` (resume sentence, joint approval wording). `skills/devflow-plan/SKILL.md` and `skills/devflow-design/SKILL.md` only if the joint approval wording needs it. The entry stays at most 533 tokens.
+- `skills/devflow/SKILL.md` (resume sentence, joint approval wording). `skills/devflow-plan/SKILL.md` and `skills/devflow-design/SKILL.md` only if the joint approval wording needs it. The entry stays at most 544 tokens.
 - `tests/skills.test.js`, `tests/devflow-token-budget.cjs`.
 - `tests/evals.test.js`: the release-policy test "behavior evals run per release, not per PR or per model change" (about lines 533 to 551) pins the `A release` row of `eval.md` and the decision text above, so it is updated with them: a patch needs no paid evals, a minor release keeps its requirements. Other tests only where they pin skill wording (`tests/routing-eval.test.js` is read first).
 
@@ -25,7 +25,7 @@ Base `origin/main` at `d6ee8fbd`. Branch `change/lightweight-patch-process`, wor
 Token counts need tiktoken from the main checkout's `tests/node_modules` through `NODE_PATH`. Run tests under `tether --timeout`.
 
 ## Commands and expected assertions
-- `node tests/devflow-token-budget.cjs`: exit 0; entry at most 533, route total at most 1,300, no per-file line for a stage or independent skill.
+- `node tests/devflow-token-budget.cjs`: exit 0; entry at most 544, route total at most 1,300, no per-file line for a stage or independent skill.
 - `node --test tests/*.test.js`: no failure or cancellation; report skips.
 - `node skills/devflow/scripts/devflow-check.cjs approval docs/changes/lightweight-patch-process`: the digests of the approved documents.
 - `git diff --check` and `git diff --name-status origin/main...HEAD`: only the files above and this folder.

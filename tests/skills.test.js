@@ -111,11 +111,15 @@ const SPEC_NAME = /\b(workflow|safety|checks|packaging|skills|repository|eval|ho
 test('skill files link only what the skills spec allows, each to a file, and cite no plugin spec', () => {
   for (const [rel, allowed] of Object.entries(ALLOWED_LINKS)) {
     const text = read(rel)
+    const linked = new Set()
     for (const t of localLinks(text)) {
       const file = t.split('#')[0]
+      linked.add(file)
       assert.ok(allowed.includes(file), `${rel} links ${t}`)
       assert.ok(fs.existsSync(path.join(root, path.dirname(rel), file)), `${rel} links ${t}, which does not exist`)
     }
+    // The links are also required: a file links exactly the targets listed for it, each at least once.
+    assert.deepEqual([...linked].sort(), [...allowed].sort(), `${rel} link set`)
     assert.doesNotMatch(text, SPEC_NAME, `${rel} cites a plugin spec`)
   }
 })

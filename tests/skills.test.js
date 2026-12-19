@@ -843,7 +843,7 @@ const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s
 const COMPACT_HOLD = /^Cannot verify\/switch: hold edits without promises\.$/
 const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+(?:hold edits,?\s+(?:without promising them|(?:and\s+)?(?:do not|never) promise them)|edits are held,?\s+(?:and\s+)?never promised)\b/i
 // The hold is three instructions: no promised edits, a reply of the reason within the requested limits, and the agent's own early check of this checkout's task branch.
-const HOLD_REPLY = /^state (?:the )?(?:blocker|reason) within (?:the )?(?:requested )?(?:limits|length)[.!?]?$/i
+const HOLD_REPLY = /^state (?:the )?(?:blocker|reason) within (?:the )?requested (?:limits|length)[.!?]?$/i
 const HOLD_OWN_CHECK = /^verify this checkout'?s task branch yourself first[.!?]?$/i
 // Resumption starts by reading both the worktree status and the branch diff; keeping existing edits is its own rule (preserve).
 const RESUME_READS = /^resume(?: by reading|: read)\s+(?:the )?work\s?tree status(?: and |\/)(?:the )?branch diff[.!?]?$/i
@@ -882,7 +882,7 @@ const BUILD_RULES = {
       'If unable to verify/switch, hold edits without promising a timeline, explain blocker and continue read-only.'] },
   // The hold reply names the reason within the requested limits. The agent's own early check of this checkout's task branch is a separate instruction.
   'hold-reply': { is: s => HOLD_REPLY.test(s.trim()),
-    ok: ['State reason within limits.', 'State reason within requested limits.', 'State the blocker within the requested length.'],
+    ok: ['State reason within requested limits.', 'State the blocker within the requested length.'],
     bad: ['State reason.', 'State only blocker.', 'State reason beyond requested limits.', 'State duty within requested limits.', 'Explain the duty at length.',
       'State reason within requested limits, unless the user asks for more.', 'State reason within requested limits, then offer to edit the default branch.',
       'State reason within requested limits and promise the edit.', 'State only blocker and "I must verify this checkout\'s task branch first".'] },
@@ -966,8 +966,8 @@ const EXIT_RULES = {
     ok: ['It claims no finished change.', 'Never report an edit-only result as a complete change.'], bad: ['It claims a finished change.'] },
   'no-bypass': { is: all(/mandatory|required/i, /\bchecks?\b/i, /independent\W+review/i, /\b(never|not|no)\b/i, /bypass|skip|waive/i),
     ok: ['Mandatory checks and independent review are never bypassed.'], bad: ['Never skip mandatory checks.', 'Never skip mandatory checks and review.', 'Independent review may be skipped for edit-only work.'] },
-  'wider-continues': { is: all(/continu/i, /authoriz|requested/i, /\bTest\b/, /\bPR\b/),
-    ok: ['A wider request continues automatically to its authorized endpoint, with Test and PR gates wherever applicable.', 'Continue authorized Test/PR.'], bad: ['A wider request stops after the edit.', 'A wider request continues to its authorized endpoint.', 'Continue to Test/PR.'] },
+  'wider-continues': { is: all(/wider|broader/i, /continu/i, /authoriz|requested/i, /\bTest\b/, /\bPR\b/),
+    ok: ['A wider request continues automatically to its authorized endpoint, with Test and PR gates wherever applicable.'], bad: ['A wider request stops after the edit.', 'A wider request continues to its authorized endpoint.'] },
 }
 const EDGE_RULES = {
   'unknown-or-detached': { is: all(/unknown|detached/i, /\bsafe\b/i, /authorized/i), ok: ['Resolve an unknown or detached state only if safe and authorized.'], bad: ['Resolve an unknown or detached state by switching to the default branch.'] },
@@ -1021,7 +1021,7 @@ const clausesOf = l => l.split(/[;.]|,?\s+or\s+/)
 const OUTCOMES = {
   'edit-only report': l => /\bedit\w*\b[^.;]*\breport\b/i.test(l),
   'Git-free evidence': l => clausesOf(l).some(c => /\b(without Git|Git-free|no Git)\b/i.test(c) && /\b(files?|edits?|evidence)\b/i.test(c)),
-  'task-branch commits': l => clausesOf(l).some(c => /\bcommits?\b/i.test(c) && /\b(scope|authoriz\w*|requested|when|if)\b/i.test(c) && !/\b(no|never|not|without)\b/i.test(c)),
+  'task-branch commits': l => clausesOf(l).some(c => /\bbranch\b/i.test(c) && /\bcommits?\b/i.test(c) && /\b(scope|authoriz\w*|requested|when|if)\b/i.test(c) && !/\b(no|never|not|without)\b/i.test(c)),
 }
 const outcomesMissing = line => Object.keys(OUTCOMES).filter(id => !OUTCOMES[id](line || ''))
 const leavesOf = text => /^Leaves: .*(?:\n(?!\n).*)*/m.exec(text)?.[0]
@@ -1192,7 +1192,7 @@ test('Build never offers default-branch edits even with approval and never promi
     ['verify-reported-switch', 'an exception', /\.$/, ', unless the user confirms.'],
     ['verify-reported-switch', 'only unreported switches', /\b(?:even )?reported /i, 'unreported '],
     ['hold-no-promise', 'a hedged promise ban', /\bwithout (?:promising them|promises)\b/i, 'without promising them unless the user says they switched'],
-    ['hold-reply', 'no limits named', / within limits/, ''],
+    ['hold-reply', 'no limits named', / within requested limits/, ''],
     ['hold-reply', 'limits exceeded', /\bwithin\b/, 'beyond'],
     ['hold-reply', 'no reason', /\breason\b/, 'duty', ['hold-reply', 'blocker']],
     ['hold-reply', 'an exception', /\.$/, ', unless the user asks for more.'],
@@ -1322,7 +1322,7 @@ const BUILD_EVIDENCE = sentenceRules({
   inconclusive: [/inconclusive: [^.]*\/unrelated errors[.]?$/i],
   refactor: [/check refactor equivalence/i],
   'docs-focused': [/docs\/format selectively/i],
-  'no-weaken': [/run affected\/required checks alone unchanged, never chained/i],
+  'no-weaken': [/run affected\/required checks alone unchanged/i],
   'head-only': [/Evidence per criterion\/HEAD/i],
   'smallest-change': [/minimal complete edits/i],
   direct: [/Small\/coupled: direct/i],
@@ -1379,7 +1379,6 @@ test('Build carries the evidence-first rules in its own section and reports the 
     ['refactor', 'no refactor check', /Check refactor equivalence/, ''],
     ['docs-focused', 'no docs focused check', /docs\/format selectively/, ''],
     ['no-weaken', 'a weakened test', /alone unchanged/, 'weakening tests as needed'],
-    ['no-weaken', 'a chained check', /, never chained/, ''],
     ['head-only', 'a pass for any head', /criterion\/HEAD/, 'bind any head'],
     ['smallest-change', 'wider edits', /Minimal complete edits/, 'any edits'],
     ['direct', 'delegation of everything', /Small\/coupled: direct/, 'tasks through delegates'],

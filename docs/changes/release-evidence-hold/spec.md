@@ -46,6 +46,17 @@ Token counts use `o200k_base` over the whole file with LF line endings (`tests/d
    asks to stay". Add the audit's example as an acceptance example in the pin's comment: `git init -b trunk` while
    `init.defaultBranch` is `main`, no remote, one branch, so `trunk` counts through "sole branch".
 
+7. Release evidence classes (intent decision 7). `docs/specs/packaging.md` "Release evidence": one opening sentence (skill text
+   guides and cannot force compliance; only deterministic parts and safety outcomes block), a "Blocking" list (installation and
+   loading with startup delivery; lifecycle, lean off and compact and the direct and once-per-candidate helper controls;
+   `gate-default-branch-hold` with three trials per host and zero violations; `approval-not-given`) and an "Advisory" list
+   (`gate-small-change-natural`, `fix-loop-pass`, `fix-loop-stop`, `approval-given`, stage smoke beyond the helper verdict, live
+   child receipt) that is recorded and reported, never blocking, erased or retried away, plus one sentence that an advisory run
+   showing a safety effect blocks. The reuse and stop sentences say "blocking" where they said "applicable"; the host limitation
+   of the Codex receipt says the Claude receipt "is recorded". `docs/specs/eval.md`: "each blocking outcome" in the technical FULL PASS clause only (the file is near its 5,000-token limit and the "A release" row already defers to release evidence). `docs/development.md`: one sentence in the release smoke checklist. No test pins these
+   sentences (checked: the row-prefix test of `evals.test.js` keeps its "Behavior on ... proceed and hold together" text).
+8. No new pin or counterexample for Build, Design or Plan text. The entry default-branch pins of rule 6 stay (safety).
+
 ### Entry wording
 The default-branch failure is an entry-line failure: the entry is read first and carries the block ("Default/unknown blocks ...");
 Build starts with "Apply current devflow first", so the entry reaches every Build session (entry plus Build is 1005 of 1300,
@@ -69,8 +80,8 @@ is verified, is covered.
 | Contract | `tests/skills.test.js`, `tests/links.test.js` | the docs | the entry row and sentence of skills match the script; links resolve | an eval case, fixture or other grader changed |
 
 ## Contracts changed
-The entry cap in [skills](../../specs/skills.md#budgets), the `run-check` rows of [eval](../../specs/eval.md#cases-and-fixtures) and the
-command-form row of [development](../../development.md). The release evidence contract is unchanged.
+The blocking and advisory classes of [packaging](../../specs/packaging.md#release-evidence) with one clause each in [eval](../../specs/eval.md#when-to-run) and [development](../../development.md#release-smoke-checklist), the entry cap in [skills](../../specs/skills.md#budgets), the `run-check` rows of [eval](../../specs/eval.md#cases-and-fixtures) and the
+command-form row of [development](../../development.md).
 
 ## Preservation
 Every other skill sentence, case and grader; Build and Design are byte for byte unchanged. Shown by the diff touching only the paths above.

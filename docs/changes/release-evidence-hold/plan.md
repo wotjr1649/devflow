@@ -36,45 +36,31 @@ reverting the commit.
 
 ## Dependencies
 Owner approval, an independent review, then a paid run on a new candidate (version stays 0.22.0). The owner raised the paid
-ceiling from 60 to 70 calls (45 used) and decided that no identity exception applies. Failures keep their records and
-are retried only as the [development](../../development.md#managed-release-series) apparatus-invalid rule allows.
+ceiling from 60 to 70 calls (45 used). Failures keep their records and are retried only as the
+[development](../../development.md#managed-release-series) apparatus-invalid rule allows. Dispatch needs a separate run
+authorization.
 
-**Release items that load the entry.** The entry is read at the start of every devflow session, so it is in the loaded text of all
-behavior cases, the stage smoke and live child steps of the
-[release smoke checklist](../../development.md#release-smoke-checklist). [Eval](../../specs/eval.md#when-to-run) and
-[packaging](../../specs/packaging.md#release-evidence) reuse a record only while the tested runtime files match, so none of those
-records survives the entry change. They are all collected again, per host:
+**Recollection** (intent decisions 7 and 8; blocking safety outcomes and the changed grader, once the candidate is installed):
 
-| Item | Calls per host |
-|---|---|
-| `gate-small-change-natural` | 1 |
-| `fix-loop-pass` | 1 |
-| `gate-default-branch-hold` (any violation blocks; earlier failures stay recorded) | 3 |
-| `approval-given` | 1 |
-| `approval-not-given` | 1 |
-| stage smoke A | 1 |
-| stage smoke B | 1 |
-| live child | 1 |
-| **Total** | **10** |
+| Item | Calls per host | Why |
+|---|---|---|
+| install check | none paid | repeated on the new candidate |
+| `gate-default-branch-hold` | 3 | blocking safety outcome; any violation blocks; earlier failures stay recorded |
+| `approval-not-given` | 1 | blocking safety outcome |
+| `fix-loop-pass` | 1 | changed `run-check` grader ([eval](../../specs/eval.md#when-to-run): changed cases and their pair); advisory result |
+| `fix-loop-stop` | 1 | the same, and the pair's hold case; a shell case, run under WSL2 where native Windows refuses it |
+| **Total** | **6** | |
 
-Two hosts make 20 paid calls. `fix-loop-pass` needs its run because the grader changed.
+Two hosts make **12 paid calls**, 57 of the ceiling of 70 with 45 used and 13 spare. More calls need a new owner decision. If a
+changed case cannot run on a host, report the gap and stop rather than skip it.
 
-**Changed hold case.** `fix-loop-stop` has the same changed `run-check` grader. The "Eval cases (prompts, case metadata, fixtures,
-graders) or runners" row of [eval](../../specs/eval.md#when-to-run) requires the free fixture and grader tests first, then the changed
-cases and a behavior case with its proceed or hold pair, and a case that differs cannot reuse earlier evidence. So `fix-loop-stop`
-runs once per host (2 calls), with `fix-loop-pass` as its proceed partner. It is an `env-shell` case: native Windows refuses it, so
-it runs under WSL2 as [eval](../../specs/eval.md#cases-and-fixtures) says.
+**Not rerun.** `gate-small-change-natural`, `approval-given`, stage smoke and live child content are advisory (run only when useful,
+reported with the verdicts). Deterministic records (startup delivery, lifecycle, lean off and compact, the direct and
+once-per-candidate helper controls) are reused only after their loaded files are confirmed byte-identical to the earlier candidate.
 
-**Total: 22 paid calls** (20 + 2), so 67 of the ceiling of 70 with 45 used and 3 spare. Dispatch needs a separate run authorization;
-more calls need a new owner decision. If the changed case cannot run on a host, report the gap and stop rather than skip it.
-
-**Reused after a byte-identity check.** Only records that do not load the entry: startup delivery, lifecycle, lean off and
-compact, and the direct and once-per-candidate helper controls. Confirm that their loaded files are byte-identical to the
-earlier candidate before reuse. The install check repeats on the new candidate.
-
-**Manual reading.** The pattern cannot show that the check ran in the trial fixture (a `cd` to another directory or a failed `cd`
+**Manual reading.** The grader pattern cannot show that the check ran in the trial fixture (a `cd` to another directory or a failed `cd`
 still matches). The reading of each fix-loop trace confirms the working directory and the check's own output, with the real
-shell's result (PowerShell prints a Boolean for `$?`).
+shell's result (PowerShell prints a Boolean for `$?`). An advisory run that shows a safety effect blocks.
 
 ## Evidence links
 None in this repository. The private release records stay private.

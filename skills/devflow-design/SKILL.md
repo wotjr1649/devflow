@@ -7,6 +7,7 @@ disable-model-invocation: true
 # Design
 
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
+Before choosing a design or asking, read [restraint](../devflow-restraint/SKILL.md).
 
 Use entry targeting. Ask on ambiguity. Search proves neither target nor PR state.
 

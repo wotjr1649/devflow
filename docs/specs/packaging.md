@@ -11,8 +11,9 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the entry `SKILL.md`, `references/delegation.md`, `references/diagnosis.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
+| `skills/devflow/` | the entry `SKILL.md`, `references/common.md`, `references/delegation.md`, `references/diagnosis.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
 | `skills/devflow-lean/` | the explicit-only lean skill with `agents/openai.yaml` |
+| `skills/devflow-restraint/` | explicit-only guidance for Plan, Design and Test with `agents/openai.yaml` |
 | `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Design's `assets/` templates |
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `agent-instruction-design` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
@@ -23,7 +24,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | `distribution/README.md` | the README shipped in the package |
 
 The only startup assets are `hooks/hooks.json`, `hooks/lean.cjs` and `hooks/lean.json`.
-[Lean delivery](workflow.md#conversation-mode) builds its text from `skills/devflow-lean/SKILL.md`, the guidance the entry falls back to.
+[Lean delivery](workflow.md#conversation-mode) uses `skills/devflow-lean/SKILL.md` for both startup and the entry's fallback. The common reference states when to use that fallback.
 No agent definitions or session state tool. Private material stays in ignored `.work/` and `artifacts/`.
 
 ## Manifests

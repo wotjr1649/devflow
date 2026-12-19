@@ -43,8 +43,12 @@ documents, Git and the pull request on every request; nothing is stored between 
 directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
 skill on its own.
 
-Lean favors reuse and focused edits. It defaults on at verified fresh startup, with entry fallback
-on confirmed new conversations. Say `devflow lean off` to disable or `devflow lean on` to enable.
+Plan, Design and Test read [devflow-restraint](skills/devflow-restraint/SKILL.md) to focus design choices,
+questions and checks on the requested change. Required approvals and checks stay in force.
+
+Lean favors reuse and focused edits. It defaults on at verified fresh startup. The entry uses the
+[common rules](skills/devflow/references/common.md) if delivery is missing in a confirmed new conversation.
+Say `devflow lean off` to disable or `devflow lean on` to enable.
 Compaction delivers the lean text again, applied unless the conversation shows you turned it off, so a choice a summary loses counts as on. The choice lasts for this conversation. Both settings keep all approvals and checks.
 See [measurement criteria](docs/development.md#task-cost) before claiming savings.
 

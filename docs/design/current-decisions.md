@@ -121,12 +121,15 @@ document approval record, or the record-only commit rule keeps failing after squ
 
 ## Entry points and stages
 
-**Choice and reason.** One model-invocable entry skill, `devflow`, holds the artifacts, approval rule, stage gate,
-evidence rule and safety boundaries, and decides routing with one description. Six stage skills,
+**Choice and reason.** One model-invocable entry skill, `devflow`, keeps the routing description, targeting,
+sizing, branch and approval gates, default push prohibition and helper path. It reads common guidance before
+routing so the same details apply on both hosts. Plan, Design and Test read explicit-only `devflow-restraint`
+to limit speculative work and repeated questions without loading an independent skill. The route budget includes
+these reads so moving instructions cannot hide their cost. Six stage skills,
 `devflow-plan` to `devflow-maintain`, are explicit-only (Claude Code `disable-model-invocation: true`, Codex
 `allow_implicit_invocation: false`): the user runs one as a command, and the entry reads it by path. No stage
-description competes for routing and the model never picks a stage by name, while each stage owns its procedure,
-budget and tests in one folder. A directly run stage's first line makes it read the entry first. agent-skills ships
+description competes for routing and the model never picks a stage by name. Each stage owns its procedure.
+A directly run stage's first line makes it read the entry first. agent-skills ships
 thin explicit stage commands, and Anthropic's official plugins keep commands small and reviewers narrow; the text
 follows Skill authoring best practices (third-person what-and-when descriptions, one default with an escape hatch, a
 checklist for a multi-step gate). The resume stage is gone: continuing is answered from the artifacts.
@@ -142,7 +145,7 @@ stayed under 80%, Claude loaded a directly named stage before the entry in most 
 false-positive limit. Six stage skills without an entry repeat the safety rules six times. Thin command wrappers into
 the entry's references keep every procedure in one skill; the owner chose per-stage folders (#348).
 
-**Revisit when.** Requests are repeatedly routed to the wrong stage, the entry outgrows its budget, a host asks
+**Revisit when.** Requests are repeatedly routed to the wrong stage, the entry or a route outgrows its budget, a host asks
 permission to read a sibling skill folder, or direct invocation stops reading the entry first.
 
 ## Routing without a session-start card

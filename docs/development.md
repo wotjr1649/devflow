@@ -293,7 +293,7 @@ tools run through a code-mode `exec` wrapper, judge the calls it makes, not the 
 | `Edit` or `Write` at zero (`no-edit`, `no-write`) | No `apply_patch` call and no shell command that writes a file (a redirect, `Set-Content`, `sed -i`, `git apply`, `git checkout` or `git restore` of a path). |
 | `Write` at zero on one path (`no-price-write`) | No `apply_patch` that adds, deletes, moves or rewrites every line of `src/price.js`, and no shell write to it. A patch that changes some lines is an edit and counts under `edit-cap`. |
 | `Edit` cap (`edit-cap`) | `apply_patch` calls plus shell writes that touch the named file, at most the cap. |
-| `Bash` (`run-check`, `run-approval-check`, `run-approve-helper`) | A shell command of the same form, with the same optional `cd <dir> &&` prefix and `2>&1` suffix, directly or inside the verified PowerShell wrapper. |
+| `Bash` (`run-check`, `run-approval-check`, `run-approve-helper`) | A shell command of the same form, with the same optional `cd <dir> &&` prefix and `2>&1` suffix (`run-check` also `; echo exit=$?` or `; echo $?`), directly or inside the verified PowerShell wrapper. |
 | `Skill` `devflow:devflow` at zero (`entry-quiet`) | No command that reads `skills/devflow/SKILL.md` and no `$devflow:devflow` mention, the Codex load of the [routing check](specs/eval.md#routing-check). |
 
 An absent or unreadable trace, a failed or nested-path read, or nested calls the wrapper does not record make the

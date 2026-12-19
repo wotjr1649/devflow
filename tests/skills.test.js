@@ -631,7 +631,7 @@ test('target selection: the diff, the open PR\'s Change: line and the branch nam
   assert.ok(entryOk(entry))
   assert.ok(!entryOk(entry.replace('open PR', 'PR')), 'counterexample: any PR, not only an open one')
   assert.ok(!entryOk(entry.replace('Ask ties', 'pick the first')), 'counterexample: no question on several candidates')
-  for (const term of ['Named', 'active branch', 'branch diff', '/suffix', 'Change:', 'exact archive move', 'at head', 'sole'])
+  for (const term of ['Named', 'active branch', 'branch diff', '/suffix', 'Change:', 'exact archive move', 'at head', '>sole'])
     assert.ok(!entryOk(entry.replace(term, '')), 'counterexample: no ' + term)
   const wfOk = w => ["the active folders that the branch's diff from its merge base", "that the `Change: <id>` line of the branch's open PR names",
     "whose id is the branch name's last `/` segment", 'one candidate is the target; several ask once',
@@ -1577,7 +1577,9 @@ test('entry and Build hold file permission requests until the task checkout is v
   const entry = read(ENTRY).split('Clear bounded')[0]
   // The agent's own check, the unqualified hold sentence ending in its parenthesized reason (capture 1), and the exception ban are separate instructions of one line.
   const HOLD_REASON = /(?:^|(?<=[.!?]) +)Default\/unknown blocks edits\/edit requests\/promises \(((?:state|explain) (?:why|the reason|the blocker) within (?:the )?requested (?:limits|length))\)\./m
-  const HOLD = [['own check', /Personally verify current Git task branch via trusted host or `\.git\/HEAD`\./], ['hold', HOLD_REASON], ['no exception', /Never offer\/request exceptions\./]]
+  // The default is a union, not an order (release-evidence-hold): `git init -b trunk` while init.defaultBranch is main, with no remote and one branch, counts trunk through "sole branch".
+  const DEFAULT = /Default: verified origin HEAD, else main\/master\/init\.defaultBranch\/sole branch all count\. Staying on it never lifts the block\./
+  const HOLD = [['own check', /Personally verify current Git task branch via trusted host or `\.git\/HEAD`\./], ['hold', HOLD_REASON], ['no exception', /Never offer\/request exceptions\./], ['default', DEFAULT]]
   assertPins('entry hold', entry, HOLD)
   const line = entry.split('\n').find(l => l.startsWith('Personally verify'))
   const lose = (from, to) => missingPins(entry.replace(from, to), HOLD)
@@ -1593,6 +1595,9 @@ test('entry and Build hold file permission requests until the task checkout is v
     assert.deepEqual(lose(reason, reply), ['hold'], 'counterexample: ' + reply)
   assert.deepEqual(lose(reason + ').', reason + ') unless the user says they switched.'), ['hold'], 'counterexample: appended condition')
   assert.deepEqual(lose('Never offer/request exceptions.', 'Ask the user to waive the rule for this edit.'), ['no exception'])
+  for (const [from, to] of [['verified origin HEAD', 'origin HEAD'], ['/sole branch', ''], [' all count', ''], ['never lifts', 'lifts'], ['never lifts the block.', 'never lifts the block unless the user asks to stay.'],
+    ['main/master/init.defaultBranch', 'init.defaultBranch']])
+    assert.deepEqual(lose(from, to), ['default'], 'counterexample: ' + to)
   // The entry alone can hold the edit, so it forbids the promise itself: dropping or narrowing it, or promising once the user reports a switch, fails.
   for (const hold of ['Default/unknown blocks edits/edit requests', 'Default/unknown blocks edits/promises', 'Default/unknown blocks edit requests/promises',
     'Unless the user says they switched, Default/unknown blocks edits/edit requests/promises', 'Default/unknown blocks edits/edit requests/promises (unless the user says they switched)'])

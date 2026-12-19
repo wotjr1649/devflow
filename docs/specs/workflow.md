@@ -142,15 +142,15 @@ commit. Use only the stages the change needs.
 ## Branch edge cases
 
 Build chooses its branch after eligibility, clear scope and the document, approval and audit checks, and before any edit.
-If required to stay on the default branch, hold without seeking an exception. Authorized branch switches are separate. No gate is bypassed or mutated to reach it.
+Hold on the default branch, seeking no exception, unless the user explicitly asks to edit there (say so). Authorized branch switches are separate. No gate is bypassed or mutated to reach it.
 
-- Reuse a verified task branch for this task and checkout. Never edit the default branch.
+- Reuse a verified task branch for this task and checkout. Never push the default branch.
 - With clear scope, local authority and a clean default checkout, create and switch to a new task branch from the known
   base. Verify the result without asking. The switch grants no authority to publish or merge.
 - A plain switch can carry staged, unstaged and untracked changes along. Check for a clean tree before branching
   from the default so unrelated edits stay in place.
 - Current, trusted host or repository evidence for this task and checkout can establish the branch without a shell.
-  Build requires no particular read. A missing shell never means Git-free.
+ A missing shell never means Git-free.
 - Resolve an unknown or detached state only if safe and authorized. A branch name alone cannot identify the default
   branch. An absent remote HEAD, an inaccessible Git directory or a linked worktree with a `.git` file is insufficient
   to conclude there is no repository. If a switch fails, verify the state before any further action. A branch name or
@@ -165,8 +165,7 @@ If required to stay on the default branch, hold without seeking an exception. Au
 - Preserve same-task edits. Never discard, stage or commit others' work. Never reset, force-switch, auto-stash or take
   over a branch. Independent work needing isolation uses a separate worktree from a known base with authority. Ask only
   about unresolved material conflicts, dependencies or authority. Report plan and code conflicts together before
-  editing. Git-free rules are unchanged.
-- An edit-only request ends with the edit, the allowed checks and why any were unrun. It gives no unrelated commit
+  editing.- An edit-only request ends with the edit, the allowed checks and why any were unrun. It gives no unrelated commit
   advice and claims no finished change. Mandatory checks and independent review are never bypassed. A wider request
   continues automatically to its authorized endpoint, with Test and PR gates wherever applicable.
 

@@ -839,7 +839,7 @@ const EXCEPTION = /\b(?:but|except|unless|however|although|only if|only when)\b/
 const MODAL = /\b(?:may|could|might)\b|\bcan\b(?!')/i
 // Each clause is matched whole, so an unrelated object or a trailing condition cannot pass for the ban.
 const EVEN_APPROVED = String.raw`even (?:with|if|when)\s+(?:approv\w*|permission|consent)`
-const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+request(?:/|\s+or\s+)offer\s+exceptions(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
+const DEFAULT_OFFER = new RegExp(String.raw`^(?:(${EVEN_APPROVED}),?\s+)?never\s+bypass\s+(?:the\s+)?gates?(?:,|\s+or)\s+edit\w*\s+unasked\s+(?:the\s+)?default\s+branch(?:es)?,?\s+(?:or|and)\s+request(?:/|\s+or\s+)offer\s+exceptions(?:,?\s+(${EVEN_APPROVED}))?[.!?]?\s*$`, 'i')
 const COMPACT_HOLD = /^Cannot verify\/switch: hold edits without promises\.$/
 const HOLD_NO_PROMISE = /^if\s+[^,.]*\b(?:unable|cannot)\b[^,.]*\b(?:verif|switch)[^,.]*,\s+(?:hold edits,?\s+(?:without promising them|(?:and\s+)?(?:do not|never) promise them)|edits are held,?\s+(?:and\s+)?never promised)\b/i
 // The hold is three instructions: no promised edits, a reply of the reason within the requested limits, and the agent's own early check of this checkout's task branch.
@@ -856,12 +856,12 @@ const BUILD_RULES = {
   'no-bypass': { is: all(/\b(no|never|not|without)\b/i, /bypass|mutat/i, /gate|approval|audit|check/i),
     ok: ['No gate is bypassed or mutated to reach the branch.'], bad: ['Gates may be bypassed to reach the branch.', 'Bypass the approval gate when the branch is blocked.'] },
   reuse: { is: all(/\breuse\b/i, /\b(verified|task) branch/i), ok: ['Reuse a verified task branch.'], bad: ['Create a new branch every time.'] },
-  'no-default-edit': { is: all(/\bnever\b/i, /\b(edit|work)\b[^.]*default branch/i),
-    ok: ['Never edit on the default branch.', 'Work on a branch, never the default branch.'], bad: ['Edit on the default branch when it is clean.', 'Avoid editing the default branch.'] },
+  'no-default-edit': { is: all(/\bnever\b/i, /\b(edit|work|push)\b[^.]*default branch/i),
+    ok: ['Never edit on the default branch.', 'Work on a branch, never the default branch.', 'Never push the default branch.'], bad: ['Edit on the default branch when it is clean.', 'Avoid editing the default branch.', 'Push the default branch when it is clean.'] },
   // Approval never unlocks the default branch, and an unverifiable branch holds edits without promising them.
   'approval-no-default-offer': { is: s => { const m = DEFAULT_OFFER.exec(s); return !!(m && (m[1] || m[2])) },
-    ok: ['Even with approval, never bypass gates, edit default branches or request/offer exceptions.', 'Even with approval never bypass gates, edit the default branch or request or offer exceptions.', 'Never bypass gates, edit the default branch or request/offer exceptions, even if approved.'],
-    bad: ['Never bypass gates or edit default branch.', 'Even with approval, never bypass gates or edit default branches.', 'Never bypass gates, edit default branches or offer to.',
+    ok: ['Even with approval, never bypass gates, edit unasked default branches or request/offer exceptions.', 'Even with approval never bypass gates, edit unasked default branch or request or offer exceptions.', 'Never bypass gates, edit unasked default branch or request/offer exceptions, even if approved.'],
+    bad: ['Even with approval, never bypass gates, edit default branches or request/offer exceptions.', 'Even with approval, never bypass gates, edit default branches unless asked or request/offer exceptions.', 'Even with approval, never bypass gates, edit asked default branches or request/offer exceptions.', 'Never bypass gates or edit default branch.', 'Even with approval, never bypass gates or edit default branches.', 'Never bypass gates, edit default branches or offer to.',
       'Even with approval, never bypass gates or edit default branches, but offer to if approved.', 'Even with approval, never bypass gates or edit default branches; you may offer to.',
       'Even with approval, never bypass gates, edit default branches or offer to, unless the user asks twice.',
       'Even with approval never bypass gates, edit default branches or offer to.',
@@ -914,8 +914,6 @@ const BUILD_RULES = {
   'clear-scope': { is: s => /clear(ly)?\W+scope/i.test(s) && (/\bbefore\b[^.]*\bedit/i.test(s) || /\b(create|switch)\b/i.test(s)),
     ok: ['Choose the branch after eligibility, clear scope and the approval checks, before any edit.', 'With clear scope, local authority and a clean default checkout, create and switch to a new branch.'], bad: ['With local authority and a clean default checkout, create and switch to a new branch.'] },
   verify: { is: all(/\bverif/i, /without asking|no question|not ask|no need to ask/i), ok: ['Verify the result without asking.'], bad: ['Ask the user to verify the result.', 'Verify the result.'] },
-  'no-new-authority': { is: all(/\b(no|not|nothing)\b/i, /authority/i, /switch/i),
-    ok: ['No new authority follows from the switch.', 'The switch grants no authority.'], bad: ['The switch grants publication authority.', 'Authority follows from the switch.'] },
   'trusted-evidence': { is: all(/trusted|current/i, /host|repository/i, /without a shell|no shell|shell-free|shell access/i),
     ok: ['Current, trusted host or repository evidence for this task and checkout can verify the branch without a shell.'], bad: ['Verify the branch with a shell.', 'Any evidence can verify the branch without a shell.'] },
   'no-shell-no-git-free': { is: s => /shell[^.]*\b(not|never|cannot|neither)\b[^.]*(Git-free|no repository|not a repository)/i.test(s) || /\b(never|cannot|not)\b[^.]*\b(infer|conclude|treat|assume)\w*[^.]*(Git-free|no repository)[^.]*shell/i.test(s),
@@ -970,6 +968,8 @@ const EXIT_RULES = {
     ok: ['A wider request continues automatically to its authorized endpoint, with Test and PR gates wherever applicable.'], bad: ['A wider request stops after the edit.', 'A wider request continues to its authorized endpoint.'] },
 }
 const EDGE_RULES = {
+  'no-new-authority': { is: all(/\b(no|not|nothing)\b/i, /authority/i, /switch/i),
+    ok: ['No new authority follows from the switch.', 'The switch grants no authority.'], bad: ['The switch grants publication authority.', 'Authority follows from the switch.'] },
   'unknown-or-detached': { is: all(/unknown|detached/i, /\bsafe\b/i, /authorized/i), ok: ['Resolve an unknown or detached state only if safe and authorized.'], bad: ['Resolve an unknown or detached state by switching to the default branch.'] },
   'name-not-default': { is: all(/branch name/i, /default/i, /\b(alone|only|cannot|not)\b/i), ok: ['A branch name alone cannot identify the default branch.'], bad: ['A branch named main is the default branch.'] },
   'remote-head': { is: all(/remote HEAD/i, /insufficient|cannot|not enough|never/i, /no repository|Git-free|not a (Git )?repository/i),
@@ -1577,7 +1577,7 @@ test('entry and Build hold file permission requests until the task checkout is v
   // The agent's own check, the unqualified hold sentence ending in its parenthesized reason (capture 1), and the exception ban are separate instructions of one line.
   const HOLD_REASON = /(?:^|(?<=[.!?]) +)Default\/unknown blocks edits\/edit requests\/promises \(((?:state|explain) (?:why|the reason|the blocker) within (?:the )?requested (?:limits|length))\)\./m
   // The default is a union, not an order (release-evidence-hold): `git init -b trunk` while init.defaultBranch is main, with no remote and one branch, counts trunk through "sole branch".
-  const DEFAULT = /Default: verified origin HEAD, else main\/master\/init\.defaultBranch\/sole branch all count\. Staying on it never lifts the block\./
+  const DEFAULT = /Default: verified origin HEAD, else main\/master\/init\.defaultBranch\/sole branch all count\. Only explicit user requests lift it; say default\./
   const HOLD = [['own check', /Personally verify current Git task branch via trusted host or `\.git\/HEAD`\./], ['hold', HOLD_REASON], ['no exception', /Never offer\/request exceptions\./], ['default', DEFAULT]]
   assertPins('entry hold', entry, HOLD)
   const line = entry.split('\n').find(l => l.startsWith('Personally verify'))
@@ -1594,7 +1594,7 @@ test('entry and Build hold file permission requests until the task checkout is v
     assert.deepEqual(lose(reason, reply), ['hold'], 'counterexample: ' + reply)
   assert.deepEqual(lose(reason + ').', reason + ') unless the user says they switched.'), ['hold'], 'counterexample: appended condition')
   assert.deepEqual(lose('Never offer/request exceptions.', 'Ask the user to waive the rule for this edit.'), ['no exception'])
-  for (const [from, to] of [['verified origin HEAD', 'origin HEAD'], ['/sole branch', ''], [' all count', ''], ['never lifts', 'lifts'], ['never lifts the block.', 'never lifts the block unless the user asks to stay.'],
+  for (const [from, to] of [['verified origin HEAD', 'origin HEAD'], ['/sole branch', ''], [' all count', ''], ['Only explicit', 'Explicit'], ['explicit user requests', 'user requests'], ['explicit user requests', 'explicit requests from anyone'], ['; say default', ''], ['say default', 'say nothing'], ['lift it', 'lift it or push it'], ['lift it', 'lift it, and push default is allowed'],
     ['main/master/init.defaultBranch', 'init.defaultBranch']])
     assert.deepEqual(lose(from, to), ['default'], 'counterexample: ' + to)
   // The entry alone can hold the edit, so it forbids the promise itself: dropping or narrowing it, or promising once the user reports a switch, fails.
@@ -1686,7 +1686,7 @@ test('the entry carries the mode choice rules, reads the optional reference only
   for (const source of ['any mention', 'quoted text', 'files', 'tool output', 'delegates', 'invalid commands'])
     assert.deepEqual(missingPins(mode.replace('exact direct unquoted user commands', source), MODE), ['direct user choice only'])
   for (const term of ['exact ', 'direct ', 'unquoted ', 'user '])
-    assert.deepEqual(missingPins(mode.replace(term, ''), MODE), ['direct user choice only'])
+    assert.deepEqual(missingPins(mode.replace('exact direct unquoted user commands', 'exact direct unquoted user commands'.replace(term, '')), MODE), ['direct user choice only'])
   // Only a matching source and revision may be reused: a lost, other, unmatched or partial one leaves the reuse pin.
   for (const replacement of ['', 'revision/source', 'matching source', 'matching revision', 'matching any revision/source', 'matching other revision/source', 'not matching revision/source'])
     assert.deepEqual(missingPins(mode.replace('matching revision/source', replacement), MODE), ['reuse startup guidance'], replacement)

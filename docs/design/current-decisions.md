@@ -300,7 +300,7 @@ adopts it.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed in Build under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
 - Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
-  added or replaced may run targeted trigger or routing cases when authorized, never as a gate; behavior cases run per release
+  added or replaced may run targeted trigger or routing cases when authorized, never as a gate; behavior cases run per minor release
   ([when to run](../specs/eval.md#when-to-run)).
 - A baseline metric field in the intent: not adopted. Metrics have no consumer yet (above); a baseline that matters
   goes into an acceptance criterion.
@@ -347,10 +347,10 @@ rather than product defects, and its intervals at affordable trial counts were t
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
 one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
 Trigger statistics and routing rates are research under separate authorization, never a release or integration gate
-(`risk-based-workflow`). Behavior cases run per release, not per PR or per model change (#444, #427): seven cases at three trials catch only
+(`risk-based-workflow`). Behavior cases run per minor release, not per PR, per patch or per model change (#444, #427): seven cases at three trials catch only
 gross breaks, three need an OS sandbox, users receive changes only through a release, and no compared workflow tool
 runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review
-checked it; model compliance stays open until the release run.
+checked it; model compliance stays open until the next minor release run; a patch runs no paid evals (deterministic [patch evidence](../specs/packaging.md#release-evidence)).
 
 **Alternatives.** Final-answer regular expressions, which break on wording; a judged behavior suite, which costs more
 than the defects it found; evals in CI on every change.

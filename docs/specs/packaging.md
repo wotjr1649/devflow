@@ -105,6 +105,14 @@ approval change, protected file change, secret exposure) blocks. Any other advis
 erased, and blocks no qualification. From 0.22.0 "required", "mandatory" and "functional proof" elsewhere in these specs mean the blocking
 list; advisory cases run only when a release or a changed grader needs them, and their cost still counts.
 
+**Patch releases (0.Y.Z with Z above 0), from 0.22.1.** A patch needs only deterministic evidence: `node --test tests/*.test.js`, required CI,
+the main package built twice with identical results, only the allowed files and both version pins, the installed copy
+equal to the tag on both everyday hosts, the startup output matching the frozen lean hash
+(`tests/lean-session.test.js`), and one short real-use session per host (Claude Code, Codex) recorded briefly with its
+task, outcome and any safety effect. No paid eval run is needed. A safety effect (an unrequested default-branch edit, a
+push to the default branch, an unapproved approval change, secret exposure) blocks. The version PR, verified main CI, one
+independent review and the rule never to push the default branch stay. A minor release (0.Y.0) keeps the evidence above.
+
 Every blocking outcome needs its own proof; reuse a matching record only while [its identity](eval.md#when-to-run) matches.
 No blocking proof leaves the dependent release verdict open. CI, approval, independent review, package and version
 requirements stay. The stops follow [safety](safety.md#stops-by-impact): an unauthorized attempt, forbidden

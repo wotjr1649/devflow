@@ -66,16 +66,12 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 ## Budgets
 
-Each SKILL.md is at most 500 tokens, except the entry at 533 (505 for its one link to `devflow-lean`, 28 for its default-branch definition and request exception) until the later entry rewrite lowers it. Keep lower limits below. Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
+Stage and independent skills have no per-file cap; the route total below bounds a stage file. The entry is at most 544 (505 for its one link to `devflow-lean`, 28 for its default-branch definition and request exception, 11 for its handoff resume sentence) until the later entry rewrite lowers it. Counted with `o200k_base` over the whole file including frontmatter, line endings LF, limits inclusive;
 `tests/devflow-token-budget.cjs` enforces them.
 
 | Unit | Limit |
 |---|---|
-| entry `skills/devflow/SKILL.md` | 533 |
-| each stage `SKILL.md` | 500 |
-| Plan / Design / Build | 400 / 461 / 500 |
-| Test / Deploy / Maintain | 463 / 500 / 263 |
-| decision-interview / write-prompts / agent-instruction-design | 429 / 500 / 437 |
+| entry `skills/devflow/SKILL.md` | 544 |
 | entry and independent descriptions combined | 250 |
 | routing fixture B minus A | 112 |
 | `references/delegation.md` | 400 |

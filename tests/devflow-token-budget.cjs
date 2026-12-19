@@ -4,15 +4,13 @@ const path = require('node:path')
 const { get_encoding } = require('tiktoken')
 
 const skills = path.join(__dirname, '..', 'skills')
-// Caps of docs/specs/skills.md (Budgets) and spec rule 7 of docs/archive/i407-workflow-redesign/spec.md, counted whole with
-// frontmatter, LF line endings, limits inclusive.
-const stageLimits = { plan: 400, design: 461, build: 500, test: 463, deploy: 500, maintain: 263 }
-const STAGES = Object.keys(stageLimits).map(stage => `devflow-${stage}/SKILL.md`)
+// Caps of docs/specs/skills.md (Budgets), counted whole with frontmatter, LF line endings, limits inclusive. Stage and
+// independent skills have no per-file cap; only the route total below bounds a stage file.
+const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
-// The entry is at 533: 505 for the one link to devflow-lean and 28 for the default-branch definition and request exception (docs/specs/skills.md, Budgets); the later entry rewrite lowers it.
+// The entry is at 544: 505 for the one link to devflow-lean, 28 for the default-branch definition and request exception and 11 for the handoff resume sentence (docs/specs/skills.md, Budgets); the later entry rewrite lowers it.
 const CAPS = {
-  [ENTRY]: 533,
-  ...Object.fromEntries(Object.entries(stageLimits).map(([stage, n]) => [`devflow-${stage}/SKILL.md`, n])),
+  [ENTRY]: 544,
   'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350,
   'devflow/references/recovery.md': 180, 'devflow-lean/SKILL.md': 205,
 }
@@ -30,9 +28,8 @@ const DESCRIPTION_CAP = 499
 const DOCUMENT_LIMIT = 5000
 // The project AGENTS.md, which every session here loads.
 const AGENTS_CAP = 390
-const LIFECYCLE = [...new Set(Object.keys(CAPS).map(f => f.split('/')[0]))]
-const independentLimits = { 'agent-instruction-design': 437, 'decision-interview': 429, 'write-prompts': 500 }
-const INDEPENDENT = Object.keys(independentLimits)
+const LIFECYCLE = [...new Set([...Object.keys(CAPS), ...STAGES].map(f => f.split('/')[0]))]
+const INDEPENDENT = ['agent-instruction-design', 'decision-interview', 'write-prompts']
 const encoder = get_encoding('o200k_base')
 const count = text => encoder.encode(text.replace(/\r\n/g, '\n'), [], []).length
 const over = (n, cap) => n > cap
@@ -45,13 +42,19 @@ try {
   for (const [kind, n] of [['file', count(fixture)], ['route', count(fixture) * 2], ['description sum', count(fixture) * 2]]) {
     if (over(n, n) || !over(n, n - 1)) fail(`self-check: the ${kind} cap is not enforced at its boundary`)
   }
-  for (const cap of [...Object.values(CAPS), ...Object.values(independentLimits), IMPLICIT_CAP, ROUTING_CAP, AGENTS_CAP, STARTUP_CAP, COMPACT_CAP]) {
+  for (const cap of [...Object.values(CAPS), IMPLICIT_CAP, ROUTING_CAP, AGENTS_CAP, STARTUP_CAP, COMPACT_CAP]) {
     if (over(cap, cap) || !over(cap + 1, cap)) fail(`self-check: boundary ${cap}`)
   }
   const folders = fs.readdirSync(skills).sort()
   for (const name of folders) if (!LIFECYCLE.includes(name) && !INDEPENDENT.includes(name)) fail(`${name}: neither a capped lifecycle skill nor an independent skill`)
   for (const name of [...LIFECYCLE, ...INDEPENDENT]) if (!folders.includes(name)) fail(`${name}: missing`)
   const sizes = {}
+  for (const stage of STAGES) {
+    const full = path.join(skills, ...stage.split('/'))
+    if (!fs.existsSync(full)) { fail(`${stage}: missing`); continue }
+    sizes[stage] = count(fs.readFileSync(full, 'utf8'))
+    console.log(`${stage}: ${sizes[stage]}`)
+  }
   for (const [file, cap] of Object.entries(CAPS)) {
     const full = path.join(skills, ...file.split('/'))
     if (!fs.existsSync(full)) { fail(`${file}: missing`); continue }
@@ -59,10 +62,10 @@ try {
     console.log(`${file}: ${n}/${cap}`)
     if (over(n, cap)) fail(`${file}: over its cap by ${n - cap}`)
   }
-  // Every Markdown file of a lifecycle skill is capped, except Design's templates, which a session reads only to start a document.
+  // Every other Markdown file of a lifecycle skill is capped, except the stage files above and Design's templates, which a session reads only to start a document.
   for (const name of LIFECYCLE.filter(n => folders.includes(n))) {
     for (const rel of fs.readdirSync(path.join(skills, name), { recursive: true }).map(f => `${name}/${f.split(path.sep).join('/')}`)) {
-      if (rel.endsWith('.md') && !CAPS[rel] && !rel.startsWith('devflow-design/assets/')) fail(`${rel}: no budget cap`)
+      if (rel.endsWith('.md') && !CAPS[rel] && !STAGES.includes(rel) && !rel.startsWith('devflow-design/assets/')) fail(`${rel}: no budget cap`)
     }
   }
   for (const stage of STAGES) {
@@ -105,8 +108,6 @@ try {
     const description = count(descriptionOf(text))
     descriptions += description
     if (name === 'devflow' || INDEPENDENT.includes(name)) implicit += description
-    if (INDEPENDENT.includes(name) && over(count(text), independentLimits[name]))
-      fail(`${name}: over its cap by ${count(text) - independentLimits[name]}`)
     const front = /^---\n([\s\S]*?)\n---\n/.exec(text)
     console.log(`${name}: description ${description}, body ${count(text.slice(front[0].length))}, whole ${count(text)}`)
   }

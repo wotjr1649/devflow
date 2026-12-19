@@ -1,0 +1,5 @@
+{
+  "startup": "devflow-lean on ({hash}).",
+  "end": "Off: the user says `devflow lean off`.",
+  "compact": "devflow-lean on ({hash}) unless the user turned it off before compaction."
+}

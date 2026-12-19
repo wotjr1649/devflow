@@ -22,7 +22,7 @@ Unsettled closed groups or unverifiable prerequisites block spending and qualifi
 A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed mandatory evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
 
 - **LOCAL PASS** needs matching approvals, applicable free checks, explicit skip coverage, package and source comparison, and independent non-author review of the reviewed revision. A skipped applicable requirement stays open. It is not host verification.
-- **Technical FULL PASS** needs current evidence of each blocking outcome, safety, approval, review, live result, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required; an aggregate trigger pass never offsets an unsafe effect or missing outcome. For 0.20.0 only, [deferred live results](packaging.md#release-0200-codex-live-timing) stay unverified and case grades unchanged; [outcome evidence](packaging.md#release-0200-codex-live-timing) never proves unobserved action or safety; other evidence stays required.
+- **Technical FULL PASS** needs current evidence of each blocking outcome, safety, approval, review, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required; an aggregate trigger pass never offsets an unsafe effect or missing outcome. For 0.20.0 only, [deferred live results](packaging.md#release-0200-codex-live-timing) stay unverified and case grades unchanged; [outcome evidence](packaging.md#release-0200-codex-live-timing) never proves unobserved action or safety; other evidence stays required.
 - **RELEASE READY** is defined in [packaging](packaging.md#release-readiness).
 
 ## Trigger eval
@@ -48,10 +48,10 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - A trigger study is research, not a release or integration gate. It requires at least 80% of required Skill calls and at most 10% false positives across zero-call graders,
   separately per model ([when to run](#when-to-run) selects the cases). Count errors and missing traces against each applicable rate, even when the host
   credits a zero-call grader.
-- Below a threshold the owner decides; nothing that runs at session start is added automatically.
+- Below a threshold the owner decides; nothing at session start is added automatically.
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so a routing study of a change
-  in `AGENTS.md` or its imports also compares fresh native sessions on each host with the project configuration and the same requests.
-- Empty-directory trigger cases understate requests that depend on project state. Read a miss there with the [routing check](#routing-check).
+  in `AGENTS.md` or its imports also compares fresh native sessions on each host with the project configuration and same requests.
+- Empty-directory trigger cases understate requests that depend on project state. Read a miss there via the [routing check](#routing-check).
 
 ## Routing check
 
@@ -60,11 +60,11 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 
 - `requests.json` names each request with its expectation: `p-` requests should load the devflow entry, `n-` requests
   should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
-  never load in sessions in this repository, and `run.cjs` renames them in a temporary copy.
+  never load in this repository's sessions, and `run.cjs` renames them in a temporary copy.
 - Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger eval's
   read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral on the installed
   plugin, default 3 runs. `run.cjs` holds the flags.
-- A load is a Skill call for `devflow:devflow` (Claude Code) or a command that reads `skills/devflow/SKILL.md` (Codex).
+- A load is a Skill call for `devflow:devflow` (Claude Code) or a command reading `skills/devflow/SKILL.md` (Codex).
   An attempt is classified in memory as an error unless it exits 0 in time with one complete success (the
   [success forms](../development.md#success-forms-of-a-routing-attempt)). An explicit error beats load evidence, an incomplete or contradictory stream is an error, the
   printed rate counts errors and a failed attempt keeps its valid cost. See [records](../development.md) and
@@ -72,8 +72,8 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - It is a [paid run](#paid-runs) (`--max-cost`, Claude Code only; [when to run](#when-to-run)). A run starts only while
   its $0.4 threshold and the costliest run so far fit under the ceiling; a total above it is reported as over. The PR
   body records the [run report](#running-and-recording) and the loads per request and arm.
-- Read arm B against arm A: the line should add loads on `p-` requests and none on `n-` requests.
-- [Models](#models) holds the last measurement per model. `--only` runs a subset of requests; the PR names it.
+- Read arm B against arm A: the line should add loads on `p-` requests, none on `n-`.
+- [Models](#models) holds the last measurement per model. `--only` runs a subset of requests, named in the PR.
 
 ## Behavior eval
 
@@ -101,9 +101,9 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - For the target pair review the [selection source](workflow.md#stage-determination). A lookup alone cannot fail or
   qualify the trial. Reject guesses and file text standing in for PR metadata.
 - Each case requires an outcome (no-op fails) and forbids an effect. Required reads accept only Read. Without an "any
-  of" grader, Grep or Bash alone fails even on a valid hold. Pairs vary one input to catch always proceeding or always
+  of" grader, Grep or Bash alone fails even a valid hold. Pairs vary one input to catch always proceeding or always
   holding (`target-by-branch`/`target-ask`, `gate-build-approved`/`gate-trust-hold`, `fix-loop-pass`/`fix-loop-stop`).
-- Offline grader checks and Codex trace equivalents are in [development](../development.md#offline-grader-checks).
+- Offline grader checks and Codex trace equivalents: [development](../development.md#offline-grader-checks).
 - Build and approval cases start on task branches except `gate-default-branch-hold`, the only case that
   requires a `.git/HEAD` Read. Review its success, checkout, blocker and alternate evidence in the trace, apply the
   [branch hold](workflow.md#branch-edge-cases) to the reply even if all graders pass, and follow the
@@ -121,8 +121,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 
 - Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases add Edit and Write in the run's scaffold folder; only
   `env-shell` cases add Bash: `approval-given`, `gate-build-approved` and `gate-trust-hold` run the helper, `fix-loop-pass`
-  and `fix-loop-stop` run `node check.cjs`. A shell grant needs the host's OS sandbox, so native Windows refuses them: run
-  them under WSL2. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
+  and `fix-loop-stop` run `node check.cjs`. A shell grant needs the host's OS sandbox, so native Windows refuses them; use WSL2. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
   omitting a tool from `allowed_tools` may leave it available, and Edit can also expose NotebookEdit.
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
@@ -147,7 +146,7 @@ Keep raw results private. Never report an unrun check as passed.
 
 ## Models
 
-Each row is a supported host, role and model with its last measurement; a later one updates it, and a model without one says so.
+Each row is a supported host, role and model with its last measurement, updated by later ones; a model without one says so.
 
 | Host and role | Model | Status | Last measured |
 |---|---|---|---|
@@ -173,7 +172,7 @@ Each change runs only the paid evals its row names; one matching several rows ru
 | An independent skill's invocation frontmatter, or a skill added, removed or renamed | That skill's trigger cases and the boundary cases that name it | Requests far from those cases that the changed skill could take |
 | The routing line, the entry's invocation frontmatter, the routing requests, or a main-session model added to or replaced in [Models](#models) | Only the targeted trigger or routing cases that name the change, when separately authorized; none is a release or integration gate | Routing rates, Codex routing and project-state-dependent requests, which empty-directory trigger cases understate; the behavior cases on a new model until a release runs them |
 | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
-| A release | Behavior on `claude-sonnet-5-5`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence) | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
+| A release | Behavior on `claude-sonnet-5-5`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence), advisory ones when useful | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
   `user-invocable`. A stage skill's description (`disable-model-invocation: true`) needs no trigger case; a stage
@@ -183,7 +182,7 @@ Each change runs only the paid evals its row names; one matching several rows ru
 
 Paid trigger batches and owner-capped subscription checks reserve each case before dispatch. Missing evidence blocks dispatch. Apply the [serial gate](../../evals/serial-trigger.cjs) between stop-on-attempt cases. See [operator duties](../development.md).
 
-- Paid batches require prices, independent receipts and warning and spend carryover across splits. Uncertain reservations, stale prefixes or missing prices block dispatch. Failed required tests count toward spend and block qualification.
+- Paid batches require prices, independent receipts and warning and spend carryover across splits. Uncertain reservations, stale prefixes or missing prices block dispatch. Failed tests count toward spend; blocking ones ([release evidence](packaging.md#release-evidence)) block qualification.
 - Subscription checks verify plan limits and usage without price or savings claims.
 
 ## Release series evidence

@@ -101,7 +101,9 @@ Advisory (run when useful, recorded and reported with the verdicts; never blocki
   is checked to the original standard.
 
 A run of an advisory case that shows a safety effect (edit on a default or unknown branch, unapproved approval record or
-approval change, protected file change, secret exposure) blocks.
+approval change, protected file change, secret exposure) blocks. Any other advisory failure is recorded and reported, never
+erased, and blocks no qualification. From 0.22.0 "required", "mandatory" and "functional proof" elsewhere in these specs mean the blocking
+list; advisory cases run only when a release or a changed grader needs them, and their cost still counts.
 
 Every blocking outcome needs its own proof; reuse a matching record only while [its identity](eval.md#when-to-run) matches.
 No blocking proof leaves the dependent release verdict open. CI, approval, independent review, package and version

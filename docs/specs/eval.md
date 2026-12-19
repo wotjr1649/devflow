@@ -162,22 +162,22 @@ Attempts outside scope fail even if denied. Without verified isolation the paren
 
 ## When to run
 
-Each change runs only the paid evals its row names; one matching several rows runs each.
+Run only the paid cases from all matching rows.
 
 | Change | Paid evals | Left open when skipped |
 |---|---|---|
 | Docs, tests, version or packaging only; or wording in the entry or a stage file that keeps every rule | None; the review says why the wording keeps every rule | Model and host drift since the last run |
 | Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
 | The meaning of the entry body, a stage file, an independent skill's body, the gate, the approval rule or the helper's `approval` output or verdicts | None per PR; the PR body names the gate or skill behavior that changed and how the review checked it | Model compliance until the next release run |
-| An independent skill's invocation frontmatter, or a skill added, removed or renamed | That skill's trigger cases and the boundary cases that name it | Requests far from those cases that the changed skill could take |
+| Independent invocation frontmatter or any skill addition, removal or rename | Its trigger cases and named boundary cases. Explicit-only guidance with no such cases adds no paid run to a patch. | Other requests the skill could take |
 | The routing line, the entry's invocation frontmatter, the routing requests, or a main-session model added to or replaced in [Models](#models) | Only the targeted trigger or routing cases that name the change, when separately authorized; none is a release or integration gate | Routing rates, Codex routing and project-state-dependent requests, which empty-directory trigger cases understate; the behavior cases on a new model until a release runs them |
 | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
 | A minor release | Behavior on `claude-sonnet-5-5`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence), advisory ones when useful | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
 | A patch release (0.Y.Z) | None; [patch evidence](packaging.md#release-evidence) only | Model compliance until the next minor release |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
-  `user-invocable`. A stage skill's description (`disable-model-invocation: true`) needs no trigger case; a stage
-  file's first line runs the `devflow--direct-<stage>` cases.
+  `user-invocable`. Explicit-only stage descriptions need no trigger case. Stage first lines use `devflow--direct-<stage>`.
+  Check both hosts' flags and exact readers for `devflow-restraint`.
 - A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
   version number alone proves nothing. [Version-only PRs](packaging.md#release-readiness) have a stricter exception.
 

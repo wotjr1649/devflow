@@ -30,7 +30,7 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 |---|---|---|---|---|
 | Global instructions | Safety, authority | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | Guidance |
 | Project AGENTS.md | Facts, commands, document map, boundaries | Imported by CLAUDE.md where needed | Loaded | Guidance |
-| Skills | The entry, six stage skills, the Delegation reference, templates, three independent skills | Plugin `skills/` | Same folder | Guidance |
+| Skills | The entry, six stages, lean, restraint, references, templates and three independent skills | Plugin `skills/` | Same folder | Guidance |
 | Helper | `approval`, `delegation-check`, `merge-impact` | `skills/devflow/scripts/devflow-check.cjs` | Same file | Deterministic verdicts that hold the dependent step |
 | Agents | Delegated research, review and implementation | `general-purpose` with the brief | `spawn_agent` with the brief | Role limits are instructions; `delegation-check` is a tripwire, not isolation |
 | Specs | The contracts skills, helper and tests rely on | `docs/specs/`, not shipped | Same | Tests |
@@ -46,9 +46,10 @@ absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 
 ## Components
 
-- **Skills.** `devflow` is the one model-invocable lifecycle skill: artifacts, approval, the stage gate, evidence and
-  safety, and how to run the helper. The six stage skills `devflow-<stage>` are explicit-only: the user runs one as a
-  command, and the entry reads it by path. Design's `assets/` hold the intent, spec, plan and REVIEW.md templates.
+- **Skills.** The model-invocable entry `devflow` reads common guidance before routing, identifies the change and
+  keeps the branch, approval and push gates. Users can invoke any of the six stages directly. The entry reads them
+  by path. Plan, Design and Test read `devflow-restraint` to focus decisions and checks. Build uses lean guidance.
+  Design's `assets/` hold the intent, spec, plan and REVIEW.md templates.
   [Why](current-decisions.md#entry-points-and-stages). The independent skills `decision-interview`, `write-prompts`
   and `agent-instruction-design` work in any repository. [Why](current-decisions.md#independent-skills)
 - **Delegation.** The [Delegation reference](../../skills/devflow/references/delegation.md) defines scoped briefs for

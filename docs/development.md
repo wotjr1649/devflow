@@ -520,7 +520,8 @@ Treat cancellation or timeout as missing delivery. On compact, preserve a prior 
 On Windows, Claude Code dispatches via Git Bash and Codex via PowerShell. Both start Windows PowerShell
 on C: without profiles, then `C:\Program Files\nodejs\node.exe`. Before granting trust, compare the installed
 package with the reviewed build and verify the runtime paths and shell environment. The launcher ignores
-project PATH and refuses Node preloads. Other environments use the entry fallback. Missing guidance
+project PATH and refuses Node preloads. Other environments use the entry's lean fallback as described in
+[`common.md`](../skills/devflow/references/common.md). Missing guidance
 grants no authority.
 
 When replacing a test registration, compare the old definition, installed files and trust key first.

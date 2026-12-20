@@ -1,0 +1,23 @@
+# Devflow plugin distribution
+
+Devflow is a development workflow plugin for AI agents. It guides a change through plan, design, build, test, deploy
+and maintain stages with approved documents and recorded evidence, with or without Git. GitHub Issues are optional.
+
+Install Node.js 24 or later on your PATH for the helper's approval, delegation and merge checks. Install and update
+`devflow@wotjr1649` through the [shared marketplace](https://github.com/wotjr1649/marketplace).
+Use a host that supports the marketplace's `git-subdir` source. See the release notes for the verified host versions.
+See the [Devflow source repository](https://github.com/wotjr1649/devflow) for usage, development and verification
+documentation, and [GitHub Releases](https://github.com/wotjr1649/devflow/releases) for versioned release notes.
+
+The plugin delivers its core rules at the start of every session through one `SessionStart` definition, on startup, clear
+and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. It needs only the host's shell
+(sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`. A Windows host with neither
+gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex),
+which shows the same rules. Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
+with `/hooks`, and trust it again after every update that changes it. Remove any manual startup registration before
+upgrade.
+
+The core also carries the lean coding rules and four restraint lines. They apply in every conversation and have no
+switch. Required approvals and checks stay in force.
+
+The package commit identifies its source. License and source credits accompany the package.

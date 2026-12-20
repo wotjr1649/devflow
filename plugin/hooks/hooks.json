@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "^(startup|clear|compact)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo --% >/dev/null ; : ' | Out-Null\n<#'\nr=${CLAUDE_PLUGIN_ROOT-}\nb=$(printf '\\134')\ncase $r in\n  //*|\"$b$b\"*) exit 0 ;;\n  /*) ;;\n  [A-Za-z]:/*|[A-Za-z]:\"$b\"*) case $(/usr/bin/uname -s 2>/dev/null) in MSYS*|MINGW*) ;; *) exit 0 ;; esac ;;\n  *) exit 0 ;;\nesac\nunset CDPATH\ncd -- \"$r/hooks\" 2>/dev/null || exit 0\n[ \"$(pwd -P)\" = \"$(pwd -L)\" ] || exit 0\n[ -f core.json ] && [ ! -L core.json ] || exit 0\nexec /bin/cat -- core.json\nexit 0\n#>\n$p='C:\\Program Files\\PowerShell\\7\\pwsh.exe'\nif([IO.File]::Exists($p)){& $p -NoLogo -NoProfile -NonInteractive -Command '$ErrorActionPreference=''Stop'';$r=$env:CLAUDE_PLUGIN_ROOT;if($r -notmatch ''^[A-Za-z]:[\\\\/]''){return};try{$f=[IO.Path]::GetFullPath([IO.Path]::Combine($r,''hooks'',''core.json''));$a=[IO.Path]::GetPathRoot($f);foreach($q in $f.Substring(3).Split([char]92)){$a=[IO.Path]::Combine($a,$q);if([IO.File]::GetAttributes($a) -band [IO.FileAttributes]::ReparsePoint){return}};if(![IO.File]::Exists($f)){return};[Console]::Out.Write([IO.File]::ReadAllText($f))}catch{return}'}\nexit 0",
+            "commandWindows": "$p='C:\\Program Files\\PowerShell\\7\\pwsh.exe'\nif([IO.File]::Exists($p)){& $p -NoLogo -NoProfile -NonInteractive -Command '$ErrorActionPreference=''Stop'';$r=$env:CLAUDE_PLUGIN_ROOT;if($r -notmatch ''^[A-Za-z]:[\\\\/]''){return};try{$f=[IO.Path]::GetFullPath([IO.Path]::Combine($r,''hooks'',''core.json''));$a=[IO.Path]::GetPathRoot($f);foreach($q in $f.Substring(3).Split([char]92)){$a=[IO.Path]::Combine($a,$q);if([IO.File]::GetAttributes($a) -band [IO.FileAttributes]::ReparsePoint){return}};if(![IO.File]::Exists($f)){return};[Console]::Out.Write([IO.File]::ReadAllText($f))}catch{return}'}\nexit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

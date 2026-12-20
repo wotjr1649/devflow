@@ -28,7 +28,7 @@ Before asking for approval of a trust or security change, get an independent rea
 - Ask once, with the scope, the consequences, the checks and every outstanding digest from `approval <folder>`. Honor a request for a single gate. Reuse approvals that match.
 - The user's explicit approval of that exact proposal covers both gates once. Silence, alternatives or the intent alone cannot approve the design. A changed proposal needs fresh evidence and approval.
 - Run `approve <folder> intent|design <digest> --by <approver>` for each approved digest shown, intent first; add `--pr <n>` for an approval given on a merged pull request. In Git, commit `approval.json` alone, then verify both gates with `approval <folder>`.
-- A bounded edit makes the affected gates stale. After the required audits, ask once for all of them with the diff since they were recorded, or explain why that history is unavailable and show the current set. Hold Build and review until they are approved.
+- An edit to a document bound to an approval makes the affected gates stale. After the required audits, ask once for all of them with the diff since they were recorded, or explain why that history is unavailable and show the current set. Hold Build and review until they are approved.
 - In Git, approve an `unverified` gate again after the user confirms it. Without Git, accept user-approved digests that match your own copy; otherwise confirm once.
 
 ## Checks

@@ -245,7 +245,7 @@ test('the templates keep their sections, open with a header comment, link nothin
     const [first, second, ...rest] = text.split('\n')
     assert.equal(first, TEMPLATE_HEADER[name], `${name} header comment`)
     assert.match(second, name === 'REVIEW.md' ? /^# Review instructions$/ : /^# (Intent|Spec|Plan): <title>$/, `${name} title`)
-    assert.ok(text.length < 2200, name)
+    assert.ok(text.length < 2000, name)
     assert.doesNotMatch(text, /\]\(|https?:\/\//, `${name} links nothing`)
     assert.deepEqual(headings(text), order, name)
     assert.doesNotMatch(text, /^## .*(status|progress|next action)/im, name)
@@ -427,6 +427,11 @@ const BUILD_INPUTS = [
   '- For a consequential change, read its documents and plan. A change folder with no `approval.json` and no Status line holds only drafts: go to Design without running the helper. Otherwise run `approval <folder>` by shell: continue on `build: ready`, or without Git on the user-confirmed `unverified (no git)` that the approval reference describes; otherwise go to Design.',
   '- A trust or security change also needs an audit READY that names the current design digest.',
 ]
+// Base "Bound edits stale affected gates": an edit to a bound document, not an edit of small size.
+test('Design says an edit to a document bound to an approval makes the affected gates stale', () => {
+  assert.ok(section(read(stageFile('design')), '### Get approval').includes('- An edit to a document bound to an approval makes the affected gates stale. After the required audits,'))
+})
+
 test('Build keeps the base branch procedure byte for byte and the Inputs of the skeleton, and links approval for the Git-free case', () => {
   const build = read(stageFile('build'))
   assert.equal(section(build, '### Branch').replace(/\n+$/, '').replace(/^\n/, ''), BUILD_BRANCH.join('\n'))

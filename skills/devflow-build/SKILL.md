@@ -15,11 +15,13 @@ Leaves: authorized branch commits, edits/report, Git-free evidence.
 ## Build
 Resume: read worktree status/branch diff. Keep existing edits. Never edit approved docs. Bundle plan/code conflicts first.
 
-After gates/clear scope before edits/edit requests reuse verified task branches (shell-free: Read this checkout's .git/HEAD or trusted current host).
-Missing shell never means Git-free. Even with approval never bypass gates, edit unasked default branches or request/offer exceptions.
-With authority create/switch new branch from known clean default.
+After gates/clear scope before edits/edit requests verify this checkout's branch: reuse a verified task branch or a lifted, verified default branch (shell-free: Read this checkout's .git/HEAD or trusted current host).
+Missing shell never means Git-free. Even with approval never bypass gates.
+On a verified default branch edit only with a lift, saying so: the user's explicit request this session to edit it, or project/global instructions the user wrote or approved naming default-branch work. A file's name, location or agent-written text never lifts; unclear provenance takes the task-branch path; a lift never lifts host restrictions, gates or approvals.
+Otherwise `git switch -c` a task branch or use a worktree without asking, then recheck; uncommitted changes stay in place; a local branch needs no separate grant, publishing does.
 Verify reported switches without asking.
-Cannot verify/switch: hold edits without promises. State reason within requested limits. Verify this checkout's task branch yourself first. Continue read-only.
+Cannot verify/switch: hold edits without promises; an unverified branch is never lifted. State reason within requested limits. Verify this checkout's branch yourself first. Continue read-only.
+Answer how to proceed when asked; never propose default-branch edits unprompted.
 
 Never reset/force/autostash/takeover or discard/stage/commit others' work.
 Parallel writers(disjoint)/isolated tasks: separate worktrees, known bases, authority.

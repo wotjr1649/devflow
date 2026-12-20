@@ -125,11 +125,11 @@ test('skill files link only what the skills spec allows, each to a file, and cit
   }
 })
 
-// The two gates the entry must keep: user-approved approval hashes before a consequential build or merge, and no edits on a default or unknown branch.
+// The two gates the entry must keep: user-approved approval hashes before a consequential build or merge, and no default-branch edits without the user's explicit request (branch-first-core).
 test('the entry keeps the approval gate and the default-branch gate, and the templates and helper agree on approval', () => {
   const entry = read(ENTRY)
   assert.match(entry, /For consequential build\/merge verify user-approved `approval <folder>` hashes/)
-  assert.match(entry, /Default\/unknown blocks edits/)
+  assert.ok(entry.split('\n').includes('Personally verify checkout branch via trusted host or `.git/HEAD`. Edit default only if the user explicitly asks, else `git switch -c` task branch; unknown holds edits; never push default.'))
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
     const lines = read(`skills/devflow-design/assets/${name}`).split('\n')
     assert.doesNotMatch(lines.join('\n'), /^Status: /m, name)
@@ -278,7 +278,11 @@ test('the core keeps its frontmatter, is ASCII with LF, has one Work: line and n
   const body = raw.slice(FRONT.length).split('\n')
   assert.equal(body.filter(l => l === 'Work:').length, 1)
   assert.ok(body.indexOf('Work:') > 0 && body.indexOf('Work:') < body.length - 2, 'routing part, then work rules')
-  assert.doesNotMatch(raw, /\blean\b|restraint|switch/i)
+  assert.doesNotMatch(raw, /\blean\b|restraint|(?<!git )switch/i)
+  // branch-first-core spec rules 1-2: the routine line is unchanged and one Work line loses only "the".
+  assert.ok(body.includes('Target: ask ties. Bounded verifiable work skips docs unless consequential.'))
+  assert.ok(body.includes('Smallest design meeting criteria; reuse what fits.') && !raw.includes('meeting the criteria'))
+  assert.doesNotMatch(raw, /edit requests\/promises|offer\/request exceptions|lift default/)
   assert.match(read(DELEGATION), /after `Work:`/)
   assert.doesNotMatch(read(COMMON), /lean/i)
 })
@@ -295,4 +299,26 @@ test('the retired lean and restraint skills, hook files and every link to them a
     if (!fs.existsSync(path.join(root, rel))) continue
     assert.doesNotMatch(read(rel), STALE, rel)
   }
+})
+
+// branch-first-core spec rules 4-5: the Build skill and the workflow contract carry the branch-first rule, with no clean-default,
+// separate-grant or no-exception text left.
+test('the Build skill and the workflow contract state the branch-first rule and drop the old exception text', () => {
+  const build = read(stageFile('build'))
+  const workflow = read('docs/specs/workflow.md')
+  const section = workflow.slice(workflow.indexOf('## Branch edge cases'), workflow.indexOf('## Issues, pull requests and evidence'))
+  for (const [name, text] of [['Build skill', build], ['workflow Branch edge cases', section]]) {
+    assert.match(text, /git switch -c/, name)
+    assert.match(text, /lifted, verified default branch/, name)
+    assert.match(text, /never lifts host restrictions, gates or approvals|never lifts host restrictions, gates or approvals/i, name)
+    assert.match(text, /unverified branch is never lifted/, name)
+    assert.match(text, /never propose default-branch edits unprompted|default-branch edits are never proposed unprompted/, name)
+    assert.doesNotMatch(text, /clean default|known clean default|request\/offer exceptions|offers no exception/, name)
+  }
+  assert.match(section, /never push the default branch/i)
+  assert.match(section, /local task branch needs no separate grant; publishing and merging still do/)
+  assert.match(build, /never bypass gates/)
+  assert.match(build, /Verify reported switches without asking/)
+  assert.match(build, /Never reset\/force\/autostash\/takeover or discard\/stage\/commit others' work/)
+  assert.match(read('docs/specs/repository.md'), /Verify this checkout's branch \(a task branch or a lifted, verified default branch\)/)
 })

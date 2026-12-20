@@ -5,7 +5,7 @@ Users expect an enabled devflow plugin to load its working rules at the start of
 
 ## Outcome
 - One file, `skills/devflow/SKILL.md`, is the single source of the always-on core: entry routing and gates, the lean coding rules and a four-line restraint core (over-design, over-judgment, over-verification, over-implementation).
-- A plugin `SessionStart` hook prints a committed, generated `hooks/core.json` that carries that body on startup, clear and compact, on Claude Code and Codex, on Windows, macOS and Linux, without Node or any other interpreter. Explicit `/devflow:devflow` or `$devflow:devflow` shows the same body, so it remains the fallback when a host skips the hook.
+- A plugin `SessionStart` hook prints a committed, generated `hooks/core.json` that carries that body on startup, clear and compact, on Claude Code and Codex, on Windows, macOS and Linux, using only the host shell and, where needed, PowerShell 7 to print a static file; no Node or other separately installed runtime. Explicit `/devflow:devflow` or `$devflow:devflow` shows the same body, so it remains the fallback when a host skips the hook.
 - `devflow-lean` and `devflow-restraint` are retired; their rules live once in the core or, for stage-only detail, in the Plan, Design and Test skills.
 - The `devflow lean on/off` switch and its conversation-mode rules are removed.
 - The plugin behaves the same on Windows, macOS and Linux: the same core bytes, the same guards and the same outcome for each input. Platform-specific code exists only where an OS needs it to reach that same behavior safely.
@@ -27,7 +27,7 @@ Plugin users on Claude Code and Codex; `skills/`, `hooks/`, `scripts/`, `tests/`
 - Build the core within 400 tokens (o200k_base, whole file with frontmatter, LF), then try a candidate within 350. Adopt 350 only with no functional loss, judged by deterministic checks only: rule-atom map, full tests, budget script, routing fixture and independent review. Otherwise keep the 400 version. Owner decision.
 - Retire the lean on/off switch. Owner decision.
 - Restraint: four core lines always on; Plan sizing, Design option comparison and Test check selection stay in their stage skills. Owner decision.
-- Deliver a prebuilt `hooks/core.json` printed by the hook instead of running a Node handler, so delivery needs no interpreter and yields identical bytes on every OS. This replaces the earlier Node launcher choice. Owner decision.
+- Deliver a prebuilt `hooks/core.json` printed by the hook instead of running a Node handler, so delivery needs no Node or other separate runtime and yields identical bytes on every OS. This replaces the earlier Node launcher choice. Owner decision.
 - The plugin must behave consistently regardless of OS. Owner decision.
 - One hook `command` serves both shell families: a POSIX sh part (Linux, macOS and Git Bash on Windows) and a PowerShell part that launches PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`; `commandWindows` carries the same PowerShell part for Codex. Supported shells: sh, Git Bash and PowerShell 7. Windows PowerShell 5.1 runs no devflow logic, so a Windows host with neither Git Bash nor PowerShell 7 gets no startup delivery and keeps explicit invocation; the READMEs list this. Owner decision.
 - Drop the Node handler's self-location comparison and the fixed-drive check: the hook launches nothing from the plugin root and only prints text, and a party that can change the host's environment already controls the host. The link checks stay. Proposed.

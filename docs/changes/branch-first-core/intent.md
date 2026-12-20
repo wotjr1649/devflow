@@ -1,7 +1,5 @@
 # Intent: Branch-first default in the always-on core
 
-Issue: none yet
-
 ## Problem
 Since always-on-core the core reaches every project where the plugin is enabled, not only devflow-style PR repositories. Its branch line holds every edit on a default or unknown branch, forbids the agent from saying how to proceed ("never offer/request exceptions"), and Build may branch only from a clean default with separate authority. A user who works directly on main, or has uncommitted work there, gets a hold with no path forward. One of the owner's repositories commits straight to main and would be blocked once the core is released. The routine-edit exemption lives only in each project's routing line, not in the core. Popular agent workflows use advice plus a branch-first default with an owner opt-out (obra/superpowers moved to branch-first after 21 of 21 runs committed to main); none ships a blocking edit hook.
 

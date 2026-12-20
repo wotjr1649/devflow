@@ -212,9 +212,10 @@ write only on request and their output is ignored.
 The only `SessionStart` registration delivers the [core](../../skills/devflow/SKILL.md): its command prints the generated
 `hooks/core.json` on startup, clear and compact (resume and fork get nothing), on both hosts and all operating systems.
 The core arrives once per fresh root, clear and compact. Trusted delivery with a matching hash counts as reading the
-entry, so stages that say "read unless current" do not reread it. Explicit invocation shows the same body and is the
-fallback when a host skips delivery. Subagents start through `SubagentStart` and get no startup context; the core
-grants nothing if a host delivers it to a child. Supported shells: [core delivery](../development.md#core-delivery).
+entry, so stages that say "read unless current" do not reread it. Delivery carries no install path, so its header names
+where links and the helper resolve; loading the skill for that directory rereads no rule. Explicit invocation shows the
+same body and is the fallback when a host skips delivery. Subagents get no startup context; the core grants nothing if a
+host delivers it to a child. Supported shells: [core delivery](../development.md#core-delivery).
 Projects use the [routing line](repository.md#project-agentsmd-format) in AGENTS.md for automatic workflow selection.
 [Descriptions alone failed](eval.md#routing-check). Otherwise invoke explicitly. Below-threshold routing
 needs an owner decision. Never install a fallback automatically.

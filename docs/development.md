@@ -517,7 +517,7 @@ installation or update; Codex skips a changed definition until you trust it agai
 configuration is needed for startup delivery. Both hosts allow up to 10 seconds for this hook to tolerate slow Windows
 process startup. Treat cancellation or timeout as missing delivery.
 
-The hook prints `hooks/core.json`, which `node scripts/build-core-hook.cjs` generates from `skills/devflow/SKILL.md`; a
+The hook prints `hooks/core.json`, which `node scripts/build-core-hook.cjs` generates from `skills/devflow/core.md`; a
 test fails when the committed file differs. One command text serves both shell families: a POSIX sh part (Linux, macOS
 and Git Bash on Windows) and a PowerShell part that launches PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`.
 `commandWindows` carries the PowerShell part for Codex, and Claude Code runs it when it has no Git Bash. Supported
@@ -525,7 +525,7 @@ shells are sh, Git Bash and PowerShell 7. Under Git Bash a root that contains an
 `RUNNER~1`) gets no delivery, because the link check sees a changed physical path; explicit invocation is then the
 fallback, and PowerShell 7 delivers. Windows PowerShell 5.1 only launches PowerShell 7 and runs no devflow logic, so
 a Windows host with neither Git Bash nor PowerShell 7 gets no startup delivery and keeps explicit invocation of the
-entry, which shows the same body.
+entry, which links the core.
 
 The hook starts only the shell the host chose, `/bin/cat`, `/usr/bin/uname` and PowerShell 7 at its fixed path: no Node,
 no executable resolved through `PATH` or the working directory. It reads no event input and writes no file or log. The host-supplied
@@ -547,7 +547,7 @@ Observe registration, dispatch and delivery separately, independently of model c
 dispatch with the exact child input observed with the same correlation, role and choice; keep only counts and digests. On Codex with an encrypted task payload, the observed input is that payload, matched byte
 for byte, and its content is not observable ([release evidence](specs/packaging.md#release-evidence)). Match one authorized
 definition, one attributed successful execution per fresh root and one exact startup body in its first input, whose hash8 equals the
-first 8 hex characters of the SHA-256 of the core body in `skills/devflow/SKILL.md` (the header names it).
+first 8 hex characters of the SHA-256 of the core text in `skills/devflow/core.md` (the header names it).
 Require zero starts while disabled or untrusted. Check clear independently. Resume, fork, child and ambiguous inputs
 receive no fresh body; compact delivers the same body again.
 After an observed compaction record the number of bodies in context. If only an agent type is visible,

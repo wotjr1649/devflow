@@ -33,7 +33,7 @@ The plugin delivers its core rules at the start of every session through one `Se
 clear and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. It needs only the host's
 shell (sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`; a Windows host with
 neither gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow`
-in Codex), which shows the same rules. Enable the plugin in a trusted folder. Review the definition in `/hooks` before
+in Codex), which links the core rules. Enable the plugin in a trusted folder. Review the definition in `/hooks` before
 using it in Codex, and trust it again after every update that changes it. Remove any earlier manual startup
 registration before upgrading. For supported shells, trust and fallback, see
 [delivery checks](docs/development.md#core-delivery).
@@ -48,7 +48,7 @@ documents, Git and the pull request on every request; nothing is stored between 
 directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
 skill on its own.
 
-The core also carries the lean coding rules (reuse and focused edits) and four restraint lines that keep design, questions
+The core ([`skills/devflow/core.md`](skills/devflow/core.md)) also carries the lean coding rules (reuse and focused edits) and four restraint lines that keep design, questions
 and checks proportionate to the requested change. They apply in every conversation and have no switch. Required
 approvals and checks stay in force. See [measurement criteria](docs/development.md#task-cost) before claiming savings.
 

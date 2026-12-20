@@ -13,7 +13,7 @@ The plugin delivers its core rules at the start of every session through one `Se
 and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. It needs only the host's shell
 (sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`. A Windows host with neither
 gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex),
-which shows the same rules. Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
+which links the core rules. Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
 with `/hooks`, and trust it again after every update that changes it. Remove any manual startup registration before
 upgrade.
 

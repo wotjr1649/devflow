@@ -6,8 +6,8 @@ disable-model-invocation: true
 
 Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
-Git-free/unverified: [Recovery](../devflow/references/recovery.md) first or hold.
-Reads: scope/files/checks. Consequential: docs/plan, shell, `approval <folder>` -> `build: ready` or Design.
+Git-free/unverified: [Approval](../devflow/references/approval.md) first or hold.
+Reads: scope/files/checks. Consequential: read docs/plan; no `approval.json` or Status line -> Design without the helper; else shell, `approval <folder>` -> `build: ready` or Design.
 Trust/security: READY design digest audit.
 
 Leaves: authorized branch commits, edits/report, Git-free evidence.

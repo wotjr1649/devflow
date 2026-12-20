@@ -9,17 +9,16 @@ const skills = path.join(__dirname, '..', 'skills')
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(stage => `devflow-${stage}/SKILL.md`)
 const CORE = 'devflow/core.md'
 const ENTRY = 'devflow/SKILL.md'
-const COMMON = 'devflow/references/common.md'
 const CAPS = {
-  [CORE]: 550, [ENTRY]: 1000, [COMMON]: 600,
+  [CORE]: 550, [ENTRY]: 1000,
+  'devflow/references/approval.md': 600, 'devflow/references/branching.md': 600,
   'devflow/references/delegation.md': 600, 'devflow/references/diagnosis.md': 600,
-  'devflow/references/recovery.md': 600,
 }
 // The text hooks/core.json delivers at startup, clear and compact, counted whole: at most the core cap (core-entry-split spec rule 7).
 const INJECTION_CAP = CAPS[CORE]
 const ROUTE_CAP = 2500
-// A route counts the core, the entry, common and one stage once each.
-const routeSize = (sizes, stage) => sizes[CORE] + sizes[ENTRY] + sizes[COMMON] + sizes[stage]
+// A route counts the core, the entry and one stage once each; a reference counts only against its own cap.
+const routeSize = (sizes, stage) => sizes[CORE] + sizes[ENTRY] + sizes[stage]
 // Discovery differs by host. Keep the all-skill ceiling and measure the implicit subset separately.
 const IMPLICIT_CAP = 250
 const ROUTING_CAP = 112
@@ -45,7 +44,7 @@ try {
   for (const cap of [...Object.values(CAPS), ROUTE_CAP, IMPLICIT_CAP, ROUTING_CAP, AGENTS_CAP, INJECTION_CAP]) {
     if (over(cap, cap) || !over(cap + 1, cap)) fail(`self-check: boundary ${cap}`)
   }
-  if (routeSize({ [CORE]: 2, [ENTRY]: 3, [COMMON]: 5, stage: 7 }, 'stage') !== 17) fail('self-check: a route file is missed or charged twice')
+  if (routeSize({ [CORE]: 2, [ENTRY]: 3, 'devflow/references/approval.md': 5, stage: 7 }, 'stage') !== 12) fail('self-check: a route file is missed or charged twice')
   const folders = fs.readdirSync(skills).sort()
   for (const name of folders) if (!LIFECYCLE.includes(name) && !INDEPENDENT.includes(name)) fail(`${name}: neither a capped lifecycle skill nor an independent skill`)
   for (const name of [...LIFECYCLE, ...INDEPENDENT]) if (!folders.includes(name)) fail(`${name}: missing`)
@@ -88,8 +87,9 @@ try {
   // The skills contract carries the same caps: a cap cannot move here without moving there (AC8).
   const budgets = fs.readFileSync(path.join(__dirname, '..', 'docs', 'specs', 'skills.md'), 'utf8')
   for (const [label, cap] of [
-    ['core `skills/devflow/core.md`', CAPS[CORE]], ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/common.md`', CAPS[COMMON]],
-    ['`hooks/core.json` `additionalContext`', INJECTION_CAP], ['core, entry, common and one stage', ROUTE_CAP],
+    ['core `skills/devflow/core.md`', CAPS[CORE]], ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]],
+    ['`references/approval.md`', CAPS['devflow/references/approval.md']], ['`references/branching.md`', CAPS['devflow/references/branching.md']],
+    ['`hooks/core.json` `additionalContext`', INJECTION_CAP], ['core, entry and one stage', ROUTE_CAP],
   ]) {
     const row = budgets.split('\n').find(line => line.startsWith('| ' + label))
     if (!row || Number(row.split('|')[2].replace(/[^0-9]/g, '')) !== cap) fail(`docs/specs/skills.md: the budget row "${label}" is not ${cap}`)

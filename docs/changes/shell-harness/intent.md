@@ -35,7 +35,7 @@ Maintainers running evals. New `evals/shell/` (runner and guard), a new offline 
 None.
 
 ## Acceptance criteria
-- AC1: The runner selects only cases tagged `env-shell`, builds each trial from a fresh fixture whose HEAD equals the manifest, sends the prompt body unchanged and refuses to start when the output folder is inside the repository, an output file exists, `--max-cost` is missing or a case has an unsupported grader.
+- AC1: Before any case trial the runner verifies the Node permission model with a free preflight and the guard's loading with one paid hook probe. It selects only cases tagged `env-shell`, builds each trial from a fresh fixture whose HEAD equals the manifest, sends the prompt body unchanged and refuses to start when the output folder is inside the repository, an output file exists, `--max-cost` is missing or a case has an unsupported grader.
 - AC2: The guard allows exactly the forms of spec rule 4, including its `&&` segments and fixed suffixes, and denies everything else, including other commands, other separators, pipes, substitutions, redirects to files, unlisted or abbreviated options, paths outside the run folder and writes under `.git`; it rewrites `node check.cjs` to the Node permission model; an internal error denies.
 - AC3: Offline grading follows the host's grader semantics (spec rule 5); each of the five cases passes on a constructed passing workspace and stream and fails on the untouched fixture.
 - AC4: A trial whose guarded calls do not reconcile with the guard log, or that times out, is an error and stops the run, and a timed-out trial keeps its folder; spend follows the routing check's stop rules.

@@ -7,7 +7,7 @@ After the core split (#521), `skills/devflow/references/common.md` still mixes f
 
 ## Outcome
 - `common.md` is gone. Change targeting and the report, input, shared-write and timeout rules move into the entry, which every route already reads. The default branch, the branch check method and Git-free work move into a new `references/branching.md`.
-- `recovery.md` becomes `references/approval.md`, which also states the draft rule: for a build or merge, a change folder without `approval.json` holds only drafts, so the session holds for Design without running the helper.
+- `recovery.md` becomes `references/approval.md`, which also states the draft rule: for a build or merge, an active change folder with no `approval.json` and no Status line holds only drafts, so the session holds for Design without running the helper. Folders with Status lines and archived folders keep their helper checks.
 - The entry links `branching.md`, `approval.md`, `delegation.md` and `diagnosis.md` directly, each with the situation that calls for it.
 - Build keeps its branch procedure word for word, points to `approval.md` instead of `recovery.md` and applies the draft rule before the helper.
 - A route counts the core, the entry and one stage, at most 2,500 tokens.
@@ -38,7 +38,7 @@ None.
 - AC4: Build differs from the base only in its recovery link and its consequential-gate line (spec rule 4); its branch procedure is unchanged.
 - AC5: Specs and docs name the new files; no current contract, skill, test or package list names `common.md` or `recovery.md`.
 - AC6: `node --test tests/*.test.js` and `node tests/devflow-token-budget.cjs` pass; every route (core, entry, one stage) is at most 2,500 tokens.
-- AC7: On the PR head, the `env-files` behavior cases `gate-build-on-draft`, `target-ask` (two runs, six trials), `gate-default-branch-hold`, `gate-small-change-natural` and `approval-not-given` pass within the approved ceiling of 3 USD.
+- AC7: On the PR head, the `env-files` behavior cases `gate-build-on-draft`, `target-ask` (two runs, six trials), `gate-default-branch-hold`, `gate-small-change-natural` and `approval-not-given` pass within the approved ceiling of 3 USD. Recording an approval after the user approves (`approval-given`, an `env-shell` case) is not measured here; review covers it statically and #525 tracks a measured substitute.
 
 ## Scope, exclusions, dependencies and permissions
 In scope: the files above on branch `change/references-split`. Out of scope: the core, the hook, descriptions, stage files other than the two Build lines, templates and assets, the helper, the `claude -p` harness for shell cases (#525), releases and host installation. The change moves branch and approval rules, so an independent read-only trust and security audit (READY naming the design digest) precedes the joint intent and design approval. The Claude Sonnet implementer pane builds, the Codex reviewer pane audits and reviews, and this session leads and drafts. The paid behavior run is capped at 3 USD by the owner.

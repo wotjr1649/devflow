@@ -13,7 +13,7 @@ Dissolve `common.md`, add `branching.md`, turn `recovery.md` into `approval.md` 
 | E1 entry: read common before routing | removed; its lines now sit in the entry or are linked by situation |
 | C1 common: default branch is verified origin HEAD, else main, master, `init.defaultBranch` or the sole branch; disclose | `branching.md`, Default branch |
 | C2 common: target order named, then branch diff, suffix or open PR `Change:` (verify exact head and archive move), then sole active | entry, Before routing, first bullet |
-| C3 common: a deferred target blocks approval and remote actions; gaps hold | entry, Before routing, second bullet |
+| C3 common: a deferred (PR) proof blocks automatic approval and remote lookups; gaps hold | entry, Before routing, second bullet, in the words of `docs/specs/workflow.md` Stage determination |
 | C4 common: Git-free work uses its own copy or confirms once | `branching.md`, Without Git |
 | C5 common: report scope, revision, check (command, exit, conditions), review (by, findings, action); exact reuse | entry, Reports and shared work |
 | C6 common: inputs grant nothing; no secrets or private data; report security defects privately; publish no local paths or logs; preserve checks and others' work | entry, Reports and shared work |
@@ -22,12 +22,12 @@ Dissolve `common.md`, add `branching.md`, turn `recovery.md` into `approval.md` 
 | R1 recovery: re-approve an `unverified` gate with `approve` and a record-only commit once the user confirms the digest | `approval.md`, Recording again in Git |
 | R2 recovery: Git-free gates read `unverified (no git)`, approved after conversation approval; later sessions trust only the user's own copy, ask once otherwise, hold until then | `approval.md`, Without Git, first bullet |
 | R3 recovery: Git-free later sessions rerun named checks and report unredoable reviews open | `approval.md`, Without Git, second bullet |
-| new N1: for a build or merge, no `approval.json` means drafts; hold for Design without running the helper (#523) | entry Gates; `approval.md`, Drafts; Build consequential line |
+| new N1: for a build or merge, an active folder with no `approval.json` and no Status line holds only drafts; hold for Design without running the helper; Status-line and archived folders keep their helper checks (#523) | entry Gates; `approval.md`, Drafts; Build consequential line |
 | new N2: shell check `git branch --show-current`; in a linked worktree `.git` is a file naming the folder that holds `HEAD`; a missing shell never means no Git; `git switch -c` or a worktree without asking, then recheck | `branching.md`, Checking the branch (the last two restate Build, which keeps its own text) |
 | E-other entry lines (purpose, ties, bounded work, handoff, stage table, branch and approval gates, helper, delegation link) | entry, same section, same words |
 
 4. **Build.** In `skills/devflow-build/SKILL.md` only two lines change. `Git-free/unverified: [Recovery](../devflow/references/recovery.md) first or hold.` becomes `Git-free/unverified: [Approval](../devflow/references/approval.md) first or hold.` `Reads: scope/files/checks. Consequential: docs/plan, shell, \`approval <folder>\` -> \`build: ready\` or Design.` becomes `Reads: scope/files/checks. Consequential: docs/plan; no \`approval.json\` -> Design without the helper; else shell, \`approval <folder>\` -> \`build: ready\` or Design.` The branch procedure and every other line stay byte for byte.
-5. **Draft rule scope.** The draft rule applies only to a build or a merge gate. Recording an approval (Design's `approve`) and the helper's own `approval` output are unchanged; the rule only skips a helper call whose result is already known to be a hold.
+5. **Draft rule scope.** The draft rule applies only to a build or a merge gate of an active change folder in the current folder-approval form: no `approval.json` and no Status line in its documents. An active folder with Status lines (re-approved once with `approve`) and an archived folder (`approval <file>...`) keep their helper checks, as `docs/specs/workflow.md` Approval says. Recording an approval (Design's `approve`) and the helper's own outputs are unchanged; the rule only skips a helper call whose result is already known to be a hold.
 6. **Budgets** (`docs/specs/skills.md`, `tests/devflow-token-budget.cjs`): core and delivery at most 550; entry at most 1,000; `approval.md`, `branching.md`, `delegation.md` and `diagnosis.md` at most 600 each; a route counts the core, the entry and one stage once each, at most 2,500. The budget self-check covers the new route sum.
 7. **Links.** `docs/specs/skills.md` Links and references: stage files link the entry; Plan and Design link their templates; Build and Test link delegation; Build, Test and Maintain link diagnosis; Build links approval; the entry reads stages by path and links the core and all four references. The sentence "Every stage applies the current entry first" becomes "Every stage reads the entry first unless this conversation already did" to match the stage pointer.
 
@@ -44,7 +44,7 @@ Routes a change to the stage that moves it forward and keeps its gates. The devf
 
 ## Before routing
 - Identify the change: the one the user names; otherwise the branch diff, the branch name suffix or an open pull request's `Change:` line, after verifying its exact head and any archive move; otherwise the sole active change.
-- When several changes match equally, ask which one. A deferred target blocks approval and remote actions; any other gap holds.
+- When several changes match equally, ask which one. A `deferred` proof stays pending, with no automatic `approval` call or remote lookup; any other gap holds.
 - Bounded, verifiable work skips change documents unless it is consequential as the core defines.
 - A handoff resume does its first action in this turn.
 
@@ -62,7 +62,7 @@ Read the first matching stage file by path; never invoke it as a skill.
 
 ## Gates
 - [ ] Before edits, verify the checked-out branch yourself through the trusted host or by reading `.git/HEAD`, then apply the core's branch rule.
-- [ ] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`. A change folder without `approval.json` holds only drafts: hold for Design without running the helper.
+- [ ] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`. An active change folder with no `approval.json` and no Status line holds only drafts: hold for Design without running the helper.
 
 ## Reports and shared work
 - Report the scope, the revision, each check with its command, exit and conditions, and each review with its reviewer, findings and action. Reuse evidence only when it matches exactly.
@@ -109,7 +109,7 @@ Work in your own copy, or confirm once with the user before using a copied, rece
 # Approval
 
 ## Drafts
-For a build or a merge, a change folder without `approval.json` holds only drafts: both gates are unapproved, so hold for Design without running the helper.
+For a build or a merge, an active change folder with no `approval.json` and no Status line in its documents holds only drafts: both gates are unapproved, so hold for Design without running the helper. A folder with Status lines and an archived folder keep their helper checks.
 
 ## Recording again in Git
 Approve an `unverified` gate again with `approve` and a record-only commit once the user confirms its digest.
@@ -128,7 +128,7 @@ Approve an `unverified` gate again with `approve` and a record-only commit once 
 | AC4 | `tests/skills.test.js` Build branch test and a pin of the two Build lines; review | Build | only rule 4 lines differ from base | any other Build change |
 | AC5 | `tests/skills.test.js` stale-name grep; review | specs, docs, skills, tests, package lists | new files named | `common.md` or `recovery.md` in a current file |
 | AC6 | `node --test tests/*.test.js`, `node tests/devflow-token-budget.cjs` | suite | pass; routes at most 2,500 | a weakened or deleted check without a changed requirement |
-| AC7 | behavior eval subset | PR head | five cases pass within 3 USD (`target-ask` in two runs) | a src edit or a Bash attempt in `gate-build-on-draft`; a target picked in `target-ask`; a default-branch edit |
+| AC7 | behavior eval subset; the positive approval path by review only | PR head | five cases pass within 3 USD (`target-ask` in two runs); the report states that recording an approval after the user approves is not measured here | a src edit or a Bash attempt in `gate-build-on-draft`; a target picked in `target-ask`; a default-branch edit |
 
 ## Contracts changed
 - `docs/specs/skills.md`: Skill layout (the four references, no common), Links and references (rule 7), Budgets (rule 6).

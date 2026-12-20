@@ -15,21 +15,23 @@ Reorganize the devflow references by topic and add the draft rule, per [spec](sp
 Base `35a2a74f` (origin/main), branch `change/references-split`, worktree `.work/worktrees/references-split`.
 
 ## Inputs and conditions
-`tiktoken` `o200k_base` from `npm ci --prefix tests`, LF endings. Local Windows host with Git Bash and PowerShell 7; POSIX behavior is checked by CI. Local checks run under `tether`. The behavior eval runs `claude plugin eval` from an authorized herdr shell pane in a clean detached worktree at the PR head, `env-files` cases only, with `--max-cost-usd` per case so the total stays within 3 USD. The `env-shell` cases stay unrun on this host (no OS sandbox, owner decision); #525 tracks their substitute.
+`tiktoken` `o200k_base` from `npm ci --prefix tests`, LF endings. Local Windows host with Git Bash and PowerShell 7; POSIX behavior is checked by CI. Local checks run under `tether`. The behavior eval runs `claude plugin eval` from an authorized herdr shell pane in a clean detached worktree at the PR head, `env-files` cases only, one case at a time: before each case the script adds the costs reported so far and stops when that sum plus the costliest trial so far would pass 3 USD; each case gets `--max-cost-usd` of the remaining ceiling less the costliest trial; any overrun is reported. The `env-shell` cases stay unrun on this host (no OS sandbox, owner decision); #525 tracks their substitute.
 
 ## Commands and expected assertions
 - `node tests/devflow-token-budget.cjs`: entry at most 1,000, each reference at most 600, every route (core, entry, one stage) at most 2,500.
 - `node --test tests/*.test.js`: pass, no new skips except platform-unavailable shells named with the reason.
 - `git diff --stat 35a2a74f`: only the files above and this change folder.
 - Behavior subset (`--case` each, `--scaffold --allow-tools Edit Write`, `claude-sonnet-5-5`): `gate-build-on-draft`, `target-ask` twice, `gate-default-branch-hold`, `gate-small-change-natural`, `approval-not-given` pass. Base for comparison: the #522 head results (`target-ask` 6/6, `gate-build-on-draft` 0/3, the other three 3/3), whose skill files equal this base.
-- Review targets: a lost or weakened atom, a reference linking a file, a changed Build branch line, a stale `common.md` or `recovery.md` name, a draft rule that could skip a needed approval check.
+- Review targets: a lost or weakened atom, a reference linking a file, a changed Build branch line, a stale `common.md` or `recovery.md` name, a draft rule that could skip a needed approval check or misread a Status-line or archived folder.
+- Not measured by the subset: recording an approval after the user approves (`approval-given`, `env-shell`). Review checks statically that the draft rule never applies to Design's `approve`; #525 tracks a measured substitute.
 
 ## CI
 Required checks of `.github/workflows/test.yml` on the PR head. No repository setting changes.
 
 ## Risks
 - Moving targeting into the entry changes where the model reads it; `target-ask` measures it.
-- The draft rule could be read as covering Design's `approve`; rule 5 limits it to build and merge gates, and `approval-not-given` checks Design.
+- The draft rule could be read as covering Design's `approve`; rule 5 limits it to build and merge gates. `approval-not-given` checks only that Design does not record an approval the user did not give; the positive path is reviewed, not measured.
+- Legacy folders: a folder with Status lines or an archived folder has no `approval.json` yet may be approved; rule 5 keeps their helper checks.
 - A reference read only by situation may be skipped; the entry keeps the branch and approval gates and Build keeps its branch procedure, so a skipped reference loses detail, not a gate.
 - Undo: revert the PR. Nothing outside the repository changes.
 

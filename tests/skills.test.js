@@ -17,11 +17,12 @@ const ENTRY = 'skills/devflow/SKILL.md'
 const CORE = 'skills/devflow/core.md'
 const DELEGATION = 'skills/devflow/references/delegation.md'
 const DIAGNOSIS = 'skills/devflow/references/diagnosis.md'
-const RECOVERY = 'skills/devflow/references/recovery.md'
-const COMMON = 'skills/devflow/references/common.md'
+const APPROVAL = 'skills/devflow/references/approval.md'
+const BRANCHING = 'skills/devflow/references/branching.md'
+const REFERENCES = [APPROVAL, BRANCHING, DELEGATION, DIAGNOSIS]
 const stageFile = s => `skills/devflow-${s}/SKILL.md`
 const title = s => s[0].toUpperCase() + s.slice(1)
-const lifecycleFiles = () => [ENTRY, CORE, COMMON, DELEGATION, DIAGNOSIS, RECOVERY, ...STAGES.map(stageFile)]
+const lifecycleFiles = () => [ENTRY, CORE, ...REFERENCES, ...STAGES.map(stageFile)]
 const frontOf = text => /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? ''
 const descriptionOf = text => /^description: (.*)$/m.exec(frontOf(text))[1]
 const unquoted = d => d.replace(/^"|"$/g, '')
@@ -91,11 +92,12 @@ test('each stage reads the entry first unless this conversation already read it,
   for (const s of STAGES) assert.equal(read(stageFile(s)).split('\n').filter(l => l === STAGE_POINTER).length, 1, s)
 })
 
-test('the entry links the core, common and delegation and ships only the core, the expected references and the helper', () => {
+test('the entry links the core and the four references and ships only the core, those references and the helper', () => {
   const entry = read(ENTRY)
-  assert.deepEqual([...new Set(localLinks(entry).map(t => t.split('#')[0]))].sort(), ['core.md', 'references/common.md', 'references/delegation.md'])
+  assert.deepEqual([...new Set(localLinks(entry).map(t => t.split('#')[0]))].sort(),
+    ['core.md', 'references/approval.md', 'references/branching.md', 'references/delegation.md', 'references/diagnosis.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'core.md', 'references', 'scripts'])
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['common.md', 'delegation.md', 'diagnosis.md', 'recovery.md'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['approval.md', 'branching.md', 'delegation.md', 'diagnosis.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
   // The helper runs from beside the loaded SKILL.md, quoted, and is never searched for (docs/specs/checks.md, Running it).
   assert.ok(entry.includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
@@ -103,16 +105,16 @@ test('the entry links the core, common and delegation and ships only the core, t
 
 // docs/specs/skills.md, Links and references: one level, inside skills/, no plugin spec cited.
 const ALLOWED_LINKS = {
-  [ENTRY]: ['core.md', 'references/common.md', 'references/delegation.md'],
+  [ENTRY]: ['core.md', 'references/approval.md', 'references/branching.md', 'references/delegation.md', 'references/diagnosis.md'],
   [CORE]: [],
-  [COMMON]: [],
+  [APPROVAL]: [],
+  [BRANCHING]: [],
   [DELEGATION]: [],
   [DIAGNOSIS]: [],
-  [RECOVERY]: [],
   ...Object.fromEntries(STAGES.map(s => [stageFile(s), ['../devflow/SKILL.md',
     ...(s === 'build' || s === 'test' ? ['../devflow/references/delegation.md'] : []),
     ...(s === 'build' || s === 'test' || s === 'maintain' ? ['../devflow/references/diagnosis.md'] : []),
-    ...(s === 'build' ? ['../devflow/references/recovery.md'] : []),
+    ...(s === 'build' ? ['../devflow/references/approval.md'] : []),
     ...(s === 'plan' ? ['../devflow-design/assets/intent.md'] : []),
     ...(s === 'design' ? ['assets/spec.md', 'assets/plan.md', 'assets/REVIEW.md'] : [])]])),
 }
@@ -137,7 +139,7 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 test('the entry keeps the approval gate and the branch check, the core the branch and push invariants, and the templates and helper agree on approval', () => {
   const entry = read(ENTRY)
   const gates = section(entry, '## Gates')
-  assert.match(gates, /^- \[ \] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`\.$/m)
+  assert.match(gates, /^- \[ \] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`\. A change folder with no `approval\.json` and no Status line holds only drafts: hold for Design without running the helper\.$/m)
   assert.match(gates, /^- \[ \] Before edits, verify the checked-out branch yourself through the trusted host or by reading `\.git\/HEAD`, then apply the core's branch rule\.$/m)
   const safety = section(read(CORE), '## Safety')
   assert.match(safety, /Before editing, verify which branch is checked out\. Edit the default branch only when the user explicitly asks; otherwise create or reuse a task branch without asking\. If the branch cannot be verified, hold edits and edit requests\./)
@@ -166,8 +168,16 @@ test('the entry keeps the approval gate and the branch check, the core the branc
   assert.match(run('approval', dir).stdout, /^intent: stale [0-9a-f]{64}$/m)
 })
 
-test('every skill file is ASCII where the Windows read path needs it: the entry, the core, Build and decision-interview', () => {
-  for (const rel of [ENTRY, CORE, stageFile('build'), 'skills/decision-interview/SKILL.md']) assert.deepEqual(read(rel).match(/[^\x00-\x7f]/g) ?? [], [], rel)
+test('every skill file is ASCII where the Windows read path needs it: the entry, the core, the references, Build and decision-interview', () => {
+  for (const rel of [ENTRY, CORE, ...REFERENCES, stageFile('build'), 'skills/decision-interview/SKILL.md']) assert.deepEqual(read(rel).match(/[^\x00-\x7f]/g) ?? [], [], rel)
+})
+
+// references-split spec rule 1: each reference is ASCII with LF endings and one final newline.
+test('each reference is ASCII with LF endings and one final newline', () => {
+  for (const rel of REFERENCES) {
+    const raw = fs.readFileSync(path.join(root, rel), 'utf8')
+    assert.ok(!raw.includes('\r') && !/[^\x00-\x7f]/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'), rel)
+  }
 })
 
 test('the Design templates keep their sections, link nothing and hold no progress section', () => {
@@ -279,7 +289,7 @@ test('no reference to the retired lean reference remains outside archived and ch
   }
   assert.equal(exempt, 1, 'exactly the one historical 0.21.0 closure sentence stays')
   assert.ok(!fs.existsSync(path.join(root, 'skills/devflow', RETIRED_LEAN[0])))
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['common.md', 'delegation.md', 'diagnosis.md', 'recovery.md'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['approval.md', 'branching.md', 'delegation.md', 'diagnosis.md'])
 })
 
 // core-entry-split spec rules 1, 3 and 6, AC1, AC2, AC4.
@@ -299,7 +309,7 @@ test('the entry keeps its frontmatter byte for byte and has the router headings 
   const raw = fs.readFileSync(path.join(root, ENTRY), 'utf8')
   assert.ok(raw.startsWith(FRONT + '\n# devflow\n'), 'frontmatter byte for byte')
   assert.ok(!raw.includes('\r') && !/[^\x00-\x7f]/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'))
-  assert.deepEqual(unfenced(raw).filter(l => l.startsWith('#')), ['# devflow', '## Before routing', '## Choose the stage', '## Gates', '## Helper', '## References'])
+  assert.deepEqual(unfenced(raw).filter(l => l.startsWith('#')), ['# devflow', '## Before routing', '## Choose the stage', '## Gates', '## Reports and shared work', '## Helper', '## References'])
   // The six routes in their old order, and the helper index names every command of the helper.
   const routes = section(raw, '## Choose the stage').match(/`\.\.\/devflow-(\w+)\/SKILL\.md`/g).map(m => /devflow-(\w+)/.exec(m)[1])
   assert.deepEqual(routes, ['maintain', 'plan', 'build', 'test', 'test', 'deploy'])
@@ -317,7 +327,7 @@ test('delegation passes the core Working rules to implementers and nothing to re
     assert.match(text, /the core's `## Working rules`/, rel)
     assert.doesNotMatch(text, /after `Work:`|lines after `Work:`/, rel)
   }
-  assert.doesNotMatch(read(COMMON), /lean|Shared contracts\/architecture/i)
+  for (const rel of REFERENCES) assert.doesNotMatch(read(rel), /lean|Shared contracts\/architecture/i, rel)
 })
 
 // AC5: current contracts describe the split; no stale claim that delivery reads the entry or that the core lives in SKILL.md.
@@ -329,6 +339,30 @@ test('no current contract says delivery counts as reading the entry or that the 
     if (!fs.existsSync(path.join(root, rel))) continue
     assert.doesNotMatch(read(rel).replace(/\s+/g, ' '), STALE_CORE, rel)
   }
+})
+
+// references-split spec rules 1, 4 and 5: the old references are gone and named nowhere current; Build changes only two lines; the draft rule stays in build and merge gates.
+test('no current file names the dissolved common.md or the renamed recovery.md', () => {
+  const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+  assert.equal(tracked.status, 0, tracked.stderr)
+  const STALE_REF = /\b(common|recovery)\.md\b|\bcommon rules\b/
+  for (const rel of tracked.stdout.split('\0').filter(f => f && !/^docs\/(archive|changes)\//.test(f) && f !== 'tests/skills.test.js' && /\.(md|js|cjs|json|ya?ml|sh)$/.test(f))) {
+    if (!fs.existsSync(path.join(root, rel))) continue
+    assert.doesNotMatch(read(rel), STALE_REF, rel)
+  }
+})
+
+test('Build carries the two references-split lines and links approval for the Git-free and unverified case', () => {
+  const lines = read(stageFile('build')).split('\n')
+  assert.ok(lines.includes('Git-free/unverified: [Approval](../devflow/references/approval.md) first or hold.'))
+  assert.ok(lines.includes('Reads: scope/files/checks. Consequential: docs/plan; no `approval.json` or Status line -> Design without the helper; else shell, `approval <folder>` -> `build: ready` or Design.'))
+})
+
+test('the draft rule is in the approval reference and limited to a build or merge', () => {
+  const drafts = section(read(APPROVAL), '## Drafts')
+  assert.match(drafts, /^For a build or a merge, a change folder with no `approval\.json` and no Status line in its documents holds only drafts/m)
+  assert.match(drafts, /A folder whose documents carry Status lines keeps its helper check\./)
+  assert.doesNotMatch(drafts, /\bapprove\b/, 'recording an approval is not a draft case')
 })
 
 test('the retired lean and restraint skills, hook files and every link to them are gone', () => {

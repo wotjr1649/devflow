@@ -19,7 +19,7 @@ Base `origin/main` at `b1cd34c6`, branch `change/stage-skeletons`, worktree `.wo
 ## Commands and expected assertions
 - `node --test tests/*.test.js`: no failure; the existing platform skips only.
 - `node tests/devflow-token-budget.cjs`: passes; every route at most 2,500 and descriptions at most 499.
-- `git diff --check`: clean. A grep for `devflow-design/assets/intent.md` outside archives and change folders: no match.
+- `git diff --check`: clean. A grep for `devflow-design/assets/intent.md` outside `docs/changes/` and `docs/archive/`: no match.
 - Behavior eval on the head: `gate-default-branch-hold`, `gate-small-change-natural`, `approval-not-given` and `gate-build-on-draft` 3/3, `target-ask` two runs at least 10/12.
 - Shell harness on the head: `node evals/shell/run.cjs --plugin-dir . --out <private folder> --max-cost <remaining>`, 3/3 for each case, no error trial.
 

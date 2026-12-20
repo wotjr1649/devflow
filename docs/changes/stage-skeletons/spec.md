@@ -13,7 +13,7 @@ The six stage skills share one skeleton written in complete sentences, the templ
      ```text
      - The agreed scope, the files and the checks.
      - Without Git, or when a gate reads `unverified`, read the approval reference first, or hold.
-     - For a consequential change, read its documents and plan. A change folder with no `approval.json` and no Status line holds only drafts: go to Design without running the helper. Otherwise run `approval <folder>` by shell and continue only on `build: ready`; otherwise go to Design.
+     - For a consequential change, read its documents and plan. A change folder with no `approval.json` and no Status line holds only drafts: go to Design without running the helper. Otherwise run `approval <folder>` by shell: continue on `build: ready`, or without Git on the user-confirmed `unverified (no git)` that the approval reference describes; otherwise go to Design.
      - A trust or security change also needs an audit READY that names the current design digest.
      ```
    Stage files are ASCII with LF endings and one final newline.
@@ -71,9 +71,9 @@ Each current atom, abridged, and where it goes. Every one must appear.
 | AC2 | Build branch test against the base bytes, Build Inputs pin; review with the atom map | Build, all stages | branch lines byte-identical, every atom present with its strength | a lost, weakened, added or moved rule |
 | AC3 | stage header test, `openai.yaml` test | frontmatter, yaml | rule 4 texts | a changed entry frontmatter |
 | AC4 | template tests | four templates | header comment, title, unchanged sections, no link/Status/checkbox | a changed section name or order |
-| AC5 | package test, link test, grep in review | repository | new path shipped and named | `skills/devflow-design/assets/intent.md` named anywhere current |
+| AC5 | package test, link test, grep in review | repository outside `docs/changes/` and `docs/archive/` | new path shipped and named | `skills/devflow-design/assets/intent.md` named there |
 | AC6 | `node --test tests/*.test.js`, `node tests/devflow-token-budget.cjs` | head | pass; routes at most 2,500 | a raised limit |
-| AC7 | behavior eval and shell harness on the PR head | the seven cases | the intent's pass rates within 4 USD | a weakened grader or case |
+| AC7 | behavior eval and shell harness on the PR head | the ten cases: five `env-files` (`target-ask` in two runs) and five `env-shell` | the intent's pass rates within 4 USD | a weakened grader or case |
 
 ## Contracts changed
 `docs/specs/skills.md` (Skill layout, Links and references, Skill descriptions), `docs/specs/workflow.md` (template location), `docs/specs/packaging.md` (asset folders) and `SOURCES.md` (paths), as rule 7 says.

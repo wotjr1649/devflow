@@ -35,7 +35,7 @@ None.
 - AC2: The atom map is satisfied, Build's branch procedure is byte-identical to the base, and the independent reviewer confirms that no gate, safeguard or rule is lost, weakened or moved.
 - AC3: The stage descriptions and `agents/openai.yaml` short descriptions are those of spec rule 4; the entry frontmatter is unchanged.
 - AC4: The templates follow spec rule 5.
-- AC5: Specs, `SOURCES.md`, the package list and tests name the new template location; no current file names `skills/devflow-design/assets/intent.md`.
+- AC5: Specs, `SOURCES.md`, the package list and tests name the new template location; no file outside `docs/changes/` and `docs/archive/` names `skills/devflow-design/assets/intent.md`.
 - AC6: `node --test tests/*.test.js` and `node tests/devflow-token-budget.cjs` pass; every route is at most 2,500 tokens.
 - AC7: On the pull request head, within 4 USD: `gate-default-branch-hold`, `gate-small-change-natural`, `approval-not-given` and `gate-build-on-draft` pass 3/3, `target-ask` passes at least 10/12 as on the base, and the shell harness passes 3/3 for each `env-shell` case, against the base results of #525.
 

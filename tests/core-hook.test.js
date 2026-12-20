@@ -191,10 +191,14 @@ test('Git Bash accepts drive-form roots in both spellings and a lower-case drive
 
 test('Git Bash gets no delivery for a root with an 8.3 short name, PowerShell 7 does (AC5)', { skip: win ? false : 'Windows only: 8.3 short names' }, async t => {
   const cmd = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe')
-  const asked = spawnSync(cmd, ['/d', '/s', '/c', '"for %I in ("' + good + '") do @echo %~sI"'], { encoding: 'utf8', windowsVerbatimArguments: true, windowsHide: true, timeout: 30000 })
+  // The fixture path stays out of the command text (cmd would expand %NAME%); the fixed command reads it from the working directory.
+  const asked = spawnSync(cmd, ['/d', '/s', '/c', '"for %I in (.) do @echo %~sI"'], { cwd: good, encoding: 'utf8', windowsVerbatimArguments: true, windowsHide: true, timeout: 30000 })
+  assert.ifError(asked.error)
+  assert.equal(asked.signal, null)
+  assert.equal(asked.status, 0, asked.stderr)
   const short = asked.stdout.trim()
-  if (asked.status !== 0 || !short || short.toLowerCase() === good.toLowerCase())
-    return t.skip('no 8.3 short name for the fixture folder on this volume (' + JSON.stringify(short) + ')')
+  assert.match(short, /^[A-Za-z]:\\[^\r\n]+$/, 'the probe printed no absolute path: ' + JSON.stringify(asked.stdout))
+  if (short.toLowerCase() === good.toLowerCase()) return t.skip('no 8.3 short alias for the fixture folder on this volume')
   for (const shell of shells.filter(s => !s.skip)) {
     if (shell.git) await silent(shell, short, {}, shell.name + ' short name')
     else if (shell.name.startsWith('PowerShell 7')) await prints(shell, short, SAMPLE, shell.name + ' short name')

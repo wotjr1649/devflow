@@ -42,7 +42,8 @@ Deliver one core text at every session start on both hosts and all operating sys
 
 ## Contracts changed
 - `docs/specs/workflow.md`: Session start states core delivery per Rule 6; Conversation mode keeps its heading with one line saying the switch was retired by always-on-core (archived links stay valid); Delegation passes the work part per Rule 7.
-- `docs/specs/skills.md`: layout and links, Budgets per Rule 8, retired-terms entry "plugin hooks except core delivery".
+- `docs/specs/skills.md`: layout and links, Budgets per Rule 8, retired-terms entry "plugin hooks except core delivery", and the Skill descriptions bullet that says the entry loads automatically only through the routing line: trusted session-start delivery brings the core, the routing line steers workflow selection, explicit invocation is the fallback.
+- `docs/specs/repository.md`: the project AGENTS.md format bullet that says a project without the routing line gets devflow only on invocation, reconciled with Rule 6 the same way.
 - `docs/specs/packaging.md`: Layout rows, startup assets (`hooks/hooks.json`, `hooks/core.json`), current release checks that name the lean hash or `tests/lean-session.test.js`. Historical release records stay as written.
 - `docs/specs/eval.md`: drop the restraint flag check; serial trigger startup emulation reads `hooks/core.json`.
 - `docs/design/overview.md`, `docs/design/current-decisions.md`, `docs/development.md` (lean delivery section becomes core delivery), `README.md`, `distribution/README.md`: describe the core, the supported shells and the PowerShell 7 requirement on Windows without Git Bash, Codex `/hooks` re-trust after updates, explicit invocation as fallback. `docs/research/sources.md`: the host-doc line that informs lean delivery checks now informs core delivery checks.

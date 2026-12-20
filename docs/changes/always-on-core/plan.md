@@ -11,7 +11,7 @@ Merge entry, lean and restraint into one core and deliver it through a generated
 5. `scripts/build-plugin-package.cjs`: required list without lean and restraint files, with `hooks/core.json`.
 6. `evals/serial-trigger.cjs`: startup emulation reads `hooks/core.json`.
 7. Tests: replace `tests/lean-session.test.js` with `tests/core-hook.test.js` (AC4-AC6, keeping the Windows linked-root and both-PowerShell cases); update `tests/skills.test.js`, `tests/plugin-package.test.js`, `tests/serial-trigger.test.js`, `tests/devflow-token-budget.cjs` (Rule 8 with a small self-check).
-8. Docs in the spec's Contracts changed, including `docs/research/sources.md`; keep the `Conversation mode` heading in `docs/specs/workflow.md`.
+8. Docs in the spec's Contracts changed, including `docs/research/sources.md` and `docs/specs/repository.md`; keep the `Conversation mode` heading in `docs/specs/workflow.md`.
 9. Smaller wordings (Rule 3) as separate commits; adopt the smallest all-atom version and record every attempt in `atoms.md`.
 
 ## Git

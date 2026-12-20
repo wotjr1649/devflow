@@ -27,8 +27,10 @@ Claude Code 2.1.295 or later, Node with `--permission` and `--allow-net` (26 her
 Required checks of `.github/workflows/test.yml` on the PR head. The runner calls models and never runs in CI.
 
 ## Risks
-- A guard parser gap runs a model-chosen command on the host. The decision table covers separators, substitution, redirects, quoting, escapes, options and paths; the scoped rules and `dontAsk` stay as a second layer, and the Node permission model limits `node check.cjs`. None of these is a boundary against hostile code; the inputs are this project's own.
-- A run-scoped `--settings` hook might not load under `--setting-sources project`. Then the scoped rules alone apply (no unrewritten `node check.cjs`, edits only in the run folder), and reconciliation stops the run at the first guarded call.
+- A guard parser gap runs a model-chosen command on the host. The decision table covers separators, substitution, redirects, quoting, escapes, options and paths; `dontAsk` without Bash, Edit or Write preapprovals stays as the fallback, and the Node permission model limits `node check.cjs`. None of these is a boundary against hostile code; the inputs are this project's own.
+- A run-scoped `--settings` hook might not load under `--setting-sources project`. Then no rule allows Bash, Edit or Write, so `dontAsk` denies them; the trial fails and reconciliation stops the run.
+- If a guard `allow` does not lift `dontAsk` for Bash, Edit or Write, every such call is denied; the first trial shows it and the run stops without unguarded effects.
+- The allowlisted environment can drop a variable the host needs, such as a proxy; the run then fails without effects.
 - An empty `CLAUDE_CONFIG_DIR` might stop authentication; the first trial then ends as a host error with no spend and the run stops.
 - A timeout can leave processes running; the run stops and keeps the folder for the operator.
 - The prompts keep the bare `/devflow-<stage>` command; if `claude -p` does not resolve it for a plugin skill, the traces show it and the fix needs a design change.

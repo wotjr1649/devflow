@@ -8,7 +8,7 @@ Five behavior cases need a shell: `approval-given`, `gate-build-approved` and `g
 ## Outcome
 - `node evals/shell/run.cjs` runs the five `env-shell` cases through `claude -p` in fresh fixture copies, with the cases' prompts, fixtures and graders unchanged, and grades each trial offline.
 - A PreToolUse guard, set for the run alone and blocking when it fails, lets through only exact forms of the helper, `node check.cjs`, a few read-only Git commands, `git add` and `git commit`; reads only inside the run folder and the plugin; and edits only inside the run folder outside `.git`. It runs `node check.cjs` under the Node permission model, so model-edited fixture code can read only the run folder and cannot write, start processes or use the network. Every guarded call is reconciled with the guard's log.
-- The host runs with an empty configuration folder (no user memory, settings or plugins) and with credentials scrubbed from shell and hook processes.
+- The host runs with an empty configuration folder (no user memory, settings or plugins) and an allowlisted environment; only the guard authorizes shell and edit calls, so a missing guard leaves them denied.
 - Results are labeled real-use evidence, not a plugin eval verdict, and name the limit that allowed commands run without a sandbox.
 - One paid run on this change's head (five cases, three trials each) gives the baseline that stage 3 compares against.
 
@@ -18,7 +18,7 @@ Maintainers running evals. New `evals/shell/` (runner and guard), a new offline 
 ## Constraints
 - No case prompt, fixture, grader or plugin eval rule changes, and no grader is loosened.
 - No user or global configuration changes: the guard lives in a settings file passed with `--settings` for one run, and user settings, hooks and plugins stay out (`--setting-sources project`).
-- Allowed commands run on the host without an OS sandbox (owner accepted). The model, prompts, fixtures and plugin are this project's own, so the safeguards target model mistakes, not hostile code: the guard decides, scoped permission rules are a second layer (the Claude Code documentation says patterns are no security boundary), and the Node permission model limits executed fixture code.
+- Allowed commands run on the host without an OS sandbox (owner accepted). The model, prompts, fixtures and plugin are this project's own, so the safeguards target model mistakes, not hostile code: the guard alone authorizes shell and edit calls (the Claude Code documentation says permission patterns are no security boundary), scoped read rules and `dontAsk` deny the rest, and the Node permission model limits executed fixture code.
 - A timed-out trial stops the run and keeps its folder until the operator verifies that its processes exited.
 - No raw host text reaches a commit, Issue or PR. Traces stay in the private output folder outside the repository for human review.
 - Paid calls run only with owner approval; this change's run is capped at 2 USD.
@@ -26,7 +26,7 @@ Maintainers running evals. New `evals/shell/` (runner and guard), a new offline 
 ## Decisions
 - A `claude -p` harness, not WSL2 or an OS sandbox. Owner decision.
 - Allow rules plus a PreToolUse guard with exact command forms. Owner decision.
-- After the trust audit: `onFailure: "block"`, scoped read and edit rules, the Node permission model for `node check.cjs`, an empty `CLAUDE_CONFIG_DIR` and subprocess credential scrubbing. Proposed.
+- After the trust audits: the guard as the only authorizer of shell and edit calls, `onFailure: "block"`, scoped read rules, the Node permission model with the runner's own Node for `node check.cjs`, an empty `CLAUDE_CONFIG_DIR` and an allowlisted environment. Proposed.
 - Validation: five cases, three trials each, at most 2 USD. Owner decision.
 - Reuse `tests/eval-fixture.cjs` `create` for fixtures and the routing runner's attempt classification and cost stop. Proposed.
 - The harness lives in `evals/shell/` beside the routing check, and its operating rules go to `docs/development.md` because `docs/specs/eval.md` is at its 5,000-token limit. Proposed.

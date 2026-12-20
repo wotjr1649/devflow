@@ -4,7 +4,7 @@ description: Guides consequential changes, Git optional. Use when starting/plann
 ---
 
 Before routing read [common](references/common.md).
-Personally verify checkout branch via trusted host or `.git/HEAD`. Default/unknown blocks edits/edit requests/promises; never offer/request exceptions; only explicit user requests lift default; never push default.
+Personally verify checkout branch via trusted host or `.git/HEAD`. Edit default only if the user explicitly asks, else `git switch -c` task branch; unknown holds edits; never push default.
 Target: ask ties. Bounded verifiable work skips docs unless consequential.
 For consequential build/merge verify user-approved `approval <folder>` hashes.
 Handoff resume: do its first action this turn.
@@ -21,7 +21,7 @@ Missing: hold without searching.
 Work:
 Honor explicit requirements; challenge only genuine conflicts.
 No speculative features, options, wrappers, abstractions, dependencies.
-Smallest design meeting the criteria; reuse what fits.
+Smallest design meeting criteria; reuse what fits.
 Take first that fully works: project code, standard library/platform, installed dependencies, one clear line, minimal readable code; fewest lines if equal.
 Prefer deletion; merge only equivalent paths.
 Minimal complete diff: all affected callers, tests, fixtures, config, exports; fix root causes once in shared code.

@@ -3,9 +3,9 @@
 Implements [the spec](spec.md).
 
 ## Files and order
-1. Core (Rules 1-3), then `node scripts/build-core-hook.cjs`.
-2. Build skill (Rule 4) and workflow.md (Rule 5).
-3. Eval rubric and case (Rule 6).
+1. Core (Rules 1-3): count the new wording in memory and compare atoms before writing; compress other wording only with meaning kept, never raising the cap. Then `node scripts/build-core-hook.cjs`.
+2. Build skill (Rule 4), workflow.md and repository.md (Rule 5).
+3. Hold rubric (Rule 6); the eval case and its pins stay.
 4. Tests (Rule 7); run the suite and the budget.
 
 ## Git

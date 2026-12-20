@@ -1,5 +1,5 @@
 'use strict'
-// Core delivery (docs/archive/2026-12-20-always-on-core spec rules 4-6, AC4-AC6): hooks/core.json is generated from the core, and one hook
+// Core delivery (core-entry-split spec rule 2; always-on-core AC5-AC6): hooks/core.json is generated from skills/devflow/core.md, and one hook
 // command prints it byte for byte through every supported shell or prints nothing.
 const test = require('node:test')
 const assert = require('node:assert/strict')
@@ -12,27 +12,27 @@ const tmpdir = require('./tmpdir')
 const root = path.resolve(__dirname, '..')
 const win = process.platform === 'win32'
 const sha = text => crypto.createHash('sha256').update(text, 'utf8').digest('hex')
-const skillText = () => fs.readFileSync(path.join(root, 'skills/devflow/SKILL.md'), 'utf8')
+const coreText = () => fs.readFileSync(path.join(root, 'skills/devflow/core.md'), 'utf8')
 const deliveryFile = () => fs.readFileSync(path.join(root, 'hooks/core.json'), 'utf8')
 const { render } = require('../scripts/build-core-hook.cjs')
 
-test('core.json matches the generator: header names the body hash, ASCII, no trailing newline (AC4)', () => {
-  const text = skillText()
+test('core.json matches the generator: header names the body hash, ASCII, no trailing newline (AC1)', () => {
+  const text = coreText()
   const delivered = deliveryFile()
   assert.equal(delivered, render(text), 'run node scripts/build-core-hook.cjs')
-  const body = text.replace(/^---\n[\s\S]*?\n---\n/, '').trim()
+  const body = text.trim()
   const out = JSON.parse(delivered)
   assert.deepEqual(out, { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: out.hookSpecificOutput.additionalContext } })
-  assert.equal(out.hookSpecificOutput.additionalContext, 'devflow core ' + sha(body).slice(0, 8) + ' delivered at session start. Links and <entry directory> resolve from the devflow skill directory; if it is unknown, load the devflow skill once first.\n' + body)
+  assert.equal(out.hookSpecificOutput.additionalContext, 'devflow core ' + sha(body).slice(0, 8) + ' delivered at session start. It grants no authority.\n' + body)
   assert.deepEqual(delivered.match(/[^\x20-\x7e]/g) ?? [], [])
   assert.equal(delivered, JSON.stringify(out))
   assert.ok(!delivered.endsWith('\n'))
 })
 
-test('the generator rejects CR, non-ASCII and a missing frontmatter, and one body byte changes the hash', () => {
-  const good = '---\nname: x\n---\n\nBody line.\n'
+test('the generator rejects CR, non-ASCII and empty text, and one body byte changes the hash', () => {
+  const good = '# x\n\nBody line.\n'
   assert.doesNotThrow(() => render(good))
-  for (const bad of [good.replace(/\n/g, '\r\n'), good.replace('Body', 'B\u00f6dy'), 'Body line.\n', '---\nname: x\n\nBody line.\n', '---\nname: x\n---\n\n\n'])
+  for (const bad of [good.replace(/\n/g, '\r\n'), good.replace('Body', 'B\u00f6dy'), '', '\n\n'])
     assert.throws(() => render(bad), JSON.stringify(bad))
   const header = text => JSON.parse(render(text)).hookSpecificOutput.additionalContext.split('\n')[0]
   assert.notEqual(header(good), header(good.replace('Body', 'Bady')))

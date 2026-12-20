@@ -13,7 +13,7 @@ const build = (cwd, source) => execFileSync(process.execPath, [buildScript, sour
 const HELPER = 'skills/devflow/scripts/devflow-check.cjs'
 // The smallest source the build accepts: every required file.
 const REQUIRED = ['hooks/hooks.json', 'hooks/core.json', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
-  'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/references/common.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md', 'skills/devflow/references/recovery.md', HELPER,
+  'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/core.md', 'skills/devflow/references/common.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md', 'skills/devflow/references/recovery.md', HELPER,
   ...['plan', 'design', 'build', 'test', 'deploy', 'maintain'].flatMap(x => [`skills/devflow-${x}/SKILL.md`, `skills/devflow-${x}/agents/openai.yaml`]),
   ...['intent.md', 'spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
 
@@ -99,7 +99,7 @@ test('the package refuses missing helper, skill, reference or template files (#3
   for (const missing of [
     HELPER, 'skills/devflow-test/agents/openai.yaml', 'skills/devflow-design/assets/intent.md',
     'skills/devflow/references/diagnosis.md', 'skills/devflow/references/recovery.md', 'skills/devflow/references/common.md',
-    'hooks/core.json',
+    'hooks/core.json', 'skills/devflow/core.md',
   ]) {
     const { repo, source } = sourceRepo(REQUIRED.filter(name => name !== missing))
     const r = spawnSync(process.execPath, [buildScript, source], { cwd: repo, encoding: 'utf8', windowsHide: true })

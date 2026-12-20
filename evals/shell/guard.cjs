@@ -154,10 +154,11 @@ function git(w, t, operand) {
   if (sub === 'branch') { if (a.join(' ') !== '--show-current') no('form'); return }
   if (sub === 'rev-parse') { if (!['--abbrev-ref HEAD', '--show-toplevel', 'HEAD'].includes(a.join(' '))) no('form'); return }
   if (sub === 'commit') {
+    // Each -m or --trailer takes the next word as its whole value (a word never holds a newline or expansion).
     let message = 0
     for (let i = 0; i < a.length; i++) {
       if (a[i] === '-q') continue
-      if (a[i] === '-m' && !message && i + 1 < a.length) { message++; i++; continue }
+      if ((a[i] === '-m' || a[i] === '--trailer') && i + 1 < a.length) { if (a[i] === '-m') message++; i++; continue }
       no('form')
     }
     if (!message) no('form')

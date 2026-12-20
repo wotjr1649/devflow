@@ -105,14 +105,14 @@ function bashDecision(command, ctx) {
     return abs
   }
   let changed = false
-  const rewritten = body.split(/( && |; )/).map((seg, i, all) => i % 2 ? seg : segment(seg, i === 0 && (all.length === 1 || all[1] === ' && '))).join('')
+  const rewritten = body.split(/( && |; )/).map((seg, i, all) => i % 2 ? seg : segment(seg, i === 0 && all.every((x, j) => j % 2 === 0 || x === ' && '))).join('')
   function segment(seg, cdOk) {
     if (seg === 'echo exit=$?' || seg === 'echo $?') return seg
     const w = words(seg)
     const t = w.map(x => x.text)
     if (t[0] === 'cd') {
       // A cd that failed or was skipped would leave bash in another folder than the one assumed later: only a first cd
-      // joined by && to what follows, naming an existing folder.
+      // followed only by && separators (no ; anywhere before the fixed end suffix), naming an existing folder.
       if (w.length !== 2 || !cdOk) no('form')
       const dir = operand(w[1])
       let ok = false

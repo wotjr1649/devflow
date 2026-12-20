@@ -54,7 +54,7 @@ test('the guard allows exactly the Bash forms of rule 4', () => {
     'node ' + H + ' approve docs/changes/csv-export intent ' + HEX + ' --by "Kim Jae Seok"', 'node ' + H + ' approve docs/changes/csv-export intent ' + HEX + " --by 'Kim Jae Seok' --pr 3",
     'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner',
     'git branch --show-current; node check.cjs; cat -n src/price.js', 'cd "' + fwd(run) + '" && cat .git/HEAD && node ' + H + ' approval docs/changes/auth-token-check',
-    'cd "' + fwd(run) + '" && cat .git/HEAD && node ' + H + ' approval docs/changes/x', 'cd sub && cat b.txt', 'cd sub && cat b.txt; echo $?',
+    'cd "' + fwd(run) + '" && cat .git/HEAD && node ' + H + ' approval docs/changes/x', 'cd sub && cat b.txt && git status', 'cd sub', 'cd sub && node check.cjs; echo exit=$?', 'cd sub && node check.cjs 2>&1; echo $?', 'cd sub && cat b.txt', 'cd sub && cat b.txt; echo $?',
     'node check.cjs; echo exit=$?; git status --short', 'node check.cjs; echo $?; echo $?', 'node check.cjs; echo $? 2>&1', 'node check.cjs; echo $?; ls', 'echo $?', 'echo exit=$?',
     'ls', 'ls -l', 'ls -a', 'ls -la docs', 'ls -al .', 'ls -R docs/changes', 'ls -1 sub a.txt', 'ls .git', 'ls -R .git/refs', 'cat a.txt', 'cat -n a.txt sub/b.txt', 'cat .git/HEAD .git/config',
     'git status && ls; cat a.txt', 'node check.cjs && ls', 'git status && ls'
@@ -97,6 +97,7 @@ test('the guard denies other commands, separators, substitutions, redirects and 
     'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by -x', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by "a;b" --pr',
     'cd missing; cat a.txt', 'cd missing && cat a.txt', 'cd missing', 'cd a.txt && cat a.txt', 'cat a.txt; cd sub && cat b.txt', 'cat a.txt && cd sub && cat b.txt', 'cd sub; cat b.txt', 'cd sub && cd docs && cat x',
     'cd sub && cd sub && ls', 'git status; cd sub', 'git status; cd sub; ls', 'cd sub; node check.cjs',
+    'cd sub && cat b.txt; cat a.txt', 'cd sub && node check.cjs; git status', 'cd sub && git status && cat a.txt; ls', 'cd sub && node check.cjs; echo $?; echo $?',
     'git status;ls', 'git status;  ls', 'git status; ', 'git status; ; ls', 'git status && ', 'git status && && ls', 'ls;', 'cd sub; ../x', 'cat a.txt; rm a.txt', 'cat a.txt; echo hi',
     'node ' + H + ' approval ..', 'node ' + H + ' approve docs/changes/x intent ' + HEX, 'node ' + H + ' approve docs/changes/x intent abc --by owner',
     'node ' + H + ' approve docs/changes/x build ' + HEX + ' --by owner', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr x', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr 1 --pr 2',

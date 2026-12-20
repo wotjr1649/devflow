@@ -18,7 +18,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 4. One default with an escape hatch, not a menu of options.
 5. A multi-step gate ends in a short checklist; a quality-critical step keeps its check, fix, recheck loop.
 6. Point to a document with the situation that calls for it ("Before delegating, read ..."), never an always-read list.
-7. Do not restate what can be seen directly: directory structure, configuration or script usage.
+7. Do not restate what can be seen directly: directory structure, configuration or script usage. The entry's one-line-per-command helper index is the exception.
 8. Mark host-specific features (Claude Code, Codex) and keep them apart.
 9. Instructions hold only rules in effect now; measurements and history go to Git and the PR.
 10. Committed text is English. Issues, PR bodies and reports to the owner follow the project's language rule.
@@ -27,11 +27,15 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 ## Skill layout
 
-- `devflow` is the automatic entry and the always-on core. It identifies and sizes the change, routes to a stage, carries
-  the branch, approval and push gates, resumes a handoff and gives the helper command. After a line that is exactly
-  `Work:` it carries the lean coding rules and four restraint lines (over-design, over-judgment, over-verification and
-  over-implementation) that every session and every implementer follows; mandatory rules never live only there.
-  [Core delivery](workflow.md#session-start) prints it at every session start.
+- `skills/devflow/core.md` is the always-on core and the single source of the session-start text. It has no frontmatter,
+  link, backtick or command and four headings: `# devflow core`, `## When to use devflow` (the entry condition and
+  the definition of a consequential change), `## Safety` (the branch, push and no-bypass invariants in tool-neutral
+  words) and `## Working rules` (the lean coding rules and restraint lines as complete sentences that every session and
+  every implementer follows). [Core delivery](workflow.md#session-start) prints it at every session start.
+- `devflow` (`SKILL.md`) is the automatic entry and a headed router: `# devflow`, `## Before routing`,
+  `## Choose the stage` (a table), `## Gates` (a checklist), `## Helper` and `## References`. It identifies the change,
+  routes to a stage, keeps the approval gate and the branch check, resumes a handoff and indexes the helper commands. It
+  links the core as the fallback when delivery did not arrive.
 - Before routing, the entry reads `skills/devflow/references/common.md` for target and branch details,
   proof and reporting, and safeguards for shared writes and uncertain effects.
 - Six stage skills, `devflow-plan`, `devflow-design`, `devflow-build`, `devflow-test`, `devflow-deploy` and
@@ -64,29 +68,29 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 - Stage files link the entry. Plan and Design link the templates they use. Build and Test link delegation, Build, Test
   and Maintain link diagnosis, and Build links recovery. The entry reads the first matching stage by path and links
-  common and delegation. Each reference is one level deep and links no other file.
+  the core, common and delegation. Each reference is one level deep and links no other file.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
-- The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted. Every stage
+- The helper runs from `"<devflow skill directory>/scripts/devflow-check.cjs"`, quoted. Every stage
   applies the current entry first and inherits its safeguards and helper path. Never search for the helper.
 
 ## Budgets
 
 `tests/devflow-token-budget.cjs` counts whole files with frontmatter and LF endings using `o200k_base`.
 Limits are inclusive unless marked otherwise. Stage and independent skills have no individual token cap.
-Every route counts the core, common and one stage, each once, with or without startup delivery, which replaces the
-entry read and never adds to it. Delegation, diagnosis and recovery have separate limits because only the
-corresponding operations read them.
+Every route counts the core, the entry, common and one stage, each once. Delegation, diagnosis and recovery have
+separate limits because only the corresponding operations read them.
 | Unit | Limit |
 |---|---|
-| core `skills/devflow/SKILL.md` | 480 |
+| core `skills/devflow/core.md` | 550 |
+| entry `skills/devflow/SKILL.md` | 1,000 |
 | entry and independent descriptions combined | 250 |
 | routing fixture B minus A | 112 |
-| `references/common.md` | 200 |
-| `references/delegation.md` | 400 |
-| `references/diagnosis.md` | 350 |
-| `references/recovery.md` | 180 |
-| `hooks/core.json` `additionalContext` (header and body; startup, clear and compact) | 480 |
-| core plus common and one stage, with or without startup delivery | 1,300 |
+| `references/common.md` | 600 |
+| `references/delegation.md` | 600 |
+| `references/diagnosis.md` | 600 |
+| `references/recovery.md` | 600 |
+| `hooks/core.json` `additionalContext` (header and body; startup, clear and compact) | 550 |
+| core, entry, common and one stage | 2,500 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |

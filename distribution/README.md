@@ -9,14 +9,15 @@ Use a host that supports the marketplace's `git-subdir` source. See the release 
 See the [Devflow source repository](https://github.com/wotjr1649/devflow) for usage, development and verification
 documentation, and [GitHub Releases](https://github.com/wotjr1649/devflow/releases) for versioned release notes.
 
-Windows lean startup uses Git Bash in Claude Code and PowerShell in Codex. Both need Windows PowerShell on C: and
-`C:\Program Files\nodejs\node.exe`. Enable the plugin in a trusted folder. Review the bundled
-`SessionStart` definition in Codex with `/hooks`. Remove any manual lean registration before upgrade.
+The plugin delivers its core rules at the start of every session through one `SessionStart` definition, on startup, clear
+and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. It needs only the host's shell
+(sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`. A Windows host with neither
+gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex),
+which shows the same rules. Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
+with `/hooks`, and trust it again after every update that changes it. Remove any manual startup registration before
+upgrade.
 
-New conversations default to lean. Use `devflow lean off` or `devflow lean on` for this conversation.
-If startup is unavailable, the entry uses the common rules to apply the default in a confirmed new conversation.
-Compaction delivers the lean text again, applied unless the conversation shows you turned it off. No choice is persisted.
-
-Plan, Design and Test read `devflow-restraint` to keep decisions and checks focused. Required approvals and checks stay in force.
+The core also carries the lean coding rules and four restraint lines. They apply in every conversation and have no
+switch. Required approvals and checks stay in force.
 
 The package commit identifies its source. License and source credits accompany the package.

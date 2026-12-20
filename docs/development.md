@@ -314,8 +314,8 @@ directory. Read only operator-verified output locations. Return `{ report, trace
 and the complete array of parsed trace events, in order. Preserve original grades and charges privately,
 including failures. No model-provided path is a trusted input. Never print raw output or run generated files.
 
-Keep any events before `init`. The gate accepts only a single matching SessionStart startup pair with the
-current lean body, successful completion and the same hook and session IDs. An intervening progress event
+Keep any events before `init`. The gate accepts only a single matching SessionStart startup pair whose output
+equals `hooks/core.json`, successful completion and the same hook and session IDs. An intervening progress event
 must echo the same output and belong to that hook run. Check expected delivery separately.
 
 By default any unlisted tool attempt stops the batch. Only when authorized, pass a fourth argument
@@ -508,21 +508,30 @@ Compare shared file outcomes independently of the extra grader. Match the host v
 trial count, with revisions differing only by the change under study. Otherwise report that the runs are not comparable.
 A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost ceiling.
 
-### Lean delivery
+### Core delivery
 
 Use [Claude plugin discovery](https://code.claude.com/docs/en/plugins-reference) and
 [Codex bundled hooks](https://developers.openai.com/codex/hooks/#plugin-bundled-hooks).
 Enable the plugin in a trusted folder. In Codex review the exact definition in `/hooks` after
-installation or update. Never bypass trust. No project configuration is needed for lean startup.
-Both hosts allow up to 10 seconds for this hook to tolerate slow Windows process startup.
-Treat cancellation or timeout as missing delivery. On compact, preserve a prior choice the conversation still shows.
+installation or update; Codex skips a changed definition until you trust it again. Never bypass trust. No project
+configuration is needed for startup delivery. Both hosts allow up to 10 seconds for this hook to tolerate slow Windows
+process startup. Treat cancellation or timeout as missing delivery.
 
-On Windows, Claude Code dispatches via Git Bash and Codex via PowerShell. Both start Windows PowerShell
-on C: without profiles, then `C:\Program Files\nodejs\node.exe`. Before granting trust, compare the installed
-package with the reviewed build and verify the runtime paths and shell environment. The launcher ignores
-project PATH and refuses Node preloads. Other environments use the entry's lean fallback as described in
-[`common.md`](../skills/devflow/references/common.md). Missing guidance
-grants no authority.
+The hook prints `hooks/core.json`, which `node scripts/build-core-hook.cjs` generates from `skills/devflow/SKILL.md`; a
+test fails when the committed file differs. One command text serves both shell families: a POSIX sh part (Linux, macOS
+and Git Bash on Windows) and a PowerShell part that launches PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`.
+`commandWindows` carries the PowerShell part for Codex, and Claude Code runs it when it has no Git Bash. Supported
+shells are sh, Git Bash and PowerShell 7. Under Git Bash a root that contains an 8.3 short name (for example
+`RUNNER~1`) gets no delivery, because the link check sees a changed physical path; explicit invocation is then the
+fallback, and PowerShell 7 delivers. Windows PowerShell 5.1 only launches PowerShell 7 and runs no devflow logic, so
+a Windows host with neither Git Bash nor PowerShell 7 gets no startup delivery and keeps explicit invocation of the
+entry, which shows the same body.
+
+The hook starts only the shell the host chose, `/bin/cat`, `/usr/bin/uname` and PowerShell 7 at its fixed path: no Node,
+no executable resolved through `PATH` or the working directory. It reads no event input and writes no file or log. The host-supplied
+`CLAUDE_PLUGIN_ROOT` is the trust basis for the plugin location: the hook prints nothing, exit 0, unless that root is
+absolute in a form the running platform resolves, is no network form, has no symlink or junction in any component and
+holds a regular `hooks/core.json`. A drive-letter root counts as absolute only under Git Bash and PowerShell.
 
 When replacing a test registration, compare the old definition, installed files and trust key first.
 Back up just the verified manual pair outside the profile. Retire only that pair before enabling the
@@ -538,19 +547,22 @@ Observe registration, dispatch and delivery separately, independently of model c
 dispatch with the exact child input observed with the same correlation, role and choice; keep only counts and digests. On Codex with an encrypted task payload, the observed input is that payload, matched byte
 for byte, and its content is not observable ([release evidence](specs/packaging.md#release-evidence)). Match one authorized
 definition, one attributed successful execution per fresh root and one exact startup body in its first input, whose hash8 equals the
-first 8 hex characters of the SHA-256 of the body in `skills/devflow-lean/SKILL.md`.
+first 8 hex characters of the SHA-256 of the core body in `skills/devflow/SKILL.md` (the header names it).
 Require zero starts while disabled or untrusted. Check clear independently. Resume, fork, child and ambiguous inputs
-receive no fresh body; compact delivers the body under the conditional header, applied unless the conversation shows lean off.
+receive no fresh body; compact delivers the same body again.
 After an observed compaction record the number of bodies in context. If only an agent type is visible,
-do not assume a fresh root; check that fallback separately. Never infer activation or an execution count from
+do not assume a fresh root. Never infer activation or an execution count from
 installation, a count of installed files, one body or a model claim.
 
-The handler is stateless. `tests/lean-session.test.js` replays one startup input twice and gets a body each time:
-a negative control that separates duplicate dispatch from one response holding one body, never evidence of a host
-defect. If a managed host duplicates delivery, stop before live work, isolate the responsible layer and get a
-separate decision before changing runtime behavior; add no session store or second hook. Test explicit choices,
-absent guidance, ambiguous mode and replacement workers. Check tool traces for redundant reads. Count wrapper, body,
-lookup and worker costs separately.
+The hook is stateless. `tests/core-hook.test.js` runs it through `/bin/sh`, Git Bash and PowerShell 7 (Windows PowerShell
+5.1 as the outer launcher only) and checks byte-for-byte output and every silent case. POSIX `/bin/sh` paths run in
+CI; real POSIX hosts are not trialed locally. If a managed host duplicates delivery, stop before live work, isolate the
+responsible layer and get a separate decision before changing runtime behavior; add no session store or second hook.
+Check tool traces for redundant reads. Count delivery, lookup and worker costs separately.
+
+### Lean delivery
+
+Retired by `always-on-core`; see [Core delivery](#core-delivery).
 
 ### Task cost
 
@@ -558,8 +570,8 @@ Keep static size, delivered instructions and successful tasks separate. For each
 freeze the loaded revision, model, effort, tools, cache conditions, project inputs, request, endpoint and checks.
 Use paired controls for typos, defects, refactors, features, shared output, permissions, ambiguity and branches.
 Distinguish justified holds from completed edits. Keep unsupported cases separate. Counterbalance order, isolate
-external Ponytail and fix repetitions and the paired interval method before confirmation. Compare lean on
-against both lean off at the same revision and the previous devflow baseline. Keep external Ponytail alone
+external Ponytail and fix repetitions and the paired interval method before confirmation. Compare the core
+against the previous devflow baseline at the same revision. Keep external Ponytail alone
 as a separate control.
 
 Count all costs and non-overlapping tokens per success, including failures, retries and delegation.

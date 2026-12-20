@@ -177,7 +177,6 @@ Run only the paid cases from all matching rows.
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
   `user-invocable`. Explicit-only stage descriptions need no trigger case. Stage first lines use `devflow--direct-<stage>`.
-  Check both hosts' flags and exact readers for `devflow-restraint`.
 - A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
   version number alone proves nothing. [Version-only PRs](packaging.md#release-readiness) have a stricter exception.
 

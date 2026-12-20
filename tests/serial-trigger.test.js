@@ -216,10 +216,7 @@ const path = require('node:path')
 
 test('one verified startup pair can precede init without masking a failed grade, tool attempt or bad evidence', t => {
   const root = path.resolve(__dirname, '..')
-  const stdout = require('node:child_process').execFileSync(process.execPath, [path.join(root, 'hooks/lean.cjs')], {
-    input: JSON.stringify({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'fixture' }),
-    env: { CLAUDE_PLUGIN_ROOT: root, SystemRoot: process.env.SystemRoot }, encoding: 'utf8', timeout: 10000
-  })
+  const stdout = fs.readFileSync(path.join(root, 'hooks/core.json'), 'utf8')
   assert.ok(stdout)
   const current = { ...plan, host: '2.1.347' }
   const withHook = (name, tool, progress = false) => {
@@ -266,8 +263,8 @@ test('one verified startup pair can precede init without masking a failed grade,
     assert.equal(paid.spent, mismatch ? null : 0.125)
     assert.equal(paid.stop, mismatch ? 'unverified' : null)
   }
-  // Any throw while the hook's own code builds the expected startup text counts as unverified (spec rule 6).
-  for (const unavailable of ['hooks/lean.json', 'skills/devflow-lean/SKILL.md']) {
+  // An unreadable delivery file counts as unverified (spec rule 6).
+  for (const unavailable of ['hooks/core.json']) {
     const read = fs.readFileSync
     const blocked = t.mock.method(fs, 'readFileSync', (file, ...args) => {
       if (file === path.join(root, unavailable)) throw Error('unavailable')

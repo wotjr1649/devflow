@@ -87,10 +87,13 @@ Clear bounded authorized routine edits (sometimes restoration) skip devflow/docs
   not replace required gates or failure-reproduction tests.
 
 - Keep it within one page. Do not restate the user's global instructions.
-- The routing line is what makes hosts load devflow for a consequential change without being asked. It also lets a
-  host resolve an omitted file or check by lookup and finish a bounded, verifiable edit without loading devflow. A
-  project that leaves it out gets devflow only when the user invokes it (`/devflow` or a stage command), and the
-  approval gate applies only once devflow is loaded. An authorized [routing check](eval.md#routing-check) can measure the line.
+- The routing line steers a host to the workflow for a consequential change without being asked. It also lets a
+  host resolve an omitted file or check by lookup and finish a bounded, verifiable edit without a stage. Trusted
+  [session-start delivery](workflow.md#session-start) already brings the core, so the gates travel with it. The line
+  still selects the workflow when a host skips delivery. A project that leaves the line out selects the workflow only
+  when the user invokes devflow (`/devflow` or a stage command), and explicit invocation is also the fallback when a
+  host skips delivery. The approval gate applies only once the core is loaded by delivery, the routing line or
+  invocation. An authorized [routing check](eval.md#routing-check) can measure the line.
 - Advice includes deciding how to continue after a handoff. A build can name a feature or change ID.
   Crossing component boundaries includes work spanning multiple components. Preserve these routes even when
   a project uses other terms. A request only to draft a handoff prompt remains prompt writing.

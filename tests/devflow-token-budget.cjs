@@ -9,20 +9,16 @@ const skills = path.join(__dirname, '..', 'skills')
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(stage => `devflow-${stage}/SKILL.md`)
 const ENTRY = 'devflow/SKILL.md'
 const COMMON = 'devflow/references/common.md'
-const LEAN = 'devflow-lean/SKILL.md'
-const RESTRAINT = 'devflow-restraint/SKILL.md'
 const CAPS = {
-  [ENTRY]: 250, [COMMON]: 200, [LEAN]: 205, [RESTRAINT]: 170,
+  [ENTRY]: 480, [COMMON]: 200,
   'devflow/references/delegation.md': 400, 'devflow/references/diagnosis.md': 350,
   'devflow/references/recovery.md': 180,
 }
-// The text the hook builds at startup (and clear) and at compact, counted whole (spec rule 9).
-const STARTUP_CAP = 200
-const COMPACT_CAP = 200
+// The text hooks/core.json delivers at startup, clear and compact, counted whole: at most the core cap (spec rule 8).
+const INJECTION_CAP = CAPS[ENTRY]
 const ROUTE_CAP = 1300
-// Multiple links to the same guidance still cost one read.
-const routeSize = (sizes, stage, text) => sizes[ENTRY] + sizes[COMMON] + sizes[stage] +
-  (text.includes(`(../${RESTRAINT})`) ? sizes[RESTRAINT] : 0)
+// A route counts the core, common and one stage once each, with or without startup delivery, which replaces the entry read.
+const routeSize = (sizes, stage) => sizes[ENTRY] + sizes[COMMON] + sizes[stage]
 // Discovery differs by host. Keep the all-skill ceiling and measure the implicit subset separately.
 const IMPLICIT_CAP = 250
 const ROUTING_CAP = 112
@@ -45,13 +41,10 @@ try {
   for (const [kind, n] of [['file', count(fixture)], ['route', count(fixture) * 2], ['description sum', count(fixture) * 2]]) {
     if (over(n, n) || !over(n, n - 1)) fail(`self-check: the ${kind} cap is not enforced at its boundary`)
   }
-  for (const cap of [...Object.values(CAPS), ROUTE_CAP, IMPLICIT_CAP, ROUTING_CAP, AGENTS_CAP, STARTUP_CAP, COMPACT_CAP]) {
+  for (const cap of [...Object.values(CAPS), ROUTE_CAP, IMPLICIT_CAP, ROUTING_CAP, AGENTS_CAP, INJECTION_CAP]) {
     if (over(cap, cap) || !over(cap + 1, cap)) fail(`self-check: boundary ${cap}`)
   }
-  const probe = { [ENTRY]: 3, [COMMON]: 5, stage: 7, [RESTRAINT]: 11 }
-  const link = '[read](../devflow-restraint/SKILL.md)'
-  if (routeSize(probe, 'stage', '') !== 15 || routeSize(probe, 'stage', link.repeat(2)) !== 26)
-    fail('self-check: a route file is missed or charged twice')
+  if (routeSize({ [ENTRY]: 3, [COMMON]: 5, stage: 7 }, 'stage') !== 15) fail('self-check: a route file is missed or charged twice')
   const folders = fs.readdirSync(skills).sort()
   for (const name of folders) if (!LIFECYCLE.includes(name) && !INDEPENDENT.includes(name)) fail(`${name}: neither a capped lifecycle skill nor an independent skill`)
   for (const name of [...LIFECYCLE, ...INDEPENDENT]) if (!folders.includes(name)) fail(`${name}: missing`)
@@ -71,34 +64,28 @@ try {
     if (over(n, cap)) fail(`${file}: over its cap by ${n - cap}`)
   }
   // Stage files have a route limit instead of a per-file cap.
-  for (const name of ['devflow', 'devflow-lean', 'devflow-restraint'].filter(n => folders.includes(n))) {
+  for (const name of ['devflow'].filter(n => folders.includes(n))) {
     for (const rel of fs.readdirSync(path.join(skills, name), { recursive: true }).map(f => `${name}/${f.split(path.sep).join('/')}`)) {
       if (rel.endsWith('.md') && !CAPS[rel]) fail(`${rel}: no budget cap`)
     }
   }
-  // The built outputs, from the hook's own code. hash8 is frozen, so the measured output is the output (spec rule 9).
-  const { context } = require('../hooks/lean.cjs')
-  const event = source => ({ hook_event_name: 'SessionStart', source, session_id: 'budget' })
-  const injected = { startup: context(event('startup')), compact: context(event('compact')) }
-  if (typeof injected.startup !== 'string' || typeof injected.compact !== 'string') fail('the hook builds no startup or compact text')
-  const startup = count(injected.startup ?? ''), compact = count(injected.compact ?? '')
-  console.log(`startup injection: ${startup}/${STARTUP_CAP}, compact injection: ${compact}/${COMPACT_CAP}`)
-  if (over(startup, STARTUP_CAP)) fail(`startup injection: over its cap by ${startup - STARTUP_CAP}`)
-  if (over(compact, COMPACT_CAP)) fail(`compact injection: over its cap by ${compact - COMPACT_CAP}`)
+  // The delivery file, as the hook prints it: one JSON object whose additionalContext is the header and the core body.
+  const delivered = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'hooks', 'core.json'), 'utf8')).hookSpecificOutput?.additionalContext
+  if (typeof delivered !== 'string') fail('hooks/core.json carries no additionalContext')
+  const injection = count(delivered ?? '')
+  console.log(`core delivery: ${injection}/${INJECTION_CAP}`)
+  if (over(injection, INJECTION_CAP)) fail(`core delivery: over its cap by ${injection - INJECTION_CAP}`)
   for (const stage of STAGES) {
     if (sizes[stage] === undefined) continue
-    const base = routeSize(sizes, stage, texts[stage])
-    for (const [suffix, n] of [['', base], [' + startup', base + startup], [' + lean skill', base + sizes[LEAN]]]) {
-      console.log(`${stage} route${suffix}: ${n}/${ROUTE_CAP}`)
-      if (over(n, ROUTE_CAP)) fail(`${stage} route${suffix}: over the cap by ${n - ROUTE_CAP}`)
-    }
+    const n = routeSize(sizes, stage)
+    console.log(`${stage} route: ${n}/${ROUTE_CAP}`)
+    if (over(n, ROUTE_CAP)) fail(`${stage} route: over the cap by ${n - ROUTE_CAP}`)
   }
   // The skills contract carries the same caps: a cap cannot move here without moving there (AC8).
   const budgets = fs.readFileSync(path.join(__dirname, '..', 'docs', 'specs', 'skills.md'), 'utf8')
   for (const [label, cap] of [
-    ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/common.md`', CAPS[COMMON]],
-    ['`devflow-lean/SKILL.md`', CAPS[LEAN]], ['`devflow-restraint/SKILL.md`', CAPS[RESTRAINT]],
-    ['startup injection', STARTUP_CAP], ['compact injection', COMPACT_CAP], ['entry plus', ROUTE_CAP],
+    ['core `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/common.md`', CAPS[COMMON]],
+    ['`hooks/core.json` `additionalContext`', INJECTION_CAP], ['core plus', ROUTE_CAP],
   ]) {
     const row = budgets.split('\n').find(line => line.startsWith('| ' + label))
     if (!row || Number(row.split('|')[2].replace(/[^0-9]/g, '')) !== cap) fail(`docs/specs/skills.md: the budget row "${label}" is not ${cap}`)

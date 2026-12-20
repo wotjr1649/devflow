@@ -123,9 +123,10 @@ document approval record, or the record-only commit rule keeps failing after squ
 
 **Choice and reason.** One model-invocable entry skill, `devflow`, keeps the routing description, targeting,
 sizing, branch and approval gates, default push prohibition and helper path. It reads common guidance before
-routing so the same details apply on both hosts. Plan, Design and Test read explicit-only `devflow-restraint`
-to limit speculative work and repeated questions without loading an independent skill. The route budget includes
-these reads so moving instructions cannot hide their cost. Six stage skills,
+routing so the same details apply on both hosts. The entry is also the always-on core: after `Work:` it carries the lean
+coding rules and four restraint lines (over-design, over-judgment, over-verification, over-implementation), so no
+separate lean or restraint skill remains; Plan sizing, Design option comparison and Test check selection stay in their
+stage skills. The route budget counts the core once so moving instructions cannot hide their cost. Six stage skills,
 `devflow-plan` to `devflow-maintain`, are explicit-only (Claude Code `disable-model-invocation: true`, Codex
 `allow_implicit_invocation: false`): the user runs one as a command, and the entry reads it by path. No stage
 description competes for routing and the model never picks a stage by name. Each stage owns its procedure.
@@ -150,7 +151,7 @@ permission to read a sibling skill folder, or direct invocation stops reading th
 
 ## Routing without a session-start card
 
-**Choice and reason.** [Lean delivery](../specs/workflow.md#conversation-mode) covers local edits even
+**Choice and reason.** [Core delivery](../specs/workflow.md#session-start) covers local edits even
 when the workflow stays quiet. Project routing still selects consequential work. Measure the startup
 cost separately. The [trigger thresholds](../specs/eval.md#trigger-eval) per model apply only to authorized research.
 

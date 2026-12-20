@@ -1,7 +1,7 @@
 'use strict'
 // Structure and safety of the skills (docs/specs/skills.md): skill set and names, frontmatter and invocation policy,
 // links, the helper command line, one check each for the approval gate and the default-branch gate, and retired terms.
-// Skill wording is reviewed, not pinned here; the lean startup bytes are frozen in lean-session.test.js.
+// Skill wording is reviewed, not pinned here; the core delivery bytes are checked in core-hook.test.js.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
@@ -18,11 +18,9 @@ const DELEGATION = 'skills/devflow/references/delegation.md'
 const DIAGNOSIS = 'skills/devflow/references/diagnosis.md'
 const RECOVERY = 'skills/devflow/references/recovery.md'
 const COMMON = 'skills/devflow/references/common.md'
-const RESTRAINT = 'skills/devflow-restraint/SKILL.md'
-const RESTRAINT_READERS = ['plan', 'design', 'test']
 const stageFile = s => `skills/devflow-${s}/SKILL.md`
 const title = s => s[0].toUpperCase() + s.slice(1)
-const lifecycleFiles = () => [ENTRY, COMMON, DELEGATION, DIAGNOSIS, RECOVERY, RESTRAINT, ...STAGES.map(stageFile)]
+const lifecycleFiles = () => [ENTRY, COMMON, DELEGATION, DIAGNOSIS, RECOVERY, ...STAGES.map(stageFile)]
 const frontOf = text => /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? ''
 const descriptionOf = text => /^description: (.*)$/m.exec(frontOf(text))[1]
 const unquoted = d => d.replace(/^"|"$/g, '')
@@ -46,9 +44,9 @@ const section = (text, heading) => {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n')
 }
 
-test('every skill names itself after its folder, and the set is the entry, six stages, the lean and restraint skills and three independent skills', () => {
+test('every skill names itself after its folder, and the set is the entry, six stages and three independent skills', () => {
   const names = fs.readdirSync(path.join(root, 'skills')).sort()
-  assert.deepEqual(names, ['devflow', 'devflow-lean', 'devflow-restraint', ...STAGES.map(s => 'devflow-' + s), ...INDEPENDENT].sort())
+  assert.deepEqual(names, ['devflow', ...STAGES.map(s => 'devflow-' + s), ...INDEPENDENT].sort())
   for (const name of names) {
     const front = frontOf(read(`skills/${name}/SKILL.md`))
     assert.match(front, new RegExp(`^name: ${name}$`, 'm'), name)
@@ -86,9 +84,9 @@ test('stage skills: explicit-only header on both hosts and the shipped files', (
   assert.doesNotMatch(frontOf(read(ENTRY)), /disable-model-invocation/, 'the entry stays model-invocable')
 })
 
-test('the entry links common, delegation and lean and ships only the expected references and helper', () => {
+test('the entry links common and delegation and ships only the expected references and helper', () => {
   const entry = read(ENTRY)
-  assert.deepEqual([...new Set(localLinks(entry).map(t => t.split('#')[0]))].sort(), ['../devflow-lean/SKILL.md', 'references/common.md', 'references/delegation.md'])
+  assert.deepEqual([...new Set(localLinks(entry).map(t => t.split('#')[0]))].sort(), ['references/common.md', 'references/delegation.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'references', 'scripts'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['common.md', 'delegation.md', 'diagnosis.md', 'recovery.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
@@ -98,15 +96,12 @@ test('the entry links common, delegation and lean and ships only the expected re
 
 // docs/specs/skills.md, Links and references: one level, inside skills/, no plugin spec cited.
 const ALLOWED_LINKS = {
-  [ENTRY]: ['references/common.md', 'references/delegation.md', '../devflow-lean/SKILL.md'],
-  'skills/devflow-lean/SKILL.md': [],
-  [RESTRAINT]: [],
+  [ENTRY]: ['references/common.md', 'references/delegation.md'],
   [COMMON]: [],
   [DELEGATION]: [],
   [DIAGNOSIS]: [],
   [RECOVERY]: [],
   ...Object.fromEntries(STAGES.map(s => [stageFile(s), ['../devflow/SKILL.md',
-    ...(RESTRAINT_READERS.includes(s) ? ['../devflow-restraint/SKILL.md'] : []),
     ...(s === 'build' || s === 'test' ? ['../devflow/references/delegation.md'] : []),
     ...(s === 'build' || s === 'test' || s === 'maintain' ? ['../devflow/references/diagnosis.md'] : []),
     ...(s === 'build' ? ['../devflow/references/recovery.md'] : []),
@@ -251,21 +246,6 @@ test('README lists the shipped independent skills and gives each host its instal
   }
 })
 
-test('devflow-lean is an explicit-only skill with a closed frontmatter and the stage yaml shape', () => {
-  const head = /^---\nname: devflow-lean\ndescription: Guides lean coding\. Use when explicitly invoked\.\ndisable-model-invocation: true\n---\n\n[^\n]/
-  const text = read('skills/devflow-lean/SKILL.md')
-  assert.match(text, head)
-  // Raw bytes: LF only, no trailing blanks and exactly one final LF (spec rule 2); read() would hide a CRLF file.
-  const raw = fs.readFileSync(path.join(root, 'skills/devflow-lean/SKILL.md'), 'utf8')
-  assert.ok(!raw.includes('\r') && !/[ \t]\n/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'))
-  assert.deepEqual(frontOf(text).split('\n').map(l => l.split(':')[0]), ['name', 'description', 'disable-model-invocation'])
-  assert.ok(whatThenWhen(descriptionOf(text)))
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow-lean'), { recursive: true }).map(f => f.replace(/\\/g, '/')).sort(), ['SKILL.md', 'agents', 'agents/openai.yaml'])
-  const yaml = read('skills/devflow-lean/agents/openai.yaml')
-  assert.equal(yaml, 'interface:\n  display_name: "Devflow Lean"\n  short_description: "Apply devflow lean coding advice"\npolicy:\n  allow_implicit_invocation: false\n')
-  assert.match(yaml, /^interface:\n  display_name: "[^"\n]+"\n  short_description: "[^"\n]+"\npolicy:\n  allow_implicit_invocation: false\n$/)
-})
-
 // Spec rule 12 and AC2: the retired reference is gone everywhere except one historical sentence.
 const RETIRED_LEAN = ['references/' + 'lean.md', 'lean.md ' + 'loaded']
 const EXEMPT_LEAN = 'the advisory `references/' + 'lean.md` and the check and intent wording of'
@@ -289,12 +269,30 @@ test('no reference to the retired lean reference remains outside archived and ch
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['common.md', 'delegation.md', 'diagnosis.md', 'recovery.md'])
 })
 
-test('devflow-restraint is an explicit-only skill with a closed frontmatter, the stage yaml shape and exactly Plan, Design and Test as readers', () => {
-  const text = read(RESTRAINT)
-  assert.match(text, /^---\nname: devflow-restraint\ndescription: Guides [^\n]+\. Use when explicitly invoked\.\ndisable-model-invocation: true\n---\n\n[^\n]/)
-  assert.doesNotMatch(text, /\b(MUST|NEVER|CRITICAL|ALWAYS|IMPORTANT)\b/)
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow-restraint'), { recursive: true }).map(f => f.replace(/\\/g, '/')).sort(), ['SKILL.md', 'agents', 'agents/openai.yaml'])
-  assert.match(read('skills/devflow-restraint/agents/openai.yaml'), /^interface:\n  display_name: "[^"\n]+"\n  short_description: "[^"\n]+"\npolicy:\n  allow_implicit_invocation: false\n$/)
-  const readers = STAGES.filter(s => read(stageFile(s)).includes('(../devflow-restraint/SKILL.md)'))
-  assert.deepEqual(readers, RESTRAINT_READERS)
+// always-on-core spec rules 1 and 7, AC3 and AC7.
+const FRONT = '---\nname: devflow\ndescription: Guides consequential changes, Git optional. Use when starting/planning/building by ID/feature, resuming/handoff advice, approving docs, status/merge readiness, independent diff/PR review or diagnosing incidents, even read-only.\n---\n'
+test('the core keeps its frontmatter, is ASCII with LF, has one Work: line and no mode switch', () => {
+  const raw = fs.readFileSync(path.join(root, ENTRY), 'utf8')
+  assert.ok(raw.startsWith(FRONT + '\n'), 'frontmatter byte for byte')
+  assert.ok(!raw.includes('\r') && !/[^\x00-\x7f]/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'))
+  const body = raw.slice(FRONT.length).split('\n')
+  assert.equal(body.filter(l => l === 'Work:').length, 1)
+  assert.ok(body.indexOf('Work:') > 0 && body.indexOf('Work:') < body.length - 2, 'routing part, then work rules')
+  assert.doesNotMatch(raw, /\blean\b|restraint|switch/i)
+  assert.match(read(DELEGATION), /after `Work:`/)
+  assert.doesNotMatch(read(COMMON), /lean/i)
+})
+
+test('the retired lean and restraint skills, hook files and every link to them are gone', () => {
+  for (const rel of ['skills/devflow-lean', 'skills/devflow-restraint', 'hooks/lean.cjs', 'hooks/lean.json', 'tests/lean-session.test.js'])
+    assert.ok(!fs.existsSync(path.join(root, rel)), rel)
+  const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+  assert.equal(tracked.status, 0, tracked.stderr)
+  // Current contracts and shipped files only; archived and change documents keep their history.
+  const STALE = /devflow-lean|devflow-restraint|devflow lean (?:on|off)|hooks\/lean\.|lean-session/
+  for (const rel of tracked.stdout.split('\0').filter(f => f && !/^docs\/(archive|changes)\//.test(f) && !/^tests\/skills\.test\.js$/.test(f)
+    && /\.(md|js|cjs|json|ya?ml|sh)$/.test(f))) {
+    if (!fs.existsSync(path.join(root, rel))) continue
+    assert.doesNotMatch(read(rel), STALE, rel)
+  }
 })

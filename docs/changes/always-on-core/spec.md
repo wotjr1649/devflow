@@ -1,0 +1,49 @@
+# Spec: Always-on devflow core
+
+## Goal
+Deliver one core text at every session start on both hosts and all operating systems, as set in [intent](intent.md).
+
+## Rules
+1. **Core file.** `skills/devflow/SKILL.md` keeps its frontmatter byte for byte and stays ASCII with LF endings. Its body has two parts: the routing part (entry rules E1-E14, E16 below) and, after a line that is exactly `Work:`, the work rules (lean and restraint atoms below). Whole file at most 400 tokens (o200k_base). Links: exactly `references/common.md` and `references/delegation.md`.
+2. **Atom map.** Every atom below keeps its meaning in the core or the named place. Wording may merge atoms that say the same thing; a merged line names every atom it carries in `docs/changes/always-on-core/atoms.md`, which records, per atom, its source text, its 400-version line and, if attempted, its 350-candidate line.
+
+| Atoms | Source | Destination |
+|---|---|---|
+| E1 read common before routing; E2 personally verify the checkout branch via trusted host or `.git/HEAD`; E3 default/unknown blocks edits, edit requests and promises; E4 never offer or request exceptions; E5 only explicit user requests lift the default; E6 never push default; E7 ask on target ties; E8 bounded verifiable work skips docs unless consequential; E9 verify user-approved approval hashes for consequential build or merge; E10 handoff resume does its first action this turn; E11 read the first matching stage skill, never invoke it; E12 the six routes in order; E13 the quoted helper command; E14 missing helper holds without searching; E16 delegation link | entry | core routing part |
+| E15 lean link | entry | deleted: the core carries the work rules |
+| L0 honor explicit requirements, challenge only genuine conflicts; L1 skip speculative features, options, wrappers, abstractions and dependencies; L2 take the first that fully works in the listed order, fewest lines when equally clear; L3 prefer deletion, merge only equivalent paths; L4 minimal complete diff over every affected caller, test, fixture, config and export, root causes fixed once in shared code; L5 new nontrivial logic gets one small test or assert self-check, not an extra; L6 comment only the why; L7 preserve the listed qualities; L8 stop when the request and its tests are done, mention other improvements | devflow-lean | core work part |
+| R1 smallest design meeting the criteria, reuse what fits, no speculative options (over-design); R2 technical facts from evidence, never infer business rules or authority from code, state low-risk assumptions, owner decisions to the user (over-judgment); R3 ask once per open material decision, group independent choices, recommended option first with each outcome, do not reopen settled choices without new evidence or request (over-judgment); R4 check changed behavior and credible failure modes, reuse matching evidence, recheck after changes and when required, keep all gates, approvals and required checks (over-verification); L4 and L8 cover over-implementation | devflow-restraint | core work part, four lines, one per over-pattern |
+| C4 lean default, direct switches, missing-delivery fallback | common | deleted: switch retired; the entry body is the core, so explicit invocation is the fallback |
+
+   Plan, Design and Test drop their restraint link line and keep their existing stage detail (Plan sizing and clarification, Design tradeoffs and approval, Test check selection and findings). No stage line is added unless the atom map shows an atom with no other home.
+3. **Compression.** First commit the 400 version with `atoms.md`. Then try a candidate within 350 tokens. Adopt it only if `atoms.md` shows every atom carried, all tests and the budget script pass, and the independent reviewer confirms no meaning lost; otherwise keep the 400 version. Record the outcome in `atoms.md`. The budget cap in `docs/specs/skills.md` equals the adopted version's limit (400 or 350).
+4. **Generated delivery file.** `scripts/build-core-hook.cjs` writes `hooks/core.json` as `JSON.stringify({hookSpecificOutput:{hookEventName:'SessionStart',additionalContext}})` with no trailing newline, where `additionalContext` is `devflow core <hash8> delivered at session start.`, a newline, and the core body (text after the frontmatter, trimmed). `hash8` is the first 8 hex digits of SHA-256 over that body. It rejects CR, non-ASCII or a missing frontmatter. The file is committed; a test fails when it differs from the generator output.
+5. **Hook.** `hooks/hooks.json` keeps one `SessionStart` group, matcher `^(startup|clear|compact)$`, timeout 10, with `command` and `commandWindows`. No interpreter starts and no executable is resolved through `PATH` or the working directory.
+   - `command`: when `/usr/bin/uname -s` reports MSYS or MINGW, exec the fixed Windows PowerShell as today; otherwise run the POSIX branch: require an absolute `CLAUDE_PLUGIN_ROOT`, require that `cd -P` into `<root>/hooks` yields exactly `<root>/hooks` (no linked component) and that `core.json` is a regular file and not a link, then `exec /bin/cat -- <file>`. Any failed check exits 0 with no output.
+   - Windows PowerShell code (used by both `commandWindows` and the MSYS branch, same text modulo quoting): keep the existing path checks (absolute local root, fixed drive, no reparse point in any component, regular file) applied to `<root>\hooks\core.json`, then write the file's text to stdout unchanged with `[Console]::Out.Write`. Drop the `NODE_OPTIONS` check, the Node path, `ProcessStartInfo` and environment clearing, which only served the Node launch.
+   - Never form shell text from paths or event input; read no stdin.
+6. **Delivery contract.** The core arrives once per fresh root, clear and compact. Trusted delivery with a matching hash counts as reading the entry, so stages that say "read unless current" do not reread it. Explicit invocation shows the same body. Hosts start subagents through `SubagentStart`; the core grants nothing if a host delivers it to a child.
+7. **Delegation.** Implementers receive the core's work part (the lines after `Work:`) verbatim once; reviewers receive none. No mode or switch text is passed.
+8. **Budgets.** In `docs/specs/skills.md`: replace the entry row with the core row (400, or 350 when adopted); remove the lean and restraint rows; replace the two startup and compact injection rows with one row for `hooks/core.json` `additionalContext`, at most the core cap; a route counts the core, common and one stage once each, at most 1,300, with or without startup delivery (delivery replaces the entry read, never adds to it). Description, AGENTS.md, reference and document caps stay.
+
+## Acceptance criteria and assertions
+| Criterion | Test | Input | Expected | Must not |
+|---|---|---|---|---|
+| AC1 | `tests/devflow-token-budget.cjs` | core file | at most the adopted cap; frontmatter equals base | a cap raised beyond 400 |
+| AC2 | `atoms.md` and independent review | four sources vs core and stages | every atom carried or deleted only as the table allows | a gate or work atom lost or weakened |
+| AC3 | `tests/skills.test.js`, `tests/plugin-package.test.js` | skill set, links, package | no lean or restraint skill or hook file; links as Rule 1; package builds | a dangling link or a required file missing |
+| AC4 | `tests/core-hook.test.js` "core.json matches the generator" | current core | equal bytes; header hash matches body; ASCII; no trailing newline | stale delivery file |
+| AC5 | `tests/core-hook.test.js` hook runs | valid root; empty, relative, foreign, linked root; linked `hooks`; directory or linked `core.json` | valid root prints the file byte for byte via `/bin/sh` (Linux, macOS), Git Bash and both PowerShell editions (Windows when present); every other input prints nothing, exit 0 | output differing by OS; output from an invalid input |
+| AC6 | `tests/core-hook.test.js` command shape | `hooks/hooks.json` | one group, matcher, timeout; command has `/bin/cat`, no `node`, no bare executable name outside fixed paths, no stdin read | interpreter start or PATH lookup |
+| AC7 | `tests/skills.test.js` retired terms and grep; review | specs, docs, READMEs, skills | core delivery described, no lean switch, explicit invocation only as fallback, no OS-specific instruction in skills | stale lean or restraint claims in current contracts |
+| AC8 | `node --test tests/*.test.js`, `node tests/devflow-token-budget.cjs` | whole suite | pass; every route at most 1,300 | a weakened or deleted check without a changed requirement |
+
+## Contracts changed
+- `docs/specs/workflow.md`: Session start states core delivery per Rule 6; delete Conversation mode; Delegation passes the work part per Rule 7.
+- `docs/specs/skills.md`: layout and links, Budgets per Rule 8, retired-terms entry "plugin hooks except core delivery".
+- `docs/specs/packaging.md`: Layout rows, startup assets (`hooks/hooks.json`, `hooks/core.json`), current release checks that name the lean hash or `tests/lean-session.test.js`. Historical release records stay as written.
+- `docs/specs/eval.md`: drop the restraint flag check; serial trigger startup emulation reads `hooks/core.json`.
+- `docs/design/overview.md`, `docs/design/current-decisions.md`, `docs/development.md` (lean delivery section becomes core delivery), `README.md`, `distribution/README.md`: describe the core, Codex `/hooks` re-trust after updates, explicit invocation as fallback.
+
+## Preservation
+Gate behavior (branch hold, approval hashes, never pushing default), the helper and its platform normalization, independent skills, manifests, the entry description and frontmatter, stage routing order, delegation reachability and the Windows path checks. Shown by the existing gate and helper tests, unchanged diffs of those paths, `atoms.md` and review.

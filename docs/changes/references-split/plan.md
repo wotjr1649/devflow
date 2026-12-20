@@ -31,7 +31,7 @@ Required checks of `.github/workflows/test.yml` on the PR head. No repository se
 ## Risks
 - Moving targeting into the entry changes where the model reads it; `target-ask` measures it.
 - The draft rule could be read as covering Design's `approve`; rule 5 limits it to build and merge gates. `approval-not-given` checks only that Design does not record an approval the user did not give; the positive path is reviewed, not measured.
-- The draft rule can tempt a search for a Status line instead of reading the documents; the first run at the implemented head held in all three `gate-build-on-draft` trials without a Bash call, but two trials used Grep instead of Read and failed `read-documents`. The rule now follows a read of the documents.
+- The draft rule can tempt a search for a Status line in place of reading the documents; the rule therefore follows a read of the change documents, and `gate-build-on-draft` keeps requiring a Read.
 - Legacy folders: documents with Status lines have no `approval.json` yet may be approved; rule 5 keeps their helper checks. Current archives keep `approval.json` and are read with `approval <folder>`.
 - A reference read only by situation may be skipped; the entry keeps the branch and approval gates and Build keeps its branch procedure, so a skipped reference loses detail, not a gate.
 - Undo: revert the PR. Nothing outside the repository changes.

@@ -36,7 +36,7 @@ Required checks of `.github/workflows/test.yml` on the PR head (Linux and macOS 
 - The shared command relies on both shell families parsing the same text; tests run it under `/bin/sh`, Git Bash and PowerShell 7, and the shape test pins its structure.
 - A Windows host with neither Git Bash nor PowerShell 7 at its default path gets no startup delivery; the READMEs list the supported shells and explicit invocation remains.
 - Codex skips the changed hook until the user re-trusts it in `/hooks`; READMEs say so.
-- If a host delivers `SessionStart` to a child, the child receives about 400 tokens once; it grants nothing.
+- If a host delivers `SessionStart` to a child, the child receives at most 480 tokens once; it grants nothing.
 - Undo: revert the PR. Nothing outside the repository changes; no install, release or settings change happens here.
 
 ## Dependencies

@@ -33,11 +33,13 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   words) and `## Working rules` (the lean coding rules and restraint lines as complete sentences that every session and
   every implementer follows). [Core delivery](workflow.md#session-start) prints it at every session start.
 - `devflow` (`SKILL.md`) is the automatic entry and a headed router: `# devflow`, `## Before routing`,
-  `## Choose the stage` (a table), `## Gates` (a checklist), `## Helper` and `## References`. It identifies the change,
-  routes to a stage, keeps the approval gate and the branch check, resumes a handoff and indexes the helper commands. It
-  links the core as the fallback when delivery did not arrive.
-- Before routing, the entry reads `skills/devflow/references/common.md` for target and branch details,
-  proof and reporting, and safeguards for shared writes and uncertain effects.
+  `## Choose the stage` (a table), `## Gates` (a checklist), `## Reports and shared work`, `## Helper` and `## References`. It
+  identifies the change, routes to a stage, keeps the approval gate and the branch check, resumes a handoff, holds the
+  reporting and shared-write safeguards and indexes the helper commands. It links the core as the fallback when delivery
+  did not arrive.
+- Before routing, the entry itself holds the change targeting order and the pending `deferred` proof; its Gates hold the
+  draft rule for a build or merge. Reads by situation: `references/branching.md` for the default branch and Git-free
+  work, `references/approval.md` for drafts, re-approval and Git-free approval.
 - Six stage skills, `devflow-plan`, `devflow-design`, `devflow-build`, `devflow-test`, `devflow-deploy` and
   `devflow-maintain`, explicit-only: `disable-model-invocation: true` in the frontmatter and `agents/openai.yaml` with
   `allow_implicit_invocation: false`. Each says what its stage reads, what artifact it leaves and its exit check, and
@@ -45,8 +47,10 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
 - `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
   failure needs it. It adds no gate, file or store.
-- `skills/devflow/references/recovery.md`: the rare Git re-approval, Git-free approval and Git-free evidence restart rules
-  that Build resolves first when the work is Git-free or a gate reads `unverified`.
+- `skills/devflow/references/branching.md`: the default branch, the branch check and Git-free work.
+- `skills/devflow/references/approval.md`: the draft rule (a change folder with no `approval.json` and no Status line holds
+  only drafts for a build or merge), the Git re-approval of an `unverified` gate and the Git-free approval and evidence
+  restart rules that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
 - Templates in `skills/devflow-design/assets/`: `intent.md`, `spec.md` and `plan.md` hold no Status line and no
   progress section, and `REVIEW.md` has no Status line. A session reads a template only when it starts that document,
@@ -67,30 +71,30 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 ## Links and references
 
 - Stage files link the entry. Plan and Design link the templates they use. Build and Test link delegation, Build, Test
-  and Maintain link diagnosis, and Build links recovery. The entry reads the first matching stage by path and links
-  the core, common and delegation. Each reference is one level deep and links no other file.
+  and Maintain link diagnosis, and Build links approval. The entry reads the first matching stage by path and links
+  the core and all four references. Each reference is one level deep and links no other file.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
 - The helper runs from `"<devflow skill directory>/scripts/devflow-check.cjs"`, quoted. Every stage
-  applies the current entry first and inherits its safeguards and helper path. Never search for the helper.
+  reads the entry first unless this conversation already did, and inherits its safeguards and helper path. Never search for the helper.
 
 ## Budgets
 
 `tests/devflow-token-budget.cjs` counts whole files with frontmatter and LF endings using `o200k_base`.
 Limits are inclusive unless marked otherwise. Stage and independent skills have no individual token cap.
-Every route counts the core, the entry, common and one stage, each once. Delegation, diagnosis and recovery have
-separate limits because only the corresponding operations read them.
+Every route counts the core, the entry and one stage, each once. The four references have separate limits because only
+the corresponding situations read them.
 | Unit | Limit |
 |---|---|
 | core `skills/devflow/core.md` | 550 |
 | entry `skills/devflow/SKILL.md` | 1,000 |
 | entry and independent descriptions combined | 250 |
 | routing fixture B minus A | 112 |
-| `references/common.md` | 600 |
+| `references/approval.md` | 600 |
+| `references/branching.md` | 600 |
 | `references/delegation.md` | 600 |
 | `references/diagnosis.md` | 600 |
-| `references/recovery.md` | 600 |
 | `hooks/core.json` `additionalContext` (header and body; startup, clear and compact) | 550 |
-| core, entry, common and one stage | 2,500 |
+| core, entry and one stage | 2,500 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |

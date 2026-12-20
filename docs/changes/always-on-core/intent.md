@@ -24,7 +24,7 @@ Plugin users on Claude Code and Codex; `skills/`, `hooks/`, `scripts/`, `tests/`
 ## Decisions
 - Unify the three texts into the `devflow` entry rather than a new skill, because skills never load by themselves and an alias would duplicate the source or add a hop. Owner decision.
 - Name stays `devflow`; "core" appears only in wording. Owner decision.
-- Build the core within 400 tokens (o200k_base, whole file with frontmatter, LF), then try a candidate within 350. Adopt 350 only with no functional loss, judged by deterministic checks only: rule-atom map, full tests, budget script, routing fixture and independent review. Otherwise keep the 400 version. Owner decision.
+- Core cap 480 tokens (o200k_base, whole file with frontmatter, LF). The first Build attempt kept the frontmatter byte for byte and found no wording under about 460 tokens that carries every atom; drafts at 472 already blurred handoff, missing-helper and gate meanings. Adopt the smallest version found that carries every atom, judged by deterministic checks only: rule-atom map, full tests, budget script, routing fixture and independent review. The earlier 400 and 350 targets are dropped. Owner decision.
 - Retire the lean on/off switch. Owner decision.
 - Restraint: four core lines always on; Plan sizing, Design option comparison and Test check selection stay in their stage skills. Owner decision.
 - Deliver a prebuilt `hooks/core.json` printed by the hook instead of running a Node handler, so delivery needs no Node or other separate runtime and yields identical bytes on every OS. This replaces the earlier Node launcher choice. Owner decision.
@@ -37,7 +37,7 @@ Plugin users on Claude Code and Codex; `skills/`, `hooks/`, `scripts/`, `tests/`
 None.
 
 ## Acceptance criteria
-- AC1: `skills/devflow/SKILL.md` is at most 400 tokens; if the 350 candidate is adopted, at most 350. The budget script reports it.
+- AC1: `skills/devflow/SKILL.md` is at most 480 tokens and is the smallest version the Build found that carries every atom; `atoms.md` records each attempt with its token count. The budget script reports it.
 - AC2: A rule-atom map in the change folder links every atom of the retired and merged sources to its new location or a switch-only deletion; the reviewer confirms none is lost.
 - AC3: `skills/devflow-lean/`, `skills/devflow-restraint/`, `hooks/lean.cjs` and `hooks/lean.json` are gone; no shipped file links them; the package builds without them.
 - AC4: `hooks/core.json` equals the generator's output for the current `skills/devflow/SKILL.md`, and its `additionalContext` is a one-line header naming the body hash followed by the body.

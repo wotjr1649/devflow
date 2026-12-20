@@ -4,8 +4,8 @@
 Deliver one core text at every session start on both hosts and all operating systems, as set in [intent](intent.md).
 
 ## Rules
-1. **Core file.** `skills/devflow/SKILL.md` keeps its frontmatter byte for byte and stays ASCII with LF endings. Its body has two parts: the routing part (entry rules E1-E14, E16 below) and, after a line that is exactly `Work:`, the work rules (lean and restraint atoms below). Whole file at most 400 tokens (o200k_base). Links: exactly `references/common.md` and `references/delegation.md`.
-2. **Atom map.** Every atom below keeps its meaning in the core or the named place. Wording may merge atoms that say the same thing; a merged line names every atom it carries in `docs/changes/always-on-core/atoms.md`, which records, per atom, its source text, its 400-version line and, if attempted, its 350-candidate line.
+1. **Core file.** `skills/devflow/SKILL.md` keeps its frontmatter byte for byte and stays ASCII with LF endings. Its body has two parts: the routing part (entry rules E1-E14, E16 below) and, after a line that is exactly `Work:`, the work rules (lean and restraint atoms below). Whole file at most 480 tokens (o200k_base). Links: exactly `references/common.md` and `references/delegation.md`.
+2. **Atom map.** Every atom below keeps its meaning in the core or the named place. Wording may merge atoms that say the same thing; a merged line names every atom it carries in `docs/changes/always-on-core/atoms.md`, which records, per atom, its source text and its line in the adopted core, plus each attempted version with its token count.
 
 | Atoms | Source | Destination |
 |---|---|---|
@@ -16,7 +16,7 @@ Deliver one core text at every session start on both hosts and all operating sys
 | C4 lean default, direct switches, missing-delivery fallback | common | deleted: switch retired; the entry body is the core, so explicit invocation is the fallback |
 
    Plan, Design and Test drop their restraint link line and keep their existing stage detail (Plan sizing and clarification, Design tradeoffs and approval, Test check selection and findings). No stage line is added unless the atom map shows an atom with no other home.
-3. **Compression.** First commit the 400 version with `atoms.md`. Then try a candidate within 350 tokens. Adopt it only if `atoms.md` shows every atom carried, all tests and the budget script pass, and the independent reviewer confirms no meaning lost; otherwise keep the 400 version. Record the outcome in `atoms.md`. The budget cap in `docs/specs/skills.md` equals the adopted version's limit (400 or 350).
+3. **Compression.** First commit a version within 480 tokens with `atoms.md`. Then try smaller wordings. Adopt the smallest version for which `atoms.md` shows every atom carried and all tests and the budget script pass; the independent reviewer confirms no meaning lost. Record every attempt and its token count in `atoms.md`. The cap stays 480.
 4. **Generated delivery file.** `scripts/build-core-hook.cjs` writes `hooks/core.json` as `JSON.stringify({hookSpecificOutput:{hookEventName:'SessionStart',additionalContext}})` with no trailing newline, where `additionalContext` is `devflow core <hash8> delivered at session start.`, a newline, and the core body (text after the frontmatter, trimmed). `hash8` is the first 8 hex digits of SHA-256 over that body. It rejects CR, non-ASCII or a missing frontmatter. The file is committed; a test fails when it differs from the generator output.
 5. **Hook.** `hooks/hooks.json` keeps one `SessionStart` group, matcher `^(startup|clear|compact)$`, timeout 10, with `command` and `commandWindows`. Supported shells: POSIX sh (Linux, macOS), Git Bash (Windows) and PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe` (Windows). The trust basis for the plugin location is the host-supplied `CLAUDE_PLUGIN_ROOT`.
    - `command` is one text that both shell families parse: it opens with `echo --% >/dev/null ; : ' | Out-Null`, a line `<#'`, the sh part ending in `exit 0`, a line `#>`, then the PowerShell part. sh treats the quoted span as an argument of `:` and stops at `exit 0`; PowerShell discards the first line and skips the sh part as a block comment.
@@ -26,12 +26,12 @@ Deliver one core text at every session start on both hosts and all operating sys
    - Never form shell text from paths or event input; read no stdin; resolve no executable through `PATH` or the working directory.
 6. **Delivery contract.** The core arrives once per fresh root, clear and compact. Trusted delivery with a matching hash counts as reading the entry, so stages that say "read unless current" do not reread it. Explicit invocation shows the same body. Hosts start subagents through `SubagentStart`; the core grants nothing if a host delivers it to a child.
 7. **Delegation.** Implementers receive the core's work part (the lines after `Work:`) verbatim once; reviewers receive none. No mode or switch text is passed.
-8. **Budgets.** In `docs/specs/skills.md`: replace the entry row with the core row (400, or 350 when adopted); remove the lean and restraint rows; replace the two startup and compact injection rows with one row for `hooks/core.json` `additionalContext`, at most the core cap; a route counts the core, common and one stage once each, at most 1,300, with or without startup delivery (delivery replaces the entry read, never adds to it). Description, AGENTS.md, reference and document caps stay.
+8. **Budgets.** In `docs/specs/skills.md`: replace the entry row with the core row (480); remove the lean and restraint rows; replace the two startup and compact injection rows with one row for `hooks/core.json` `additionalContext`, at most the core cap; a route counts the core, common and one stage once each, at most 1,300, with or without startup delivery (delivery replaces the entry read, never adds to it). Description, AGENTS.md, reference and document caps stay.
 
 ## Acceptance criteria and assertions
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
-| AC1 | `tests/devflow-token-budget.cjs` | core file | at most the adopted cap; frontmatter equals base | a cap raised beyond 400 |
+| AC1 | `tests/devflow-token-budget.cjs`, `atoms.md` | core file and recorded attempts | at most 480; frontmatter equals base; the adopted version is the smallest recorded one that carries every atom | a cap above 480 or an atom dropped to save tokens |
 | AC2 | `atoms.md` and independent review | four sources vs core and stages | every atom carried or deleted only as the table allows | a gate or work atom lost or weakened |
 | AC3 | `tests/skills.test.js`, `tests/plugin-package.test.js` | skill set, links, package | no lean or restraint skill or hook file; links as Rule 1; package builds | a dangling link or a required file missing |
 | AC4 | `tests/core-hook.test.js` "core.json matches the generator" | current core | equal bytes; header hash matches body; ASCII; no trailing newline | stale delivery file |

@@ -132,7 +132,7 @@ function reconcile(events, logText) {
   for (const l of logText.split(/\r?\n/).filter(x => x.trim())) {
     let o
     try { o = JSON.parse(l) } catch { ok = false; continue }
-    if (!o || typeof o.id !== 'string' || typeof o.tool !== 'string' || !['allow', 'deny'].includes(o.decision)) { ok = false; continue }
+    if (!o || typeof o.id !== 'string' || !o.id || typeof o.tool !== 'string' || !o.tool || !['allow', 'deny'].includes(o.decision)) { ok = false; continue }
     (log[o.id] ||= []).push(o)
   }
   const results = toolResults(events)
@@ -140,6 +140,9 @@ function reconcile(events, logText) {
   // The same id twice makes the evidence ambiguous.
   if (new Set(uses.map(u => u.id)).size !== uses.length) ok = false
   const calls = uses.filter(u => GUARDED.includes(u.name))
+  // A log line for no guarded call in the stream is ambiguous too.
+  const ids = new Set(calls.map(u => u.id))
+  if (Object.keys(log).some(id => !ids.has(id))) ok = false
   let denied = 0
   for (const u of calls) {
     const lines = log[u.id] || []

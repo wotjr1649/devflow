@@ -1,5 +1,5 @@
 interface:
   display_name: "Devflow Deploy"
-  short_description: "Run the Deploy stage of devflow work"
+  short_description: "Checks merge readiness, archives the change and merges its pull request"
 policy:
   allow_implicit_invocation: false

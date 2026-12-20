@@ -1,6 +1,6 @@
 ---
 name: devflow-deploy
-description: Runs Deploy. Use when explicitly invoked.
+description: Checks merge readiness, archives the change and merges its pull request. Use when explicitly invoked.
 disable-model-invocation: true
 ---
 
@@ -8,34 +8,33 @@ disable-model-invocation: true
 
 Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
-Reads: PRs, base, CI, operations.
-Leaves: PR summary, check/review evidence, `Refs #<n>`, no closing keyword, consequential `Change: <id>`, merge commit, archive or health report.
+## Inputs
+- Pull requests, the base, CI and operations.
+- Local work has no pull request. Merging, deploying and rolling back each need their own grant. Reuse a grant only for a matching target and conditions, and ask only for missing grants.
 
-Local: no PR. Separate merge/deploy/rollback grants. Reuse only matching targets/conditions. Ask only missing grants.
+## Steps
 
-## Readiness
+### Readiness
+Checking readiness is read-only. Merge only when every item under Checks holds.
 
-Readiness is read-only.
-- [ ] Latest required checks passed on current head from the expected source. Missing, cancelled or skipped checks block.
-- [ ] Independent review of current head or proof later commits only merge the default branch with identical diff,
-  change only a change folder's `approval.json`, or move a change folder unchanged.
-- [ ] Findings handled, criteria evidenced, the PR body names the reviewed SHA and current head.
-- [ ] Last implementing PR archived its change folder and moved settled contracts to `docs/specs/`.
-- [ ] To protect PRs fetch exact heads into a complete clone. `merge-impact <base-sha> <candidate-sha> <protected-sha>...`: `hold` blocks.
+### Archive
+In the last implementing pull request, before merging, move `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` using the commit date. Archive an abandoned change as it is, and explain it in the pull request or report.
 
-## Archive
+### Merge
+- While CI is pending, watch or notify for a bounded time; otherwise report it as pending. Never rerun CI automatically.
+- With authority, merge the default branch into a stale branch. Never push to the default branch.
+- Immediately before merging, recheck the base, head, rules, checks, changes and grants. Pin the verified current head and stop on any mismatch. Merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm the main SHA and CI.
 
-Last implementing PR: before merge move `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` using commit date.
-Archive abandoned changes as-is. Explain in PR/report.
+### Deployment and cleanup
+- Before a rollout, verify the artifact, the environment, baseline health, the signals, the window, the stop criteria and a viable rollback target and procedure. Hold the affected actions on any gap. Cite evidence covering the full window before declaring health. On a regression, stop the rollout and enter Maintain. Before a rollback, verify its target and grant, then confirm the restored version and its health.
+- Remove only with `git worktree remove` and `git branch -d`. Force, reset and clean need the user's approval of the listed losses.
 
-## Merge
+## Checks
+- [ ] The latest required checks passed on the current head from the expected source. Missing, cancelled or skipped checks block.
+- [ ] An independent review covers the current head, or there is proof that later commits only merge the default branch with an identical diff, change only a change folder's `approval.json`, or move a change folder unchanged.
+- [ ] Findings are handled, the criteria are evidenced, and the pull request body names the reviewed SHA and the current head.
+- [ ] The last implementing pull request archived its change folder and moved settled contracts to `docs/specs/`.
+- [ ] To protect pull requests, their exact heads are fetched into a complete clone and `merge-impact <base-sha> <candidate-sha> <protected-sha>...` is run; `hold` blocks.
 
-Pending CI: bounded watch/notify, else report pending. Never auto-rerun.
-With authority merge default into stale branches. Never push to default. Immediately before merging recheck base/head/rules/checks/changes/grants. Pin the verified current head. Stop on mismatch.
-`gh pr merge <n> --merge --match-head-commit <sha>`. Confirm main SHA and CI.
-
-## Deployment and cleanup
-
-- Verify artifact, environment, baseline health, signals, window, stop criteria and viable rollback target/procedure before rollout. Hold affected actions on gaps. Cite full-window evidence before declaring health.
-  Stop rollout on regression and enter Maintain. Before rollback verify target and grant. Confirm restored version and health.
-- Remove only via `git worktree remove` and `git branch -d`. Force/reset/clean require user approval of listed losses.
+## Output
+A pull request summary with check and review evidence, `Refs #<n>` and no closing keyword, `Change: <id>` for a consequential change, then a merge commit, and an archive or a health report.

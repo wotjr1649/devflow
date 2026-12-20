@@ -1,5 +1,5 @@
 interface:
   display_name: "Devflow Plan"
-  short_description: "Run the Plan stage of devflow work"
+  short_description: "Sizes a change, settles its open decisions and drafts its intent"
 policy:
   allow_implicit_invocation: false

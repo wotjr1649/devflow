@@ -5,7 +5,7 @@
 Fresh Claude Code `general-purpose` or Codex `spawn_agent` (`fork_turns: "none"`). English brief:
 - Goal, role, scope, authority, exclusions. Never publish, push, write Issues/PRs or delegate.
 - Read paths, checks, expected results and exact editable files for implementers.
-- Implementers only: the core's lines after `Work:` verbatim once, replacements too, no header or authority. Others get none.
+- Implementers only: the bullets under the core's `## Working rules` (`skills/devflow/core.md`) verbatim once, replacements too, no heading or authority. Others get none.
 - Report attempts, checks, limits and `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (failed check) or `NEEDS_DECISION` (scope).
 
 Haiku: read-only explorer only. Before launch verify host-enforced exact read paths and read tools only.

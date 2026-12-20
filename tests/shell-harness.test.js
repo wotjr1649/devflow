@@ -58,7 +58,7 @@ test('the guard rewrites node segments and only them', () => {
   const nodeQ = '"' + fwd(process.execPath) + '"'
   const d = allowed('cd sub && node check.cjs 2>&1; echo $?')
   assert.ok(d.command.startsWith('cd sub && ' + nodeQ + ' --permission '), d.command)
-  assert.ok(d.command.includes('--allow-fs-read="' + fwd(run) + '"'), d.command)
+  assert.ok(d.command.includes('"--allow-fs-read=' + fwd(run) + '"'), d.command)
   assert.ok(d.command.endsWith(' check.cjs 2>&1; echo $?'), d.command)
   const h = allowed('node ' + H + ' approval docs/changes/x')
   assert.equal(h.command, nodeQ + ' ' + H + ' approval docs/changes/x')
@@ -96,6 +96,14 @@ test('the guard denies other commands, separators, substitutions, redirects and 
     'git add "a:b"', 'git add ":(top)a.txt"', 'git add a.txt:stream'
   ]) denied(c)
   if (win) for (const c of ['cd NUL', 'git add con', 'git add CON.txt', 'git add aux', 'git add "GIT~1/x"', 'git add /Users/x', 'cd /tmp']) denied(c)
+})
+
+test('a copy of the helper inside the run folder is not the plugin helper', () => {
+  const copy = path.join(run, 'copied-check.cjs')
+  fs.copyFileSync(HELPER, copy)
+  denied('node "' + fwd(copy) + '" approval docs/changes/x')
+  denied('node copied-check.cjs approval docs/changes/x')
+  fs.rmSync(copy)
 })
 
 test('the guard resolves paths from the current folder and refuses an outside folder or a background call', () => {
@@ -234,7 +242,7 @@ async function drive(extra, host, { sync = okSync, out = tmpdir('shell-out-'), c
   let code
   let error
   try { code = await shell.main(['--plugin-dir', repo, '--out', out, ...extra], deps) } catch (e) { error = e }
-  return { code, error, out, lines, files: fs.readdirSync(out).sort(), read: f => JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')) }
+  return { code, error, out, lines, files: fs.existsSync(out) ? fs.readdirSync(out).sort() : [], read: f => JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')) }
 }
 const caseDirOf = name => path.join(repo, 'evals', 'behavior', name)
 const SHELL_CASES = ['approval-given', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold']

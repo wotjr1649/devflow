@@ -521,7 +521,9 @@ The hook prints `hooks/core.json`, which `node scripts/build-core-hook.cjs` gene
 test fails when the committed file differs. One command text serves both shell families: a POSIX sh part (Linux, macOS
 and Git Bash on Windows) and a PowerShell part that launches PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`.
 `commandWindows` carries the PowerShell part for Codex, and Claude Code runs it when it has no Git Bash. Supported
-shells are sh, Git Bash and PowerShell 7. Windows PowerShell 5.1 only launches PowerShell 7 and runs no devflow logic, so
+shells are sh, Git Bash and PowerShell 7. Under Git Bash a root that contains an 8.3 short name (for example
+`RUNNER~1`) gets no delivery, because the link check sees a changed physical path; explicit invocation is then the
+fallback, and PowerShell 7 delivers. Windows PowerShell 5.1 only launches PowerShell 7 and runs no devflow logic, so
 a Windows host with neither Git Bash nor PowerShell 7 gets no startup delivery and keeps explicit invocation of the
 entry, which shows the same body.
 

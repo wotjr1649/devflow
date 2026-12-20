@@ -1,12 +1,12 @@
 'use strict'
-// Core delivery (docs/changes/always-on-core spec rules 4-6, AC4-AC6): hooks/core.json is generated from the core, and one hook
+// Core delivery (docs/archive/2026-12-20-always-on-core spec rules 4-6, AC4-AC6): hooks/core.json is generated from the core, and one hook
 // command prints it byte for byte through every supported shell or prints nothing.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
 const crypto = require('node:crypto')
-const { spawn } = require('node:child_process')
+const { spawn, spawnSync } = require('node:child_process')
 const tmpdir = require('./tmpdir')
 
 const root = path.resolve(__dirname, '..')
@@ -88,7 +88,8 @@ test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixe
 })
 
 const SAMPLE = '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"sample\\nline"}}'
-const base = fs.realpathSync(tmpdir('core hook '))
+// The long form: Git Bash keeps an 8.3 short name in pwd -L but expands it in pwd -P, and the hook then fails closed.
+const base = fs.realpathSync.native(tmpdir('core hook '))
 const place = (...parts) => path.join(base, ...parts)
 const put = (dir, text = SAMPLE) => { fs.mkdirSync(path.join(dir, 'hooks'), { recursive: true }); fs.writeFileSync(path.join(dir, 'hooks', 'core.json'), text) }
 const link = (target, at, kind = 'dir') => {
@@ -185,6 +186,18 @@ test('Git Bash accepts drive-form roots in both spellings and a lower-case drive
     await prints(shell, good, SAMPLE, 'backslashes')
     await prints(shell, good.replaceAll('\\', '/'), SAMPLE, 'slashes')
     await prints(shell, good[0].toLowerCase() + good.slice(1), SAMPLE, 'lower-case drive')
+  }
+})
+
+test('Git Bash gets no delivery for a root with an 8.3 short name, PowerShell 7 does (AC5)', { skip: win ? false : 'Windows only: 8.3 short names' }, async t => {
+  const cmd = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe')
+  const asked = spawnSync(cmd, ['/d', '/s', '/c', '"for %I in ("' + good + '") do @echo %~sI"'], { encoding: 'utf8', windowsVerbatimArguments: true, windowsHide: true, timeout: 30000 })
+  const short = asked.stdout.trim()
+  if (asked.status !== 0 || !short || short.toLowerCase() === good.toLowerCase())
+    return t.skip('no 8.3 short name for the fixture folder on this volume (' + JSON.stringify(short) + ')')
+  for (const shell of shells.filter(s => !s.skip)) {
+    if (shell.git) await silent(shell, short, {}, shell.name + ' short name')
+    else if (shell.name.startsWith('PowerShell 7')) await prints(shell, short, SAMPLE, shell.name + ' short name')
   }
 })
 

@@ -179,6 +179,7 @@ function decideInner(input, cfg) {
   const tool = input.tool_name
   const ti = input.tool_input
   if (typeof tool !== 'string' || !ti || typeof ti !== 'object') no('input')
+  if (typeof input.tool_use_id !== 'string' || !input.tool_use_id) no('tool_use_id')
   const cwdAbs = input.cwd === undefined ? run : resolve(input.cwd, run)
   if (!inside(cwdAbs, run)) no('working folder')
   const fileInside = (p, folders) => {

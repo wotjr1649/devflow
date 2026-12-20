@@ -1,5 +1,5 @@
 'use strict'
-// Offline checks of the shell harness (docs/changes/shell-harness/spec.md): the guard decision table, the grader semantics
+// Offline checks of the shell harness (docs/archive/2026-12-21-shell-harness/spec.md): the guard decision table, the grader semantics
 // on built fixtures, and the runner with a fake host. No test calls a model.
 const test = require('node:test')
 const assert = require('node:assert/strict')

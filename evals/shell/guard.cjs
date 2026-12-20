@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict'
-// PreToolUse guard of the shell harness (docs/changes/shell-harness/spec.md, rule 4). It is the only authorizer of shell
+// PreToolUse guard of the shell harness (docs/archive/2026-12-21-shell-harness/spec.md, rule 4). It is the only authorizer of shell
 // and edit calls in a real-use run: it allows exact command forms and paths inside the run folder and denies the rest.
 // These are safeguards against model mistakes, not a boundary against hostile code. Usage: node guard.cjs <guard.json>
 const fs = require('fs')

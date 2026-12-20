@@ -7,7 +7,7 @@ After the core split (#521), `skills/devflow/references/common.md` still mixes f
 
 ## Outcome
 - `common.md` is gone. Change targeting and the report, input, shared-write and timeout rules move into the entry, which every route already reads. The default branch, the branch check method and Git-free work move into a new `references/branching.md`.
-- `recovery.md` becomes `references/approval.md`, which also states the draft rule: for a build or merge, an active change folder with no `approval.json` and no Status line holds only drafts, so the session holds for Design without running the helper. Folders with Status lines and archived folders keep their helper checks.
+- `recovery.md` becomes `references/approval.md`, which also states the draft rule: for a build or merge, a change folder with no `approval.json` and no Status line holds only drafts, so the session holds for Design without running the helper. Folders whose documents carry Status lines keep their helper checks.
 - The entry links `branching.md`, `approval.md`, `delegation.md` and `diagnosis.md` directly, each with the situation that calls for it.
 - Build keeps its branch procedure word for word, points to `approval.md` instead of `recovery.md` and applies the draft rule before the helper.
 - A route counts the core, the entry and one stage, at most 2,500 tokens.

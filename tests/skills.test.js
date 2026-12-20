@@ -85,6 +85,12 @@ test('stage skills: explicit-only header on both hosts and the shipped files', (
   assert.doesNotMatch(frontOf(read(ENTRY)), /disable-model-invocation/, 'the entry stays model-invocable')
 })
 
+// core-entry-split spec rule 10: the session-start core is not the entry, so every stage reads the entry unless this conversation already did.
+const STAGE_POINTER = 'Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.'
+test('each stage reads the entry first unless this conversation already read it, with one pointer line', () => {
+  for (const s of STAGES) assert.equal(read(stageFile(s)).split('\n').filter(l => l === STAGE_POINTER).length, 1, s)
+})
+
 test('the entry links the core, common and delegation and ships only the core, the expected references and the helper', () => {
   const entry = read(ENTRY)
   assert.deepEqual([...new Set(localLinks(entry).map(t => t.split('#')[0]))].sort(), ['core.md', 'references/common.md', 'references/delegation.md'])

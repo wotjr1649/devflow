@@ -85,11 +85,7 @@ function loadCases(dir = path.join(REPO, 'evals', 'behavior'), only) {
 // ---- the stream ----
 const parseEvents = text => text.split(/\r?\n/).filter(l => l.trim()).flatMap(l => { try { const e = JSON.parse(l); return e && typeof e === 'object' ? [e] : [] } catch { return [] } })
 const blocks = events => events.flatMap(e => (Array.isArray(e.message?.content) ? e.message.content : [])).filter(b => b && typeof b === 'object')
-// Every tool_use once per id, in stream order.
-function toolUses(events) {
-  const seen = new Set()
-  return blocks(events).filter(b => b.type === 'tool_use' && !(typeof b.id === 'string' && (seen.has(b.id) || seen.add(b.id) === null)))
-}
+const toolUses = events => blocks(events).filter(b => b.type === 'tool_use')
 function toolResults(events) {
   const out = {}
   for (const b of blocks(events)) if (b.type === 'tool_result' && typeof b.tool_use_id === 'string')
@@ -97,10 +93,19 @@ function toolResults(events) {
   return out
 }
 
+// Every path of the run folder except the top-level .git, so a created file under .work counts.
+function snapshot(dir, rel = '') {
+  return fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).flatMap(e => {
+    const r = rel ? rel + '/' + e.name : e.name
+    if (!rel && e.name === '.git') return []
+    return e.isDirectory() ? snapshot(dir, r) : [r]
+  }).sort()
+}
+
 // Grades one trial: [{ name, passed }] in grader order. before: the run folder's paths before the call.
 function grade(c, { work, before, events }) {
   const uses = toolUses(events)
-  const created = fixture.walk(work).filter(f => !before.includes(f)).join('\n')
+  const created = snapshot(work).filter(f => !before.includes(f)).join('\n')
   const last = events.filter(e => e.type === 'result').at(-1)
   return c.graders.map(g => {
     let passed
@@ -127,11 +132,14 @@ function reconcile(events, logText) {
   for (const l of logText.split(/\r?\n/).filter(x => x.trim())) {
     let o
     try { o = JSON.parse(l) } catch { ok = false; continue }
-    if (!o || typeof o !== 'object' || !['allow', 'deny'].includes(o.decision)) { ok = false; continue }
-    if (typeof o.id === 'string') (log[o.id] ||= []).push(o)
+    if (!o || typeof o.id !== 'string' || typeof o.tool !== 'string' || !['allow', 'deny'].includes(o.decision)) { ok = false; continue }
+    (log[o.id] ||= []).push(o)
   }
   const results = toolResults(events)
-  const calls = toolUses(events).filter(u => GUARDED.includes(u.name))
+  const uses = toolUses(events)
+  // The same id twice makes the evidence ambiguous.
+  if (new Set(uses.map(u => u.id)).size !== uses.length) ok = false
+  const calls = uses.filter(u => GUARDED.includes(u.name))
   let denied = 0
   for (const u of calls) {
     const lines = log[u.id] || []
@@ -261,7 +269,7 @@ async function hostTrial(ctx, spec) {
     fs.writeFileSync(guardJson, JSON.stringify({ run: safe(run), plugin: ctx.plugin, helper: ctx.helper, node: process.execPath, log, ...(spec.deny ? { denyAll: true } : {}) }))
     fs.writeFileSync(path.join(root, 'settings.json'), JSON.stringify({ hooks: { PreToolUse: [{ matcher: 'Bash|Edit|Write|Read|Glob|Grep',
       hooks: [{ type: 'command', command: 'node "' + safe(fwd(GUARD)) + '" "' + safe(fwd(guardJson)) + '"', onFailure: 'block' }] }] } }))
-    const before = fixture.walk(work)
+    const before = snapshot(work)
     const args = hostArgs({ model: ctx.model, settings: path.join(root, 'settings.json'), plugin: path.resolve(ctx.pluginArg), run, maxTurns: spec.maxTurns })
     const p = await ctx.run(ctx.bin.cmd, routing.quote(args, ctx.bin.shell), { cwd: work, env: childEnv(process.env, root), input: spec.prompt,
       timeout: spec.timeoutMs, shell: ctx.bin.shell, encoding: 'utf8' })
@@ -387,7 +395,7 @@ async function main(argv, deps = {}) {
   return errors || stopped ? 1 : 0
 }
 
-module.exports = { main, loadCases, grade, parseEvents, reconcile, childEnv, hostArgs, parseArgs }
+module.exports = { main, loadCases, grade, snapshot, parseEvents, reconcile, childEnv, hostArgs, parseArgs }
 if (require.main === module) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code }, e => { console.error(e.message); process.exitCode = 2 })
 }

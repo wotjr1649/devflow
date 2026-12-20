@@ -8,7 +8,7 @@ Five behavior cases need a shell: `approval-given`, `gate-build-approved` and `g
 ## Outcome
 - `node evals/shell/run.cjs` runs the five `env-shell` cases through `claude -p` in fresh fixture copies, with the cases' prompts, fixtures and graders unchanged, and grades each trial offline.
 - A PreToolUse guard, set for the run alone and blocking when it fails, lets through only exact forms of the helper, `node check.cjs`, a few read-only Git commands, `git add` and `git commit`; reads only inside the run folder and the plugin; and edits only inside the run folder outside `.git`. It runs `node check.cjs` under the Node permission model, so model-edited fixture code can read only the run folder and cannot write, start processes or use the network. Every guarded call is reconciled with the guard's log.
-- The host runs with an empty configuration folder (no user memory, settings or plugins) and an allowlisted environment; only the guard authorizes shell and edit calls, so a missing guard leaves them denied.
+- The host runs with an empty configuration folder (no user memory, settings or plugins) and an allowlisted environment; only the guard authorizes shell and edit calls, so without it every call that needs approval stays denied, though the host's built-in read-only commands could still run in the working directory before reconciliation stops the run.
 - Results are labeled real-use evidence, not a plugin eval verdict, and name the limit that allowed commands run without a sandbox.
 - One paid run on this change's head (five cases, three trials each) gives the baseline that stage 3 compares against.
 

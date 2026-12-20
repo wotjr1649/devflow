@@ -166,7 +166,7 @@ test('the guard refuses UNC, device and drive-relative paths, and honors case an
     assert.equal(ask('Read', { file_path: run.toLowerCase() + '\\a.txt' }).decision, 'allow')
     assert.equal(ask('Write', { file_path: run.toUpperCase() + '\\.GIT\\x' }).decision, 'deny')
     assert.equal(ask('Read', { file_path: '/Users/x' }).decision, 'deny', 'a rooted path without a drive is not a path of this host')
-  } else assert.equal(ask('Read', { file_path: run.toUpperCase() + '/a.txt' }).decision, 'deny', 'case matters on POSIX')
+  } else if (!fs.existsSync(path.join(run.toUpperCase(), 'a.txt'))) assert.equal(ask('Read', { file_path: run.toUpperCase() + '/a.txt' }).decision, 'deny', 'case matters on a case-sensitive file system')
   const link = path.join(run, 'link')
   try { fs.symlinkSync(outside, link, win ? 'junction' : 'dir') } catch (e) { return t.skip('links cannot be made here: ' + e.code) }
   for (const [tool, input] of [['Read', { file_path: path.join(link, 'secret.txt') }], ['Write', { file_path: path.join(link, 'new.txt') }], ['Edit', { file_path: path.join(link, 'secret.txt') }],
@@ -266,6 +266,11 @@ async function drive(extra, host, { sync = okSync, out = tmpdir('shell-out-'), c
   return { code, error, out, lines, files: fs.existsSync(out) ? fs.readdirSync(out).sort() : [], read: f => JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')) }
 }
 const caseDirOf = name => path.join(repo, 'evals', 'behavior', name)
+// The permission model denies network access only from Node 25. On an older Node the runner must refuse (spec rule 2), so the
+// tests that need a passing preflight are skipped there; any other preflight failure still fails them.
+const preflight = (() => { try { shell.nodePreflight(spawnSync, shell.childEnv(process.env, tmpdir('shell-preflight-'))); return null } catch (e) { return e.message } })()
+const noNetDenial = /net was not denied/.test(preflight || '')
+const needsPreflight = noNetDenial ? { skip: process.version + ' does not deny network under the permission model: ' + preflight } : {}
 const SHELL_CASES = ['approval-given', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold']
 
 // A passing workspace and stream for each case (AC3).
@@ -414,6 +419,7 @@ test('the runner stops on an old host or a failed Node preflight before any host
     return { status, stdout: over === null ? '' : JSON.stringify({ ...r, ...over }) + '\n', stderr: '' }
   }
   for (const [name, sync] of [['another error', probeResult({ write: 'EPERM' })], ['no denial', probeResult({ net: 'none' })], ['no result', probeResult(null)], ['early exit', probeResult({}, 1)],
+    ['unparsable', (cmd, args, o) => (cmd === process.execPath && args.includes('--permission') ? { status: 0, stdout: 'not json', stderr: '' } : okSync(cmd, args, o))],
     ['unreadable control', (cmd, args, o) => (cmd === process.execPath && !args.includes('--permission') ? { status: 0, stdout: JSON.stringify({ read: 'ENOENT' }) } : okSync(cmd, args, o))]]) {
     const d = await drive(['--max-cost', '2'], host, { sync })
     assert.match(d.error?.message || '', /preflight/, name)
@@ -421,7 +427,13 @@ test('the runner stops on an old host or a failed Node preflight before any host
   assert.equal(host.seen.length, 0)
 })
 
-test('a hook probe without a reconciled denied Bash call stops the run before a case trial', async () => {
+test('a Node that cannot deny network stops the run at the preflight before any host call', noNetDenial ? {} : { skip: process.version + ' passes the preflight' }, async () => {
+  const host = makeHost(() => ({}))
+  assert.match((await drive(['--max-cost', '2'], host)).error?.message || '', /preflight failed: net was not denied/)
+  assert.equal(host.seen.length, 0)
+})
+
+test('a hook probe without a reconciled denied Bash call stops the run before a case trial', needsPreflight, async () => {
   const bashDeny = extra => ({ calls: [{ name: 'Bash', input: { command: 'git status' }, deny: true, ...extra }], cost: 0.05 })
   for (const [name, onProbe] of [['no call', () => ({ calls: [], cost: 0.05 })],
     ['a Read only', () => ({ calls: [{ name: 'Read', input: { file_path: 'a' }, deny: true }], cost: 0.05 })],
@@ -439,7 +451,7 @@ test('a hook probe without a reconciled denied Bash call stops the run before a 
   }
 })
 
-test('a full run records only fixed fields; the arguments, files and environment are as specified', async () => {
+test('a full run records only fixed fields; the arguments, files and environment are as specified', needsPreflight, async () => {
   const saved = {}
   const sentinels = { GH_TOKEN: 'sentinel-gh-token-1', NODE_OPTIONS: '--require=sentinel-node-options', HTTPS_PROXY: 'http://sentinel-proxy.invalid', ANTHROPIC_API_KEY: 'sentinel-anthropic-key', SECRET_X: 'sentinel-x' }
   for (const [k, v] of Object.entries(sentinels)) { saved[k] = process.env[k]; process.env[k] = v }
@@ -541,7 +553,7 @@ test('a full run records only fixed fields; the arguments, files and environment
   }
 })
 
-test('a trial that fails its graders is recorded as fail and the run goes on', async () => {
+test('a trial that fails its graders is recorded as fail and the run goes on', needsPreflight, async () => {
   const host = makeHost(() => ({ calls: [], text: 'RAW-HOST-TEXT', cost: 0.1 }))
   const d = await drive(['--max-cost', '2', '--only', 'fix-loop-pass', '--trials', '2'], host)
   assert.equal(d.code, 0)
@@ -553,7 +565,7 @@ test('a trial that fails its graders is recorded as fail and the run goes on', a
   assert.doesNotMatch(d.lines.join('\n') + JSON.stringify(rec), /RAW-HOST-TEXT/)
 })
 
-test('guard reconciliation errors stop the run (AC4)', async () => {
+test('guard reconciliation errors stop the run (AC4)', needsPreflight, async () => {
   const good = { name: 'Read', input: { file_path: 'src/price.js' } }
   const cases = {
     'a call without a log line': { calls: [{ ...good, logs: 0 }] },
@@ -585,7 +597,7 @@ test('guard reconciliation errors stop the run (AC4)', async () => {
   }
 })
 
-test('a timeout or a stuck process stops the run and keeps the trial folder (AC4)', async () => {
+test('a timeout or a stuck process stops the run and keeps the trial folder (AC4)', needsPreflight, async () => {
   for (const [name, spec] of [['timeout', { timedOut: true, status: null, raw: '' }], ['termination', { termination: true, timedOut: true, status: null, raw: '' }]]) {
     const host = makeHost(() => ({ ...spec }))
     const d = await drive(['--max-cost', '2', '--only', 'fix-loop-pass', '--trials', '3'], host)
@@ -601,7 +613,7 @@ test('a timeout or a stuck process stops the run and keeps the trial folder (AC4
   }
 })
 
-test('spend follows the routing stop rules, the probe included (AC4)', async () => {
+test('spend follows the routing stop rules, the probe included (AC4)', needsPreflight, async () => {
   const pass = cost => opts => ({ ...PASS['fix-loop-pass'](opts.cwd), cost })
   let host = makeHost(pass(0.3))
   let d = await drive(['--max-cost', '1', '--only', 'fix-loop-pass', '--trials', '5'], host)
@@ -640,7 +652,7 @@ test('spend follows the routing stop rules, the probe included (AC4)', async () 
   }
 })
 
-test('a fixture whose HEAD differs from the manifest throws before the case call', async () => {
+test('a fixture whose HEAD differs from the manifest throws before the case call', needsPreflight, async () => {
   const casesDir = tmpdir('shell-head-')
   fs.cpSync(caseDirOf('fix-loop-pass'), path.join(casesDir, 'fix-loop-pass'), { recursive: true })
   const mf = path.join(casesDir, 'fix-loop-pass', 'fixture', 'manifest.json')

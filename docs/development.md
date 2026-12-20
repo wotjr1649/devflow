@@ -280,7 +280,8 @@ Run it from a terminal that holds `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KE
 configuration folder and an allowlisted environment, so its normal login, user memory, settings and plugins do not load.
 Use a clean worktree at the tested commit and an `--out` outside the repository. The runner refuses to start when
 `--max-cost` is missing, an output file exists or a grader of a selected case is not supported. It then checks `claude`
-2.1.295 or later and the Node permission model with a free preflight, and spends one paid hook probe to verify that the
+2.1.295 or later and the Node permission model with a free preflight (Node 25 or later, the first whose permission
+model denies network access; an older Node fails the preflight and stops the run), and spends one paid hook probe to verify that the
 host loads the guard. A failed probe stops the run before any case trial. Each trial builds a fresh fixture from the
 case's manifest, sends the prompt body unchanged and keeps nothing but fixed records.
 

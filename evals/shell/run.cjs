@@ -222,7 +222,8 @@ const PROBE_JS = "'use strict'\n" +
   "  .then(n => { out.net = n; console.log(JSON.stringify(out)); process.exit(0) })\n"
 
 function nodePreflight(sync, env) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-preflight-'))
+  // Real path: the permission model compares real paths, and a symlinked temp folder (macOS /var) would deny the probe itself.
+  const dir = real(fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-preflight-')))
   const fail = why => { throw new Error('Node permission preflight failed: ' + why) }
   try {
     const sub = path.join(dir, 'sub')
@@ -235,12 +236,12 @@ function nodePreflight(sync, env) {
       const r = sync(process.execPath, [...(permission ? ['--permission', '--allow-fs-read=' + sub] : []), probe, secret], { encoding: 'utf8', env, cwd: sub, windowsHide: true, timeout: 30000 })
       let data = null
       try { data = JSON.parse(r.stdout) } catch {}
-      return { status: r.status, data }
+      return { status: r.status, data, err: String(r.stderr || '').split('\n').find(l => l.trim())?.trim().slice(0, 200) }
     }
     const control = go(false)
     if (control.status !== 0 || control.data?.read !== 'none') fail('the control read')
     const guarded = go(true)
-    if (guarded.status !== 0 || !guarded.data) fail('no result')
+    if (guarded.status !== 0 || !guarded.data) fail('no result' + (guarded.err ? ': ' + guarded.err : ''))
     for (const k of ['read', 'write', 'spawn', 'net']) if (guarded.data[k] !== 'ERR_ACCESS_DENIED') fail(k + ' was not denied')
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 }
@@ -398,7 +399,7 @@ async function main(argv, deps = {}) {
   return errors || stopped ? 1 : 0
 }
 
-module.exports = { main, loadCases, grade, snapshot, parseEvents, reconcile, childEnv, hostArgs, parseArgs }
+module.exports = { main, nodePreflight, loadCases, grade, snapshot, parseEvents, reconcile, childEnv, hostArgs, parseArgs }
 if (require.main === module) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code }, e => { console.error(e.message); process.exitCode = 2 })
 }

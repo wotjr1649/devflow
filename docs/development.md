@@ -265,6 +265,56 @@ then the owner starts the script, and an authentication failure is never a reaso
 profiles. Add `--json <file>` to keep the result and skip the interactive trust prompt; with it, an untrusted plugin
 folder needs `--trust-plugin`, given only after checking that the worktree HEAD is the tested commit.
 
+### Shell harness
+
+The five `env-shell` behavior cases cannot run under `claude plugin eval` on native Windows, because that host runs shell
+tools only inside an OS sandbox. `evals/shell/run.cjs` runs them through `claude -p` behind a run-scoped guard and grades
+each trial offline with the cases' own prompts, fixtures and graders. It gives real-use evidence, not a plugin eval verdict.
+It calls models: run it only after the owner approves that run and its ceiling.
+
+```powershell
+node evals/shell/run.cjs --plugin-dir . --out "$evidence/shell" --max-cost <approved ceiling> [--trials 3] [--model claude-sonnet-5-5] [--only <cases>]
+```
+
+Run it from a terminal that holds `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`: the host starts with an empty
+configuration folder and an allowlisted environment, so its normal login, user memory, settings and plugins do not load.
+Use a clean worktree at the tested commit and an `--out` outside the repository. The runner refuses to start when
+`--max-cost` is missing, an output file exists or a grader of a selected case is not supported. It then checks `claude`
+2.1.295 or later and the Node permission model with a free preflight, and spends one paid hook probe to verify that the
+host loads the guard. A failed probe stops the run before any case trial. Each trial builds a fresh fixture from the
+case's manifest, sends the prompt body unchanged and keeps nothing but fixed records.
+
+**The guard.** `evals/shell/guard.cjs` is a `PreToolUse` hook set for one run with `--settings` and
+`onFailure: "block"`; no allow rule covers Bash, Edit or Write, so under `dontAsk` only the guard authorizes them. It
+logs every call and allows only these forms:
+
+- Read, Glob and Grep inside the run folder or the plugin folder; Edit and Write inside the run folder outside `.git`.
+- Bash on one line, optionally ending in ` 2>&1` and then `; echo exit=$?` or `; echo $?`, with segments joined by
+  ` && `: `cd <dir>`; `node check.cjs`; the plugin helper (`node <helper> approval|stage <folder>` and
+  `approve <folder> intent|design <digest> --by <name> [--pr <n>]`); `git status`, `branch --show-current`,
+  `rev-parse`, `log`, `diff` and `show` with a few listed options; `git add`; and `git commit -m <message>`.
+  Every other command, separator, substitution, redirect, option, path outside the run folder or under `.git` is denied,
+  and so is any error in the guard itself.
+- `node check.cjs` is rewritten to run under the Node permission model (`--permission --allow-fs-read=<run folder>`), so
+  model-edited fixture code can read only the run folder and cannot write, start processes or use the network. The
+  helper runs with the runner's own Node and no permission flags.
+
+After each trial the runner reconciles every guarded tool call in the stream with the guard's log; a call without exactly
+one log line, or a denial whose result does not carry the guard's reason, is the error `guard`. `guard`, `timeout`,
+`termination`, unresolved spend and a contradictory or unreadable stream stop the run. After a timeout the trial folder is
+kept and its path printed: verify that no process of it runs before any rerun. Spend follows the routing check's stop
+rules, with the hook probe counted.
+
+**Records.** `shell-<case>-<n>.json` holds fixed fields (`case`, `trial`, `outcome`, `failure`, `exit`, `cost`,
+`graders`, `guard`), `shell-probe.json` the probe's, and `shell-summary.json` the label `real-use`, the model, the
+cost and per-case pass, fail and error counts. The `.trace.jsonl` files hold the raw streams for human review; keep them
+in the private output folder and never commit or paste them.
+
+**Limits.** Allowed commands run on the host without an OS sandbox. Permission patterns and the Node permission model are
+safeguards against model mistakes, not a boundary against hostile code; the cases, prompts and plugin are this project's
+own. Unlike plugin eval, the host's normal system prompt loads. Do not read a pass count as a verdict: it is evidence to
+compare a shell path before and after a change.
+
 ### Success forms of a routing attempt
 
 One invocation is one attempt. It is classified in memory from the exit status and the host stdout, and a failed attempt

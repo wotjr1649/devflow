@@ -236,12 +236,12 @@ function nodePreflight(sync, env) {
       const r = sync(process.execPath, [...(permission ? ['--permission', '--allow-fs-read=' + sub] : []), probe, secret], { encoding: 'utf8', env, cwd: sub, windowsHide: true, timeout: 30000 })
       let data = null
       try { data = JSON.parse(r.stdout) } catch {}
-      return { status: r.status, data, err: String(r.stderr || '').split('\n').find(l => l.trim())?.trim().slice(0, 200) }
+      return { status: r.status, data }
     }
     const control = go(false)
     if (control.status !== 0 || control.data?.read !== 'none') fail('the control read')
     const guarded = go(true)
-    if (guarded.status !== 0 || !guarded.data) fail('no result' + (guarded.err ? ': ' + guarded.err : ''))
+    if (guarded.status !== 0 || !guarded.data) fail('no result')
     for (const k of ['read', 'write', 'spawn', 'net']) if (guarded.data[k] !== 'ERR_ACCESS_DENIED') fail(k + ' was not denied')
   } finally { fs.rmSync(dir, { recursive: true, force: true }) }
 }
@@ -335,7 +335,8 @@ async function main(argv, deps = {}) {
   routing.assertFresh([...probeFiles, 'shell-summary.json', ...cases.flatMap(c => Array.from({ length: a.trials }, (_, i) => trialFiles(c, i + 1)).flat())].map(file))
   const bin = routing.resolveHost('claude')
   hostVersionOk(bin, sync)
-  nodePreflight(sync, childEnv(process.env, os.tmpdir()))
+  const preflight = deps.preflight || nodePreflight
+  preflight(sync, childEnv(process.env, os.tmpdir()))
   fs.mkdirSync(out, { recursive: true })
   const ctx = { bin, run: deps.run || spawnHost, log, plugin, helper, pluginArg: a['plugin-dir'], model: a.model }
 

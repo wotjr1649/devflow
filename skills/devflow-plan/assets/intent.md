@@ -1,3 +1,4 @@
+<!-- devflow template: save as docs/changes/<id>/intent.md, replace every <placeholder>, then delete this comment. -->
 # Intent: <title>
 
 Issue: <#n, or delete this line>

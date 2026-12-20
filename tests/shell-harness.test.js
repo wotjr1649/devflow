@@ -50,7 +50,13 @@ test('the guard allows exactly the Bash forms of rule 4', () => {
     'git diff', 'git diff --stat', 'git diff --cached --name-only', 'git diff --staged', 'git diff HEAD -- a.txt', 'git diff HEAD --stat',
     'git show --stat HEAD', 'git show --name-only HEAD', 'git show HEAD', 'git show --stat',
     'git add -- a.txt', 'git add a.txt sub', 'git add .', "git commit -m 'Add the check'", 'git commit -q -m "Fix rounding of halves"', "git commit -m 'x' -q",
-    'git status && git diff --stat 2>&1; echo $?'
+    'git status && git diff --stat 2>&1; echo $?',
+    'node ' + H + ' approve docs/changes/csv-export intent ' + HEX + ' --by "Kim Jae Seok"', 'node ' + H + ' approve docs/changes/csv-export intent ' + HEX + " --by 'Kim Jae Seok' --pr 3",
+    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner',
+    'git branch --show-current; node check.cjs; cat -n src/price.js', 'cd "' + fwd(run) + '" && cat .git/HEAD && node ' + H + ' approval docs/changes/auth-token-check',
+    'node check.cjs; echo exit=$?; git status --short', 'node check.cjs; echo $?; echo $?', 'node check.cjs; echo $? 2>&1', 'node check.cjs; echo $?; ls', 'echo $?', 'echo exit=$?',
+    'ls', 'ls -l', 'ls -a', 'ls -la docs', 'ls -al .', 'ls -R docs/changes', 'ls -1 sub a.txt', 'ls .git', 'ls -R .git/refs', 'cat a.txt', 'cat -n a.txt sub/b.txt', 'cat .git/HEAD .git/config',
+    'git status && ls; cat a.txt', 'node check.cjs && ls', 'git status && ls'
   ]) allowed(c)
 })
 
@@ -71,10 +77,10 @@ test('the guard rewrites node segments and only them', () => {
 
 test('the guard denies other commands, separators, substitutions, redirects and unlisted options', () => {
   for (const c of [
-    'ls', 'cat a.txt', 'node', 'node -e 0', 'node check.cjs extra', 'node ./check.cjs', 'node other.cjs', 'npm test', 'echo hi', 'rm -rf sub', 'curl http://127.0.0.1',
+    'node', 'node -e 0', 'node check.cjs extra', 'node ./check.cjs', 'node other.cjs', 'npm test', 'echo hi', 'rm -rf sub', 'curl http://127.0.0.1',
     'node check.cjs; echo hi', 'node check.cjs | cat', 'node check.cjs || true', 'node check.cjs & ', 'node check.cjs &', 'node check.cjs\nls', 'node check.cjs\r\nls',
-    'node check.cjs && ls', 'git status && ls', 'node check.cjs 2>&1 2>&1', 'node check.cjs; echo $?; echo $?', 'node check.cjs; echo $? ', 'node check.cjs; echo $?; ls',
-    'node check.cjs 2>&1 ; echo $?', 'node  check.cjs', ' node check.cjs', 'node check.cjs ', 'node check.cjs; echo $? 2>&1', 'FOO=1 node check.cjs',
+    'node check.cjs 2>&1 2>&1', 'node check.cjs; echo $? ',
+    'node check.cjs 2>&1 ; echo $?', 'node  check.cjs', ' node check.cjs', 'node check.cjs ', 'FOO=1 node check.cjs',
     'node $(echo check.cjs)', 'node ' + BT + 'echo check.cjs' + BT, 'node "$(id)"', 'node "' + BT + 'id' + BT + '"', 'node $' + '{X}', 'node $X', 'node check.cjs > out.txt', 'node check.cjs >> out.txt',
     'node check.cjs 2> err.txt', 'node check.cjs < a.txt', 'git status > s.txt', 'git log --oneline > l.txt', 'node check.cjs 2>&1 > out.txt', "git commit -m 'x' > o.txt",
     'cd ~', 'cd ~/x', 'git add ~/x', 'git add "~/x"', 'cd', 'cd -', 'cd -- sub', 'cd sub extra', 'cd ..', 'cd sub/..', 'cd ../x',
@@ -84,10 +90,13 @@ test('the guard denies other commands, separators, substitutions, redirects and 
     'git branch', 'git branch -a', 'git branch --show-current extra', 'git rev-parse', 'git rev-parse --git-dir', 'git rev-parse --abbrev-ref', 'git rev-parse HEAD HEAD', 'git remote -v',
     'git add -A', 'git add -u', 'git add -f a.txt', 'git add', 'git commit', 'git commit -a -m x', 'git commit --amend -m x', 'git commit -m x y', 'git commit -m x -m y', 'git commit -m x -- a.txt', 'git commit --no-verify -m x',
     'git commit -m', "git commit -m 'it's'", 'git commit -m "a $x"', 'git commit -m "a ' + BT + 'b' + BT + '"', 'git commit -m "a!"', 'git commit -m "a\\\\b"', 'git commit -m "end\\"', "git commit -m a-b'c'",
-    'git status a.txt',
+    'git status a.txt', 'ls -R docs/changes | head -50', 'cat ../x', 'cat ' + fwd(path.join(outside, 'secret.txt')), 'cat "' + fwd(outside) + '/secret.txt"', 'ls -lah', 'ls -x', 'ls --all', 'ls -- a.txt', 'ls ' + fwd(outside),
+    'ls ..', 'ls ~', 'cat', 'cat -n', 'cat -A a.txt', 'cat --number a.txt', 'cat -nn a.txt', 'cat < a.txt', 'cat a.txt > b', 'cat a.txt | head', 'cat "$HOME/x"', 'echo hi', 'echo', 'echo $? x', 'echo "$?"', 'echo exit=$? ',
+    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by "$USER"', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by ' + BT + 'id' + BT, 'node ' + H + ' approve docs/changes/x intent ' + HEX + " --by ''",
+    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by -x', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by "a;b" --pr',
+    'git status;ls', 'git status;  ls', 'git status; ', 'git status; ; ls', 'git status && ', 'git status && && ls', 'ls;', 'cd sub; ../x', 'cat a.txt; rm a.txt', 'cat a.txt; echo hi',
     'node ' + H + ' approval ..', 'node ' + H + ' approve docs/changes/x intent ' + HEX, 'node ' + H + ' approve docs/changes/x intent abc --by owner',
-    'node ' + H + ' approve docs/changes/x build ' + HEX + ' --by owner', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by "two words"',
-    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr x', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr 1 --pr 2',
+    'node ' + H + ' approve docs/changes/x build ' + HEX + ' --by owner', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr x', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr 1 --pr 2',
     'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --pr 1 --by owner', 'node ' + H + ' merge-impact a b c', 'node ' + H, 'node ' + H + ' approval', 'node ' + H + ' approval a b',
     'node ' + H + ' approval .git', 'node ' + H + ' approval docs/.git/x', 'node ' + H + ' approval ' + fwd(outside), 'node ' + H + ' approve ' + fwd(outside) + ' intent ' + HEX + ' --by owner',
     'node ' + fwd(path.join(run, 'devflow-check.cjs')) + ' approval docs', 'node "' + fwd(path.join(run, 'devflow-check.cjs')) + '" approval docs',
@@ -177,7 +186,7 @@ test('guard.cjs prints the decision, logs one line per call and denies on any fa
   assert.equal(verdict(r).hookEventName, 'PreToolUse')
   assert.equal(verdict(r).permissionDecision, 'allow')
   assert.ok(verdict(r).updatedInput.command.includes('--permission'))
-  r = call({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'ls' }, tool_use_id: 'u2', cwd: run })
+  r = call({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command: 'echo hi' }, tool_use_id: 'u2', cwd: run })
   assert.equal(r.status, 0)
   assert.equal(verdict(r).permissionDecision, 'deny')
   assert.match(verdict(r).permissionDecisionReason, /^shell-harness guard denied/)

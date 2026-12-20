@@ -206,8 +206,8 @@ write only on request and their output is ignored.
 
 The only `SessionStart` registration delivers the [core](../../skills/devflow/core.md): its command prints the generated
 `hooks/core.json` on startup, clear and compact (resume and fork get nothing), on both hosts and all operating systems.
-It arrives once per fresh root. Delivery is not reading the entry: a stage saying "read unless current"
-reads it unless this conversation already did. Explicit invocation of
+It arrives once per fresh root. Delivery is not reading the entry: every stage reads the entry first
+unless this conversation already did. Explicit invocation of
 the entry is the fallback when a host skips delivery and links the core. Subagents get no startup context; the core grants nothing if a
 host delivers it to a child. Supported shells: [core delivery](../development.md#core-delivery).
 The delivered core directs loading devflow for its listed requests. The [routing line](repository.md#project-agentsmd-format)

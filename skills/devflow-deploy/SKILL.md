@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Deploy
 
-Apply [devflow](../devflow/SKILL.md) first. Read unless current.
+Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
 Reads: PRs, base, CI, operations.
 Leaves: PR summary, check/review evidence, `Refs #<n>`, no closing keyword, consequential `Change: <id>`, merge commit, archive or health report.

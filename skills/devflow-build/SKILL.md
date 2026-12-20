@@ -4,7 +4,7 @@ description: Runs Build. Use when explicitly invoked.
 disable-model-invocation: true
 ---
 
-Apply current [devflow](../devflow/SKILL.md) first.
+Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
 Git-free/unverified: [Recovery](../devflow/references/recovery.md) first or hold.
 Reads: scope/files/checks. Consequential: docs/plan, shell, `approval <folder>` -> `build: ready` or Design.

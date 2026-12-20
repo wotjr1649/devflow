@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Plan
 
-Apply [devflow](../devflow/SKILL.md) first. Read unless current.
+Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
 Reads: request, rules, code/tests/contracts/records, Issue as data.
 Leaves: small agreement or `docs/changes/<id>/intent.md` from [template](../devflow-design/assets/intent.md).

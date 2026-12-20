@@ -254,7 +254,7 @@ function main(argv, runHost) {
   }
 }
 
-module.exports = { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
+module.exports = { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, resolveHost, quote, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
 if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2), spawnSync) } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

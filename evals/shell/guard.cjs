@@ -97,14 +97,17 @@ function bashDecision(command, ctx) {
   const { run, helper, node } = ctx
   const nodeQ = '"' + fwd(node) + '"'
   const st = { cwd: ctx.cwd }
-  const operand = w => {
+  // A path operand inside the run folder; only a read (ls, cat) may lie under .git.
+  const operand = (w, readOnly) => {
     if (w.text.startsWith('-')) no('option as path')
     const abs = resolve(w.text, st.cwd, true)
-    if (!inside(abs, run) || !gitFree(w.text, abs, run)) no('path outside the run folder or under .git')
+    if (!inside(abs, run) || !(readOnly || gitFree(w.text, abs, run))) no('path outside the run folder or under .git')
     return abs
   }
   let changed = false
-  const rewritten = body.split(' && ').map(seg => {
+  const rewritten = body.split(/( && |; )/).map((seg, i) => i % 2 ? seg : segment(seg)).join('')
+  function segment(seg) {
+    if (seg === 'echo exit=$?' || seg === 'echo $?') return seg
     const w = words(seg)
     const t = w.map(x => x.text)
     if (t[0] === 'cd') {
@@ -121,15 +124,21 @@ function bashDecision(command, ctx) {
       if (fold(h) !== fold(helper)) no('not the plugin helper')
       if ((t[2] === 'approval' || t[2] === 'stage') && t.length === 4) operand(w[3])
       else if (t[2] === 'approve' && (t.length === 8 || t.length === 10) && ['intent', 'design'].includes(t[4]) && /^[0-9a-f]{64}$/.test(t[5]) &&
-        t[6] === '--by' && w[7].kind === 'plain' && !t[7].startsWith('-') && (t.length === 8 || (t[8] === '--pr' && /^\d+$/.test(t[9])))) operand(w[3])
+        t[6] === '--by' && t[7] && !t[7].startsWith('-') && (t.length === 8 || (t[8] === '--pr' && /^\d+$/.test(t[9])))) operand(w[3])
       else no('helper form')
       return nodeQ + ' ' + w.slice(1).map(x => x.raw).join(' ')
     }
     if (t[0] === 'git') { git(w, t, operand); return seg }
+    if (t[0] === 'ls' || t[0] === 'cat') {
+      const flags = t[0] === 'ls' ? ['-l', '-a', '-la', '-al', '-R', '-1'] : ['-n']
+      const paths = w.slice(1).filter(x => !flags.includes(x.text))
+      for (const x of paths) operand(x, true)
+      if (t[0] === 'cat' && !paths.length) no('form')
+      return seg
+    }
     return no('command')
-  })
-  const out = rewritten.join(' && ') + redirect + echo
-  return changed ? out : undefined
+  }
+  return changed ? rewritten + redirect + echo : undefined
 }
 
 function git(w, t, operand) {

@@ -27,21 +27,20 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 ## Skill layout
 
-- `devflow` is the automatic entry. It identifies and sizes the change, routes to a stage, carries the branch,
-  approval and push gates, resumes a handoff and gives the helper command.
-- Before routing, the entry reads `skills/devflow/references/common.md` for target and branch details, lean mode,
+- `devflow` is the automatic entry and the always-on core. It identifies and sizes the change, routes to a stage, carries
+  the branch, approval and push gates, resumes a handoff and gives the helper command. After a line that is exactly
+  `Work:` it carries the lean coding rules and four restraint lines (over-design, over-judgment, over-verification and
+  over-implementation) that every session and every implementer follows; mandatory rules never live only there.
+  [Core delivery](workflow.md#session-start) prints it at every session start.
+- Before routing, the entry reads `skills/devflow/references/common.md` for target and branch details,
   proof and reporting, and safeguards for shared writes and uncertain effects.
 - Six stage skills, `devflow-plan`, `devflow-design`, `devflow-build`, `devflow-test`, `devflow-deploy` and
   `devflow-maintain`, explicit-only: `disable-model-invocation: true` in the frontmatter and `agents/openai.yaml` with
   `allow_implicit_invocation: false`. Each says what its stage reads, what artifact it leaves and its exit check, and
   links back to the entry.
-- Plan, Design and Test read the explicit-only `devflow-restraint` skill before making decisions or choosing checks.
-  It limits speculative design, unsupported judgments, redundant verification and repeated questions. It adds no
-  gate or startup text. Like lean, it sets `disable-model-invocation: true` and `allow_implicit_invocation: false`.
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
 - `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
   failure needs it. It adds no gate, file or store.
-- `devflow-lean`: explicit-only like the stage skills (`disable-model-invocation: true`, `agents/openai.yaml` with `allow_implicit_invocation: false`). Its `SKILL.md` body is the shared startup, compact and fallback implementation advice, including one small test or assert self-check for new nontrivial logic, for `devflow lean on` ([mode](workflow.md#conversation-mode)); lean delivery builds its injection from that body, and mandatory rules never live in it.
 - `skills/devflow/references/recovery.md`: the rare Git re-approval, Git-free approval and Git-free evidence restart rules
   that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
@@ -62,10 +61,9 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 ## Links and references
 
-- Stage files link the entry. Plan, Design and Test link `../devflow-restraint/SKILL.md` directly. Plan and Design
-  link the templates they use. Build and Test link delegation, Build, Test and Maintain link diagnosis, and Build
-  links recovery. The entry reads the first matching stage by path and links common, delegation and the optional
-  lean fallback. Each reference is one level deep and links no other file.
+- Stage files link the entry. Plan and Design link the templates they use. Build and Test link delegation, Build, Test
+  and Maintain link diagnosis, and Build links recovery. The entry reads the first matching stage by path and links
+  common and delegation. Each reference is one level deep and links no other file.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
 - The helper runs from `"<directory of the loaded devflow SKILL.md>/scripts/devflow-check.cjs"`, quoted. Every stage
   applies the current entry first and inherits its safeguards and helper path. Never search for the helper.
@@ -74,24 +72,20 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 `tests/devflow-token-budget.cjs` counts whole files with frontmatter and LF endings using `o200k_base`.
 Limits are inclusive unless marked otherwise. Stage and independent skills have no individual token cap.
-Every route counts the entry, common, one stage and any restraint that stage links, each once. Check the total
-alone, with startup and with the fallback lean skill. Delegation, diagnosis and recovery have separate limits
-because only the corresponding operations read them.
-
+Every route counts the core, common and one stage, each once, with or without startup delivery, which replaces the
+entry read and never adds to it. Delegation, diagnosis and recovery have separate limits because only the
+corresponding operations read them.
 | Unit | Limit |
 |---|---|
-| entry `skills/devflow/SKILL.md` | 250 |
+| core `skills/devflow/SKILL.md` | 480 |
 | entry and independent descriptions combined | 250 |
 | routing fixture B minus A | 112 |
 | `references/common.md` | 200 |
 | `references/delegation.md` | 400 |
 | `references/diagnosis.md` | 350 |
 | `references/recovery.md` | 180 |
-| `devflow-lean/SKILL.md` | 205 |
-| `devflow-restraint/SKILL.md` | 170 |
-| startup injection (built text, startup and clear) | 200 |
-| compact injection (built text) | 200 |
-| entry plus common, one stage and linked restraint, with or without startup or lean | 1,300 |
+| `hooks/core.json` `additionalContext` (header and body; startup, clear and compact) | 480 |
+| core plus common and one stage, with or without startup delivery | 1,300 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |
@@ -102,4 +96,4 @@ Over a limit: remove duplication, then move detail the model rarely needs into a
 
 Shipped skill text names none of the retired work-memory mechanisms (the per-session status summary injected at start,
 the private progress file, progress comments on Issues, the Issue status section, the assignment check and its state
-tool, plugin hooks except lean delivery) and no memory tool by name. `tests/skills.test.js` holds the exact term list.
+tool, plugin hooks except core delivery) and no memory tool by name. `tests/skills.test.js` holds the exact term list.

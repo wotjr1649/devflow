@@ -17,7 +17,7 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 3. **One owner for decisions and integration.** The main session decides, writes externally and integrates; delegates
    report. [Why](current-decisions.md#execution-and-delegation)
 4. **Instructions guide, code enforces.** Skills carry judgment; the helper, tests, CI, the pre-push gate and server
-   protection decide what code can decide. Lean delivery provides advice only.
+   protection decide what code can decide. Core delivery provides advice only.
    [Why](current-decisions.md#instructions-and-protections)
 5. **Short instructions, measured routing.** Token caps per skill; hosts pick skills by description, load devflow automatically through
    the project routing line, and an authorized trigger eval and routing check can measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
@@ -30,7 +30,7 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 |---|---|---|---|---|
 | Global instructions | Safety, authority | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | Guidance |
 | Project AGENTS.md | Facts, commands, document map, boundaries | Imported by CLAUDE.md where needed | Loaded | Guidance |
-| Skills | The entry, six stages, lean, restraint, references, templates and three independent skills | Plugin `skills/` | Same folder | Guidance |
+| Skills | The entry and always-on core, six stages, references, templates and three independent skills | Plugin `skills/` | Same folder | Guidance |
 | Helper | `approval`, `delegation-check`, `merge-impact` | `skills/devflow/scripts/devflow-check.cjs` | Same file | Deterministic verdicts that hold the dependent step |
 | Agents | Delegated research, review and implementation | `general-purpose` with the brief | `spawn_agent` with the brief | Role limits are instructions; `delegation-check` is a tripwire, not isolation |
 | Specs | The contracts skills, helper and tests rely on | `docs/specs/`, not shipped | Same | Tests |
@@ -48,7 +48,7 @@ absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 
 - **Skills.** The model-invocable entry `devflow` reads common guidance before routing, identifies the change and
   keeps the branch, approval and push gates. Users can invoke any of the six stages directly. The entry reads them
-  by path. Plan, Design and Test read `devflow-restraint` to focus decisions and checks. Build uses lean guidance.
+  by path. The entry carries the lean coding rules and four restraint lines, and a `SessionStart` hook delivers them at every session start; Plan, Design and Test keep their stage detail.
   Design's `assets/` hold the intent, spec, plan and REVIEW.md templates.
   [Why](current-decisions.md#entry-points-and-stages). The independent skills `decision-interview`, `write-prompts`
   and `agent-instruction-design` work in any repository. [Why](current-decisions.md#independent-skills)

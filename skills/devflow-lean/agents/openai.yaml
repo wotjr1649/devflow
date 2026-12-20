@@ -1,5 +1,0 @@
-interface:
-  display_name: "Devflow Lean"
-  short_description: "Apply devflow lean coding advice"
-policy:
-  allow_implicit_invocation: false

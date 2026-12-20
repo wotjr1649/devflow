@@ -80,7 +80,7 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
     re-attached after compact, eval. External advice to move repeated rules into hooks is kept separate from devflow's
     [current choice](../design/current-decisions.md#instructions-and-protections).
   - [Claude session events](https://code.claude.com/docs/en/hooks#sessionstart) and
-    [Codex events and trust](https://developers.openai.com/codex/hooks/) inform the lean delivery checks.
+    [Codex events and trust](https://developers.openai.com/codex/hooks/) inform the core delivery checks.
   - [Plugin reference](https://code.claude.com/docs/en/plugins-reference),
     [Plugin components](https://code.claude.com/docs/en/plugins/components),
     [Plugin loading](https://code.claude.com/docs/en/plugins/loading): namespaces, agent frontmatter limits,

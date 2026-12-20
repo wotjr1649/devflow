@@ -1,5 +1,0 @@
-interface:
-  display_name: "Devflow Restraint"
-  short_description: "Apply devflow restraint advice"
-policy:
-  allow_implicit_invocation: false

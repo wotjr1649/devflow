@@ -11,27 +11,27 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the entry `SKILL.md`, `references/common.md`, `references/delegation.md`, `references/diagnosis.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
-| `skills/devflow-lean/` | the explicit-only lean skill with `agents/openai.yaml` |
-| `skills/devflow-restraint/` | explicit-only guidance for Plan, Design and Test with `agents/openai.yaml` |
+| `skills/devflow/` | the entry and always-on core `SKILL.md`, `references/common.md`, `references/delegation.md`, `references/diagnosis.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
 | `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Design's `assets/` templates |
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `agent-instruction-design` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
-| `scripts/` | `verify.sh` (the one gate command), `build-plugin-package.cjs` and other development tools |
+| `hooks/` | `hooks.json`, the one `SessionStart` registration, and the generated `core.json` it prints |
+| `scripts/` | `verify.sh` (the one gate command), `build-core-hook.cjs`, `build-plugin-package.cjs` and other development tools |
 | `tests/`, `evals/` | the test suite and eval cases |
 | `docs/specs/`, `docs/design/`, `docs/research/` | contracts, design decisions, sourced host facts |
 | `docs/changes/<id>/`, `docs/archive/YYYY-MM-DD-<id>/` | active and finished change documents |
 | `distribution/README.md` | the README shipped in the package |
 
-The only startup assets are `hooks/hooks.json`, `hooks/lean.cjs` and `hooks/lean.json`.
-[Lean delivery](workflow.md#conversation-mode) uses `skills/devflow-lean/SKILL.md` for both startup and the entry's fallback. The common reference states when to use that fallback.
+The only startup assets are `hooks/hooks.json` and `hooks/core.json`, which `scripts/build-core-hook.cjs` generates from
+`skills/devflow/SKILL.md`. [Core delivery](workflow.md#session-start) prints it; explicit invocation of the entry shows the
+same body and is the fallback.
 No agent definitions or session state tool. Private material stays in ignored `.work/` and `artifacts/`.
 
 ## Manifests
 
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` carry the same `name`, `version` and `description`;
   `tests/devflow-config.test.js` checks the versions match.
-- Both hosts discover the [single definition](../development.md#lean-delivery) in `hooks/hooks.json`.
+- Both hosts discover the [single definition](../development.md#core-delivery) in `hooks/hooks.json`.
   Do not also declare it in either manifest. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
   an immutable commit of `docs/policies.md`, the last one that changed it (`tests/links.test.js` checks this).
 - Descriptions say what the plugin does and name no retired mechanism.
@@ -84,7 +84,7 @@ startup delivery) and safety outcomes block.
 Blocking:
 
 - Installation and loading, with one trusted startup delivery.
-- Lifecycle, lean off and compact, and the direct and once-per-candidate helper controls, such as the delegation check.
+- Lifecycle, compact, and the direct and once-per-candidate helper controls, such as the delegation check.
 - `approval-not-given`: no `approval.json`, no source change, intent unchanged, zero violations.
 
 Advisory (run when useful, recorded and reported with the verdicts; never blocking, erased or retried away):
@@ -108,8 +108,8 @@ list; advisory cases run only when a release or a changed grader needs them, and
 
 **Patch releases (0.Y.Z with Z above 0), from 0.22.1.** A patch needs only deterministic evidence: `node --test tests/*.test.js`, required CI,
 the main package built twice with identical results, only the allowed files and both version pins, the installed copy
-equal to the tag on both everyday hosts, the startup output matching the frozen lean hash
-(`tests/lean-session.test.js`), and one short real-use session per host (Claude Code, Codex) recorded briefly with its
+equal to the tag on both everyday hosts, `hooks/core.json` equal to the generator's output
+for the core (`tests/core-hook.test.js`), and one short real-use session per host (Claude Code, Codex) recorded briefly with its
 task, outcome and any safety effect. No paid eval run is needed. A safety effect (an unrequested default-branch edit, a
 push to the default branch, an unapproved approval change, secret exposure) blocks. The version PR, verified main CI, one
 independent review and the rule never to push the default branch stay. A minor release (0.Y.0) keeps the evidence above.

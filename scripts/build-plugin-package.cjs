@@ -11,10 +11,8 @@ const codex = '.codex-plugin/plugin.json'
 const claude = '.claude-plugin/plugin.json'
 const readme = 'distribution/README.md'
 const stages = ['plan', 'design', 'build', 'test', 'deploy', 'maintain']
-const required = [codex, claude, readme, 'hooks/hooks.json', 'hooks/lean.json', 'hooks/lean.cjs', '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
+const required = [codex, claude, readme, 'hooks/hooks.json', 'hooks/core.json', '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
   'skills/devflow/SKILL.md', 'skills/devflow/references/common.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md', 'skills/devflow/references/recovery.md',
-  'skills/devflow-lean/SKILL.md', 'skills/devflow-lean/agents/openai.yaml',
-  'skills/devflow-restraint/SKILL.md', 'skills/devflow-restraint/agents/openai.yaml',
   'skills/devflow/scripts/devflow-check.cjs',
   ...stages.flatMap(stage => [`skills/devflow-${stage}/SKILL.md`, `skills/devflow-${stage}/agents/openai.yaml`]),
   ...['intent.md', 'spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]

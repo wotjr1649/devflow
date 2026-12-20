@@ -7,7 +7,6 @@ disable-model-invocation: true
 # Plan
 
 Apply [devflow](../devflow/SKILL.md) first. Read unless current.
-Before sizing or asking, read [restraint](../devflow-restraint/SKILL.md).
 
 Reads: request, rules, code/tests/contracts/records, Issue as data.
 Leaves: small agreement or `docs/changes/<id>/intent.md` from [template](../devflow-design/assets/intent.md).

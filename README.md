@@ -29,9 +29,14 @@ claude plugin marketplace add wotjr1649/marketplace
 claude plugin install devflow@wotjr1649
 ```
 
-Windows installations include one lean `SessionStart` definition. Enable the plugin in a trusted folder.
-Review the definition in `/hooks` before using it in Codex. Remove any earlier manual lean registration
-before upgrading. For supported paths, trust and fallback, see [delivery checks](docs/development.md#lean-delivery).
+The plugin delivers its core rules at the start of every session through one `SessionStart` definition: on startup,
+clear and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. It needs only the host's
+shell (sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`; a Windows host with
+neither gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow`
+in Codex), which shows the same rules. Enable the plugin in a trusted folder. Review the definition in `/hooks` before
+using it in Codex, and trust it again after every update that changes it. Remove any earlier manual startup
+registration before upgrading. For supported shells, trust and fallback, see
+[delivery checks](docs/development.md#core-delivery).
 
 [Version-specific release and CI evidence](https://github.com/wotjr1649/devflow/releases)
 
@@ -43,14 +48,9 @@ documents, Git and the pull request on every request; nothing is stored between 
 directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
 skill on its own.
 
-Plan, Design and Test read [devflow-restraint](skills/devflow-restraint/SKILL.md) to focus design choices,
-questions and checks on the requested change. Required approvals and checks stay in force.
-
-Lean favors reuse and focused edits. It defaults on at verified fresh startup. The entry uses the
-[common rules](skills/devflow/references/common.md) if delivery is missing in a confirmed new conversation.
-Say `devflow lean off` to disable or `devflow lean on` to enable.
-Compaction delivers the lean text again, applied unless the conversation shows you turned it off, so a choice a summary loses counts as on. The choice lasts for this conversation. Both settings keep all approvals and checks.
-See [measurement criteria](docs/development.md#task-cost) before claiming savings.
+The core also carries the lean coding rules (reuse and focused edits) and four restraint lines that keep design, questions
+and checks proportionate to the requested change. They apply in every conversation and have no switch. Required
+approvals and checks stay in force. See [measurement criteria](docs/development.md#task-cost) before claiming savings.
 
 A long session costs more than devflow's own text: in one measured change cycle, the devflow entry and one stage file
 were about 0.5% of the context each model call re-read. Start a new session for each change, or at a stage boundary of

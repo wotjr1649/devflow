@@ -525,8 +525,8 @@ shells are sh, Git Bash and PowerShell 7. Windows PowerShell 5.1 only launches P
 a Windows host with neither Git Bash nor PowerShell 7 gets no startup delivery and keeps explicit invocation of the
 entry, which shows the same body.
 
-The hook starts only the shell the host chose, `/bin/cat` and PowerShell 7 at its fixed path: no Node, no executable
-resolved through `PATH` or the working directory. It reads no event input and writes no file or log. The host-supplied
+The hook starts only the shell the host chose, `/bin/cat`, `/usr/bin/uname` and PowerShell 7 at its fixed path: no Node,
+no executable resolved through `PATH` or the working directory. It reads no event input and writes no file or log. The host-supplied
 `CLAUDE_PLUGIN_ROOT` is the trust basis for the plugin location: the hook prints nothing, exit 0, unless that root is
 absolute in a form the running platform resolves, is no network form, has no symlink or junction in any component and
 holds a regular `hooks/core.json`. A drive-letter root counts as absolute only under Git Bash and PowerShell.

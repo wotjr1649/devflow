@@ -39,7 +39,7 @@ No agent definitions or session state tool. Private material stays in ignored `.
 ## Package
 
 `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>` prints a reproducible parentless Git commit that
-names the source SHA. Its `plugin/` tree holds both manifests, the three startup assets, the tracked skills (helper, templates and
+names the source SHA. Its `plugin/` tree holds both manifests, the two startup assets, the tracked skills (helper, templates and
 `agents/openai.yaml` included), the distribution README, license files and the credits, whose source-document links
 point to the exact source commit. Tests, Git hooks, development tools and private files stay out. Building twice from
 one SHA gives one tree; the package test checks the allowlist.

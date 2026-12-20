@@ -66,7 +66,7 @@ test('one SessionStart group with the matcher, timeout and a command both shell 
   assert.ok(!command.includes('\r') && !/[^\x00-\x7f]/.test(command))
 })
 
-test('the hook starts only the host shell, /bin/cat and the fixed PowerShell 7, reads no input and uses no PATH lookup (AC6)', () => {
+test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixed PowerShell 7, reads no input and uses no PATH lookup (AC6)', () => {
   const { sh, ps } = split()
   assert.match(sh, /exec \/bin\/cat -- core\.json\nexit 0$/)
   assert.deepEqual(sh.match(/\/(?:usr\/)?bin\/\w+/g).sort(), ['/bin/cat', '/usr/bin/uname'])

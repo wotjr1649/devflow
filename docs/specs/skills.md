@@ -54,8 +54,9 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 ## Skill descriptions
 
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. Concrete
-  triggers apply to model-invoked skills; the explicit-only stage skills end with "Use when explicitly invoked." Hosts pick a skill from its description and drop long ones when many are installed; in a project, the devflow entry
-  loads automatically only through the [routing line](repository.md#project-agentsmd-format).
+  triggers apply to model-invoked skills; the explicit-only stage skills end with "Use when explicitly invoked." Hosts pick a skill from its description and drop long ones when many are installed; trusted session-start
+  delivery brings the core, the project [routing line](repository.md#project-agentsmd-format) steers workflow selection for
+  consequential changes, and explicit invocation is the fallback when a host skips delivery.
 - An independent skill's description names no other skill and does not overlap another's scope.
 - After a description change, the [trigger eval](eval.md) can measure routing.
 

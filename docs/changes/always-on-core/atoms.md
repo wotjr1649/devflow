@@ -17,6 +17,17 @@ Spec rule 2. Source texts are quoted from the sources at base `2c745149`. "Core 
 | 9 | R1 merged into the L1 line (both say no speculative options) | 482 | over 480 |
 | 10 | "test/assert self-check", "owner decisions to user"; R1 on its own line | 480 | **adopted first version, committed** |
 
+| 11 | "recommended first with outcomes" | 479 | rejected: drops "each" of R3 (explain each outcome) |
+| 12 | "credible failures" for "credible failure modes" | 479 | rejected: R4 names failure modes |
+| 13 | "Handoff resume: first action this turn." | 478 | rejected: E10 says do its first action; the shorter line no longer tells the model to act |
+| 14 | "every affected caller, test, fixture, config, export" singular form | 480 | no gain |
+| 15 | R3 clauses separated by semicolons | 480 | no gain |
+| 16 | "stdlib/platform" and "installed deps" | 480 | no gain |
+| 17 | "recommended first, each outcome" and "recommended first, outcomes explained" | 480 | no gain |
+| 18 | L6 merged into the L3 line | 480 | no gain |
+
+Decision: no wording below 480 carries every atom without blurring one (attempts 11-13 are the only smaller ones and each drops a word that carries an atom's meaning). Attempts 11-18 were measured without a candidate commit. The adopted version is attempt 10 at 480 tokens, the cap stays 480.
+
 Attempts 1-4 are not candidates: each was measured against the earlier 400 cap and 3 and 4 already blurred meaning.
 
 ## Atoms

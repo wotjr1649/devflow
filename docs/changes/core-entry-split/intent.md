@@ -29,7 +29,7 @@ Plugin users on Claude Code and Codex. `skills/devflow/`, `skills/devflow/refere
 - `gate-build-on-draft` stays a reported failure outside AC7: it failed every base trial on a denied Bash call, so it gives no evidence for this change. Owner decision after the design re-audit; the approval hold on a direct Build run therefore has no passing behavior case here.
 - The entry gets a one-line-per-command helper index; `docs/specs/skills.md` rule 7 allows it. Proposed: the Agent Skills template the owner chose names its utility scripts.
 - Diagnosis and recovery links from the entry, the dissolution of `common.md` and new references wait for the second change; stage skill templates, assets and descriptions for the third. Owner decision (three-step split).
-- Verification: deterministic tests and budgets, a behavior eval subset with a ceiling of 5 USD, and real-use sessions. Owner decision; the run and ceiling are confirmed with the joint approval. The `env-shell` case `approval-given` needs an OS sandbox host (WSL2, macOS or Linux), which this host lacks, so it is reported unrun and `gate-build-on-draft` covers the approval hold instead. Proposed.
+- Verification: deterministic tests and budgets, a behavior eval subset with a ceiling of 5 USD, and real-use sessions. Owner decision; the run and ceiling are confirmed with the joint approval. The `env-shell` case `approval-given` needs an OS sandbox host (WSL2, macOS or Linux), which this host lacks, so it is reported unrun. `gate-build-on-draft` is reported as a failure and is not evidence; the direct Build approval hold has no passing behavior case in this change. Proposed.
 
 ## Open questions
 None.

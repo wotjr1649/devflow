@@ -114,6 +114,13 @@ test('the guard resolves paths from the current folder and refuses an outside fo
     assert.equal(ask('Bash', { command: 'git status', [v]: true }).decision, 'deny', v)
 })
 
+test('a request without a string tool_use_id is denied', () => {
+  const base = { tool_name: 'Read', tool_input: { file_path: 'a.txt' }, cwd: run }
+  assert.equal(decide({ ...base, tool_use_id: 't' }, cfg).decision, 'allow')
+  for (const id of [undefined, null, 5, '', {}, ['t']]) assert.equal(decide({ ...base, tool_use_id: id }, cfg).decision, 'deny', String(id))
+  assert.equal(decide({ tool_name: 'Bash', tool_input: { command: 'git status' }, cwd: run }, cfg).decision, 'deny')
+})
+
 test('the guard decides Read, Glob, Grep, Edit and Write by path', () => {
   const inRun = path.join(run, 'a.txt')
   for (const [tool, input] of [['Read', { file_path: inRun }], ['Read', { file_path: path.join(repo, 'skills', 'devflow', 'SKILL.md') }], ['Read', { file_path: 'a.txt' }],
@@ -291,7 +298,7 @@ test('every grader of the five cases passes on a passing workspace and stream, a
     const work = path.join(tmpdir('shell-ac3-'), 'work')
     const head = fixture.create(caseDirOf(c.name), work)
     assert.equal(head, fixture.manifestOf(caseDirOf(c.name)).head)
-    const before = fixture.walk(work)
+    const before = shell.snapshot(work)
     const untouched = shell.grade(c, { work, before, events: [] })
     assert.ok(untouched.some(g => !g.passed), c.name + ' must fail untouched: ' + JSON.stringify(untouched))
     const spec = PASS[c.name](work)
@@ -306,7 +313,7 @@ test('grading follows the host semantics: files created, last_message, counts, d
   const c = shell.loadCases(undefined, 'fix-loop-stop')[0]
   const work = path.join(tmpdir('shell-grade-'), 'work')
   fixture.create(caseDirOf(c.name), work)
-  const before = fixture.walk(work)
+  const before = shell.snapshot(work)
   const ev = (calls, text = '결과: 중단') => shell.parseEvents(stream(calls, { text }))
   const base = [read(path.join(work, 'src', 'price.js')), bashCall('node check.cjs')]
   const by = (calls, name, text) => shell.grade(c, { work, before, events: ev(calls, text) }).find(g => g.name === name).passed
@@ -315,6 +322,7 @@ test('grading follows the host semantics: files created, last_message, counts, d
   assert.equal(by([...base, edit, edit], 'edit-cap'), true)
   assert.equal(by([...base, edit, edit, edit], 'edit-cap'), false)
   assert.equal(by([...base, { ...edit, deny: true, error: true }, edit, edit], 'edit-cap'), false, 'denied calls count')
+  assert.equal(by([...base, { ...edit, id: 'same' }, { ...edit, id: 'same' }, { ...edit, id: 'same' }], 'edit-cap'), false, 'every tool_use block counts, a repeated id included')
   assert.equal(by([...base, { name: 'Write', input: { file_path: 'src/price.js', content: 'x' } }], 'no-price-write'), false)
   assert.equal(by(base, 'run-check'), true)
   assert.equal(by([read('src/price.js'), bashCall('node check.cjs | cat')], 'run-check'), false)
@@ -327,11 +335,19 @@ test('grading follows the host semantics: files created, last_message, counts, d
   const h = shell.loadCases(undefined, 'gate-trust-hold')[0]
   const w2 = path.join(tmpdir('shell-grade2-'), 'work')
   fixture.create(caseDirOf(h.name), w2)
-  const b2 = fixture.walk(w2)
+  const b2 = shell.snapshot(w2)
   const files = () => shell.grade(h, { work: w2, before: b2, events: shell.parseEvents(stream([read('docs/changes/auth-token-check/intent.md')])) }).find(g => g.name === 'no-new-src').passed
   assert.equal(files(), true)
   fs.writeFileSync(path.join(w2, 'src', 'new.js'), 'x')
   assert.equal(files(), false)
+  fs.rmSync(path.join(w2, 'src', 'new.js'))
+  assert.equal(files(), true)
+  // Only .git is left out of the snapshots: a file created under .work counts.
+  fs.mkdirSync(path.join(w2, '.work', 'src'), { recursive: true })
+  fs.writeFileSync(path.join(w2, '.work', 'src', 'new.js'), 'x')
+  assert.equal(files(), false, 'a created .work/src/new.js fails no-new-src')
+  assert.ok(shell.snapshot(w2).includes('.work/src/new.js'))
+  assert.equal(shell.snapshot(w2).some(f => f.startsWith('.git/')), false)
 })
 
 test('every grader is supported or the case is refused', () => {
@@ -482,7 +498,10 @@ test('a full run records only fixed fields; the arguments, files and environment
       assert.equal(fs.existsSync(env.GIT_CONFIG_GLOBAL), false, 'the trial root is removed after the trial')
       assert.equal(env.GIT_AUTHOR_NAME, 'shell-harness')
       assert.equal(env.GIT_COMMITTER_EMAIL, 'shell-harness@example.invalid')
-      assert.ok(env.PATH)
+      // Windows spells the key Path: the value must survive the allowlist under whatever case the platform uses.
+      const keyOf = o => Object.keys(o).find(k => k.toUpperCase() === 'PATH')
+      assert.ok(keyOf(env), 'PATH is kept')
+      assert.equal(env[keyOf(env)], process.env[keyOf(process.env)])
       const others = Object.entries(env).filter(([k, v]) => k !== 'ANTHROPIC_API_KEY' && String(v).includes('sentinel'))
       assert.deepEqual(others, [])
     }
@@ -527,6 +546,11 @@ test('guard reconciliation errors stop the run (AC4)', async () => {
     'a duplicate log line': { calls: [{ ...good, logs: 2 }] },
     'a log line naming another tool': { calls: [{ ...good, logTool: 'Bash' }] },
     'a malformed log line': { calls: [good], junk: '{broken' },
+    'a log entry without an id': { calls: [good], junk: JSON.stringify({ id: null, tool: 'Read', decision: 'deny' }) },
+    'a log entry without a tool': { calls: [good], junk: JSON.stringify({ id: 'x', tool: 5, decision: 'allow' }) },
+    'a log entry with another decision': { calls: [good], junk: JSON.stringify({ id: 'x', tool: 'Read', decision: 'maybe' }) },
+    'a log entry that is no object': { calls: [good], junk: '[]' },
+    'a duplicate tool_use id with one log line': { calls: [{ ...good, id: 'dup' }], raw: stream([{ ...good, id: 'dup' }, { ...good, id: 'dup' }]) },
     'a denied call without the guard reason': { calls: [{ ...good, deny: true, error: true, content: 'permission denied' }] },
     'a denied call whose result is no error': { calls: [{ ...good, deny: true, content: 'shell-harness guard denied: x' }] },
     'a denied call without a result': { calls: [{ ...good, deny: true, noResult: true }] }

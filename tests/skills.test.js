@@ -139,7 +139,7 @@ test('skill files link only what the skills spec allows, each to a file, and cit
 test('the entry keeps the approval gate and the branch check, the core the branch and push invariants, and the templates and helper agree on approval', () => {
   const entry = read(ENTRY)
   const gates = section(entry, '## Gates')
-  assert.match(gates, /^- \[ \] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`\. A change folder with no `approval\.json` and no Status line holds only drafts: hold for Design without running the helper\.$/m)
+  assert.match(gates, /^- \[ \] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`\. After reading its documents, a change folder with no `approval\.json` and no Status line holds only drafts: hold for Design without running the helper\.$/m)
   assert.match(gates, /^- \[ \] Before edits, verify the checked-out branch yourself through the trusted host or by reading `\.git\/HEAD`, then apply the core's branch rule\.$/m)
   const safety = section(read(CORE), '## Safety')
   assert.match(safety, /Before editing, verify which branch is checked out\. Edit the default branch only when the user explicitly asks; otherwise create or reuse a task branch without asking\. If the branch cannot be verified, hold edits and edit requests\./)
@@ -355,12 +355,12 @@ test('no current file names the dissolved common.md or the renamed recovery.md',
 test('Build carries the two references-split lines and links approval for the Git-free and unverified case', () => {
   const lines = read(stageFile('build')).split('\n')
   assert.ok(lines.includes('Git-free/unverified: [Approval](../devflow/references/approval.md) first or hold.'))
-  assert.ok(lines.includes('Reads: scope/files/checks. Consequential: docs/plan; no `approval.json` or Status line -> Design without the helper; else shell, `approval <folder>` -> `build: ready` or Design.'))
+  assert.ok(lines.includes('Reads: scope/files/checks. Consequential: read docs/plan; no `approval.json` or Status line -> Design without the helper; else shell, `approval <folder>` -> `build: ready` or Design.'))
 })
 
 test('the draft rule is in the approval reference and limited to a build or merge', () => {
   const drafts = section(read(APPROVAL), '## Drafts')
-  assert.match(drafts, /^For a build or a merge, a change folder with no `approval\.json` and no Status line in its documents holds only drafts/m)
+  assert.match(drafts, /^For a build or a merge, read the change documents first\. A folder with no `approval\.json` and no Status line in those documents holds only drafts/m)
   assert.match(drafts, /A folder whose documents carry Status lines keeps its helper check\./)
   assert.doesNotMatch(drafts, /\bapprove\b/, 'recording an approval is not a draft case')
 })

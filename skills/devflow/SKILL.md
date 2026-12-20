@@ -27,7 +27,7 @@ Read the first matching stage file by path; never invoke it as a skill.
 
 ## Gates
 - [ ] Before edits, verify the checked-out branch yourself through the trusted host or by reading `.git/HEAD`, then apply the core's branch rule.
-- [ ] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`. A change folder with no `approval.json` and no Status line holds only drafts: hold for Design without running the helper.
+- [ ] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`. After reading its documents, a change folder with no `approval.json` and no Status line holds only drafts: hold for Design without running the helper.
 
 ## Reports and shared work
 - Report the scope, the revision, each check with its command, exit and conditions, and each review with its reviewer, findings and action. Reuse evidence only when it matches exactly.

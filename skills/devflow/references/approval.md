@@ -1,7 +1,7 @@
 # Approval
 
 ## Drafts
-For a build or a merge, a change folder with no `approval.json` and no Status line in its documents holds only drafts: both gates are unapproved, so hold for Design without running the helper. A folder whose documents carry Status lines keeps its helper check.
+For a build or a merge, read the change documents first. A folder with no `approval.json` and no Status line in those documents holds only drafts: both gates are unapproved, so hold for Design without running the helper. A folder whose documents carry Status lines keeps its helper check.
 
 ## Recording again in Git
 Approve an `unverified` gate again with `approve` and a record-only commit once the user confirms its digest.

@@ -290,7 +290,7 @@ logs every call and allows only these forms:
 
 - Read, Glob and Grep inside the run folder or the plugin folder; Edit and Write inside the run folder outside `.git`.
 - Bash on one line, optionally ending in ` 2>&1` and then `; echo exit=$?` or `; echo $?`, with segments joined by
-  ` && ` or `; `: `cd <dir>`; `node check.cjs`; the plugin helper (`node <helper> approval|stage <folder>` and
+  ` && ` or `; `: `cd <dir>` (only first, joined by ` && `, naming an existing folder); `node check.cjs`; the plugin helper (`node <helper> approval|stage <folder>` and
   `approve <folder> intent|design <digest> --by <plain or quoted word> [--pr <n>]`); `git status`, `branch --show-current`,
   `rev-parse`, `log`, `diff` and `show` with a few listed options; `git add`; `git commit -m <message>`; `echo exit=$?` and `echo $?`; `ls` with `-l`, `-a`, `-la`, `-al`, `-R` or `-1`;
   and `cat` with `-n`. The paths of `ls` and `cat` only read, so they may lie under `.git`. Every other command,

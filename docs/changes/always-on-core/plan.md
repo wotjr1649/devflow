@@ -26,7 +26,7 @@ Pinned `tiktoken` `o200k_base`, LF endings. Local Windows host: Git Bash and Pow
 - `node tests/devflow-token-budget.cjs`: core at most the adopted cap, injection within it, every route at most 1,300.
 - `node --test tests/*.test.js`: pass, no new skips other than platform-unavailable shells, each named with its reason.
 - `git diff --stat 2c745149`: only files listed above and this change folder.
-- Review targets: a lost or weakened atom, OS-dependent output, an interpreter or PATH lookup in the hook, a stale lean or restraint claim in a current contract, a delivery file out of sync.
+- Review targets: a lost or weakened atom, OS-dependent output, a runtime other than the allowed shells, or a PATH or working-directory lookup, in the hook, a stale lean or restraint claim in a current contract, a delivery file out of sync.
 
 ## CI
 Required checks of `.github/workflows/test.yml` on the PR head (Linux and macOS jobs are required by `docs/specs/repository.md`). CI provides the POSIX evidence for AC5 and AC6. Windows jobs are advisory in the repository contract, but this change also requires the Windows job to run the hook tests and pass on the reviewed head before merge, recorded in the PR; local Windows runs alone do not satisfy it. No repository setting changes.

@@ -3,7 +3,7 @@
 Implements [the spec](spec.md).
 
 ## Files and order
-1. Core (Rules 1-2, exact lines; measured 479 tokens). Then `node scripts/build-core-hook.cjs`.
+1. Core (Rules 1-2, exact lines; measured 480 tokens). Then `node scripts/build-core-hook.cjs`.
 2. Build skill (Rule 4), workflow.md and repository.md (Rule 5).
 3. Hold rubric (Rule 6); the eval case and its pins stay.
 4. Tests (Rule 7); run the suite and the budget.

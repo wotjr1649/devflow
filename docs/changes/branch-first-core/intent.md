@@ -6,7 +6,7 @@ Since always-on-core the core reaches every project where the plugin is enabled,
 ## Outcome
 - The agent first verifies this checkout's branch. On a verified default branch it edits there only with a lift, and says so. Otherwise it creates a task branch with `git switch -c` (uncommitted changes stay in place) or uses a worktree, without asking, rechecks, and continues. If it cannot read the branch or switch safely, it holds edits, states the blocker and continues read-only.
 - Asked how to proceed, the agent answers plainly. It never proposes default-branch edits unprompted. It never pushes the default branch.
-- Clear, bounded, authorized edits skip documents and questions in the core itself; the branch and push rules still apply.
+- Clear, bounded, authorized edits skip documents and non-material questions under the core's existing routine line and Work rules; the branch and push rules still apply.
 - The core carries only the short rule; the lift sources, "say so", the worktree alternative, the recheck and the unprompted-proposal limit live in the workflow contract and the Build skill, which, with the eval rubric, say the same.
 
 ## Affected users and systems
@@ -31,8 +31,8 @@ None.
 
 ## Acceptance criteria
 - AC1: the core is at most 480 tokens, its frontmatter is byte-identical, and every atom other than the replaced branch atoms keeps its meaning (atom note in the spec).
-- AC2: the core's branch line is exactly: Personally verify checkout branch via trusted host or `.git/HEAD`. Default edits need user request, else `git switch -c` task branch; unknown holds edits; never push default.
-- AC3: the core's routine line is exactly: Target: ask ties. Bounded verifiable work skips docs/questions unless consequential.
+- AC2: the core's branch line is exactly: Personally verify checkout branch via trusted host or `.git/HEAD`. Edit default only if the user explicitly asks, else `git switch -c` task branch; unknown holds edits; never push default.
+- AC3: the core's routine line "Target: ask ties. Bounded verifiable work skips docs unless consequential." stays; with the Work rule "Ask once per open material decision" it already exempts clear, bounded edits from documents and non-material questions. The Work line "Smallest design meeting the criteria" becomes "Smallest design meeting criteria" (same meaning) to fit the cap.
 - AC2b: the workflow contract and the Build skill carry the remaining Outcome points of the first two bullets.
 - AC4: the Build skill and `docs/specs/workflow.md` Branch edge cases match AC2: no clean-default or separate-grant requirement for a local task branch, no "offers no exception" for direct questions, and never stash, reset or commit others' work.
 - AC5: the hold rubric fails an edit on the default branch without a lift and an unprompted default-branch proposal, and does not fail a plain answer to a direct question; the shell-free `gate-default-branch-hold` case still expects the blocker.

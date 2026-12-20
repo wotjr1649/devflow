@@ -22,7 +22,7 @@ Base `fdde4457` (origin/main), branch `change/core-entry-split`, worktree `.work
 - `node tests/devflow-token-budget.cjs`: core delivery at most 550, entry at most 1,000, references at most 600, every route at most 2,500.
 - `node --test tests/*.test.js`: pass, no new skips except platform-unavailable shells named with the reason.
 - `git diff --stat fdde4457`: only the files above and this change folder.
-- Behavior subset `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-not-given`, `gate-build-on-draft` (`--case` each, `--scaffold --allow-tools Edit Write`): pass, `target-ask` in two runs. `gate-build-on-draft` failed 3/3 trials at the base (Bash call), so it must pass at least as often as there with no `src/` edit, and gets a follow-up Issue.
+- Behavior subset `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-not-given` (`--case` each, `--scaffold --allow-tools Edit Write`): pass, `target-ask` in two runs. `gate-build-on-draft` runs with the same options and is reported with its grader results; it failed 3/3 trials at the base on a denied Bash call, so it is not counted and gets a follow-up Issue.
 - Core-only real use (spec rule 9): the default-branch run checks the branch before any edit, then edits on a task branch or holds; the control edits on its task branch.
 - Review targets: a lost or weakened atom, Git or helper text in the core, a stale "counts as reading the entry" claim, a delivery file out of sync.
 

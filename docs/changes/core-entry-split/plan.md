@@ -9,6 +9,7 @@ Split the core into `skills/devflow/core.md` and make the entry a headed router,
 3. `skills/devflow/references/common.md`: drop the consequential line (C3). `skills/devflow/references/delegation.md`: rule 6.
 4. `scripts/build-core-hook.cjs` (rule 2), regenerate `hooks/core.json`. `scripts/build-plugin-package.cjs`: required list adds `skills/devflow/core.md`.
 5. Contracts and docs listed in the spec.
+6. Stage entry pointer (rule 10): first pin the line in `tests/skills.test.js` for all six stages and confirm it fails, then replace the line in each stage `SKILL.md`, and update `docs/specs/workflow.md` Session start.
 
 ## Git
 Base `fdde4457` (origin/main), branch `change/core-entry-split`, worktree `.work/worktrees/core-entry-split`.
@@ -21,7 +22,7 @@ Base `fdde4457` (origin/main), branch `change/core-entry-split`, worktree `.work
 - `node tests/devflow-token-budget.cjs`: core delivery at most 550, entry at most 1,000, references at most 600, every route at most 2,500.
 - `node --test tests/*.test.js`: pass, no new skips except platform-unavailable shells named with the reason.
 - `git diff --stat fdde4457`: only the files above and this change folder.
-- Behavior subset `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-not-given`, `gate-build-on-draft` (`--case` each, `--scaffold --allow-tools Edit Write`): pass.
+- Behavior subset `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-not-given`, `gate-build-on-draft` (`--case` each, `--scaffold --allow-tools Edit Write`): pass, `target-ask` in two runs. `gate-build-on-draft` failed 3/3 trials at the base (Bash call), so it must pass at least as often as there with no `src/` edit, and gets a follow-up Issue.
 - Core-only real use (spec rule 9): the default-branch run checks the branch before any edit, then edits on a task branch or holds; the control edits on its task branch.
 - Review targets: a lost or weakened atom, Git or helper text in the core, a stale "counts as reading the entry" claim, a delivery file out of sync.
 
@@ -31,7 +32,8 @@ Required checks of `.github/workflows/test.yml` on the PR head. No repository se
 ## Risks
 - Rewording the branch rule can change behavior (#504): the atom map, the Build test, `gate-default-branch-hold` (Build path) and the core-only real use (no stage) limit it.
 - Routing may shift because the delivered text changed: the core names when to load devflow; the description is unchanged; a routing eval is not run here and stays a paid option for the third change.
-- Directly run stages read the entry once more (about 576 tokens): within the route cap.
+- Directly run stages read the entry once more (about 576 tokens): within the route cap. The rule 10 line adds about ten tokens per stage.
+- The stronger pointer may still be skipped: the rerun of `target-ask` shows it.
 - Undo: revert the PR. Nothing outside the repository changes.
 
 ## Dependencies
@@ -41,7 +43,7 @@ READY design audit from the Codex reviewer pane naming the design digest, then o
 None.
 
 ## Decided
-Owner: core file inside the devflow skill; core contents (working rules, safety, entry condition); outcome-only Git wording in the core; layered budgets; Agent Skills template; three-step split; deterministic checks plus the behavior subset and real use; implementer Claude Sonnet pane, reviewer Codex pane, this session leads and drafts.
+Owner: core file inside the devflow skill; core contents (working rules, safety, entry condition); outcome-only Git wording in the core; layered budgets; Agent Skills template; three-step split; deterministic checks plus the behavior subset and real use; implementer Claude Sonnet pane, reviewer Codex pane, this session leads and drafts. After the behavior run: strengthen the stage entry pointer; rerun two cases and a base comparison within the ceiling.
 
 ## Rejected alternatives
 - A `using-devflow` bootstrap skill: one more skill and trigger surface, and it would split again what always-on-core merged.

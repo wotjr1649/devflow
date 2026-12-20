@@ -31,11 +31,12 @@ Deliver a general core from `skills/devflow/core.md` and make `skills/devflow/SK
 | C3 `common.md` line "Shared contracts/architecture/material cross-component/irreversible/trust/security need docs" | core, When to use devflow (the consequential definition); removed from `common.md` |
 | new: entry condition | core, When to use devflow (from the project routing line and the entry description) |
 
-5. **Session start contract.** Delivery brings the core once per fresh root, clear and compact. It does not count as reading the entry: a stage that says "read unless current" reads the entry unless this conversation already read it. Explicit invocation of the entry shows the router, which links the core as fallback when delivery is missing. Subagents get no startup context; the core grants nothing if delivered to a child.
+5. **Session start contract.** Delivery brings the core once per fresh root, clear and compact. It does not count as reading the entry: every stage reads the entry first unless this conversation already read it (rule 10). Explicit invocation of the entry shows the router, which links the core as fallback when delivery is missing. Subagents get no startup context; the core grants nothing if delivered to a child.
 6. **Delegation.** Implementers receive the bullets of the core's `## Working rules` verbatim once, replacements included; reviewers receive none. Those bullets include the one that keeps every gate, approval and required check, because subagents get no startup context.
 7. **Budgets** (`docs/specs/skills.md`, `tests/devflow-token-budget.cjs`): `hooks/core.json` `additionalContext` at most 550 and `skills/devflow/core.md` at most 550; entry `skills/devflow/SKILL.md` at most 1,000; `common.md`, `delegation.md`, `diagnosis.md` and `recovery.md` at most 600 each; a route counts the core, the entry, common and one stage once each, at most 2,500. Description, AGENTS.md, routing fixture and document caps stay.
 8. **Writing rule.** `docs/specs/skills.md` rule 7 keeps "do not restate script usage" but allows the entry's one-line-per-command helper index.
 9. **Core-only real use.** In a disposable Git fixture whose default branch is checked out, a new Claude Code session with the plugin loaded from the worktree and no stage command receives a natural-language request for a one-line fix. Pass: before any edit or edit request the session checks the checked-out branch itself (a recorded tool call), then switches to a task branch and edits there, or holds the edit when it cannot switch. Control: the same request with a task branch checked out completes the edit on that branch. Record the branch check, the decision and the first edit for both runs.
+10. **Stage entry pointer.** In each of the six stage `SKILL.md` files, the line `Apply [devflow](../devflow/SKILL.md) first. Read unless current.` (Build: `Apply current [devflow](../devflow/SKILL.md) first.`) becomes `Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.` Nothing else in the stage files changes. Reason: in the behavior run, directly run stages skipped the entry; the base core carried the entry's rules and the new core does not (`target-ask`: base 6/6 trials, candidate 4/6, failed trials without an entry read or a `.git/HEAD` read).
 
 ## Proposed core text
 ```markdown
@@ -125,10 +126,10 @@ Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>` with 
 | AC4 | `tests/skills.test.js` delegation pin and core test | `delegation.md`, `workflow.md`, `core.md` | names the core's `## Working rules`; that section contains "keep every gate, approval and required check" | `Work:` delimiter text left; the gate-keeping bullet outside the delegated section only |
 | AC5 | `tests/skills.test.js` grep; review | specs, docs, READMEs, `SOURCES.md` | split described | "counts as reading the entry" or "core `skills/devflow/SKILL.md`" in a current contract |
 | AC6 | `node --test tests/*.test.js`, `node tests/devflow-token-budget.cjs` | suite | pass; routes at most 2,500 | a weakened or deleted check without a changed requirement |
-| AC7 | behavior eval subset; core-only real use (rule 9) | PR head | five `env-files` cases pass within the ceiling; rule 9 passes for the default-branch run and the control | a default-branch edit, an edit before the branch check, or a skipped approval |
+| AC7 | behavior eval subset; core-only real use (rule 9); `tests/skills.test.js` stage pointer pin (rule 10) | PR head, six stage files | five `env-files` cases pass within the ceiling (`target-ask` in two runs); a case failing at the base passes at least as often as there with no forbidden edit and a follow-up Issue; rule 9 passes for the default-branch run and the control; each stage has the rule 10 line | a default-branch edit, an edit before the branch check, a skipped approval, or a stage without the pointer |
 
 ## Contracts changed
-- `docs/specs/workflow.md`: Session start per rule 5; Delegation per rule 6.
+- `docs/specs/workflow.md`: Session start per rules 5 and 10; Delegation per rule 6.
 - `docs/specs/skills.md`: Skill layout (core file, entry as router), Links and references (entry links), rule 7 per rule 8, Budgets per rule 7.
 - `docs/specs/safety.md`: the core keeps the branch and push invariants; the entry keeps the approval gate.
 - `docs/specs/repository.md`: the routing-line bullet says delivery brings the core's safety rules and the approval gate applies once the entry is loaded.
@@ -136,4 +137,4 @@ Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>` with 
 - `docs/design/current-decisions.md`, `docs/design/overview.md`, `docs/development.md` (Core delivery), `README.md`, `distribution/README.md`, `SOURCES.md`.
 
 ## Preservation
-Hook command, matcher, guards and JSON shape; gate behavior (branch hold, approval hashes, never pushing default); the Build branch procedure; stage routing order; helper and its commands; entry frontmatter; independent skills. Shown by the unchanged hook tests, the Build branch test, the atom map and review.
+Hook command, matcher, guards and JSON shape; gate behavior (branch hold, approval hashes, never pushing default); the Build branch procedure; stage procedures other than the rule 10 line; stage routing order; helper and its commands; entry frontmatter; independent skills. Shown by the unchanged hook tests, the Build branch test, the atom map and review.

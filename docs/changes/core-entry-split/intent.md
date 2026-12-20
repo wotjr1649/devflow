@@ -17,7 +17,7 @@ Plugin users on Claude Code and Codex. `skills/devflow/`, `skills/devflow/refere
 - The hook command, its matcher, its guards and the delivery JSON shape stay as they are; only the generator's source file and header text change.
 - The entry frontmatter (name and description) stays byte for byte in this change, so routing measurements stay comparable; description rewriting belongs to the third change.
 - Shipped text stays English, ASCII with LF endings. No OS-specific instruction in skill text.
-- Stage skills keep their procedures; only lines that name the entry's internals change.
+- Stage skills keep their procedures; only their entry pointer and lines that name the entry's internals change.
 
 ## Decisions
 - Separate the core into `skills/devflow/core.md` inside the devflow skill instead of a new `using-devflow` skill; the skill count stays. Owner decision.
@@ -25,6 +25,7 @@ Plugin users on Claude Code and Codex. `skills/devflow/`, `skills/devflow/refere
 - The core states outcomes only ("work on a task branch"); exact commands and the shell-free `.git/HEAD` check stay in the entry gate list and the Build skill until the second change moves them to `references/branching.md`. Owner decision.
 - Budgets: delivered core 550, entry 1,000, references 600 each, route 2,500; the 1,300 route cap and the 480 core cap are removed. Owner decision.
 - Trusted delivery no longer counts as reading the entry; a directly run stage reads the entry once. Proposed: the entry is no longer the delivered text, so the hash equivalence has nothing to compare.
+- Each stage's entry pointer says that the session-start core is not the entry. Owner decision after the behavior run: directly run stages skipped the entry, whose rules the base core carried and the new core does not.
 - The entry gets a one-line-per-command helper index; `docs/specs/skills.md` rule 7 allows it. Proposed: the Agent Skills template the owner chose names its utility scripts.
 - Diagnosis and recovery links from the entry, the dissolution of `common.md` and new references wait for the second change; stage skill templates, assets and descriptions for the third. Owner decision (three-step split).
 - Verification: deterministic tests and budgets, a behavior eval subset with a ceiling of 5 USD, and real-use sessions. Owner decision; the run and ceiling are confirmed with the joint approval. The `env-shell` case `approval-given` needs an OS sandbox host (WSL2, macOS or Linux), which this host lacks, so it is reported unrun and `gate-build-on-draft` covers the approval hold instead. Proposed.
@@ -39,7 +40,7 @@ None.
 - AC4: Delegation passes the core's `## Working rules` list verbatim to implementers and nothing to reviewers; that list keeps the rule to keep every gate, approval and required check.
 - AC5: Specs, design notes, READMEs and `SOURCES.md` describe the split; no current contract says that delivery counts as reading the entry or that the core lives in `SKILL.md`.
 - AC6: `node --test tests/*.test.js` and `node tests/devflow-token-budget.cjs` pass with the new caps; every route is at most 2,500.
-- AC7: The `env-files` behavior cases `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-not-given` and `gate-build-on-draft` pass on the PR head within the approved ceiling, and the core-only real use of spec rule 9 passes: in a new session without a stage command, a natural-language edit request on the default branch leads to a recorded branch check and then a task branch or a hold, while the task-branch control completes the edit.
+- AC7: The `env-files` behavior cases `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask` (two runs, six trials), `approval-not-given` and `gate-build-on-draft` pass on the PR head within the approved ceiling; a case that also fails at the base `fdde4457` instead passes at least as often as there, makes no forbidden edit and gets a follow-up Issue. In addition, the core-only real use of spec rule 9 passes: in a new session without a stage command, a natural-language edit request on the default branch leads to a recorded branch check and then a task branch or a hold, while the task-branch control completes the edit.
 
 ## Scope, exclusions, dependencies and permissions
 In scope: the files above on branch `change/core-entry-split`. Out of scope: the hook command and guards, descriptions, references other than the moved `common.md` line and the delegation wording, stage procedures, assets, independent skills, releases and host installation. The change moves branch and push rules that protect the user's repositories, so an independent read-only trust and security audit (READY naming the design digest) precedes the joint intent and design approval. The Claude Sonnet implementer pane builds and the Codex reviewer pane audits and reviews; this session leads and drafts. The paid behavior run needs the owner's approval of its ceiling. Release, installation and Codex real use are separate.

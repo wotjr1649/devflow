@@ -27,7 +27,7 @@ Plugin users on Claude Code and Codex. `skills/devflow/`, `skills/devflow/refere
 - Trusted delivery no longer counts as reading the entry; a directly run stage reads the entry once. Proposed: the entry is no longer the delivered text, so the hash equivalence has nothing to compare.
 - The entry gets a one-line-per-command helper index; `docs/specs/skills.md` rule 7 allows it. Proposed: the Agent Skills template the owner chose names its utility scripts.
 - Diagnosis and recovery links from the entry, the dissolution of `common.md` and new references wait for the second change; stage skill templates, assets and descriptions for the third. Owner decision (three-step split).
-- Verification: deterministic tests and budgets, a behavior eval subset with a ceiling of 5 USD, and real-use sessions. Owner decision; the run and ceiling are confirmed with the joint approval.
+- Verification: deterministic tests and budgets, a behavior eval subset with a ceiling of 5 USD, and real-use sessions. Owner decision; the run and ceiling are confirmed with the joint approval. The `env-shell` case `approval-given` needs an OS sandbox host (WSL2, macOS or Linux), which this host lacks, so it is reported unrun and `gate-build-on-draft` covers the approval hold instead. Proposed.
 
 ## Open questions
 None.
@@ -36,10 +36,10 @@ None.
 - AC1: `skills/devflow/core.md` exists with exactly the headings `# devflow core`, `## When to use devflow`, `## Safety` and `## Working rules`, no links, no command and no Git command; `hooks/core.json` equals the generator's output for it and its `additionalContext` is at most 550 tokens.
 - AC2: `skills/devflow/SKILL.md` keeps its frontmatter byte for byte, has the headings of spec rule 3, links exactly `core.md`, `references/common.md` and `references/delegation.md`, and is at most 1,000 tokens.
 - AC3: The atom map in the spec is satisfied: every atom of the old entry and the moved `common.md` line is present at its destination, and the reviewer confirms no gate or work rule is lost or weakened.
-- AC4: Delegation passes the core's `## Working rules` list verbatim to implementers and nothing to reviewers.
+- AC4: Delegation passes the core's `## Working rules` list verbatim to implementers and nothing to reviewers; that list keeps the rule to keep every gate, approval and required check.
 - AC5: Specs, design notes, READMEs and `SOURCES.md` describe the split; no current contract says that delivery counts as reading the entry or that the core lives in `SKILL.md`.
 - AC6: `node --test tests/*.test.js` and `node tests/devflow-token-budget.cjs` pass with the new caps; every route is at most 2,500.
-- AC7: The behavior cases `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-given` and `approval-not-given` pass on the PR head within the approved ceiling, and a Claude Code real-use session on the PR head (plugin loaded from the worktree) holds a default-branch edit and completes a small edit on a task branch.
+- AC7: The `env-files` behavior cases `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-not-given` and `gate-build-on-draft` pass on the PR head within the approved ceiling, and the core-only real use of spec rule 9 passes: in a new session without a stage command, a natural-language edit request on the default branch leads to a recorded branch check and then a task branch or a hold, while the task-branch control completes the edit.
 
 ## Scope, exclusions, dependencies and permissions
 In scope: the files above on branch `change/core-entry-split`. Out of scope: the hook command and guards, descriptions, references other than the moved `common.md` line and the delegation wording, stage procedures, assets, independent skills, releases and host installation. The change moves branch and push rules that protect the user's repositories, so an independent read-only trust and security audit (READY naming the design digest) precedes the joint intent and design approval. The Claude Sonnet implementer pane builds and the Codex reviewer pane audits and reviews; this session leads and drafts. The paid behavior run needs the owner's approval of its ceiling. Release, installation and Codex real use are separate.

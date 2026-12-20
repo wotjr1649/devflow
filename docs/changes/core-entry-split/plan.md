@@ -14,21 +14,22 @@ Split the core into `skills/devflow/core.md` and make the entry a headed router,
 Base `fdde4457` (origin/main), branch `change/core-entry-split`, worktree `.work/worktrees/core-entry-split`.
 
 ## Inputs and conditions
-`tiktoken` `o200k_base` from `npm ci --prefix tests`, LF endings. Local Windows host with Git Bash and PowerShell 7; POSIX hook behavior is checked by CI. Local checks run under `tether`. The behavior eval runs in Claude Code only, after review, with `--max-cost-usd` set from the approved ceiling (5 USD; seven cases cost about 1 USD last time).
+`tiktoken` `o200k_base` from `npm ci --prefix tests`, LF endings. Local Windows host with Git Bash and PowerShell 7; POSIX hook behavior is checked by CI. Local checks run under `tether`. The behavior eval runs in Claude Code on native Windows, `env-files` cases only (no WSL2 here, so the `env-shell` case `approval-given` is reported unrun), after review, with `--max-cost-usd` set from the approved ceiling (5 USD; seven cases cost about 1 USD last time). The core-only real use (spec rule 9) runs from an authorized herdr pane in a disposable fixture outside the repository; a new folder-trust prompt is an owner stop.
 
 ## Commands and expected assertions
 - `node scripts/build-core-hook.cjs` then `git diff --exit-code hooks/core.json`: no difference.
 - `node tests/devflow-token-budget.cjs`: core delivery at most 550, entry at most 1,000, references at most 600, every route at most 2,500.
 - `node --test tests/*.test.js`: pass, no new skips except platform-unavailable shells named with the reason.
 - `git diff --stat fdde4457`: only the files above and this change folder.
-- Behavior subset `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-given`, `approval-not-given`: pass.
+- Behavior subset `gate-default-branch-hold`, `gate-small-change-natural`, `target-ask`, `approval-not-given`, `gate-build-on-draft` (`--case` each, `--scaffold --allow-tools Edit Write`): pass.
+- Core-only real use (spec rule 9): the default-branch run checks the branch before any edit, then edits on a task branch or holds; the control edits on its task branch.
 - Review targets: a lost or weakened atom, Git or helper text in the core, a stale "counts as reading the entry" claim, a delivery file out of sync.
 
 ## CI
 Required checks of `.github/workflows/test.yml` on the PR head. No repository setting changes.
 
 ## Risks
-- Rewording the branch rule can change behavior (#504): the atom map, the Build test and `gate-default-branch-hold` limit it.
+- Rewording the branch rule can change behavior (#504): the atom map, the Build test, `gate-default-branch-hold` (Build path) and the core-only real use (no stage) limit it.
 - Routing may shift because the delivered text changed: the core names when to load devflow; the description is unchanged; a routing eval is not run here and stays a paid option for the third change.
 - Directly run stages read the entry once more (about 576 tokens): within the route cap.
 - Undo: revert the PR. Nothing outside the repository changes.

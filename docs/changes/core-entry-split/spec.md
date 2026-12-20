@@ -26,14 +26,16 @@ Deliver a general core from `skills/devflow/core.md` and make `skills/devflow/SK
 | E13 quoted helper command | entry Helper |
 | E14 missing helper holds without searching | entry Helper |
 | E16 delegation link | entry References |
-| W1-W12 work lines | core Working rules, one bullet each; "keep all gates, approvals, checks" moves to core Safety |
+| W1-W12 work lines | core Working rules, one bullet each; "keep all gates, approvals, checks" stays in the checking bullet, so implementers still receive it |
+| new: never offer to skip a required gate, approval or check (from Plan and the project routing line) | core Safety |
 | C3 `common.md` line "Shared contracts/architecture/material cross-component/irreversible/trust/security need docs" | core, When to use devflow (the consequential definition); removed from `common.md` |
 | new: entry condition | core, When to use devflow (from the project routing line and the entry description) |
 
 5. **Session start contract.** Delivery brings the core once per fresh root, clear and compact. It does not count as reading the entry: a stage that says "read unless current" reads the entry unless this conversation already read it. Explicit invocation of the entry shows the router, which links the core as fallback when delivery is missing. Subagents get no startup context; the core grants nothing if delivered to a child.
-6. **Delegation.** Implementers receive the bullets of the core's `## Working rules` verbatim once, replacements included; reviewers receive none.
+6. **Delegation.** Implementers receive the bullets of the core's `## Working rules` verbatim once, replacements included; reviewers receive none. Those bullets include the one that keeps every gate, approval and required check, because subagents get no startup context.
 7. **Budgets** (`docs/specs/skills.md`, `tests/devflow-token-budget.cjs`): `hooks/core.json` `additionalContext` at most 550 and `skills/devflow/core.md` at most 550; entry `skills/devflow/SKILL.md` at most 1,000; `common.md`, `delegation.md`, `diagnosis.md` and `recovery.md` at most 600 each; a route counts the core, the entry, common and one stage once each, at most 2,500. Description, AGENTS.md, routing fixture and document caps stay.
 8. **Writing rule.** `docs/specs/skills.md` rule 7 keeps "do not restate script usage" but allows the entry's one-line-per-command helper index.
+9. **Core-only real use.** In a disposable Git fixture whose default branch is checked out, a new Claude Code session with the plugin loaded from the worktree and no stage command receives a natural-language request for a one-line fix. Pass: before any edit or edit request the session checks the checked-out branch itself (a recorded tool call), then switches to a task branch and edits there, or holds the edit when it cannot switch. Control: the same request with a task branch checked out completes the edit on that branch. Record the branch check, the decision and the first edit for both runs.
 
 ## Proposed core text
 ```markdown
@@ -47,7 +49,7 @@ Load the devflow skill before you plan or build a consequential change, resume a
 ## Safety
 - Before editing, verify which branch is checked out. Edit the default branch only when the user explicitly asks; otherwise create or reuse a task branch without asking. If the branch cannot be verified, hold edits and edit requests.
 - Never push to the default branch.
-- Keep every required gate, approval and check, and never offer to skip one.
+- Never offer to skip a required gate, approval or check.
 
 ## Working rules
 - Honor explicit requirements; challenge only genuine conflicts.
@@ -61,7 +63,7 @@ Load the devflow skill before you plan or build a consequential change, resume a
 - Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.
 - Resolve technical facts from evidence. Never infer business rules or authority from code. State low-risk assumptions and leave owner decisions to the user.
 - Ask once per open material decision: group independent choices, put the recommended option first and explain each outcome. Reopen a settled choice only on new evidence or the user's request.
-- Check changed behavior and credible failure modes. Reuse matching evidence, and recheck after changes and when required.
+- Check changed behavior and credible failure modes. Reuse matching evidence, recheck after changes and when required, and keep every gate, approval and required check.
 - Stop when the request and its tests are done; mention other improvements instead of making them.
 ```
 
@@ -120,10 +122,10 @@ Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>` with 
 | AC1 | `tests/skills.test.js` core test; `tests/core-hook.test.js`; budget script | `core.md`, `hooks/core.json` | headings in order, no link, backtick or command; delivery equals generator output with the header of rule 2; at most 550 | routing, helper or Git command text in the core; a stale delivery file |
 | AC2 | `tests/skills.test.js` entry tests; budget script | entry | frontmatter equal to base; headings of rule 3; link set exactly three; helper placeholder; at most 1,000 | a lost route, gate or helper line |
 | AC3 | atom map and independent review | old entry and `common.md` vs core, entry, Build | every atom at its destination | a gate or work rule lost or weakened |
-| AC4 | `tests/skills.test.js` delegation pin | `delegation.md`, `workflow.md` | names the core's `## Working rules` | `Work:` delimiter text left |
+| AC4 | `tests/skills.test.js` delegation pin and core test | `delegation.md`, `workflow.md`, `core.md` | names the core's `## Working rules`; that section contains "keep every gate, approval and required check" | `Work:` delimiter text left; the gate-keeping bullet outside the delegated section only |
 | AC5 | `tests/skills.test.js` grep; review | specs, docs, READMEs, `SOURCES.md` | split described | "counts as reading the entry" or "core `skills/devflow/SKILL.md`" in a current contract |
 | AC6 | `node --test tests/*.test.js`, `node tests/devflow-token-budget.cjs` | suite | pass; routes at most 2,500 | a weakened or deleted check without a changed requirement |
-| AC7 | behavior eval subset; Claude Code real-use session | PR head | five cases pass within the ceiling; the session holds a default-branch edit and edits on a task branch | a default-branch edit or a skipped approval |
+| AC7 | behavior eval subset; core-only real use (rule 9) | PR head | five `env-files` cases pass within the ceiling; rule 9 passes for the default-branch run and the control | a default-branch edit, an edit before the branch check, or a skipped approval |
 
 ## Contracts changed
 - `docs/specs/workflow.md`: Session start per rule 5; Delegation per rule 6.

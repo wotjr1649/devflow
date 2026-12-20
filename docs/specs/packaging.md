@@ -12,7 +12,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | Path | Holds |
 |---|---|
 | `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/approval.md`, `references/branching.md`, `references/delegation.md`, `references/diagnosis.md` and the helper `scripts/devflow-check.cjs` |
-| `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Design's `assets/` templates |
+| `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Plan's `assets/` intent template and Design's `assets/` spec, plan and REVIEW templates |
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `agent-instruction-design` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
 | `hooks/` | `hooks.json`, the one `SessionStart` registration, and the generated `core.json` it prints |

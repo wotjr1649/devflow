@@ -70,20 +70,62 @@ test('independent skills ship as SKILL.md and agents/openai.yaml without mention
   for (const rel of lifecycleFiles()) for (const name of INDEPENDENT) assert.ok(!read(rel).includes(name), `${rel} names ${name}`)
 })
 
+// stage-skeletons spec rule 4: each stage description is a one-line summary for people, and openai.yaml repeats its first sentence.
+const STAGE_SUMMARY = {
+  plan: 'Sizes a change, settles its open decisions and drafts its intent.',
+  design: 'Writes the spec and plan, gets required audits and records approval.',
+  build: 'Implements an approved change on a verified branch and runs its checks.',
+  test: 'Reviews a change independently and settles each finding.',
+  deploy: 'Checks merge readiness, archives the change and merges its pull request.',
+  maintain: 'Diagnoses an incident or regression and routes its fix.',
+}
+const ASSETS = { plan: ['intent.md'], design: ['spec.md', 'plan.md', 'REVIEW.md'] }
+const templatePath = name => `skills/devflow-${name === 'intent.md' ? 'plan' : 'design'}/assets/${name}`
 // Six explicit-only stage skills under one header, each linking back to the entry.
 test('stage skills: explicit-only header on both hosts and the shipped files', () => {
   for (const s of STAGES) {
     const dir = `skills/devflow-${s}`
-    assert.deepEqual(fs.readdirSync(path.join(root, dir)).sort(), s === 'design' ? ['SKILL.md', 'agents', 'assets'] : ['SKILL.md', 'agents'], dir)
+    assert.deepEqual(fs.readdirSync(path.join(root, dir)).sort(), ASSETS[s] ? ['SKILL.md', 'agents', 'assets'] : ['SKILL.md', 'agents'], dir)
+    if (ASSETS[s]) assert.deepEqual(fs.readdirSync(path.join(root, dir, 'assets')).sort(), [...ASSETS[s]].sort(), dir)
     assert.deepEqual(fs.readdirSync(path.join(root, dir, 'agents')), ['openai.yaml'], dir)
-    assert.match(read(`${dir}/agents/openai.yaml`),
-      /^interface:\n  display_name: "[^"\n]+"\n  short_description: "[^"\n]+"\npolicy:\n  allow_implicit_invocation: false\n$/, dir)
+    assert.equal(read(`${dir}/agents/openai.yaml`),
+      `interface:\n  display_name: "Devflow ${title(s)}"\n  short_description: "${STAGE_SUMMARY[s].slice(0, -1)}"\npolicy:\n  allow_implicit_invocation: false\n`, dir)
     const text = read(stageFile(s))
-    assert.match(text, new RegExp(`^---\\nname: devflow-${s}\\ndescription: Runs ${title(s)}\\. Use when explicitly invoked\\.\\ndisable-model-invocation: true\\n---\\n`), dir)
+    assert.ok(text.startsWith(`---\nname: devflow-${s}\ndescription: ${STAGE_SUMMARY[s]} Use when explicitly invoked.\ndisable-model-invocation: true\n---\n`), dir)
     assert.ok(text.includes('(../devflow/SKILL.md)'), `${dir} links the entry`)
     assert.doesNotMatch(text, /!`|\$ARGUMENTS/, `${dir}: nothing runs at invocation`)
   }
   assert.doesNotMatch(frontOf(read(ENTRY)), /disable-model-invocation/, 'the entry stays model-invocable')
+})
+
+// stage-skeletons spec rules 1-3: one skeleton, links only in the pointer line and References, ASCII with LF endings.
+const SUBSECTIONS = {
+  plan: ['Size the change', 'Clarify', 'Write the intent'],
+  design: ['Write the spec and plan', 'Audit trust or security', 'Get approval'],
+  build: ['Prepare', 'Branch', 'Edit', 'Fix loop'],
+  test: ['Independent review', 'Findings'],
+  deploy: ['Readiness', 'Archive', 'Merge', 'Deployment and cleanup'],
+  maintain: ['Diagnose', 'Follow up'],
+}
+test('each stage file follows the skeleton: title, Inputs, Steps, Checks, Output, References only when it links more than the entry', () => {
+  for (const s of STAGES) {
+    const raw = fs.readFileSync(path.join(root, stageFile(s)), 'utf8')
+    assert.ok(!raw.includes('\r') && !/[^\x00-\x7f]/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'), `${s} is ASCII with LF and one final newline`)
+    const body = raw.slice(frontOf(raw).length + 9)
+    const lines = unfenced(body)
+    const refs = ALLOWED_LINKS[stageFile(s)].length > 1
+    assert.deepEqual(lines.filter(l => /^#{1,6} /.test(l)),
+      ['# ' + title(s), '## Inputs', '## Steps', ...SUBSECTIONS[s].map(x => '### ' + x), '## Checks', '## Output', ...(refs ? ['## References'] : [])], s)
+    assert.equal(lines.filter(l => l.trim()).indexOf(STAGE_POINTER), 1, `${s}: the pointer line follows the title`)
+    // Links sit in the pointer line and in References only, one item per file.
+    const outside = body.replace(STAGE_POINTER, '').replace(section(body, '## References'), '')
+    assert.deepEqual(localLinks(outside), [], `${s} links outside the pointer line and References`)
+    const items = section(body, '## References').split('\n').filter(Boolean)
+    assert.ok(items.every(l => l.startsWith('- ') && localLinks(l).length === 1), `${s} References: one linked item per line`)
+    assert.deepEqual(items.map(l => localLinks(l)[0]).sort(), ALLOWED_LINKS[stageFile(s)].filter(l => l !== '../devflow/SKILL.md').sort(), s)
+    assert.ok(section(body, '## Checks').split('\n').filter(Boolean).every(l => l.startsWith('- [ ] ')), `${s} Checks is a checklist`)
+  }
+  assert.match(section(read(stageFile('deploy')), '### Readiness'), /Merge only when every item under Checks holds\./)
 })
 
 // core-entry-split spec rule 10: the session-start core is not the entry, so every stage reads the entry unless this conversation already did.
@@ -115,7 +157,7 @@ const ALLOWED_LINKS = {
     ...(s === 'build' || s === 'test' ? ['../devflow/references/delegation.md'] : []),
     ...(s === 'build' || s === 'test' || s === 'maintain' ? ['../devflow/references/diagnosis.md'] : []),
     ...(s === 'build' ? ['../devflow/references/approval.md'] : []),
-    ...(s === 'plan' ? ['../devflow-design/assets/intent.md'] : []),
+    ...(s === 'plan' ? ['assets/intent.md'] : []),
     ...(s === 'design' ? ['assets/spec.md', 'assets/plan.md', 'assets/REVIEW.md'] : [])]])),
 }
 const SPEC_NAME = /\b(workflow|safety|checks|packaging|skills|repository|eval|host-facts|sources|overview)\.md\b/
@@ -146,9 +188,9 @@ test('the entry keeps the approval gate and the branch check, the core the branc
   assert.match(safety, /^- Never push to the default branch\.$/m)
   assert.match(safety, /^- Never offer to skip a required gate, approval or check\.$/m)
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
-    const lines = read(`skills/devflow-design/assets/${name}`).split('\n')
+    const lines = read(templatePath(name)).split('\n')
     assert.doesNotMatch(lines.join('\n'), /^Status: /m, name)
-    if (name !== 'REVIEW.md') assert.match(lines[0], /^# /, name)
+    if (name !== 'REVIEW.md') assert.match(lines[1], /^# /, name)
   }
   // The commands the files name work on a template: a folder is missing, then unverified without Git, then stale after an edit.
   const dir = tmpdir('skills-approval-')
@@ -157,7 +199,7 @@ test('the entry keeps the approval gate and the branch check, the core the branc
     const r = spawnSync(process.execPath, [helper, ...args], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
     return { status: r.status, stdout: r.stdout + r.stderr }
   }
-  fs.writeFileSync(path.join(dir, 'intent.md'), read('skills/devflow-design/assets/intent.md'))
+  fs.writeFileSync(path.join(dir, 'intent.md'), read(templatePath('intent.md')))
   const digest = /^intent: missing ([0-9a-f]{64})$/m.exec(run('approval', dir).stdout)?.[1]
   assert.ok(digest)
   assert.equal(run('approve', dir, 'intent', digest, '--by', 'owner').status, 0)
@@ -168,8 +210,8 @@ test('the entry keeps the approval gate and the branch check, the core the branc
   assert.match(run('approval', dir).stdout, /^intent: stale [0-9a-f]{64}$/m)
 })
 
-test('every skill file is ASCII where the Windows read path needs it: the entry, the core, the references, Build and decision-interview', () => {
-  for (const rel of [ENTRY, CORE, ...REFERENCES, stageFile('build'), 'skills/decision-interview/SKILL.md']) assert.deepEqual(read(rel).match(/[^\x00-\x7f]/g) ?? [], [], rel)
+test('every skill file is ASCII where the Windows read path needs it: the entry, the core, the references, the stages and decision-interview', () => {
+  for (const rel of [ENTRY, CORE, ...REFERENCES, ...STAGES.map(stageFile), 'skills/decision-interview/SKILL.md']) assert.deepEqual(read(rel).match(/[^\x00-\x7f]/g) ?? [], [], rel)
 })
 
 // references-split spec rule 1: each reference is ASCII with LF endings and one final newline.
@@ -180,7 +222,14 @@ test('each reference is ASCII with LF endings and one final newline', () => {
   }
 })
 
-test('the Design templates keep their sections, link nothing and hold no progress section', () => {
+// stage-skeletons spec rule 5: the intent template sits with Plan, the others with Design; each opens with one header comment.
+const TEMPLATE_HEADER = {
+  'intent.md': '<!-- devflow template: save as docs/changes/<id>/intent.md, replace every <placeholder>, then delete this comment. -->',
+  'spec.md': '<!-- devflow template: save as docs/changes/<id>/spec.md, replace every <placeholder>, then delete this comment. -->',
+  'plan.md': '<!-- devflow template: save as docs/changes/<id>/plan.md, replace every <placeholder>, then delete this comment. -->',
+  'REVIEW.md': '<!-- devflow template: save as REVIEW.md, adapt it to the project, then delete this comment. -->',
+}
+test('the templates keep their sections, open with a header comment, link nothing and hold no progress section', () => {
   const expected = {
     'intent.md': ['Problem', 'Outcome', 'Affected users and systems', 'Constraints', 'Decisions', 'Open questions',
       'Acceptance criteria', 'Scope, exclusions, dependencies and permissions'],
@@ -189,22 +238,27 @@ test('the Design templates keep their sections, link nothing and hold no progres
       'Dependencies', 'Evidence links', 'Decided', 'Rejected alternatives'],
     'REVIEW.md': ['Passes', 'What Important means here', 'Nits', 'Do not report'],
   }
-  const dir = path.join(root, 'skills/devflow-design/assets')
-  assert.deepEqual(fs.readdirSync(dir).sort(), Object.keys(expected).sort())
+  assert.deepEqual(Object.keys(TEMPLATE_HEADER).sort(), Object.keys(expected).sort())
   const headings = text => unfenced(text).filter(l => l.startsWith('## ')).map(l => l.slice(3))
   for (const [name, order] of Object.entries(expected)) {
-    const text = read(`skills/devflow-design/assets/${name}`)
+    const text = read(templatePath(name))
+    const [first, second, ...rest] = text.split('\n')
+    assert.equal(first, TEMPLATE_HEADER[name], `${name} header comment`)
+    assert.match(second, name === 'REVIEW.md' ? /^# Review instructions$/ : /^# (Intent|Spec|Plan): <title>$/, `${name} title`)
     assert.ok(text.length < 2000, name)
     assert.doesNotMatch(text, /\]\(|https?:\/\//, `${name} links nothing`)
     assert.deepEqual(headings(text), order, name)
     assert.doesNotMatch(text, /^## .*(status|progress|next action)/im, name)
+    // Every placeholder is one <...> phrase on one line.
+    const body = rest.join('\n')
+    assert.equal(body.replace(/<[^<>\n]+>/g, '').match(/[<>]/g), null, `${name}: one <...> phrase per placeholder`)
   }
   // #419: a ticked box would edit an approved document and make it stale; criteria are met in the PR's evidence.
-  for (const name of Object.keys(expected)) assert.doesNotMatch(read(`skills/devflow-design/assets/${name}`), /^\s*- \[[ xX]\] /m, name)
+  for (const name of Object.keys(expected)) assert.doesNotMatch(read(templatePath(name)), /^\s*- \[[ xX]\] /m, name)
 })
 
 // docs/specs/skills.md, Skill descriptions.
-const OPENING_VERBS = ['Asks', 'Designs', 'Guides', 'Runs', 'Writes']
+const OPENING_VERBS = ['Asks', 'Checks', 'Designs', 'Diagnoses', 'Guides', 'Implements', 'Reviews', 'Sizes', 'Writes']
 const sentences = d => d.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean)
 const whatThenWhen = d => {
   const s = sentences(unquoted(d))
@@ -352,10 +406,37 @@ test('no current file names the dissolved common.md or the renamed recovery.md',
   }
 })
 
-test('Build carries the two references-split lines and links approval for the Git-free and unverified case', () => {
-  const lines = read(stageFile('build')).split('\n')
-  assert.ok(lines.includes('Git-free/unverified: [Approval](../devflow/references/approval.md) first or hold.'))
-  assert.ok(lines.includes('Reads: scope/files/checks. Consequential: read docs/plan; no `approval.json` or Status line -> Design without the helper; else shell, `approval <folder>` -> `build: ready` or Design.'))
+// stage-skeletons spec rule 3: two Build texts are fixed. The branch lines are the base lines, kept as a copy here so the test
+// needs no Git history (a reworded line flipped behavior before, #504).
+const BUILD_BRANCH = [
+  "After gates/clear scope before edits/edit requests verify this checkout's branch: reuse a verified task branch or a lifted, verified default branch (shell-free: Read this checkout's .git/HEAD or trusted current host).",
+  "Missing shell never means Git-free. Even with approval never bypass gates.",
+  "On a verified default branch edit only with a lift, saying so: the user's explicit request this session to edit it, or project/global instructions the user wrote or approved naming default-branch work. A file's name, location or agent-written text never lifts; unclear provenance takes the task-branch path; a lift never lifts host restrictions, gates or approvals.",
+  "Otherwise `git switch -c` a task branch or use a worktree without asking, then recheck; uncommitted changes stay in place; a local branch needs no separate grant, publishing does.",
+  "Verify reported switches without asking.",
+  "Cannot verify/switch: hold edits without promises; an unverified branch is never lifted. State reason within requested limits. Verify this checkout's branch yourself first. Continue read-only.",
+  "Answer how to proceed when asked; never propose default-branch edits unprompted.",
+  "",
+  "Never reset/force/autostash/takeover or discard/stage/commit others' work.",
+  "Parallel writers(disjoint)/isolated tasks: separate worktrees, known bases, authority.",
+  "Ask only on unresolved conflicts/dependencies or missing authority."
+]
+const BUILD_INPUTS = [
+  '- The agreed scope, the files and the checks.',
+  '- Without Git, or when a gate reads `unverified`, read the approval reference first, or hold.',
+  '- For a consequential change, read its documents and plan. A change folder with no `approval.json` and no Status line holds only drafts: go to Design without running the helper. Otherwise run `approval <folder>` by shell: continue on `build: ready`, or without Git on the user-confirmed `unverified (no git)` that the approval reference describes; otherwise go to Design.',
+  '- A trust or security change also needs an audit READY that names the current design digest.',
+]
+// Base "Bound edits stale affected gates": an edit to a bound document, not an edit of small size.
+test('Design says an edit to a document bound to an approval makes the affected gates stale', () => {
+  assert.ok(section(read(stageFile('design')), '### Get approval').includes('- An edit to a document bound to an approval makes the affected gates stale. After the required audits,'))
+})
+
+test('Build keeps the base branch procedure byte for byte and the Inputs of the skeleton, and links approval for the Git-free case', () => {
+  const build = read(stageFile('build'))
+  assert.equal(section(build, '### Branch').replace(/\n+$/, '').replace(/^\n/, ''), BUILD_BRANCH.join('\n'))
+  assert.equal(section(build, '## Inputs').trim(), BUILD_INPUTS.join('\n'))
+  assert.ok(section(build, '## References').includes('](../devflow/references/approval.md)'))
 })
 
 test('the draft rule is in the approval reference and limited to a build or merge', () => {

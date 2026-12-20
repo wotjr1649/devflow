@@ -51,8 +51,7 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
   change folder
   `docs/changes/<id>/`, `<id>` a lowercase kebab slug unused by any active folder or, without its `YYYY-MM-DD-` or
   `i<n>-` prefix, any archived one, holding `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
-  Design templates in
-  [`skills/devflow-design/assets/`](../../skills/devflow-design/assets/). A project that keeps these documents elsewhere
+  [Plan](../../skills/devflow-plan/assets/) and [Design](../../skills/devflow-design/assets/) templates. A project that keeps these documents elsewhere
   names the place in its AGENTS.md or CLAUDE.md.
 - The intent's acceptance criteria are agreed before Build and change only through re-approval.
 - The documents hold no progress, next action or log; results go to the evidence record, never an approved document. Revise each document in

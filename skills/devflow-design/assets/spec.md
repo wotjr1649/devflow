@@ -1,3 +1,4 @@
+<!-- devflow template: save as docs/changes/<id>/spec.md, replace every <placeholder>, then delete this comment. -->
 # Spec: <title>
 
 ## Goal

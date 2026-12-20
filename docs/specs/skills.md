@@ -42,8 +42,15 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   work, `references/approval.md` for drafts, re-approval and Git-free approval.
 - Six stage skills, `devflow-plan`, `devflow-design`, `devflow-build`, `devflow-test`, `devflow-deploy` and
   `devflow-maintain`, explicit-only: `disable-model-invocation: true` in the frontmatter and `agents/openai.yaml` with
-  `allow_implicit_invocation: false`. Each says what its stage reads, what artifact it leaves and its exit check, and
-  links back to the entry.
+  `allow_implicit_invocation: false`. Each holds, in order, its frontmatter, a `# <Stage>` title, the pointer line that
+  links back to the entry, `## Inputs` (what the stage reads and the conditions to start), `## Steps` with `###`
+  subsections, `## Checks` (a checklist), `## Output` (what the stage leaves) and `## References` only when the stage
+  links more than the entry, with no other `##` heading. The subsections are Plan `Size the change`, `Clarify` and
+  `Write the intent`; Design `Write the spec and plan`, `Audit trust or security` and `Get approval`; Build `Prepare`,
+  `Branch`, `Edit` and `Fix loop`; Test `Independent review` and `Findings`; Deploy `Readiness`, `Archive`, `Merge` and
+  `Deployment and cleanup`; Maintain `Diagnose` and `Follow up`. Deploy's readiness list is its Checks, and its Readiness
+  step says to merge only when every item holds. Rules are complete sentences. Stage files are ASCII with LF endings and
+  one final newline.
 - `skills/devflow/references/delegation.md`: brief contents, model tier and the before-and-after check.
 - `skills/devflow/references/diagnosis.md`: the six-step failure method that Build, Test and Maintain read when a
   failure needs it. It adds no gate, file or store.
@@ -52,9 +59,12 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   only drafts for a build or merge), the Git re-approval of an `unverified` gate and the Git-free approval and evidence
   restart rules that Build resolves first when the work is Git-free or a gate reads `unverified`.
 - `skills/devflow/scripts/devflow-check.cjs`: the helper ([checks](checks.md)).
-- Templates in `skills/devflow-design/assets/`: `intent.md`, `spec.md` and `plan.md` hold no Status line and no
-  progress section, and `REVIEW.md` has no Status line. A session reads a template only when it starts that document,
-  so templates count toward no budget.
+- Templates: `intent.md` in `skills/devflow-plan/assets/` and `spec.md`, `plan.md` and `REVIEW.md` in
+  `skills/devflow-design/assets/`. Each opens with one header comment, then its title: `<!-- devflow template: save as
+  docs/changes/<id>/<name>.md, replace every <placeholder>, then delete this comment. -->`, and for `REVIEW.md`
+  `<!-- devflow template: save as REVIEW.md, adapt it to the project, then delete this comment. -->`. Every placeholder is
+  one `<...>` phrase. `intent.md`, `spec.md` and `plan.md` hold no Status line and no progress section, and `REVIEW.md`
+  has no Status line. A session reads a template only when it starts that document, so templates count toward no budget.
 - Three independent skills, `decision-interview`, `write-prompts` and `agent-instruction-design`, work without the
   others and implicitly. They write only on the user's request: audit results stay in the reply, and handoff prompts
   and decision records go in the reply or a document the user names. The workflow never reads them.
@@ -62,7 +72,8 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 ## Skill descriptions
 
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. Concrete
-  triggers apply to model-invoked skills; the explicit-only stage skills end with "Use when explicitly invoked." Hosts pick a skill from its description and drop long ones when many are installed; trusted session-start
+  triggers apply to model-invoked skills; an explicit-only stage description is one summary sentence for people, then
+  "Use when explicitly invoked." Hosts pick a skill from its description and drop long ones when many are installed; trusted session-start
   delivery brings the core, the project [routing line](repository.md#project-agentsmd-format) steers workflow selection for
   consequential changes, and explicit invocation is the fallback when a host skips delivery.
 - An independent skill's description names no other skill and does not overlap another's scope.
@@ -70,8 +81,10 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 ## Links and references
 
-- Stage files link the entry. Plan and Design link the templates they use. Build and Test link delegation, Build, Test
-  and Maintain link diagnosis, and Build links approval. The entry reads the first matching stage by path and links
+- Stage files link the entry in the pointer line. A stage links anything else only in `## References`, one item per file,
+  each naming the situation that calls for it; a step that needs a reference names it in words. Plan links its intent
+  template, Design its spec, plan and REVIEW templates, Build and Test link delegation, Build, Test and Maintain link
+  diagnosis, and Build links approval. Deploy links nothing more, so it has no References. The entry reads the first matching stage by path and links
   the core and all four references. Each reference is one level deep and links no other file.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
 - The helper runs from `"<devflow skill directory>/scripts/devflow-check.cjs"`, quoted. Every stage

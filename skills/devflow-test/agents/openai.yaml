@@ -1,5 +1,5 @@
 interface:
   display_name: "Devflow Test"
-  short_description: "Run the Test stage of devflow work"
+  short_description: "Reviews a change independently and settles each finding"
 policy:
   allow_implicit_invocation: false

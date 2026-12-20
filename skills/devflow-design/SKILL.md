@@ -1,6 +1,6 @@
 ---
 name: devflow-design
-description: Runs Design. Use when explicitly invoked.
+description: Writes the spec and plan, gets required audits and records approval. Use when explicitly invoked.
 disable-model-invocation: true
 ---
 
@@ -8,30 +8,36 @@ disable-model-invocation: true
 
 Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
-Use entry targeting. Ask on ambiguity. Search proves neither target nor PR state.
+## Inputs
+- The intent, the specs, the code and its dependencies.
+- Find the change with the entry's targeting rules and ask when it is ambiguous. A search proves neither the target nor a pull request's state.
 
-Reads: intent, specs, code, dependencies.
-Leaves: [plan.md](assets/plan.md), [spec.md](assets/spec.md) for contracts. [REVIEW.md](assets/REVIEW.md) template.
+## Steps
 
-## Spec and plan
+### Write the spec and plan
+- Check what the project and its dependencies already provide before coding. Justify each tradeoff and recommend one option.
+- Reconcile the contract owners. Keep conflicts apart from proposals.
+- Write `plan.md`, and `spec.md` for contracts. Complete each section once, without code. Before committing, exclude secrets, local paths, private data and logs.
+- List the choices. Resolve the material ones with the user before the intent is final; until then leave the intent unchanged and record the questions in the drafts. A change to the goal, the criteria or the scope goes to Plan with the user.
+- Map each criterion to tasks, observable assertions and forbidden outcomes, or justify the omission. Fix the gaps. Record progress separately.
 
-Check project/dependency reuse before coding. Justify tradeoffs and recommend. Reconcile owners. Separate conflicts and proposals. Complete sections once without code. Before committing exclude secrets, local paths, private data, logs.
-List choices. Resolve material ones with user before final intent; meanwhile leave intent unchanged and record questions in drafts. Goal/criteria/scope changes: Plan with user. Map criteria to tasks, observable assertions and forbidden outcomes or justify omissions. Fix gaps. Record progress separately.
+### Audit trust or security
+Before asking for approval of a trust or security change, get an independent read-only audit in the manner of Test. Show its READY verdict naming the current design digest from `approval <folder>`. A HOLD, a missing verdict or changed drafts block Build until they are corrected, audited and approved.
 
-## Trust or security
+### Get approval
+- Ask once, with the scope, the consequences, the checks and every outstanding digest from `approval <folder>`. Honor a request for a single gate. Reuse approvals that match.
+- The user's explicit approval of that exact proposal covers both gates once. Silence, alternatives or the intent alone cannot approve the design. A changed proposal needs fresh evidence and approval.
+- Run `approve <folder> intent|design <digest> --by <approver>` for each approved digest shown, intent first; add `--pr <n>` for an approval given on a merged pull request. In Git, commit `approval.json` alone, then verify both gates with `approval <folder>`.
+- An edit to a document bound to an approval makes the affected gates stale. After the required audits, ask once for all of them with the diff since they were recorded, or explain why that history is unavailable and show the current set. Hold Build and review until they are approved.
+- In Git, approve an `unverified` gate again after the user confirms it. Without Git, accept user-approved digests that match your own copy; otherwise confirm once.
 
-Require independent read-only Test-style audit before asking. Show READY naming current design digest from `approval <folder>`. HOLD, missing verdict or changed drafts block Build pending correction, audit and approval.
+## Checks
+- [ ] `approval <folder>` shows `build: ready`, or without Git the user confirmed `unverified (no git)`.
 
-## Approval
+## Output
+`plan.md`, and `spec.md` for contracts. The REVIEW.md template.
 
-Ask once with scope, consequences, checks and all outstanding `approval <folder>` digests. Honor single-gate requests. Reuse matching approvals. Explicit user approval of that exact proposal covers both gates once. Silence, alternatives or intent alone cannot approve design. Changed proposals need fresh evidence and approval.
-1. Run `approve <folder> intent|design <digest> --by <approver>` per approved digest shown, intent first. `--pr <n>` for merged PR approval.
-2. In Git commit `approval.json` alone. Verify both via `approval <folder>`.
-
-Bound edits stale affected gates. After required audits ask once for all with diff since recording or explain unavailable history and show current set. Hold Build/review until approved.
-
-Git: reapprove unverified gates after user confirmation. Git-free: accept matching user-approved digests in own copy, otherwise confirm once.
-
-## Exit
-
-- [ ] `build: ready` or confirmed Git-free `unverified (no git)`.
+## References
+- When writing `spec.md` for contracts, copy the [spec template](assets/spec.md).
+- When writing `plan.md`, copy the [plan template](assets/plan.md).
+- When leaving the REVIEW.md template, copy the [REVIEW.md template](assets/REVIEW.md).

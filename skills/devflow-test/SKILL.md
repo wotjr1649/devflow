@@ -1,6 +1,6 @@
 ---
 name: devflow-test
-description: Runs Test. Use when explicitly invoked.
+description: Reviews a change independently and settles each finding. Use when explicitly invoked.
 disable-model-invocation: true
 ---
 
@@ -8,34 +8,33 @@ disable-model-invocation: true
 
 Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
-Reads: the diff from the merge base (full first, a delta only as allowed below), approved docs or agreed request, base REVIEW.md.
-Leaves: PR/report with reviewer, scope, head SHA or file hashes, findings and handling.
+## Inputs
+- The diff from the merge base: the full diff first, and a delta only as the review steps allow.
+- The approved documents or the agreed request, and the base's `REVIEW.md`.
 
-## Independent review
+## Steps
 
-- Brief a fresh read-only agent without author context per [Delegation](../devflow/references/delegation.md).
-  Supply criteria, base, head, diff, contracts and base review rules, never an expected verdict.
-- Label author-context reviews and forks same-context. Neither counts as independent.
-- Check acceptance, regressions, weakened or removed checks and edits beyond planned files or contracts.
-- The first independent review reads the full merge-base diff. A later fresh review may read a delta only if it cites an
-  earlier complete review judged adequate (reviewer, scope, base, reviewed head or file hashes, evidence conditions) and
-  covers every change since that revision plus affected callers and tests. A scope or contract change, a changed
-  REVIEW.md, a different base, an evidence gap or an uncitable earlier review makes it full. Brief a later review with
-  the cited one.
+### Independent review
+- Brief a fresh read-only agent without the author's context, following the delegation reference. Supply the criteria, base, head, diff, contracts and the base's review rules, never an expected verdict.
+- Label reviews that carry the author's context, and forks, as same-context. Neither counts as independent.
+- Check acceptance, regressions, weakened or removed checks, and edits beyond the planned files or contracts.
+- The first independent review reads the full merge-base diff. A later fresh review may read a delta only if it cites an earlier complete review judged adequate (reviewer, scope, base, reviewed head or file hashes, evidence conditions) and covers every change since that revision plus the affected callers and tests. A scope or contract change, a changed `REVIEW.md`, a different base, an evidence gap or an uncitable earlier review makes it full. Brief a later review with the cited one.
 - Each review records its own head.
-- Check each criterion in reverse for the forbidden outcome, the boundary and the omitted effect.
-- Findings need file:line and input/state/outcome verified against callers/tests. Label gaps uncertain.
+- Check each criterion in reverse: the forbidden outcome, the boundary and the omitted effect.
+- A finding needs a file:line and an input, state and outcome verified against callers and tests. Label gaps as uncertain.
 
-## Findings
+### Findings
+- Verify each finding against the code. Fix it, refute it with evidence or justify deferring it. Only the user decides follow-up Issues and disputes over criteria, trust or data.
+- Review a changed scope or changed files anew. The exceptions need proof that the new commits only merge the default branch with an identical diff, change a change folder's `approval.json` or move a change folder unchanged. Record both heads and recheck CI.
+- On a failure, read the diagnosis reference as needed.
 
-Verify findings against code. Fix, refute with evidence or justify deferral. Only users decide follow-up Issues
-and disputes over criteria, trust or data. Review changed scope or files anew. Exceptions
-require proof that commits only merge the default branch with identical diff, change a change folder's `approval.json`
-or move a change folder unchanged. Record both heads. Recheck CI.
+## Checks
+- [ ] An independent review and its revision are recorded for the current head.
+- [ ] Each fix, refutation or deferral is recorded.
 
-On a failure read the [diagnosis](../devflow/references/diagnosis.md) reference as needed.
+## Output
+A pull request or report naming the reviewer, the scope, the head SHA or file hashes, the findings and how each was handled.
 
-## Exit
-
-- [ ] Record independent review and revision for current head.
-- [ ] Record each fix, refutation or deferral.
+## References
+- Before briefing a reviewer, read [delegation](../devflow/references/delegation.md).
+- On a failure, read [diagnosis](../devflow/references/diagnosis.md).

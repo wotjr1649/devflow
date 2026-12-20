@@ -33,7 +33,7 @@ The plugin delivers its core rules at the start of every session through one `Se
 clear and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. It needs only the host's
 shell (sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`; a Windows host with
 neither gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow`
-in Codex), which shows the same rules. Enable the plugin in a trusted folder. Review the definition in `/hooks` before
+in Codex), which links the core rules. Enable the plugin in a trusted folder. Review the definition in `/hooks` before
 using it in Codex, and trust it again after every update that changes it. Remove any earlier manual startup
 registration before upgrading. For supported shells, trust and fallback, see
 [delivery checks](docs/development.md#core-delivery).
@@ -48,7 +48,7 @@ documents, Git and the pull request on every request; nothing is stored between 
 directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
 skill on its own.
 
-The core also carries the lean coding rules (reuse and focused edits) and four restraint lines that keep design, questions
+The core ([`skills/devflow/core.md`](skills/devflow/core.md)) also carries the lean coding rules (reuse and focused edits) and four restraint lines that keep design, questions
 and checks proportionate to the requested change. They apply in every conversation and have no switch. Required
 approvals and checks stay in force. See [measurement criteria](docs/development.md#task-cost) before claiming savings.
 
@@ -85,9 +85,10 @@ The three independent skills (`decision-interview`, `write-prompts`, which also 
 Install the plugin and open the checkout in a fresh session. A project needs no devflow configuration file; keep its
 instructions, check commands, CI and review gates. Use the [project ignore rules](docs/specs/repository.md#gitignore-managed-block)
 for private evidence and notes, and check the staged file list before committing. A project that keeps change
-documents somewhere other than `docs/changes/` names the place in its AGENTS.md or CLAUDE.md. Add the routing line from
-the [project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format) to have agents load devflow for a
-consequential change without being asked; without it, devflow runs only when invoked (`/devflow` or a stage command).
+documents somewhere other than `docs/changes/` names the place in its AGENTS.md or CLAUDE.md. The delivered core already directs
+agents to load devflow for a consequential change. Add the routing line from the
+[project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format) so that a host which skips delivery still
+selects devflow; without both, devflow runs only when invoked (`/devflow` or a stage command).
 
 ## Update
 

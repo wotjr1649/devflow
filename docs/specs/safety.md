@@ -1,8 +1,8 @@
 # Safety contract
 
 This spec owns devflow's safety rules: authority, secrets and private data, shared external text, effects after a
-timeout, other work, reviews, checks and stops by impact. The [entry](../../skills/devflow/SKILL.md) keeps the branch,
-approval and push gates. Its [common rules](../../skills/devflow/references/common.md) and the stages cover their application.
+timeout, other work, reviews, checks and stops by impact. The [core](../../skills/devflow/core.md) keeps the branch and push invariants and the
+[entry](../../skills/devflow/SKILL.md) keeps the approval gate. Its [common rules](../../skills/devflow/references/common.md) and the stages cover their application.
 
 Contents: [Authority](#authority) · [Secrets and public text](#secrets-and-public-text) ·
 [Shared external text](#shared-external-text) · [Uncertain effects](#uncertain-effects) ·

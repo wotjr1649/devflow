@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Maintain
 
-Apply [devflow](../devflow/SKILL.md) first. Read unless current.
+Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
 Reads: signal, revision/artifact, intent, checks, contracts.
 Leaves: diagnosis/limits, fix or lesson.

@@ -14,13 +14,14 @@ const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/
 const INDEPENDENT = ['agent-instruction-design', 'decision-interview', 'write-prompts']
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain']
 const ENTRY = 'skills/devflow/SKILL.md'
+const CORE = 'skills/devflow/core.md'
 const DELEGATION = 'skills/devflow/references/delegation.md'
 const DIAGNOSIS = 'skills/devflow/references/diagnosis.md'
 const RECOVERY = 'skills/devflow/references/recovery.md'
 const COMMON = 'skills/devflow/references/common.md'
 const stageFile = s => `skills/devflow-${s}/SKILL.md`
 const title = s => s[0].toUpperCase() + s.slice(1)
-const lifecycleFiles = () => [ENTRY, COMMON, DELEGATION, DIAGNOSIS, RECOVERY, ...STAGES.map(stageFile)]
+const lifecycleFiles = () => [ENTRY, CORE, COMMON, DELEGATION, DIAGNOSIS, RECOVERY, ...STAGES.map(stageFile)]
 const frontOf = text => /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? ''
 const descriptionOf = text => /^description: (.*)$/m.exec(frontOf(text))[1]
 const unquoted = d => d.replace(/^"|"$/g, '')
@@ -84,19 +85,26 @@ test('stage skills: explicit-only header on both hosts and the shipped files', (
   assert.doesNotMatch(frontOf(read(ENTRY)), /disable-model-invocation/, 'the entry stays model-invocable')
 })
 
-test('the entry links common and delegation and ships only the expected references and helper', () => {
+// core-entry-split spec rule 10: the session-start core is not the entry, so every stage reads the entry unless this conversation already did.
+const STAGE_POINTER = 'Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.'
+test('each stage reads the entry first unless this conversation already read it, with one pointer line', () => {
+  for (const s of STAGES) assert.equal(read(stageFile(s)).split('\n').filter(l => l === STAGE_POINTER).length, 1, s)
+})
+
+test('the entry links the core, common and delegation and ships only the core, the expected references and the helper', () => {
   const entry = read(ENTRY)
-  assert.deepEqual([...new Set(localLinks(entry).map(t => t.split('#')[0]))].sort(), ['references/common.md', 'references/delegation.md'])
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'references', 'scripts'])
+  assert.deepEqual([...new Set(localLinks(entry).map(t => t.split('#')[0]))].sort(), ['core.md', 'references/common.md', 'references/delegation.md'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'core.md', 'references', 'scripts'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['common.md', 'delegation.md', 'diagnosis.md', 'recovery.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
   // The helper runs from beside the loaded SKILL.md, quoted, and is never searched for (docs/specs/checks.md, Running it).
-  assert.ok(entry.includes('node "<entry directory>/scripts/devflow-check.cjs" <command>'))
+  assert.ok(entry.includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
 })
 
 // docs/specs/skills.md, Links and references: one level, inside skills/, no plugin spec cited.
 const ALLOWED_LINKS = {
-  [ENTRY]: ['references/common.md', 'references/delegation.md'],
+  [ENTRY]: ['core.md', 'references/common.md', 'references/delegation.md'],
+  [CORE]: [],
   [COMMON]: [],
   [DELEGATION]: [],
   [DIAGNOSIS]: [],
@@ -125,11 +133,16 @@ test('skill files link only what the skills spec allows, each to a file, and cit
   }
 })
 
-// The two gates the entry must keep: user-approved approval hashes before a consequential build or merge, and no default-branch edits without the user's explicit request (branch-first-core).
-test('the entry keeps the approval gate and the default-branch gate, and the templates and helper agree on approval', () => {
+// The gates: the entry keeps the approval gate and the branch check, the core keeps the branch and push invariants (core-entry-split atom map E2-E6, E9).
+test('the entry keeps the approval gate and the branch check, the core the branch and push invariants, and the templates and helper agree on approval', () => {
   const entry = read(ENTRY)
-  assert.match(entry, /For consequential build\/merge verify user-approved `approval <folder>` hashes/)
-  assert.ok(entry.split('\n').includes('Personally verify checkout branch via trusted host or `.git/HEAD`. Edit default only if the user explicitly asks, else `git switch -c` task branch; unknown holds edits; never push default.'))
+  const gates = section(entry, '## Gates')
+  assert.match(gates, /^- \[ \] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`\.$/m)
+  assert.match(gates, /^- \[ \] Before edits, verify the checked-out branch yourself through the trusted host or by reading `\.git\/HEAD`, then apply the core's branch rule\.$/m)
+  const safety = section(read(CORE), '## Safety')
+  assert.match(safety, /Before editing, verify which branch is checked out\. Edit the default branch only when the user explicitly asks; otherwise create or reuse a task branch without asking\. If the branch cannot be verified, hold edits and edit requests\./)
+  assert.match(safety, /^- Never push to the default branch\.$/m)
+  assert.match(safety, /^- Never offer to skip a required gate, approval or check\.$/m)
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
     const lines = read(`skills/devflow-design/assets/${name}`).split('\n')
     assert.doesNotMatch(lines.join('\n'), /^Status: /m, name)
@@ -153,8 +166,8 @@ test('the entry keeps the approval gate and the default-branch gate, and the tem
   assert.match(run('approval', dir).stdout, /^intent: stale [0-9a-f]{64}$/m)
 })
 
-test('every skill file is ASCII where the Windows read path needs it: the entry, Build and decision-interview', () => {
-  for (const rel of [ENTRY, stageFile('build'), 'skills/decision-interview/SKILL.md']) assert.deepEqual(read(rel).match(/[^\x00-\x7f]/g) ?? [], [], rel)
+test('every skill file is ASCII where the Windows read path needs it: the entry, the core, Build and decision-interview', () => {
+  for (const rel of [ENTRY, CORE, stageFile('build'), 'skills/decision-interview/SKILL.md']) assert.deepEqual(read(rel).match(/[^\x00-\x7f]/g) ?? [], [], rel)
 })
 
 test('the Design templates keep their sections, link nothing and hold no progress section', () => {
@@ -269,22 +282,53 @@ test('no reference to the retired lean reference remains outside archived and ch
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['common.md', 'delegation.md', 'diagnosis.md', 'recovery.md'])
 })
 
-// always-on-core spec rules 1 and 7, AC3 and AC7.
+// core-entry-split spec rules 1, 3 and 6, AC1, AC2, AC4.
 const FRONT = '---\nname: devflow\ndescription: Guides consequential changes, Git optional. Use when starting/planning/building by ID/feature, resuming/handoff advice, approving docs, status/merge readiness, independent diff/PR review or diagnosing incidents, even read-only.\n---\n'
-test('the core keeps its frontmatter, is ASCII with LF, has one Work: line and no mode switch', () => {
-  const raw = fs.readFileSync(path.join(root, ENTRY), 'utf8')
-  assert.ok(raw.startsWith(FRONT + '\n'), 'frontmatter byte for byte')
+test('the core file has the four headings, no frontmatter, link, backtick or command, and is ASCII with one final LF', () => {
+  const raw = fs.readFileSync(path.join(root, CORE), 'utf8')
   assert.ok(!raw.includes('\r') && !/[^\x00-\x7f]/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'))
-  const body = raw.slice(FRONT.length).split('\n')
-  assert.equal(body.filter(l => l === 'Work:').length, 1)
-  assert.ok(body.indexOf('Work:') > 0 && body.indexOf('Work:') < body.length - 2, 'routing part, then work rules')
-  assert.doesNotMatch(raw, /\blean\b|restraint|(?<!git )switch/i)
-  // branch-first-core spec rules 1-2: the routine line is unchanged and one Work line loses only "the".
-  assert.ok(body.includes('Target: ask ties. Bounded verifiable work skips docs unless consequential.'))
-  assert.ok(body.includes('Smallest design meeting criteria; reuse what fits.') && !raw.includes('meeting the criteria'))
+  assert.ok(!raw.startsWith('---'), 'no frontmatter')
+  assert.deepEqual(unfenced(raw).filter(l => l.startsWith('#')), ['# devflow core', '## When to use devflow', '## Safety', '## Working rules'])
+  assert.deepEqual(linkTargets(raw), [])
+  assert.doesNotMatch(raw, /`|\]\(|\bgit\b|\.git\b|devflow-check|\bnode\b/i, 'no link, backtick, command or Git command')
+  assert.doesNotMatch(raw, /\blean\b|restraint|switch/i, 'no mode switch')
   assert.doesNotMatch(raw, /edit requests\/promises|offer\/request exceptions|lift default/)
-  assert.match(read(DELEGATION), /after `Work:`/)
-  assert.doesNotMatch(read(COMMON), /lean/i)
+})
+
+test('the entry keeps its frontmatter byte for byte and has the router headings in order', () => {
+  const raw = fs.readFileSync(path.join(root, ENTRY), 'utf8')
+  assert.ok(raw.startsWith(FRONT + '\n# devflow\n'), 'frontmatter byte for byte')
+  assert.ok(!raw.includes('\r') && !/[^\x00-\x7f]/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'))
+  assert.deepEqual(unfenced(raw).filter(l => l.startsWith('#')), ['# devflow', '## Before routing', '## Choose the stage', '## Gates', '## Helper', '## References'])
+  // The six routes in their old order, and the helper index names every command of the helper.
+  const routes = section(raw, '## Choose the stage').match(/`\.\.\/devflow-(\w+)\/SKILL\.md`/g).map(m => /devflow-(\w+)/.exec(m)[1])
+  assert.deepEqual(routes, ['maintain', 'plan', 'build', 'test', 'test', 'deploy'])
+  assert.match(section(raw, '## Choose the stage'), /`stage` command/)
+  for (const command of ['stage', 'approval', 'approve', 'delegation-check', 'merge-impact']) assert.ok(section(raw, '## Helper').includes('`' + command), command)
+  assert.match(section(raw, '## Before routing'), /A handoff resume does its first action in this turn\./)
+  assert.match(section(raw, '## Before routing'), /When several changes match equally, ask which one\./)
+})
+
+test('delegation passes the core Working rules to implementers and nothing to reviewers, and no Work: delimiter remains', () => {
+  const core = read(CORE)
+  assert.match(section(core, '## Working rules'), /keep every gate, approval and required check/)
+  for (const rel of [DELEGATION, 'docs/specs/workflow.md']) {
+    const text = read(rel).replace(/\s+/g, ' ')
+    assert.match(text, /the core's `## Working rules`/, rel)
+    assert.doesNotMatch(text, /after `Work:`|lines after `Work:`/, rel)
+  }
+  assert.doesNotMatch(read(COMMON), /lean|Shared contracts\/architecture/i)
+})
+
+// AC5: current contracts describe the split; no stale claim that delivery reads the entry or that the core lives in SKILL.md.
+test('no current contract says delivery counts as reading the entry or that the core lives in the entry file', () => {
+  const STALE_CORE = /counts as reading the entry|core `skills\/devflow\/SKILL\.md`|always-on core `SKILL\.md`|generates? from `skills\/devflow\/SKILL\.md`|core body in `skills\/devflow\/SKILL\.md`|replaces the entry read/
+  const tracked = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
+  assert.equal(tracked.status, 0, tracked.stderr)
+  for (const rel of tracked.stdout.split('\0').filter(f => f && !/^docs\/(archive|changes)\//.test(f) && f !== 'tests/skills.test.js' && /\.(md|js|cjs|json)$/.test(f))) {
+    if (!fs.existsSync(path.join(root, rel))) continue
+    assert.doesNotMatch(read(rel).replace(/\s+/g, ' '), STALE_CORE, rel)
+  }
 })
 
 test('the retired lean and restraint skills, hook files and every link to them are gone', () => {

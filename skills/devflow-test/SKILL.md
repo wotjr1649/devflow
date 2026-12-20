@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Test
 
-Apply [devflow](../devflow/SKILL.md) first. Read unless current.
+Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
 Reads: the diff from the merge base (full first, a delta only as allowed below), approved docs or agreed request, base REVIEW.md.
 Leaves: PR/report with reviewer, scope, head SHA or file hashes, findings and handling.

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Design
 
-Apply [devflow](../devflow/SKILL.md) first. Read unless current.
+Read [devflow](../devflow/SKILL.md) first unless this conversation already read it; the session-start core is not the entry.
 
 Use entry targeting. Ask on ambiguity. Search proves neither target nor PR state.
 

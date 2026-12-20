@@ -123,10 +123,15 @@ document approval record, or the record-only commit rule keeps failing after squ
 
 **Choice and reason.** One model-invocable entry skill, `devflow`, keeps the routing description, targeting,
 sizing, branch and approval gates, default push prohibition and helper path. It reads common guidance before
-routing so the same details apply on both hosts. The entry is also the always-on core: after `Work:` it carries the lean
-coding rules and four restraint lines (over-design, over-judgment, over-verification, over-implementation), so no
-separate lean or restraint skill remains; Plan sizing, Design option comparison and Test check selection stay in their
-stage skills. The route budget counts the core once so moving instructions cannot hide their cost. Six stage skills,
+routing so the same details apply on both hosts. The always-on core is a separate file inside the devflow skill,
+`skills/devflow/core.md`: when to use devflow, the safety invariants in tool-neutral words and the working rules (the
+lean coding rules and four restraint lines: over-design, over-judgment, over-verification, over-implementation) as
+complete sentences under headings. The hook delivers only that general text, and the entry is a headed router that links
+the core as the fallback; popular skill collections keep the session-start text general and keep tool commands inside
+the skills that do the work, and Anthropic's skill best practices ask for headed text and progressive disclosure. No
+separate lean, restraint or bootstrap skill remains; Plan sizing, Design option comparison and Test check selection stay
+in their stage skills. The route budget counts the core, the entry, common and one stage once each so moving instructions
+cannot hide their cost. Six stage skills,
 `devflow-plan` to `devflow-maintain`, are explicit-only (Claude Code `disable-model-invocation: true`, Codex
 `allow_implicit_invocation: false`): the user runs one as a command, and the entry reads it by path. No stage
 description competes for routing and the model never picks a stage by name. Each stage owns its procedure.

@@ -204,15 +204,15 @@ write only on request and their output is ignored.
 
 ## Session start
 
-The only `SessionStart` registration delivers the [core](../../skills/devflow/SKILL.md): its command prints the generated
+The only `SessionStart` registration delivers the [core](../../skills/devflow/core.md): its command prints the generated
 `hooks/core.json` on startup, clear and compact (resume and fork get nothing), on both hosts and all operating systems.
-It arrives once per fresh root. Trusted delivery with a matching hash counts as reading the
-entry, so stages that say "read unless current" do not reread it. Delivery carries no install path, so its header names
-where links and the helper resolve; loading the skill for that directory rereads no rule. Explicit invocation shows the
-same body and is the fallback when a host skips delivery. Subagents get no startup context; the core grants nothing if a
+It arrives once per fresh root. Delivery is not reading the entry: every stage reads the entry first
+unless this conversation already did. Explicit invocation of
+the entry is the fallback when a host skips delivery and links the core. Subagents get no startup context; the core grants nothing if a
 host delivers it to a child. Supported shells: [core delivery](../development.md#core-delivery).
-Projects use the [routing line](repository.md#project-agentsmd-format) in AGENTS.md for automatic workflow selection.
-[Descriptions alone failed](eval.md#routing-check). Otherwise invoke explicitly. Below-threshold routing
+The delivered core directs loading devflow for its listed requests. The [routing line](repository.md#project-agentsmd-format)
+in AGENTS.md still selects the workflow when a host skips delivery; [descriptions alone failed](eval.md#routing-check), so
+otherwise invoke explicitly. The approval gate applies once the entry loads. Below-threshold routing
 needs an owner decision. Never install a fallback automatically.
 
 ### Conversation mode
@@ -221,7 +221,7 @@ The lean conversation switch was retired by `always-on-core`; the core's work ru
 
 ## Delegation and models
 
-Pass the core's work part (the lines after `Work:`) verbatim once per implementer, replacements included; reviewers get none; no mode or switch text and no extra grants.
+Pass the bullets of the core's `## Working rules`, which keep every gate, approval and required check, verbatim once per implementer, replacements included; reviewers get none; no mode or switch text and no extra grants.
 
 - Follow the user's staffing first; otherwise work alone, delegate or parallelize within host
   permissions and isolation. Authors self-check, which is not independent review.

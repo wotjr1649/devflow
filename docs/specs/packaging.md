@@ -11,7 +11,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the entry and always-on core `SKILL.md`, `references/common.md`, `references/delegation.md`, `references/diagnosis.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
+| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/common.md`, `references/delegation.md`, `references/diagnosis.md`, `references/recovery.md` and the helper `scripts/devflow-check.cjs` |
 | `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Design's `assets/` templates |
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `agent-instruction-design` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
@@ -23,8 +23,8 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | `distribution/README.md` | the README shipped in the package |
 
 The only startup assets are `hooks/hooks.json` and `hooks/core.json`, which `scripts/build-core-hook.cjs` generates from
-`skills/devflow/SKILL.md`. [Core delivery](workflow.md#session-start) prints it; explicit invocation of the entry shows the
-same body and is the fallback.
+`skills/devflow/core.md`. [Core delivery](workflow.md#session-start) prints it; explicit invocation of the entry links the
+core and is the fallback.
 No agent definitions or session state tool. Private material stays in ignored `.work/` and `artifacts/`.
 
 ## Manifests

@@ -20,7 +20,7 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
    protection decide what code can decide. Core delivery provides advice only.
    [Why](current-decisions.md#instructions-and-protections)
 5. **Short instructions, measured routing.** Token caps per skill; hosts pick skills by description, load devflow automatically through
-   the project routing line, and an authorized trigger eval and routing check can measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
+   the delivered core and the project routing line, and an authorized trigger eval and routing check can measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
 6. **People only at gates.** Once the scope is set, work proceeds and asks only about effects outside the user's
    existing authority and decisions only the user can make.
 
@@ -48,7 +48,7 @@ absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 
 - **Skills.** The model-invocable entry `devflow` reads common guidance before routing, identifies the change and
   keeps the branch, approval and push gates. Users can invoke any of the six stages directly. The entry reads them
-  by path. The entry carries the lean coding rules and four restraint lines, and a `SessionStart` hook delivers them at every session start; Plan, Design and Test keep their stage detail.
+  by path. The always-on core `skills/devflow/core.md` holds the safety invariants and the lean coding rules and four restraint lines, and a `SessionStart` hook delivers it at every session start; the entry is a router. Plan, Design and Test keep their stage detail.
   Design's `assets/` hold the intent, spec, plan and REVIEW.md templates.
   [Why](current-decisions.md#entry-points-and-stages). The independent skills `decision-interview`, `write-prompts`
   and `agent-instruction-design` work in any repository. [Why](current-decisions.md#independent-skills)

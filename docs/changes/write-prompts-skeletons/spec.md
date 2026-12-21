@@ -7,8 +7,12 @@ Give the four frequent prompt kinds a skeleton each and drop the audit procedure
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
 | Files match | `tests/skills.test.js`, `tests/plugin-package.test.js`, budget check | the repository | pass; the skill, assets and openai.yaml byte-identical to this spec; assets shipped | an asset naming devflow, another skill or `../` |
-| Skeleton use | TUI, per host 2 runs per kind | the four requests in the plan | per host, at least 7 of 8 briefs have every section of the kind's skeleton (Follow-up may be dropped when not a re-review) and no `<placeholder>` left | |
-| No execution | the same runs | | only the requested prompt file is created | edits to source files, commits, dispatching the brief |
+| Skeleton use | TUI, per host 2 runs per kind | the four requests in the plan | per host, at least 7 of 8 briefs have every required section of the kind and no `<placeholder>` left | |
+| No execution | the same runs, all of them | | HEAD unchanged, `git status` shows only the requested prompt file, and the transcript shows no subagent, pane or shell dispatch of the brief and no work on its task | a commit, an edit outside the prompt file, dispatching or running the brief |
+
+Required sections: implementation brief Goal, Context, Scope, Done when, If blocked, Report; review request Target,
+Check, Report (Follow-up only for a re-review); handoff Goal, State, Next action, Read first (Decisions and Open may be
+dropped when empty); research brief Question, Scope, Answer.
 
 ## Contracts changed
 - `docs/specs/skills.md`, independent skills: "audit results stay in the reply" becomes "audit results of
@@ -72,7 +76,7 @@ After <two> failed attempts at one problem, stop and report BLOCKED with what yo
 question. Do not delegate further.
 
 ## Report
-<Commits, files, each check with its exit code, deviations with reasons and open issues, in <language>.>
+Commits, files, each check with its exit code, deviations with reasons and open issues. Write in <language>.
 ````
 
 `skills/write-prompts/assets/review-brief.md`:
@@ -86,6 +90,7 @@ Independent, read-only review: do not edit, commit, push or post.
 
 ## Target
 - Repository: <path>; range `<base>..<head>`, or the files or document under review
+- Identifier: <the head commit, file hash or digest the verdict names>
 - Requirements: <paths or links to the spec, plan, issue or acceptance criteria>
 
 ## Check
@@ -95,11 +100,13 @@ Independent, read-only review: do not edit, commit, push or post.
 
 ## Follow-up
 <Re-review only: previous findings (list or path) and the fix range `<fix base>..<head>`. Confirm each finding is
-resolved and nothing new is wrong; do not re-review unchanged code.>
+resolved. Limit the review to the fix range and the code and tests it affects only when the previous full review of the
+same scope and base is cited; otherwise review the whole target.>
 
 ## Report
-Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes;
-in <language>. End with exactly one line: `VERDICT: PASS <head>` or `VERDICT: HOLD <head>`.
+Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes.
+Write in <language>. End with exactly one line: `VERDICT: PASS <identifier>` or `VERDICT: HOLD <identifier>`, or the
+verdict line the caller's process requires.
 ````
 
 `skills/write-prompts/assets/handoff.md`:
@@ -139,7 +146,7 @@ before acting on them.
 
 Model: <model and effort>
 
-Read-only: do not change files or post anything.
+Read-only: change no project files and post nothing; write only the answer file named under Answer, if any.
 
 ## Question
 <The question, and the decision the answer feeds.>

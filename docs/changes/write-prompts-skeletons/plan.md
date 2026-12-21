@@ -9,7 +9,8 @@ Ship the skeleton-based write-prompts ([spec](spec.md)).
 2. `docs/specs/skills.md`: the spec's contract sentences.
 3. Tests: `tests/skills.test.js` allows `assets/` with exactly the four files for write-prompts only and applies the
    no-devflow, no-`../` and no-other-skill checks to them; `tests/plugin-package.test.js` requires the four assets in
-   the package. Change no other assertion.
+   the package. Delete the assertion in the `bp-audit-fixes` test that pins the removed pass-counting sentence of
+   `skills/write-prompts/SKILL.md` (requirement removed); change no other assertion.
 4. `README.md` line 80 ("which also audits prompts") and `docs/design/current-decisions.md` around line 206
    (prompt auditing in write-prompts): say that write-prompts ships skeletons and no longer audits.
 
@@ -31,8 +32,10 @@ On Codex the leading `/write-prompts` is written `$devflow:write-prompts`.
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures.
 - `node tests/devflow-token-budget.cjs`, `git diff --check`: exit 0.
-- TUI: baseline on main, 1 run per kind per host (8); candidate, 2 runs per kind per host (16). Record per run: the
-  saved file, its sections against the kind's skeleton, leftover placeholders, other file changes, executed work.
+- TUI: baseline on main, 1 run per kind per host (8); candidate, 2 runs per kind per host (16). Record per run: HEAD
+  and `git status --porcelain` before and after, the saved file, its required sections, leftover placeholders, and from
+  the pane capture and the session transcript (Claude project JSONL, Codex rollout) any subagent, pane or shell dispatch
+  and any work on the briefed task. The no-execution criterion holds in every run.
 
 ## CI
 Required checks on the pull request; `change-approval` checks this folder.

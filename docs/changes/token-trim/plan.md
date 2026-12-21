@@ -21,7 +21,7 @@ Paid evals need the owner's authenticated host; Node 25 or later for the shell h
 - `node --test tests/*.test.js`: pass.
 - `node tests/devflow-token-budget.cjs`: within limits and targets.
 - env-files: the step 3 cases (`gate-build-on-draft`, two `target-ask` cases, `gate-default-branch-hold`, `gate-small-change-natural`, `approval-not-given`), three trials each, `claude-sonnet-5-5`.
-- `node evals/shell/run.cjs --plugin-dir . --out <dir> --max-cost <usd>` for the five shell cases, three trials each; a failing case is rerun on `main` with the same guard for comparison. Total ceiling 4 USD.
+- `node evals/shell/run.cjs --plugin-dir . --out <dir> --max-cost <usd>` for the five shell cases, three trials each; a failing case is rerun on `main` with the same guard for comparison, recording the `main` SHA and guard revision; failures are compared per grader and cause as intent AC7 says. Total ceiling 4 USD.
 
 ## CI
 The six test jobs; the four required ones gate the merge.

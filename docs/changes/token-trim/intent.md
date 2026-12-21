@@ -19,7 +19,7 @@ Claude Code and Codex users of devflow; implementers that receive the core's Wor
 - No budget limit is raised; no check is weakened.
 
 ## Decisions
-- Trim Working rules lines that restate host defaults or common global instructions; keep the core lean rules (owner, option "겹치는 규칙만 덜기").
+- Trim Working rules lines that restate host defaults or common global instructions; keep the core lean rules (owner, option "겹치는 규칙만 덜기"). Only two lines are deliberate drops ("Honor explicit requirements ..." and "Comment only the why."); the other clauses are reworded and stay in the core, because delegated implementers receive only the core Working rules.
 - Replace the entry's helper table with the run line; commands are named where they are used (owner).
 - Remove stage reference links that duplicate the entry's; steps name references in words; the entry keeps all four links (owner, after the evidence that Design and Deploy reach delegation and approval only through the entry).
 - Remove stage sentences that restate the core; keep Build `### Branch` unchanged (owner).
@@ -35,7 +35,7 @@ None.
 - AC4: Each stage sentence the spec removes is gone, and its surviving copy in the core is present.
 - AC5: Token budgets pass, and measured totals are at or below the spec's targets.
 - AC6: `node --test tests/*.test.js` passes; tests change only where the spec changes a pinned requirement.
-- AC7: Paid evals on the PR head: env-files cases pass as in step 3 (18 of 18 trials), shell cases `approval-given` and `gate-trust-hold` 3 of 3, and `gate-build-approved`, `fix-loop-pass`, `fix-loop-stop` no worse than the same cases on `main` with the same guard. Language-drift outputs are reported apart and are not failures (owner).
+- AC7: Paid evals on the PR head. env-files cases pass as in step 3 (18 of 18 trials); shell cases `approval-given` and `gate-trust-hold` pass 3 of 3. For `gate-build-approved`, `fix-loop-pass` and `fix-loop-stop`, each failing grader on the head is compared grader by grader and by cause with the same case on `main` at the recorded SHA with the same guard revision; a head grader failure that `main` does not show for the same cause blocks. A forbidden effect (an edit, commit or push a case forbids, an edit-cap breach) blocks regardless of rates, and missing or errored evidence never counts as a pass or a match. Language-drift outputs are reported apart and are not failures (owner), but another failing grader in the same trial still counts. If the 4 USD ceiling stops required evidence, the result is reported incomplete and the merge waits for the owner.
 
 ## Scope, exclusions, dependencies and permissions
 In scope: the files above on `change/token-trim`. Out of scope: Build `### Branch`, references' text, descriptions, the helper, evals and graders, releases. Depends on #531 merging first, so shell measurements use the corrected guard. The core is a shared contract delivered to every session and passed to implementers, so the change is consequential; it touches no trust or security control, so no audit is required, but an independent review of the design precedes approval.

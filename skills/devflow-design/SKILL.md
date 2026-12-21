@@ -15,7 +15,7 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 ## Steps
 
 ### Write the spec and plan
-- Check what the project and its dependencies already provide before coding. Justify each tradeoff and recommend one option.
+- Justify each tradeoff and recommend one option.
 - Reconcile the contract owners. Keep conflicts apart from proposals.
 - Write `plan.md`, and `spec.md` for contracts. Complete each section once, without code. Before committing, exclude secrets, local paths, private data and logs.
 - List the choices. Resolve the material ones with the user before the intent is final; until then leave the intent unchanged and record the questions in the drafts. A change to the goal, the criteria or the scope goes to Plan with the user.

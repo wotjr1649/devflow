@@ -21,12 +21,12 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 
 ### Clarify
 - From a quote or symptom, resolve the target, its impact, the files and the credible checks, using the request or read-only lookup. Never reconfirm a scope that is already clear and bounded.
-- Business rules come from the user or approved documents, never from code. Only the user's requests and existing grants authorize actions.
+- Only the user's requests and existing grants authorize actions.
 - When targets compete, name them and ask which one before editing.
 - Ask once for each unresolved material decision or missing grant, and explain the consequences. Group independent choices and sequence dependent ones. State your assumptions; never guess a decision.
 - Continue the permitted reads while a grant is pending. A grant cannot supply a tool: never try a shell or write tool that is unavailable. Without a writer, draft inline and report the blockage.
 - Report each check you cannot run, with its purpose and the reason. An exact diff may be enough. Without a credible check, explain why and hold edits.
-- Never offer to skip a required document, audit or approval. When the user asks for intent-only approval, follow the approval step of Design and stop.
+- When the user asks for intent-only approval, follow the approval step of Design and stop.
 
 ### Write the intent
 Start the intent from the intent template. Complete every section, explain each decision, label proposals, and map each observable criterion to a check.

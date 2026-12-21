@@ -18,7 +18,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 4. One default with an escape hatch, not a menu of options.
 5. A multi-step gate ends in a short checklist; a quality-critical step keeps its check, fix, recheck loop.
 6. Point to a document with the situation that calls for it ("Before delegating, read ..."), never an always-read list.
-7. Do not restate what can be seen directly: directory structure, configuration or script usage. The entry's one-line-per-command helper index is the exception.
+7. Do not restate what can be seen directly: directory structure, configuration or script usage. The entry names the helper path; the stages and references name its commands where they use them.
 8. Mark host-specific features (Claude Code, Codex) and keep them apart.
 9. Instructions hold only rules in effect now; measurements and history go to Git and the PR.
 10. Committed text is English. Issues, PR bodies and reports to the owner follow the project's language rule.
@@ -35,7 +35,7 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 - `devflow` (`SKILL.md`) is the automatic entry and a headed router: `# devflow`, `## Before routing`,
   `## Choose the stage` (a table), `## Gates` (a checklist), `## Reports and shared work`, `## Helper` and `## References`. It
   identifies the change, routes to a stage, keeps the approval gate and the branch check, resumes a handoff, holds the
-  reporting and shared-write safeguards and indexes the helper commands. It links the core as the fallback when delivery
+  reporting and shared-write safeguards and names the helper path. It links the core as the fallback when delivery
   did not arrive.
 - Before routing, the entry itself holds the change targeting order and the pending `deferred` proof; its Gates hold the
   draft rule for a build or merge. Reads by situation: `references/branching.md` for the default branch and Git-free
@@ -82,9 +82,9 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 ## Links and references
 
 - Stage files link the entry in the pointer line. A stage links anything else only in `## References`, one item per file,
-  each naming the situation that calls for it; a step that needs a reference names it in words. Plan links its intent
-  template, Design its spec, plan and REVIEW templates, Build and Test link delegation, Build, Test and Maintain link
-  diagnosis, and Build links approval. Deploy links nothing more, so it has no References. The entry reads the first matching stage by path and links
+  each naming the situation that calls for it; a step that needs a reference names it in words. Only Plan (its intent
+  template) and Design (its spec, plan and REVIEW templates) link anything, so Build, Test, Deploy and Maintain have no
+  References and name delegation, diagnosis and approval in their steps. The entry, read first on every route, names the first matching stage by path and links
   the core and all four references. Each reference is one level deep and links no other file.
 - Skill files cite no plugin spec, so a session needs nothing outside the plugin's skills. Specs may link skills.
 - The helper runs from `"<devflow skill directory>/scripts/devflow-check.cjs"`, quoted. Every stage

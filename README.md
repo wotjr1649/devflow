@@ -78,7 +78,9 @@ Check and review evidence goes to the pull request body, or without a PR to the 
 ### Independent skills
 
 The three independent skills (`decision-interview`, `write-prompts`, which ships prompt and brief skeletons, and
-`repo-instructions`, which ships AGENTS.md and CLAUDE.md skeletons) work in any repository. The host selects them by their descriptions.
+`repo-instructions`, which ships AGENTS.md and CLAUDE.md skeletons) work in any repository. Claude Code selects them by
+their descriptions. Codex CLI lists skills by name only by default, so name the skill in the request or set
+`omit_skill_descriptions = false` under `[features]` in the Codex configuration and restart Codex.
 
 ### Adopt Devflow in an existing project
 

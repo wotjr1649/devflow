@@ -201,7 +201,8 @@ change or outside effect, or a call or spawn can set tool limits.
 **Choice and reason.** Decision interviews, prompt writing, and repository instructions are independent
 skills shipped with the plugin. The lifecycle text does not invoke or name them, and their bodies mention neither
 devflow nor each other, so they work in any repository and a change on one side does not change the other's contract.
-The host selects them by description.
+Claude Code selects them by description; Codex CLI lists skills by name only unless `omit_skill_descriptions = false`
+is set, so there a skill is chosen by its name or an explicit mention.
 
 `write-prompts` ships one skeleton per frequent prompt kind in `assets/` (#549) and no longer audits prompts. The audit
 procedure it carried since #325 (verdicts, SHA-256 and pass counting) is replaced by a self-check before handover, and

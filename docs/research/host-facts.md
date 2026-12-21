@@ -279,9 +279,11 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 **Skills**
 - Locations: `.agents/skills` from the working folder up to the repository root, `$HOME/.agents/skills`,
   `/etc/codex/skills`, and built-in skills. Symbolic links are followed.
-- `name` and `description` are required. If the description matches, the skill is invoked implicitly.
-- The initial listing is up to 2% of the context or 8,000 characters. When it overflows, descriptions are shortened
-  first, and if it still overflows, skills are dropped.
+- `name` and `description` are required. From 0.176.0 the initial listing gives only names and locations by default, so
+  a skill is invoked implicitly when its name matches the task; with `omit_skill_descriptions = false` under `[features]`
+  and a restart, the listing includes descriptions again and a matching description also invokes it.
+- When descriptions are listed, the initial listing is up to 2% of the context or 8,000 characters. When it overflows,
+  descriptions are shortened first, and if it still overflows, skills are dropped.
 - `agents/openai.yaml`: `interface` (for display), `policy.allow_implicit_invocation` (default `true`), `dependencies`.
 - Observed once (2026-12-08, devflow 0.12.0 install): on Codex v0.174.0 the explicit mention `$devflow:devflow-build`
   loaded a skill with `allow_implicit_invocation: false`, while `$devflow-build` found no such skill. Claude Code

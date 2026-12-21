@@ -17,21 +17,24 @@ Base `origin/main` 777b541d; branch `change/decision-interview-rounds` (no upstr
 Windows, Node 26. Headroom: `skills.md` 2,300 of 5,000; largest route 2,091 of 2,500 (+about 15 each stage).
 TUI runs: Claude Code test profile (`.work/plugin-test/claude-home`, `--plugin-dir` a detached worktree of the head,
 `--model claude-sonnet-5-5`, accept edits); Codex test home reinstalled from the same worktree, TUI in default mode.
-Fixtures: the four pilot scaffolds of the baseline, built fresh per run. A run ends after the first question round.
+Fixtures: the four pilot scaffolds of the baseline, built fresh per run. A run ends after the first question round,
+except one grill run per host that waits unanswered, then answers and runs to the next round.
 
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures.
 - `node tests/devflow-token-budget.cjs`, `git diff --check`: exit 0.
 - TUI: 4 fixtures x 2 runs x 2 hosts, plus the Codex TUI baseline on main for the same 8 runs (Codex baseline used
   `exec`) and Claude baseline runs for the design and no-decision fixtures. Record per run: interview load, question
-  tool call, question count, recommendation, edits; screens and transcripts kept as private evidence.
+  tool call, question count, omitted or premature decisions, recommendation, edits and, for the continued runs, what
+  changed while unanswered and after the answer; screens and transcripts kept as private evidence. Thresholds and
+  denominators are the spec's, per host.
 
 ## CI
 Required checks on the pull request; `change-approval` checks this folder.
 
 ## Risks
 Fewer answer rules in the standalone interview: approvals stay with the helper and Design. Codex default mode exposes
-only `request_user_input_async`, which does not block; recorded as a host limit. Trigger routing after the description
+only `request_user_input_async`, which does not block: the skill names it and says to wait for the answers. Trigger routing after the description
 edit is not measured (no headless run). Reverts with Git.
 
 ## Dependencies

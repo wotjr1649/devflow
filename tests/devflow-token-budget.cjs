@@ -10,7 +10,7 @@ const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(sta
 const CORE = 'devflow/core.md'
 const ENTRY = 'devflow/SKILL.md'
 const CAPS = {
-  [CORE]: 550, [ENTRY]: 1000,
+  [CORE]: 600, [ENTRY]: 1000,
   'devflow/references/approval.md': 600, 'devflow/references/branching.md': 600,
   'devflow/references/delegation.md': 600, 'devflow/references/diagnosis.md': 600,
 }

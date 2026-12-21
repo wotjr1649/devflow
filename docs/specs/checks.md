@@ -160,8 +160,8 @@ path`); the target exists, even as a dangling link (`target exists`); `approval.
 the folder has a staged or unstaged change (edits and deletions), an untracked or ignored file, or an index entry flagged
 assume-unchanged or skip-worktree (`uncommitted changes`; a failing Git call gives `git failed`). In Git it moves with
 `git mv`, so the next commit records exact renames; otherwise it renames. It creates `docs/archive` when missing and
-removes it if the move fails, prints `archived: <target relative to the working directory>`, exits 0 and never commits.
-Source proof after the move is unchanged.
+removes it if the move fails with no effect, prints `archived: <target relative to the working directory>`, exits 0 and never commits.
+A failed or timed-out `git mv` is read again: with the folder in place and no target it prints `refused: git mv failed (<reason>)`; any other state prints `archive: unknown (<reason>)`, exit 1, and undoes nothing, and the agent retries nothing until it has confirmed under [safety](safety.md#uncertain-effects) that no Git process it started still runs and has inspected both folders and the index. Source proof after the move is unchanged.
 
 ### Source proof
 

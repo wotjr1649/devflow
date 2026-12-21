@@ -410,4 +410,16 @@ test('archive leaves other folders, other staged files and a failed git mv untou
   const r = archive(intercept(g, args => args.includes('mv') ? { code: 128, stdout: '', stderr: 'fatal: simulated\n' } : undefined))
   assert.deepEqual(r, { code: 1, out: 'refused: git mv failed (fatal: simulated)' })
   assert.deepEqual(snapshot(g), before)
+  assert.equal(fs.existsSync(path.join(g.root, 'docs', 'archive')), false)
+
+  // A git mv that moves and then reports a timeout is unknown, never refused: the moved state is left as it is.
+  const h = approved()
+  const start = head(h)
+  const r2 = archive(intercept(h, (args, run) => { if (!args.includes('mv')) return; run(); return { code: 'ETIMEDOUT', stdout: '', stderr: '' } }))
+  assert.equal(r2.code, 1)
+  assert.match(r2.out, /^archive: unknown \(git mv failed \(git exited ETIMEDOUT\) and the folder or target changed; nothing was undone\)$/)
+  assert.equal(fs.existsSync(h.folder), false)
+  assert.deepEqual(fs.readdirSync(path.join(h.root, dated('x'))).sort(), ['approval.json', 'intent.md', 'plan.md'])
+  assert.equal(head(h), start)
+  assert.match(git(h.root, 'status', '--porcelain'), /^R  docs\/changes\/x\/approval.json -> /)
 })

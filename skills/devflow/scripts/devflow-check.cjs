@@ -846,7 +846,13 @@ function archive(args, env, cwd) {
   const undo = () => { if (!archiveKind) try { fs.rmdirSync(archiveDir) } catch {} }
   if (g) {
     const moved = g.run(['mv', '--', from, 'archive/' + date + '-' + id])
-    if (moved.code !== 0) { undo(); return refuse('git mv failed (' + gitWhy(moved) + ')') }
+    if (moved.code !== 0) {
+      // A failed or timed-out git mv may still have moved the folder or staged the rename: read the state again.
+      const gone = p => { try { fs.lstatSync(p); return false } catch (e) { return e.code === 'ENOENT' } }
+      const why = gitWhy(moved)
+      if (kind(folder) === 'dir' && gone(target)) { undo(); return refuse('git mv failed (' + why + ')') }
+      return { code: 1, out: 'archive: unknown (git mv failed (' + why + ') and the folder or target changed; nothing was undone)' }
+    }
   } else {
     try { fs.renameSync(folder, target) } catch (e) { undo(); return refuse('move failed (' + (e.code || 'error') + ')') }
   }

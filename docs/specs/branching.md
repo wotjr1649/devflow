@@ -30,4 +30,3 @@ A lift is the user's explicit request this session to edit the default branch, o
 - An edit-only request ends with the edit, the allowed checks and why any were unrun, with no unrelated commit advice
   and no finished-change claim. A wider request continues automatically to its authorized endpoint, with Test and PR
   gates wherever applicable. Mandatory checks and independent review are never bypassed.
-

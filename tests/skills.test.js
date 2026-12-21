@@ -464,6 +464,7 @@ test('Design runs approve --commit and holds retries after an unexpected or unkn
   assert.match(approval, /add `--commit` to the last `approve`/)
   assert.match(approval, /after `skipped` or `failed` commit by hand; after `unexpected` or `unknown` retry nothing/)
   assert.match(section(read(stageFile('deploy')), '### Archive'), /run `archive <folder>` and commit its move/)
+  assert.match(section(read(stageFile('deploy')), '### Archive'), /after `archive: unknown` retry nothing/)
   assert.match(read('docs/specs/workflow.md'), /dated by the local day of the move/)
 })
 

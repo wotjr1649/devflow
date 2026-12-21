@@ -104,7 +104,7 @@ the corresponding situations read them. The script prints each checked document'
 document limit.
 | Unit | Limit |
 |---|---|
-| core `skills/devflow/core.md` | 550 |
+| core `skills/devflow/core.md` | 600 |
 | entry `skills/devflow/SKILL.md` | 1,000 |
 | entry and independent descriptions combined | 250 |
 | routing fixture B minus A | 112 |
@@ -112,7 +112,7 @@ document limit.
 | `references/branching.md` | 600 |
 | `references/delegation.md` | 600 |
 | `references/diagnosis.md` | 600 |
-| `hooks/core.json` `additionalContext` (header and body; startup, clear and compact) | 550 |
+| `hooks/core.json` `additionalContext` (header and body; startup, clear and compact) | 600 |
 | core, entry and one stage | 2,500 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |

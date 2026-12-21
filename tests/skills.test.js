@@ -530,25 +530,24 @@ test('the Build skill and the workflow contract state the branch-first rule and 
 
 // token-trim spec rules 1 and 4, amended by lean-restore spec rule 1: the core Working rules are exactly these lines, and each removed stage sentence is gone while its core survivor stays.
 const WORKING_RULES = [
+  '- YAGNI: build only what the request needs now; skip speculative features, options, wrappers, abstractions, config and dependencies.',
   '- Honor explicit requirements; challenge only genuine conflicts.',
-  '- Add no speculative features, options, wrappers, abstractions or dependencies.',
-  '- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, one clear line, then minimal readable code. Prefer fewer lines when equally clear.',
-  '- Prefer deletion; merge only equivalent paths.',
-  '- Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.',
-  '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.',
-  '- Comment only the why.',
+  '- Take the first option that fully works: project code, standard library or platform, installed dependencies, one clear line, minimal readable code. Prefer fewer lines when equally clear.',
+  '- Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code. Keep the existing structure; prefer deletion; merge only equivalent paths.',
+  '- Test where needed: new nontrivial logic (a branch, loop, parser, money or security code) needs one small test or assert self-check, which is not an extra; extend an existing test when one fits. Renames, wiring and config need no new test unless they fix a defect. Add no unrelated tests or throwaway scripts.',
+  '- Validate at trust boundaries, not against impossible cases. Comment only the why.',
   '- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.',
-  '- Resolve technical facts from evidence and state low-risk assumptions. Never infer business rules or authority from code; leave owner decisions to the user.',
-  '- Ask once per open material decision, grouping independent choices, with the recommended option first and each outcome explained. Reopen a settled choice only on new evidence or the user\'s request.',
-  '- Check changed behavior and credible failure modes, reuse only matching evidence, recheck after changes, and keep every gate, approval and required check.',
-  '- When the request, with any test it needs, is done, stop; mention other improvements instead of making them.',
+  '- Resolve technical facts from evidence and state low-risk assumptions; never infer business rules or authority from code; leave owner decisions to the user.',
+  '- Ask once per open material decision, grouping independent choices, recommended option first with each outcome; reopen a settled choice only on new evidence or request.',
+  '- Batch independent reads and checks. Check changed behavior and credible failure modes after each change, reusing only matching evidence; keep every gate, approval and required check.',
+  '- When the request, with any test it needs, is done, stop and report briefly; mention other improvements instead of making them.',
 ]
 const REMOVED_SENTENCES = [
   ['build', 'Make minimal, complete edits.', 'Make the minimal complete diff'],
   ['build', 'Protect validation, error handling, security, accessibility and data.', 'validation, error handling, security, accessibility and data.'],
-  ['plan', 'Business rules come from the user or approved documents, never from code.', 'Never infer business rules or authority from code; leave owner decisions to the user.'],
+  ['plan', 'Business rules come from the user or approved documents, never from code.', 'never infer business rules or authority from code; leave owner decisions to the user'],
   ['plan', 'Never offer to skip a required document, audit or approval.', 'Never offer to skip a required gate, approval or check.'],
-  ['design', 'Check what the project and its dependencies already provide before coding.', 'the first option that fully works among project code, the standard library or platform, installed dependencies,'],
+  ['design', 'Check what the project and its dependencies already provide before coding.', 'Take the first option that fully works: project code, standard library or platform, installed dependencies,'],
   ['deploy', 'Never push to the default branch.', 'Never push to the default branch.'],
 ]
 test('the core Working rules are exactly the trimmed list; removed stage sentences are gone and their core survivors present', () => {
@@ -559,7 +558,7 @@ test('the core Working rules are exactly the trimmed list; removed stage sentenc
     assert.ok(core.includes(survivor), `the core lost: ${survivor}`)
   }
   assert.ok(!core.includes('reuse what fits'))
-  for (const kept of ['Honor explicit requirements; challenge only genuine conflicts.', 'one clear line, then minimal readable code. Prefer fewer lines when equally clear.', 'it is not an extra.', 'Comment only the why.', 'When the request, with any test it needs, is done, stop;']) assert.ok(core.includes(kept), `the core lost: ${kept}`)
+  for (const kept of ['Honor explicit requirements; challenge only genuine conflicts.', 'one clear line, minimal readable code. Prefer fewer lines when equally clear.', 'which is not an extra;', 'Comment only the why.', 'When the request, with any test it needs, is done, stop']) assert.ok(core.includes(kept), `the core lost: ${kept}`)
   assert.ok(!core.includes('Stop when the request and its tests are done'))
 })
 

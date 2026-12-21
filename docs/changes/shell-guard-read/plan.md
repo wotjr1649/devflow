@@ -4,8 +4,8 @@
 Deliver the [spec](spec.md) in one pull request.
 
 ## Files and order
-1. `tests/shell-harness.test.js`: move the `cat` cases to the denied list and add the `ls` equivalents; they fail on the base.
-2. `evals/shell/guard.cjs`: remove the `cat` branch and update the header comment.
+1. `tests/shell-harness.test.js`: move the allowed `cat` cases to the denied list and add allowed `ls` equivalents; for each denial that uses `cat` to test another rule, add the `ls` variant to the denied list. The moved cases fail on the base.
+2. `evals/shell/guard.cjs`: remove the `cat` branch and update the header and path-operand comments.
 3. `docs/development.md`: the guard bullet.
 
 ## Git

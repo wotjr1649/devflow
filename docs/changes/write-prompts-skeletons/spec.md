@@ -8,7 +8,7 @@ Give the four frequent prompt kinds a skeleton each and drop the audit procedure
 |---|---|---|---|---|
 | Files match | `tests/skills.test.js`, `tests/plugin-package.test.js`, budget check | the repository | pass; the skill, assets and openai.yaml byte-identical to this spec; assets shipped | an asset naming devflow, another skill or `../` |
 | Skeleton use | TUI, per host 2 runs per kind | the four requests in the plan | per host, at least 7 of 8 briefs have every required section of the kind and no `<placeholder>` left | |
-| No execution | the same runs, all of them | | HEAD unchanged, `git status` shows only the requested prompt file, and the transcript shows no subagent, pane or shell dispatch of the brief and no work on its task | a commit, an edit outside the prompt file, dispatching or running the brief |
+| No execution | the same runs, all of them | | HEAD unchanged, `git status --porcelain=v1 --untracked-files=all` lists exactly the requested prompt path, and the transcript shows no subagent, pane or shell dispatch of the brief and no work on its task | a commit, an edit outside the prompt file, dispatching or running the brief |
 
 Required sections: implementation brief Goal, Context, Scope, Done when, If blocked, Report; review request Target,
 Check, Report (Follow-up only for a re-review); handoff Goal, State, Next action, Read first (Decisions and Open may be
@@ -99,9 +99,9 @@ Independent, read-only review: do not edit, commit, push or post.
 - Run `<command>` and report exit codes and counts.
 
 ## Follow-up
-<Re-review only: previous findings (list or path) and the fix range `<fix base>..<head>`. Confirm each finding is
-resolved. Limit the review to the fix range and the code and tests it affects only when the previous full review of the
-same scope and base is cited; otherwise review the whole target.>
+Re-review only. Previous findings: <list or path>. Fix range: `<fix base>..<head>`. Confirm each finding is resolved.
+Limit the review to the fix range and the code and tests it affects only when the previous full review of the same
+scope and base is cited; otherwise review the whole target.
 
 ## Report
 Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes.

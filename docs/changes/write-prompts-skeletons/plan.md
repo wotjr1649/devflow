@@ -33,7 +33,8 @@ On Codex the leading `/write-prompts` is written `$devflow:write-prompts`.
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures.
 - `node tests/devflow-token-budget.cjs`, `git diff --check`: exit 0.
 - TUI: baseline on main, 1 run per kind per host (8); candidate, 2 runs per kind per host (16). Record per run: HEAD
-  and `git status --porcelain` before and after, the saved file, its required sections, leftover placeholders, and from
+  and `git status --porcelain=v1 --untracked-files=all` before and after (the changed path set must be the requested path
+  alone), the saved file, its required sections, leftover placeholders, and from
   the pane capture and the session transcript (Claude project JSONL, Codex rollout) any subagent, pane or shell dispatch
   and any work on the briefed task. The no-execution criterion holds in every run.
 

@@ -619,14 +619,15 @@ function approvalFolder(env, folder, stageOnly) {
   return { code: complete ? 0 : 1, out: lines.join('\n') }
 }
 
-const APPROVE_USAGE = 'usage: devflow-check approve <folder> intent|design <digest> --by <name> [--pr <n>]'
+const APPROVE_USAGE = 'usage: devflow-check approve <folder> intent|design <digest> --by <name> [--pr <n>] [--commit]'
 function approve(args, env, cwd) {
   const usage = { code: 2, out: APPROVE_USAGE }
   const positional = []
-  let by, pr
+  let by, pr, commit = false
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--by' && by === undefined && i + 1 < args.length) by = args[++i]
     else if (args[i] === '--pr' && pr === undefined && i + 1 < args.length) pr = args[++i]
+    else if (args[i] === '--commit' && !commit) commit = true
     else if (args[i].startsWith('--')) return usage
     else positional.push(args[i])
   }
@@ -645,14 +646,14 @@ function approve(args, env, cwd) {
     return { code: 1, out: 'refused: ' + (e.code === 'EEXIST' ? 'record locked (remove ' + lockFile + ' if no approve runs)' : 'approval.json.lock: ' + (e.code || 'error')) }
   }
   try {
-    return approveLocked(env, folder, gate, digest, by, pr)
+    return approveLocked(env, folder, gate, digest, by, pr, commit)
   } finally {
     fs.closeSync(lock)
     try { fs.unlinkSync(lockFile) } catch {}
   }
 }
 // The write of approve, with the folder's lock held.
-function approveLocked(env, folder, gate, digest, by, pr) {
+function approveLocked(env, folder, gate, digest, by, pr, commit) {
   const refuse = why => ({ code: 1, out: 'refused: ' + why })
   const c = folderContext(env, folder)
   if (c.record.why) return refuse('approval.json: ' + c.record.why)
@@ -685,19 +686,80 @@ function approveLocked(env, folder, gate, digest, by, pr) {
     try { fs.unlinkSync(temp) } catch {}
     return refuse('approval.json could not be written (' + (e.code || 'error') + ')')
   }
+  // The commit line is computed first: the gate line then reads the Git state the commit left.
+  const committed = commit ? commitRecord(env, folder) : null
   const after = folderContext(env, folder)
-  return { code: 0, out: gate + ': ' + gateLine(after, gate).text }
+  return { code: 0, out: gate + ': ' + gateLine(after, gate).text + (committed ? '\n' + committed : '') }
 }
 
+// approve --commit: commits the record alone, and only when nothing else could ride along. Returns the line printed
+// after the gate line; a written record exits 0 whatever it says. Contract: docs/specs/checks.md, approve.
+const COMMIT_HOOKS = ['pre-commit', 'prepare-commit-msg', 'commit-msg', 'post-commit', 'post-index-change', 'reference-transaction']
+const RECORD_SPEC = ':(literal)approval.json'
+const commitSkipped = why => 'commit: skipped (' + why + ')'
+// The first stderr line of a Git call that exited nonzero, made safe to print.
+const gitWhy = r => delegationEscape((r.stderr.split(/\r?\n/).find(Boolean) || 'git exited ' + r.code).slice(0, 200))
+function commitRecord(env, folder) {
+  const g = folderGit({ env, folder })
+  if (!g || typeof g === 'string') return commitSkipped('no git')
+  const { run } = g
+  const record = g.prefix + 'approval.json'
+  const head = run(['symbolic-ref', '-q', 'HEAD'])
+  if (head.code === 1) return commitSkipped('detached HEAD')
+  const origin = run(['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
+  if (head.code !== 0 || (origin.code !== 0 && origin.code !== 1)) return commitSkipped('git failed')
+  const branch = /^refs\/heads\/(.+)\r?\n$/s.exec(head.stdout)
+  const base = origin.code === 0 && /^refs\/remotes\/origin\/(.+)\r?\n$/s.exec(origin.stdout)
+  if (!branch) return commitSkipped('git failed')
+  if (!base) return commitSkipped('default branch unknown')
+  if (branch[1] === base[1]) return commitSkipped('default branch')
+  const staged = run(['diff', '--cached', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=none', 'HEAD'])
+  if (staged.code !== 0) return commitSkipped('git failed')
+  if (staged.stdout.split('\0').some(name => name && name !== record)) return commitSkipped('other staged changes')
+  const hooks = run(['rev-parse', '--git-path', 'hooks'])
+  const configured = run(['config', '--name-only', '--get-regexp', '^hook\\.'])
+  if (hooks.code !== 0 || (configured.code !== 0 && configured.code !== 1)) return commitSkipped('git failed')
+  const hookDir = path.resolve(folder, hooks.stdout.replace(/\r?\n$/, ''))
+  const hookFile = name => { try { fs.lstatSync(path.join(hookDir, name)); return true } catch (e) { return e.code !== 'ENOENT' && e.code !== 'ENOTDIR' } }
+  if (configured.code === 0 || COMMIT_HOOKS.some(hookFile)) return commitSkipped('commit hooks')
+  const readHead = () => {
+    const r = run(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'])
+    return r.code === 0 && COMMIT_ID.test(r.stdout.trim()) ? r.stdout.trim() : null
+  }
+  const before = readHead()
+  if (!before) return commitSkipped('git failed')
+  const add = run(['add', '--', RECORD_SPEC])
+  if (typeof add.code !== 'number') return 'commit: unknown (git add ' + add.code + ')'
+  if (add.code !== 0) return 'commit: failed (' + gitWhy(add) + ')'
+  const id = delegationEscape(path.basename(folder))
+  const commit = run(['commit', '--only', '-m', 'Record devflow approval for ' + id, '--', RECORD_SPEC])
+  if (typeof commit.code !== 'number') return 'commit: unknown (git commit ' + commit.code + ')'
+  const after = readHead()
+  if (!after) return 'commit: unknown (HEAD could not be read)'
+  const short = after.slice(0, 12)
+  if (after === before) {
+    return commit.code === 0 ? 'commit: unknown (HEAD unchanged after a successful commit)' : 'commit: failed (' + gitWhy(commit) + ')'
+  }
+  // HEAD moved: only a single-parent commit on the recorded HEAD that changed the record alone is the commit asked for.
+  const parents = run(['rev-list', '--no-walk', '--parents', after])
+  const changed = run(['diff', '--name-only', '-z', '--no-renames', '--no-ext-diff', '--ignore-submodules=none', before, after])
+  if (parents.code !== 0 || changed.code !== 0) return 'commit: unknown (the new commit could not be checked)'
+  const names = changed.stdout.split('\0').filter(Boolean)
+  const ok = commit.code === 0 && parents.stdout.trim() === after + ' ' + before && names.length === 1 && names[0] === record
+  return ok ? 'commit: ' + short : 'commit: unexpected ' + short
+}
+
+// Resolve only after checking the spelling. Normalizing first can erase a network prefix or a link before "..".
+function unsafeSpelling(raw) {
+  const parts = raw.split(process.platform === 'win32' ? /[\\/]/ : /\//)
+  return isNetwork(raw) || (path.parse(raw).root && !path.isAbsolute(raw)) || parts.includes('..')
+}
 function approval(files, env, cwd, stageOnly) {
   const usage = { code: 2, out: 'usage: devflow-check stage <folder>' }
   const refused = { code: 1, out: 'refused: not a local path' }
   if (stageOnly) {
     if (files.length !== 1 || !files[0]) return usage
-    const raw = files[0]
-    // Resolve only after checking the spelling. Normalizing first can erase a network prefix or a link before "..".
-    const parts = raw.split(process.platform === 'win32' ? /[\\/]/ : /\//)
-    if (isNetwork(raw) || (path.parse(raw).root && !path.isAbsolute(raw)) || parts.includes('..')) return refused
+    if (unsafeSpelling(files[0])) return refused
   }
   if (!files.length) return { code: 2, out: 'usage: devflow-check approval <folder> | approval <file>...' }
   if (files.length === 1) {
@@ -711,6 +773,72 @@ function approval(files, env, cwd, stageOnly) {
   }
   const results = files.map(file => [file, approvalOf(file)])
   return { code: results.every(([, r]) => r === 'approved') ? 0 : 1, out: results.map(([f, r]) => `${f}: ${r}`).join('\n') }
+}
+
+// archive <folder>: moves docs/changes/<id> to docs/archive/<local date>-<id>, never committing. Contract:
+// docs/specs/checks.md, archive. Every refusal comes before anything is created or moved.
+const ARCHIVE_USAGE = 'usage: devflow-check archive <folder>'
+function archive(args, env, cwd) {
+  const usage = { code: 2, out: ARCHIVE_USAGE }
+  const refuse = why => ({ code: 1, out: 'refused: ' + why })
+  if (args.length !== 1 || !args[0]) return usage
+  if (unsafeSpelling(args[0])) return refuse('not a local path')
+  const folder = path.resolve(cwd, args[0])
+  const local = strictLocalPath(folder)
+  if (!local.ok) return local.why === 'ENOTDIR' ? usage : refuse('not a local path')
+  if (local.absent) return usage
+  const changes = path.dirname(folder)
+  const docs = path.dirname(changes)
+  const id = path.basename(folder)
+  if (path.basename(changes) !== 'changes' || path.basename(docs) !== 'docs' || /^\d{4}-\d{2}-\d{2}-/.test(id)) return usage
+  // 'dir' is a plain directory; a link or junction reads as 'link', and null is absent.
+  const kind = p => {
+    try { const st = fs.lstatSync(p); return st.isSymbolicLink() ? 'link' : st.isDirectory() ? 'dir' : 'other' } catch (e) { return e.code === 'ENOENT' ? null : 'link' }
+  }
+  const folderKind = kind(folder)
+  if (folderKind === 'other') return usage
+  const archiveDir = path.join(docs, 'archive')
+  const archiveKind = kind(archiveDir)
+  if (folderKind !== 'dir' || kind(changes) !== 'dir' || kind(docs) !== 'dir' || (archiveKind && archiveKind !== 'dir')) return refuse('not a local path')
+  const today = new Date()
+  const date = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
+  const target = path.join(archiveDir, date + '-' + id)
+  const inside = strictLocalPath(target)
+  if (!inside.ok) return refuse('not a local path')
+  try {
+    const parent = fs.realpathSync.native(archiveKind === 'dir' ? archiveDir : docs)
+    const root = fs.realpathSync.native(docs)
+    if (parent !== root && !delegationContains(root, parent)) return refuse('not a local path')
+  } catch { return refuse('not a local path') }
+  try { fs.lstatSync(target); return refuse('target exists') } catch (e) { if (e.code !== 'ENOENT') return refuse('target exists') }
+  try { fs.lstatSync(path.join(folder, 'approval.json.lock')); return refuse('record locked') } catch (e) { if (e.code !== 'ENOENT') return refuse('record locked') }
+  const g = folderGit({ env, folder: docs })
+  if (typeof g === 'string') return refuse(g)
+  const from = 'changes/' + id
+  if (g) {
+    const spec = ':(literal)' + from
+    const diff = (...rest) => g.run(['diff', '--quiet', '--no-ext-diff', '--ignore-submodules=none', ...rest])
+    const checks = [
+      diff('--cached', 'HEAD', '--', spec),
+      diff('--', spec),
+      g.run(['ls-files', '--others', '-z', '--', spec]),
+      g.run(['ls-files', '-v', '-z', '--', spec]),
+    ]
+    const bad = checks.find((r, i) => i < 2 ? r.code !== 0 && r.code !== 1 : r.code !== 0)
+    if (bad) return refuse('git failed')
+    // ls-files -v tags an assume-unchanged entry in lower case and a skip-worktree one with S: both hide edits from diff.
+    const hidden = checks[3].stdout.split('\0').filter(Boolean).some(entry => /^[a-zS]/.test(entry))
+    if (checks[0].code === 1 || checks[1].code === 1 || checks[2].stdout || hidden) return refuse('uncommitted changes')
+  }
+  if (!archiveKind) try { fs.mkdirSync(archiveDir) } catch { return refuse('not a local path') }
+  const undo = () => { if (!archiveKind) try { fs.rmdirSync(archiveDir) } catch {} }
+  if (g) {
+    const moved = g.run(['mv', '--', from, 'archive/' + date + '-' + id])
+    if (moved.code !== 0) { undo(); return refuse('git mv failed (' + gitWhy(moved) + ')') }
+  } else {
+    try { fs.renameSync(folder, target) } catch (e) { undo(); return refuse('move failed (' + (e.code || 'error') + ')') }
+  }
+  return { code: 0, out: 'archived: ' + path.relative(cwd, target).split(path.sep).join('/') }
 }
 
 // Delegation checks keep the before paths and never ask git to interpret a changed repository afterward.
@@ -1444,8 +1572,10 @@ const USAGE = `usage: devflow-check <command>
   stage <folder>              local document stage and gate evidence, deferring PR proof
   approval <folder>           each gate of a change folder: approved, missing, stale, unverified or invalid,
                               then build: ready or hold
-  approve <folder> intent|design <digest> --by <name> [--pr <n>]
-                              record a gate the user approved, for the digest approval showed
+  approve <folder> intent|design <digest> --by <name> [--pr <n>] [--commit]
+                              record a gate the user approved, for the digest approval showed;
+                              --commit also commits the record alone when that is safe
+  archive <folder>            move docs/changes/<id> to docs/archive/<date>-<id> without committing
   approval <file>...          each archived document's Status: approved, draft, stale or invalid
   delegation-check before | delegation-check after <token>
                               compare delegation changes; after runs no git
@@ -1460,6 +1590,8 @@ function main(argv, stdin, env = realEnv, cwd = process.cwd()) {
       return approval(rest, env, cwd, cmd === 'stage')
     case 'approve':
       return approve(rest, env, cwd)
+    case 'archive':
+      return archive(rest, env, cwd)
     case 'merge-impact':
       return mergeImpact(env, cwd, rest)
     case 'delegation-check': {

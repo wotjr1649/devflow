@@ -238,14 +238,15 @@ Do not launch the next arm until the previous record reconciles. Observe Codex c
 their native event stream, file and branch state and host allowance checks, outside the Claude gate.
 
 The following commands run both arms. Use them only with approval for the entire batch and its limits. Run the Codex arm
-only inside the test `CODEX_HOME` scope, after the [core delivery](#core-delivery) check passed there.
+only inside the test `CODEX_HOME` scope, after the [core delivery](#core-delivery) check passed there. The owner trusts
+`routing-arms/A` and `routing-arms/B` under the test root once in that profile; the runner builds and removes them.
 
 ```powershell
 node evals/routing/run.cjs --host claude --plugin-dir . --out "$evidence/routing" --max-cost <approved ceiling>
 $devflowPreviousCodexHome = $env:CODEX_HOME
 try {
     $env:CODEX_HOME = Join-Path $devflowTestRoot 'codex-home'
-    node evals/routing/run.cjs --host codex --out "$evidence/routing"
+    node evals/routing/run.cjs --host codex --out "$evidence/routing" --arms (Join-Path $devflowTestRoot 'routing-arms')
 } finally {
     $env:CODEX_HOME = $devflowPreviousCodexHome
 }

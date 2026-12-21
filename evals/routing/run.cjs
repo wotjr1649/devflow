@@ -13,7 +13,8 @@ const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir>
   --runs <n>           runs per request and arm (default: 5 for claude, 3 for codex)
   --max-cost <usd>     stop before a Claude Code run that could take the recorded cost past this (default 8)
   --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
-  --only <ids>         comma-separated request ids to run (default: every request)`
+  --only <ids>         comma-separated request ids to run (default: every request)
+  --arms <dir>         fixed folder for the Codex arms A and B, trusted once in the active CODEX_HOME (required with --host codex)`
 
 // Keep malformed nonempty lines visible so a valid completion cannot mask a truncated stream.
 const invalid = Symbol('invalid event')
@@ -111,7 +112,7 @@ const mayRun = (cost, maxCost, costliest = 0) => cost + Math.max(RUN_BUDGET_USD,
 // Loads over all attempts, so an error lowers the shown rate.
 const cell = c => `${c.load}/${c.load + c.quiet + c.error}${c.error ? ` (${c.error} errors)` : ''}`
 
-const OPTIONS = ['host', 'out', 'plugin-dir', 'runs', 'max-cost', 'model', 'only']
+const OPTIONS = ['host', 'out', 'plugin-dir', 'runs', 'max-cost', 'model', 'only', 'arms']
 function parseArgs(argv) {
   const a = {}
   for (let i = 0; i < argv.length; i++) {
@@ -121,7 +122,8 @@ function parseArgs(argv) {
     else throw new Error(`unknown or incomplete argument: ${k}`)
   }
   if (a.help) return a
-  if (!['claude', 'codex'].includes(a.host) || !a.out || (a.host === 'claude' && !a['plugin-dir'])) throw new Error(USAGE)
+  if (!['claude', 'codex'].includes(a.host) || !a.out || (a.host === 'claude' && !a['plugin-dir']) ||
+    (a.host === 'codex' && !a.arms)) throw new Error(USAGE)
   const supported = a.host === 'claude' ? require('../serial-trigger.cjs').models : ['gpt-6.1-sol']
   if (a.model !== undefined && !supported.includes(a.model)) throw new Error('unsupported main model')
   a.runs = a.runs === undefined ? (a.host === 'claude' ? 5 : 3) : Number(a.runs)
@@ -183,6 +185,25 @@ function buildArm(root, arm) {
   return dir
 }
 
+// Codex ran no startup delivery in an untrusted folder, so its arms live in fixed folders the owner trusted once. A folder
+// found there is never reused or removed; each one this run makes goes into owned for cleanup.
+function codexArms(dir, owned) {
+  const root = path.resolve(dir)
+  for (const arm of ['A', 'B']) {
+    const p = path.join(root, arm)
+    let found = true
+    try { fs.lstatSync(p) } catch (e) { if (e.code !== 'ENOENT') throw e; found = false }
+    if (found) throw new Error(`${p} exists; remove it after checking it is an earlier routing arm`)
+  }
+  fs.mkdirSync(root, { recursive: true })
+  for (const arm of ['A', 'B']) {
+    const p = path.join(root, arm)
+    fs.mkdirSync(p)
+    owned.push(p)
+  }
+  return root
+}
+
 const readTools = ['Skill', 'Read', 'Glob', 'Grep']
 function hostArgs(host, a, dir) {
   if (host === 'claude')
@@ -204,14 +225,20 @@ function main(argv, runHost) {
   const bin = resolveHost(host)
   const requests = selectRequests(JSON.parse(fs.readFileSync(path.join(HERE, 'requests.json'), 'utf8')), a.only)
   const out = path.resolve(a.out)
-  fs.mkdirSync(out, { recursive: true })
   const file = (arm, id, i) => path.join(out, `${host}-${arm}-${id}-${i}.jsonl`)
   const summaryFile = path.join(out, `${host}-summary.json`)
   assertFresh([summaryFile])
   for (let i = 1; i <= a.runs; i++)
     for (const id of Object.keys(requests)) assertFresh([file('A', id, i), file('B', id, i)])
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-routing-'))
+  const owned = []
+  let root
   try {
+    root = host === 'codex' ? codexArms(a.arms, owned) : fs.mkdtempSync(path.join(os.tmpdir(), 'devflow-routing-'))
+    fs.mkdirSync(out, { recursive: true })
+    // Cleanup removes the Codex arms, so records inside one would be lost; real paths see through links and case.
+    const real = p => fs.realpathSync.native(p)
+    const within = (p, d) => { const r = path.relative(d, p); return r === '' || !(r === '..' || r.startsWith('..' + path.sep) || path.isAbsolute(r)) }
+    if (owned.some(d => within(real(out), real(d)))) throw new Error('--out must not be inside the Codex arm folders')
     const dirs = { A: buildArm(root, 'A'), B: buildArm(root, 'B') }
     const tally = {}
     let cost = 0
@@ -250,11 +277,12 @@ function main(argv, runHost) {
       console.log(`${id.padEnd(12)} expect ${t.expect.padEnd(5)}  A ${cell(t.A)}  B ${cell(t.B)}`)
     return errors || stopped ? 1 : 0
   } finally {
-    fs.rmSync(root, { recursive: true, force: true })
+    if (host === 'codex') for (const p of owned) fs.rmSync(p, { recursive: true, force: true })
+    else if (root) fs.rmSync(root, { recursive: true, force: true })
   }
 }
 
-module.exports = { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, resolveHost, quote, hostArgs, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
+module.exports = { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, codexArms, mayRun, resolveHost, quote, hostArgs, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
 if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2), spawnSync) } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

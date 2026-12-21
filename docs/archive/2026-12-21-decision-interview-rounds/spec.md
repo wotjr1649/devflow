@@ -43,6 +43,9 @@ Look up facts yourself; ask the user only for decisions. Approvals and permissio
 After each answer, recompute what is open. Stop when nothing is and summarize the settled decisions. Confirmation settles decisions; it grants no execution authority.
 ````
 
+`skills/decision-interview/agents/openai.yaml`: the Codex `default_prompt` drops "one question at a time", so the
+default entry does not override the rounds.
+
 ## Preservation
 - Approval gates: approval stays an explicit owner act in Design, recorded by the helper; the helper checks content and
   records, not who answered in the conversation, so the TUI authority run above checks the model side.

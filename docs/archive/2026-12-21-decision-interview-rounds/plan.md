@@ -9,6 +9,8 @@ Ship the round interview and the two stage calls ([spec](spec.md)).
    owner decisions remain after lookup, use the decision-interview skill."
 3. `skills/devflow-design/SKILL.md`, after "List the choices...": the same sentence.
 4. `docs/specs/skills.md`: the contract sentence. Update tests only where they pin removed wording.
+5. `skills/decision-interview/agents/openai.yaml`: `default_prompt` becomes "Use $decision-interview to interview me about
+   an open decision I own." (added after the pull request review: the old prompt asked for one question at a time).
 
 ## Git
 Base `origin/main` 777b541d; branch `change/decision-interview-rounds` (no upstream).

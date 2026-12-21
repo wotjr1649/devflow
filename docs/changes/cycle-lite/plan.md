@@ -41,8 +41,9 @@ The required checks (ubuntu and macOS, Node 24 and 26) on every push; Windows jo
 - A helper commit on the wrong branch: the branch, origin and index conditions run before any commit and are tested
   one by one; the commit uses `--only` with the record path.
 - Hooks in `git commit` could stage other files: the commit is skipped when a commit hook could run. Signing runs as
-  configured; a failure leaves `HEAD` unchanged, the record staged and the manual commit due. `HEAD` is compared before
-  and after every attempt, so a timeout never leads to a blind retry.
+  configured; `failed` means `HEAD` unchanged and the manual commit due, while `unexpected` and `unknown` hold every
+  retry until the process and its effects are checked, so a timeout never leads to a blind retry. Tests inject the
+  timeout and the unexpected commit through the helper's `env.run`.
 - `archive` moving a dirty, locked or linked folder, or into a linked destination: refused before any move or
   directory creation. Undo: `git mv` back before committing.
 - Stage text drifting past budgets: the budget tests fail first.

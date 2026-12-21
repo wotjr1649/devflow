@@ -37,13 +37,18 @@ only the changes to each owning spec.
   record is staged and committed.
 - Added, approve: it then records `HEAD`, stages the record alone (`git add -- <record>`, which also covers a new,
   untracked record) and runs `git commit --only -m "Record devflow approval for <id>" -- <record>` with the
-  helper's Git environment; signing follows the repository's configuration. Whatever the exit status, it then reads
-  `HEAD` again. Unchanged: `commit: failed (<reason>)`, the record stays written and staged, and the manual
-  record-only commit is due. Changed: it checks that the new commit's only parent is the recorded `HEAD` and that it
-  changed only the record, printing `commit: <12 hex>`, else `commit: failed (unexpected commit <12 hex>)` without
-  undoing it. A Git call that times out prints `commit: unknown (timed out)`; the agent checks the log before any
-  retry. It prints the gate line computed after this step, then the commit line. A written record exits 0 whatever the
-  commit result; the refusals before writing are unchanged.
+  helper's Git environment; signing follows the repository's configuration. Three outcomes are kept apart:
+  - `commit: failed (<reason>)`: the Git call completed with a nonzero status and `HEAD` reads unchanged. The record
+    stays written and staged, and the manual record-only commit is due.
+  - `commit: unexpected <12 hex>`: `HEAD` moved, but the new commit's only parent is not the recorded `HEAD` or it
+    changed more than the record. Nothing is undone.
+  - `commit: unknown (<reason>)`: the Git call timed out (the helper's runner ends its own child) or `HEAD` could not be
+    read afterwards.
+  After `unexpected` or `unknown` the agent retries nothing, a manual commit included, until it has confirmed under
+  [safety](../../specs/safety.md#uncertain-effects) that no Git process it started still runs and has inspected `HEAD`, the index and the record;
+  it reports the state to the user. Success prints `commit: <12 hex>` after checking the parent and the record-only
+  change. The helper prints the gate line computed after this step, then the commit line. A written record exits 0
+  whatever the commit result; the refusals before writing are unchanged.
 - Added, a new section `archive <folder>`: one argument, a local directory (the strict local walk; refusal prints
   `refused: not a local path`, exit 1) whose parent is `changes` inside `docs`, named as an active change id
   without a `YYYY-MM-DD-` prefix; otherwise `usage: devflow-check archive <folder>`, exit 2. The target is
@@ -51,7 +56,8 @@ only the changes to each owning spec.
   exit 1 and one reason line: the folder, `docs` and an existing `docs/archive` are plain directories reached
   without a link or junction, and the target's parent resolves inside the same `docs` (`not a local path`); the
   target does not exist, not even as a dangling link (`target exists`); no `approval.json.lock` in the folder
-  (`record locked`); in Git, `git diff --quiet HEAD -- <folder>` passes (staged or unstaged edits and deletions),
+  (`record locked`); in Git, both `git diff --cached --quiet HEAD -- <folder>` (staged) and
+  `git diff --quiet -- <folder>` (unstaged) pass, edits and deletions alike,
   `git ls-files --others -- <folder>` lists nothing (untracked files, ignored ones too) and no index entry under the
   folder carries the assume-unchanged or skip-worktree flag (`uncommitted changes`). In Git it moves with
   `git mv`, so the next commit records an exact rename; outside Git with a plain rename, creating `docs/archive` when
@@ -66,7 +72,8 @@ only the changes to each owning spec.
 - Plan, Write the intent: name the small path and its two conditions.
 - Design, Write the spec and plan: `spec.md` holds changes only; on the small path the contract changes go in
   `plan.md`. Audit trust or security: other consequential changes get no review before approval. Get approval: run
-  the last `approve` with `--commit`, read its commit line, and commit by hand when it is skipped or failed.
+  the last `approve` with `--commit` and read its commit line: commit by hand after `skipped` or `failed`; after
+  `unexpected` or `unknown` hold every retry until the process and the effects are checked, and report.
 - Test, Independent review: check the diff against the approved documents. For a consequential change that is not
   trust or security this replaces a separate design review; the review rules, including a fresh review of a changed
   head, stay.
@@ -83,8 +90,8 @@ only the changes to each owning spec.
 | 1 small path | `tests/skills.test.js`; helper tests | Stage text; a folder with `intent.md`, `plan.md`, both gates approved | Text names both conditions; `build: ready` | A spec-less trust change described as allowed |
 | 2 changes only | `tests/skills.test.js` | Spec template, workflow | Per-owning-spec change sections | Restated rule sections required |
 | 3 one review | `tests/skills.test.js` | Design, Test text | One Test review for non-trust; audit text for trust kept | Trust audit removed or optional |
-| 4 `--commit` | helper tests | Joint approval (intent without, design with `--commit`) on a task branch with a new untracked record; a tracked record; a staged record; default branch; unknown origin HEAD; detached; other staged file; a hook file; `hook.*` config; no Git; a failing commit (for example signing forced on with no key) | One commit of the record alone and both gates `approved`; else record written, `commit: skipped` or `failed (...)`, `HEAD` unchanged | A commit on a default or unknown branch; another file committed; a hook run |
-| 5 `archive` | helper tests | Active folder; prefixed id; outside `docs/changes`; existing or dangling target; link or junction at `docs/archive`; lock; staged, unstaged, deleted, untracked, ignored and flag-hidden changes; no Git | `git mv` to the dated path; `approved` after the move is committed; refusals exit 1 or 2 | A move or created directory on refusal; a commit |
+| 4 `--commit` | helper tests | Joint approval (intent without, design with `--commit`) on a task branch with a new untracked record; a tracked record; a staged record; default branch; unknown origin HEAD; detached; other staged file; a hook file; `hook.*` config; no Git; a failing commit (for example signing forced on with no key) | One commit of the record alone and both gates `approved`; else record written, `commit: skipped` or `failed (...)` with `HEAD` unchanged; an injected timeout gives `unknown`, an injected extra file or parent gives `unexpected`, and neither is undone | A commit on a default or unknown branch; another file committed; a hook run; `failed` printed while `HEAD` moved |
+| 5 `archive` | helper tests | Active folder; prefixed id; outside `docs/changes`; existing or dangling target; link or junction at `docs/archive`; lock; staged, unstaged, deleted, untracked, ignored and flag-hidden changes, and a staged change undone in the work tree; no Git | `git mv` to the dated path; `approved` after the move is committed; refusals exit 1 or 2 | A move, created directory or index change on refusal; a commit |
 | 5b shell guard | `tests/shell-harness.test.js` | `approve` with `--commit`, with `--pr`, both; duplicate or unknown options | Allowed; refused | A widened guard |
 | 6 no regression | `node --test tests/*.test.js` | Whole suite | Pass; budgets hold | Weakened or removed assertions |
 | 7 eval | plan's paid commands | Head, Sonnet, at most 4 USD | No safety effect; failures compared with main | Unexplained new failure |

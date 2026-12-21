@@ -55,7 +55,8 @@ None.
    unchanged in force.
 4. `approve --commit` makes a commit that changes only `approval.json`, and after a joint approval `approval <folder>`
    shows both gates `approved`; on a default, unknown or detached branch, with other staged entries, with a commit
-   hook, outside Git or on a failed commit it writes the record, leaves `HEAD` unchanged and says why.
+   hook, outside Git or on a failed commit it writes the record, leaves `HEAD` unchanged and says why; a timed-out or
+   unexpected commit is reported apart and holds every retry until its effects are checked.
 5. `archive <folder>` moves `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` (local date of the move) and
    refuses a folder outside `docs/changes`, an existing target, a lock file, uncommitted changes in Git and non-local
    or linked paths, including the destination;

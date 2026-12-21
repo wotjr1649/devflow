@@ -15,13 +15,13 @@ None.
 
 ## Commands and expected assertions
 - `node --test tests/*.test.js`: pass.
-- `node tests/devflow-token-budget.cjs`: within limits; core at most 479.
+- `node tests/devflow-token-budget.cjs`: within limits; core at most 484.
 
 ## CI
 The six test jobs; the four required ones gate the merge.
 
 ## Risks
-- Every route grows by up to 33 tokens. Undo: revert the merge.
+- Every route grows by up to 38 tokens. Undo: revert the merge.
 
 ## Dependencies
 None. The Ponytail study follows on the merged bytes.

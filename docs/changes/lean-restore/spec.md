@@ -19,7 +19,7 @@ Return the four lines to the core ([intent](intent.md)).
 - Resolve technical facts from evidence and state low-risk assumptions. Never infer business rules or authority from code; leave owner decisions to the user.
 - Ask once per open material decision, grouping independent choices, with the recommended option first and each outcome explained. Reopen a settled choice only on new evidence or the user's request.
 - Check changed behavior and credible failure modes, reuse only matching evidence, recheck after changes, and keep every gate, approval and required check.
-- Stop when the request and its tests are done; mention other improvements instead of making them.
+- When the request, with any test it needs, is done, stop; mention other improvements instead of making them.
 ```
 
    The rest of the core is unchanged. Regenerate `hooks/core.json` with `scripts/build-core-hook.cjs`.
@@ -30,18 +30,19 @@ Return the four lines to the core ([intent](intent.md)).
 | "one clear line" and "Prefer fewer lines when equally clear." | option ladder, "Fewest lines when equally clear." | Shortest working diff: the rewrite must keep it |
 | "; it is not an extra." | test line, "which is not an extra." | Test rule: the test is named as not an extra |
 | "Comment only the why." | same | Comment only the why: absorb |
+| "When the request, with any test it needs, is done, stop; ..." (replaces "Stop when the request and its tests are done; ...") | stop line, same words | Test rule: the stop wording does not presume a test for a trivial change (decision 3 of that intent) |
 
-2. **Tests.** Update the assertions that pin the core text to rule 1, and assert each restored line.
+2. **Tests.** Update the assertions that pin the core text to rule 1, and assert each restored line and the v4 stop line.
 
 ## Targets
-Core at most 479 tokens (o200k_base, whole file); each route grows by at most 33 tokens and stays within 2,500.
+Core at most 484 tokens (o200k_base, whole file); each route grows by at most 38 tokens and stays within 2,500.
 
 ## Acceptance criteria and assertions
 | Criterion | Test | Expected | Must not |
 |---|---|---|---|
 | AC1 | skills and core-hook tests | Working rules equal rule 1; hook regenerated | other core text changed |
 | AC2 | skills test | the four lines present | a line missing |
-| AC3 | token budget | core <= 479; limits unchanged | a raised limit |
+| AC3 | token budget | core <= 484; limits unchanged | a raised limit |
 | AC4 | `node --test tests/*.test.js` | pass | a weakened check |
 
 ## Contracts changed

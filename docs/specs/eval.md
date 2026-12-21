@@ -60,14 +60,16 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 
 - `requests.json` names each request with its expectation: `p-` requests should load the devflow entry, `n-` requests
   should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
-  never load in this repository's sessions, and `run.cjs` renames them in a temporary copy.
+  never load in this repository's sessions, and `run.cjs` renames them in fresh copies.
 - Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger eval's
   read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral with startup
   delivery from the plugin installed in the active `CODEX_HOME`: the development test profile at the revision under test
   ([development](../development.md#locations-and-labels)), its `SessionStart` registration trusted and skill descriptions in Codex's
-  default state, default 3 runs. `run.cjs` holds the flags.
+  default state, default 3 runs, in the fixed arm folders `--arms` names, which the owner trusted once in that profile
+  (Codex 0.179.0 delivered no core in an untrusted folder). `run.cjs` holds the flags.
 - Before a run, verify core delivery on each host under the [core delivery](../development.md#core-delivery) rules, in
-  the profile, host version, arguments and fixture arm of the run: the installed source is the revision under test, one
+  the profile, host version, arguments and fixture arm of the run (for Codex without `--ephemeral`, so the session record
+  can be read): the installed source is the revision under test, one
   trusted definition runs once per fresh root, and the first input carries the exact body whose hash8 is the first 8 hex
   characters of the SHA-256 of the trimmed `skills/devflow/core.md` text. An unverified, duplicated or changed delivery
   holds the run.

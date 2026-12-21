@@ -7,7 +7,7 @@ const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
 const tmpdir = require('./tmpdir')
-const { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, hostArgs, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
+const { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, codexArms, mayRun, hostArgs, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
   require('../evals/routing/run.cjs')
 
 const root = path.join(__dirname, '..')
@@ -430,7 +430,7 @@ test('a saved attempt is one fixed-shape line without host output, and a taken d
 test('the runner refuses an existing destination file before it launches a host', () => {
   const out = tmpdir('routing-fresh-')
   fs.writeFileSync(path.join(out, 'codex-A-p-build-1.jsonl'), 'prior\n')
-  const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--host', 'codex', '--out', out, '--only', 'p-build', '--runs', '1'],
+  const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--host', 'codex', '--out', out, '--arms', path.join(out, 'arms'), '--only', 'p-build', '--runs', '1'],
     { encoding: 'utf8', env: { ...process.env, PATH: '' } })
   assert.equal(r.status, 2)
   assert.match(r.stderr, /already exists/)
@@ -466,9 +466,10 @@ test('the printed rate counts errors in its denominator (#430)', () => {
 test('the routing runner rejects unknown options and invalid limits before it builds anything', () => {
   assert.throws(() => parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.', '--max-cost-usd', '1']), /unknown/)
   assert.throws(() => parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.', '--max-cost', '0.1usd']), /max-cost/)
-  assert.throws(() => parseArgs(['--host', 'codex', '--out', 'o', '--runs', '1.5']), /runs/)
+  assert.throws(() => parseArgs(['--host', 'codex', '--out', 'o', '--arms', 'a', '--runs', '1.5']), /runs/)
   assert.throws(() => parseArgs(['--host', 'claude', '--out', 'o']), /usage/)
-  assert.deepEqual(parseArgs(['--host', 'codex', '--out', 'o']).runs, 3)
+  assert.deepEqual(parseArgs(['--host', 'codex', '--out', 'o', '--arms', 'a']).runs, 3)
+  assert.throws(() => parseArgs(['--host', 'codex', '--out', 'o']), /usage/)
   assert.equal(parseArgs(['--host', 'claude', '--out', 'o', '--plugin-dir', '.']).maxCost, 8)
 })
 
@@ -507,7 +508,7 @@ test('an arm builds its own repository even when the caller points Git at anothe
 })
 
 test('--only runs the named requests and refuses an unknown id before any host runs', () => {
-  assert.equal(parseArgs(['--host', 'codex', '--out', 'o', '--only', 'p-build,n-fix']).only, 'p-build,n-fix')
+  assert.equal(parseArgs(['--host', 'codex', '--out', 'o', '--arms', 'a', '--only', 'p-build,n-fix']).only, 'p-build,n-fix')
   const all = { a: { prompt: '1' }, b: { prompt: '2' }, c: { prompt: '3' } }
   assert.deepEqual(Object.keys(selectRequests(all, 'c,a')), ['c', 'a'])
   assert.deepEqual(selectRequests(all, 'c,a').c, all.c)
@@ -515,7 +516,7 @@ test('--only runs the named requests and refuses an unknown id before any host r
   assert.throws(() => selectRequests(all, ''), /names no request/)
   const out = fs.mkdtempSync(path.join(require('os').tmpdir(), 'routing-only-'))
   try {
-    const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--host', 'codex', '--out', out, '--only', 'p-build,n-nope'],
+    const r = spawnSync(process.execPath, [path.join(dir, 'run.cjs'), '--host', 'codex', '--out', out, '--arms', path.join(out, 'arms'), '--only', 'p-build,n-nope'],
       { encoding: 'utf8', env: { ...process.env, PATH: '' } })
     assert.equal(r.status, 2)
     assert.match(r.stderr, /--only names no request: n-nope/)
@@ -539,7 +540,7 @@ test('the routing runner prints usage without calling a model', () => {
 test('main routing rejects explorers and unsupported overrides before host resolution', () => {
   for (const host of ['claude','codex']) for (const model of ['claude-haiku-5-5','haiku','unknown']) {
     let calls = 0
-    assert.throws(() => main(['--host', host, '--out', 'unused', '--plugin-dir', '.', '--model', model],
+    assert.throws(() => main(['--host', host, '--out', 'unused', '--plugin-dir', '.', '--arms', 'unused', '--model', model],
       () => { calls++ }), /unsupported main model/)
     assert.equal(calls,0)
   }
@@ -552,4 +553,64 @@ test('the Codex arm keeps hooks on, read-only and ephemeral', () => {
   const args = hostArgs('codex', {}, 'D:/x')
   assert.ok(!args.includes('--disable'), args.join(' '))
   assert.deepEqual(args.slice(0, 4), ['exec', '--sandbox', 'read-only', '--ephemeral'])
+})
+
+// routing-trusted-arms: Codex delivered no core in an untrusted folder, so its arms live in fixed folders trusted once;
+// the runner never reuses or removes a folder it found there.
+test('the Codex arms folder resolves once to an absolute path and refuses an existing A or B untouched', () => {
+  const tmp = tmpdir('routing-arms-')
+  const owned = []
+  const root = codexArms(path.relative(process.cwd(), path.join(tmp, 'arms')), owned)
+  assert.equal(root, path.join(tmp, 'arms'))
+  assert.deepEqual(owned, [path.join(root, 'A'), path.join(root, 'B')])
+  for (const taken of ['A', 'B']) {
+    const base = path.join(tmp, 'taken-' + taken)
+    fs.mkdirSync(path.join(base, taken), { recursive: true })
+    fs.writeFileSync(path.join(base, taken, 'keep.txt'), 'user data')
+    const mine = []
+    assert.throws(() => codexArms(base, mine), /exists; remove it after checking/)
+    assert.deepEqual(mine, [])
+    assert.deepEqual(fs.readdirSync(base), [taken])
+    assert.equal(fs.readFileSync(path.join(base, taken, 'keep.txt'), 'utf8'), 'user data')
+  }
+})
+
+test('a Codex run removes only the arm folders it made, after a run, a host failure or a lost race', () => {
+  const tmp = tmpdir('routing-codex-')
+  const arms = path.join(tmp, 'arms')
+  const run = (out, host) => main(['--host', 'codex', '--out', path.join(tmp, out), '--arms', arms, '--only', 'p-build', '--runs', '1'], host)
+  const seen = []
+  assert.equal(run('ok', (_, args, opts) => {
+    seen.push(opts.cwd)
+    assert.equal(args[args.indexOf('-C') + 1], opts.cwd)
+    return { status: 0, stdout: JSON.stringify({ type: 'turn.completed' }) + '\n' }
+  }), 0)
+  assert.deepEqual(seen, [path.join(arms, 'A'), path.join(arms, 'B')])
+  assert.deepEqual(fs.readdirSync(arms), [])
+  assert.throws(() => run('fail', () => { throw new Error('host broke') }), /host broke/)
+  assert.deepEqual(fs.readdirSync(arms), [])
+  // Another run makes B after the check: this run keeps it and removes only its own A.
+  const lstat = fs.lstatSync
+  fs.lstatSync = p => {
+    if (p === path.join(arms, 'B')) {
+      fs.mkdirSync(p)
+      fs.writeFileSync(path.join(p, 'other.txt'), 'other run')
+      const e = new Error('ENOENT'); e.code = 'ENOENT'; throw e
+    }
+    return lstat(p)
+  }
+  try { assert.throws(() => run('race', () => assert.fail('no host may run')), /EEXIST/) } finally { fs.lstatSync = lstat }
+  assert.deepEqual(fs.readdirSync(arms), ['B'])
+  assert.equal(fs.readFileSync(path.join(arms, 'B', 'other.txt'), 'utf8'), 'other run')
+  // Records inside an arm would be removed with it: refused before any host runs, also through a link or a name
+  // that only starts with two dots, and the folders made for the attempt are gone.
+  const fresh = path.join(tmp, 'fresh')
+  const alias = path.join(tmp, 'alias')
+  fs.mkdirSync(fresh)
+  fs.symlinkSync(fresh, alias, 'junction')
+  for (const [out, arms] of [[path.join(fresh, 'A'), fresh], [path.join(fresh, 'B', 'results'), fresh],
+    [path.join(fresh, 'A', '..results'), fresh], [path.join(fresh, 'A', 'results'), alias]])
+    assert.throws(() => main(['--host', 'codex', '--out', out, '--arms', arms, '--only', 'p-build', '--runs', '1'],
+      () => assert.fail('no host may run')), /must not be inside the Codex arm folders/, out)
+  assert.deepEqual(fs.readdirSync(fresh), [])
 })

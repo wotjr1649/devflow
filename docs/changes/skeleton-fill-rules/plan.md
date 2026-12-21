@@ -19,7 +19,7 @@ Base `origin/main` 79cf83f1; branch `change/skeleton-fill-rules` in the main che
 - `skills/repo-instructions/assets/AGENTS.md`, header comment: "<!-- Skeleton: write in English and keep it host-neutral.
   Replace every <placeholder>, delete the lines and sections that do not apply, point to a document only when it binds
   or is hard to find, by location rule, never as a map of the tree, and keep this file and CLAUDE.md together at or
-  under 60 lines by moving detail into the documents it points to. Then delete this comment. -->" (three lines).
+  under 60 lines by moving detail into the documents it points to. Then delete this comment. -->" (four lines).
 - `skills/repo-instructions/assets/CLAUDE.md`, comment: "<!-- Add lines below, in English, only for a Claude Code-only
   mechanism that settings cannot handle; delete this comment. -->".
 - `skills/write-prompts/SKILL.md`: "Pick the kind and copy its skeleton:" becomes "Pick the kind and start from its

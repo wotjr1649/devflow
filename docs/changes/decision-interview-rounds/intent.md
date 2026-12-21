@@ -19,14 +19,14 @@ Owners answering Plan, Design and standalone interviews on Claude Code and Codex
 
 ## Constraints
 - The interview never treats approvals or permission grants as interview questions; approval stays with Design and the
-  helper. Its own answer rules shrink to "act only after the user confirms".
+  helper. Its own answer rules shrink to "Confirmation settles decisions; it grants no execution authority."
 - No headless rule and no fallback wording for non-interactive runs.
 - Stage files stay within the route budget; the core is unchanged.
 - The skill stays usable alone and its description names no other skill.
 
 ## Decisions
 Owner (single-select UI, 2026-12-21): rebuild on the grilling round model, compressed; one sentence naming
-`AskUserQuestion` and `request_user_input`; call by skill name from Plan and Design; measure in TUI only; drop the
+the question tools (`request_user_input_async` added after the design audit); call by skill name from Plan and Design; measure in TUI only; drop the
 labels, multi-select and question-count rules the earlier design proposed.
 
 ## Open questions

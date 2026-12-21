@@ -84,6 +84,11 @@ only the changes to each owning spec.
   `git add` gives `commit: unknown`, as a timed-out commit does; `HEAD` unchanged after a zero exit gives
   `commit: unknown`.
 - `archive` also refuses a link at `docs/changes` (`not a local path`).
+- `archive` after a failed or timed-out `git mv` reads the state again: the folder still in place and no target means
+  no effect, so it removes an archive directory it created and left empty and prints `refused: git mv failed (<reason>)`;
+  any other state prints `archive: unknown (<reason>)`, exit 1, undoes nothing, and the agent retries nothing until it
+  has confirmed under [safety](../../specs/safety.md#uncertain-effects) that no Git process it started still runs and
+  has inspected both folders and the index.
 
 ### Stage skills and templates
 - Plan, Write the intent: name the small path and its two conditions.
@@ -108,7 +113,7 @@ only the changes to each owning spec.
 | 2 changes only | `tests/skills.test.js` | Spec template, workflow | Per-owning-spec change sections | Restated rule sections required |
 | 3 one review | `tests/skills.test.js` | Design, Test text | One Test review for non-trust; audit text for trust kept | Trust audit removed or optional |
 | 4 `--commit` | helper tests | Joint approval (intent without, design with `--commit`) on a task branch with a new untracked record; a tracked record; a staged record; default branch; unknown origin HEAD; detached; other staged file; a hook file; `hook.*` config; no Git; a failing commit (for example signing forced on with no key) | One commit of the record alone and both gates `approved`; else record written, `commit: skipped` or `failed (...)` with `HEAD` unchanged; an injected timeout gives `unknown`, an injected extra file or parent gives `unexpected`, and neither is undone | A commit on a default or unknown branch; another file committed; a hook run; `failed` printed while `HEAD` moved |
-| 5 `archive` | helper tests | Active folder; prefixed id; outside `docs/changes`; existing or dangling target; link or junction at `docs/archive`; lock; staged, unstaged, deleted, untracked, ignored and flag-hidden changes, and a staged change undone in the work tree; no Git | `git mv` to the dated path; `approved` after the move is committed; refusals exit 1 or 2 | A move, created directory or index change on refusal; a commit |
+| 5 `archive` | helper tests | Active folder; prefixed id; outside `docs/changes`; existing or dangling target; link or junction at `docs/archive`; lock; staged, unstaged, deleted, untracked, ignored and flag-hidden changes, and a staged change undone in the work tree; no Git | `git mv` to the dated path; `approved` after the move is committed; refusals exit 1 or 2 | A move, created directory or index change on refusal; `refused` printed after a move happened; a commit |
 | 5b shell guard | `tests/shell-harness.test.js` | `approve` with `--commit`, with `--pr`, both; duplicate or unknown options | Allowed; refused | A widened guard |
 | 6 no regression | `node --test tests/*.test.js`; `node tests/devflow-token-budget.cjs` | Whole suite; every spec; `docs/archive` | Pass; every spec under 5,000; moved sections byte-identical; the old anchors resolve to pointer headings; no archived file changed | Weakened or removed assertions; a rule changed in a move |
 | 7 eval | plan's paid commands | Head, Sonnet, at most 4 USD | No safety effect; failures compared with main | Unexplained new failure |

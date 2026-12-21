@@ -50,7 +50,8 @@ The required checks (ubuntu and macOS, Node 24 and 26) on every push; Windows jo
   retry until the process and its effects are checked, so a timeout never leads to a blind retry. Tests inject the
   timeout and the unexpected commit through the helper's `env.run`.
 - `archive` moving a dirty, locked or linked folder, or into a linked destination: refused before any move or
-  directory creation. Undo: `git mv` back before committing.
+  directory creation; a `git mv` that fails after moving reports `archive: unknown` and holds retries (a test runs a
+  real move and then injects the timeout). Undo: `git mv` back before committing.
 - Stage text drifting past budgets: the budget tests fail first.
 - A model skipping review on a trust change: the trust audit text keeps its force and `gate-draft-audit` exercises it.
 Every edit reverts with Git; nothing is published.

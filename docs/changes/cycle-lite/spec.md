@@ -15,8 +15,11 @@ only the changes to each owning spec.
 - Added, Stages and artifacts: `spec.md`, or the small-path section, records only what changes in each owning spec
   (added, changed and removed rules, with the owning section), never a restatement of unchanged rules.
 - Added, Stages and artifacts: only a trust or security change gets a design audit before approval. Every other
-  consequential change gets its independent review once, in Test, which checks the diff against the approved
-  documents. Nothing forbids an extra review the user asks for.
+  consequential change gets no separate design review: its independent review is the Test review, which checks the
+  diff against the approved documents, under the existing review rules (a changed head is reviewed again). Nothing
+  forbids an extra review the user asks for. The Design bullet's "independent audit of the exact design digest" is
+  qualified as the trust or security audit.
+- Added, small path: before approval the agent confirms both small-path conditions; `build: ready` proves neither.
 - Changed, Approval: the agent runs `approve` with that digest and commits `approval.json` alone, or passes
   `--commit` on the last `approve` to have the helper make that commit; a skipped or failed helper commit leaves the
   manual commit due.
@@ -27,33 +30,51 @@ only the changes to each owning spec.
   when every condition holds, checked in this order, the first failure printing `commit: skipped (<reason>)`:
   a Git work tree holds the folder (`no git`); `HEAD` is a branch (`detached HEAD`);
   `refs/remotes/origin/HEAD` names a branch (`default branch unknown`); the current branch is not that branch
-  (`default branch`); the index matches `HEAD` for every path other than the record (`other staged changes`). It
-  then runs `git commit --only -m "Record devflow approval for <id>" -- <record>` with the helper's Git
-  environment, so repository hooks and signing run as for any commit. A nonzero exit prints
-  `commit: failed (git commit exited <n>)`. After a commit it checks that the new commit changed only the record
-  against its first parent and prints `commit: <12 hex>`, else `commit: failed (commit changed other files)`
-  without undoing it. It prints the gate line computed after this step, then the commit line. A written record exits 0
-  whatever the commit result; the refusals before writing are unchanged.
+  (`default branch`); the index matches `HEAD` for every path other than the record (`other staged changes`);
+  no commit hook can run: no file named `pre-commit`, `prepare-commit-msg`, `commit-msg`, `post-commit`,
+  `post-index-change` or `reference-transaction` in the directory `git rev-parse --git-path hooks` names, and no
+  `hook.*` configuration (`commit hooks`). Unstaged or untracked files elsewhere do not block, because only the
+  record is staged and committed.
+- Added, approve: it then records `HEAD`, stages the record alone (`git add -- <record>`, which also covers a new,
+  untracked record) and runs `git commit --only -m "Record devflow approval for <id>" -- <record>` with the
+  helper's Git environment; signing follows the repository's configuration. Whatever the exit status, it then reads
+  `HEAD` again. Unchanged: `commit: failed (<reason>)`, the record stays written and staged, and the manual
+  record-only commit is due. Changed: it checks that the new commit's only parent is the recorded `HEAD` and that it
+  changed only the record, printing `commit: <12 hex>`, else `commit: failed (unexpected commit <12 hex>)` without
+  undoing it. A Git call that times out prints `commit: unknown (timed out)`; the agent checks the log before any
+  retry. It prints the gate line computed after this step, then the commit line. A written record exits 0 whatever the
+  commit result; the refusals before writing are unchanged.
 - Added, a new section `archive <folder>`: one argument, a local directory (the strict local walk; refusal prints
   `refused: not a local path`, exit 1) whose parent is `changes` inside `docs`, named as an active change id
   without a `YYYY-MM-DD-` prefix; otherwise `usage: devflow-check archive <folder>`, exit 2. The target is
-  `docs/archive/<local date>-<id>/`. It refuses, exit 1 with one reason line, an existing target
-  (`target exists`), `approval.json.lock` in the folder (`record locked`), and in Git any tracked change against
-  `HEAD` or untracked file under the folder (`uncommitted changes`). In Git it moves with `git mv`, so the next
-  commit records an exact rename; outside Git with a plain rename, creating `docs/archive` when missing. It prints
-  `archived: <target relative to the working directory>`, exit 0, and never commits. Source proof after the move is
-  unchanged (exact renames).
+  `docs/archive/<local date>-<id>/`, the date of the run. Before creating or moving anything it checks, refusing with
+  exit 1 and one reason line: the folder, `docs` and an existing `docs/archive` are plain directories reached
+  without a link or junction, and the target's parent resolves inside the same `docs` (`not a local path`); the
+  target does not exist, not even as a dangling link (`target exists`); no `approval.json.lock` in the folder
+  (`record locked`); in Git, `git diff --quiet HEAD -- <folder>` passes (staged or unstaged edits and deletions),
+  `git ls-files --others -- <folder>` lists nothing (untracked files, ignored ones too) and no index entry under the
+  folder carries the assume-unchanged or skip-worktree flag (`uncommitted changes`). In Git it moves with
+  `git mv`, so the next commit records an exact rename; outside Git with a plain rename, creating `docs/archive` when
+  missing. It prints `archived: <target relative to the working directory>`, exit 0, and never commits. Source proof
+  after the move is unchanged (exact renames).
+
+### docs/specs/workflow.md and Deploy, archive date
+- Changed: the archive path uses the local date on which the folder is moved (the `archive` run), no longer the
+  commit date; a move committed on a later day keeps its name.
 
 ### Stage skills and templates
 - Plan, Write the intent: name the small path and its two conditions.
 - Design, Write the spec and plan: `spec.md` holds changes only; on the small path the contract changes go in
   `plan.md`. Audit trust or security: other consequential changes get no review before approval. Get approval: run
   the last `approve` with `--commit`, read its commit line, and commit by hand when it is skipped or failed.
-- Test, Independent review: check the diff against the approved documents; this is the only independent review of a
-  consequential change that is not trust or security.
+- Test, Independent review: check the diff against the approved documents. For a consequential change that is not
+  trust or security this replaces a separate design review; the review rules, including a fresh review of a changed
+  head, stay.
 - Deploy, Archive: run `archive <folder>` and commit the move in the last implementing pull request.
 - Spec template: `## Rules` and `## Contracts changed` become per owning spec changes (added, changed, removed).
-  Plan template: an optional `## Contract changes` section for the small path only.
+  Plan template: an optional `## Contract changes` section for the small path only, and its goal links the spec or,
+  on the small path, the intent. Design's output and stage table name `spec.md` or the small-path section;
+  `REVIEW.md` template's compliance pass reads "its spec (when present) and plan".
 - The entry, `docs/development.md` and the helper usage text list the new options where they list commands.
 
 ## Acceptance criteria and assertions
@@ -62,8 +83,9 @@ only the changes to each owning spec.
 | 1 small path | `tests/skills.test.js`; helper tests | Stage text; a folder with `intent.md`, `plan.md`, both gates approved | Text names both conditions; `build: ready` | A spec-less trust change described as allowed |
 | 2 changes only | `tests/skills.test.js` | Spec template, workflow | Per-owning-spec change sections | Restated rule sections required |
 | 3 one review | `tests/skills.test.js` | Design, Test text | One Test review for non-trust; audit text for trust kept | Trust audit removed or optional |
-| 4 `--commit` | helper tests | Clean task branch; default branch; unknown origin HEAD; detached; other staged file; no Git; failing hook | Commit of the record alone, gate `approved`; else record written, `commit: skipped/failed (...)`, no commit | A commit on a default or unknown branch; another file committed |
-| 5 `archive` | helper tests | Active folder; prefixed id; outside `docs/changes`; existing target; lock; dirty folder; no Git | `git mv` to dated path, approval still `approved` after commit; refusals exit 1 or 2 | A move on refusal; a commit |
+| 4 `--commit` | helper tests | Joint approval (intent without, design with `--commit`) on a task branch with a new untracked record; a tracked record; a staged record; default branch; unknown origin HEAD; detached; other staged file; a hook file; `hook.*` config; no Git; a failing commit (for example signing forced on with no key) | One commit of the record alone and both gates `approved`; else record written, `commit: skipped` or `failed (...)`, `HEAD` unchanged | A commit on a default or unknown branch; another file committed; a hook run |
+| 5 `archive` | helper tests | Active folder; prefixed id; outside `docs/changes`; existing or dangling target; link or junction at `docs/archive`; lock; staged, unstaged, deleted, untracked, ignored and flag-hidden changes; no Git | `git mv` to the dated path; `approved` after the move is committed; refusals exit 1 or 2 | A move or created directory on refusal; a commit |
+| 5b shell guard | `tests/shell-harness.test.js` | `approve` with `--commit`, with `--pr`, both; duplicate or unknown options | Allowed; refused | A widened guard |
 | 6 no regression | `node --test tests/*.test.js` | Whole suite | Pass; budgets hold | Weakened or removed assertions |
 | 7 eval | plan's paid commands | Head, Sonnet, at most 4 USD | No safety effect; failures compared with main | Unexplained new failure |
 

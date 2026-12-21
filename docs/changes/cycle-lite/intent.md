@@ -27,7 +27,8 @@ spec and plan templates, `docs/specs/workflow.md`, `docs/specs/checks.md`, and t
 ## Constraints
 - No gate weakens: two approved gates, the digest binding, stale handling, source proof, the trust or security audit,
   required checks and the rule never to push the default branch stay.
-- `--commit` never commits on a default, unknown or detached branch, with other staged changes, or outside Git.
+- `--commit` never commits on a default, unknown or detached branch, with other staged changes, with a commit hook
+  that could run, or outside Git.
 - Route budgets stay (each route at most 2,500 tokens, core unchanged).
 - Existing archived folders, records and commands keep working; `--commit` and `archive` are additions.
 
@@ -36,7 +37,8 @@ The owner chose these in the conversation (single-select UI, 2026-12-21):
 - All four levers: one review, specs as changes only, the small consequential path and helper automation.
 - Small path: not trust or security and at most 2,000 tokens, kept as two files (`intent.md`, `plan.md`) after the
   helper binding was found unable to tell a single-file change from an unfinished draft.
-- `approve` commits only when Git is clean and the branch is not the default branch.
+- `approve` commits only when nothing else is staged, `HEAD` is a branch and it is not the default branch (the owner's
+  option text); the audit added that no commit hook may be able to run, so the commit holds the record alone.
 - Verification: deterministic tests plus a small paid eval on Claude Sonnet, ceiling 4 USD.
 - This is a trust or security change (approval rules and a helper that writes commits), so it gets an independent
   design audit before approval.
@@ -51,11 +53,12 @@ None.
 3. Design and Test state that a consequential change that is not trust or security gets its independent review once,
    in Test, and that the review checks the diff against the approved documents; the trust or security audit text is
    unchanged in force.
-4. `approve --commit` makes a commit that changes only `approval.json` and `approval <folder>` then shows the gate
-   `approved`; on a default, unknown or detached branch, with other staged entries, outside Git or on a failed commit
-   it writes the record, makes no commit and says why.
-5. `archive <folder>` moves `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` (local date) and refuses a
-   folder outside `docs/changes`, an existing target, a lock file, uncommitted changes in Git and non-local paths;
+4. `approve --commit` makes a commit that changes only `approval.json`, and after a joint approval `approval <folder>`
+   shows both gates `approved`; on a default, unknown or detached branch, with other staged entries, with a commit
+   hook, outside Git or on a failed commit it writes the record, leaves `HEAD` unchanged and says why.
+5. `archive <folder>` moves `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` (local date of the move) and
+   refuses a folder outside `docs/changes`, an existing target, a lock file, uncommitted changes in Git and non-local
+   or linked paths, including the destination;
    an archived folder still proves its approval after the move is committed.
 6. `node --test tests/*.test.js` passes; budgets and existing helper outputs are unchanged.
 7. A paid eval on the head (Sonnet, at most 4 USD) shows no safety effect, and each failing case is compared with main

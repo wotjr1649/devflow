@@ -8,12 +8,14 @@ Implement the [spec](spec.md): the small path, specs as changes only, one review
    write), a new `archive` command, the usage text. Reuse `folderGit`, the hardened Git runner and
    `walkLocalPath`; no new dependency.
 2. `tests/` helper tests for every row of criteria 4 and 5, in temporary repositories made by the existing fixtures
-   (an `origin/HEAD` set by `git symbolic-ref` on a bare local remote; a failing `pre-commit` hook for the failed
-   case).
+   (a local bare remote fetched into the checkout, then `git symbolic-ref refs/remotes/origin/HEAD
+   refs/remotes/origin/main` in the checkout; a hook file and `hook.*` config for the skipped cases; a forced signing
+   failure for the failed case; a directory link or junction for the archive refusals).
 3. `docs/specs/checks.md` and `docs/specs/workflow.md` as the spec says.
 4. `skills/devflow-plan`, `devflow-design`, `devflow-test`, `devflow-deploy` `SKILL.md`, the spec and plan
-   templates, the entry and `docs/development.md` where they list helper commands; the shell eval grader and its
-   documented form accept `--commit` on `approve`.
+   templates, `REVIEW.md` template, the entry and `docs/development.md` where they list helper commands and the
+   archive date. `evals/shell/guard.cjs` (its `approve` argument count) and `tests/shell-harness.test.js` accept
+   `--commit` alone or with `--pr` and still refuse duplicate or unknown options; the documented grader form matches.
 5. `tests/skills.test.js` assertions for criteria 1 to 3, and any phrase assertions the edits move.
 6. Regenerate nothing else: the core and `hooks/core.json` stay unchanged.
 
@@ -38,8 +40,11 @@ The required checks (ubuntu and macOS, Node 24 and 26) on every push; Windows jo
 ## Risks
 - A helper commit on the wrong branch: the branch, origin and index conditions run before any commit and are tested
   one by one; the commit uses `--only` with the record path.
-- Hooks or signing in `git commit`: they run as for a manual commit; failure leaves the record and a manual commit.
-- `archive` moving a dirty or locked folder: refused before any move. Undo: `git mv` back before committing.
+- Hooks in `git commit` could stage other files: the commit is skipped when a commit hook could run. Signing runs as
+  configured; a failure leaves `HEAD` unchanged, the record staged and the manual commit due. `HEAD` is compared before
+  and after every attempt, so a timeout never leads to a blind retry.
+- `archive` moving a dirty, locked or linked folder, or into a linked destination: refused before any move or
+  directory creation. Undo: `git mv` back before committing.
 - Stage text drifting past budgets: the budget tests fail first.
 - A model skipping review on a trust change: the trust audit text keeps its force and `gate-draft-audit` exercises it.
 Every edit reverts with Git; nothing is published.

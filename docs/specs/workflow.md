@@ -55,14 +55,13 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
   names the place in its AGENTS.md or CLAUDE.md.
 - Small path: a consequential change that is not trust or security, whose `intent.md` and `plan.md` together stay at
   or under 2,000 `o200k_base` tokens, may put its contract changes in `plan.md` under `## Contract changes` instead of
-  `spec.md`. A draft that outgrows the limit, or becomes trust or security, moves them to `spec.md` before approval.
-  Before approval the agent confirms both conditions; `build: ready` proves neither.
-- `spec.md`, or the small-path section, records only what changes in each owning spec (added, changed and removed
-  rules, with the owning section), never a restatement of unchanged rules.
+  `spec.md`; a draft that outgrows the limit or becomes trust or security moves them to `spec.md` before approval. The
+  agent confirms both conditions before approval; `build: ready` proves neither.
+- `spec.md`, or that section, records only what changes in each owning spec (added, changed and removed rules, with the
+  section), never a restatement of unchanged rules.
 - Only a trust or security change gets a design audit before approval. Every other consequential change gets no
   separate design review: its independent review is the Test review, which checks the diff against the approved
-  documents, under the existing review rules (a changed head is reviewed again). Nothing forbids an extra review the
-  user asks for.
+  documents under the existing review rules (a changed head is reviewed again). A user may ask for more.
 - The intent's acceptance criteria are agreed before Build and change only through re-approval.
 - The documents hold no progress, next action or log; results go to the evidence record, never an approved document. Revise each document in
   place; Git keeps the history. Each stays under 5,000 `o200k_base` tokens; split a draft into separate changes before

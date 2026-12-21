@@ -2,13 +2,16 @@
 # Plan: <title>
 
 ## Goal
-<The outcome in one sentence, with a link to the spec.>
+<The outcome in one sentence, with a link to the spec or, on the small path, the intent.>
 
 ## Files and order
 <Tasks in order. For each: files, and the interfaces it adds or changes.>
 
 ## Git
 <Base, branch (ending in `/` and the change id) and worktree. Write "Git-free" when the project has no Git.>
+
+## Contract changes
+<Small path only (not trust or security, intent and plan together at most 2,000 tokens): for each owning spec, the rules added, changed or removed. Delete this section otherwise.>
 
 ## Inputs and conditions
 <Inputs and conditions the checks depend on. Git-free: the sha256 of REVIEW.md when the project has one.>

@@ -221,6 +221,8 @@ function approved() {
   assert.equal(accept(f, 'intent').code, 0)
   assert.equal(accept(f, 'design').code, 0)
   commitRecord(f)
+  // The small path: no spec.md, and both gates still reach build: ready.
+  assert.deepEqual(fs.readdirSync(f.folder).sort(), ['approval.json', 'intent.md', 'plan.md'])
   assert.equal(verdicts(f).build, 'ready')
   return f
 }

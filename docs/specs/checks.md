@@ -126,49 +126,42 @@ unknown option, `--pr` that is not a positive number, a first argument that is n
 serializes the helper's own writers only: a writer other than the helper that changes the record between the final
 comparison and the rename is not detected.
 
-With `--commit`, after the record is written and while the lock is held, the helper commits it when every condition
-holds, checked in this order, the first failure printing `commit: skipped (<reason>)`: a Git work tree holds the folder
-(`no git`); `HEAD` is a branch (`detached HEAD`); `refs/remotes/origin/HEAD` names a branch (`default branch unknown`);
-the current branch is not that branch (`default branch`); the index matches `HEAD` for every path other than the record
-(`other staged changes`); no commit hook can run: no file named `pre-commit`, `prepare-commit-msg`, `commit-msg`,
-`post-commit`, `post-index-change` or `reference-transaction` in the directory `git rev-parse --git-path hooks` names,
-and no `hook.*` configuration (`commit hooks`). A Git call that cannot run or read the repository prints
-`skipped (git failed)`. Unstaged or untracked files elsewhere do not block, because only the record is staged and
-committed.
+With `--commit`, after the write and while the lock is held, the helper commits the record when these hold, checked in
+order; the first failure prints `commit: skipped (<reason>)`: a Git work tree holds the folder (`no git`); `HEAD` is a
+branch (`detached HEAD`); `refs/remotes/origin/HEAD` names a branch (`default branch unknown`); the current branch is
+not that one (`default branch`); the index matches `HEAD` outside the record (`other staged changes`); no Git hook that
+`commit` runs can fire: none of `pre-commit`, `prepare-commit-msg`, `commit-msg`, `post-commit`, `post-index-change` and
+`reference-transaction` exists in `git rev-parse --git-path hooks` and no `hook.*` configuration is set (`commit hooks`). A
+failing Git call prints `skipped (git failed)`. Other unstaged or untracked files do not block.
 
-It then records `HEAD`, stages the record alone (`git add -- <record>`, which also covers a new, untracked record) and
-runs `git commit --only -m "Record devflow approval for <id>" -- <record>` with the helper's Git environment; signing
-follows the repository's configuration. Three outcomes are kept apart:
+It records `HEAD`, runs `git add -- <record>` and `git commit --only -m "Record devflow approval for <id>" -- <record>` in
+the helper's Git environment (signing follows the repository), and prints one line after the gate line, which is
+computed after this step:
 
-- `commit: failed (<reason>)`: the Git call completed with a nonzero status and `HEAD` reads unchanged. The record stays
-  written and staged, and the manual record-only commit is due.
-- `commit: unexpected <12 hex>`: `HEAD` moved, but the new commit's only parent is not the recorded `HEAD` or it changed
-  more than the record. Nothing is undone.
-- `commit: unknown (<reason>)`: the Git call timed out (the helper's runner ends its own child), ended without a status,
-  or `HEAD` could not be read afterwards.
+- `commit: <12 hex>`: the new commit's only parent is the recorded `HEAD` and it changed the record alone.
+- `commit: failed (<reason>)`: Git exited nonzero and `HEAD` is unchanged. The record stays written and staged, and the
+  manual record-only commit is due.
+- `commit: unexpected <12 hex>`: `HEAD` moved, but the parent differs or more than the record changed. Nothing is undone.
+- `commit: unknown (<reason>)`: Git timed out or ended without a status, or `HEAD` could not be read afterwards.
 
 After `unexpected` or `unknown` the agent retries nothing, a manual commit included, until it has confirmed under
 [safety](safety.md#uncertain-effects) that no Git process it started still runs and has inspected `HEAD`, the index and the
-record; it reports the state to the user. Success prints `commit: <12 hex>` after checking the parent and the
-record-only change. The helper prints the gate line computed after this step, then the commit line. A written record
-exits 0 whatever the commit result; the refusals before writing are unchanged. A second `--commit` is a usage error.
+record, and it reports the state. A written record exits 0 whatever the commit result; the refusals before writing are
+unchanged. A repeated `--commit` is a usage error.
 
 ### archive <folder>
 
-`archive <folder>` takes one argument, a local directory (the strict local walk; refusal prints `refused: not a local
-path`, exit 1) whose parent is `changes` inside `docs`, named as an active change id without a `YYYY-MM-DD-` prefix;
-otherwise `usage: devflow-check archive <folder>`, exit 2. The target is `docs/archive/<local date>-<id>/`, the date of the
-run. Before creating or moving anything it checks, refusing with exit 1 and one `refused: <reason>` line: the folder,
-`docs/changes`, `docs` and an existing `docs/archive` are plain directories reached without a link or junction, and the
-target's parent resolves inside the same `docs` (`not a local path`); the target does not exist, not even as a dangling
-link (`target exists`); no `approval.json.lock` is in the folder (`record locked`); in Git, both
-`git diff --cached --quiet HEAD -- <folder>` (staged) and `git diff --quiet -- <folder>` (unstaged) pass, edits and
-deletions alike, `git ls-files --others -- <folder>` lists nothing (untracked files, ignored ones too) and no index entry
-under the folder carries the assume-unchanged or skip-worktree flag (`uncommitted changes`). A Git call that fails
-refuses with `git failed`. In Git it moves with `git mv`, so the next commit records an exact rename; outside Git it uses
-a plain rename. It creates `docs/archive` when missing, and removes it again if the move fails. It prints
-`archived: <target relative to the working directory>`, exit 0, and never commits. Source proof after the move is
-unchanged (exact renames).
+`archive <folder>` takes one local directory (strict local walk; else `refused: not a local path`, exit 1) that is an
+active change id, without a `YYYY-MM-DD-` prefix, directly in `docs/changes`; any other argument prints
+`usage: devflow-check archive <folder>`, exit 2. It moves the folder to `docs/archive/<local date of the run>-<id>/`.
+Before creating or moving anything it refuses, exit 1 with one `refused: <reason>` line: the folder, `docs/changes`, `docs`
+or an existing `docs/archive` is a link, a junction or not a directory, or the target's parent leaves `docs` (`not a local
+path`); the target exists, even as a dangling link (`target exists`); `approval.json.lock` exists (`record locked`); in Git,
+the folder has a staged or unstaged change (edits and deletions), an untracked or ignored file, or an index entry flagged
+assume-unchanged or skip-worktree (`uncommitted changes`; a failing Git call gives `git failed`). In Git it moves with
+`git mv`, so the next commit records exact renames; otherwise it renames. It creates `docs/archive` when missing and
+removes it if the move fails, prints `archived: <target relative to the working directory>`, exits 0 and never commits.
+Source proof after the move is unchanged.
 
 ### Source proof
 

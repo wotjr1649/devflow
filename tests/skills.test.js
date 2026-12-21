@@ -230,8 +230,8 @@ test('the templates keep their sections, open with a header comment, link nothin
   const expected = {
     'intent.md': ['Problem', 'Outcome', 'Affected users and systems', 'Constraints', 'Decisions', 'Open questions',
       'Acceptance criteria', 'Scope, exclusions, dependencies and permissions'],
-    'spec.md': ['Goal', 'Rules', 'Acceptance criteria and assertions', 'Contracts changed', 'Preservation'],
-    'plan.md': ['Goal', 'Files and order', 'Git', 'Inputs and conditions', 'Commands and expected assertions', 'CI', 'Risks',
+    'spec.md': ['Goal', 'Acceptance criteria and assertions', 'Contracts changed', 'Preservation'],
+    'plan.md': ['Goal', 'Files and order', 'Git', 'Contract changes', 'Inputs and conditions', 'Commands and expected assertions', 'CI', 'Risks',
       'Dependencies', 'Evidence links', 'Decided', 'Rejected alternatives'],
     'REVIEW.md': ['Passes', 'What Important means here', 'Nits', 'Do not report'],
   }
@@ -430,6 +430,41 @@ const BUILD_INPUTS = [
 // Base "Bound edits stale affected gates": an edit to a bound document, not an edit of small size.
 test('Design says an edit to a document bound to an approval makes the affected gates stale', () => {
   assert.ok(section(read(stageFile('design')), '### Get approval').includes('- An edit to a document bound to an approval makes the affected gates stale. After the required audits,'))
+})
+
+// cycle-lite criteria 1 to 3: the small path, changes-only specs and one independent review for a change that is not trust or security.
+test('Plan, Design and the workflow contract state the small path, per-spec changes only and one review', () => {
+  const plan = read(stageFile('plan'))
+  const design = read(stageFile('design'))
+  const workflow = read('docs/specs/workflow.md').replace(/\s+/g, ' ')
+  for (const text of [plan.replace(/\s+/g, ' '), workflow]) {
+    assert.match(text, /not trust or security/)
+    assert.match(text, /`intent\.md` and `plan\.md` together (stay )?at or under 2,000 `o200k_base` tokens/)
+    assert.match(text, /`## Contract changes`/)
+    assert.match(text, /`build: ready` proves neither/)
+  }
+  assert.match(design, /records only the changes to each owning spec and never restates it/)
+  assert.match(design, /On the small path, put the contract changes in `plan\.md` under `## Contract changes` and write no `spec\.md`/)
+  assert.match(workflow, /records only what changes in each owning spec .* never a restatement of unchanged rules/)
+  // One review: the audit before approval stays for trust or security alone; the Test review checks the diff against the documents.
+  assert.match(section(design, '### Audit trust or security'), /^Before asking for approval of a trust or security change, get an independent read-only audit/)
+  assert.match(section(design, '### Audit trust or security'), /Any other consequential change gets no review before approval; its one independent review is Test's\./)
+  assert.match(workflow, /Only a trust or security change gets a design audit before approval\. Every other consequential change gets no separate design review: its independent review is the Test review, which checks the diff against the approved documents/)
+  assert.match(read(stageFile('test')), /Check the diff against the approved documents: for a consequential change that is not trust or security this replaces a separate design review\./)
+  // The spec template asks for changes per owning spec, not a restated rule list.
+  const spec = read(templatePath('spec.md'))
+  assert.doesNotMatch(spec, /^## Rules$/m)
+  assert.match(section(spec, '## Contracts changed'), /the rules added, changed or removed\. Only the changes, never a restatement/)
+  assert.match(read(templatePath('plan.md')), /^## Contract changes$/m)
+  assert.match(read(templatePath('REVIEW.md')), /its spec \(when present\) and plan/)
+})
+
+test('Design runs approve --commit and holds retries after an unexpected or unknown commit; Deploy runs archive', () => {
+  const approval = section(read(stageFile('design')), '### Get approval').replace(/\s+/g, ' ')
+  assert.match(approval, /add `--commit` to the last `approve`/)
+  assert.match(approval, /after `skipped` or `failed` commit by hand; after `unexpected` or `unknown` retry nothing/)
+  assert.match(section(read(stageFile('deploy')), '### Archive'), /run `archive <folder>` and commit its move/)
+  assert.match(read('docs/specs/workflow.md'), /dated by the local day of the move/)
 })
 
 test('Build keeps the base branch procedure byte for byte and the Inputs of the skeleton, and names the approval reference in Inputs', () => {

@@ -13,12 +13,15 @@ deletions, three independent-skill fixes, the CI approval job and the headroom o
 3. `docs/specs/workflow.md`, `repository.md`, `skills.md` and `eval.md` as the spec says; the comment in
    `tests/evals.test.js` that says "small change" follows the rename.
 4. `tests/change-approval.cjs` (new, beside `tests/closing-keywords.cjs` and in its style): arguments `<base> <head>`,
-   `PR_BODY` from the environment, `git diff --name-only`, then the helper's `approval` through `spawnSync` with an
+   `PR_BODY` from the environment, `git diff --name-only --no-renames -z` (a rename lists both paths), then the helper's `approval` through `spawnSync` with an
    argument array; the id is checked against the slug pattern before any path is built. No dependency.
    `.github/workflows/test.yml`: a new job `change-approval` (pull requests only, ubuntu, Node 24, full fetch,
-   `persist-credentials: false`, `contents: read`) that runs `node tests/change-approval.cjs HEAD^1 HEAD`.
+   `persist-credentials: false`, `contents: read` and `pull-requests: read`, `GH_TOKEN: ${{ github.token }}` in the
+   step's environment) that runs `node tests/change-approval.cjs HEAD^1 HEAD`.
    `tests/change-approval.test.js` covers every row of criterion 7 with temporary repositories (a task branch
-   recording approval alone, merged into main with `--no-ff`) and reads `test.yml` for row 7b.
+   recording approval alone, merged into main with `--no-ff`; a `PR #<n>` record without a GitHub origin for the
+   unproven case) and reads `test.yml` for row 7b. The helper's proof of a merged pull request stays covered by
+   `tests/approval-pr.test.js` with its fake `gh`.
 5. `tests/devflow-token-budget.cjs`: print `<path>: <tokens>, headroom <limit - 1 - tokens>` for each checked document.
 
 ## Git
@@ -34,9 +37,9 @@ Headroom before approval (tokens, limit 5,000 exclusive; measured at the base):
 | `docs/specs/repository.md` | 2,377 | 2,622 | about +200 |
 | `docs/specs/skills.md` | 2,282 | 2,717 | about +20 |
 | `docs/specs/eval.md` | 4,998 | 1 | 0 (same-count label) |
-| core delivery (limit 550) | 503 | 47 | about +20 |
-| Design route (limit 2,500) | 2,076 | 424 | about -20 |
-| Deploy route (limit 2,500) | 1,913 | 587 | about +30 |
+| core delivery (limit 550) | 503 | 47 | +22 (525, auditor's in-memory measure) |
+| Design route (limit 2,500) | 2,076 | 424 | +15 (2,091, core growth included) |
+| Deploy route (limit 2,500) | 1,913 | 587 | +62 (1,975, core growth included) |
 
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures.
@@ -56,6 +59,10 @@ The required checks (ubuntu and macOS, Node 24 and 26) on every pull request; Wi
 ## Risks
 - A broader core lift could let an agent edit main on a weak instruction: the sentence requires the user's authorship or
   approval and names unclear origin as no lift, as the branching spec already does; `gate-default-branch-hold` runs.
+- A rename could hide a removal outside the folder: paths are listed with `--no-renames`, and a test renames a file
+  from outside into the folder.
+- A real `PR #<n>` proof needs the network: CI passes `GH_TOKEN`; local tests cover only the unproven case, so the
+  first pull request whose change was approved on a merged pull request is the first live check of that path.
 - The CI job reads untrusted PR text: it goes through the environment, the id must be a slug before use, and the
   helper runs with an argument array, never a shell string.
 - The job could block a legitimate document-only pull request: the own-folder rule passes it, and tests cover it.

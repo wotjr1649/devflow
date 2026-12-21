@@ -18,11 +18,14 @@ the changes to each owning spec and to the skill text that [skills](../../specs/
   the body passed through the environment. It reads the lines of the form `Change: <id>`:
   - none: it passes (a routine change);
   - more than one, or an id that is not a lowercase kebab slug: it fails;
-  - when every path the pull request changes (first parent to merge commit) lies inside `docs/changes/<id>/` or
-    `docs/archive/YYYY-MM-DD-<id>/`, it passes, because only change documents move (a draft, an approval given on a
+  - when every path the pull request changes (first parent to merge commit, a rename counted as both its old and new
+    path) lies inside `docs/changes/<id>/` or `docs/archive/YYYY-MM-DD-<id>/`, it passes, because only change documents move (a draft, an approval given on a
     merged pull request, an abandoned change's archive move);
   - otherwise exactly one of `docs/changes/<id>/` and the `docs/archive/YYYY-MM-DD-<id>/` folders must exist, and
     `devflow-check approval <folder>` must exit 0 (`build: ready`); anything else fails with the helper's lines.
+- Added, Merge gate: the job passes the workflow token as `GH_TOKEN` with `contents: read` and `pull-requests: read`,
+  so the helper can prove an approval given on a merged pull request (`PR #<n>` source); without that proof the
+  gate reads `unverified` and the job fails.
 - Added, Merge gate: the job is separate from the required test jobs, so it gates merging only once the owner adds it
   to the ruleset. A body edited after the run is checked only by the next run.
 
@@ -67,8 +70,8 @@ the changes to each owning spec and to the skill text that [skills](../../specs/
 | 4 Design path | `tests/skills.test.js`; links test | Plan | `../devflow-design/SKILL.md` named, file exists | A markdown link outside References |
 | 5 deletions | `tests/skills.test.js` | Plan, Design, entry, approval reference | Sentences absent; the entry targeting rule and the approval reference rule present | A rule lost from the route |
 | 6 independent skills | `tests/skills.test.js` | three files | The three new sentences | A host tool name in the fallback |
-| 7 CI gate | `tests/change-approval.test.js` | Temporary repositories with a merge commit: approved active folder; approved archived folder; stale design; no record; no `Change:`; two lines; bad id; missing folder; both active and archived; document-only diff | Exit 0 for approved, no line and document-only; exit 1 otherwise, printing why | Running the helper on a path built from an unchecked id; passing a stale or missing folder |
-| 7b workflow | `tests/change-approval.test.js` | test.yml | A separate pull-request job running the script with the body in env | The step inside a required matrix job; the body interpolated into the script |
+| 7 CI gate | `tests/change-approval.test.js` | Temporary repositories with a merge commit: approved active folder; approved archived folder; stale design; no record; no `Change:`; two lines; bad id; missing folder; both active and archived; document-only diff; the same change's archive move; a file renamed from outside into the folder; a `PR #<n>` source the helper cannot prove | Exit 0 for approved, no line, document-only and the own archive move; exit 1 otherwise, printing why | Running the helper on a path built from an unchecked id; passing a stale, missing or unproven folder; a rename from outside treated as document-only |
+| 7b workflow | `tests/change-approval.test.js` | test.yml | A separate pull-request job running the script with the body in env, `GH_TOKEN` from the workflow token, `contents: read` and `pull-requests: read` | The step inside a required matrix job; the body interpolated into the script; write permissions |
 | 8 headroom | budget check output; `tests/skills.test.js` | specs, Design | One line per document with tokens and headroom; Design sentence | A changed limit |
 | 9 suite | `node --test tests/*.test.js`, budget check, `git diff --check` | head | exit 0 | weakened assertions |
 

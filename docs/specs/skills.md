@@ -78,7 +78,8 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. Concrete
   triggers apply to model-invoked skills; an explicit-only stage description is one summary sentence for people, then
-  "Use when explicitly invoked." Hosts pick a skill from its description and drop long ones when many are installed; trusted session-start
+  "Use when explicitly invoked." Claude Code picks a skill from its description and drops descriptions when many are installed; Codex CLI lists skills by
+  name only unless `omit_skill_descriptions = false` is set; trusted session-start
   delivery brings the core, the project [routing line](repository.md#project-agentsmd-format) steers workflow selection for
   consequential changes, and explicit invocation is the fallback when a host skips delivery.
 - An independent skill's description names no other skill and does not overlap another's scope.

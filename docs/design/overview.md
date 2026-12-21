@@ -19,7 +19,7 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 4. **Instructions guide, code enforces.** Skills carry judgment; the helper, tests, CI, the pre-push gate and server
    protection decide what code can decide. Core delivery provides advice only.
    [Why](current-decisions.md#instructions-and-protections)
-5. **Short instructions, measured routing.** Token caps per skill; hosts pick skills by description, load devflow automatically through
+5. **Short instructions, measured routing.** Token caps per skill; hosts pick skills by description (Codex CLI by name unless its descriptions are turned on), load devflow automatically through
    the delivered core and the project routing line, and an authorized trigger eval and routing check can measure both. [Why](current-decisions.md#routing-without-a-session-start-card)
 6. **People only at gates.** Once the scope is set, work proceeds and asks only about effects outside the user's
    existing authority and decisions only the user can make.

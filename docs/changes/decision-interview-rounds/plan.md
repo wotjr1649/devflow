@@ -4,7 +4,7 @@
 Ship the round interview and the two stage calls ([spec](spec.md)).
 
 ## Files and order
-1. `skills/decision-interview/SKILL.md`: replace with the approved draft (description and body).
+1. `skills/decision-interview/SKILL.md`: replace with the exact text in the spec (description and body).
 2. `skills/devflow-plan/SKILL.md` Clarify, after "Ask once for each unresolved material decision...": "When material
    owner decisions remain after lookup, use the decision-interview skill."
 3. `skills/devflow-design/SKILL.md`, after "List the choices...": the same sentence.

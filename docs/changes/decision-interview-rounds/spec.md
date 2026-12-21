@@ -23,6 +23,25 @@ it ([intent](intent.md)).
   decision tree, rounds of every unblocked decision, a recommended answer worded so "yes" accepts it, the question tool
   sentence, facts looked up not asked, approvals and grants excluded, act only after the user confirms.
 
+The new `skills/decision-interview/SKILL.md`, exactly:
+
+````markdown
+---
+name: decision-interview
+description: Interviews the owner on open decisions, challenges proposals or asks one deciding question. Use when asked to interview, grill or pressure-test a plan or proposal or to ask one deciding question, excluding rewrites, settled choices, routine clarification, finished reviews and execution.
+---
+
+# Decision interview
+
+Map the open decisions as a tree: each decision branches into the decisions that depend on it.
+
+Each round, ask every decision whose prerequisites are settled. Number the questions and give each your recommended answer with its reason, worded so "yes" accepts it. Ask each round with AskUserQuestion or request_user_input when available, then wait.
+
+Look up facts yourself; ask the user only for decisions. Approvals and permission grants are not interview questions.
+
+After each answer, recompute what is open. Stop when nothing is, summarize the settled decisions and act only after the user confirms.
+````
+
 ## Preservation
 - Approval gates: approval stays an explicit owner act recorded by the helper (`approval` tests unchanged).
 - Description scope: the exclusions stay word for word; `tests/skills.test.js` description rules pass.

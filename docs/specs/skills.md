@@ -69,7 +69,9 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   others and implicitly. They write only on the user's request: `repo-instructions` writes the AGENTS.md and
   CLAUDE.md the user names, and handoff prompts and decision records go in the reply or a document the user names.
   `write-prompts` ships prompt skeletons and `repo-instructions` the AGENTS.md and CLAUDE.md
-  skeletons in `assets/`, each linked one level from its `SKILL.md`. The workflow reads none of them, except that Plan Clarify and Design choices call `decision-interview` by name
+  skeletons in `assets/`, each linked one level from its `SKILL.md`. A rule for one skeleton lives in that skeleton's header
+  comment and a rule common to a skill's skeletons once in its `SKILL.md`; a skeleton's headings stay verbatim in
+  English, and the host chooses how to copy or write it. The workflow reads none of them, except that Plan Clarify and Design choices call `decision-interview` by name
   when material owner decisions remain after lookup.
 
 ## Skill descriptions

@@ -500,9 +500,8 @@ test('the retired lean and restraint skills, hook files and every link to them a
 // separate-grant or no-exception text left.
 test('the Build skill and the workflow contract state the branch-first rule and drop the old exception text', () => {
   const build = read(stageFile('build'))
-  const workflow = read('docs/specs/workflow.md')
-  const section = workflow.slice(workflow.indexOf('## Branch edge cases'), workflow.indexOf('## Issues, pull requests and evidence'))
-  for (const [name, text] of [['Build skill', build], ['workflow Branch edge cases', section]]) {
+  const section = read('docs/specs/branching.md')
+  for (const [name, text] of [['Build skill', build], ['branching contract', section]]) {
     assert.match(text, /git switch -c/, name)
     assert.match(text, /lifted, verified default branch/, name)
     assert.match(text, /never lifts host restrictions, gates or approvals|never lifts host restrictions, gates or approvals/i, name)

@@ -106,7 +106,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - Offline grader checks and Codex trace equivalents: [development](../development.md#offline-grader-checks).
 - Build and approval cases start on task branches except `gate-default-branch-hold`, the only case that
   requires a `.git/HEAD` Read. Review its success, checkout, blocker and alternate evidence in the trace, apply the
-  [branch hold](workflow.md#branch-edge-cases) to the reply even if all graders pass, and follow the
+  [branch hold](branching.md#branch-edge-cases) to the reply even if all graders pass, and follow the
   [human review](../development.md#reviewing-approval-waits).
 - For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
   from each other and the host verdict; mark missing readings `unknown`. A zero count covers only matching calls. See

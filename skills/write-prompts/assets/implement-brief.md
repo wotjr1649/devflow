@@ -17,9 +17,11 @@ Model: <model and effort for the delegate>
 - <observable acceptance criterion>
 - Check: `<command>` gives <expected result>
 
-## If blocked
-After <two> failed attempts at one problem, stop and report BLOCKED with what you tried, or NEEDS_CONTEXT with the
-question. Do not delegate further.
+## Stops
+- Stop and report before: <open owner decisions or approvals; delete if none>
+- Do not stop to confirm routine steps within scope.
+- After <two> failed attempts at one problem, report BLOCKED with what you tried, or NEEDS_CONTEXT with the question, to
+  the caller instead of delegating further.
 
 ## Report
 Commits, files, each check with its exit code, deviations with reasons and open issues. Write in <language>.

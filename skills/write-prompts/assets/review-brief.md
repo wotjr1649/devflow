@@ -12,7 +12,7 @@ Independent, read-only review: do not edit, commit, push or post.
 ## Check
 - <axis, such as correctness against the requirements>
 - <axis, such as security, tests or the project's rules>
-- Run `<command>` and report exit codes and counts.
+- Run `<command>`.
 
 ## Follow-up
 Re-review only. Previous findings: <list or path>. Fix range: `<fix base>..<head>`. Confirm each finding is resolved.
@@ -20,6 +20,6 @@ Limit the review to the fix range and the code and tests it affects only when th
 scope and base is cited; otherwise review the whole target.
 
 ## Report
-Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes.
+Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes and counts.
 Write in <language>. End with exactly one line: `VERDICT: PASS <identifier>` or `VERDICT: HOLD <identifier>`, or the
 verdict line the caller's process requires.

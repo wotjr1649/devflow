@@ -58,3 +58,4 @@ records, within the limits it prints.
 - It exits 0 in all these cases; a malformed argument list is a usage error.
 
 The caller reads the verdict as [Delegation](../../skills/devflow/references/delegation.md) says.
+

@@ -775,6 +775,16 @@ function approval(files, env, cwd, stageOnly) {
   return { code: results.every(([, r]) => r === 'approved') ? 0 : 1, out: results.map(([f, r]) => `${f}: ${r}`).join('\n') }
 }
 
+// A link or junction at any existing component of p, which strictLocalPath follows rather than refuses.
+function linkOnPath(p) {
+  const abs = path.resolve(p)
+  let current = path.parse(abs).root
+  for (const part of abs.slice(current.length).split(path.sep).filter(Boolean)) {
+    current = path.join(current, part)
+    try { if (fs.lstatSync(current).isSymbolicLink()) return true } catch (e) { return e.code !== 'ENOENT' }
+  }
+  return false
+}
 // archive <folder>: moves docs/changes/<id> to docs/archive/<local date>-<id>, never committing. Contract:
 // docs/specs/checks.md, archive. Every refusal comes before anything is created or moved.
 const ARCHIVE_USAGE = 'usage: devflow-check archive <folder>'
@@ -799,6 +809,8 @@ function archive(args, env, cwd) {
   if (folderKind === 'other') return usage
   const archiveDir = path.join(docs, 'archive')
   const archiveKind = kind(archiveDir)
+  // The folder's path holds docs and every component above it; the target's parent is docs/archive or docs.
+  if (linkOnPath(folder) || linkOnPath(archiveDir)) return refuse('not a local path')
   if (folderKind !== 'dir' || kind(changes) !== 'dir' || kind(docs) !== 'dir' || (archiveKind && archiveKind !== 'dir')) return refuse('not a local path')
   const today = new Date()
   const date = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')

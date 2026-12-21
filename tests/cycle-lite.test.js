@@ -332,6 +332,34 @@ test('archive refuses a link or junction at docs/archive, docs/changes or the fo
   } else t.diagnostic('the platform cannot create a directory link')
 })
 
+// Every entry under a folder, to show that a refusal changed nothing.
+const tree = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e => e.isDirectory() ? [e.name + '/', ...tree(path.join(dir, e.name)).map(n => e.name + '/' + n)] : [e.name]).sort()
+
+test('archive refuses a link or junction above docs or at docs itself, changing nothing', (t) => {
+  // Above docs: the repository is reached through a link, so strictLocalPath alone would pass it.
+  const f = approved()
+  const holder = tmp()
+  const alias = path.join(holder, 'alias')
+  if (link(f.root, alias)) {
+    const before = snapshot(f)
+    assert.deepEqual(helper(f, 'archive', path.join(alias, 'docs', 'changes', 'x')), { code: 1, out: 'refused: not a local path' })
+    assert.deepEqual(snapshot(f), before)
+    assert.deepEqual(fs.readdirSync(holder), ['alias'])
+  } else t.diagnostic('the platform cannot create a directory link')
+
+  // At docs: no Git, so only the link walk can refuse it.
+  const root = tmp()
+  const real = path.join(root, 'real-docs')
+  fs.mkdirSync(path.join(real, 'changes', 'x'), { recursive: true })
+  fs.writeFileSync(path.join(real, 'changes', 'x', 'intent.md'), INTENT)
+  if (link(real, path.join(root, 'docs'))) {
+    const before = tree(real)
+    const g = { root, folder: path.join(root, 'docs', 'changes', 'x'), env: check.realEnv }
+    assert.deepEqual(archive(g), { code: 1, out: 'refused: not a local path' })
+    assert.deepEqual(tree(real), before)
+  } else t.diagnostic('the platform cannot create a directory link')
+})
+
 test('archive refuses every kind of uncommitted change in the folder', () => {
   const edits = {
     'a staged edit': f => { edit(f, 'plan.md', PLAN + 'More.\n'); git(f.root, 'add', '.') },

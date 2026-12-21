@@ -20,7 +20,7 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
 | Stage | Artifact the next stage reads |
 |---|---|
 | Plan | the agreed request (small change) or a draft `intent.md` |
-| Design | approved `spec.md` (when contracts change) and `plan.md`; a READY audit for trust or security |
+| Design | approved `spec.md` or the small-path section (when contracts change) and `plan.md`; a READY audit for trust or security |
 | Build | Edits and a report for edit-only work. Edited files and evidence without Git. Task-branch commits and check evidence when commits are in scope. |
 | Test | independent review evidence and the handling of each finding |
 | Deploy | the PR body, a merge commit, the archived change folder; for a deployment, its artifact and health evidence |
@@ -45,7 +45,7 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
   be a credible check. Never waive a required check.
 - Design maps each acceptance criterion to a task, an observable assertion and the outcome it forbids,
   or states why none applies. It fixes gaps and lists unmade choices before approval. Stale-gate
-  handling and the independent audit of the exact design digest stay required.
+  handling and, for trust or security, the independent audit of the exact design digest stay required.
 - A consequential change (shared contract, architecture, material cross-component impact, an irreversible change,
   trust or security: authentication, authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules) has a
   change folder
@@ -53,6 +53,16 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
   `i<n>-` prefix, any archived one, holding `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
   [Plan](../../skills/devflow-plan/assets/) and [Design](../../skills/devflow-design/assets/) templates. A project that keeps these documents elsewhere
   names the place in its AGENTS.md or CLAUDE.md.
+- Small path: a consequential change that is not trust or security, whose `intent.md` and `plan.md` together stay at
+  or under 2,000 `o200k_base` tokens, may put its contract changes in `plan.md` under `## Contract changes` instead of
+  `spec.md`. A draft that outgrows the limit, or becomes trust or security, moves them to `spec.md` before approval.
+  Before approval the agent confirms both conditions; `build: ready` proves neither.
+- `spec.md`, or the small-path section, records only what changes in each owning spec (added, changed and removed
+  rules, with the owning section), never a restatement of unchanged rules.
+- Only a trust or security change gets a design audit before approval. Every other consequential change gets no
+  separate design review: its independent review is the Test review, which checks the diff against the approved
+  documents, under the existing review rules (a changed head is reviewed again). Nothing forbids an extra review the
+  user asks for.
 - The intent's acceptance criteria are agreed before Build and change only through re-approval.
 - The documents hold no progress, next action or log; results go to the evidence record, never an approved document. Revise each document in
   place; Git keeps the history. Each stays under 5,000 `o200k_base` tokens; split a draft into separate changes before
@@ -67,7 +77,9 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
   binds `intent.md` for intent, plus `plan.md` and any `spec.md` for design. Editing a bound document
   voids each affected gate. Reapproving changed intent leaves design stale.
 - Only the user approves. The agent shows the digest from `devflow-check approval <folder>`. After the user approves
-  that content in the conversation, it runs `approve` with that digest and commits `approval.json` alone. The
+  that content in the conversation, it runs `approve` with that digest and commits `approval.json` alone, or passes
+  `--commit` on the last `approve` to have the helper make that commit; a skipped or failed helper commit leaves the
+  manual commit due. The
   helper records only the digest it was shown, or a merged PR it confirms. Plan records nothing and, where authorized, drafts Design before asking, stopping at intent only when asked. The helper's stage stays Plan while
   intent is pending, and preparing never grants Build.
 - Routine requests get direct answers, and work within valid approvals asks no document approval. Compliant choices, examples, fixes
@@ -131,8 +143,8 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
    Never merge a draft. Only consequential implementation and integration require approval.
    Drafting and read-only review or audit can proceed.
 4. Completion requires all criteria. Before merging, the last implementing PR moves the folder to
-   `docs/archive/YYYY-MM-DD-<id>/` dated by the moving commit and settled contracts to `docs/specs/`.
-   Keep archived documents unchanged.
+   `docs/archive/YYYY-MM-DD-<id>/` with `devflow-check archive <folder>`, dated by the local day of the move (a move
+   committed on a later day keeps its name), and settled contracts to `docs/specs/`. Keep archived documents unchanged.
 
 ## Branch edge cases
 

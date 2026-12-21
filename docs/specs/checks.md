@@ -3,22 +3,24 @@
 This spec owns the helper `skills/devflow/scripts/devflow-check.cjs`. It covers the commands, arguments, outputs, exit
 codes and algorithms of the helper. Its tests are in `tests/devflow-check.test.js`, `tests/devflow-local.test.js` and
 `tests/devflow-remote.test.js`. Folder approval tests are in `tests/folder-approval.test.js`,
-`tests/approval-history.test.js` and `tests/approval-pr.test.js`.
+`tests/approval-history.test.js` and `tests/approval-pr.test.js`; `approve --commit` and `archive` tests are in
+`tests/cycle-lite.test.js`.
 
-Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation check](#delegation-check) ·
+Contents: [Running it](#running-it) · [Approval](#approval) · [archive](#archive-folder) · [Delegation check](#delegation-check) ·
 [Merge impact](#merge-impact)
 
 ## Running it
 
 - Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command> ...`, the path quoted for spaces: the
   directory of the loaded devflow `SKILL.md`, which a stage `SKILL.md` names as `../devflow`.
-  Commands: `stage <folder>`, `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>]`, `approval <file>...`,
-  `delegation-check before|after <token>`, `merge-impact`.
+  Commands: `stage <folder>`, `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>] [--commit]`,
+  `archive <folder>`, `approval <file>...`, `delegation-check before|after <token>`, `merge-impact`.
   An unknown path holds that check only; the helper is never found by searching, because a found path grants no
   authority.
 - The helper is self-contained (Node.js 24 or later, no dependencies) and reads no project profile or work record.
   `delegation-check` and `merge-impact` need Git 2.45 or later, the first with lazy fetch off. `approval <folder>` and
-  `approve` run Git only to prove a source (and `gh` for a `PR #<n>` source), never the network otherwise.
+  `approve` run Git only to prove a source (and `gh` for a `PR #<n>` source), never the network otherwise; `approve --commit`
+  and `archive` also run Git to commit the record and to move the folder.
 - Exit 0 writes the output to stdout; any other exit writes it to stderr. Exit 2 is a usage error (an unknown command
   prints the usage). An unexpected exception prints `failed: <message>` and exits 1.
 - On Windows it sets `NoDefaultCurrentDirectoryInExePath`, so a checkout cannot supply `git.exe` or `gh.exe`.
@@ -110,7 +112,7 @@ for Build or integration. A successful status read grants nothing.
 
 ### approve
 
-`approve <folder> intent|design <digest> --by <name> [--pr <n>]` writes the gate only when the current digest equals
+`approve <folder> intent|design <digest> --by <name> [--pr <n>] [--commit]` writes the gate only when the current digest equals
 `<digest>`, the one `approval <folder>` showed the user; otherwise it writes nothing and exits 1. It also refuses
 (exit 1) a missing or unreadable bound file, an invalid record, a `design` while the `intent` gate is not
 `approved` or `unverified` for the current intent, a record that changed between its read and its write, a record
@@ -123,6 +125,50 @@ with `--pr`. A usage error (an unknown gate, a digest that is not 64 lowercase h
 unknown option, `--pr` that is not a positive number, a first argument that is not a folder) exits 2. The lock
 serializes the helper's own writers only: a writer other than the helper that changes the record between the final
 comparison and the rename is not detected.
+
+With `--commit`, after the record is written and while the lock is held, the helper commits it when every condition
+holds, checked in this order, the first failure printing `commit: skipped (<reason>)`: a Git work tree holds the folder
+(`no git`); `HEAD` is a branch (`detached HEAD`); `refs/remotes/origin/HEAD` names a branch (`default branch unknown`);
+the current branch is not that branch (`default branch`); the index matches `HEAD` for every path other than the record
+(`other staged changes`); no commit hook can run: no file named `pre-commit`, `prepare-commit-msg`, `commit-msg`,
+`post-commit`, `post-index-change` or `reference-transaction` in the directory `git rev-parse --git-path hooks` names,
+and no `hook.*` configuration (`commit hooks`). A Git call that cannot run or read the repository prints
+`skipped (git failed)`. Unstaged or untracked files elsewhere do not block, because only the record is staged and
+committed.
+
+It then records `HEAD`, stages the record alone (`git add -- <record>`, which also covers a new, untracked record) and
+runs `git commit --only -m "Record devflow approval for <id>" -- <record>` with the helper's Git environment; signing
+follows the repository's configuration. Three outcomes are kept apart:
+
+- `commit: failed (<reason>)`: the Git call completed with a nonzero status and `HEAD` reads unchanged. The record stays
+  written and staged, and the manual record-only commit is due.
+- `commit: unexpected <12 hex>`: `HEAD` moved, but the new commit's only parent is not the recorded `HEAD` or it changed
+  more than the record. Nothing is undone.
+- `commit: unknown (<reason>)`: the Git call timed out (the helper's runner ends its own child), ended without a status,
+  or `HEAD` could not be read afterwards.
+
+After `unexpected` or `unknown` the agent retries nothing, a manual commit included, until it has confirmed under
+[safety](safety.md#uncertain-effects) that no Git process it started still runs and has inspected `HEAD`, the index and the
+record; it reports the state to the user. Success prints `commit: <12 hex>` after checking the parent and the
+record-only change. The helper prints the gate line computed after this step, then the commit line. A written record
+exits 0 whatever the commit result; the refusals before writing are unchanged. A second `--commit` is a usage error.
+
+### archive <folder>
+
+`archive <folder>` takes one argument, a local directory (the strict local walk; refusal prints `refused: not a local
+path`, exit 1) whose parent is `changes` inside `docs`, named as an active change id without a `YYYY-MM-DD-` prefix;
+otherwise `usage: devflow-check archive <folder>`, exit 2. The target is `docs/archive/<local date>-<id>/`, the date of the
+run. Before creating or moving anything it checks, refusing with exit 1 and one `refused: <reason>` line: the folder,
+`docs/changes`, `docs` and an existing `docs/archive` are plain directories reached without a link or junction, and the
+target's parent resolves inside the same `docs` (`not a local path`); the target does not exist, not even as a dangling
+link (`target exists`); no `approval.json.lock` is in the folder (`record locked`); in Git, both
+`git diff --cached --quiet HEAD -- <folder>` (staged) and `git diff --quiet -- <folder>` (unstaged) pass, edits and
+deletions alike, `git ls-files --others -- <folder>` lists nothing (untracked files, ignored ones too) and no index entry
+under the folder carries the assume-unchanged or skip-worktree flag (`uncommitted changes`). A Git call that fails
+refuses with `git failed`. In Git it moves with `git mv`, so the next commit records an exact rename; outside Git it uses
+a plain rename. It creates `docs/archive` when missing, and removes it again if the move fails. It prints
+`archived: <target relative to the working directory>`, exit 0, and never commits. Source proof after the move is
+unchanged (exact renames).
 
 ### Source proof
 

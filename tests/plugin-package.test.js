@@ -16,12 +16,13 @@ const REQUIRED = ['hooks/hooks.json', 'hooks/core.json', '.codex-plugin/plugin.j
   'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/core.md', 'skills/devflow/references/approval.md', 'skills/devflow/references/branching.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md', HELPER,
   ...['plan', 'design', 'build', 'test', 'deploy', 'maintain'].flatMap(x => [`skills/devflow-${x}/SKILL.md`, `skills/devflow-${x}/agents/openai.yaml`]),
   'skills/devflow-plan/assets/intent.md', ...['spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
+const WRITE_PROMPTS_ASSETS = ['implement-brief.md', 'review-brief.md', 'handoff.md', 'research-brief.md'].map(name => 'skills/write-prompts/assets/' + name)
 
 test('the plugin package is a reproducible root commit using only approved published paths', () => {
   const repo = tmpdir('package-')
   git(repo, 'init', '-q')
   const packageFiles = [...REQUIRED, 'LICENSES/upstream.txt', 'skills/write-prompts/SKILL.md',
-    'skills/write-prompts/agents/openai.yaml']
+    'skills/write-prompts/agents/openai.yaml', ...WRITE_PROMPTS_ASSETS]
   // Retired runtime paths stay out even when a source still holds them.
   const excluded = ['README.md', 'scripts/devflow-stage', 'scripts/verify.sh', 'tests/devflow.test.js', '.githooks/pre-push',
     '.github/workflows/test.yml', 'private.txt', 'bin/devflow-state', 'hooks/private.json']
@@ -140,7 +141,7 @@ test('the package of HEAD ships the skills, helper, templates and openai.yaml fi
   const packageSha = build(clone, head)
   assert.equal(build(clone, head), packageSha, 'reproducible')
   const files = git(clone, 'ls-tree', '-r', '--name-only', packageSha).split('\n')
-  for (const name of [...REQUIRED, 'skills/write-prompts/agents/openai.yaml']) {
+  for (const name of [...REQUIRED, 'skills/write-prompts/agents/openai.yaml', ...WRITE_PROMPTS_ASSETS]) {
     assert.ok(files.includes('plugin/' + (name === 'distribution/README.md' ? 'README.md' : name)), name)
   }
   const outside = files.filter(f => !/^plugin\/(hooks\/(?:hooks\.json|core\.json)$|skills\/|LICENSES\/|\.claude-plugin\/plugin\.json$|\.codex-plugin\/plugin\.json$|README\.md$|\.gitattributes$|LICENSE$|NOTICE$|SOURCES\.md$)/.test(f))

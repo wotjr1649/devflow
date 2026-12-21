@@ -77,7 +77,7 @@ Check and review evidence goes to the pull request body, or without a PR to the 
 
 ### Independent skills
 
-The three independent skills (`decision-interview`, `write-prompts`, which also audits prompts, and
+The three independent skills (`decision-interview`, `write-prompts`, which ships prompt and brief skeletons, and
 `agent-instruction-design`) work in any repository. The host selects them by their descriptions.
 
 ### Adopt Devflow in an existing project

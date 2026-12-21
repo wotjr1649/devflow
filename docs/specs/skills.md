@@ -66,8 +66,9 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   one `<...>` phrase. `intent.md`, `spec.md` and `plan.md` hold no Status line and no progress section, and `REVIEW.md`
   has no Status line. A session reads a template only when it starts that document, so templates count toward no budget.
 - Three independent skills, `decision-interview`, `write-prompts` and `agent-instruction-design`, work without the
-  others and implicitly. They write only on the user's request: audit results stay in the reply, and handoff prompts
-  and decision records go in the reply or a document the user names. The workflow reads none of them, except that Plan Clarify and Design choices call `decision-interview` by name
+  others and implicitly. They write only on the user's request: audit results of `agent-instruction-design` stay in the reply, and handoff prompts
+  and decision records go in the reply or a document the user names. `write-prompts` ships prompt skeletons in
+  `assets/`, linked one level from its `SKILL.md`. The workflow reads none of them, except that Plan Clarify and Design choices call `decision-interview` by name
   when material owner decisions remain after lookup.
 
 ## Skill descriptions

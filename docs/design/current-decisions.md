@@ -198,23 +198,22 @@ change or outside effect, or a call or spawn can set tool limits.
 
 ## Independent skills
 
-**Choice and reason.** Decision interviews, prompt writing and auditing, and agent instruction design are independent
+**Choice and reason.** Decision interviews, prompt writing, and agent instruction design are independent
 skills shipped with the plugin. The lifecycle text does not invoke or name them, and their bodies mention neither
 devflow nor each other, so they work in any repository and a change on one side does not change the other's contract.
 The host selects them by description.
 
-Prompt auditing is part of `write-prompts` (#325). As a separate skill it defined the PASS that `write-prompts`
-required without being named there, kept pass counts with no stated store, and let an author pass its own brief. One
-skill now defines the verdicts where they are used, keeps the cycle in a record beside a saved draft or in the
-conversation, and takes a PASS that delegates write authority only from a reviewer other than the author. Trigger cases
-assert which sibling fires at the boundary between task prompts and host-loaded instructions.
+`write-prompts` ships one skeleton per frequent prompt kind in `assets/` (#549) and no longer audits prompts. The audit
+procedure it carried since #325 (verdicts, SHA-256 and pass counting) is replaced by a self-check before handover, and
+dispatch and execution stay with the caller. Trigger cases assert which sibling fires at the boundary between task
+prompts and host-loaded instructions.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
 measured with this repository's trigger eval. Having the lifecycle invoke them by name ties both sides to each other's
 changes. Keeping `audit-prompts` separate kept two descriptions competing for the same requests.
 
 **Revisit when.** These skills are repeatedly invoked wrongly during lifecycle work, they need to ship outside devflow,
-or prompt writing and auditing need different triggers often enough to split them again.
+or they need different triggers often enough to split them again.
 
 ## Verification and integration
 

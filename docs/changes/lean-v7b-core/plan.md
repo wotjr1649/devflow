@@ -35,7 +35,9 @@ Base `origin/main` 5e549580; branch `change/lean-v7b-core` in the main checkout.
   "When the request, with any test it needs, is done, stop"). No other assertion changes.
 
 ## Inputs and conditions
-Windows, Node 26. Measured: core 563 tokens, delivery 576/600 (now 512 and 525/550).
+Windows, Node 26. Measured: core 563 tokens, delivery 576/600 (now 512 and 525/550). Headroom of the
+edited capped documents: `skills/devflow/core.md` 37 under 600; `docs/specs/skills.md` 2,438 of 5,000
+(the cap digits change, size unchanged); intent and plan together within 2,000.
 
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures; `node tests/devflow-token-budget.cjs` and

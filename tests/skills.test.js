@@ -67,7 +67,14 @@ test('independent skills ship as SKILL.md and agents/openai.yaml without mention
     }
     assert.match(read(`skills/${name}/agents/openai.yaml`), /^policy:\n  allow_implicit_invocation: true$/m, name)
   }
-  for (const rel of lifecycleFiles()) for (const name of INDEPENDENT) assert.ok(!read(rel).includes(name), `${rel} names ${name}`)
+  // Plan Clarify and Design choices call decision-interview by name (docs/specs/skills.md); nothing else names an independent skill.
+  const CALLS = ['skills/devflow-plan/SKILL.md', 'skills/devflow-design/SKILL.md']
+  const CALL = 'When material owner decisions remain after lookup, use the decision-interview skill.'
+  for (const rel of CALLS) assert.ok(read(rel).includes(CALL), `${rel} calls decision-interview`)
+  for (const rel of lifecycleFiles()) for (const name of INDEPENDENT) {
+    const text = CALLS.includes(rel) ? read(rel).replace(CALL, '') : read(rel)
+    assert.ok(!text.includes(name), `${rel} names ${name}`)
+  }
 })
 
 // stage-skeletons spec rule 4: each stage description is a one-line summary for people, and openai.yaml repeats its first sentence.
@@ -255,7 +262,7 @@ test('the templates keep their sections, open with a header comment, link nothin
 })
 
 // docs/specs/skills.md, Skill descriptions.
-const OPENING_VERBS = ['Asks', 'Checks', 'Designs', 'Diagnoses', 'Guides', 'Implements', 'Reviews', 'Sizes', 'Writes']
+const OPENING_VERBS = ['Asks', 'Checks', 'Designs', 'Diagnoses', 'Guides', 'Implements', 'Interviews', 'Reviews', 'Sizes', 'Writes']
 const sentences = d => d.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean)
 const whatThenWhen = d => {
   const s = sentences(unquoted(d))

@@ -19,6 +19,7 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 - Reconcile the contract owners. Keep conflicts apart from proposals.
 - Write `plan.md`, and `spec.md` for contracts, which records only the changes to each owning spec and never restates it. On the small path, put the contract changes in `plan.md` under `## Contract changes` and write no `spec.md`. Complete each section once, without code. Before committing, exclude secrets, local paths, private data and logs.
 - List the choices. Resolve the material ones with the user before the intent is final; until then leave the intent unchanged and record the questions in the drafts. A change to the goal, the criteria or the scope goes to Plan with the user.
+- When material owner decisions remain after lookup, use the decision-interview skill.
 - Map each criterion to tasks, observable assertions and forbidden outcomes, or justify the omission. Fix the gaps. Record progress separately.
 - When the project limits document sizes, list in `plan.md` each document the change edits with its headroom, and split or move content before approval when the change would exceed one.
 

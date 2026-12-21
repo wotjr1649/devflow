@@ -11,7 +11,9 @@ Ship the skeleton-based write-prompts ([spec](spec.md)).
    no-devflow, no-`../` and no-other-skill checks to them; `tests/plugin-package.test.js` requires the four assets in
    the package. Delete the assertion in the `bp-audit-fixes` test that pins the removed pass-counting sentence of
    `skills/write-prompts/SKILL.md` (requirement removed); change no other assertion.
-4. `README.md` line 80 ("which also audits prompts") and `docs/design/current-decisions.md` around line 206
+4. `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` descriptions: "writing and auditing prompts" becomes
+   "prompt and brief skeletons".
+5. `README.md` line 80 ("which also audits prompts") and `docs/design/current-decisions.md` around line 206
    (prompt auditing in write-prompts): say that write-prompts ships skeletons and no longer audits.
 
 ## Git

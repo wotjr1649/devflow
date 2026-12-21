@@ -110,8 +110,8 @@ Clear bounded authorized routine edits (sometimes restoration) skip devflow/docs
 - <language of committed documents; language of reports to the owner>
 ```
 ````
-   The first bullet after it becomes: "Agents read it, so write it in English ([agent text](skills.md#text-agents-read)).
-   `## Commands` and `## Rules` are required sections; Rules names the language of committed documents. The checks it
+   The first bullet after it keeps its opening sentence and agent-text link, and its next sentences become:
+   "`## Commands` and `## Rules` are required sections; Rules names the language of committed documents. The checks it
    names do not replace required gates or failure-reproduction tests." The bullet "Keep it within one page. Do not
    restate the user's global instructions." becomes: "Keep AGENTS.md and CLAUDE.md together within 60 lines. CLAUDE.md
    is `@AGENTS.md` followed only by lines about a Claude Code-only mechanism that settings cannot handle; AGENTS.md is

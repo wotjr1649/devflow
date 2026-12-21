@@ -13,8 +13,8 @@ A Codex routing run receives the core from the installed plugin's startup hook, 
 revision under test in the development test profile, with its hook trusted and descriptions in Codex's default state.
 
 ## Affected users and systems
-`evals/routing/run.cjs` (Codex arguments and usage text), `docs/specs/eval.md` (Routing check),
-`tests/routing-eval.test.js`.
+`evals/routing/run.cjs` (Codex arguments and usage text), `docs/specs/eval.md` (Routing check), `docs/development.md`
+(the routing commands), `tests/routing-eval.test.js`.
 
 ## Constraints
 - Never bypass hook trust; never use or change the everyday profile for the check.
@@ -32,7 +32,9 @@ None.
 1. Codex runs of `run.cjs` no longer pass `--disable hooks`; a test fails if they do.
 2. `docs/specs/eval.md` says the Codex arm runs with hooks on the plugin installed in the active `CODEX_HOME`, which must be
    the development test profile at the revision under test with its startup hook trusted, that descriptions stay in
-   Codex's default state, and that one session per host first confirms the delivered core header matches that revision.
+   Codex's default state, and that a run is held until core delivery is verified under the existing core delivery rules
+   in the same profile, host version, arguments and fixture arm; `docs/development.md` runs the Codex arm inside the test
+   `CODEX_HOME` scope.
 3. `node --test tests/*.test.js` and `node tests/devflow-token-budget.cjs` pass.
 
 ## Scope, exclusions, dependencies and permissions
@@ -41,4 +43,5 @@ follow approval.
 
 ## Risks
 A Codex hook that is not trusted is skipped silently, so the run would measure no core; the pre-run header check catches
-it. Other hooks installed in the test profile would also run; the profile holds only devflow.
+it. Other hooks in the effective layers would also run; the existing rules inventory every layer and hold on a
+duplicate or unknown one.

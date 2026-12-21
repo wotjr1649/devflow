@@ -1,11 +1,12 @@
 # Plan: Routing check with core delivery on Codex
 
 ## Goal
-Ship the [intent](intent.md). Small path: intent and plan stay within 2,000 tokens; one argument, its usage text, one
-spec bullet and one test.
+Ship the [intent](intent.md). Small path: intent and plan stay within 2,000 tokens; one argument, its usage text, two
+spec bullets, one command block and one test.
 
 ## Files and order
-The lead edits directly: `evals/routing/run.cjs`, `tests/routing-eval.test.js`, `docs/specs/eval.md`.
+The lead edits directly: `evals/routing/run.cjs`, `tests/routing-eval.test.js`, `docs/specs/eval.md`,
+`docs/development.md`.
 
 ## Git
 Base `origin/main` 14187306; branch `change/routing-core-delivery` in the main checkout.
@@ -19,9 +20,15 @@ Base `origin/main` 14187306; branch `change/routing-core-delivery` in the main c
 - `docs/specs/eval.md` Routing check, the "Claude Code: ... Codex: ..." bullet: the Codex sentence becomes "Codex:
   `codex exec` read-only and ephemeral with hooks on the plugin installed in the active `CODEX_HOME`: the development
   test profile at the revision under test (linked to docs/development.md), its startup hook trusted and skill
-  descriptions in Codex's default state, default 3 runs." A new bullet after it: "Before a run, one session per host
-  confirms that the delivered core header names the revision's `hooks/core.json` hash; a missing or different header
-  holds the run."
+  descriptions in Codex's default state, default 3 runs." A new bullet after it: "Before a run, verify core delivery on
+  each host under the core delivery rules in docs/development.md, in the profile, host version, arguments and fixture
+  arm of the run: the installed source is the revision under test, one trusted definition runs once per fresh root, and
+  the first input carries the exact body whose hash8 is the first 8 hex characters of the SHA-256 of the trimmed
+  `skills/devflow/core.md` text. An unverified, duplicated or changed delivery holds the run."
+
+- `docs/development.md` routing commands: the Codex command runs inside the same `$devflowPreviousCodexHome` /
+  `try` / `finally` scope as the Codex installation block, with `CODEX_HOME` set to the test `codex-home`, and the text
+  before the block says the Codex arm runs only there after the delivery check.
 
 ## Inputs and conditions
 Windows, Node 26, Codex CLI 0.179.0. Headroom: `docs/specs/eval.md` is checked by the budget script; intent and plan
@@ -48,7 +55,7 @@ See the intent.
 
 ## Rejected alternatives
 Copying the source skills into the fixture and registering a project hook with `--dangerously-bypass-hook-trust`:
-breaks the trust rule in docs/development.md. Detecting the core in the output stream: the streams' content is
-host-specific and unverified; a one-session header check is enough.
+breaks the trust rule in docs/development.md. Detecting the core in the routing output stream: the existing delivery
+rules already define the check, outside the measured runs.
 
 Results go to the PR body or the report, never here.

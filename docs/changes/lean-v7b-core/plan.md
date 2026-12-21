@@ -14,7 +14,7 @@ Base `origin/main` 5e549580; branch `change/lean-v7b-core` in the main checkout.
 - Core opening line: "These rules apply to every task and grant no authority."
 - Core `## When to use devflow`, first sentence: "Load the devflow skill for the requests its description lists, even when
   read-only." The two sentences after it are unchanged.
-- Core `## Working rules`, replaced whole by:
+- Core `## Working rules`, replaced whole by these bullets in order (each `>` line is one `- ` bullet):
   > YAGNI: build only what the request needs now; skip speculative features, options, wrappers, abstractions, config and dependencies.
   > Honor explicit requirements; challenge only genuine conflicts.
   > Take the first option that fully works: project code, standard library or platform, installed dependencies, one clear line, minimal readable code. Prefer fewer lines when equally clear.

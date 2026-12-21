@@ -2,12 +2,12 @@
   "version": 1,
   "gates": {
     "intent": {
-      "id": "5d7ac0220650e8f8",
+      "id": "f22ac4cc380180dd",
       "files": [
         "intent.md"
       ],
-      "digest": "00b875f7196e2d39cf34a0348b54cbed7844b276ef962f6bbddb6897dfb42579",
-      "date": "2026-12-21",
+      "digest": "9f903391c9b95a045fe74d25394e2496d55760be5a893d16106b1bb0dd5aa894",
+      "date": "2026-12-22",
       "by": "owner",
       "source": "chat"
     },

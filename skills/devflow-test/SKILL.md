@@ -34,7 +34,3 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 
 ## Output
 A pull request or report naming the reviewer, the scope, the head SHA or file hashes, the findings and how each was handled.
-
-## References
-- Before briefing a reviewer, read [delegation](../devflow/references/delegation.md).
-- On a failure, read [diagnosis](../devflow/references/diagnosis.md).

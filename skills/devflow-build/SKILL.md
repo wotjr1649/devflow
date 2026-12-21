@@ -33,7 +33,7 @@ Parallel writers(disjoint)/isolated tasks: separate worktrees, known bases, auth
 Ask only on unresolved conflicts/dependencies or missing authority.
 
 ### Edit
-- Make minimal, complete edits. Protect validation, error handling, security, accessibility and data. Do small or coupled work directly; delegate for isolation or parallelism per the user's roles, following the delegation reference.
+- Do small or coupled work directly; delegate for isolation or parallelism per the user's roles, following the delegation reference.
 - For a testable fix, establish the expected failure first. Reuse a matching failure the task authorized (same facts, inputs, assertions, revision and environment); otherwise reproduce it minimally. Rerun it unchanged after the fix unless that is redundant. When the result is inconclusive, report the limits of nonreproduction and any unrelated errors.
 - Check that a refactor is equivalent, and check docs and formatting selectively. Run the affected and required checks alone and unchanged. Keep evidence per criterion and per HEAD.
 
@@ -46,8 +46,3 @@ Debug read-only first, reading the diagnosis reference as needed. After two fail
 
 ## Output
 Commits on the authorized branch, the edits and a report, and evidence for Git-free work.
-
-## References
-- Without Git, or when a gate reads `unverified`, read [approval](../devflow/references/approval.md).
-- Before delegating, read [delegation](../devflow/references/delegation.md).
-- When debugging in the fix loop, read [diagnosis](../devflow/references/diagnosis.md).

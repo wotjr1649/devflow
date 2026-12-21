@@ -36,15 +36,7 @@ Read the first matching stage file by path; never invoke it as a skill.
 - After a timeout or an uncertain result, verify that the process tree exited and what it changed. Retry only an absent or idempotent effect. Never kill on timeout or stop others' processes.
 
 ## Helper
-Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>` with the path quoted. If the script is missing, hold that step without searching for it.
-
-| Command | Use |
-|---|---|
-| `stage <folder>` | Stage and gate evidence of a change folder |
-| `approval <folder>` | Each gate's state, then `build: ready` or hold |
-| `approve <folder> intent\|design <digest> --by <name>` | Record a gate the user approved |
-| `delegation-check before` / `after <token>` | Compare changes around a delegate |
-| `merge-impact <base> <candidate> <protected>...` | Check indirect pull request merges |
+Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>` with the path quoted, using the commands that the stages and references name. If the script is missing, hold that step without searching for it.
 
 ## References
 - When the default branch is unclear or the work has no Git, read [branching](references/branching.md).

@@ -29,6 +29,3 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 
 ## Output
 A diagnosis with its limits, and a fix or a lesson.
-
-## References
-- When diagnosing, read [diagnosis](../devflow/references/diagnosis.md).

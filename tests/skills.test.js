@@ -154,9 +154,6 @@ const ALLOWED_LINKS = {
   [DELEGATION]: [],
   [DIAGNOSIS]: [],
   ...Object.fromEntries(STAGES.map(s => [stageFile(s), ['../devflow/SKILL.md',
-    ...(s === 'build' || s === 'test' ? ['../devflow/references/delegation.md'] : []),
-    ...(s === 'build' || s === 'test' || s === 'maintain' ? ['../devflow/references/diagnosis.md'] : []),
-    ...(s === 'build' ? ['../devflow/references/approval.md'] : []),
     ...(s === 'plan' ? ['assets/intent.md'] : []),
     ...(s === 'design' ? ['assets/spec.md', 'assets/plan.md', 'assets/REVIEW.md'] : [])]])),
 }
@@ -368,7 +365,10 @@ test('the entry keeps its frontmatter byte for byte and has the router headings 
   const routes = section(raw, '## Choose the stage').match(/`\.\.\/devflow-(\w+)\/SKILL\.md`/g).map(m => /devflow-(\w+)/.exec(m)[1])
   assert.deepEqual(routes, ['maintain', 'plan', 'build', 'test', 'test', 'deploy'])
   assert.match(section(raw, '## Choose the stage'), /`stage` command/)
-  for (const command of ['stage', 'approval', 'approve', 'delegation-check', 'merge-impact']) assert.ok(section(raw, '## Helper').includes('`' + command), command)
+  // token-trim spec rule 2: the entry names the run line; each helper command is named where it is used (entry, a stage or a reference).
+  assert.equal(section(raw, '## Helper').trim(), 'Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>` with the path quoted, using the commands that the stages and references name. If the script is missing, hold that step without searching for it.')
+  const named = [ENTRY, ...STAGES.map(stageFile), ...REFERENCES].map(read).join('\n')
+  for (const command of ['stage', 'approval', 'approve', 'delegation-check', 'merge-impact']) assert.ok(named.includes('`' + command), command)
   assert.match(section(raw, '## Before routing'), /A handoff resume does its first action in this turn\./)
   assert.match(section(raw, '## Before routing'), /When several changes match equally, ask which one\./)
 })
@@ -432,11 +432,12 @@ test('Design says an edit to a document bound to an approval makes the affected 
   assert.ok(section(read(stageFile('design')), '### Get approval').includes('- An edit to a document bound to an approval makes the affected gates stale. After the required audits,'))
 })
 
-test('Build keeps the base branch procedure byte for byte and the Inputs of the skeleton, and links approval for the Git-free case', () => {
+test('Build keeps the base branch procedure byte for byte and the Inputs of the skeleton, and names the approval reference in Inputs', () => {
   const build = read(stageFile('build'))
   assert.equal(section(build, '### Branch').replace(/\n+$/, '').replace(/^\n/, ''), BUILD_BRANCH.join('\n'))
   assert.equal(section(build, '## Inputs').trim(), BUILD_INPUTS.join('\n'))
-  assert.ok(section(build, '## References').includes('](../devflow/references/approval.md)'))
+  assert.ok(section(build, '## Inputs').includes('read the approval reference first'))
+  assert.equal(section(build, '## References'), '', 'Build links nothing but the entry')
 })
 
 test('the draft rule is in the approval reference and limited to a build or merge', () => {
@@ -480,4 +481,35 @@ test('the Build skill and the workflow contract state the branch-first rule and 
   assert.match(build, /Verify reported switches without asking/)
   assert.match(build, /Never reset\/force\/autostash\/takeover or discard\/stage\/commit others' work/)
   assert.match(read('docs/specs/repository.md'), /Verify this checkout's branch \(a task branch or a lifted, verified default branch\)/)
+})
+
+// token-trim spec rules 1 and 4: the core Working rules are exactly these lines, and each removed stage sentence is gone while its core survivor stays.
+const WORKING_RULES = [
+  '- Add no speculative features, options, wrappers, abstractions or dependencies.',
+  '- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, then minimal readable code.',
+  '- Prefer deletion; merge only equivalent paths.',
+  '- Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.',
+  '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check.',
+  '- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.',
+  '- Resolve technical facts from evidence and state low-risk assumptions. Never infer business rules or authority from code; leave owner decisions to the user.',
+  '- Ask once per open material decision, grouping independent choices, with the recommended option first and each outcome explained. Reopen a settled choice only on new evidence or the user\'s request.',
+  '- Check changed behavior and credible failure modes, reuse only matching evidence, recheck after changes, and keep every gate, approval and required check.',
+  '- Stop when the request and its tests are done; mention other improvements instead of making them.',
+]
+const REMOVED_SENTENCES = [
+  ['build', 'Make minimal, complete edits.', 'Make the minimal complete diff'],
+  ['build', 'Protect validation, error handling, security, accessibility and data.', 'validation, error handling, security, accessibility and data.'],
+  ['plan', 'Business rules come from the user or approved documents, never from code.', 'Never infer business rules or authority from code; leave owner decisions to the user.'],
+  ['plan', 'Never offer to skip a required document, audit or approval.', 'Never offer to skip a required gate, approval or check.'],
+  ['design', 'Check what the project and its dependencies already provide before coding.', 'the first option that fully works among project code, the standard library or platform, installed dependencies,'],
+  ['deploy', 'Never push to the default branch.', 'Never push to the default branch.'],
+]
+test('the core Working rules are exactly the trimmed list; removed stage sentences are gone and their core survivors present', () => {
+  assert.equal(section(read(CORE), '## Working rules').trim(), WORKING_RULES.join('\n'))
+  const core = read(CORE)
+  for (const [stage, removed, survivor] of REMOVED_SENTENCES) {
+    assert.ok(!read(stageFile(stage)).includes(removed), `${stage} still has: ${removed}`)
+    assert.ok(core.includes(survivor), `the core lost: ${survivor}`)
+  }
+  for (const gone of ['Honor explicit requirements', 'Comment only the why', 'it is not an extra', 'reuse what fits', 'Prefer fewer lines']) assert.ok(!core.includes(gone), gone)
 })

@@ -22,7 +22,7 @@ In the last implementing pull request, before merging, move `docs/changes/<id>/`
 
 ### Merge
 - While CI is pending, watch or notify for a bounded time; otherwise report it as pending. Never rerun CI automatically.
-- With authority, merge the default branch into a stale branch. Never push to the default branch.
+- With authority, merge the default branch into a stale branch.
 - Immediately before merging, recheck the base, head, rules, checks, changes and grants. Pin the verified current head and stop on any mismatch. Merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm the main SHA and CI.
 
 ### Deployment and cleanup

@@ -18,7 +18,9 @@ Windows, Node 26. Headroom: `skills.md` 2,300 of 5,000; largest route 2,091 of 2
 TUI runs: Claude Code test profile (`.work/plugin-test/claude-home`, `--plugin-dir` a detached worktree of the head,
 `--model claude-sonnet-5-5`, accept edits); Codex test home reinstalled from the same worktree, TUI in default mode.
 Fixtures: the four pilot scaffolds of the baseline, built fresh per run. A run ends after the first question round,
-except one grill run per host that waits unanswered, then answers and runs to the next round.
+except one grill run per host that waits unanswered, then answers and runs to the next round. That run uses a
+variant of the grill fixture whose proposal adds a fourth decision that exists only if SQLite is chosen (create the
+database on first start or ship a migration script); the run answers SQLite.
 
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures.

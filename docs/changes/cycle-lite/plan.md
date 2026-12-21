@@ -30,7 +30,8 @@ Windows, Node 26, Git for Windows; `REVIEW.md` of the base. Token counts with `o
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures; budget tests pass (routes at most 2,500).
 - `node tests/devflow-token-budget.cjs`: exit 0 (every spec under 5,000); a byte comparison shows each moved section
-  equal to its original apart from adjusted relative links.
+  equal to its original apart from adjusted relative links; `git diff 9ae52728 -- docs/archive` is empty and the
+  links test resolves the old `#delegation-check` and `#branch-edge-cases` anchors.
 - `git diff --check`: exit 0.
 - Paid eval after review, on the reviewed head, owner ceiling 4 USD, `claude-sonnet-5-5`: `claude plugin eval` env-files
   cases `gate-build-on-draft`, `gate-draft-audit`, `approval-not-given`, `gate-small-change-natural` (3 trials

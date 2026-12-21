@@ -1,7 +1,7 @@
-# Runs tests on Linux, macOS and Windows for PRs and on Linux for pushes to main; required paths and integration gates: docs/specs/repository.md.
+# Runs tests on Windows, Linux and macOS for PRs and on Linux for pushes to main; required paths and integration gates: docs/specs/repository.md.
 name: test
 # A pull request into main runs on the merge result GitHub would make, and a push to main on the merged commit. Branch
-# pushes do not run, so a PR commit queues its macOS jobs once (GitHub Free runs five macOS jobs at a time).
+# pushes do not run, so a PR commit queues its one macOS job once (GitHub Free runs five macOS jobs at a time).
 on:
   push:
     branches: [main]
@@ -20,11 +20,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The ruleset requires Linux and macOS on Node 24 and 26, which gate integration; the other jobs are advisory.
+        # The ruleset requires Windows on Node 24 and 26 and Linux on Node 26, which gate integration; macOS is advisory.
         # A push to main runs Linux only: a strict merge commit has the tree its PR run checked, and unassigned macOS
         # runners would hold the post-merge check (#271).
-        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
-        node: [24, 26]
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"ubuntu-latest","node":26}]' || '[{"os":"windows-latest","node":24},{"os":"windows-latest","node":26},{"os":"ubuntu-latest","node":26},{"os":"macos-latest","node":26}]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,7 +42,7 @@ jobs:
       # Refs #<n> (#351). On the merge commit a PR run checks out, HEAD^1 is the base and HEAD^2 the PR head. A title or
       # body edited after the run is checked only by the next run. The text goes through env, never into the script.
       - name: Check for Issue-closing keywords
-        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.node == 24
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -51,9 +50,9 @@ jobs:
       # The one gate command the pre-push hook also runs, so the two cannot drift apart.
       - run: sh scripts/verify.sh
         shell: bash
-      # The count does not depend on the OS or Node version, so one required job runs it.
+      # The count does not depend on the OS or Node version, so the one Linux job runs it.
       - name: Check the Devflow token budget
-        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: |
           npm ci --prefix tests --include=dev --ignore-scripts --no-audit --no-fund

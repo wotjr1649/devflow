@@ -123,10 +123,10 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
   flagged assume-unchanged or skip-worktree (status cannot prove those clean). Ref deletions pass. It runs the gate with
   Git's local environment variables unset, because the checks create other repositories. A clone enables it with
   `git config core.hooksPath .githooks`; CI sets the same.
-- CI (`.github/workflows/test.yml`) runs on Linux, macOS and Windows with Node 24 and 26 for every PR into main,
-  on the merge result of the current base and head, and on Linux only for every push to main. A newer PR commit
-  cancels the older run, but not on main.
-- The Linux Node 24 job also checks the Devflow token budget and, on PRs, Issue-closing keywords in the PR's commits,
+- CI (`.github/workflows/test.yml`) runs for every PR into main on Windows with Node 24 and 26, Linux with Node 26
+  and macOS with Node 26, on the merge result of the current base and head, and on Linux with Node 26 alone for every
+  push to main. A newer PR commit cancels the older run, but not on main.
+- The Linux job also checks the Devflow token budget and, on PRs, Issue-closing keywords in the PR's commits,
   title and body (`tests/closing-keywords.cjs`); a title or body edited after the run is checked only by the next run.
 
 ### Merge gate
@@ -167,18 +167,18 @@ main has one active ruleset with no bypass actors:
 
 - No branch deletion and no force push.
 - Through a PR: zero required approvals, conversation resolution required, merge as the only allowed method.
-- Strict passing of the four required checks below, from `.github/workflows/test.yml` via the GitHub Actions app
+- Strict passing of the three required checks below, from `.github/workflows/test.yml` via the GitHub Actions app
   (integration id `15368`).
 
 | Required check |
 |---|
-| `test (ubuntu-latest, 24)` |
+| `test (windows-latest, 24)` |
+| `test (windows-latest, 26)` |
 | `test (ubuntu-latest, 26)` |
-| `test (macos-latest, 24)` |
-| `test (macos-latest, 26)` |
 
-Changing this list needs a separate user instruction. The other matrix jobs (Windows) are advisory: record
-their result in the PR; their failure does not hold integration, and a failure that reproduces is tracked separately.
+Changing this list needs a separate user instruction. The macOS job is advisory: record its result in the PR; its
+failure or cancellation does not hold integration and needs no rerun, and a failure that reproduces is tracked
+separately.
 A solo operator uses independent review evidence recorded in the PR. If the server protection differs from this
 standard, do not integrate. Reverting this policy goes through a PR that passes the current gate; the ruleset is
 removed only with separate user approval, never first.

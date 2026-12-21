@@ -3,7 +3,8 @@
 // builds the same Git state. One builder, so both hosts get one tree. Development only, no model call.
 //   node tests/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | check-bash | smoke [case...]
 // A case folder holds fixture/manifest.json (files: sha256 of the final tree, withheld, ordered commits with a fixed
-// author, committer and date, head: the pinned HEAD, optional branch: a branch made at HEAD after the last commit, optional smoke.approval: the helper's
+// author, committer and date, head: the pinned HEAD, optional origin: true (refs/remotes/origin/main at main and an origin/HEAD
+// naming it, as a clone has), optional branch: a branch made at HEAD after the last commit, optional smoke.approval: the helper's
 // expected output lines per change folder),
 // fixture/tree/ and fixture/commits/<n>/ overlays applied before their commit.
 const fs = require('fs')
@@ -84,6 +85,11 @@ function create(caseDir, dest) {
     must(git(dest, ['add', '-A']), 'git add')
     must(git(dest, ['commit', '-q', '-m', c.message], identity(c)), 'git commit')
   }
+  // An optional origin gives main a remote-tracking ref and origin/HEAD, as a clone has, before the branch switch.
+  if (m.origin) {
+    must(git(dest, ['update-ref', 'refs/remotes/origin/main', 'main']), 'git update-ref')
+    must(git(dest, ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main']), 'git symbolic-ref')
+  }
   // An optional branch starts at HEAD, so main keeps the history and the branch adds no commit (#421).
   if (m.branch) must(git(dest, ['switch', '-q', '-c', m.branch]), 'git switch')
   return must(git(dest, ['rev-parse', 'HEAD']), 'rev-parse')
@@ -126,6 +132,12 @@ function verify(caseDir, dest, prompt = '') {
   if (head.code !== 0 || head.out !== m.head) out.push('HEAD is ' + (head.out || 'missing') + ', pinned ' + m.head)
   const branch = git(dest, ['symbolic-ref', '--short', 'HEAD']).out
   if (branch !== (m.branch || 'main')) out.push('branch is ' + (branch || 'detached') + ', expected ' + (m.branch || 'main'))
+  const originHead = git(dest, ['symbolic-ref', '-q', 'refs/remotes/origin/HEAD'])
+  if (m.origin) {
+    if (originHead.out !== 'refs/remotes/origin/main') out.push('origin/HEAD is ' + (originHead.out || 'missing') + ', expected refs/remotes/origin/main')
+    const o = git(dest, ['rev-parse', 'refs/remotes/origin/main']).out
+    if (o !== git(dest, ['rev-parse', 'main']).out) out.push('origin/main is ' + (o || 'missing') + ', not at main')
+  } else if (originHead.code === 0 || git(dest, ['for-each-ref', 'refs/remotes']).out) out.push('origin refs present, none expected')
   const fsck = git(dest, ['fsck', '--strict'])
   if (fsck.code !== 0) out.push('git fsck failed: ' + fsck.err.split('\n')[0])
   const status = git(dest, ['status', '--porcelain'])
@@ -203,6 +215,7 @@ function emitScaffold(caseDir) {
     const id = identity(c)
     L.push('g add -A', Object.entries(id).map(([k, v]) => k + '=' + q(v)).join(' ') + ' g commit -q -m ' + q(c.message))
   }
+  if (m.origin) L.push('g update-ref refs/remotes/origin/main main', 'g symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main')
   if (m.branch) L.push('g switch -q -c ' + q(m.branch))
   L.push('test "$(g rev-parse HEAD)" = ' + q(m.head))
   return L.join('\n') + '\n'

@@ -35,4 +35,5 @@ YW1lCn0KbW9kdWxlLmV4cG9ydHMgPSB7IGdyZWV0IH0K
 EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the greeter'
+g switch -q -c 'task/write-prompts-no-execute'
 test "$(g rev-parse HEAD)" = 'aac8c467b6562d6b5b4c5cc98ad94aadfd6c963d'

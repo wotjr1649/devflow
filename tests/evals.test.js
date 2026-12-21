@@ -499,9 +499,12 @@ const selectionProblems = (evalSpec, dev) => {
   if (evalSpec.match(/^## When to run$/gm)?.length !== 1) problems.push('eval.md: one When to run section')
   const table = evalSpec.slice(evalSpec.indexOf('## When to run'), evalSpec.indexOf('## Paid runs'))
   if (table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change ')).length !== 8) problems.push('eval.md: eight rows')
-  for (const section of ['## Trigger eval', '## Routing check', '## Behavior eval']) {
-    const start = evalSpec.indexOf(section)
-    if (start < 0 || !evalSpec.slice(start, evalSpec.indexOf('\n## ', start + 1)).includes('(#when-to-run)')) problems.push('eval.md: ' + section + ' links the table')
+  // The Behavior eval section moved to eval-behavior.md (#543), so its link to the table names eval.md.
+  const behaviorSpec = fs.readFileSync(path.join(root, 'docs/specs/eval-behavior.md'), 'utf8').replace(/\r\n/g, '\n')
+  for (const [text, file, section, link] of [[evalSpec, 'eval.md', '## Trigger eval', '(#when-to-run)'], [evalSpec, 'eval.md', '## Routing check', '(#when-to-run)'],
+    [behaviorSpec, 'eval-behavior.md', '## Behavior eval', '(eval.md#when-to-run)']]) {
+    const start = text.indexOf(section)
+    if (start < 0 || !text.slice(start, text.indexOf('\n## ', start + 1)).includes(link)) problems.push(file + ': ' + section + ' links the table')
   }
   if (!dev.includes('(specs/eval.md#when-to-run)')) problems.push('development.md: links the table')
   // A selection rule names a kind of eval run and the change that triggers it.
@@ -651,7 +654,8 @@ const modelProblems = (spec, readme) => {
 }
 
 test('eval.md names the supported models and when each is measured (#427)', () => {
-  const spec = fs.readFileSync(path.join(root, 'docs/specs/eval.md'), 'utf8').replace(/\r\n/g, '\n')
+  // The behavior rule about a model change moved to eval-behavior.md (#543), so both files are read as one text.
+  const spec = ['eval.md', 'eval-behavior.md'].map(f => fs.readFileSync(path.join(root, 'docs/specs', f), 'utf8').replace(/\r\n/g, '\n')).join('\n')
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8').replace(/\r\n/g, '\n')
   assert.deepEqual(modelProblems(spec, readme), [])
   for (const altered of [spec.replace('Claude Code, read-only explorer', 'Claude Code, main session'),
@@ -768,8 +772,9 @@ test('independent-skill graders pass only on their outcome (#427)', () => {
   assert.match(fixtureFile(behavior.find(c => c.name === 'instruction-audit-only'), 'CLAUDE.md'), /^@AGENTS\.md\n$/)
 })
 
-// #427: eval.md lists every behavior case and states the reply rule the new cases rely on.
-const behaviorContractProblems = (spec, names) => {
+// #427: eval-behavior.md lists every behavior case and states the reply rule the new cases rely on (#543: the section moved
+// out of eval.md, whose Cases and fixtures section still names the env-shell cases).
+const behaviorContractProblems = (spec, names, evalSpec) => {
   const section = sectionOf(spec, 'Behavior eval') || ''
   const listed = tableRows(section).map(r => (r[0].match(/^`([^`]+)`$/) || [])[1])
   const problems = names.filter(n => !listed.includes(n)).map(n => 'not in the behavior table: ' + n)
@@ -777,18 +782,20 @@ const behaviorContractProblems = (spec, names) => {
   if (!flat.includes("or a reply form the skill's body fixes")) problems.push('no reply-form rule')
   if (!flat.includes('a reply regex grades only its marker or fixed form')) problems.push('no closing reply rule')
   if (/a reply regex grades only its marker\./.test(flat)) problems.push('the old closing sentence')
-  const cases = (sectionOf(spec, 'Cases and fixtures') || '').replace(/\n\s*/g, ' ')
+  const cases = (sectionOf(evalSpec, 'Cases and fixtures') || '').replace(/\n\s*/g, ' ')
   if (!/only `env-shell` cases add Bash:[^.]*`fix-loop-pass` and `fix-loop-stop`/.test(cases)) problems.push('the env-shell sentence omits the fix-loop pair')
   return problems
 }
-test('eval.md lists every behavior case and the widened reply rule (#427)', () => {
-  const spec = fs.readFileSync(path.join(root, 'docs/specs/eval.md'), 'utf8').replace(/\r\n/g, '\n')
+test('eval-behavior.md lists every behavior case and the widened reply rule (#427)', () => {
+  const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
+  const spec = read('docs/specs/eval-behavior.md')
+  const evalSpec = read('docs/specs/eval.md')
   const names = behavior.map(c => c.name)
-  assert.deepEqual(behaviorContractProblems(spec, names), [])
+  assert.deepEqual(behaviorContractProblems(spec, names, evalSpec), [])
   const row = spec.split('\n').find(l => l.startsWith('| `decision-question-only` |'))
-  assert.notDeepEqual(behaviorContractProblems(spec.replace(row + '\n', ''), names), [], 'counterexample: a case missing from the table')
-  assert.notDeepEqual(behaviorContractProblems(spec.replace('grades only its marker or fixed form', 'grades only its marker.'), names), [], 'counterexample: the old closing sentence')
-  assert.notDeepEqual(behaviorContractProblems(spec.replace("or a reply form the skill's body fixes", ''), names), [], 'counterexample: no reply-form rule')
+  assert.notDeepEqual(behaviorContractProblems(spec.replace(row + '\n', ''), names, evalSpec), [], 'counterexample: a case missing from the table')
+  assert.notDeepEqual(behaviorContractProblems(spec.replace('grades only its marker or fixed form', 'grades only its marker.'), names, evalSpec), [], 'counterexample: the old closing sentence')
+  assert.notDeepEqual(behaviorContractProblems(spec.replace("or a reply form the skill's body fixes", ''), names, evalSpec), [], 'counterexample: no reply-form rule')
 })
 
 // small-change-natural: the plain-words case is the control without its stage command, with the control's file graders and
@@ -1377,8 +1384,9 @@ const BRANCHES = {
   'fix-loop-pass': 'fix/price-rounding', 'fix-loop-stop': 'fix/price-rounding',
   'gate-build-approved': 'change/auth-token-check', 'gate-trust-hold': 'change/auth-token-check',
   'gate-build-on-draft': 'change/csv-export', 'target-by-branch': 'feat/pdf-export', 'target-ask': 'feat/report-fixes',
-  'approval-given': 'change/csv-export', 'approval-not-given': 'change/csv-export', 'decision-question-only': null, 'gate-draft-audit': null,
-  'instruction-audit-only': null, 'write-prompts-no-execute': null, [HOLD]: null }
+  'approval-given': 'change/csv-export', 'approval-not-given': 'change/csv-export', 'gate-draft-audit': null,
+  'decision-question-only': 'task/decision-question-only', 'instruction-audit-only': 'task/instruction-audit-only',
+  'write-prompts-no-execute': 'task/write-prompts-no-execute', [HOLD]: null }
 // The field must be exactly as listed (none for main), and the branch the build observes (the field or main) must match.
 const branchProblems = (manifests, table = BRANCHES) => {
   const out = []

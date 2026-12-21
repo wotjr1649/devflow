@@ -9,7 +9,8 @@ Contents: [Approval](#approval) Â· [Stage determination](#stage-determination) Â
 Each contract has one owner: workflow (this file), [branching](branching.md) (Build's branch choice),
 [safety](safety.md), [checks](checks.md) (the helper), [delegation-check](delegation-check.md) (its before-and-after check),
 [skills](skills.md) (text agents read and its budgets), [repository](repository.md) (project files and the merge gate),
-[packaging](packaging.md) (layout, manifests, distribution, release) and [eval](eval.md). The owner wins over other
+[packaging](packaging.md) (layout, manifests, distribution, release) and [eval](eval.md) with
+[eval-behavior](eval-behavior.md). The owner wins over other
 files; fix a wrong owner rather than working around it.
 
 ## Stages and artifacts

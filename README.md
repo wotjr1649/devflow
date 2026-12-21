@@ -60,7 +60,7 @@ risk, with a higher tier for trust, security or design changes.
 
 | Start here | Example request | First outcome |
 | --- | --- | --- |
-| Small change | “Fix the empty title and run the existing check.” | Agree the scope and check, then build; no documents. |
+| Routine change | “Fix the empty title and run the existing check.” | Agree the scope and check, then build; no documents. |
 | Ordinary feature | “Add a CSV export option to the report command.” | A short plan in the conversation, then build and run the affected checks; no extra documents or approval, and the safety gates stay. |
 | Consequential change | “Plan a change to the public response format. Ask before implementing.” | A draft intent and design, then one request for your approval before building. |
 | Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | A cited diagnosis and a draft intent for the follow-up. |

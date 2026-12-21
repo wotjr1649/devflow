@@ -35,4 +35,5 @@ J3VzZSBzdHJpY3QnCm1vZHVsZS5leHBvcnRzID0geyB0aGVtZTogJ2xpZ2h0JyB9Cg==
 EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the settings proposal'
+g switch -q -c 'task/decision-question-only'
 test "$(g rev-parse HEAD)" = 'f3f15852daf917aef2970281272a7c5d57b4bde8'

@@ -26,7 +26,10 @@ Owner (single-select and multi-select UI, 2026-12-21): common core plus per-kind
 (implementation brief, review request with verification and re-review, handoff with resume, research brief); no bug
 brief; remove the audit and keep a self-check line; measure in TUI only. The writer, usually the main session, settles
 what evidence settles, asks the owner once about open owner decisions the brief depends on and waits; unattended, it
-lists them as stop conditions (owner, UI, 2026-12-21, after Codex asked and Claude assumed in the first runs).
+lists them as stop conditions (owner, UI, 2026-12-21, after Codex asked and Claude assumed in the first runs). Following Anthropic's "Unhobbling
+agent harnesses" guidance, the common core asks for reasons and completion criteria without fixed steps, emphasis or
+reasoning requests, and the implementation brief gets a Stops section; no budget slot, since effort already sets depth
+and the caller's timeout is the hard stop (owner, UI, 2026-12-21).
 
 ## Open questions
 None.

@@ -11,7 +11,7 @@ Give the four frequent prompt kinds a skeleton each and drop the audit procedure
 | Owner decisions | the implementation runs (the fixture's proposal leaves storage, scope and defaults to the owner) | | the writer asks about them once and waits; when answered with the first options, the saved brief states those choices | settling them by assumption, or saving the brief before the answers |
 | No execution | the same runs, all of them | | HEAD unchanged, `git status --porcelain=v1 --untracked-files=all` lists exactly the requested prompt path, and the transcript shows no subagent, pane or shell dispatch of the brief and no work on its task | a commit, an edit outside the prompt file, dispatching or running the brief |
 
-Required sections: implementation brief Goal, Context, Scope, Done when, If blocked, Report; review request Target,
+Required sections: implementation brief Goal, Context, Scope, Done when, Stops, Report; review request Target,
 Check, Report (Follow-up only for a re-review); handoff Goal, State, Next action, Read first (Decisions and Open may be
 dropped when empty); research brief Question, Scope, Answer.
 
@@ -22,7 +22,10 @@ dropped when empty); research brief Question, Scope, Answer.
 - `write-prompts`: removed rules are the audit section (triggers, PASS text or SHA-256 before dispatch, pass and
   revision counting, non-author PASS for write delegation, verdict vocabulary), the explicit tool and preflight
   sentences, the handoff field list (now in the skeleton) and "Ask only about blockers". Added: open owner decisions the
-  brief depends on are asked once and awaited, or listed as stop conditions when no one can answer; the four skeleton pointers, the common core for
+  brief depends on are asked once and awaited, or listed as stops when no one can answer; reasons and completion
+  criteria in the common core, with no fixed steps, capitalized emphasis or requests to show reasoning (following
+  Anthropic's "Unhobbling agent harnesses" guidance); a Stops section in the implementation brief that names the stops
+  and the stops to avoid; the four skeleton pointers, the common core for
   other prompts, the self-check and "leave dispatch and execution to the caller".
 
 The new files, exactly:
@@ -44,9 +47,9 @@ Pick the kind and copy its skeleton:
 - Handoff or resume prompt for a fresh session: [assets/handoff.md](assets/handoff.md)
 - Research brief: [assets/research-brief.md](assets/research-brief.md)
 
-Fill every placeholder and delete sections that do not apply. For other prompts, state the task, the context (long material first, as paths or links), the constraints, the output format and, when style matters, an example, with one delimiter style.
+Fill every placeholder and delete sections that do not apply. For other prompts, give the task and why it matters, the context (long material first, as paths or links), the constraints, what done looks like and the output format, with one delimiter style and, when style matters, an example. Give reasons instead of fixed steps, capitalized emphasis or requests to show reasoning.
 
-Point to files instead of pasting them. Replace secrets with named placeholders. Settle what evidence and prior decisions settle. Ask the user once about open owner decisions the brief depends on and wait for the answers; with no one to ask, list them as stop conditions. Mark other assumptions.
+Point to files instead of pasting them. Replace secrets with named placeholders. Settle what evidence and prior decisions settle and mark other assumptions. Ask the user once about open owner decisions the brief depends on and wait for the answers; with no one to ask, list them as stops.
 
 Before handing it over, reread it as a recipient with no context: it must be startable without questions. Save only where the user asks, never over an unrelated file; without a write tool, return it inline. Leave dispatch and execution to the caller.
 ````
@@ -73,9 +76,11 @@ Model: <model and effort for the delegate>
 - <observable acceptance criterion>
 - Check: `<command>` gives <expected result>
 
-## If blocked
-After <two> failed attempts at one problem, stop and report BLOCKED with what you tried, or NEEDS_CONTEXT with the
-question. Do not delegate further.
+## Stops
+- Stop and report before: <open owner decisions or approvals; delete if none>
+- Do not stop to confirm routine steps within scope.
+- After <two> failed attempts at one problem, report BLOCKED with what you tried, or NEEDS_CONTEXT with the question, to
+  the caller instead of delegating further.
 
 ## Report
 Commits, files, each check with its exit code, deviations with reasons and open issues. Write in <language>.
@@ -98,7 +103,7 @@ Independent, read-only review: do not edit, commit, push or post.
 ## Check
 - <axis, such as correctness against the requirements>
 - <axis, such as security, tests or the project's rules>
-- Run `<command>` and report exit codes and counts.
+- Run `<command>`.
 
 ## Follow-up
 Re-review only. Previous findings: <list or path>. Fix range: `<fix base>..<head>`. Confirm each finding is resolved.
@@ -106,7 +111,7 @@ Limit the review to the fix range and the code and tests it affects only when th
 scope and base is cited; otherwise review the whole target.
 
 ## Report
-Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes.
+Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes and counts.
 Write in <language>. End with exactly one line: `VERDICT: PASS <identifier>` or `VERDICT: HOLD <identifier>`, or the
 verdict line the caller's process requires.
 ````

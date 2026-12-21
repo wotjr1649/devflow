@@ -1,6 +1,7 @@
 <!-- Skeleton: write in English and keep it host-neutral. Replace every <placeholder>, delete the lines and sections that
 do not apply, point to a document only when it binds or is hard to find, by location rule, never as a map of the tree,
-and keep this file and CLAUDE.md together at or under 60 lines. Then delete this comment. -->
+and keep this file and CLAUDE.md together at or under 60 lines by moving detail into the documents it points to. Then
+delete this comment. -->
 # <project> - <one sentence on what it is and what it is not>
 
 ## Read what your task touches

@@ -51,7 +51,7 @@ absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
   by path. The always-on core `skills/devflow/core.md` holds the safety invariants and the lean coding rules and four restraint lines, and a `SessionStart` hook delivers it at every session start; the entry is a router. Plan, Design and Test keep their stage detail.
   Design's `assets/` hold the intent, spec, plan and REVIEW.md templates.
   [Why](current-decisions.md#entry-points-and-stages). The independent skills `decision-interview`, `write-prompts`
-  and `agent-instruction-design` work in any repository. [Why](current-decisions.md#independent-skills)
+  and `repo-instructions` work in any repository. [Why](current-decisions.md#independent-skills)
 - **Delegation.** The [Delegation reference](../../skills/devflow/references/delegation.md) defines scoped briefs for
   research, review and implementation and the before-and-after check. Models and effort follow the host or an explicit
   user override ([delegation](../specs/workflow.md#delegation-and-models)).

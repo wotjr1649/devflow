@@ -252,5 +252,5 @@ Pass the bullets of the core's `## Working rules`, which keep every gate, approv
   health afterwards. Recovery does not establish cause.
 - A change the user abandons is archived as it stands, with the reason in the PR body or the report. The project supplies monitoring, deployment,
   credentials and rollback.
-- A lesson goes where it can be enforced: a test, else the owning spec or project instruction, AGENTS.md Gotchas for a
+- A lesson goes where it can be enforced: a test, else the owning spec or project instruction, AGENTS.md Rules for a
   repeated repository-wide lesson, the user's global instructions (proposed only) for a personal preference.

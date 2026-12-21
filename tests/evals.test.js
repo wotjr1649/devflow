@@ -63,7 +63,7 @@ test('every eval case has tags and every grader has a type', () => {
 })
 
 // A should case named after an independent skill must fire that skill, not any skill (#325).
-const INDEPENDENT_SKILLS = ['agent-instruction-design', 'decision-interview', 'write-prompts']
+const INDEPENDENT_SKILLS = ['decision-interview', 'repo-instructions', 'write-prompts']
 const skillGraders = c => c.graders.filter(g => field(g.fm, 'type') === 'tool_used' && field(g.fm, 'tool') === 'Skill')
 const firesOwn = c => {
   const own = c.name.split('--')[0]
@@ -107,7 +107,7 @@ const devflowProblems = (c, expected = DEVFLOW_EXPECTED[c.name] || 'quiet') => {
   return (expected === 'fires' ? mustFire(own[0]) : isQuiet(own[0])) ? [] : [file + ' does not ' + (expected === 'fires' ? 'fire' : 'stay quiet')]
 }
 test('independent and none trigger cases state the devflow expectation per case (#407 review P2-01)', () => {
-  const cases = trigger.filter(c => /^(agent-instruction-design|decision-interview|write-prompts|none)--/.test(c.name))
+  const cases = trigger.filter(c => /^(repo-instructions|decision-interview|write-prompts|none)--/.test(c.name))
   for (const name of Object.keys(DEVFLOW_EXPECTED)) assert.ok(cases.some(c => c.name === name), 'missing ' + name)
   for (const c of cases) assert.deepEqual(devflowProblems(c), [], c.name)
   const quiet = cases.find(c => c.name === 'decision-interview--code-review')

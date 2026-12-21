@@ -11,8 +11,9 @@ const tmpdir = require('./tmpdir')
 
 const root = path.join(__dirname, '..')
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n')
-const INDEPENDENT = ['agent-instruction-design', 'decision-interview', 'write-prompts']
+const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts']
 const WRITE_PROMPTS_ASSETS = ['handoff.md', 'implement-brief.md', 'research-brief.md', 'review-brief.md']
+const REPO_INSTRUCTIONS_ASSETS = ['AGENTS.md', 'CLAUDE.md']
 const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain']
 const ENTRY = 'skills/devflow/SKILL.md'
 const CORE = 'skills/devflow/core.md'
@@ -60,7 +61,7 @@ test('every skill names itself after its folder, and the set is the entry, six s
 test('independent skills ship as SKILL.md and agents/openai.yaml without mentioning devflow or each other', () => {
   for (const name of INDEPENDENT) {
     const entries = fs.readdirSync(path.join(root, 'skills', name), { recursive: true }).map(f => f.replace(/\\/g, '/'))
-    const assets = name === 'write-prompts' ? WRITE_PROMPTS_ASSETS : []
+    const assets = name === 'write-prompts' ? WRITE_PROMPTS_ASSETS : name === 'repo-instructions' ? REPO_INSTRUCTIONS_ASSETS : []
     assert.deepEqual(entries.sort(), ['SKILL.md', ...(assets.length ? ['assets', ...assets.map(a => 'assets/' + a)] : []), 'agents', 'agents/openai.yaml'].sort(), name)
     for (const rel of [`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`, ...assets.map(a => `skills/${name}/assets/${a}`)]) {
       const text = read(rel)
@@ -593,8 +594,7 @@ test('bp-audit-fixes: the lift, the stale hold, the names, the Design path and t
 })
 
 test('bp-audit-fixes: the three independent skills, the Deploy check and the headroom rule', () => {
-  assert.match(read('skills/agent-instruction-design/SKILL.md'), /Without shell access use the available read tools and never attempt a shell\./)
-  assert.doesNotMatch(read('skills/agent-instruction-design/SKILL.md'), /Glob|Bash/)
+  assert.doesNotMatch(read('skills/repo-instructions/SKILL.md'), /Glob|Bash/)
   assert.match(read(templatePath('REVIEW.md')), /^Generated files and anything CI already enforces, except a weakened, skipped or deleted check\.$/m)
   assert.match(section(read(stageFile('deploy')), '## Checks'), /^- \[ \] A consequential change's folder, named by the `Change:` line, shows `build: ready` from `approval <folder>` on the current head\.$/m)
   assert.match(section(read(stageFile('design')), '### Write the spec and plan'), /^- When the project limits document sizes, list in `plan\.md` each document the change edits with its headroom, and split or move content before approval when the change would exceed one\.$/m)

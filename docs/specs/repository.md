@@ -138,6 +138,20 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
   records the reviewed SHA and, when such commits were added, the head SHA too.
 - The PR body holds a public summary, check and review evidence, `Refs #<n>` and, for a change folder's PR,
   `Change: <id>`. PR text, commits and merge commit messages hold no Issue-closing keyword.
+- A CI job `change-approval` runs on every pull request into `main`, on the merge commit, with the body passed through
+  the environment. It reads the lines of the form `Change: <id>`:
+  - none: it passes (a routine change);
+  - more than one, or an id that is not a lowercase kebab slug: it fails;
+  - when every path the pull request changes (first parent to merge commit, a rename counted as both its old and new
+    path) lies inside `docs/changes/<id>/` or `docs/archive/YYYY-MM-DD-<id>/`, it passes, because only change documents
+    move (a draft, an approval given on a merged pull request, an abandoned change's archive move);
+  - otherwise exactly one of `docs/changes/<id>/` and the `docs/archive/YYYY-MM-DD-<id>/` folders must exist, and
+    `devflow-check approval <folder>` must exit 0 (`build: ready`); anything else fails with the helper's lines.
+- The job passes the workflow token as `GH_TOKEN` with `contents: read` and `pull-requests: read`, so the helper can
+  prove an approval given on a merged pull request (`PR #<n>` source); without that proof the gate reads `unverified`
+  and the job fails.
+- The job is separate from the required test jobs, so it gates merging only once the owner adds it to the ruleset. A
+  body edited after the run is checked only by the next run.
 - Merge commits only, to keep reviewed SHAs; no squash or rebase, and no enforced linear history. Update a stale
   branch by merging main into it.
 - For pending CI use a bounded watch or completion notification when available. On timeout report pending.

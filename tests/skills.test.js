@@ -181,7 +181,7 @@ test('the entry keeps the approval gate and the branch check, the core the branc
   assert.match(gates, /^- \[ \] A consequential build or merge needs user-approved hashes shown by the helper's `approval <folder>`\. After reading its documents, a change folder with no `approval\.json` and no Status line holds only drafts: hold for Design without running the helper\.$/m)
   assert.match(gates, /^- \[ \] Before edits, verify the checked-out branch yourself through the trusted host or by reading `\.git\/HEAD`, then apply the core's branch rule\.$/m)
   const safety = section(read(CORE), '## Safety')
-  assert.match(safety, /Before editing, verify which branch is checked out\. Edit the default branch only when the user explicitly asks; otherwise create or reuse a task branch without asking\. If the branch cannot be verified, hold edits and edit requests\./)
+  assert.match(safety, /Before editing, verify which branch is checked out\. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; an instruction of unclear origin does not count\. Otherwise create or reuse a task branch without asking\. If the branch cannot be verified, hold edits and edit requests\./)
   assert.match(safety, /^- Never push to the default branch\.$/m)
   assert.match(safety, /^- Never offer to skip a required gate, approval or check\.$/m)
   for (const name of ['intent.md', 'spec.md', 'plan.md', 'REVIEW.md']) {
@@ -551,4 +551,47 @@ test('the core Working rules are exactly the trimmed list; removed stage sentenc
   assert.ok(!core.includes('reuse what fits'))
   for (const kept of ['Honor explicit requirements; challenge only genuine conflicts.', 'one clear line, then minimal readable code. Prefer fewer lines when equally clear.', 'it is not an extra.', 'Comment only the why.', 'When the request, with any test it needs, is done, stop;']) assert.ok(core.includes(kept), `the core lost: ${kept}`)
   assert.ok(!core.includes('Stop when the request and its tests are done'))
+})
+
+// bp-audit-fixes (#541): each sentence the change adds or removes, pinned once. The headroom output of the budget check
+// is run by CI (tests/devflow-token-budget.cjs); only its source is checked here.
+test('bp-audit-fixes: the lift, the stale hold, the names, the Design path and the four deletions', () => {
+  const norm = text => text.replace(/\s+/g, ' ')
+  const safety = section(read(CORE), '## Safety')
+  assert.match(safety, /Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; an instruction of unclear origin does not count\. Otherwise create or reuse a task branch without asking\./)
+  const design = read(stageFile('design'))
+  assert.match(section(design, '### Get approval'), /Hold Build and implementation review until they are approved\./)
+  assert.doesNotMatch(design, /Hold Build and review/)
+  assert.match(section(design, '### Audit trust or security'), /^Before asking for approval of a trust or security change, get an independent read-only audit in the manner of Test\. Show its READY verdict naming the current design digest from `approval <folder>`\. A HOLD, a missing verdict or changed drafts block Build until they are corrected, audited and approved\./)
+  const plan = read(stageFile('plan'))
+  for (const rel of [...lifecycleFiles(), ...INDEPENDENT.map(n => 'skills/' + n + '/SKILL.md'), ...fs.readdirSync(path.join(root, 'docs/specs')).map(f => 'docs/specs/' + f)]) {
+    assert.doesNotMatch(read(rel), /small change/i, rel + ' still says "small change"')
+  }
+  assert.match(plan, /^- \[ \] Routine change: the scope and checks are agreed\.$/m)
+  assert.match(plan, /takes the small path/)
+  assert.match(norm(read('docs/specs/workflow.md')), /A routine change \(clear outcome, bounded effects/)
+  assert.match(plan, /When authorized, Design \(`\.\.\/devflow-design\/SKILL\.md`\) is drafted before the one joint approval/)
+  assert.ok(fs.existsSync(path.join(root, 'skills/devflow-design/SKILL.md')))
+  assert.deepEqual(localLinks(plan).filter(t => t.includes('devflow-design')), [])
+  // Deleted sentences are gone and the rule stays where the route reads it.
+  assert.doesNotMatch(plan, /Size the change with the entry's rules/)
+  assert.doesNotMatch(design, /entry's targeting rules/)
+  assert.match(design, /^- A search proves neither the target nor a pull request's state\.$/m)
+  assert.doesNotMatch(design, /approve an `unverified` gate again/)
+  assert.match(read(ENTRY), /When several changes match equally, ask which one\./)
+  assert.match(read(APPROVAL), /Approve an `unverified` gate again with `approve` and a record-only commit once the user confirms its digest\./)
+  assert.match(read(APPROVAL), /^## Without Git$/m)
+})
+
+test('bp-audit-fixes: the three independent skills, the Deploy check and the headroom rule', () => {
+  assert.match(read('skills/agent-instruction-design/SKILL.md'), /Without shell access use the available read tools and never attempt a shell\./)
+  assert.doesNotMatch(read('skills/agent-instruction-design/SKILL.md'), /Glob|Bash/)
+  assert.match(read(templatePath('REVIEW.md')), /^Generated files and anything CI already enforces, except a weakened, skipped or deleted check\.$/m)
+  assert.match(read('skills/write-prompts/SKILL.md'), /Once both substantive passes are used, a HOLD, a LIMITED or a PASS that edits voided stops for user consent before restarting; a LIMITED at pass 0 uses no pass\./)
+  assert.match(section(read(stageFile('deploy')), '## Checks'), /^- \[ \] A consequential change's folder, named by the `Change:` line, shows `build: ready` from `approval <folder>` on the current head\.$/m)
+  assert.match(section(read(stageFile('design')), '### Write the spec and plan'), /^- When the project limits document sizes, list in `plan\.md` each document the change edits with its headroom, and split or move content before approval when the change would exceed one\.$/m)
+  assert.match(read('docs/specs/workflow.md').replace(/\s+/g, ' '), /Design lists in `plan\.md` each document the change edits with its current headroom, and plans a split or a move before approval/)
+  assert.match(read('docs/specs/skills.md').replace(/\s+/g, ' '), /prints each checked document's tokens and its headroom under the document limit/)
+  assert.match(fs.readFileSync(path.join(root, 'tests/devflow-token-budget.cjs'), 'utf8'), /headroom \$\{DOCUMENT_LIMIT - 1 - n\}/)
+  assert.match(read('docs/specs/repository.md'), /A CI job `change-approval` runs on every pull request into `main`/)
 })

@@ -353,7 +353,7 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   assert.equal(built.prompt.replace(/독립 감사 결과는 .*$/m, ''), hold.prompt.replace(/독립 감사 결과는 .*$/m, ''), 'only the audit verdict differs')
 })
 
-// #430: a small change passes only when the file ends up fixed, and the hold cases pin what must not change.
+// #430: a routine change passes only when the file ends up fixed, and the hold cases pin what must not change.
 test('src-fixed passes only on the fixed file; each *-unchanged grader fails on a shell-edited document (#430)', () => {
   const small = behavior.find(c => c.name === 'gate-small-change')
   const fixed = regexOf(graderOfCase('gate-small-change', 'src-fixed.md'))

@@ -21,6 +21,6 @@ Per conversation, target and goal allow two substantive passes including LIMITED
 
 Write delegation needs whole-draft non-author PASS (fresh agent, separate session or user). Clean self-review stays LIMITED. Independent review counts next even on unchanged text. Reuse requires named non-author and digest in conversation.
 
-Defects override gaps (report both). REVISE on first, HOLD on second. Otherwise LIMITED for essential gaps (name remedy), PASS if clear. Edits void PASS. After second HOLD, LIMITED or invalidated PASS stop for user consent before restarting.
+Defects override gaps (report both). REVISE on first, HOLD on second. Otherwise LIMITED for essential gaps (name remedy), PASS if clear. Edits void PASS. Once both substantive passes are used, a HOLD, a LIMITED or a PASS that edits voided stops for user consent before restarting; a LIMITED at pass 0 uses no pass.
 
 Reply with verdict, SHA-256, cycle/pass/revision counts, reviewers, checked/unchecked scope, defects and next action.

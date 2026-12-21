@@ -20,14 +20,14 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
 
 | Stage | Artifact the next stage reads |
 |---|---|
-| Plan | the agreed request (small change) or a draft `intent.md` |
+| Plan | the agreed request (routine change) or a draft `intent.md` |
 | Design | approved `spec.md` or the small-path section (when contracts change) and `plan.md`; a READY audit for trust or security |
 | Build | Edits and a report for edit-only work. Edited files and evidence without Git. Task-branch commits and check evidence when commits are in scope. |
 | Test | independent review evidence and the handling of each finding |
 | Deploy | the PR body, a merge commit, the archived change folder; for a deployment, its artifact and health evidence |
 | Maintain | a cited diagnosis or open hypotheses, a fix sized by Plan or a recorded lesson |
 
-- Impact selects one of three levels. A small change (clear outcome, bounded effects, files and a credible check
+- Impact selects one of three levels. A routine change (clear outcome, bounded effects, files and a credible check
   established by the request or a lookup, no shared contract) has no documents: the request, the diff, the check
   evidence and the PR, or without a PR the report, carry it. An ordinary feature (clear scope and success
   criteria, nothing consequential) gets a short plan, then direct work with the affected checks. Neither adds a
@@ -47,6 +47,8 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
 - Design maps each acceptance criterion to a task, an observable assertion and the outcome it forbids,
   or states why none applies. It fixes gaps and lists unmade choices before approval. Stale-gate
   handling and, for trust or security, the independent audit of the exact design digest stay required.
+- When the project limits document sizes, Design lists in `plan.md` each document the change edits with its current
+  headroom, and plans a split or a move before approval for any document the change would push over its limit.
 - A consequential change (shared contract, architecture, material cross-component impact, an irreversible change,
   trust or security: authentication, authorization or permissions, secrets, untrusted input, data deletion or exposure, or approval and safety rules) has a
   change folder
@@ -155,7 +157,7 @@ Build's branch choice and its edge cases are in [branching](branching.md#branch-
 - An Issue is optional: the intent links it (`Issue: #<n>`) and PR text uses `Refs #<n>`. devflow defines no Issue
   format, state section, progress comment or close rule.
 - Every PR of a consequential change carries one `Change: <id>` line in its body, the id without the archive date
-  prefix, so it stays valid after archiving; a small change's PR carries none. A change's PRs are the PRs whose body
+  prefix, so it stays valid after archiving; a routine change's PR carries none. A change's PRs are the PRs whose body
   carries its line. The plan names a branch that ends in `/<id>`.
 - The evidence record is the PR body, or without a PR the report to the user. Git-free, a later session keeps and reads
   no evidence file: it decides a criterion met only by rerunning its named check on the current files, and reports a
@@ -239,7 +241,7 @@ Pass the bullets of the core's `## Working rules`, which keep every gate, approv
   Build; a wrong plan or broken design assumption to Design; changed intent or criteria to Plan. The user is asked only
   for decisions only they can make.
 - Maintain ties observations to the affected revision or artifact and separates them from diagnosis. An authorized
-  fix request ends in Plan, which sizes the fix: a small change or a consequential draft intent
+  fix request ends in Plan, which sizes the fix: a routine change or a consequential draft intent
   linking the signal. Compare prior evidence, scope and fix before reusing intent for the same event with unchanged
   criteria. Preserve archives. Diagnosis alone is read-only. If evidence or reproduction is missing, leave the cause
   open with limits, hypotheses and the next check. Verify repairs against the original symptom and a healthy control.

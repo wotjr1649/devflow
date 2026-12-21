@@ -28,7 +28,7 @@ const DOCUMENT_LIMIT = 5000
 // The project AGENTS.md, which every session here loads.
 const AGENTS_CAP = 390
 const LIFECYCLE = [...new Set([...Object.keys(CAPS), ...STAGES].map(f => f.split('/')[0]))]
-const INDEPENDENT = ['agent-instruction-design', 'decision-interview', 'write-prompts']
+const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts']
 const encoder = get_encoding('o200k_base')
 const count = text => encoder.encode(text.replace(/\r\n/g, '\n'), [], []).length
 const over = (n, cap) => n > cap

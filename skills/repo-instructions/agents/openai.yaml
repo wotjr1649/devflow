@@ -1,0 +1,6 @@
+interface:
+  display_name: "Repository Instructions"
+  short_description: "Write AGENTS.md and CLAUDE.md from a fixed skeleton"
+  default_prompt: "Use $repo-instructions to write or revise this repository's AGENTS.md and CLAUDE.md from the skeleton."
+policy:
+  allow_implicit_invocation: true

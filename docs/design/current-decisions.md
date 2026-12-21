@@ -198,7 +198,7 @@ change or outside effect, or a call or spawn can set tool limits.
 
 ## Independent skills
 
-**Choice and reason.** Decision interviews, prompt writing, and agent instruction design are independent
+**Choice and reason.** Decision interviews, prompt writing, and repository instructions are independent
 skills shipped with the plugin. The lifecycle text does not invoke or name them, and their bodies mention neither
 devflow nor each other, so they work in any repository and a change on one side does not change the other's contract.
 The host selects them by description.
@@ -207,6 +207,11 @@ The host selects them by description.
 procedure it carried since #325 (verdicts, SHA-256 and pass counting) is replaced by a self-check before handover, and
 dispatch and execution stay with the caller. Trigger cases assert which sibling fires at the boundary between task
 prompts and host-loaded instructions.
+
+`repo-instructions` (#553) ships the AGENTS.md and CLAUDE.md skeletons, which are also devflow's project AGENTS.md format, so a
+repository has one layout. It replaced an instruction-design skill whose audits Claude Code's `/doctor
+prompt-audit` now covers; measured studies found check commands useful and overviews and maps without measured
+benefit, so the skeleton keeps commands, traps and pointers only.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
 measured with this repository's trigger eval. Having the lifecycle invoke them by name ties both sides to each other's

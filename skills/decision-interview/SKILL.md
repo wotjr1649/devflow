@@ -1,22 +1,14 @@
 ---
 name: decision-interview
-description: Asks one open owner question, challenges proposals or hands off decisions. Use when asked to interview, grill or pressure-test a proposal or ask one deciding question, excluding rewrites, settled choices, routine clarification, finished reviews and execution.
+description: Interviews the owner on open decisions, challenges proposals or asks one deciding question. Use when asked to interview, grill or pressure-test a plan or proposal or to ask one deciding question, excluding rewrites, settled choices, routine clarification, finished reviews and execution.
 ---
 
 # Decision interview
 
-Never try unavailable shell or write tools. For unavailable saves draft inline or report the gap unless question-only. Follow live intent. If facts matter, check records or primary sources through permitted reads or authorized disposable experiments. Separate facts, assumptions and proposals. Default only low-risk reversible choices in scope.
+Map the open decisions as a tree: each decision branches into the decisions that depend on it.
 
-Challenge open decisions and failure cases. Remember that finding defects in a finished artifact is review, not an interview. Ask one short outcome-changing question with one answer field. Keep each original alternative in the user's words, including modal verbs such as "can" and conditions like "only before launch."
+Each round, ask every decision whose prerequisites are settled. Number the questions and give each your recommended answer with its reason, worded so "yes" accepts it. Ask each round with AskUserQuestion, request_user_input or request_user_input_async when available, then wait for the answers.
 
-A question-only request explicitly asks for only the question or a single line. Return one line ending in ? with options only if requested, then wait.
+Look up facts yourself; ask the user only for decisions. Approvals and permission grants are not interview questions.
 
-Otherwise offer two or three viable options with tradeoffs, recommendation and useful revisit conditions. Use native single-select if explicit submission works. In text repeat the question and number outcomes on separate lines, then explicitly offer free text and deferral. Without viable options ask for free text. Wait for a reply. Unattended, return the question.
-
-Accept only explicit answers matching the active change, decision and options or scope. Focus, recommendations, cancellation, timeout, automatic closure, blanks and silence grant nothing. After handoff or revision confirm delayed or ambiguous replies against the current question. Never repeat effects for duplicate answers.
-
-List unresolved choices in the reply before handoff or compaction. Check omissions, conflicts and likely failures before declaring readiness. Reopen decisions contradicted by new evidence.
-
-Record material choices, evidence, assumptions, blockers, source, authority, status and missing input in replies or requested documents. Redact secrets. Preserve approved documents.
-
-Stop when ready, paused, blocked or canceled. Report confirmed choices and next action. Interviews grant no execution authority. Hold dependent work until settled and continue explicitly authorized independent work.
+After each answer, recompute what is open. Stop when nothing is and summarize the settled decisions. Confirmation settles decisions; it grants no execution authority.

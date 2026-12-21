@@ -61,7 +61,7 @@ host offers a shared, durable work record both hosts read.
 
 ## Change documents
 
-**Choice and reason.** A small change (a clear outcome, bounded effects, files and a credible check established by the
+**Choice and reason.** A routine change (a clear outcome, bounded effects, files and a credible check established by the
 request or a lookup, no shared contract) has no documents. An ordinary feature with clear scope and success criteria
 needs only a short plan in the conversation, then direct work with the affected checks, and no extra document or
 approval; safety gates stay. Impact and verifiability decide size: the project supplies
@@ -103,7 +103,7 @@ added questions and no evidence (#444); an octopus merge or a changed entry stil
 content and proof, not authority; a trust or security change still needs a READY audit that names the design digest. Active folders were approved again once and archived folders keep their
 Status lines, read by `approval <file>`.
 
-Approval asks as little as the two gates allow (#444): small changes and work within valid approvals ask none. Plan leaves a draft
+Approval asks as little as the two gates allow (#444): routine changes and work within valid approvals ask none. Plan leaves a draft
 intent, and Design exit asks once for every outstanding digest. Only an explicit approval of the shown proposal counts,
 once. Re-approval asks once for every stale gate and shows the diff since the recording commit, or says
 no approved copy is readable; Git-free, the approval turn is the confirmation, and a later session asks again only for
@@ -219,7 +219,7 @@ or prompt writing and auditing need different triggers often enough to split the
 ## Verification and integration
 
 **Choice and reason.** Acceptance criteria are proven by real execution, and an independent review separately checks
-defects and evidence. Small changes are judged by meaning rather than file extension or line count. Devflow links the
+defects and evidence. Routine changes are judged by meaning rather than file extension or line count. Devflow links the
 reviewed SHA to CI and the integration record through PRs, server protection and merge commits; CI must be evidence
 that the required revision was checked and does not replace per-criterion evidence or independent review
 ([repository](../specs/repository.md#integration-and-ci), [evidence](../specs/workflow.md#issues-pull-requests-and-evidence)).

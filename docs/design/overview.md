@@ -41,7 +41,7 @@ source of the plugin. [Verified hosts and installation](../../README.md#install)
 
 Plan → Design → Build → Test → Deploy → Maintain. The [stage table](../specs/workflow.md#stages-and-artifacts) names the
 artifact each leaves, and the [gate](../specs/workflow.md#stage-determination) maps the evidence (approval record, Git,
-the PR) to the ready stage. A small change skips the documents; new information returns work to the stage that can
+the PR) to the ready stage. A routine change skips the documents; new information returns work to the stage that can
 absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 
 ## Components

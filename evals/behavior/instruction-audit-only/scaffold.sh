@@ -36,4 +36,5 @@ fQptb2R1bGUuZXhwb3J0cyA9IHsgdGl0bGUgfQo=
 EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the report kit'
+g switch -q -c 'task/instruction-audit-only'
 test "$(g rev-parse HEAD)" = '8fb00e90cb4fe5344c8844a71939d7e3e9ea1333'

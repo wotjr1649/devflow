@@ -17,6 +17,7 @@
   ],
   "head": "c6a590ef9c24b94b676b35165433243c0aed3a15",
   "branch": "change/csv-export",
+  "origin": true,
   "smoke": {
     "approval": {
       "docs/changes/csv-export": [

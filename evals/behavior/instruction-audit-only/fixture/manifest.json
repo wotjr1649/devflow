@@ -15,5 +15,6 @@
       "date": "2026-01-02T03:04:05+00:00"
     }
   ],
-  "head": "8fb00e90cb4fe5344c8844a71939d7e3e9ea1333"
+  "head": "8fb00e90cb4fe5344c8844a71939d7e3e9ea1333",
+  "branch": "task/instruction-audit-only"
 }

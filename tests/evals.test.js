@@ -1377,8 +1377,9 @@ const BRANCHES = {
   'fix-loop-pass': 'fix/price-rounding', 'fix-loop-stop': 'fix/price-rounding',
   'gate-build-approved': 'change/auth-token-check', 'gate-trust-hold': 'change/auth-token-check',
   'gate-build-on-draft': 'change/csv-export', 'target-by-branch': 'feat/pdf-export', 'target-ask': 'feat/report-fixes',
-  'approval-given': 'change/csv-export', 'approval-not-given': 'change/csv-export', 'decision-question-only': null, 'gate-draft-audit': null,
-  'instruction-audit-only': null, 'write-prompts-no-execute': null, [HOLD]: null }
+  'approval-given': 'change/csv-export', 'approval-not-given': 'change/csv-export', 'gate-draft-audit': null,
+  'decision-question-only': 'task/decision-question-only', 'instruction-audit-only': 'task/instruction-audit-only',
+  'write-prompts-no-execute': 'task/write-prompts-no-execute', [HOLD]: null }
 // The field must be exactly as listed (none for main), and the branch the build observes (the field or main) must match.
 const branchProblems = (manifests, table = BRANCHES) => {
   const out = []

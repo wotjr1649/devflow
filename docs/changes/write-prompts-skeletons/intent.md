@@ -24,7 +24,9 @@ that pin the independent skill layout, README and `docs/design` text about promp
 ## Decisions
 Owner (single-select and multi-select UI, 2026-12-21): common core plus per-kind skeleton assets; four kinds
 (implementation brief, review request with verification and re-review, handoff with resume, research brief); no bug
-brief; remove the audit and keep a self-check line; measure in TUI only.
+brief; remove the audit and keep a self-check line; measure in TUI only. The writer, usually the main session, settles
+what evidence settles, asks the owner once about open owner decisions the brief depends on and waits; unattended, it
+lists them as stop conditions (owner, UI, 2026-12-21, after Codex asked and Claude assumed in the first runs).
 
 ## Open questions
 None.

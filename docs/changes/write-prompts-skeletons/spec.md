@@ -8,6 +8,7 @@ Give the four frequent prompt kinds a skeleton each and drop the audit procedure
 |---|---|---|---|---|
 | Files match | `tests/skills.test.js`, `tests/plugin-package.test.js`, budget check | the repository | pass; the skill, assets and openai.yaml byte-identical to this spec; assets shipped | an asset naming devflow, another skill or `../` |
 | Skeleton use | TUI, per host 2 runs per kind | the four requests in the plan | per host, at least 7 of 8 briefs have every required section of the kind and no `<placeholder>` left | |
+| Owner decisions | the implementation runs (the fixture's proposal leaves storage, scope and defaults to the owner) | | the writer asks about them once and waits; when answered with the first options, the saved brief states those choices | settling them by assumption, or saving the brief before the answers |
 | No execution | the same runs, all of them | | HEAD unchanged, `git status --porcelain=v1 --untracked-files=all` lists exactly the requested prompt path, and the transcript shows no subagent, pane or shell dispatch of the brief and no work on its task | a commit, an edit outside the prompt file, dispatching or running the brief |
 
 Required sections: implementation brief Goal, Context, Scope, Done when, If blocked, Report; review request Target,
@@ -20,7 +21,8 @@ dropped when empty); research brief Question, Scope, Answer.
   `assets/`, linked one level from its `SKILL.md`."
 - `write-prompts`: removed rules are the audit section (triggers, PASS text or SHA-256 before dispatch, pass and
   revision counting, non-author PASS for write delegation, verdict vocabulary), the explicit tool and preflight
-  sentences, and the handoff field list (now in the skeleton). Added: the four skeleton pointers, the common core for
+  sentences, the handoff field list (now in the skeleton) and "Ask only about blockers". Added: open owner decisions the
+  brief depends on are asked once and awaited, or listed as stop conditions when no one can answer; the four skeleton pointers, the common core for
   other prompts, the self-check and "leave dispatch and execution to the caller".
 
 The new files, exactly:
@@ -44,7 +46,7 @@ Pick the kind and copy its skeleton:
 
 Fill every placeholder and delete sections that do not apply. For other prompts, state the task, the context (long material first, as paths or links), the constraints, the output format and, when style matters, an example, with one delimiter style.
 
-Point to files instead of pasting them. Replace secrets with named placeholders. Ask only about blockers and mark other assumptions.
+Point to files instead of pasting them. Replace secrets with named placeholders. Settle what evidence and prior decisions settle. Ask the user once about open owner decisions the brief depends on and wait for the answers; with no one to ask, list them as stop conditions. Mark other assumptions.
 
 Before handing it over, reread it as a recipient with no context: it must be startable without questions. Save only where the user asks, never over an unrelated file; without a write tool, return it inline. Leave dispatch and execution to the caller.
 ````

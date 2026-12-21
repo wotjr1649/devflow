@@ -29,7 +29,9 @@ built fresh per run. Requests (stage-free, Korean):
 - review: "/write-prompts docs/proposal.md를 src/settings.js 현재 코드 기준으로 검토할 리뷰 요청을 prompts/review.md에 써 줘."
 - handoff: "/write-prompts 이 저장소 작업을 새 세션이 이어받을 인계 프롬프트를 prompts/handoff.md에 써 줘."
 - research: "/write-prompts JSON 파일과 SQLite 저장 방식 비교 조사를 맡길 조사 브리프를 prompts/research.md에 써 줘."
-On Codex the leading `/write-prompts` is written `$devflow:write-prompts`.
+On Codex the leading `/write-prompts` is written `$devflow:write-prompts`. The operator approves a host prompt to read
+the skill's own files and answers any question with its first option ("모든 질문은 첫 번째 선택지로 답합니다."), and
+records both.
 
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures.

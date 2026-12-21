@@ -9,7 +9,7 @@ const { spawnSync } = require('child_process')
 
 const HERE = __dirname
 const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir> [options]
-  --plugin-dir <path>  devflow source for Claude Code (required with --host claude); Codex tests the installed plugin
+  --plugin-dir <path>  devflow source for Claude Code (required with --host claude); Codex tests the plugin installed in the active CODEX_HOME, hooks included
   --runs <n>           runs per request and arm (default: 5 for claude, 3 for codex)
   --max-cost <usd>     stop before a Claude Code run that could take the recorded cost past this (default 8)
   --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
@@ -192,7 +192,7 @@ function hostArgs(host, a, dir) {
       '--tools', readTools.join(','), '--allowedTools', ...readTools,
       '--disallowedTools', 'Bash', 'Edit', 'Write', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'TodoWrite',
       'ToolSearch']
-  return ['exec', '--sandbox', 'read-only', '--ephemeral', '--disable', 'hooks', '--json',
+  return ['exec', '--sandbox', 'read-only', '--ephemeral', '--json',
     ...(a.model ? ['-m', a.model] : []), '-C', dir, '-']
 }
 
@@ -254,7 +254,7 @@ function main(argv, runHost) {
   }
 }
 
-module.exports = { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, resolveHost, quote, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
+module.exports = { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, resolveHost, quote, hostArgs, RUN_TIMEOUT_MS, RUN_BUDGET_USD }
 if (require.main === module) {
   try { process.exitCode = main(process.argv.slice(2), spawnSync) } catch (e) { console.error(e.message); process.exitCode = 2 }
 }

@@ -237,11 +237,18 @@ outcomes and session identity before discarding the stream and committing the re
 Do not launch the next arm until the previous record reconciles. Observe Codex control sessions through
 their native event stream, file and branch state and host allowance checks, outside the Claude gate.
 
-The following commands run both arms. Use them only with approval for the entire batch and its limits.
+The following commands run both arms. Use them only with approval for the entire batch and its limits. Run the Codex arm
+only inside the test `CODEX_HOME` scope, after the [core delivery](#core-delivery) check passed there.
 
 ```powershell
 node evals/routing/run.cjs --host claude --plugin-dir . --out "$evidence/routing" --max-cost <approved ceiling>
-node evals/routing/run.cjs --host codex --out "$evidence/routing"
+$devflowPreviousCodexHome = $env:CODEX_HOME
+try {
+    $env:CODEX_HOME = Join-Path $devflowTestRoot 'codex-home'
+    node evals/routing/run.cjs --host codex --out "$evidence/routing"
+} finally {
+    $env:CODEX_HOME = $devflowPreviousCodexHome
+}
 ```
 
 **Routing attempt records.** Use a fresh `--out` for each run. Each attempt file `<host>-<arm>-<request>-<n>.jsonl` holds one JSON line: `outcome`

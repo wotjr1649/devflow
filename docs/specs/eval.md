@@ -62,8 +62,15 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
   never load in this repository's sessions, and `run.cjs` renames them in a temporary copy.
 - Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger eval's
-  read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral on the installed
-  plugin, default 3 runs. `run.cjs` holds the flags.
+  read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral with startup
+  delivery from the plugin installed in the active `CODEX_HOME`: the development test profile at the revision under test
+  ([development](../development.md#locations-and-labels)), its `SessionStart` registration trusted and skill descriptions in Codex's
+  default state, default 3 runs. `run.cjs` holds the flags.
+- Before a run, verify core delivery on each host under the [core delivery](../development.md#core-delivery) rules, in
+  the profile, host version, arguments and fixture arm of the run: the installed source is the revision under test, one
+  trusted definition runs once per fresh root, and the first input carries the exact body whose hash8 is the first 8 hex
+  characters of the SHA-256 of the trimmed `skills/devflow/core.md` text. An unverified, duplicated or changed delivery
+  holds the run.
 - A load is a Skill call for `devflow:devflow` (Claude Code) or a command reading `skills/devflow/SKILL.md` (Codex).
   An attempt is classified in memory as an error unless it exits 0 in time with one complete success (the
   [success forms](../development.md#success-forms-of-a-routing-attempt)). An explicit error beats load evidence, an incomplete or contradictory stream is an error, the

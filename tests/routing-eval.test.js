@@ -7,7 +7,7 @@ const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
 const tmpdir = require('./tmpdir')
-const { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
+const { main, loaded, classify, record, saveAttempt, assertFresh, FAILURES, parseArgs, recordedCost, cell, selectRequests, buildArm, mayRun, hostArgs, RUN_TIMEOUT_MS, RUN_BUDGET_USD } =
   require('../evals/routing/run.cjs')
 
 const root = path.join(__dirname, '..')
@@ -545,4 +545,11 @@ test('main routing rejects explorers and unsupported overrides before host resol
   }
   for (const id of ['claude-opus-5-5','claude-sonnet-5-5'])
     assert.equal(parseArgs(['--host','claude','--out','unused','--plugin-dir','.','--model',id]).model,id)
+})
+
+// routing-core-delivery: the Codex arm runs with hooks so the installed plugin delivers the core; the sandbox stays.
+test('the Codex arm keeps hooks on, read-only and ephemeral', () => {
+  const args = hostArgs('codex', {}, 'D:/x')
+  assert.ok(!args.includes('--disable'), args.join(' '))
+  assert.deepEqual(args.slice(0, 4), ['exec', '--sandbox', 'read-only', '--ephemeral'])
 })

@@ -483,18 +483,20 @@ test('the Build skill and the workflow contract state the branch-first rule and 
   assert.match(read('docs/specs/repository.md'), /Verify this checkout's branch \(a task branch or a lifted, verified default branch\)/)
 })
 
-// token-trim spec rules 1 and 4: the core Working rules are exactly these lines, and each removed stage sentence is gone while its core survivor stays.
+// token-trim spec rules 1 and 4, amended by lean-restore spec rule 1: the core Working rules are exactly these lines, and each removed stage sentence is gone while its core survivor stays.
 const WORKING_RULES = [
+  '- Honor explicit requirements; challenge only genuine conflicts.',
   '- Add no speculative features, options, wrappers, abstractions or dependencies.',
-  '- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, then minimal readable code.',
+  '- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, one clear line, then minimal readable code. Prefer fewer lines when equally clear.',
   '- Prefer deletion; merge only equivalent paths.',
   '- Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.',
-  '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check.',
+  '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.',
+  '- Comment only the why.',
   '- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.',
   '- Resolve technical facts from evidence and state low-risk assumptions. Never infer business rules or authority from code; leave owner decisions to the user.',
   '- Ask once per open material decision, grouping independent choices, with the recommended option first and each outcome explained. Reopen a settled choice only on new evidence or the user\'s request.',
   '- Check changed behavior and credible failure modes, reuse only matching evidence, recheck after changes, and keep every gate, approval and required check.',
-  '- Stop when the request and its tests are done; mention other improvements instead of making them.',
+  '- When the request, with any test it needs, is done, stop; mention other improvements instead of making them.',
 ]
 const REMOVED_SENTENCES = [
   ['build', 'Make minimal, complete edits.', 'Make the minimal complete diff'],
@@ -511,5 +513,7 @@ test('the core Working rules are exactly the trimmed list; removed stage sentenc
     assert.ok(!read(stageFile(stage)).includes(removed), `${stage} still has: ${removed}`)
     assert.ok(core.includes(survivor), `the core lost: ${survivor}`)
   }
-  for (const gone of ['Honor explicit requirements', 'Comment only the why', 'it is not an extra', 'reuse what fits', 'Prefer fewer lines']) assert.ok(!core.includes(gone), gone)
+  assert.ok(!core.includes('reuse what fits'))
+  for (const kept of ['Honor explicit requirements; challenge only genuine conflicts.', 'one clear line, then minimal readable code. Prefer fewer lines when equally clear.', 'it is not an extra.', 'Comment only the why.', 'When the request, with any test it needs, is done, stop;']) assert.ok(core.includes(kept), `the core lost: ${kept}`)
+  assert.ok(!core.includes('Stop when the request and its tests are done'))
 })

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 'use strict'
-// PreToolUse guard of the shell harness (docs/archive/2026-12-21-shell-harness/spec.md, rule 4). It is the only authorizer of shell
+// PreToolUse guard of the shell harness (docs/archive/2026-12-21-shell-harness/spec.md, rule 4; docs/development.md, Shell harness,
+// lists the forms allowed now). It is the only authorizer of shell
 // and edit calls in a real-use run: it allows exact command forms and paths inside the run folder and denies the rest.
 // These are safeguards against model mistakes, not a boundary against hostile code. Usage: node guard.cjs <guard.json>
 const fs = require('fs')
@@ -97,7 +98,7 @@ function bashDecision(command, ctx) {
   const { run, helper, node } = ctx
   const nodeQ = '"' + fwd(node) + '"'
   const st = { cwd: ctx.cwd }
-  // A path operand inside the run folder; only a read (ls, cat) may lie under .git.
+  // A path operand inside the run folder; only ls, which just lists, may name paths under .git.
   const operand = (w, readOnly) => {
     if (w.text.startsWith('-')) no('option as path')
     const abs = resolve(w.text, st.cwd, true)
@@ -135,11 +136,8 @@ function bashDecision(command, ctx) {
       return nodeQ + ' ' + w.slice(1).map(x => x.raw).join(' ')
     }
     if (t[0] === 'git') { git(w, t, operand); return seg }
-    if (t[0] === 'ls' || t[0] === 'cat') {
-      const flags = t[0] === 'ls' ? ['-l', '-a', '-la', '-al', '-R', '-1'] : ['-n']
-      const paths = w.slice(1).filter(x => !flags.includes(x.text))
-      for (const x of paths) operand(x, true)
-      if (t[0] === 'cat' && !paths.length) no('form')
+    if (t[0] === 'ls') {
+      for (const x of w.slice(1).filter(x => !['-l', '-a', '-la', '-al', '-R', '-1'].includes(x.text))) operand(x, true)
       return seg
     }
     return no('command')

@@ -18,7 +18,7 @@ Base `origin/main` 14187306; branch `change/routing-core-delivery` in the main c
   `--sandbox read-only` and `--ephemeral`.
 - `docs/specs/eval.md` Routing check, the "Claude Code: ... Codex: ..." bullet: the Codex sentence becomes "Codex:
   `codex exec` read-only and ephemeral with hooks on the plugin installed in the active `CODEX_HOME`: the development
-  test profile at the revision under test ([development](../development.md)), its startup hook trusted and skill
+  test profile at the revision under test (linked to docs/development.md), its startup hook trusted and skill
   descriptions in Codex's default state, default 3 runs." A new bullet after it: "Before a run, one session per host
   confirms that the delivered core header names the revision's `hooks/core.json` hash; a missing or different header
   holds the run."

@@ -95,7 +95,8 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
 `tests/devflow-token-budget.cjs` counts whole files with frontmatter and LF endings using `o200k_base`.
 Limits are inclusive unless marked otherwise. Stage and independent skills have no individual token cap.
 Every route counts the core, the entry and one stage, each once. The four references have separate limits because only
-the corresponding situations read them.
+the corresponding situations read them. The script prints each checked document's tokens and its headroom under the
+document limit.
 | Unit | Limit |
 |---|---|
 | core `skills/devflow/core.md` | 550 |

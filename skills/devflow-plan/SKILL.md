@@ -15,7 +15,6 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 ## Steps
 
 ### Size the change
-- Size the change with the entry's rules, even when it touches one file.
 - Trust or security covers authentication, permissions including their duration, secrets, untrusted input, deletion or exposure, and approval and safety. Flag such a change for an independent design audit before approval; every other consequential change gets none.
 - A spike is a disposable build or report that answers one question.
 
@@ -35,9 +34,9 @@ A consequential change that is not trust or security, whose `intent.md` and `pla
 
 ## Checks
 - [ ] Analysis stayed read-only and planning stopped before Build. Editing granted no commit or publication.
-- [ ] Small change: the scope and checks are agreed.
+- [ ] Routine change: the scope and checks are agreed.
 - [ ] Ordinary change: a short plan names the affected checks. It needs no extra approval, and the gates still apply.
-- [ ] Consequential change: the draft intent and its questions are committed, and Plan is reported as pending the intent. When authorized, Design is drafted before the one joint approval, including on resume; stop at the intent alone only when the user asks.
+- [ ] Consequential change: the draft intent and its questions are committed, and Plan is reported as pending the intent. When authorized, Design (`../devflow-design/SKILL.md`) is drafted before the one joint approval, including on resume; stop at the intent alone only when the user asks.
 
 ## Output
 A small agreement, or `docs/changes/<id>/intent.md` started from the template.

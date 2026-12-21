@@ -32,6 +32,7 @@ In the last implementing pull request, before merging, run `archive <folder>` an
 ## Checks
 - [ ] The latest required checks passed on the current head from the expected source. Missing, cancelled or skipped checks block.
 - [ ] An independent review covers the current head, or there is proof that later commits only merge the default branch with an identical diff, change only a change folder's `approval.json`, or move a change folder unchanged.
+- [ ] A consequential change's folder, named by the `Change:` line, shows `build: ready` from `approval <folder>` on the current head.
 - [ ] Findings are handled, the criteria are evidenced, and the pull request body names the reviewed SHA and the current head.
 - [ ] The last implementing pull request archived its change folder and moved settled contracts to `docs/specs/`.
 - [ ] To protect pull requests, their exact heads are fetched into a complete clone and `merge-impact <base-sha> <candidate-sha> <protected-sha>...` is run; `hold` blocks.

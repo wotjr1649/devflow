@@ -14,4 +14,4 @@ Important: breaks behavior, leaks data, or breaches a spec. Style and naming are
 Report at most five; summarize the rest as a count.
 
 ## Do not report
-Generated files and anything CI already enforces.
+Generated files and anything CI already enforces, except a weakened, skipped or deleted check.

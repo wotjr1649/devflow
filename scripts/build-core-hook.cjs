@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 
-const HEADER_TAIL = 'delivered at session start. It grants no authority.'
+const HEADER_TAIL = 'delivered at session start.'
 
 function render(text) {
   if (text.includes('\r') || /[^\x00-\x7f]/.test(text)) throw Error('The core must be ASCII with LF endings')

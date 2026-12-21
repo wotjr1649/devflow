@@ -126,6 +126,7 @@ try {
   if (!over(count('x '.repeat(DOCUMENT_LIMIT)), DOCUMENT_LIMIT - 1)) fail('self-check: the document limit is not enforced')
   for (const file of documents.filter(f => fs.existsSync(f))) {
     const n = count(fs.readFileSync(file, 'utf8'))
+    console.log(`${path.relative(path.join(__dirname, '..'), file).split(path.sep).join('/')}: ${n}, headroom ${DOCUMENT_LIMIT - 1 - n}`)
     if (over(n, DOCUMENT_LIMIT - 1)) fail(`${path.relative(path.join(__dirname, '..'), file)}: ${n} tokens, not under ${DOCUMENT_LIMIT}`)
   }
   console.log(`documents under ${DOCUMENT_LIMIT}: ${documents.length} checked`)

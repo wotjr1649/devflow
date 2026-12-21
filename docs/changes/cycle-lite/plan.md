@@ -11,7 +11,9 @@ Implement the [spec](spec.md): the small path, specs as changes only, one review
    (a local bare remote fetched into the checkout, then `git symbolic-ref refs/remotes/origin/HEAD
    refs/remotes/origin/main` in the checkout; a hook file and `hook.*` config for the skipped cases; a forced signing
    failure for the failed case; a directory link or junction for the archive refusals).
-3. `docs/specs/checks.md` and `docs/specs/workflow.md` as the spec says.
+3. `docs/specs/checks.md` and `docs/specs/workflow.md` as the spec says, with the two verbatim moves to
+   `docs/specs/delegation-check.md` and `docs/specs/branching.md` and their links (the owner chose moves over
+   compression or a higher limit, 2026-12-21).
 4. `skills/devflow-plan`, `devflow-design`, `devflow-test`, `devflow-deploy` `SKILL.md`, the spec and plan
    templates, `REVIEW.md` template, the entry and `docs/development.md` where they list helper commands and the
    archive date. `evals/shell/guard.cjs` (its `approve` argument count) and `tests/shell-harness.test.js` accept
@@ -27,6 +29,8 @@ Windows, Node 26, Git for Windows; `REVIEW.md` of the base. Token counts with `o
 
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures; budget tests pass (routes at most 2,500).
+- `node tests/devflow-token-budget.cjs`: exit 0 (every spec under 5,000); a byte comparison shows each moved section
+  equal to its original apart from adjusted relative links.
 - `git diff --check`: exit 0.
 - Paid eval after review, on the reviewed head, owner ceiling 4 USD, `claude-sonnet-5-5`: `claude plugin eval` env-files
   cases `gate-build-on-draft`, `gate-draft-audit`, `approval-not-given`, `gate-small-change-natural` (3 trials

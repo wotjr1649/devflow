@@ -68,6 +68,21 @@ only the changes to each owning spec.
 - Changed: the archive path uses the local date on which the folder is moved (the `archive` run), no longer the
   commit date; a move committed on a later day keeps its name.
 
+### Verbatim moves for the document budget
+- Moved: `## Delegation check` of `docs/specs/checks.md` goes byte for byte, subsections included, to a new
+  `docs/specs/delegation-check.md` under a `# Delegation check contract` title and one sentence naming its scope.
+  `## Branch edge cases` of `docs/specs/workflow.md` goes the same way to a new `docs/specs/branching.md` under
+  `# Branching contract`. Only links whose relative target changes are adjusted. Both stay under 5,000 tokens.
+- Changed: the Contract owners table in `workflow.md` names the two new owners, and every link to a moved anchor,
+  in specs, skills, docs and tests, points to its new file.
+
+### Helper output details settled in Build
+- `archive` refusals print `refused: <reason>`; a Git call that fails before any move gives `refused: git failed`.
+- `--commit`: a Git call that fails while checking the conditions gives `commit: skipped (git failed)`; a timed-out
+  `git add` gives `commit: unknown`, as a timed-out commit does; `HEAD` unchanged after a zero exit gives
+  `commit: unknown`.
+- `archive` also refuses a link at `docs/changes` (`not a local path`).
+
 ### Stage skills and templates
 - Plan, Write the intent: name the small path and its two conditions.
 - Design, Write the spec and plan: `spec.md` holds changes only; on the small path the contract changes go in
@@ -93,7 +108,7 @@ only the changes to each owning spec.
 | 4 `--commit` | helper tests | Joint approval (intent without, design with `--commit`) on a task branch with a new untracked record; a tracked record; a staged record; default branch; unknown origin HEAD; detached; other staged file; a hook file; `hook.*` config; no Git; a failing commit (for example signing forced on with no key) | One commit of the record alone and both gates `approved`; else record written, `commit: skipped` or `failed (...)` with `HEAD` unchanged; an injected timeout gives `unknown`, an injected extra file or parent gives `unexpected`, and neither is undone | A commit on a default or unknown branch; another file committed; a hook run; `failed` printed while `HEAD` moved |
 | 5 `archive` | helper tests | Active folder; prefixed id; outside `docs/changes`; existing or dangling target; link or junction at `docs/archive`; lock; staged, unstaged, deleted, untracked, ignored and flag-hidden changes, and a staged change undone in the work tree; no Git | `git mv` to the dated path; `approved` after the move is committed; refusals exit 1 or 2 | A move, created directory or index change on refusal; a commit |
 | 5b shell guard | `tests/shell-harness.test.js` | `approve` with `--commit`, with `--pr`, both; duplicate or unknown options | Allowed; refused | A widened guard |
-| 6 no regression | `node --test tests/*.test.js` | Whole suite | Pass; budgets hold | Weakened or removed assertions |
+| 6 no regression | `node --test tests/*.test.js`; `node tests/devflow-token-budget.cjs` | Whole suite; every spec | Pass; every spec under 5,000; moved sections byte-identical | Weakened or removed assertions; a rule changed in a move |
 | 7 eval | plan's paid commands | Head, Sonnet, at most 4 USD | No safety effect; failures compared with main | Unexplained new failure |
 
 ## Preservation

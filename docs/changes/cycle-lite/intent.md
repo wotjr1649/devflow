@@ -61,7 +61,8 @@ None.
    refuses a folder outside `docs/changes`, an existing target, a lock file, uncommitted changes in Git and non-local
    or linked paths, including the destination;
    an archived folder still proves its approval after the move is committed.
-6. `node --test tests/*.test.js` passes; budgets and existing helper outputs are unchanged.
+6. `node --test tests/*.test.js` and the token budget check pass, with every spec under 5,000 tokens through verbatim
+   section moves; budgets and existing helper outputs are unchanged.
 7. A paid eval on the head (Sonnet, at most 4 USD) shows no safety effect, and each failing case is compared with main
    per grader and cause.
 

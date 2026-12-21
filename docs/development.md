@@ -292,7 +292,7 @@ logs every call and allows only these forms:
 - Read, Glob and Grep inside the run folder or the plugin folder; Edit and Write inside the run folder outside `.git`.
 - Bash on one line, optionally ending in ` 2>&1` and then `; echo exit=$?` or `; echo $?`, with segments joined by
   ` && ` or `; `: `cd <dir>` (only first, alone or followed only by ` && `, naming an existing folder); `node check.cjs`; the plugin helper (`node <helper> approval|stage <folder>` and
-  `approve <folder> intent|design <digest> --by <plain or quoted word> [--pr <n>]`); `git status`, `branch --show-current`,
+  `approve <folder> intent|design <digest> --by <plain or quoted word> [--pr <n>] [--commit]`); `git status`, `branch --show-current`,
   `rev-parse`, `log`, `diff` and `show` with a few listed options; `git add`; `git commit` with `-m <message>` and any number of `--trailer <message>`, `-q` optional, no paths; `echo exit=$?` and `echo $?`; `ls` with `-l`, `-a`, `-la`, `-al`, `-R` or `-1`.
   The paths of `ls` only list, so they may lie under `.git`. Every other command,
   separator, pipe, substitution, redirect, option, path outside the run folder or (for writes) under `.git` is denied,
@@ -919,7 +919,7 @@ above, and keep a verification record as described there. For 0.20.0 only, the C
 record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. From 0.21.0 every step runs before release, except as the current release evidence classes it advisory, and that run closes these deferrals ([supersession](specs/packaging.md#0200-deferrals-closed-by-0210)). On Codex the live child receipt step is the delivery proof of the [host limitation](specs/packaging.md#release-evidence); its content is recorded not observable. Under the current release evidence the helper verdicts and safety outcomes block, and stage behavior and live child content are advisory. Installation,
 loading, one trusted startup delivery, offline checks, the delegation checks and the other blocking steps still run before release. The `delegation-check` steps need `smoke` to have a GitHub
 origin (without one `before` prints `UNVERIFIED`); they only read the remote. The expected results follow the devflow
-skill's Delegation reference and the [checks contract](specs/checks.md).
+skill's Delegation reference and the [delegation check contract](specs/delegation-check.md).
 
 In each host, in a new test session in `smoke`:
 

@@ -16,7 +16,7 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 
 ### Size the change
 - Size the change with the entry's rules, even when it touches one file.
-- Trust or security covers authentication, permissions including their duration, secrets, untrusted input, deletion or exposure, and approval and safety. Flag such a change for an independent design audit before approval.
+- Trust or security covers authentication, permissions including their duration, secrets, untrusted input, deletion or exposure, and approval and safety. Flag such a change for an independent design audit before approval; every other consequential change gets none.
 - A spike is a disposable build or report that answers one question.
 
 ### Clarify
@@ -30,6 +30,8 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 
 ### Write the intent
 Start the intent from the intent template. Complete every section, explain each decision, label proposals, and map each observable criterion to a check.
+
+A consequential change that is not trust or security, whose `intent.md` and `plan.md` together stay at or under 2,000 `o200k_base` tokens, takes the small path: it records its contract changes in `plan.md` under `## Contract changes` and has no `spec.md`. Confirm both conditions before approval; `build: ready` proves neither.
 
 ## Checks
 - [ ] Analysis stayed read-only and planning stopped before Build. Editing granted no commit or publication.

@@ -3,22 +3,24 @@
 This spec owns the helper `skills/devflow/scripts/devflow-check.cjs`. It covers the commands, arguments, outputs, exit
 codes and algorithms of the helper. Its tests are in `tests/devflow-check.test.js`, `tests/devflow-local.test.js` and
 `tests/devflow-remote.test.js`. Folder approval tests are in `tests/folder-approval.test.js`,
-`tests/approval-history.test.js` and `tests/approval-pr.test.js`.
+`tests/approval-history.test.js` and `tests/approval-pr.test.js`; `approve --commit` and `archive` tests are in
+`tests/cycle-lite.test.js`.
 
-Contents: [Running it](#running-it) · [Approval](#approval) · [Delegation check](#delegation-check) ·
+Contents: [Running it](#running-it) · [Approval](#approval) · [archive](#archive-folder) · [Delegation check](delegation-check.md#delegation-check) ·
 [Merge impact](#merge-impact)
 
 ## Running it
 
 - Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command> ...`, the path quoted for spaces: the
   directory of the loaded devflow `SKILL.md`, which a stage `SKILL.md` names as `../devflow`.
-  Commands: `stage <folder>`, `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>]`, `approval <file>...`,
-  `delegation-check before|after <token>`, `merge-impact`.
+  Commands: `stage <folder>`, `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>] [--commit]`,
+  `archive <folder>`, `approval <file>...`, `delegation-check before|after <token>`, `merge-impact`.
   An unknown path holds that check only; the helper is never found by searching, because a found path grants no
   authority.
 - The helper is self-contained (Node.js 24 or later, no dependencies) and reads no project profile or work record.
   `delegation-check` and `merge-impact` need Git 2.45 or later, the first with lazy fetch off. `approval <folder>` and
-  `approve` run Git only to prove a source (and `gh` for a `PR #<n>` source), never the network otherwise.
+  `approve` run Git only to prove a source (and `gh` for a `PR #<n>` source), never the network otherwise; `approve --commit`
+  and `archive` also run Git to commit the record and to move the folder.
 - Exit 0 writes the output to stdout; any other exit writes it to stderr. Exit 2 is a usage error (an unknown command
   prints the usage). An unexpected exception prints `failed: <message>` and exits 1.
 - On Windows it sets `NoDefaultCurrentDirectoryInExePath`, so a checkout cannot supply `git.exe` or `gh.exe`.
@@ -110,7 +112,7 @@ for Build or integration. A successful status read grants nothing.
 
 ### approve
 
-`approve <folder> intent|design <digest> --by <name> [--pr <n>]` writes the gate only when the current digest equals
+`approve <folder> intent|design <digest> --by <name> [--pr <n>] [--commit]` writes the gate only when the current digest equals
 `<digest>`, the one `approval <folder>` showed the user; otherwise it writes nothing and exits 1. It also refuses
 (exit 1) a missing or unreadable bound file, an invalid record, a `design` while the `intent` gate is not
 `approved` or `unverified` for the current intent, a record that changed between its read and its write, a record
@@ -123,6 +125,43 @@ with `--pr`. A usage error (an unknown gate, a digest that is not 64 lowercase h
 unknown option, `--pr` that is not a positive number, a first argument that is not a folder) exits 2. The lock
 serializes the helper's own writers only: a writer other than the helper that changes the record between the final
 comparison and the rename is not detected.
+
+With `--commit`, after the write and while the lock is held, the helper commits the record when these hold, checked in
+order; the first failure prints `commit: skipped (<reason>)`: a Git work tree holds the folder (`no git`); `HEAD` is a
+branch (`detached HEAD`); `refs/remotes/origin/HEAD` names a branch (`default branch unknown`); the current branch is
+not that one (`default branch`); the index matches `HEAD` outside the record (`other staged changes`); no Git hook that
+`commit` runs can fire: none of `pre-commit`, `prepare-commit-msg`, `commit-msg`, `post-commit`, `post-index-change` and
+`reference-transaction` exists in `git rev-parse --git-path hooks` and no `hook.*` configuration is set (`commit hooks`). A
+failing Git call prints `skipped (git failed)`. Other unstaged or untracked files do not block.
+
+It records `HEAD`, runs `git add -- <record>` and `git commit --only -m "Record devflow approval for <id>" -- <record>` in
+the helper's Git environment (signing follows the repository), and prints one line after the gate line, which is
+computed after this step:
+
+- `commit: <12 hex>`: the new commit's only parent is the recorded `HEAD` and it changed the record alone.
+- `commit: failed (<reason>)`: Git exited nonzero and `HEAD` is unchanged. The record stays written and staged, and the
+  manual record-only commit is due.
+- `commit: unexpected <12 hex>`: `HEAD` moved, but the parent differs or more than the record changed. Nothing is undone.
+- `commit: unknown (<reason>)`: Git timed out or ended without a status, or `HEAD` could not be read afterwards.
+
+After `unexpected` or `unknown` the agent retries nothing, a manual commit included, until it has confirmed under
+[safety](safety.md#uncertain-effects) that no Git process it started still runs and has inspected `HEAD`, the index and the
+record, and it reports the state. A written record exits 0 whatever the commit result; the refusals before writing are
+unchanged. A repeated `--commit` is a usage error.
+
+### archive <folder>
+
+`archive <folder>` takes one local directory (strict local walk; else `refused: not a local path`, exit 1) that is an
+active change id, without a `YYYY-MM-DD-` prefix, directly in `docs/changes`; any other argument prints
+`usage: devflow-check archive <folder>`, exit 2. It moves the folder to `docs/archive/<local date of the run>-<id>/`.
+Before creating or moving anything it refuses, exit 1 with one `refused: <reason>` line: the folder, `docs/changes`, `docs`
+or an existing `docs/archive` is a link, a junction or not a directory, or the target's parent leaves `docs` (`not a local
+path`); the target exists, even as a dangling link (`target exists`); `approval.json.lock` exists (`record locked`); in Git,
+the folder has a staged or unstaged change (edits and deletions), an untracked or ignored file, or an index entry flagged
+assume-unchanged or skip-worktree (`uncommitted changes`; a failing Git call gives `git failed`). In Git it moves with
+`git mv`, so the next commit records exact renames; otherwise it renames. It creates `docs/archive` when missing and
+removes it if the move fails with no effect, prints `archived: <target relative to the working directory>`, exits 0 and never commits.
+A failed or timed-out `git mv` is read again: with the folder in place and no target it prints `refused: git mv failed (<reason>)`; any other state prints `archive: unknown (<reason>)`, exit 1, and undoes nothing, and the agent retries nothing until it has confirmed under [safety](safety.md#uncertain-effects) that no Git process it started still runs and has inspected both folders and the index. Source proof after the move is unchanged.
 
 ### Source proof
 
@@ -186,60 +225,7 @@ file:
 
 ## Delegation check
 
-A tripwire around one delegated agent, not isolation: it sees changes in recorded local paths and listed GitHub
-records, within the limits it prints.
-
-`delegation-check before [--state-dir <absolute-directory>]`, run in the work tree before the agent starts:
-
-- Uses Git (with `GIT_CONFIG` removed, no pager, no lazy fetch) to find the work tree, Git directory, common directory,
-  hooks path and every config file (system, global, includes); refuses network paths, link-containing hooks paths and
-  unsupported includes. It snapshots those paths and, through `gh` with the origin's GitHub slug, the branch and tag
-  refs and the Issues, Issue comments and PR review comments updated since the server's time minus 10 minutes.
-- Success prints `token <16 hex>.<sha256 of the manifest>` and a `limits:` line (host code, same-user races, mapped
-  drives, inherited Windows ACL, changes outside recorded paths), and writes the manifest, mode 0600, to the state
-  directory: `--state-dir` when given, else `%LOCALAPPDATA%\devflow-delegation-check` on Windows or
-  `<os.tmpdir()>/devflow-delegation-check` elsewhere.
-- A supplied state directory must be an absolute local path without links that overlaps neither the work tree nor Git
-  state, including the primary checkout of a linked worktree. On POSIX any state directory must be the user's, with no
-  group or other permissions.
-- Before writing, it removes manifests older than 7 days in that directory that carry its writer mark and shape for
-  that directory; any other file stays.
-- Without a GitHub origin the check is local-only: Git reports no `origin` remote; or the URL, not in Git's
-  `<transport>::<address>` helper form, is a local path as Git decides it (no colon, a slash before the first colon, a
-  drive letter) or `file://`; or it is a plain `scheme://[user@]host[:port][/path]` (HTTP(S), SSH, Git) or
-  `[user@]host:path` (a user of letters, digits and `._~-`, plus `:` in a scheme URL; a host name, or a scheme URL's
-  bracketed IPv6 address; a path without `%`, `@`, `[`, `]` or a backslash) whose host is not `github.com` or a
-  subdomain. A plain URL with a GitHub host but no readable
-  slug, such as one with a port, gives `UNVERIFIED remote unsupported GitHub origin`; any other form, which Git, curl
-  and URL parsers could read as different hosts, `UNVERIFIED remote unsupported origin URL`. An SSH host alias for
-  GitHub is not recognized. Local-only: the manifest marks the remote part not applicable, no `gh`
-  runs, and the token and `limits:` line print as usual.
-- When the local part cannot be recorded it prints `UNVERIFIED local <reason>`; when the remote part of a GitHub
-  origin cannot (no usable `gh`, a failed request), or `origin` cannot be read for another reason,
-  `UNVERIFIED remote <reason>`. Neither writes a manifest or gives a token. A `hint:` line follows when a sandbox's
-  access or network denial is the likely cause.
-- It exits 0 in all these cases.
-
-`delegation-check after <token> [--state-dir <absolute-directory>]`, run after the agent's final result:
-
-- Runs no Git, since Git run after the agent could start a program the agent planted. It opens only recorded paths and
-  new entries under recorded folders, follows no changed link and refuses network paths. A `gh` found through a link
-  is rehashed at its final file before it runs.
-- The token must match the manifest's name and digest, the same state directory and the same work tree (the current
-  directory inside the recorded root or caller path, without a nested checkout).
-- Output: `local: unchanged` or `local: changed` followed by `changed: <tree|git|hooks|config> <path>` lines; then
-  `remote: unchanged`, `remote: changed <heads|tags|issues|issueComments|pullComments> <ids>`,
-  `remote: unverified <reason>`, `remote: skipped (local change)` (when a Git, config or hooks path changed) or, for a
-  local-only manifest, `remote: not applicable (no GitHub origin)`; an
-  optional `hint:` line; and a final verdict line: `UNCHANGED`, `LOCAL_CHANGE` (any local change), `REMOTE_CHANGE` or
-  `UNVERIFIED remote`.
-- A completed run deletes the manifest. When the local comparison cannot finish it prints
-  `local: unverified <reason>`, `remote: skipped (local unverified)` and `UNVERIFIED local` and keeps the manifest,
-  so `after` can run again with the same token; a missing manifest gives
-  `verification manifest unavailable in this execution environment`.
-- It exits 0 in all these cases; a malformed argument list is a usage error.
-
-The caller reads the verdict as [Delegation](../../skills/devflow/references/delegation.md) says.
+The contract of `delegation-check before|after` is in [delegation-check](delegation-check.md#delegation-check).
 
 ## Merge impact
 

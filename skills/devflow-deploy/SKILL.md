@@ -18,7 +18,7 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 Checking readiness is read-only. Merge only when every item under Checks holds.
 
 ### Archive
-In the last implementing pull request, before merging, move `docs/changes/<id>/` to `docs/archive/YYYY-MM-DD-<id>/` using the commit date. Archive an abandoned change as it is, and explain it in the pull request or report.
+In the last implementing pull request, before merging, run `archive <folder>` and commit its move. It names `docs/archive/YYYY-MM-DD-<id>/` with the local day of the move and commits nothing; after `archive: unknown` retry nothing until you have checked that no Git process you started still runs and inspected both folders and the index. Archive an abandoned change as it is, and explain it in the pull request or report.
 
 ### Merge
 - While CI is pending, watch or notify for a bounded time; otherwise report it as pending. Never rerun CI automatically.

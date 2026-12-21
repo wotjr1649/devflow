@@ -18,13 +18,14 @@ Base `origin/main` 14187306; branch `change/routing-core-delivery` in the main c
 - `hostArgs` is exported for the test, which asserts the Codex argument list has no `--disable` and keeps
   `--sandbox read-only` and `--ephemeral`.
 - `docs/specs/eval.md` Routing check, the "Claude Code: ... Codex: ..." bullet: the Codex sentence becomes "Codex:
-  `codex exec` read-only and ephemeral with hooks on the plugin installed in the active `CODEX_HOME`: the development
-  test profile at the revision under test (linked to docs/development.md), its startup hook trusted and skill
+  `codex exec` read-only and ephemeral with startup delivery from the plugin installed in the active `CODEX_HOME`: the development
+  test profile at the revision under test (linked to docs/development.md), its `SessionStart` registration trusted and skill
   descriptions in Codex's default state, default 3 runs." A new bullet after it: "Before a run, verify core delivery on
   each host under the core delivery rules in docs/development.md, in the profile, host version, arguments and fixture
   arm of the run: the installed source is the revision under test, one trusted definition runs once per fresh root, and
   the first input carries the exact body whose hash8 is the first 8 hex characters of the SHA-256 of the trimmed
-  `skills/devflow/core.md` text. An unverified, duplicated or changed delivery holds the run."
+  `skills/devflow/core.md` text. An unverified, duplicated or changed delivery holds the run." Spec prose avoids the
+  retired word for the startup mechanism (the retired-terms test in `tests/skills.test.js`).
 
 - `docs/development.md` routing commands: the Codex command runs inside the same `$devflowPreviousCodexHome` /
   `try` / `finally` scope as the Codex installation block, with `CODEX_HOME` set to the test `codex-home`, and the text

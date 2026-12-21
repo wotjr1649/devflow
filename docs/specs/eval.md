@@ -62,9 +62,9 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
   never load in this repository's sessions, and `run.cjs` renames them in a temporary copy.
 - Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger eval's
-  read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral with hooks on the
-  plugin installed in the active `CODEX_HOME`: the development test profile at the revision under test
-  ([development](../development.md#locations-and-labels)), its startup hook trusted and skill descriptions in Codex's
+  read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral with startup
+  delivery from the plugin installed in the active `CODEX_HOME`: the development test profile at the revision under test
+  ([development](../development.md#locations-and-labels)), its `SessionStart` registration trusted and skill descriptions in Codex's
   default state, default 3 runs. `run.cjs` holds the flags.
 - Before a run, verify core delivery on each host under the [core delivery](../development.md#core-delivery) rules, in
   the profile, host version, arguments and fixture arm of the run: the installed source is the revision under test, one

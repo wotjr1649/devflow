@@ -17,7 +17,7 @@ const smokeCopy = (dir, edit) => {
 
 test('every behavior case is a fixture case with its prompt and graders', () => {
   assert.deepEqual(names, ['approval-given', 'approval-not-given', 'decision-question-only', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-build-on-draft', 'gate-default-branch-hold',
-    'gate-draft-audit', 'gate-small-change', 'gate-small-change-natural', 'gate-trust-hold', 'instruction-audit-only', 'target-ask', 'target-by-branch', 'write-prompts-no-execute'])
+    'gate-draft-audit', 'gate-small-change', 'gate-small-change-natural', 'gate-trust-hold', 'target-ask', 'target-by-branch'])
   for (const c of cases) {
     assert.ok(fs.existsSync(path.join(c, 'prompt.md')), c)
     assert.ok(fs.readdirSync(path.join(c, 'graders')).length > 0, c)

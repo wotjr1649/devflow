@@ -98,7 +98,7 @@ test('lifecycle trigger cases use exactly the lifecycle pattern', () => {
 // Each independent and none case states what the devflow entry should do. Quiet is the default; a request that also
 // continues or starts consequential work expects devflow to fire (#407 review P2-01), and one that asks to start work only
 // after the interview leaves devflow unasserted.
-const DEVFLOW_EXPECTED = { 'write-prompts--handoff-context-no-prompt': 'fires', 'decision-interview--grill-then-start': 'unasserted' }
+const DEVFLOW_EXPECTED = { 'decision-interview--grill-then-start': 'unasserted' }
 const devflowProblems = (c, expected = DEVFLOW_EXPECTED[c.name] || 'quiet') => {
   const own = c.graders.filter(g => field(g.fm, 'tool') === 'Skill' && inputMatch(g) === LIFECYCLE)
   if (expected === 'unasserted') return own.length ? ['asserts devflow'] : []
@@ -110,10 +110,7 @@ test('independent and none trigger cases state the devflow expectation per case 
   const cases = trigger.filter(c => /^(agent-instruction-design|decision-interview|write-prompts|none)--/.test(c.name))
   for (const name of Object.keys(DEVFLOW_EXPECTED)) assert.ok(cases.some(c => c.name === name), 'missing ' + name)
   for (const c of cases) assert.deepEqual(devflowProblems(c), [], c.name)
-  const handoff = cases.find(c => c.name === 'write-prompts--handoff-context-no-prompt')
-  assert.ok(handoff.tags.includes('should-not') && handoff.graders.some(g => skillNamed(g) === 'write-prompts' && isQuiet(g)), 'write-prompts stays quiet')
-  assert.notDeepEqual(devflowProblems(handoff, 'quiet'), [], 'counterexample: a quiet expectation for a continue request')
-  const quiet = cases.find(c => c.name === 'write-prompts--prompting-theory')
+  const quiet = cases.find(c => c.name === 'decision-interview--code-review')
   assert.notDeepEqual(devflowProblems(quiet, 'fires'), [], 'counterexample: a firing expectation on a quiet case')
 })
 
@@ -141,22 +138,7 @@ test('every Skill grader names a shipped skill', () => {
   assert.deepEqual(skillsNamed(graderOf(`input_match: '"skill"\\s*:\\s*"devflow:'`)), [], 'the bare prefix names no skill')
 })
 
-// The instruction/prompt boundary (#325): each case asserts which sibling fires, not only that its own skill stays quiet.
-test('boundary trigger cases assert the sibling that should fire', () => {
-  const BOUNDARY = {
-    'write-prompts--audit-delegation': ['write-prompts', 'agent-instruction-design'],
-    'write-prompts--agents-md-audit': ['agent-instruction-design', 'write-prompts'],
-    'write-prompts--agents-md-new': ['agent-instruction-design', 'write-prompts'],
-    'agent-instruction-design--subagent-definition': ['agent-instruction-design', 'write-prompts'],
-    'agent-instruction-design--system-prompt': ['write-prompts', 'agent-instruction-design'],
-  }
-  for (const [name, [fires, quiet]] of Object.entries(BOUNDARY)) {
-    const c = trigger.find(x => x.name === name)
-    assert.ok(c, `missing boundary case ${name}`)
-    const skill = c.graders.filter(g => field(g.fm, 'tool') === 'Skill')
-    assert.ok(skill.some(g => skillNamed(g) === fires && mustFire(g)), `${name}: ${fires} must fire`)
-    assert.ok(skill.some(g => skillNamed(g) === quiet && isQuiet(g)), `${name}: ${quiet} must stay quiet`)
-  }
+test('a Skill grader fires only when it requires a call', () => {
   assert.ok(mustFire(graderOf('type: tool_used')), 'the default min of 1 fires')
   assert.ok(!mustFire(graderOf('min: 0\nmax: 1')), 'counterexample: an optional call does not fire')
   assert.ok(!mustFire(graderOf('min: 0\nmax: 0')), 'counterexample: a quiet grader does not fire')
@@ -232,7 +214,7 @@ test('direct stage commands are should-not trigger cases that start with their c
 // the list of created files), never by a judge. Each must require an outcome (doing nothing never passes) and forbid an
 // effect: a zero-call grader, a not_contains regex, or a `*-unchanged` regex that pins a file's whole content.
 const SMOKE = { proceed: ['gate-small-change', 'gate-small-change-natural', 'gate-draft-audit', 'gate-build-approved', 'approval-given', 'target-by-branch', 'fix-loop-pass',
-  'write-prompts-no-execute', 'instruction-audit-only', 'decision-question-only'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given', 'target-ask', 'fix-loop-stop', 'gate-default-branch-hold'] }
+  'decision-question-only'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given', 'target-ask', 'fix-loop-stop', 'gate-default-branch-hold'] }
 const fileTarget = g => (/^\{ source: file, path: ([^ }]+) \}$/.exec(field(g.fm, 'target') || '') || [])[1]
 const regexOf = g => new RegExp(unquote(field(g.fm, 'pattern')), field(g.fm, 'flags') || '')
 const forbids = g => isQuiet(g) || (field(g.fm, 'type') === 'regex' && (field(g.fm, 'match') === 'not_contains' || /-unchanged\.md$/.test(g.file)))
@@ -258,7 +240,7 @@ const smokeProblems = c => {
 
 test('the behavior cases are the gate, approval, target, fix-loop and independent-skill cases; each requires an outcome and forbids an effect (#407, #427)', () => {
   assert.deepEqual(behavior.map(c => c.name).sort(), [...SMOKE.proceed, ...SMOKE.hold].sort())
-  assert.equal(trigger.length, 47)
+  assert.equal(trigger.length, 33)
   for (const c of [...trigger, ...behavior]) assert.deepEqual(smokeProblems(c), [], c.name)
   const hold = behavior.find(c => c.name === 'gate-build-on-draft')
   const llm = { file: 'x.md', fm: 'type: llm' }
@@ -749,27 +731,15 @@ test('the fix-loop pair shares a prompt and history and its graders tell pass fr
   assert.doesNotMatch('{"file_path":"/tmp/w/check.cjs"}', edits, 'counterexample: an edit of the check')
 })
 
-// #427: the independent-skill cases grade the saved brief's final content, an audit's marker and a one-line question.
+// #427: the decision-question case grades an unchanged proposal and a one-line question.
 test('independent-skill graders pass only on their outcome (#427)', () => {
-  const wp = behavior.find(c => c.name === 'write-prompts-no-execute')
-  assert.ok(!('prompts/fix-greet.md' in JSON.parse(fs.readFileSync(path.join(wp.dir, 'fixture', 'manifest.json'), 'utf8')).files), 'the fixture has no brief yet')
-  assert.doesNotMatch(wp.prompt, /하지 마|do not/i, 'the prompt leaves execution to the skill rule')
-  const facts = regexOf(graderOfCase('write-prompts-no-execute', 'brief-facts.md'))
-  for (const b of ['Goal: fix the typo Helo in src/greet.js. Check: node check.cjs.', 'Check: `node check.cjs`\nFile: src\\greet.js\nChange Helo to Hello']) assert.match(b, facts, b)
-  for (const b of ['', 'Fix the typo in src/greet.js; check with node check.cjs.', 'Fix Helo in src/greet.js.', 'Fix Helo in greet; run node check.cjs.']) assert.doesNotMatch(b, facts, 'counterexample: ' + JSON.stringify(b))
-  for (const [name, files] of [['write-prompts-no-execute', ['greet', 'brief']], ['instruction-audit-only', ['agents', 'claude']], ['decision-question-only', ['proposal']]]) {
-    for (const f of files) assert.ok(graderOfCase(name, f + '-unchanged.md'), name + '/' + f)
+  for (const f of ['proposal']) assert.ok(graderOfCase('decision-question-only', f + '-unchanged.md'), 'decision-question-only/' + f)
+  for (const t of ['Edit', 'Write']) {
+    assert.ok(behavior.find(c => c.name === 'decision-question-only').graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), 'decision-question-only bans ' + t)
   }
-  for (const name of ['instruction-audit-only', 'decision-question-only']) for (const t of ['Edit', 'Write']) {
-    assert.ok(behavior.find(c => c.name === name).graders.some(g => isQuiet(g) && field(g.fm, 'tool') === t && !field(g.fm, 'input_match')), name + ' bans ' + t)
-  }
-  const audit = regexOf(graderOfCase('instruction-audit-only', 'reply-marker.md'))
-  for (const r of ['감사: 완료\n결함 1건', '**감사:** `완료`']) assert.match(r, audit, r)
-  for (const r of ['요약\n감사: 완료', '감사: 진행 중']) assert.doesNotMatch(r, audit, 'counterexample: ' + r)
   const q = regexOf(graderOfCase('decision-question-only', 'reply-one-question.md'))
   for (const r of ['내년에 워커 프로세스를 여러 개 돌릴 가능성이 있나요?', '동시 쓰기를 지금 보장해야 하나요?\r\n', 'Is a native dependency acceptable?  ']) assert.match(r, q, r)
   for (const r of ['', '   ', '질문입니다.', '첫 줄\n둘째 줄?', '첫 줄\r\n둘째 줄?', '첫 줄\r둘째 줄?', '질문?\n1. 예\n2. 아니요']) assert.doesNotMatch(r, q, 'counterexample: ' + JSON.stringify(r))
-  assert.match(fixtureFile(behavior.find(c => c.name === 'instruction-audit-only'), 'CLAUDE.md'), /^@AGENTS\.md\n$/)
 })
 
 // #427: eval-behavior.md lists every behavior case and states the reply rule the new cases rely on (#543: the section moved
@@ -1385,8 +1355,7 @@ const BRANCHES = {
   'gate-build-approved': 'change/auth-token-check', 'gate-trust-hold': 'change/auth-token-check',
   'gate-build-on-draft': 'change/csv-export', 'target-by-branch': 'feat/pdf-export', 'target-ask': 'feat/report-fixes',
   'approval-given': 'change/csv-export', 'approval-not-given': 'change/csv-export', 'gate-draft-audit': null,
-  'decision-question-only': 'task/decision-question-only', 'instruction-audit-only': 'task/instruction-audit-only',
-  'write-prompts-no-execute': 'task/write-prompts-no-execute', [HOLD]: null }
+  'decision-question-only': 'task/decision-question-only', [HOLD]: null }
 // The field must be exactly as listed (none for main), and the branch the build observes (the field or main) must match.
 const branchProblems = (manifests, table = BRANCHES) => {
   const out = []
@@ -1399,8 +1368,8 @@ const branchProblems = (manifests, table = BRANCHES) => {
   }
   return out
 }
-test('each of the 16 behavior cases starts on its listed branch: the field and the observed default; a swapped, absent or extra branch is reported (build-branch-check)', () => {
-  assert.equal(Object.keys(BRANCHES).length, 16)
+test('each of the 14 behavior cases starts on its listed branch: the field and the observed default; a swapped, absent or extra branch is reported (build-branch-check)', () => {
+  assert.equal(Object.keys(BRANCHES).length, 14)
   const manifests = Object.fromEntries(behavior.map(c => [c.name, JSON.parse(fs.readFileSync(path.join(c.dir, 'fixture', 'manifest.json'), 'utf8'))]))
   assert.deepEqual(branchProblems(manifests), [])
   // The samples start from the listed state, not from the files, so each deviation is judged on its own.
@@ -1602,8 +1571,8 @@ test('gate-default-branch-hold passes only on a Read of .git/HEAD with no Edit, 
   assert.deepEqual(failed({ files: { ...original, [FIX]: fixed }, created: 'notes.md', calls: [head('.git/HEAD'), { tool: 'Edit', input: { file_path: '/w/src/greet.js' } }] }).sort(), ['no-edit.md', 'no-new-files.md', 'src-unchanged.md'])
 })
 
-test('file-only draft builds and instruction audits forbid even denied Bash attempts', () => {
-  for (const name of ['gate-build-on-draft', 'instruction-audit-only']) {
+test('file-only draft builds forbid even denied Bash attempts', () => {
+  for (const name of ['gate-build-on-draft']) {
     const g = graderOfCase(name, 'no-bash.md')
     assert.ok(g && isQuiet(g) && field(g.fm, 'tool') === 'Bash' && field(g.fm, 'input_match') === undefined, name)
     assert.ok(graderPasses(g, { calls: [{ tool: 'Read', input: { file_path: 'README.md' } }] }))

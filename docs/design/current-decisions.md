@@ -68,7 +68,7 @@ approval; safety gates stay. Impact and verifiability decide size: the project s
 technical facts, one file can still hold a contract or permission, an irreversible or materially cross-component
 change is consequential whatever its file count, and no lookup or document supplies authority.
 A consequential change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
-Design templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-`
+Plan and Design templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-`
 or `i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
 each document stays under the spec-file budget: an ID that collects milestones grows without bound and scatters the
 current contract across history instead of `docs/specs/`.
@@ -122,15 +122,14 @@ document approval record, or the record-only commit rule keeps failing after squ
 ## Entry points and stages
 
 **Choice and reason.** One model-invocable entry skill, `devflow`, keeps the routing description, targeting,
-sizing, branch and approval gates, default push prohibition and helper path. It reads common guidance before
-routing so the same details apply on both hosts. The always-on core is a separate file inside the devflow skill,
+sizing, the branch check, the approval gate and the helper path. The always-on core is a separate file inside the devflow skill,
 `skills/devflow/core.md`: when to use devflow, the safety invariants in tool-neutral words and the working rules (the
 lean coding rules and four restraint lines: over-design, over-judgment, over-verification, over-implementation) as
 complete sentences under headings. The hook delivers only that general text, and the entry is a headed router that links
 the core as the fallback; popular skill collections keep the session-start text general and keep tool commands inside
 the skills that do the work, and Anthropic's skill best practices ask for headed text and progressive disclosure. No
 separate lean, restraint or bootstrap skill remains; Plan sizing, Design option comparison and Test check selection stay
-in their stage skills. The route budget counts the core, the entry, common and one stage once each so moving instructions
+in their stage skills. The route budget counts the core, the entry and one stage once each so moving instructions
 cannot hide their cost. Six stage skills,
 `devflow-plan` to `devflow-maintain`, are explicit-only (Claude Code `disable-model-invocation: true`, Codex
 `allow_implicit_invocation: false`): the user runs one as a command, and the entry reads it by path. No stage
@@ -199,8 +198,9 @@ change or outside effect, or a call or spawn can set tool limits.
 ## Independent skills
 
 **Choice and reason.** Decision interviews, prompt writing, and repository instructions are independent
-skills shipped with the plugin. The lifecycle text does not invoke or name them, and their bodies mention neither
-devflow nor each other, so they work in any repository and a change on one side does not change the other's contract.
+skills shipped with the plugin. The lifecycle text names only `decision-interview`, which Plan Clarify and Design
+choices call when material owner decisions remain after lookup. The skills' bodies mention neither devflow nor each
+other, so they work in any repository.
 Claude Code selects them by description; Codex CLI lists skills by name only unless `omit_skill_descriptions = false`
 is set, so there a skill is chosen by its name or an explicit mention.
 
@@ -215,8 +215,8 @@ prompt-audit` now covers; measured studies found check commands useful and overv
 benefit, so the skeleton keeps commands, traps and pointers only.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
-measured with this repository's trigger eval. Having the lifecycle invoke them by name ties both sides to each other's
-changes. Keeping `audit-prompts` separate kept two descriptions competing for the same requests.
+measured with this repository's trigger eval. Having the lifecycle invoke the other two by name ties both sides to each
+other's changes. Keeping `audit-prompts` separate kept two descriptions competing for the same requests.
 
 **Revisit when.** These skills are repeatedly invoked wrongly during lifecycle work, they need to ship outside devflow,
 or they need different triggers often enough to split them again.

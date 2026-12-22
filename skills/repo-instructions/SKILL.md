@@ -18,4 +18,4 @@ Write or revise the repository's `AGENTS.md` and `CLAUDE.md` in English, startin
 - Emphasis words, personas and generic advice such as "double-check your work".
 
 ## Revise
-Keep every requirement, approval, boundary and failure rule of the old files unless the user drops it: move it into the skeleton, delete what the lists above leave out, and report what moved and what was removed.
+Keep every requirement, approval, boundary and failure rule of the old files unless the user drops it: move it into the skeleton, delete what the lists above leave out, except a safety, approval or boundary rule, and report what moved and what was removed.

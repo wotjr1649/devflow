@@ -24,7 +24,7 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 - A finding needs a file:line and an input, state and outcome verified against callers and tests. Label gaps as uncertain.
 
 ### Findings
-- Verify each finding against the code. Fix it, refute it with evidence or justify deferring it; when the request grants no edits, report the findings and stop. Only the user decides follow-up Issues and disputes over criteria, trust or data.
+- Verify each finding against the code. Fix it, refute it with evidence or justify deferring it; when the user's request grants no edits, report the findings and stop. Only the user decides follow-up Issues and disputes over criteria, trust or data.
 - Review a changed scope or changed files anew. The exceptions need proof that the new commits only merge the default branch with an identical diff, change a change folder's `approval.json` or move a change folder unchanged. Record both heads and recheck CI.
 - On a failure, read the diagnosis reference as needed.
 

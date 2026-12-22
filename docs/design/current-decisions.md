@@ -68,7 +68,7 @@ approval; safety gates stay. Impact and verifiability decide size: the project s
 technical facts, one file can still hold a contract or permission, an irreversible or materially cross-component
 change is consequential whatever its file count, and no lookup or document supplies authority.
 A consequential change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
-Design templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-`
+Plan and Design templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-`
 or `i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
 each document stays under the spec-file budget: an ID that collects milestones grows without bound and scatters the
 current contract across history instead of `docs/specs/`.
@@ -122,8 +122,7 @@ document approval record, or the record-only commit rule keeps failing after squ
 ## Entry points and stages
 
 **Choice and reason.** One model-invocable entry skill, `devflow`, keeps the routing description, targeting,
-sizing, branch and approval gates, default push prohibition and helper path. It reads common guidance before
-routing so the same details apply on both hosts. The always-on core is a separate file inside the devflow skill,
+sizing, the branch check, the approval gate and the helper path. The always-on core is a separate file inside the devflow skill,
 `skills/devflow/core.md`: when to use devflow, the safety invariants in tool-neutral words and the working rules (the
 lean coding rules and four restraint lines: over-design, over-judgment, over-verification, over-implementation) as
 complete sentences under headings. The hook delivers only that general text, and the entry is a headed router that links

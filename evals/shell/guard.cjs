@@ -92,13 +92,6 @@ const GIT = {
   add: { flags: [], paths: true, need: true }
 }
 
-// What may follow `--by <name>` on an approve call: an optional `--pr <n>`, then an optional `--commit`, each at most once.
-function approveOptions(rest) {
-  let i = 0
-  if (rest[i] === '--pr' && /^\d+$/.test(rest[i + 1])) i += 2
-  if (rest[i] === '--commit') i++
-  return i === rest.length
-}
 function bashDecision(command, ctx) {
   if (typeof command !== 'string' || /[\x00-\x1f\x7f]/.test(command)) no('command')
   const [, body, redirect = '', echo = ''] = /^(.*?)( 2>&1)?(; echo (?:exit=)?\$\?)?$/.exec(command)
@@ -136,9 +129,8 @@ function bashDecision(command, ctx) {
       let h
       try { h = real(resolve(t[1], st.cwd, true)) } catch (e) { no('helper') }
       if (fold(h) !== fold(helper)) no('not the plugin helper')
-      if ((t[2] === 'approval' || t[2] === 'stage') && t.length === 4) operand(w[3])
-      else if (t[2] === 'approve' && t.length >= 8 && ['intent', 'design'].includes(t[4]) && /^[0-9a-f]{64}$/.test(t[5]) &&
-        t[6] === '--by' && t[7] && !t[7].startsWith('-') && approveOptions(t.slice(8))) operand(w[3])
+      if (t[2] === 'approval' && t.length === 4) operand(w[3])
+      else if (t[2] === 'approve' && t.length === 7 && /^[0-9a-f]{64}$/.test(t[4]) && t[5] === '--by' && t[6] && !t[6].startsWith('-')) operand(w[3])
       else no('helper form')
       return nodeQ + ' ' + w.slice(1).map(x => x.raw).join(' ')
     }

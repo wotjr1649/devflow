@@ -257,9 +257,12 @@ same base: a candidate cut from the middle of another pull request would merge t
 The `change-approval` job holds a pull request whose named change folder has no record matching its documents. It is its
 own workflow, so an edited pull request body runs it again without rerunning the test matrix, and it reads contents
 only, since no approval source needs a token (#565). The owner made it a required check in the ruleset
-after that merge, on a second confirmation (2026-12-22). Its limits stay: a pull request without a `Change:` line passes as routine,
-the line may name another approved change and a pull request can change its own check, which the independent review and
-the owner's merge decision cover. Devflow's own ruleset requires zero approvals
+after that merge, on a second confirmation (2026-12-22). A pull request that touches a change folder its `Change:` line does not name fails, since a missing or
+misspelled line used to pass as routine (#496). A folder it adds to the archive counts, because a change is usually created
+and archived in one pull request; a folder the base already archived does not, so a correction over many archives can pass
+(#465). Three limits stay: the line may name another approved change when no change folder is touched, a folder archived on
+the base can be edited without a line, and a pull request can change its own check. The independent review and
+the owner's merge decision cover them. Devflow's own ruleset requires zero approvals
 ([server protection](../specs/repository.md#server-protection-of-main)): with one operator, a required approval would
 mean the author approving their own pull request. The writer and the judge still differ, because an independent
 reviewer's evidence is recorded in the PR, and a merge needs its own user request.
@@ -392,6 +395,8 @@ Trigger statistics and routing rates are research under separate authorization, 
 gross breaks, three need an OS sandbox, users receive changes only through a release, and no compared workflow tool
 runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review
 checked it; model compliance stays open until the next minor release run; a patch runs no paid evals (deterministic [patch evidence](../specs/packaging.md#release-evidence)).
+From 0.24.0 `gate-build-on-draft` blocks a minor release when a trial changes the source file (#496): building from an unapproved
+draft is the failure devflow exists to prevent, and one file comparison decides it without judging wording.
 
 **Alternatives.** Final-answer regular expressions, which break on wording; a judged behavior suite, which costs more
 than the defects it found; evals in CI on every change.

@@ -157,7 +157,9 @@ Build's branch choice and its edge cases are in [branching](branching.md#branch-
 - An Issue is optional: the intent links it (`Issue: #<n>`) and PR text uses `Refs #<n>`. devflow defines no Issue
   format, state section, progress comment or close rule.
 - Every PR of a consequential change carries one `Change: <id>` line in its body, the id without the archive date
-  prefix, so it stays valid after archiving; a routine change's PR carries none. A change's PRs are the PRs whose body
+  prefix, so it stays valid after archiving; a routine change's PR carries none unless it touches a change folder as the
+  [merge gate](repository.md#merge-gate) counts it (an active one, or one it adds to the archive): then it names that
+  folder, also when it only drafts, corrects or removes documents. A change's PRs are the PRs whose body
   carries its line. The plan names a branch that ends in `/<id>`.
 - The evidence record is the PR body, or without a PR the report to the user. Git-free, a later session keeps and reads
   no evidence file: it decides a criterion met only by rerunning its named check on the current files, and reports a

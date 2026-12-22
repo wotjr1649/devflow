@@ -5,7 +5,8 @@
 Fresh Claude Code `general-purpose` or Codex `spawn_agent` (`fork_turns: "none"`). English brief:
 - Goal, role, scope, authority, exclusions. Never publish, push, write Issues/PRs or delegate.
 - Read paths, checks, expected results and exact editable files for implementers.
-- Implementers only: the bullets under the core's `## Working rules` (`skills/devflow/core.md`) verbatim once, replacements too, no heading or authority. Others get none.
+- The branch, and whether an implementer may commit.
+- Implementers only: the bullets under the core's `## Working rules` (`../core.md`) verbatim once, replacements too, no heading or authority. Others get none.
 - Report attempts, checks, limits and `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED` (failed check) or `NEEDS_DECISION` (scope).
 
 Haiku: read-only explorer only. Before launch verify host-enforced exact read paths and read tools only.
@@ -14,14 +15,4 @@ Cite source evidence or report inconclusive if missing or inaccessible. No imple
 Reviewers read only without expected verdict. Implementers never weaken tests. Stop on passing checks or two fixes
 per finding across workers. Lowest sufficient tier/effort. Escalate one step after verified shortfall.
 
-## Check around the delegate
-
-Git: run `delegation-check before` immediately before spawning. Leave Git untouched until final result.
-Run `delegation-check after <token>` (same `--state-dir`). Last line:
-- `UNCHANGED`: no observed change.
-- `LOCAL_CHANGE`: inspect changed paths. Reader, out-of-scope, Git metadata/config changes invalidate until explained.
-- `REMOTE_CHANGE`: identify who changed GitHub refs/Issues/comments.
-- `UNVERIFIED local`: retry after with same token, outside sandbox if advised. Never repeat before.
-  `UNVERIFIED remote`: remote unchecked.
-
-Unverified before: hold or tell user delegation is unchecked.
+A read-only delegate that changed a file, or a change outside the brief, voids the result until explained.

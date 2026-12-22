@@ -11,7 +11,7 @@ const CORE = 'devflow/core.md'
 const ENTRY = 'devflow/SKILL.md'
 const CAPS = {
   [CORE]: 600, [ENTRY]: 1000,
-  'devflow/references/approval.md': 600, 'devflow/references/branching.md': 600,
+  'devflow/references/branching.md': 600,
   'devflow/references/delegation.md': 600, 'devflow/references/diagnosis.md': 600,
 }
 // The text hooks/core.json delivers at startup, clear and compact, counted whole: at most the core cap (core-entry-split spec rule 7).
@@ -44,7 +44,7 @@ try {
   for (const cap of [...Object.values(CAPS), ROUTE_CAP, IMPLICIT_CAP, ROUTING_CAP, AGENTS_CAP, INJECTION_CAP]) {
     if (over(cap, cap) || !over(cap + 1, cap)) fail(`self-check: boundary ${cap}`)
   }
-  if (routeSize({ [CORE]: 2, [ENTRY]: 3, 'devflow/references/approval.md': 5, stage: 7 }, 'stage') !== 12) fail('self-check: a route file is missed or charged twice')
+  if (routeSize({ [CORE]: 2, [ENTRY]: 3, 'devflow/references/branching.md': 5, stage: 7 }, 'stage') !== 12) fail('self-check: a route file is missed or charged twice')
   const folders = fs.readdirSync(skills).sort()
   for (const name of folders) if (!LIFECYCLE.includes(name) && !INDEPENDENT.includes(name)) fail(`${name}: neither a capped lifecycle skill nor an independent skill`)
   for (const name of [...LIFECYCLE, ...INDEPENDENT]) if (!folders.includes(name)) fail(`${name}: missing`)
@@ -88,7 +88,7 @@ try {
   const budgets = fs.readFileSync(path.join(__dirname, '..', 'docs', 'specs', 'skills.md'), 'utf8')
   for (const [label, cap] of [
     ['core `skills/devflow/core.md`', CAPS[CORE]], ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]],
-    ['`references/approval.md`', CAPS['devflow/references/approval.md']], ['`references/branching.md`', CAPS['devflow/references/branching.md']],
+    ['`references/branching.md`', CAPS['devflow/references/branching.md']],
     ['`hooks/core.json` `additionalContext`', INJECTION_CAP], ['core, entry and one stage', ROUTE_CAP],
   ]) {
     const row = budgets.split('\n').find(line => line.startsWith('| ' + label))

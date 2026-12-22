@@ -24,16 +24,16 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 - When the project limits document sizes, list in `plan.md` each document the change edits with its headroom, and split or move content before approval when the change would exceed one.
 
 ### Audit trust or security
-Before asking for approval of a trust or security change, get an independent read-only audit in the manner of Test. Show its READY verdict naming the current design digest from `approval <folder>`. A HOLD, a missing verdict or changed drafts block Build until they are corrected, audited and approved. Any other consequential change gets no review before approval; its one independent review is Test's.
+Before asking for approval of a trust or security change, get an independent read-only audit in the manner of Test. Show its READY verdict naming the current digest from `approval <folder>`, and record it in the pull request body or, without one, the report. A HOLD, a missing verdict or changed drafts block Build until they are corrected, audited and approved. Any other consequential change gets no review before approval; its one independent review is Test's.
 
 ### Get approval
-- Ask once, with the scope, the consequences, the checks and every outstanding digest from `approval <folder>`. Honor a request for a single gate. Reuse approvals that match.
-- The user's explicit approval of that exact proposal covers both gates once. Silence, alternatives or the intent alone cannot approve the design. A changed proposal needs fresh evidence and approval.
-- Run `approve <folder> intent|design <digest> --by <approver>` for each approved digest shown, intent first; add `--pr <n>` for an approval given on a merged pull request. In Git, add `--commit` to the last `approve` so the helper commits `approval.json` alone, or commit it alone yourself, then verify both gates with `approval <folder>`. Read the `commit:` line: after `skipped` or `failed` commit by hand; after `unexpected` or `unknown` retry nothing, a manual commit included, until you have checked that no Git process you started still runs and inspected `HEAD`, the index and the record, and report the state.
-- An edit to a document bound to an approval makes the affected gates stale. After the required audits, ask once for all of them with the diff since they were recorded, or explain why that history is unavailable and show the current set. Hold Build and implementation review until they are approved.
+- Report an `invalid` reason first. Ask once, with the scope, the consequences, the checks and the current digest from `approval <folder>`. Reuse an approval that matches.
+- The user's explicit approval of that exact proposal approves `intent.md`, `plan.md` and `spec.md` once. Silence, alternatives or the intent alone cannot approve them. A changed proposal needs fresh evidence and approval.
+- Run `approve <folder> <digest> --by <approver>` with the digest shown. When commits are authorized, commit `approval.json` with the documents it binds right after.
+- An edit to a document bound to an approval makes it `stale`. After the required audits, ask once again with the diff since the commit that last changed `approval.json`, or say that no approved copy is available and show the documents. Hold Build and implementation review until they are approved.
 
 ## Checks
-- [ ] `approval <folder>` shows `build: ready`, or without Git the user confirmed `unverified (no git)`.
+- [ ] `approval <folder>` shows `build: ready`.
 
 ## Output
 `plan.md`, and `spec.md` (or the small-path section of `plan.md`) for contracts.

@@ -27,7 +27,8 @@ if (require.main === module) {
   }
   // A rename lists both paths, so a file moved in from outside the folder is not a document-only change.
   // --raw gives a line of modes and blobs before each path.
-  const raw = git('diff', '--raw', '--no-renames', '-z', base, head)
+  // The pull request's own .gitmodules could otherwise hide a submodule from the diff.
+  const raw = git('diff', '--raw', '--no-renames', '--ignore-submodules=none', '-z', base, head)
   const files = raw.filter((_, i) => i % 2)
   // Only a folder the base already archived is exempt: a change is often created and archived in one pull request.
   const exempt = new Set(git('ls-tree', '-d', '-z', '--name-only', base, 'docs/archive/'))

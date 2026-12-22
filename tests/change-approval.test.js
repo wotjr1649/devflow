@@ -179,8 +179,11 @@ test('a touched folder with a malformed name fails with and without a line', () 
 })
 
 test('a link or a submodule in place of a change folder fails with and without a line', () => {
-  for (const [mode, at] of [['120000', 'docs/changes/x'], ['160000', 'docs/changes/x'], ['160000', 'docs/archive/2026-12-22-x'], ['120000', 'docs/changes']]) {
-    const f = branch(() => {}, code)
+  for (const [mode, at] of [['120000', 'docs/changes/x'], ['160000', 'docs/changes/x'], ['160000', 'docs/archive/2026-12-22-x'], ['120000', 'docs/changes'], ['120000', 'docs'], ['120000', 'Docs/changes/x']]) {
+    const f = branch(() => {}, root => {
+      code(root)
+      put(root, '.gitmodules', '[submodule "s"]\n\tpath = ' + at + '\n\turl = ./s\n\tignore = all\n')
+    })
     const object = spawnSync('git', ['rev-parse', mode === '160000' ? 'HEAD' : 'HEAD:README'], { cwd: f.root, encoding: 'utf8' }).stdout.trim()
     git(f.root, 'update-index', '--add', '--cacheinfo', mode + ',' + object + ',' + at)
     git(f.root, 'commit', '-qm', 'link')

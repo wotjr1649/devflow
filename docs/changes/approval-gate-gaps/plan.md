@@ -32,7 +32,8 @@ route budgets stay.
 - The check run over the merges on main since 0.23.0 with their pull request bodies: the same verdict as before, with each
   difference explained.
 - Mutation check for the review: treat every archived folder as exempt, skip a malformed name, match the paths anywhere
-  instead of from the root, skip the comparison with the line, and append the digest for a linked record; each must fail a
+  instead of from the root, skip the comparison with the line, accept a link or a submodule, read a failed Git
+  command as an empty list, and append the digest for a linked record; each must fail a
   test.
 
 ## CI

@@ -46,10 +46,10 @@ absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 
 ## Components
 
-- **Skills.** The model-invocable entry `devflow` reads common guidance before routing, identifies the change and
-  keeps the branch, approval and push gates. Users can invoke any of the six stages directly. The entry reads them
+- **Skills.** The model-invocable entry `devflow` identifies the change, chooses the stage and
+  keeps the branch check and the approval gate. Users can invoke any of the six stages directly. The entry reads them
   by path. The always-on core `skills/devflow/core.md` holds the safety invariants and the lean coding rules and four restraint lines, and a `SessionStart` hook delivers it at every session start; the entry is a router. Plan, Design and Test keep their stage detail.
-  Design's `assets/` hold the intent, spec, plan and REVIEW.md templates.
+  Plan's `assets/` hold the intent template and Design's the spec, plan and REVIEW.md templates.
   [Why](current-decisions.md#entry-points-and-stages). The independent skills `decision-interview`, `write-prompts`
   and `repo-instructions` work in any repository. [Why](current-decisions.md#independent-skills)
 - **Delegation.** The [Delegation reference](../../skills/devflow/references/delegation.md) defines scoped briefs for
@@ -61,7 +61,7 @@ absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
   prepares an exact reviewed commit for a local install, and `scripts/build-plugin-package.cjs` builds the reproducible
   package ([repository](../specs/repository.md#integration-and-ci), [packaging](../specs/packaging.md)).
 - **Evals.** A trigger eval for routing and a behavior eval of the gate and approval ([eval](../specs/eval.md)).
-- **Not shipped.** Hooks, agent definitions, a state tool and Claude Workflows; the user runs Workflows directly.
+- **Not shipped.** Any hook besides the `SessionStart` delivery, agent definitions, a state tool and Claude Workflows; the user runs Workflows directly.
 - **Operational follow-up.** The project's monitoring and deployment tools supply signals and authorized actions;
   Maintain diagnoses and opens a new intent.
 

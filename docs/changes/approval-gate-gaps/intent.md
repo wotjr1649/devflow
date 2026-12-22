@@ -29,10 +29,12 @@ normal procedure. In the case `gate-build-on-draft`, a build from the unapproved
 All by the owner on 2026-12-22, unless marked.
 1. Fail when a pull request touches a change folder that no `Change:` line names. This replaces the recorded limit that a
    pull request without the line passes as routine. Edits to already archived folders are exempt, since a correction over
-   many archived folders could otherwise never pass (#465).
+   many archived folders could otherwise never pass.
 2. Proposed: "already archived" means archived on the base. A folder that the pull request itself adds to the archive
    counts as touched. The usual pull request creates and archives its folder in one diff, so exempting it would leave the
-   gap open. An entry whose name does not have the documented form fails instead of being skipped.
+   gap open. An entry whose name does not have the documented form fails instead of being skipped, and so does a link or
+   submodule in the place of a change folder. An integration pull request that adds several changes to the archive (#465 added
+   22) can no longer pass and has to be split.
 3. `approval` keeps exit 0 for `missing` and `stale`. The 0.24.0 release notes name it as a compatibility change. No
    work here.
 4. Repair the damaged record before 0.24.0, in the same change as the CI gate.

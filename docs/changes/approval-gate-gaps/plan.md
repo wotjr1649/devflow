@@ -11,7 +11,8 @@ Ship the [spec](spec.md).
 2. **Helper.** `skills/devflow/scripts/devflow-check.cjs`: the `invalid` state appends the digest when the record is a plain
    file that is not a valid record or is over 1 MiB, and every document is usable.
    `tests/devflow-check.test.js`: the damaged-record expectations gain the digest, and the repair is run for each.
-3. **Documents.** The five files in the spec.
+3. **Documents.** The five files in the spec, and the sentence of the release checklist in `docs/development.md` that sums up
+   what blocks.
 4. Archive this folder in the same pull request with `git mv`.
 
 ## Git
@@ -39,7 +40,7 @@ The four required checks on the pull request. `change-approval` runs its new ver
 copy.
 
 ## Risks
-- **One pull request for two changes** can no longer pass. Split it, or archive an abandoned change in its own pull request.
+- **One pull request for two changes**, such as the integration pull request #465, can no longer pass. Split it, or archive an abandoned change in its own pull request.
   Renaming an active change needs two: remove the old folder, then add the new one. Renaming several archived folders needs
   one pull request each, which is accepted because archives stay unchanged. A folder with a malformed name that reached main
   anyway could be removed only after a change to the check; main has none.

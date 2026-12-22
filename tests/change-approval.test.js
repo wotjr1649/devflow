@@ -178,15 +178,43 @@ test('a touched folder with a malformed name fails with and without a line', () 
   }
 })
 
+test('a link or a submodule in place of a change folder fails with and without a line', () => {
+  for (const [mode, at] of [['120000', 'docs/changes/x'], ['160000', 'docs/changes/x'], ['160000', 'docs/archive/2026-12-22-x'], ['120000', 'docs/changes']]) {
+    const f = branch(() => {}, code)
+    const object = spawnSync('git', ['rev-parse', mode === '160000' ? 'HEAD' : 'HEAD:README'], { cwd: f.root, encoding: 'utf8' }).stdout.trim()
+    git(f.root, 'update-index', '--add', '--cacheinfo', mode + ',' + object + ',' + at)
+    git(f.root, 'commit', '-qm', 'link')
+    for (const body of [NO_LINE, line('x')]) unnamed(f, body, at, mode + ' ' + JSON.stringify(body))
+  }
+})
+
+test('a Git failure never reads as a pull request without changes', () => {
+  const f = branch(() => {}, code)
+  for (const body of ['', line('x')]) {
+    const r = spawnSync(process.execPath, [script, 'nosuchref', 'HEAD'], { cwd: f.root, encoding: 'utf8', env: { ...process.env, PR_BODY: body }, windowsHide: true })
+    assert.equal(r.status, 2, r.stdout + r.stderr)
+  }
+})
+
 test('without a line, a pull request passes when it touches no change folder or only folders archived on the base', () => {
   const pass = (f, message) => {
-    const r = gate(f, NO_LINE, { id: 'work' })
-    assert.equal(r.status, 0, message + ': ' + r.out)
-    assert.doesNotMatch(r.out, /^approval:/m, message)
+    for (const body of [NO_LINE, undefined]) {
+      const r = gate(f, body, { id: 'work' })
+      assert.equal(r.status, 0, message + ': ' + r.out)
+      assert.doesNotMatch(r.out, /^approval:/m, message)
+    }
   }
   pass(branch(() => {}, code), 'code')
   pass(branch(() => {}, root => put(root, 'evals/behavior/a/fixture/tree/docs/changes/x/intent.md', INTENT)), 'a path below the root')
   pass(branch(() => {}, root => put(root, 'docs/archive/README.md', 'text\n')), 'a file directly in the archive')
+  // Paths of more than 1 MiB, written to the index alone: Windows limits the length of a real path.
+  const wide = branch(() => {}, code)
+  const blob = spawnSync('git', ['rev-parse', 'HEAD:README'], { cwd: wide.root, encoding: 'utf8' }).stdout.trim()
+  const info = Array.from({ length: 6000 }, (_, i) => '100644 ' + blob + '\t' + ('d'.repeat(60) + '/').repeat(3) + i + '\n').join('')
+  assert.equal(spawnSync('git', ['update-index', '--add', '--index-info'], { cwd: wide.root, input: info }).status, 0)
+  git(wide.root, 'commit', '-qm', 'wide')
+  const w = spawnSync(process.execPath, [script, 'main', 'change/work'], { cwd: wide.root, encoding: 'utf8', env: { ...process.env, PR_BODY: '' }, windowsHide: true })
+  assert.equal(w.status, 0, w.stdout + w.stderr)
   const old = ['docs/archive/2026-12-01-y', 'docs/archive/i1-가나']
   pass(branch(root => old.forEach(folder => draft(root, folder)), root => old.forEach(folder => put(root, folder + '/plan.md', PLAN + 'link\n'))), 'archived folders')
 })

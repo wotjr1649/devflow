@@ -9,9 +9,11 @@ Meet the criteria of the [intent](intent.md).
 | 1 | `tests/change-approval.test.js` | an unapproved active folder with code; the line absent, the body absent, or the line malformed (leading space, list marker, bold, lower case, full-width colon) | exit 1, the message names the folder | print `build: ready` |
 | 1 | same | the same folder created and archived within the pull request, no line | exit 1, the message names the folder | treat it as already archived |
 | 1 | same | new folders `docs/archive/2026-12-22_x/`, `docs/archive/20261222-x/` and `docs/archive/x/`, an active folder `docs/changes/X_y/`, and `docs/Changes/x/`; with and without a line | exit 1, the message names the folder | skip a name it cannot parse |
+| 1 | same | a link or a submodule at `docs/changes/x`, or in place of `docs/changes`, with code; with and without a line | exit 1, the message names the path | treat it as a file |
+| 1 | same | a base that Git does not know | exit 2 | pass on an empty list |
 | 1 | same | without a line: an active folder of the base deleted; a folder archived on the base renamed to a new date | exit 1, the message names the folder | see only one side of a rename |
 | 1 | same | a draft-only pull request, and an archive move of an abandoned change, without a line | exit 1 | pass as routine |
-| 2 | same | without a line: code only; edits to two folders archived on the base, one with a name outside ASCII; a file under `evals/behavior/a/fixture/tree/docs/changes/x/` | exit 0 | read any approval record, or match a path below the root |
+| 2 | same | without a line or without a body: code only, also with more than 1 MiB of changed paths; edits to two folders archived on the base, one with a name outside ASCII; a file under `evals/behavior/a/fixture/tree/docs/changes/x/` | exit 0 | read any approval record, or match a path below the root |
 | 2 | same | an approved change that also edits a folder archived on the base | exit 0 with `build: ready` | fail on the archived edit |
 | 3 | same | the line names approved `x`, the diff also touches `y` in `docs/changes/` or newly in `docs/archive/` | exit 1, the message names `y` | pass because `x` is ready |
 | 3 | same | the active folder `y` renamed to `x`, the line names `x` | exit 1, the message names `y` | pass as a move of one change |
@@ -24,7 +26,9 @@ Meet the criteria of the [intent](intent.md).
 ### docs/specs/repository.md, Merge gate
 - Added: the job collects the touched change folders from the changed paths (first parent to merge commit, a rename counted as
   both paths). They are each folder directly under `docs/changes/`, and each folder directly under `docs/archive/` that the
-  first parent does not have. A file directly under either one is not a change folder. The paths are matched from the root.
+  first parent does not have. A regular file directly under either one is not a change folder. The paths are matched from the
+  root.
+- Added: a link or submodule that the pull request adds or changes directly under one of the two, or in place of one, fails.
 - Added: a touched folder fails, and the message names it, when its name is not `<slug>` under `docs/changes/` or
   `YYYY-MM-DD-<slug>` under `docs/archive/`, or when the spelling of those two paths differs in case.
 - Changed: with no `Change:` line the job passes only when there is no touched folder.

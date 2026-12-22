@@ -18,7 +18,7 @@ if (require.main === module) {
   }
   const fail = message => { console.log(message); process.exit(1) }
   const git = (...args) => {
-    const r = spawnSync('git', args, { encoding: 'utf8' })
+    const r = spawnSync('git', args, { encoding: 'utf8', maxBuffer: Infinity })
     if (r.status !== 0) {
       console.error('git ' + args.join(' ') + ' failed: ' + (r.error ? r.error.message : r.stderr.trim()))
       process.exit(2)
@@ -26,12 +26,16 @@ if (require.main === module) {
     return r.stdout.split('\0').filter(Boolean)
   }
   // A rename lists both paths, so a file moved in from outside the folder is not a document-only change.
-  const files = git('diff', '--name-only', '--no-renames', '-z', base, head)
+  // --raw gives a line of modes and blobs before each path.
+  const raw = git('diff', '--raw', '--no-renames', '-z', base, head)
+  const files = raw.filter((_, i) => i % 2)
   // Only a folder the base already archived is exempt: a change is often created and archived in one pull request.
   const exempt = new Set(git('ls-tree', '-d', '-z', '--name-only', base, 'docs/archive/'))
   const touched = [...new Set(files.map(file => /^docs\/(?:changes|archive)\/[^/]+(?=\/)/i.exec(file)?.[0]).filter(Boolean))].filter(folder => !exempt.has(folder))
   const idOf = folder => /^docs\/(?:changes\/|archive\/\d{4}-\d{2}-\d{2}-)([a-z0-9]+(?:-[a-z0-9]+)*)$/.exec(folder)?.[1]
   const quoted = list => list.map(item => JSON.stringify(item)).join(', ')
+  const linked = files.filter((file, i) => /^:\d+ 1[26]0000 /.test(raw[2 * i]) && /^docs(?:\/(?:changes|archive)(?:\/[^/]+)?)?$/i.test(file))
+  if (linked.length) fail('a link or a submodule stands in place of a change folder: ' + quoted(linked))
   const malformed = touched.filter(folder => !idOf(folder))
   if (malformed.length) fail('not docs/changes/<slug> or docs/archive/YYYY-MM-DD-<slug>: ' + quoted(malformed))
 

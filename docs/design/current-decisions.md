@@ -259,8 +259,8 @@ own workflow, so an edited pull request body runs it again without rerunning the
 only, since no approval source needs a token (#565). The owner made it a required check in the ruleset
 after that merge, on a second confirmation (2026-12-22). A pull request that touches a change folder its `Change:` line does not name fails, since a missing or
 misspelled line used to pass as routine (#496). A folder it adds to the archive counts, because a change is usually created
-and archived in one pull request; a folder the base already archived does not, so a correction over many archives can pass
-(#465). Three limits stay: the line may name another approved change when no change folder is touched, a folder archived on
+and archived in one pull request; a folder the base already archived does not, so a correction over many archives can pass.
+An integration pull request that archives several changes (#465 added 22) has to be split. Three limits stay: the line may name another approved change when no change folder is touched, a folder archived on
 the base can be edited without a line, and a pull request can change its own check. The independent review and
 the owner's merge decision cover them. Devflow's own ruleset requires zero approvals
 ([server protection](../specs/repository.md#server-protection-of-main)): with one operator, a required approval would

@@ -142,8 +142,9 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
 - A CI job `change-approval` runs on every pull request into `main`, on the merge commit, with the body passed through
   the environment. From the changed paths (first parent to merge commit, a rename counted as both its old and new path) it
   takes the touched change folders: each folder directly under `docs/changes/`, and each folder directly under
-  `docs/archive/` that the first parent does not have. A file directly under either one is not a change folder. It fails,
-  naming the folder, when a touched one is not `docs/changes/<slug>/` or `docs/archive/YYYY-MM-DD-<slug>/` in that
+  `docs/archive/` that the first parent does not have. A regular file directly under either one is not a change folder. It
+  fails, naming the path, when the pull request adds or changes a link or submodule directly under one of the two or in
+  place of one, and when a touched folder is not `docs/changes/<slug>/` or `docs/archive/YYYY-MM-DD-<slug>/` in that
   spelling. Then it reads the lines of the form `Change: <id>`:
   - none: it passes when no change folder is touched (a routine change) and otherwise fails, naming the folders;
   - more than one, or an id that is not a lowercase kebab slug: it fails;

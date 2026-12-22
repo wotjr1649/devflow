@@ -12,8 +12,8 @@ Ship the [spec](spec.md).
 2. **CI.** `.github/workflows/change-approval.yml`; the job leaves `test.yml`. `tests/change-approval.cjs` and its test.
 3. **Skills.** The files in the spec's table, then `node scripts/build-core-hook.cjs`. `tests/skills.test.js` and
    `tests/devflow-token-budget.cjs` follow the changed contracts.
-4. **Evals.** `approval-given` keeps its prompt and gets a `plan.md` in its fixture; its graders expect no `approval.json`, an `approval` run and one
-   question. A new case `approval-given-folder` approves the whole folder and expects a version 2 record. `tests/evals.test.js` follows. The expected
+4. **Evals.** `approval-given` keeps its prompt and gets a `plan.md` in its fixture; its graders expect no `approval.json`, an `approval` run and the
+   current digest in the reply. A new case `approval-given-folder` approves the whole folder and expects a version 2 record. `tests/evals.test.js` follows. The expected
    `smoke.approval` lines of the fixtures change. The two `auth-token-check` fixtures keep their version 1 records, which also covers reading them.
 5. **Documents.** The specs and other documents named in the spec; delete `docs/specs/delegation-check.md` and `skills/devflow/references/approval.md`,
    with their entries in `scripts/build-plugin-package.cjs` and `tests/plugin-package.test.js`.

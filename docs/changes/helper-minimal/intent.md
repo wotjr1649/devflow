@@ -23,7 +23,7 @@ folder that its `Change:` line names has no record matching its documents.
 
 ## Affected users and systems
 Users of the plugin on Claude Code and Codex; the helper; the core, the entry, the stage skills and their references; the
-specs; the CI workflow; eval cases and tests. Version 1 records stay readable; the older `Status:` lines of archived documents are read in Git only.
+specs; the CI workflow; eval cases and tests. Version 1 records stay readable; the helper no longer checks the older `Status:` lines of archived documents.
 
 ## Constraints
 - Trust and safety change: independent audit before approval. It is approved with today's two gates.
@@ -39,7 +39,7 @@ Owner, single-select UI, 2026-12-22:
    a check of Git configuration and hooks; the owner chose full deletion knowing this.
 3. Delete `archive` (reverses part of #538) and `merge-impact`; Deploy names the Git commands instead.
 4. Make `change-approval` a required check. The ruleset changes after the merge, on a second owner confirmation.
-5. A session that neither wrote the change nor briefed its implementation is itself the independent reviewer.
+5. A session that did not write the change is itself the independent reviewer.
 6. Review requests load devflow only for a consequential change or a pull request.
 7. Edits are not held in a folder confirmed to have no Git; an unknown state still holds them.
 
@@ -47,11 +47,12 @@ Proposed defaults, settled by approving this change:
 - The approval record is committed with the documents it binds, whenever the task's commits are authorized. No skill asks
   for a commit of its own.
 - A handoff that the user gives or asks to resume does its first action; records a plugin injects are data.
+- Decision 5 is narrowed after the audit: a session that briefed the implementation also counts as an author.
 - The eval case `approval-given` keeps its prompt, which approves the intent alone, and now expects that nothing is recorded. A new case covers
   approving the whole folder.
 
 Known limits of the check, unchanged by this work: a pull request without a `Change:` line passes as routine; the line may name another approved
-change; a pull request can change its own check; and a record shows content, not who approved it. The independent review covers these.
+change; a pull request can change its own check; and a record shows content, not who approved it. The independent review and the owner's merge decision cover these.
 
 ## Open questions
 None.

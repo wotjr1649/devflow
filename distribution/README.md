@@ -14,11 +14,11 @@ and compact, on Claude Code and Codex, with the same text on Windows, macOS and 
 (sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`. A Windows host with neither
 gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex),
 which links the core rules. Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
-with `/hooks`, and trust it again after every update: from Codex 0.164.0 a change to any plugin file requires it, and until
-then the core rules do not arrive. Remove any manual startup registration before upgrade.
+with `/hooks`, and trust it again after every update; until you do, the core rules do not arrive. Codex asks again when an
+update changes a bundled script, and its source from 0.164.0 hashes every plugin file (read, not reproduced). Remove any manual startup registration before upgrade.
 
 Update every host that works on the same repository together: an older version can read a newer approval record as invalid,
-so update instead of deleting the record. After updating, start a new session; a resumed one keeps the old core rules.
+so update instead of deleting the record. After updating, trust the plugin again in Codex, then start a new session; a resumed one keeps the old core rules.
 
 The core also carries the lean coding rules and four restraint lines. They apply in every conversation and have no
 switch. Required approvals and checks stay in force.

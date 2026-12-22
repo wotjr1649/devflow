@@ -149,7 +149,8 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - Opus 5.5, Sonnet 5.5 and Haiku 5.5 support `low` to `max`, and the default is `medium`. Haiku 4.5 does not support
   effort. If an unsupported level is chosen, the highest supported level below it is used (2026-11-01).
 - The aliases `haiku`, `sonnet`, `opus` and `fable` resolve to the latest version on the Anthropic API. On Bedrock,
-  Google Cloud and Foundry `opus` and `sonnet` do too, while `haiku` is Haiku 4.5 (checked 2026-12-22). An alias of the same
+  Google Cloud and Foundry `opus` and `sonnet` do too, while `haiku` is Haiku 4.5, except that Bedrock with Mantle
+  or a region that keeps an older version can give an earlier one (checked 2026-12-22). An alias of the same
   family as the main model runs as the main's exact model (2026-11-01, [model-config](https://code.claude.com/docs/en/model-config)).
 - Changing effort in the main session invalidates the cache.
 

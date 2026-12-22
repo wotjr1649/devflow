@@ -572,8 +572,9 @@ A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost 
 Use [Claude plugin discovery](https://code.claude.com/docs/en/plugins-reference) and
 [Codex bundled hooks](https://developers.openai.com/codex/hooks/#plugin-bundled-hooks).
 Enable the plugin in a trusted folder. In Codex review the exact definition in `/hooks` after
-installation and after every update: from Codex 0.164.0 a change to any plugin file requires a new review
-([host facts](research/host-facts.md)), and Codex delivers nothing until you trust it again. Never bypass trust. No project
+installation and after every update: Codex requires a new review when a bundled script changes, and its source
+from 0.164.0 hashes every plugin file ([host facts](research/host-facts.md), not reproduced). It delivers nothing until
+you trust it again. Never bypass trust. No project
 configuration is needed for startup delivery. Both hosts allow up to 10 seconds for this hook to tolerate slow Windows
 process startup. Treat cancellation or timeout as missing delivery.
 

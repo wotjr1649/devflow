@@ -34,8 +34,9 @@ clear and compact, on Claude Code and Codex, with the same text on Windows, macO
 shell (sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`; a Windows host with
 neither gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow`
 in Codex), which links the core rules. Enable the plugin in a trusted folder. Review the definition in `/hooks` before
-using it in Codex, and trust it again after every update: from Codex 0.164.0 a change to any plugin file requires it, and
-until then the core rules do not arrive. Remove any earlier manual startup registration before upgrading. For supported shells, trust and fallback, see
+using it in Codex, and trust it again after every update; until you do, the core rules do not arrive. Codex asks
+again when an update changes a bundled script, and its source from 0.164.0 hashes every plugin file (read, not
+reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manual startup registration before upgrading. For supported shells, trust and fallback, see
 [delivery checks](docs/development.md#core-delivery).
 
 [Version-specific release and CI evidence](https://github.com/wotjr1649/devflow/releases)
@@ -105,8 +106,8 @@ codex plugin add devflow@wotjr1649
 ```
 
 Update every host that works on the same repository together: an older version can read a newer approval record as invalid.
-After updating, start a new session, since a resumed one keeps the old core rules, trust the plugin again in Codex's
-`/hooks` and check the installed version. The publisher updates both catalog entries after
+After updating, trust the plugin again in Codex's `/hooks`, then start a new session, since a resumed one keeps the old
+core rules, and check the installed version. The publisher updates both catalog entries after
 verifying the release tag. Claude Code also needs a new manifest version to replace its cached copy.
 [Release and rollback](docs/specs/packaging.md#release-and-rollback)
 If Codex registers a local checkout of the shared catalog, use the

@@ -47,7 +47,7 @@ absorb it ([going back](../specs/workflow.md#going-back-and-follow-up)).
 ## Components
 
 - **Skills.** The model-invocable entry `devflow` identifies the change, chooses the stage and
-  keeps the branch, approval and push gates. Users can invoke any of the six stages directly. The entry reads them
+  keeps the branch check and the approval gate. Users can invoke any of the six stages directly. The entry reads them
   by path. The always-on core `skills/devflow/core.md` holds the safety invariants and the lean coding rules and four restraint lines, and a `SessionStart` hook delivers it at every session start; the entry is a router. Plan, Design and Test keep their stage detail.
   Plan's `assets/` hold the intent template and Design's the spec, plan and REVIEW.md templates.
   [Why](current-decisions.md#entry-points-and-stages). The independent skills `decision-interview`, `write-prompts`

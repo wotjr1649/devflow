@@ -247,7 +247,7 @@ that the required revision was checked and does not replace per-criterion eviden
 
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review commands,
 or host command rules ([host facts](../research/host-facts.md)). They differ between hosts in who can start
-them and in what they record, so delivery rules stay in the skills and GitHub server
+them, so delivery rules stay in the skills and GitHub server
 protection, which both hosts share. Deploy guards other open pull requests on the same base with a
 `git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). Both counts are
 written out in the `--not` form, because `cmd.exe` drops `^` and a head placed before `--not` passes wrongly. It
@@ -388,7 +388,7 @@ rather than product defects, and its intervals at affordable trial counts were t
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
 one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
 Trigger statistics and routing rates are research under separate authorization, never a release or integration gate
-(`risk-based-workflow`). Behavior cases run per minor release, not per PR, per patch or per model change (#444, #427): a few cases at three trials catch only
+(`risk-based-workflow`). Behavior cases run per minor release, not per PR, per patch or per model change (#444, #427): the behavior cases at three trials each catch only
 gross breaks, the shell cases need an OS sandbox, users receive changes only through a release, and no compared workflow tool
 runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review
 checked it; model compliance stays open until the next minor release run; a patch runs no paid evals (deterministic [patch evidence](../specs/packaging.md#release-evidence)).

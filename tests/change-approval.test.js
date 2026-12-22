@@ -1,6 +1,6 @@
 'use strict'
 // The change-approval merge gate (docs/specs/repository.md, #541): tests/change-approval.cjs runs on a pull request's
-// merge commit and checks the folder its Change line names. Each case builds a temporary repository whose task branch is
+// merge commit, compares the change folders it touches with its Change line and checks the folder that line names. Each case builds a temporary repository whose task branch is
 // merged into main with --no-ff, as GitHub does, so HEAD^1 is the base. No test uses the network or a token.
 const test = require('node:test')
 const assert = require('node:assert/strict')
@@ -94,7 +94,7 @@ test('a stale design, a missing record, a missing folder and both folders at onc
   assert.match(none.out, /^approval: missing [0-9a-f]{64}$/m)
   assert.doesNotMatch(none.out, /build: ready/)
 
-  const absent = gate(scenario(), line('nope'))
+  const absent = gate(branch(() => {}, code), line('nope'), { id: 'work' })
   assert.equal(absent.status, 1, absent.out)
   assert.match(absent.out, /needs exactly one folder, found none/)
 
@@ -106,11 +106,7 @@ test('a stale design, a missing record, a missing folder and both folders at onc
   assert.match(b.out, /needs exactly one folder, found docs\/changes\/x, docs\/archive\/2026-12-01-x/)
 })
 
-test('a body without a Change line passes; two lines and a malformed id fail before any path is built', () => {
-  const no = gate(scenario({ approve: false }), 'Summary\n\nRefs #1\n')
-  assert.equal(no.status, 0, no.out)
-  assert.equal(gate(scenario({ approve: false }), undefined).status, 0, 'a missing body is a body without a line')
-
+test('two lines and a malformed id fail before any path is built', () => {
   const two = gate(scenario(), line('x') + 'Change: y\n')
   assert.equal(two.status, 1, two.out)
   assert.match(two.out, /more than one Change line/)
@@ -133,6 +129,87 @@ function onMain(edit) {
   commit(root, 'work')
   return { root }
 }
+
+// A repository whose main holds what base() writes, then a branch with what work() does.
+function branch(base, work) {
+  const root = repository()
+  base(root)
+  commit(root, 'base')
+  git(root, 'switch', '-q', '-c', 'change/work')
+  work(root)
+  commit(root, 'work')
+  return { root }
+}
+const draft = (root, rel) => { put(root, rel + '/intent.md', INTENT); put(root, rel + '/plan.md', PLAN) }
+const code = root => put(root, 'src/a.js', 'changed\n')
+const move = (root, from, to) => { fs.mkdirSync(path.dirname(path.join(root, to)), { recursive: true }); git(root, 'mv', from, to) }
+const NO_LINE = 'Summary\n\nRefs #1\n'
+function unnamed(f, body, folder, message) {
+  const r = gate(f, body, { id: 'work' })
+  assert.equal(r.status, 1, message + ': ' + r.out)
+  assert.ok(r.out.includes(JSON.stringify(folder)), message + ' names ' + folder + ': ' + r.out)
+  assert.doesNotMatch(r.out, /build: ready/, message)
+}
+
+test('a change folder without a valid Change line fails and is named, also when it is archived in the same pull request', () => {
+  const active = branch(() => {}, root => { draft(root, 'docs/changes/x'); code(root) })
+  for (const body of [undefined, NO_LINE, ' Change: x\n', '- Change: x\n', '**Change:** x\n', 'change: x\n', 'Change：x\n']) {
+    unnamed(active, body, 'docs/changes/x', JSON.stringify(body))
+  }
+  unnamed(branch(() => {}, root => { draft(root, 'docs/archive/2026-12-22-x'); code(root) }), NO_LINE, 'docs/archive/2026-12-22-x', 'created and archived')
+  unnamed(branch(() => {}, root => draft(root, 'docs/changes/x')), NO_LINE, 'docs/changes/x', 'a draft')
+  unnamed(branch(root => draft(root, 'docs/changes/x'), root => move(root, 'docs/changes/x', 'docs/archive/2026-12-22-x')), NO_LINE,
+    'docs/archive/2026-12-22-x', 'an abandoned change')
+  unnamed(branch(root => draft(root, 'docs/changes/x'), root => git(root, 'rm', '-rq', 'docs/changes/x')), NO_LINE, 'docs/changes/x', 'a deletion')
+  unnamed(branch(root => draft(root, 'docs/archive/2026-12-01-x'), root => move(root, 'docs/archive/2026-12-01-x', 'docs/archive/2026-12-22-x')),
+    NO_LINE, 'docs/archive/2026-12-22-x', 'a new archive date')
+  // A file of the base does not make a folder of the same name archived.
+  unnamed(branch(root => put(root, 'docs/archive/2026-12-22-x', 'file\n'), root => { git(root, 'rm', '-q', 'docs/archive/2026-12-22-x'); draft(root, 'docs/archive/2026-12-22-x') }),
+    NO_LINE, 'docs/archive/2026-12-22-x', 'a file replaced by a folder')
+})
+
+test('a touched folder with a malformed name fails with and without a line', () => {
+  for (const folder of ['docs/archive/2026-12-22_x', 'docs/archive/20261222-x', 'docs/archive/x', 'docs/archive/2026-12-22-X', 'docs/changes/X_y', 'docs/Changes/x', 'Docs/archive/2026-12-22-x']) {
+    const f = branch(() => {}, root => { draft(root, folder); code(root) })
+    for (const body of [NO_LINE, line('x')]) {
+      unnamed(f, body, folder, JSON.stringify(body))
+      assert.match(gate(f, body).out, /^not docs\/changes\/<slug> or docs\/archive\/YYYY-MM-DD-<slug>: /)
+    }
+  }
+})
+
+test('without a line, a pull request passes when it touches no change folder or only folders archived on the base', () => {
+  const pass = (f, message) => {
+    const r = gate(f, NO_LINE, { id: 'work' })
+    assert.equal(r.status, 0, message + ': ' + r.out)
+    assert.doesNotMatch(r.out, /^approval:/m, message)
+  }
+  pass(branch(() => {}, code), 'code')
+  pass(branch(() => {}, root => put(root, 'evals/behavior/a/fixture/tree/docs/changes/x/intent.md', INTENT)), 'a path below the root')
+  pass(branch(() => {}, root => put(root, 'docs/archive/README.md', 'text\n')), 'a file directly in the archive')
+  const old = ['docs/archive/2026-12-01-y', 'docs/archive/i1-가나']
+  pass(branch(root => old.forEach(folder => draft(root, folder)), root => old.forEach(folder => put(root, folder + '/plan.md', PLAN + 'link\n'))), 'archived folders')
+})
+
+test('a named and approved change may edit a folder archived on the base, never a second change folder', () => {
+  const approved = extra => {
+    const f = branch(root => { draft(root, 'docs/archive/2026-12-01-z'); draft(root, 'docs/changes/old') }, root => {
+      draft(root, 'docs/changes/x')
+      const digest = /[0-9a-f]{64}/.exec(check.main(['approval', 'docs/changes/x'], root).out)[0]
+      assert.equal(check.main(['approve', 'docs/changes/x', digest, '--by', 'owner'], root).code, 0)
+      code(root)
+      extra(root)
+    })
+    return f
+  }
+  const archived = gate(approved(root => put(root, 'docs/archive/2026-12-01-z/plan.md', PLAN + 'link\n')), line('x'), { id: 'work' })
+  assert.equal(archived.status, 0, archived.out)
+  assert.match(archived.out, /^build: ready$/m)
+  unnamed(approved(root => draft(root, 'docs/changes/y')), line('x'), 'docs/changes/y', 'an active second folder')
+  unnamed(approved(root => draft(root, 'docs/archive/2026-12-22-y')), line('x'), 'docs/archive/2026-12-22-y', 'an archived second folder')
+  unnamed(approved(root => git(root, 'rm', '-rq', 'docs/changes/old')), line('x'), 'docs/changes/old', 'a removed second folder')
+  unnamed(branch(root => draft(root, 'docs/changes/y'), root => move(root, 'docs/changes/y', 'docs/changes/x')), line('x'), 'docs/changes/y', 'a renamed change')
+})
 
 test('a pull request that moves only its own change documents passes without approval', () => {
   const draft = onMain(root => put(root, 'docs/changes/x/plan.md', PLAN))

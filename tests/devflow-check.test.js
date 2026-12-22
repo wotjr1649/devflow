@@ -106,10 +106,13 @@ test('a name that differs from a bound one only in case is invalid before any ot
   }
 })
 
-test('an unusable record is invalid and holds the build', () => {
+test('an unusable plain record is invalid, holds the build and shows the digest that approve replaces it with', () => {
   const f = change()
   const good = { version: 2, digest: refDigest(DOCS), date: '2026-12-22', by: 'owner' }
-  const invalid = { code: 1, out: says('invalid (approval.json: not a valid approval record)') }
+  const repaired = (why, name) => {
+    assert.deepEqual(approval(f), { code: 1, out: says('invalid (approval.json: ' + why + ') ' + good.digest) }, name)
+    assert.deepEqual(approve(f, good.digest), { code: 0, out: says('approved ' + good.digest, true) }, name)
+  }
   for (const [name, value] of Object.entries({
     'not JSON': '{', 'an array': [], 'null': null, 'another version': { ...good, version: 3 },
     'a missing field': { version: 2, digest: good.digest, date: good.date }, 'an extra field': { ...good, more: 1 },
@@ -118,12 +121,24 @@ test('an unusable record is invalid and holds the build', () => {
     'a version 1 digest of the wrong shape': { version: 1, gates: { design: { digest: 'abc' } } },
   })) {
     put(f, 'approval.json', typeof value === 'string' ? value : JSON.stringify(value))
-    assert.deepEqual(approval(f), invalid, name)
+    repaired('not a valid approval record', name)
   }
   put(f, 'approval.json', JSON.stringify(good))
   assert.equal(approval(f).out, says('approved ' + good.digest, true))
   put(f, 'approval.json', JSON.stringify(good) + ' '.repeat(1 << 20))
-  assert.deepEqual(approval(f), { code: 1, out: says('invalid (approval.json: larger than 1 MiB)') })
+  repaired('larger than 1 MiB', 'an oversized record')
+})
+
+test('an unusable record shows no digest when approve would refuse it', () => {
+  const f = change()
+  fs.mkdirSync(f.record)
+  assert.deepEqual(approval(f), { code: 1, out: says('invalid (approval.json: not a plain file)') })
+  fs.rmdirSync(f.record)
+  put(f, 'approval.json', '{')
+  put(f, 'plan.md', 'x'.repeat((1 << 20) + 1))
+  assert.deepEqual(approval(f), { code: 1, out: says('invalid (approval.json: not a valid approval record)') })
+  drop(f, 'plan.md')
+  assert.deepEqual(approval(f), { code: 1, out: says('invalid (approval.json: not a valid approval record)') })
 })
 
 test('a version 1 record is read through its design digest alone', () => {
@@ -344,7 +359,7 @@ test('the helper runs alone from a copy whose path holds a space, answers on std
   }
   assert.deepEqual(run('approval', 'docs/changes/x'), [0, says('missing ' + refDigest(DOCS)) + '\n', ''])
   put(f, 'approval.json', '{')
-  assert.deepEqual(run('approval', 'docs/changes/x'), [1, '', says('invalid (approval.json: not a valid approval record)') + '\n'])
+  assert.deepEqual(run('approval', 'docs/changes/x'), [1, '', says('invalid (approval.json: not a valid approval record) ' + refDigest(DOCS)) + '\n'])
   assert.equal(run('stage', 'docs/changes/x')[0], 2)
 })
 

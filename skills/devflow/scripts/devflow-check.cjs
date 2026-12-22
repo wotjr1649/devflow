@@ -46,7 +46,7 @@ function readPlain({ folder, names }, name) {
     const stat = fs.lstatSync(file)
     if (stat.isSymbolicLink()) return { why: 'link' }
     if (!stat.isFile()) return { why: 'not a plain file' }
-    if (stat.size > LIMIT) return { why: 'larger than 1 MiB' }
+    if (stat.size > LIMIT) return { why: 'larger than 1 MiB', plain: true }
     return { bytes: fs.readFileSync(file) }
   } catch (e) {
     return { why: e.code || 'unreadable' }
@@ -67,13 +67,13 @@ function documents(opened) {
   return { digest: hash.digest('hex') }
 }
 
-// { digest } the record approves, {} without an approval, or { why } the record is unusable.
+// { digest } the record approves, {} without an approval, or { why } the record is unusable, plain when approve can replace it.
 function approvedDigest(opened) {
   const read = readPlain(opened, RECORD)
   if (!read.bytes) return read.absent ? {} : read
   let record
   try { record = JSON.parse(read.bytes.toString('utf8')) } catch {}
-  const invalid = { why: 'not a valid approval record' }
+  const invalid = { why: 'not a valid approval record', plain: true }
   // Version 1 held one entry per gate; only the design gate bound all the documents.
   if (record?.version === 1) {
     const design = record.gates?.design
@@ -91,7 +91,7 @@ function approval(opened) {
   const record = approvedDigest(opened)
   const now = documents(opened)
   const unusable = record.why ? RECORD + ': ' + record.why : now.why && !now.absent ? now.file + ': ' + now.why : ''
-  const state = unusable ? 'invalid (' + unusable + ')'
+  const state = unusable ? 'invalid (' + unusable + ')' + (record.plain && now.digest ? ' ' + now.digest : '')
     : (record.digest === undefined ? 'missing' : record.digest === now.digest ? 'approved' : 'stale') +
       (now.digest ? ' ' + now.digest : ' (' + now.file + ': not found)')
   return { code: unusable ? 1 : 0, out: 'approval: ' + state + '\nbuild: ' + (state.startsWith('approved ') ? 'ready' : 'hold') }

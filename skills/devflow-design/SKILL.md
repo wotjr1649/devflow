@@ -36,9 +36,9 @@ Before asking for approval of a trust or security change, get an independent rea
 - [ ] `approval <folder>` shows `build: ready`, or without Git the user confirmed `unverified (no git)`.
 
 ## Output
-`plan.md`, and `spec.md` (or the small-path section of `plan.md`) for contracts. The REVIEW.md template.
+`plan.md`, and `spec.md` (or the small-path section of `plan.md`) for contracts.
 
 ## References
 - When writing `spec.md` for contracts, outside the small path, copy the [spec template](assets/spec.md).
 - When writing `plan.md`, copy the [plan template](assets/plan.md).
-- When leaving the REVIEW.md template, copy the [REVIEW.md template](assets/REVIEW.md).
+- When the user asks for project review rules, copy the [REVIEW.md template](assets/REVIEW.md).

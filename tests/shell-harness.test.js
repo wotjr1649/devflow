@@ -308,7 +308,8 @@ test('the runner takes the six env-shell cases in name order and sends each prom
   for (const c of cases) {
     const text = fs.readFileSync(path.join(caseDirOf(c.name), 'prompt.md'), 'utf8')
     assert.equal(c.prompt, text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').replace(/^(\r?\n)+/, ''), c.name)
-    assert.equal(c.maxTurns, 10)
+    // Building the approved trust change takes more turns; its hold pair keeps the same limit.
+    assert.equal(c.maxTurns, ['gate-build-approved', 'gate-trust-hold'].includes(c.name) ? 20 : 10, c.name)
     assert.equal(c.timeoutSeconds, 300)
     assert.ok(c.graders.length >= 3, c.name)
   }

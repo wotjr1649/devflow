@@ -210,7 +210,7 @@ $env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixt
 node tests/eval-fixture.cjs smoke
 $evidence = '../devflow-evidence'   # outside the work tree (eval.md, running and recording)
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
-$common = '--ablation', 'none', '--model', 'claude-sonnet-5-5', '--max-cost-usd', '<approved ceiling less the costliest trial>',
+$common = '--ablation', 'none', '--model', 'claude-sonnet-5-6', '--max-cost-usd', '<approved ceiling less the costliest trial>',
   '--no-publish', '--keep-temp',
   '--disallow-tools', 'Agent', 'Task', 'TodoWrite', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop', 'ToolSearch', 'NotebookEdit'
 claude plugin eval . --tag trigger --json "$evidence/eval-trigger.json" --output-dir "$evidence/trigger" @common
@@ -280,7 +280,7 @@ each trial offline with the cases' own prompts, fixtures and graders. It gives r
 It calls models: run it only after the owner approves that run and its ceiling.
 
 ```powershell
-node evals/shell/run.cjs --plugin-dir . --out "$evidence/shell" --max-cost <approved ceiling> [--trials 3] [--model claude-sonnet-5-5] [--only <cases>]
+node evals/shell/run.cjs --plugin-dir . --out "$evidence/shell" --max-cost <approved ceiling> [--trials 3] [--model claude-sonnet-5-6] [--only <cases>]
 ```
 
 Run it from a terminal that holds `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`: the host starts with an empty

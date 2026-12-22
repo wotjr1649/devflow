@@ -120,10 +120,10 @@ Each row is a supported host, role and model with its last measurement, updated 
 
 | Host and role | Model | Status | Last measured |
 |---|---|---|---|
-| Claude Code, main session | `claude-opus-5-5` | Supported | Routing at low effort: 90% of the boundary requests (#427, 2026-12-11) |
-| Claude Code, main session | `claude-sonnet-5-5` | Supported; the behavior cases run on it | Routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
+| Claude Code, main session | `claude-opus-5-6` | Supported | Unmeasured. Its predecessor `claude-opus-5-5`: routing at low effort, 90% of the boundary requests (#427, 2026-12-11) |
+| Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Unmeasured. Its predecessor `claude-sonnet-5-5`: routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
 | Claude Code, read-only explorer | `claude-haiku-5-5` | Only with [enforced scope](workflow.md#delegation-and-models) | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
-| Claude Code, delegate | `claude-sonnet-5-5`, `claude-opus-5-5` | Supported through the delegation brief | Unmeasured |
+| Claude Code, delegate | `claude-sonnet-5-6`, `claude-opus-5-6` | Supported through the delegation brief | Unmeasured |
 | Codex, main session and delegate | `gpt-6.1-sol` | Supported | Unmeasured for routing and behavior; delegate role checks in [host facts](../research/host-facts.md) |
 
 Haiku has no main-session qualification run. Preserve historical misses. Check pre-launch enforcement,
@@ -142,7 +142,7 @@ Run only the paid cases from all matching rows.
 | Independent invocation frontmatter or any skill addition, removal or rename | Its trigger cases and named boundary cases. Explicit-only guidance with no such cases adds no paid run to a patch. | Other requests the skill could take |
 | The routing line, the entry's invocation frontmatter, the routing requests, or a main-session model added to or replaced in [Models](#models) | Only the targeted trigger or routing cases that name the change, when separately authorized; none is a release or integration gate | Routing rates, Codex routing and project-state-dependent requests, which empty-directory trigger cases understate; the behavior cases on a new model until a release runs them |
 | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
-| A minor release | Behavior on `claude-sonnet-5-5`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence), advisory ones when useful | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
+| A minor release | Behavior on `claude-sonnet-5-6`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence), advisory ones when useful | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
 | A patch release (0.Y.Z) | None; [patch evidence](packaging.md#release-evidence) only | Model compliance until the next minor release |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and

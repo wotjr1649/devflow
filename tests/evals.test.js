@@ -609,7 +609,7 @@ const sectionOf = (text, heading) => {
 }
 const tableRows = text => text.split('\n').filter(l => l.startsWith('|') && !/^\|\s*-/.test(l)).slice(1)
   .map(l => l.slice(1, -1).split('|').map(c => c.trim()))
-const MODEL_IDS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'gpt-6.1-sol']
+const MODEL_IDS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5', 'gpt-6.1-sol']
 const modelProblems = (spec, readme) => {
   const models = sectionOf(spec, 'Models')
   if (!models) return ['eval.md has no Models section']
@@ -653,7 +653,7 @@ test('eval.md names the supported models and when each is measured (#427)', () =
     emptyCell: [spec.replace(/(\| `gpt-6\.1-sol` \| Supported \|)[^|\n]*\|/, '$1  |'), readme],
     oldBehaviorBullet: [spec.replace('not per\n  PR, per patch or per model change', 'not per PR, and per default model change'), readme],
     behaviorRerun: [spec.replace(routingRow, routingRow.replace('when separately authorized;', 'when separately authorized; on a model change, the behavior cases too;')), readme],
-    unlistedBehaviorModel: [spec.replace('Behavior on `claude-sonnet-5-5`', 'Behavior on `claude-other`'), readme],
+    unlistedBehaviorModel: [spec.replace('Behavior on `claude-sonnet-5-6`', 'Behavior on `claude-other`'), readme],
     readmeFigures: [spec, readme.replace('[eval contract](docs/specs/eval.md#models)', 'eval contract (92.5%)')],
   }
   for (const [name, [s, r]] of Object.entries(cases)) assert.notDeepEqual(modelProblems(s, r), [], name)

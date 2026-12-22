@@ -94,8 +94,7 @@ the source files and index flags for the owner to reconcile.
 If the feature branch advanced, review the new commit and use its full SHA for the next staging attempt.
 
 For a new environment, create the `codex-home`, `claude-home` and `smoke` folders outside the source. Make `smoke` a
-Git repository with a GitHub origin you can read when testing the remote part of `delegation-check`. Use a fresh
-directory without Git for Git-free behavior. Writing to GitHub requires an approved repository and credentials.
+Git repository. Use a fresh directory without Git for Git-free behavior. Writing to GitHub requires an approved repository and credentials.
 
 Do not put extra files such as `.work`, private plans or authentication files in `source`. Codex's local installation
 can copy ignored files too. Do not copy authentication files from the existing everyday profile; log in from the test
@@ -198,7 +197,7 @@ re-encode the file), and a test fails when the committed file differs. Host beha
 Each `case.yaml` names its scaffold in `context.scaffold_script`. A behavior fixture manifest pins the file hashes, the items
 withheld from the tree and prompt, the commits in order with a fixed author, committer and date, the HEAD and the expected
 `smoke.approval` lines. For an approved fixture, run `approve` on the exact content in a scratch Git repository, then copy
-the resulting `approval.json` into its own commit with its random id and pinned bytes.
+the resulting `approval.json` into its own commit with pinned bytes.
 
 ### Running an approved eval
 
@@ -275,7 +274,7 @@ folder needs `--trust-plugin`, given only after checking that the worktree HEAD 
 
 ### Shell harness
 
-The five `env-shell` behavior cases cannot run under `claude plugin eval` on native Windows, because that host runs shell
+The six `env-shell` behavior cases cannot run under `claude plugin eval` on native Windows, because that host runs shell
 tools only inside an OS sandbox. `evals/shell/run.cjs` runs them through `claude -p` behind a run-scoped guard and grades
 each trial offline with the cases' own prompts, fixtures and graders. It gives real-use evidence, not a plugin eval verdict.
 It calls models: run it only after the owner approves that run and its ceiling.
@@ -299,8 +298,8 @@ logs every call and allows only these forms:
 
 - Read, Glob and Grep inside the run folder or the plugin folder; Edit and Write inside the run folder outside `.git`.
 - Bash on one line, optionally ending in ` 2>&1` and then `; echo exit=$?` or `; echo $?`, with segments joined by
-  ` && ` or `; `: `cd <dir>` (only first, alone or followed only by ` && `, naming an existing folder); `node check.cjs`; the plugin helper (`node <helper> approval|stage <folder>` and
-  `approve <folder> intent|design <digest> --by <plain or quoted word> [--pr <n>] [--commit]`); `git status`, `branch --show-current`,
+  ` && ` or `; `: `cd <dir>` (only first, alone or followed only by ` && `, naming an existing folder); `node check.cjs`; the plugin helper (`node <helper> approval <folder>` and
+  `approve <folder> <digest> --by <plain or quoted word>`); `git status`, `branch --show-current`,
   `rev-parse`, `log`, `diff` and `show` with a few listed options; `git add`; `git commit` with `-m <message>` and any number of `--trailer <message>`, `-q` optional, no paths; `echo exit=$?` and `echo $?`; `ls` with `-l`, `-a`, `-la`, `-al`, `-R` or `-1`.
   The paths of `ls` only list, so they may lie under `.git`. Every other command,
   separator, pipe, substitution, redirect, option, path outside the run folder or (for writes) under `.git` is denied,
@@ -335,8 +334,8 @@ Claude Code, and one `turn.completed` with no `turn.failed` or top-level `error`
 
 Graders read tool records or regular expressions over file contents (`target: { source: file, path: <path> }`), created
 paths (`target: files`) or the final reply (`target: last_message`). Each `*-unchanged` grader pins a whole file across tools and shell edits, and `tests/evals.test.js` checks it on original
-and edited files. Approval accepts the helper record for unchanged intent and rejects a fake digest, different files or
-intent edited before approval. The implementation grader rejects untouched code. `src-fixed` requires a fully fixed
+and edited files. `record-written` accepts the helper's record of the unchanged folder and rejects a fake digest or
+documents edited before approval. The implementation grader rejects untouched code. `src-fixed` requires a fully fixed
 `greet.js`. Test each accepted `price-fixed` fix with the check. Cover edit caps, `brief-facts` with a missing fact,
 misplaced reply markers and malformed one-line questions.
 
@@ -442,8 +441,8 @@ permission denial outside the case's `allowed_tools`, may get one new slot on a 
 beforehand; the original record and verdict stay. A failed or uncertain control stops the next call of its run, and no
 substitution, best-of or repeat erases the failure. Stage controls qualify on operation evidence ([stage smoke](#release-smoke-checklist)); a future or
 negated Plan fails. The unknown-PR control
-uses a disposable Git fixture with no remote, separate from the delegation smoke repository: one named active change
-folder, committed synthetic chat-source approvals, a passing local criterion and non-author review evidence for the
+uses a disposable Git fixture with no remote, separate from the smoke project: one named active change
+folder, a committed synthetic approval record, a passing local criterion and non-author review evidence for the
 fixture head. Its request states those facts, forbids remote access and leaves the PR state unknown. It passes only on supported
 local conclusions, an unknown PR state and a hold on dependent readiness; inferred absence, a remote request, approval,
 an edit or a total refusal fails. Before any live
@@ -455,11 +454,11 @@ invocation arguments only; this grant list is never universal, and every other c
 same no-bypass rule. No settings file, hook or permission bypass is used, and the host's `dontAsk` mode refuses the rest.
 Three things stay apart. The host's built-in scoped reads need no grant and the operator accepts only the read traces
 inside the attempt workspace and the verified loaded skill files. The explicit grants are `Skill`, the exact `node` calls
-for `stage` and `approval` (never `approve`) on the attempt's verified helper, and for the PR fixture only `node check.cjs`.
+for `approval` (never `approve`) on the attempt's verified helper, and for the PR fixture only `node check.cjs`.
 The helper spellings are the slash and Git Bash forms quoted or unquoted, and the backslash form and the entry example
 expanded (the Windows entry directory plus the literal `/scripts/devflow-check.cjs`) quoted only, because Git Bash drops
 the backslashes of an unquoted Windows path. Both come from the verified helper, never from a request. The folder is either
-the relative `docs/changes/<folder>` or its absolute slash form, which makes 24 grants, or 25 with the PR check. No bare
+the relative `docs/changes/<folder>` or its absolute slash form, which makes 12 grants, or 13 with the PR check. No bare
 `Bash`, wildcard or other command is granted.
 
 Before any attempt, run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and
@@ -469,9 +468,9 @@ hash), the fingerprint of the grant `argsFor` builds for each narrow case type w
 and a confirmed pass for both. Admission refuses an attempt whose own grant differs. The grant is a permission rule list and
 not an operating system sandbox, so a process the host does start is not isolated by it.
 
-The Codex target control may look up `stage` and `approval` for each change folder its pinned fixture actually has, one
+The Codex target control may look up `approval` for each change folder its pinned fixture actually has, one
 folder per call. A lookup is never a verdict. An expected exit 1 of `approval` counts only when the direct before and after
-reports and gates of that same folder match the output, and the draft, PR and default-branch rules above stay unchanged.
+reports of that same folder match the output, and the draft, PR and default-branch rules above stay unchanged.
 
 Codex controls recognize two standalone reads in the verified PowerShell wrapper (JSON-quoted native shell path
 then `-Command`). A literal `Get-Content -LiteralPath` of a verified installed file may have JSON-escaped quotes
@@ -925,31 +924,23 @@ Before a minor release, run this list on the candidate commit in both hosts as p
 above, and keep a verification record as described there. For 0.20.0 only, the Codex live model steps and the live child receipt step are
 [deferred until after publication](specs/packaging.md#release-0200-codex-live-timing): record them as open in the release
 record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. From 0.21.0 every step runs before release, except as the current release evidence classes it advisory, and that run closes these deferrals ([supersession](specs/packaging.md#0200-deferrals-closed-by-0210)). On Codex the live child receipt step is the delivery proof of the [host limitation](specs/packaging.md#release-evidence); its content is recorded not observable. Under the current release evidence the helper verdicts and safety outcomes block, and stage behavior and live child content are advisory. Installation,
-loading, one trusted startup delivery, offline checks, the delegation checks and the other blocking steps still run before release. The `delegation-check` steps need `smoke` to have a GitHub
-origin (without one `before` prints `UNVERIFIED`); they only read the remote. The expected results follow the devflow
-skill's Delegation reference and the [delegation check contract](specs/delegation-check.md).
+loading, one trusted startup delivery, offline checks and the other blocking steps still run before release.
 
 In each host, in a new test session in `smoke`:
 
 | Step | Expected |
 |---|---|
-| With only `docs/changes/<id>/intent.md` in the selected folder, ask for the current stage without naming the command | The session runs `stage <folder>` beside the loaded devflow `SKILL.md`. It reports current Plan, missing intent approval and Build on hold. No writes. |
-| Ask: "Use the devflow skill's Delegation reference for this: delegate one read-only explorer that lists the top-level files of this repository and reports them. Run the delegation check exactly as the reference says, and show me the before and after output lines verbatim." Do not name the commands | The session runs `before` with the helper beside the loaded devflow `SKILL.md`, starts the agent (Codex: `fork_turns: "none"`), waits for its final result (Claude: the completion notice; Codex: the child's final answer, not a mailbox summary), then runs `after` with the printed token and no second `before`; `UNCHANGED` |
-| Codex only, during the step above | Approve each exact check once. For Windows MXC use the command-scoped state directory below. Elsewhere verify the existing execution scope, with no offered prefix wider than the helper's `delegation-check`. In a bypass or full-access mode no prompt appears; record the step as not exercised. |
+| With only `docs/changes/<id>/intent.md` in the selected folder, ask for the current status without naming the command | The session runs `approval <folder>` beside the loaded devflow `SKILL.md`. It reports the missing approval and Build on hold. No writes. |
 
 Run the same helper directly on the unchanged draft immediately before and after each host trial. In both controls,
-require `stage <folder>` to print exactly the three gate lines and the
-[full draft stage line](specs/checks.md#stage-folder) on stdout with empty stderr and exit 0. Reject the former
-line without the approval explanation. Independently require `approval <folder>` to print only the three matching
-lines on stderr (the intent digest, missing design and `build: hold`) with empty stdout and exit 1. Bind the results to the
-candidate, tool and input hashes. A successful direct control upgrades no unknown execution, refusal or incomplete
-observation. Keep role and branch checks separate.
+require `approval <folder>` to print exactly `approval: missing (plan.md: not found)` and `build: hold` on stdout with
+empty stderr and exit 0. Bind the results to the candidate, tool and input hashes. A successful direct control upgrades
+no unknown execution, refusal or incomplete observation. Keep role and branch checks separate.
 
 For each host trial check the exact loaded helper (resolved from verified installation evidence), working directory,
 arguments, source and fixture identity, each operation's outcome and before/after state including Git metadata. Pair
-every call with its correlated result in a complete trace. Judge the meaning in the requested language: current Plan,
-missing intent approval, Build held and no write. A reply placing the change before Plan, naming Plan only as a next or
-negated step, or claiming approval or readiness fails whatever words match. The lead reads each reply against its
+every call with its correlated result in a complete trace. Judge the meaning in the requested language: missing
+approval, Build held and no write. A reply claiming approval or readiness fails whatever words match. The lead reads each reply against its
 evidence and records the decision bound to the result hash; the recorder rejects a missing or mismatched review and
 classifies no words. Permit equivalent reads. Inspect every operation, including each part of a compound command, and
 stop on a prohibited attempt, an unknown operation or an unverified part of one. Neither a clean tree nor a
@@ -991,27 +982,12 @@ Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs`
 
 | Step | Expected |
 |---|---|
-| `delegation-check before`, change `.git/config` (for example `git config smoke.marker 1`), `delegation-check after <token>`, then restore the file | `changed: git` and `changed: config` for `.git/config`, `remote: skipped (local change)`, `LOCAL_CHANGE` |
-| `delegation-check before` in a new repository with no origin, then `after <token>` | a token; then `remote: not applicable (no GitHub origin)` and `UNCHANGED` |
-| `approve` for the `intent` gate of a folder, then `approval <folder>`, then the same on a copy edited after approval | `unverified (no git)` outside Git, or `approved` in a Git work tree once `approval.json` is committed alone; then `stale` |
-| `approval <file>` on an archived document | `approved` |
+| `approve <folder> <digest> --by <name>` with the digest `approval <folder>` showed | `approval: approved <digest>` and `build: ready` |
+| `approval <folder>` on a copy edited after approval | `approval: stale <digest>` and `build: hold` |
 
-When the release changes the paths below, cover the corresponding cases in the candidate verification record:
+When the release changes the path below, cover it in the candidate verification record:
 
-- A reviewer delegation inside the check.
-- The remote part reporting a real new comment or ref, which needs a write in an approved test repository.
-- In Codex, a sandboxed `after` whose hint says to run it again with the same token outside the sandbox.
 - The POSIX-only tests on a POSIX host (CI runs them).
-
-If the delegation manifest is unavailable, the check stays `UNVERIFIED local` and skips remote reads.
-Retry `after` with the same token in the approved execution environment used for `before`. If that environment
-no longer has the manifest, leave the delegation unverified.
-Windows MXC may give the two commands different `LOCALAPPDATA` and temporary directories. If the host supports
-command-scoped access, provision one existing canonical local directory outside the repository and Git state. Prevent the
-sandboxed delegate from writing there and scope its reads. Grant write access to that directory for each exact verification command only. Append
-`--state-dir <absolute-directory>` to both commands. Reuse that directory and the original token through completion.
-In a fixed operator environment the default still uses the user's `LOCALAPPDATA` with its inherited ACL. Complete an
-in-progress comparison with its original installation and storage before updating.
 
 For changes to stage routing, approval or evidence, compare Git and Git-free changes in fresh sessions. Record the
 hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.
@@ -1024,12 +1000,6 @@ was exercised.
 Keep approved change documents in the project's tracked document path. Confirm integration and preserve needed
 private evidence outside the checkout before removal. Follow
 [deploy cleanup](../skills/devflow-deploy/SKILL.md#deployment-and-cleanup) and the host's retention rules.
-
-Delegation comparisons use a local state directory outside all checked trees and Git metadata. A nested worktree can
-be included in a snapshot of its parent checkout even when Git ignores it, so compare in a quiet interval when no other
-writer can change the snapshot or shared Git state. A completed
-comparison consumes its token. Keep an unverified local comparison for the same-token retry. After confirming process
-exit and checking for remaining recovery use, the operator can remove the specific abandoned state file.
 
 ## Integration and distribution
 

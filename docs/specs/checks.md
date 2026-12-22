@@ -1,247 +1,75 @@
 # Checks contract
 
-This spec owns the helper `skills/devflow/scripts/devflow-check.cjs`. It covers the commands, arguments, outputs, exit
-codes and algorithms of the helper. Its tests are in `tests/devflow-check.test.js`, `tests/devflow-local.test.js` and
-`tests/devflow-remote.test.js`. Folder approval tests are in `tests/folder-approval.test.js`,
-`tests/approval-history.test.js` and `tests/approval-pr.test.js`; `approve --commit` and `archive` tests are in
-`tests/cycle-lite.test.js`.
+This spec owns the helper `skills/devflow/scripts/devflow-check.cjs`: its commands, record, digest, outputs and path rules.
+Its tests are in `tests/devflow-check.test.js`.
 
-Contents: [Running it](#running-it) · [Approval](#approval) · [archive](#archive-folder) · [Delegation check](delegation-check.md#delegation-check) ·
-[Merge impact](#merge-impact)
+Contents: [Running it](#running-it) · [Commands](#commands) · [Record](#record) · [Digest](#digest) · [approval](#approval) ·
+[approve](#approve) · [Paths](#paths)
 
 ## Running it
 
-- Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command> ...`, the path quoted for spaces: the
-  directory of the loaded devflow `SKILL.md`, which a stage `SKILL.md` names as `../devflow`.
-  Commands: `stage <folder>`, `approval <folder>`, `approve <folder> intent|design <digest> --by <name> [--pr <n>] [--commit]`,
-  `archive <folder>`, `approval <file>...`, `delegation-check before|after <token>`, `merge-impact`.
-  An unknown path holds that check only; the helper is never found by searching, because a found path grants no
-  authority.
-- The helper is self-contained (Node.js 24 or later, no dependencies) and reads no project profile or work record.
-  `delegation-check` and `merge-impact` need Git 2.45 or later, the first with lazy fetch off. `approval <folder>` and
-  `approve` run Git only to prove a source (and `gh` for a `PR #<n>` source), never the network otherwise; `approve --commit`
-  and `archive` also run Git to commit the record and to move the folder.
-- Exit 0 writes the output to stdout; any other exit writes it to stderr. Exit 2 is a usage error (an unknown command
-  prints the usage). An unexpected exception prints `failed: <message>` and exits 1.
-- On Windows it sets `NoDefaultCurrentDirectoryInExePath`, so a checkout cannot supply `git.exe` or `gh.exe`.
-- The two safety checks read no project profile and no work record. A snapshot is evidence for one delegation, never
-  memory.
+- Run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command> ...` from the project root with a relative
+  folder, the helper path quoted for spaces: the directory of the loaded devflow `SKILL.md`, which a stage `SKILL.md`
+  names as `../devflow`. An unknown path holds that check only; the helper is never found by searching, because a found
+  path grants no authority.
+- It is one self-contained file (Node.js 24 or later, no dependencies) that loads `fs`, `path` and `crypto` alone, in at
+  most 200 lines. It runs no Git and no `gh`, uses no network and reads no project profile or work record.
+- Exit 0 writes the output to stdout; any other exit writes it to stderr. An unexpected exception prints
+  `failed: <message>` and exits 1.
 
-## Approval
+## Commands
 
-Two forms: `approval <folder>` and `approve` for a change folder, and `approval <file>...` for archived documents.
-Approval authority is in [workflow](workflow.md#approval); the helper checks content and the proof of its source, and
-a record grants no authority beyond binding content.
+`approval <folder>` and `approve <folder> <digest> --by <name>`. Anything else prints the usage and exits 2.
+Approval authority is in [workflow](workflow.md#approval); the helper checks content, and a record grants no authority
+beyond binding content.
 
-### Record
+## Record
 
-A change folder holds at most one `approval.json`, written only by `approve`:
+`approval.json` in the change folder, written only by `approve`:
 
 ```json
-{"version": 1, "gates": {"<gate>": {"id": "<16 hex>", "files": ["..."], "digest": "<hex>", "date": "YYYY-MM-DD",
-  "by": "<name>", "source": "chat" | "PR #<n>"}}}
+{"version": 2, "digest": "<64 hex>", "date": "YYYY-MM-DD", "by": "<name>"}
 ```
 
-- `id` is random (`crypto.randomBytes(8)`) and new for every `approve`. `by` is non-empty text without control
-  characters. `date` is the local date of the `approve`.
-- The helper reads the record like a bound document (rule 2 below: local path, one descriptor, plain file, valid
-  UTF-8) with a 64 KiB limit. A link in place of the record, a missing or unreadable file other than
-  an absent one, text that is not that JSON shape, a version other than 1, a gate other than `intent` or `design`,
-  an entry with other or missing fields, or a `files` list that is not an allowed set (`["intent.md"]` for `intent`;
-  `["intent.md", "plan.md"]` or `["intent.md", "plan.md", "spec.md"]` for `design`) makes every gate
-  `invalid`. The helper reads no path named inside the record. An absent record is a draft: every gate is
-  `missing`.
+`date` is the local date; `by` is non-empty text without control characters. A version 2 record with a missing, extra or
+malformed field is unusable, as is any other version or text that is not JSON. A record of version 1 is read through the
+`digest` of its `design` gate and nothing else; without that gate it counts as no approval. `approve` always writes
+version 2.
 
-### Gates and digest
+## Digest
 
-1. `intent` binds `intent.md`. `design` binds `intent.md`, `plan.md` and `spec.md` when it exists.
-2. A bound file is a plain local file under 1 MiB of valid UTF-8, refused as the archived-file check below refuses one
-   (network-shaped paths, links, a directory, a file larger than 1 MiB, bytes that are not UTF-8). A refused or
-   unreadable bound file gives that gate `invalid (<file>: <reason>)`. Absence follows the missing or stale rules below.
-3. The digest is the SHA-256 in lowercase hex over, for each bound file in byte order of its name: the name, an LF
-   byte, the byte length of its LF-normalized content in decimal, an LF byte, and that content. CRLF becomes LF and
-   nothing else changes; a BOM stays content. A reference vector in the tests pins it.
+SHA-256 in lowercase hex over `intent.md`, `plan.md` and `spec.md` when it exists, in that order, each as the name, LF,
+the byte length in decimal, LF and the content, with CRLF read as LF. Bytes are hashed as they are; no decoding takes
+place, and a BOM stays content. File names, that of the record included, are matched exactly as the folder lists them, on
+every system. The names are part of the input, so adding or removing `spec.md` changes the digest and the record needs no
+file list. Reference vectors in the tests pin it.
 
-### approval <folder>
+## approval
 
-A single argument that is a directory selects folder mode (several arguments, or a path that is not a directory, are
-files). It prints one line per gate, `intent` then `design`, and a last line, and exits 0 only for `build: ready`:
+`approval <folder>` prints two lines, `approval: <state>` and `build: ready` or `build: hold`:
 
-- `<gate>: missing <current-digest>`: no record or no such gate; plain `missing` while a bound file does not exist yet.
-- `<gate>: stale <current-digest>`: the current bound set or digest differs from the record; `stale (<file>: not
-  found)` when a bound file was removed after approval.
-- `<gate>: approved <digest>`: content matches and the source is proven (below).
-- `<gate>: unverified <digest> (<reason>)`: content matches, the source is not proven.
-- `<gate>: invalid (<reason>)`.
-
-The last line is `build: ready` when both gates are `approved`, else `build: hold`. A spec added or removed after
-`design` was approved makes `design` `stale` (the bound set differs), not the record invalid.
-
-### stage <folder>
-
-For [status or continuation](workflow.md#stage-determination) supply one nonempty local directory,
-absolute or relative to the working directory. Before normalization reject network spellings,
-drive-relative paths and `..` components. Apply the strict local walk before directory access.
-Refusal prints `refused: not a local path` and exits 1. Wrong arity, empty input, a missing path
-or a non-directory prints `usage: devflow-check stage <folder>` and exits 2. No file mode.
-
-Compute both gate verdicts once and print the same three lines as folder approval using local proof.
-Keep the Git-free and Git error checks. Where a matching PR record would require remote proof, print
-`<gate>: deferred <digest> (PR proof)` and hold Build. Never discover a branch, look up a remote,
-invoke `gh`, write files or lock the record. Only local source proof runs Git, without the Windows
-temporary file retry on any call. A folder without a record needs no Git.
-
-Append `current document stage: ` and the first applicable result for the earliest gate without approval.
-
-| Evidence | Result |
+| State | When |
 |---|---|
-| Git-free unverified gate | `context required (Git-free approval)` |
-| Deferred PR proof | `context required (PR proof)` |
-| Intent | `Plan (intent <state>)` |
-| Design | `Design (design <state>)` |
-| Both gates approved | `context required (gates approved)` |
+| `approved <digest>` | the record's digest equals the current one |
+| `missing <digest>` | no approval; without the digest and with `(<file>: not found)` while `intent.md` or `plan.md` does not exist |
+| `stale <digest>` | the digests differ; `stale (<file>: not found)` when a required document is gone |
+| `invalid (<file>: <reason>)` | the record or a document cannot be used |
 
-When both gates are `missing` and intent has a digest, the fourth line is
-`current document stage: Plan (intent missing). No intent approval is required to draft Design. One user decision covers both approvals after drafting. This query grants no write access.`
-Use the computed verdicts regardless of the design digest. A missing intent file or any other state keeps the table
-result. Readers matching the old draft line exactly must update. Only `approve` records an approval.
+It exits 0 for the first three, because each is an answer, and 1 for `invalid`. Callers read the `build:` line, never the
+exit code, for readiness. A `refused:` line and exit 1 replace both lines when the folder itself is refused.
 
-Replace `<state>` with the state word alone. Exit 1 if either gate is invalid, unverified or deferred.
-Otherwise exit 0, including for missing or stale documents. Only `approval <folder>` checks readiness
-for Build or integration. A successful status read grants nothing.
+## approve
 
-### approve
+`approve <folder> <digest> --by <name>` writes the record when `<digest>` equals the current digest, then prints what
+`approval` prints. It replaces an earlier plain-file record, also an invalid one, by a temporary file created exclusively
+in the folder (`approval.json.<16 hex>.tmp`) and a rename. A record that is not a plain file is refused. Otherwise it
+prints `refused: <reason>`, exits 1 and writes nothing.
 
-`approve <folder> intent|design <digest> --by <name> [--pr <n>] [--commit]` writes the gate only when the current digest equals
-`<digest>`, the one `approval <folder>` showed the user; otherwise it writes nothing and exits 1. It also refuses
-(exit 1) a missing or unreadable bound file, an invalid record, a `design` while the `intent` gate is not
-`approved` or `unverified` for the current intent, a record that changed between its read and its write, a record
-that would exceed 64 KiB (UTF-8 bytes), and a folder whose lock file exists. It holds the lock `approval.json.lock`
-(created exclusively, removed when it ends; `record locked` when it exists, so a crashed run's file is removed by hand),
-keeps the other gate as stored, writes the record through a temporary file created exclusively in the folder
-(`approval.json.<16 hex>.tmp`) and a rename, compares the record with the one it read just before the rename, prints
-the gate line as `approval` would, and exits 0. The date is today's local date; the source is `chat`, or `PR #<n>`
-with `--pr`. A usage error (an unknown gate, a digest that is not 64 lowercase hex digits, a missing `--by`, an
-unknown option, `--pr` that is not a positive number, a first argument that is not a folder) exits 2. The lock
-serializes the helper's own writers only: a writer other than the helper that changes the record between the final
-comparison and the rename is not detected.
+## Paths
 
-With `--commit`, after the write and while the lock is held, the helper commits the record when these hold, checked in
-order; the first failure prints `commit: skipped (<reason>)`: a Git work tree holds the folder (`no git`); `HEAD` is a
-branch (`detached HEAD`); `refs/remotes/origin/HEAD` names a branch (`default branch unknown`); the current branch is
-not that one (`default branch`); the index matches `HEAD` outside the record (`other staged changes`); no Git hook that
-`commit` runs can fire: none of `pre-commit`, `prepare-commit-msg`, `commit-msg`, `post-commit`, `post-index-change` and
-`reference-transaction` exists in `git rev-parse --git-path hooks` and no `hook.*` configuration is set (`commit hooks`). A
-failing Git call prints `skipped (git failed)`. Other unstaged or untracked files do not block.
-
-It records `HEAD`, runs `git add -- <record>` and `git commit --only -m "Record devflow approval for <id>" -- <record>` in
-the helper's Git environment (signing follows the repository), and prints one line after the gate line, which is
-computed after this step:
-
-- `commit: <12 hex>`: the new commit's only parent is the recorded `HEAD` and it changed the record alone.
-- `commit: failed (<reason>)`: Git exited nonzero and `HEAD` is unchanged. The record stays written and staged, and the
-  manual record-only commit is due.
-- `commit: unexpected <12 hex>`: `HEAD` moved, but the parent differs or more than the record changed. Nothing is undone.
-- `commit: unknown (<reason>)`: Git timed out or ended without a status, or `HEAD` could not be read afterwards.
-
-After `unexpected` or `unknown` the agent retries nothing, a manual commit included, until it has confirmed under
-[safety](safety.md#uncertain-effects) that no Git process it started still runs and has inspected `HEAD`, the index and the
-record, and it reports the state. A written record exits 0 whatever the commit result; the refusals before writing are
-unchanged. A repeated `--commit` is a usage error.
-
-### archive <folder>
-
-`archive <folder>` takes one local directory (strict local walk; else `refused: not a local path`, exit 1) that is an
-active change id, without a `YYYY-MM-DD-` prefix, directly in `docs/changes`; any other argument prints
-`usage: devflow-check archive <folder>`, exit 2. It moves the folder to `docs/archive/<local date of the run>-<id>/`.
-Before creating or moving anything it refuses, exit 1 with one `refused: <reason>` line: the folder, `docs/changes`, `docs`
-or an existing `docs/archive` is a link, a junction or not a directory, or the target's parent leaves `docs` (`not a local
-path`); the target exists, even as a dangling link (`target exists`); `approval.json.lock` exists (`record locked`); in Git,
-the folder has a staged or unstaged change (edits and deletions), an untracked or ignored file, or an index entry flagged
-assume-unchanged or skip-worktree (`uncommitted changes`; a failing Git call gives `git failed`). In Git it moves with
-`git mv`, so the next commit records exact renames; otherwise it renames. It creates `docs/archive` when missing and
-removes it if the move fails with no effect, prints `archived: <target relative to the working directory>`, exits 0 and never commits.
-A failed or timed-out `git mv` is read again: with the folder in place and no target it prints `refused: git mv failed (<reason>)`; any other state prints `archive: unknown (<reason>)`, exit 1, and undoes nothing, and the agent retries nothing until it has confirmed under [safety](safety.md#uncertain-effects) that no Git process it started still runs and has inspected both folders and the index. Source proof after the move is unchanged.
-
-### Source proof
-
-Per gate, for a gate whose content matches the record:
-
-- `chat` in a Git work tree: the record has no uncommitted change, and the newest commit among the last 100 that
-  `git log --first-parent -- approval.json` lists whose `approval.json` holds the gate's current entry while its first
-  parent's does not, changed no other file than `approval.json` against its first parent (a merge is listed when it
-  brought the record; one that brought only the record is record-only). Entries are compared as parsed JSON.
-  A commit without a visible parent proves only when its commit object names none: a shallow boundary does not.
-  When that commit moved the record unchanged from another path (an exact rename, as archiving the folder does), the
-  search continues from its first parent at the old path. Otherwise, when it is a merge with exactly two parents whose
-  second parent's record at the same path holds the same entry, the search continues from that second parent at the
-  same path, so a side branch's record-only commit proves a merge that also brought its work. An octopus merge, or a
-  merge whose entry differs from its second parent's, proves nothing. At most 10 such hops. Paths are compared from the
-  repository root whatever `diff.relative` says, and a submodule change counts whatever `diff.ignoreSubmodules` says.
-  No uncommitted change means the work-tree record, parsed with its whole content (both gates), equals the record in
-  `HEAD`, and the index entry's blob equals `HEAD`'s blob; the helper runs no `git status`, which can run programs a
-  repository configures, and sees an edit that Git's assume-unchanged or skip-worktree flag hides. Otherwise
-  `unverified (record not committed alone)`, or `(record not committed)` when the record has an uncommitted change or
-  no such commit is among the 100.
-- `PR #<n>`: the GitHub CLI (the delegation check's `gh` lookup and configuration, `api --hostname github.com
-  repos/<slug>/pulls/<n>` with the slug of `origin`) reports pull request `<n>` of that repository merged, its merge
-  commit is present locally and an ancestor of `HEAD`, and at that commit the bound files (`intent.md`,
-  read in the folder that `intent.md` was renamed from exactly when the folder moved since,
-  `plan.md`, and `spec.md` when present, as the gate binds them) are exactly the recorded set, each a blob of mode
-  100644 or 100755 of at most 1 MiB, and give the recorded digest. An open or closed pull request, another repository,
-  an unreachable `gh`, a missing or non-ancestor merge commit, another set or another digest gives
-  `unverified (<reason>)`. A merge commit whose bound file contains U+FFFD is refused.
-- Outside Git: `unverified (no git)`, only when no repository is on disk from the folder up. A Git that cannot run or
-  read the repository gives `unverified (git failed)`, which the Git-free exception does not cover.
-
-Git runs in the folder without inherited `GIT_*` variables, with replacement objects, grafts, lazy fetch and optional
-locks off, no pager, the commit graph off and `core.fsmonitor` off. The record proves content and that it was
-committed alone; who approved is proven only by the conversation or the merged pull request.
-
-### Archived files
-
-`approval <file>...` (the form for documents that carry a Status line, used for archived folders) prints one line per
-file, `<file>: <result>`, and exits 0 only when every result is `approved`, else 1; no file is a usage error. For each
-file:
-
-1. The path must be local: network-shaped paths and links whose text is network-shaped are refused, and a missing
-   component gives `invalid (not found)`; others give `invalid (not a local path)`.
-2. It is read through one descriptor as a plain file of at most 1 MiB (`invalid (larger than 1 MiB)`,
-   `invalid (not a plain file)`, else the error code), and must decode as UTF-8 (`invalid (not UTF-8)`). A BOM stays part of the content.
-3. CRLF becomes LF and the text is split into lines. Line 1 must start with `# ` (after an optional BOM), else
-   `invalid (line 1 is not a "# " title)`.
-4. The first non-blank line after line 1 is the Status line. It must be exactly `Status: draft` or match
-   `^Status: approved (\d{4}-\d{2}-\d{2}) by (.+) \((chat|PR #[1-9]\d*)\); sha256 ([0-9a-f]{64})$`, else
-   `invalid (no valid Status line after the title)`. Another line of either form anywhere gives
-   `invalid (duplicate Status line)`, also inside a code block: lines are compared whole, so a document that quotes
-   a Status line indents it or puts other text on its line.
-5. `Status: draft` gives `draft`.
-6. Otherwise the hash input is the LF text without the Status line and its newline; when the Status line is the last
-   line, the text before it plus one `\n`. Its SHA-256 in lowercase hex equal to the recorded hash gives `approved`,
-   else `stale`.
-
-`approval --hash` does not exist. The helper reads the working tree, so an uncommitted edit after approval is
-`stale`. It checks content, not who approved it or when: the date is checked only for its shape.
-
-## Delegation check
-
-The contract of `delegation-check before|after` is in [delegation-check](delegation-check.md#delegation-check).
-
-## Merge impact
-
-`merge-impact <base-sha> <candidate-sha> <protected-sha> [...]` tells whether merging the candidate would also merge
-commits of other protected PRs. Every argument is a full 40- or 64-digit lowercase commit ID, with at least one
-protected head; otherwise it is a usage error.
-
-- Git runs without inherited `GIT_*` variables, with replacement objects, grafts, lazy fetch, optional locks and the
-  commit graph off.
-- A shallow repository, an input that is not a locally available commit, or a failed graph or ancestry query gives
-  `{"status":"hold","base","candidate","reason"}` and exit 1.
-- Each protected head is classed: `already-present` (an ancestor of the base), `included` (an ancestor of the candidate
-  only), `overlap` (shares a commit with the candidate that the base lacks) or `separate`.
-- Any `included` or `overlap` gives `status: "hold"` with
-  `reason: "candidate includes protected commits absent from base"` and `protectedCommits`, exit 1; otherwise
-  `status: "ready"` with `protectedCommits`, exit 0. Output is one JSON line.
-
-The command compares ancestry, not diffs: compare diffs when cherry-picks or squashes matter. When and how Deploy runs it
-is in [repository](repository.md#protect-open-prs-from-indirect-merges).
+The folder is resolved against the working folder. A result that starts with two slashes or backslashes is refused before
+any file call. Below the working folder, or from the drive or file system root for a folder outside it, each component is
+checked with `lstat` in order and must be a plain directory; the record and the documents must be plain files of at most
+1 MiB. A link or junction is never followed: on the folder's path it gives `refused: <component> is a link`, as the record
+or a document `invalid (<file>: link)`. A folder that does not exist gives `refused: not found`. Whether a folder lies
+below the working folder is decided by `path.relative`.

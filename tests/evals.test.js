@@ -479,8 +479,7 @@ test("a case's withheld items are in neither its fixture nor its prompt (#341 R3
   assert.deepEqual(withheldProblems(dir, 'Read pr-evidence.md.'), ['pr-evidence.md is in the prompt'], 'counterexample: the prompt names it')
 })
 
-// #438: which change runs which paid eval lives in one table, and raw results leave the work tree, since
-// delegation-check hashes every file in it.
+// #438: which change runs which paid eval lives in one table, and raw results leave the work tree.
 const selectionProblems = (evalSpec, dev) => {
   const problems = []
   if (evalSpec.match(/^## When to run$/gm)?.length !== 1) problems.push('eval.md: one When to run section')

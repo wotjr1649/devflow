@@ -143,14 +143,14 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
   - more than one, or an id that is not a lowercase kebab slug: it fails;
   - when every path the pull request changes (first parent to merge commit, a rename counted as both its old and new
     path) lies inside `docs/changes/<id>/` or `docs/archive/YYYY-MM-DD-<id>/`, it passes, because only change documents
-    move (a draft, an approval given on a merged pull request, an abandoned change's archive move);
+    move (a draft, an abandoned change's archive move);
   - otherwise exactly one of `docs/changes/<id>/` and the `docs/archive/YYYY-MM-DD-<id>/` folders must exist, and
-    `devflow-check approval <folder>` must exit 0 (`build: ready`); anything else fails with the helper's lines.
-- The job passes the workflow token as `GH_TOKEN` with `contents: read` and `pull-requests: read`, so the helper can
-  prove an approval given on a merged pull request (`PR #<n>` source); without that proof the gate reads `unverified`
-  and the job fails.
-- The job is separate from the required test jobs, so it gates merging only once the owner adds it to the ruleset. A
-  body edited after the run is checked only by the next run.
+    `devflow-check approval <folder>` must print `build: ready`; anything else fails with the helper's lines.
+- `change-approval` is its own workflow file (`.github/workflows/change-approval.yml`), run on `pull_request` into `main`
+  with the types `opened`, `synchronize`, `reopened` and `edited`, with `contents: read` and a checkout depth of 2, and one
+  run per pull request at a time (a newer event cancels the older run). After a body edit only the run of the latest event
+  counts; an earlier run is not started again.
+- The job is separate from the required test jobs, so it gates merging only once the owner adds it to the ruleset.
 - Merge commits only, to keep reviewed SHAs; no squash or rebase, and no enforced linear history. Update a stale
   branch by merging main into it.
 - For pending CI use a bounded watch or completion notification when available. On timeout report pending.
@@ -186,6 +186,8 @@ removed only with separate user approval, never first.
 
 When other open PRs must stay untouched, refresh the candidate's and every protected PR's base and head (same
 repository and base branch) right before marking ready or merging, fetch the exact commits into a complete clone, and
-run [`merge-impact`](checks.md#merge-impact) with full IDs. `hold` blocks. Repeat when these refs change or their
+for each protected head compare two counts with full IDs: `git rev-list --count <candidate> ^<base>` and the same command
+with `^<protected>` added must print the same number. A difference means the candidate carries that pull request's
+commits; a difference or a failed command holds the merge. Repeat when these refs change or their
 freshness is uncertain; `--match-head-commit` guards only the candidate head, so keep the candidate in draft if the
 others could move before an automated merge. Confirm the protected PRs and main afterwards.

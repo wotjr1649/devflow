@@ -99,8 +99,7 @@ The cases and grading rules are in [eval-behavior](eval-behavior.md#behavior-eva
   question over an absent item. Keep graders independent of layout. No `references/` paths or stage skills.
 - Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json` (file sha256 values, `withheld` items,
   fixed-author commits, HEAD, optional `branch` created at final HEAD, optional `origin` (an `origin/HEAD` naming `main`, as a clone has), expected `smoke.approval` lines), with LF via `.gitattributes` and no
-  document Status lines. An approved fixture keeps the helper's `approval.json` in its own commit with the random id and
-  pinned bytes. `node tests/eval-fixture.cjs emit <case>` generates the scaffold; the offline `smoke` checks tree hashes,
+  document Status lines. An approved fixture keeps an `approval.json` in its own commit with pinned bytes. `node tests/eval-fixture.cjs emit <case>` generates the scaffold; the offline `smoke` checks tree hashes,
   HEAD, `git fsck`, withheld items and pinned verdicts. Leave failed cases unrun. No case needs GitHub.
 - Write case files containing backslashes with an edit tool, not a shell heredoc, and check the bytes.
 - Deleting a case or loosening a grader needs a recorded reason and the owner's answer.

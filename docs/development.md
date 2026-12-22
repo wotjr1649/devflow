@@ -261,8 +261,8 @@ Unresolved spend is never free or retried
 automatically; the summary `cost` is the known subtotal only.
 
 Pick the cases from [when to run](specs/eval.md#when-to-run). As a sizing example, the
-0.15.0 candidate spent about $0.13 per case (three trials) at Sonnet 5.5, so the 47 trigger cases (141 trials) cost
-about $6 and the 7 behavior cases about $1: size each run and its ceiling from the chosen cases' last costs as
+0.15.0 candidate spent about $0.13 per case (three trials) at Sonnet 5.5. Size each run and its ceiling from the chosen
+cases' last costs as
 [paid runs](specs/eval.md#paid-runs) says, each run with its own approval. Record the result in the PR body as
 [recording](specs/eval.md#running-and-recording) says.
 
@@ -572,7 +572,9 @@ A paired run needs separate [paid approval](specs/eval.md#paid-runs) and a cost 
 Use [Claude plugin discovery](https://code.claude.com/docs/en/plugins-reference) and
 [Codex bundled hooks](https://developers.openai.com/codex/hooks/#plugin-bundled-hooks).
 Enable the plugin in a trusted folder. In Codex review the exact definition in `/hooks` after
-installation or update; Codex skips a changed definition until you trust it again. Never bypass trust. No project
+installation and after every update: Codex requires a new review when a bundled script changes, and its source
+from 0.164.0 hashes every plugin file ([host facts](research/host-facts.md), not reproduced). It delivers nothing until
+you trust it again. Never bypass trust. No project
 configuration is needed for startup delivery. Both hosts allow up to 10 seconds for this hook to tolerate slow Windows
 process startup. Treat cancellation or timeout as missing delivery.
 

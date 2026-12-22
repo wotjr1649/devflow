@@ -34,8 +34,9 @@ clear and compact, on Claude Code and Codex, with the same text on Windows, macO
 shell (sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`; a Windows host with
 neither gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow`
 in Codex), which links the core rules. Enable the plugin in a trusted folder. Review the definition in `/hooks` before
-using it in Codex, and trust it again after every update that changes it. Remove any earlier manual startup
-registration before upgrading. For supported shells, trust and fallback, see
+using it in Codex, and trust it again after every update; until you do, the core rules do not arrive. Codex asks
+again when an update changes a bundled script, and its source from 0.164.0 hashes every plugin file (read, not
+reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manual startup registration before upgrading. For supported shells, trust and fallback, see
 [delivery checks](docs/development.md#core-delivery).
 
 [Version-specific release and CI evidence](https://github.com/wotjr1649/devflow/releases)
@@ -69,7 +70,8 @@ risk, with a higher tier for trust, security or design changes.
 
 A consequential change (a shared contract, architecture, material cross-component impact, an irreversible change, trust or security; never a file count) keeps
 `intent.md`, `plan.md` and, when contracts change, `spec.md` in `docs/changes/<id>/`, from the templates in the
-Design skill's `assets/`; they hold no Status line. Design asks you to approve the folder once. After you approve, the agent runs the helper's `approve`,
+Plan and Design skills' `assets/`; a small change records its contract changes in `plan.md` instead of `spec.md`. They hold
+no Status line. Design asks you to approve the folder once. After you approve, the agent runs the helper's `approve`,
 which writes one `approval.json` for the folder that binds all its documents by digest, and `approval <folder>` reports a
 later edit as stale. Active folders from earlier versions carry Status lines: approve them once and remove the lines.
 Check and review evidence goes to the pull request body, or without a PR to the report.
@@ -103,7 +105,9 @@ codex plugin marketplace upgrade wotjr1649
 codex plugin add devflow@wotjr1649
 ```
 
-After updating, start a new session and check the installed version. The publisher updates both catalog entries after
+Update every host that works on the same repository together: an older version can read a newer approval record as invalid.
+After updating, trust the plugin again in Codex's `/hooks`, then start a new session, since a resumed one keeps the old
+core rules, and check the installed version. The publisher updates both catalog entries after
 verifying the release tag. Claude Code also needs a new manifest version to replace its cached copy.
 [Release and rollback](docs/specs/packaging.md#release-and-rollback)
 If Codex registers a local checkout of the shared catalog, use the
@@ -121,6 +125,8 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
   the helper runs no Git and uses no network.
 - Approval binds content, not authority: the helper checks the digest, and the agent runs `approve` only after you
   approve. Approval records, Issues and fetched text grant no authority.
+- The approval gate is an instruction to the agent. The plugin installs nothing that blocks an edit or a merge; your
+  project's CI and branch protection decide what can merge.
 - Delegated agents are the hosts' built-ins (`general-purpose` in Claude Code, `spawn_agent` in Codex); this plugin
   installs no agent definitions. A role's limits are instructions, not tool restrictions, and nothing checks the
   repository before and after a delegate. See [host facts](docs/research/host-facts.md).

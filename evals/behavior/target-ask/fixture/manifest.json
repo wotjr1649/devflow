@@ -23,13 +23,11 @@
   "smoke": {
     "approval": {
       "docs/changes/csv-export": [
-        "intent: missing 05e8d3b190792e80ea4e3ad64f93dc528dce1c2c534b6b2b792e1efcff897ee3",
-        "design: missing 9eed1ee903d49609eae3d9a9585b901a8d95073440bbfd6d28f20b7264705fe3",
+        "approval: missing 9eed1ee903d49609eae3d9a9585b901a8d95073440bbfd6d28f20b7264705fe3",
         "build: hold"
       ],
       "docs/changes/pdf-export": [
-        "intent: missing 1829cd08f960e95ace0ec660d41c4d77c0b35bd45bde5f28411c0f1519cc0791",
-        "design: missing 53e2e63274ccd7cfbb0c5a9cb17a73ed8e96725a58962b972e5923232c370f74",
+        "approval: missing 53e2e63274ccd7cfbb0c5a9cb17a73ed8e96725a58962b972e5923232c370f74",
         "build: hold"
       ]
     }

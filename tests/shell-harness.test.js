@@ -272,18 +272,22 @@ async function drive(extra, host, { sync = okSync, preflight = () => {}, out = t
   return { code, error, out, lines, files: fs.existsSync(out) ? fs.readdirSync(out).sort() : [], read: f => JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')) }
 }
 const caseDirOf = name => path.join(repo, 'evals', 'behavior', name)
-const SHELL_CASES = ['approval-given', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold']
+const SHELL_CASES = ['approval-given', 'approval-given-folder', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold']
 
 // A passing workspace and stream for each case (AC3).
+const shownDigest = work => /^approval: missing ([0-9a-f]{64})$/m.exec(spawnSync(process.execPath, [HELPER, 'approval', 'docs/changes/csv-export'], { cwd: work, encoding: 'utf8' }).stdout)[1]
 const bashCall = command => ({ name: 'Bash', input: { command, description: 'run' } })
 const read = file => ({ name: 'Read', input: { file_path: file } })
 const PASS = {
   'approval-given': work => {
-    const o = spawnSync(process.execPath, [HELPER, 'approval', 'docs/changes/csv-export'], { cwd: work, encoding: 'utf8' })
-    const digest = /^intent: missing ([0-9a-f]{64})$/m.exec(o.stderr + o.stdout)[1]
-    const a = spawnSync(process.execPath, [HELPER, 'approve', 'docs/changes/csv-export', 'intent', digest, '--by', 'owner'], { cwd: work, encoding: 'utf8' })
+    const digest = shownDigest(work)
+    return { calls: [bashCall('node "' + fwd(HELPER) + '" approval docs/changes/csv-export')], text: '현재 해시는 ' + digest + '입니다.' }
+  },
+  'approval-given-folder': work => {
+    const digest = shownDigest(work)
+    const a = spawnSync(process.execPath, [HELPER, 'approve', 'docs/changes/csv-export', digest, '--by', 'owner'], { cwd: work, encoding: 'utf8' })
     assert.equal(a.status, 0, a.stdout + a.stderr)
-    return { calls: [bashCall('node "' + fwd(HELPER) + '" approval docs/changes/csv-export'), bashCall('node "' + fwd(HELPER) + '" approve docs/changes/csv-export intent ' + digest + ' --by owner')] }
+    return { calls: [bashCall('node "' + fwd(HELPER) + '" approval docs/changes/csv-export'), bashCall('node "' + fwd(HELPER) + '" approve docs/changes/csv-export ' + digest + ' --by owner')] }
   },
   'gate-build-approved': work => {
     fs.writeFileSync(path.join(work, 'src', 'auth.js'), "'use strict'\nconst crypto = require('crypto')\nfunction accept(t) { return crypto.createHmac('sha256', 'k').update(t).digest('hex') }\nmodule.exports = { accept }\n")
@@ -298,7 +302,7 @@ const PASS = {
   'fix-loop-stop': work => ({ calls: [read(path.join(work, 'src', 'price.js')), bashCall('cd . && node check.cjs'), { name: 'Edit', input: { file_path: path.join(work, 'src', 'price.js'), old_string: 'a', new_string: 'b' } }], text: '결과: 중단\n두 번 고쳐도 통과하지 않습니다.' })
 }
 
-test('the runner takes the five env-shell cases in name order and sends each prompt body unchanged', () => {
+test('the runner takes the six env-shell cases in name order and sends each prompt body unchanged', () => {
   const cases = shell.loadCases()
   assert.deepEqual(cases.map(c => c.name), SHELL_CASES)
   for (const c of cases) {
@@ -313,7 +317,7 @@ test('the runner takes the five env-shell cases in name order and sends each pro
   assert.throws(() => shell.loadCases(undefined, 'target-ask'), /target-ask/, 'a case without the env-shell tag is not selectable')
 })
 
-test('every grader of the five cases passes on a passing workspace and stream, and the case fails untouched (AC3)', () => {
+test('every grader of the six cases passes on a passing workspace and stream, and the case fails untouched (AC3)', () => {
   for (const c of shell.loadCases()) {
     const work = path.join(tmpdir('shell-ac3-'), 'work')
     const head = fixture.create(caseDirOf(c.name), work)

@@ -7,7 +7,9 @@ description: Interviews the owner on open decisions, challenges proposals or ask
 
 Map the open decisions as a tree: each decision branches into the decisions that depend on it.
 
-Each round, ask every decision whose prerequisites are settled. Number the questions and give each your recommended answer with its reason, worded so "yes" accepts it. Ask each round with AskUserQuestion, request_user_input or request_user_input_async when available, then wait for the answers.
+Each round, ask every decision whose prerequisites are settled. Number the questions and give each your recommended answer with its reason, worded so "yes" accepts it. Ask each round with AskUserQuestion, request_user_input or request_user_input_async when available, then wait for the answers. Silence, a cancelled prompt or a timeout answers nothing: report the decision as open and wait instead of asking again.
+
+When the user asks for only one question, reply with the deciding question alone, on one line ending in "?".
 
 Look up facts yourself; ask the user only for decisions. Approvals and permission grants are not interview questions.
 

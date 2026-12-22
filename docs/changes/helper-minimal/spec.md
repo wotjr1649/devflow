@@ -32,7 +32,7 @@ Rewritten; `docs/specs/delegation-check.md` is deleted.
 
 **Digest.** Unchanged from the former `design` gate: SHA-256 over `intent.md`, `plan.md` and `spec.md` when it exists, each as name, LF,
 byte length, LF, content, with CRLF read as LF. File names, that of the record included, are matched exactly as the folder lists them, on every system. An entry whose name
-differs from one of these four only in case makes the folder `invalid (<name>: name differs in case)`, and `approve` refuses it, because on some systems it opens as that file. The names are part of the input, so adding or removing `spec.md` changes the
+differs from one of these four only in case makes the folder `invalid (<name>: name differs in case)` before any other state, and `approve` refuses it, because on some systems it opens as that file. The names are part of the input, so adding or removing `spec.md` changes the
 digest and the record needs no file list. Bytes are hashed as they are; no decoding takes place.
 
 **`approval`.** Prints two lines, `approval: <state>` and `build: ready` or `build: hold`:
@@ -69,7 +69,7 @@ edited in between, no approved copy is available. It proves content, not who app
 - Without Git, a record in a folder that was copied, downloaded or received from elsewhere counts only after the user confirms it once.
 - The audit of a trust or security change names the current digest and is recorded in the pull request body or, without one, the report.
 - **Stage determination.** `approval <folder>` replaces `stage`, for a change whose folder is in the working copy; a review or a readiness question about a folder
-  that is only on another branch goes to its stage, which checks it on that head. A missing document or `missing` means Plan or Design,
+  that is only on another branch goes to its stage, and Deploy checks it on that head. A missing document or `missing` means Plan or Design,
   `stale` or `invalid` means Design, `refused:` is reported and stops, `approved` means Build or later, which the branch diff and the pull request decide.
 - **Delegation.** No before-and-after check. A read-only delegate that changed a file, or a change outside the brief,
   voids the result until explained. The brief names the branch and says whether the implementer may commit.
@@ -99,7 +99,7 @@ the brief and the model tier. The core's review trigger is a consequential chang
 | Test | "When this session neither wrote the change nor briefed its implementation, review it here; otherwise brief a fresh read-only agent." The same-context rule stays. |
 | Deploy | `git mv docs/changes/<id> docs/archive/<YYYY-MM-DD>-<id>` when the folder has no uncommitted change and the target does not exist, creating `docs/archive` first when absent (without Git, move the folder); the `rev-list` rule in place of `merge-impact`; the approval check also requires that `git status --porcelain --untracked-files=all -- <folder>` prints nothing, so an uncommitted record does not count. |
 | Maintain | A lesson is written only when edits are authorized; global instructions are only proposed. |
-| `references/branching.md` | Without Git there is no branch to verify and edits are not held for it; an approval record in a copied or received folder counts only after the user confirms it. |
+| `references/branching.md` | In a folder confirmed to have no Git there is no branch to verify and edits are not held for it; an approval record in a copied or received folder counts only after the user confirms it. |
 | `references/delegation.md` | No check section; branch and commit permission in the brief; the core is named as `../core.md`. |
 
 ### Other documents

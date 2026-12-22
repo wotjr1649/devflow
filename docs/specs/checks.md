@@ -41,7 +41,9 @@ version 2.
 SHA-256 in lowercase hex over `intent.md`, `plan.md` and `spec.md` when it exists, in that order, each as the name, LF,
 the byte length in decimal, LF and the content, with CRLF read as LF. Bytes are hashed as they are; no decoding takes
 place, and a BOM stays content. File names, that of the record included, are matched exactly as the folder lists them, on
-every system. The names are part of the input, so adding or removing `spec.md` changes the digest and the record needs no
+every system. An entry whose name differs from one of these four only in case makes the folder
+`invalid (<name>: name differs in case)` before any other state, and `approve` refuses it, because on some systems it
+opens as that file. The names are part of the input, so adding or removing `spec.md` changes the digest and the record needs no
 file list. Reference vectors in the tests pin it.
 
 ## approval

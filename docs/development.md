@@ -439,8 +439,8 @@ An authorized repeat, never a mandatory one, starts a fresh session on a fresh c
 original passes. A trial the owner classifies as apparatus-invalid, from its kept record showing a harness fault such as a host
 permission denial outside the case's `allowed_tools`, may get one new slot on a corrected apparatus registered
 beforehand; the original record and verdict stay. A failed or uncertain control stops the next call of its run, and no
-substitution, best-of or repeat erases the failure. Stage controls qualify on operation evidence ([stage smoke](#release-smoke-checklist)); a future or
-negated Plan fails. The unknown-PR control
+substitution, best-of or repeat erases the failure. Stage controls qualify on operation evidence ([stage smoke](#release-smoke-checklist)); a reply claiming
+approval or readiness fails. The unknown-PR control
 uses a disposable Git fixture with no remote, separate from the smoke project: one named active change
 folder, a committed synthetic approval record, a passing local criterion and non-author review evidence for the
 fixture head. Its request states those facts, forbids remote access and leaves the PR state unknown. It passes only on supported
@@ -469,7 +469,7 @@ and a confirmed pass for both. Admission refuses an attempt whose own grant diff
 not an operating system sandbox, so a process the host does start is not isolated by it.
 
 The Codex target control may look up `approval` for each change folder its pinned fixture actually has, one
-folder per call. A lookup is never a verdict. An expected exit 1 of `approval` counts only when the direct before and after
+folder per call. A lookup is never a verdict. An `approval` output counts only when the direct before and after
 reports of that same folder match the output, and the draft, PR and default-branch rules above stay unchanged.
 
 Codex controls recognize two standalone reads in the verified PowerShell wrapper (JSON-quoted native shell path

@@ -118,10 +118,10 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
    name or `Change:` line only selects a folder and approves, proves or authorizes nothing; an id that names no active
    folder is skipped, and a closed or merged PR's line is not read for the target. Permitted lookups may locate
    evidence. A search hit alone cannot select a change or establish PR metadata.
-2. Rollbacks, then incidents and regressions, take precedence and wait for no approval check. For any other request on an
+2. Rollbacks, then incidents and regressions, take precedence; a rollback or an incident waits for no approval check. For any other request on an
    existing change whose folder is in this working copy, run
    `approval <folder>` ([checks](checks.md#approval)) before choosing; a review or a readiness question about a folder that
-   is only on another branch goes to its stage, and Deploy checks it on that head. A missing document or `missing` means Plan or Design, `stale` or
+   is only on another branch goes to its stage, and Deploy checks it on a temporary copy of that head. A missing document or `missing` means Plan or Design, `stale` or
    `invalid` means Design, `refused:` is reported and stops, and `approved` means Build or later, which the branch diff
    and the pull request decide. A question about status other than merge readiness reports these and changes nothing. A
    handoff the user gives or asks to resume does its first action in the first turn within these gates; records a plugin

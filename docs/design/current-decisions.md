@@ -249,7 +249,9 @@ Delivery does not rely on host-native delivery features such as Claude Code's `/
 or host command rules ([host facts](../research/host-facts.md)). They start only when the user types them or configures
 the host and differ between hosts, so delivery rules stay in the skills and GitHub server
 protection, which both hosts share. Deploy guards other open pull requests on the same base with a
-`git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). It exempts no pull request stacked on the candidate with the
+`git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). Both counts are
+written out in the `--not` form, because `cmd.exe` drops `^` and a head placed before `--not` passes wrongly. It
+exempts no pull request stacked on the candidate with the
 same base: a candidate cut from the middle of another pull request would merge that one's commits.
 
 The `change-approval` job holds a pull request whose named change folder has no record matching its documents. It is its

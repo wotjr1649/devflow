@@ -488,6 +488,9 @@ const WORDING = [
   [stageFile('design'), 'Report an `invalid` reason first.'],
   [stageFile('design'), 'Run `approve <folder> <digest> --by <approver>` with the digest shown. When commits are authorized, commit `approval.json` with the documents it binds right after.'],
   [stageFile('design'), 'since the commit that last changed `approval.json`, but only when `approval <folder>` run at the root of a temporary copy of that commit says `approved`; otherwise say that no approved copy is available and show the documents.'],
+  ['skills/devflow-design/assets/plan.md', 'intent and plan together at most 8,000 bytes'],
+  ['docs/specs/repository.md', '`git rev-list --count <candidate> --not <base> <protected>` must print the same number'],
+  ['docs/specs/workflow.md', 'Deploy checks it on a temporary copy of that head'],
   [stageFile('test'), 'When this session neither wrote the change nor briefed its implementation, review it here; otherwise brief a fresh read-only agent.'],
   [stageFile('test'), "Label reviews that carry the author's context, and forks, as same-context."],
   [stageFile('deploy'), 'move the folder with `git mv docs/changes/<id> docs/archive/<YYYY-MM-DD>-<id>`'],
@@ -601,6 +604,8 @@ const SLIMMED = [
   [DIAGNOSIS, 'Count each finding on its own', DIAGNOSIS, 'Record each failed attempt per finding in the existing report and keep it when work moves to another worker.'],
 ]
 test('entry-slim: each deleted sentence is gone and its rule stays in the file the spec names', () => {
+  // A deletion that takes the line break with it joins two list items.
+  for (const rel of lifecycleFiles()) assert.doesNotMatch(read(rel), /[.;:]- (\[ \] )?[A-Z]/, rel + ' joins two list items')
   for (const [rel, removed, home, survivor] of SLIMMED) {
     assert.ok(!read(rel).includes(removed), rel + ' still has: ' + removed)
     assert.ok(read(home).includes(survivor), home + ' lost: ' + survivor)

@@ -70,7 +70,22 @@ Trims, which change no rule:
 | Test, Independent review | Delete "Each review records its own head." | Test, Checks and Output |
 | Test, Independent review | Delete ": for a consequential change that is not trust or security this replaces a separate design review" | Design, Audit trust or security |
 | Diagnosis, step 6 | Delete "Count each finding on its own and keep its count when the worker changes." | Steps 5 and 6: attempts are recorded per finding and kept across workers |
-| Deploy | Inputs, Archive, Merge, Checks and Output reworded shorter; "so an uncommitted record does not count" and "Pin the verified current head" fold into the command that does it | The same sentences |
+| Deploy | The lines below replace their counterparts in Inputs, Archive, Merge, Checks and Output; the rest stays. "so an uncommitted record does not count" and "Pin the verified current head" fold into the command that does it | The same lines |
+
+Deploy's changed lines, defects 2 and 3 included:
+
+~~~markdown
+- Pull requests, the base, CI and operations. Local work has no pull request.
+- Merging, deploying and rolling back each need their own grant. Reuse one only for the same target and conditions; ask only for missing ones.
+In the last implementing pull request, before merging, move the folder with `git mv docs/changes/<id> docs/archive/<YYYY-MM-DD>-<id>` (local day) and commit the move, only when the folder has no uncommitted change and the target does not exist; create `docs/archive` first when absent. Without Git, move the folder. Archive an abandoned change as it is, with the reason in the pull request or report.
+- Watch pending CI for a bounded time, else report it as pending. Never rerun CI automatically.
+- Immediately before merging, recheck the base, head, rules, checks, changes and grants. Stop on any mismatch. Merge with `gh pr merge <n> --merge --match-head-commit <verified sha>`, then confirm the main SHA and CI.
+- [ ] An independent review covers the current head, or later commits provably only merge the default branch with an identical diff, change only an `approval.json`, or move a change folder unchanged.
+- [ ] A consequential change's folder, named by the `Change:` line, shows `build: ready` from `approval <folder>` with the current head checked out, and `git status --porcelain --ignored --untracked-files=all -- <folder>` prints nothing.
+- [ ] Findings are handled and the criteria evidenced; the pull request body names the reviewed SHA and the current head.
+- [ ] To protect other open pull requests, their exact heads are fetched into a complete clone and, for each, `git rev-list --count <candidate> --not <base>` prints the same number with `<protected>` added; a difference or a failed command holds the merge. A pull request stacked on the candidate, whose head is a later descendant of it, is exempt.
+A pull request summary with check and review evidence, `Refs #<n>`, no closing keyword and, for a consequential change, `Change: <id>`; then a merge commit, and an archive or health report.
+~~~
 
 Defects:
 

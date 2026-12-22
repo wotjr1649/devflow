@@ -17,7 +17,7 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 ### Write the spec and plan
 - Justify each tradeoff and recommend one option.
 - Reconcile the contract owners. Keep conflicts apart from proposals.
-- Write `plan.md`, and `spec.md` for contracts, which records only the changes to each owning spec and never restates it. On the small path, put the contract changes in `plan.md` under `## Contract changes` and write no `spec.md`. Complete each section once, without code. Before committing, exclude secrets, local paths, private data and logs.
+- Write `plan.md`, and `spec.md` for contracts, which records only the changes to each owning spec and never restates it. On the small path, put the contract changes in `plan.md` under `## Contract changes` and write no `spec.md`. Complete each section once, without code.
 - List the choices. Resolve the material ones with the user before the intent is final; until then leave the intent unchanged and record the questions in the drafts. A change to the goal, the criteria or the scope goes to Plan with the user.
 - When material owner decisions remain after lookup, use the decision-interview skill.
 - Map each criterion to tasks, observable assertions and forbidden outcomes, or justify the omission. Fix the gaps. Record progress separately.
@@ -30,7 +30,7 @@ Before asking for approval of a trust or security change, get an independent rea
 - Report an `invalid` reason first. Ask once, with the scope, the consequences, the checks and the current digest from `approval <folder>`. Reuse an approval that matches.
 - The user's explicit approval of that exact proposal approves `intent.md`, `plan.md` and `spec.md` once. Silence, alternatives or the intent alone cannot approve them. A changed proposal needs fresh evidence and approval.
 - Run `approve <folder> <digest> --by <approver>` with the digest shown. When commits are authorized, commit `approval.json` with the documents it binds right after.
-- An edit to a document bound to an approval makes it `stale`. After the required audits, ask once again with the diff since the commit that last changed `approval.json`, or say that no approved copy is available and show the documents. Hold Build and implementation review until they are approved.
+- An edit to a document bound to an approval makes it `stale`. After the required audits, ask once again with the diff since the commit that last changed `approval.json`, but only when `approval <folder>` run at the root of a temporary copy of that commit says `approved`; otherwise say that no approved copy is available and show the documents. Hold Build and implementation review until they are approved.
 
 ## Checks
 - [ ] `approval <folder>` shows `build: ready`.

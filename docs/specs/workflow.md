@@ -57,7 +57,7 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
   [Plan](../../skills/devflow-plan/assets/) and [Design](../../skills/devflow-design/assets/) templates. A project that keeps these documents elsewhere
   names the place in its AGENTS.md or CLAUDE.md.
 - Small path: a consequential change that is not trust or security, whose `intent.md` and `plan.md` together stay at
-  or under 2,000 `o200k_base` tokens, may put its contract changes in `plan.md` under `## Contract changes` instead of
+  or under 8,000 bytes with LF endings, may put its contract changes in `plan.md` under `## Contract changes` instead of
   `spec.md`; a draft that outgrows the limit or becomes trust or security moves them to `spec.md` before approval. The
   agent confirms both conditions before approval; `build: ready` proves neither.
 - `spec.md`, or that section, records only what changes in each owning spec (added, changed and removed rules, with the
@@ -92,8 +92,9 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
   silence, generic preference or an approval of the intent alone cannot approve it. A changed proposal needs fresh
   evidence and approval.
 - Approving again after an edit is one question. In Git the agent shows the diff since the commit that last changed
-  `approval.json`; when no approved copy is available (Git-free, or that commit is not in history) it says so and shows the
-  documents. It never presents another text as the approved one.
+  `approval.json`, when a temporary copy of that commit reads `approved`. When no approved copy is available (Git-free,
+  that commit is not in history, or it also holds a later edit) it says so and shows the documents. It never presents
+  another text as the approved one.
 - Only `build: ready` lets Build and downstream review start. Otherwise hold them pending approval, not the required
   design audit.
 - Identical content keeps its digest across rebase, cherry-pick or a copy. Without Git, a record in a folder that was
@@ -117,9 +118,10 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
    name or `Change:` line only selects a folder and approves, proves or authorizes nothing; an id that names no active
    folder is skipped, and a closed or merged PR's line is not read for the target. Permitted lookups may locate
    evidence. A search hit alone cannot select a change or establish PR metadata.
-2. Incidents and regressions take precedence. For an existing change whose folder is in this working copy, run
+2. Rollbacks, then incidents and regressions, take precedence; a rollback or an incident waits for no approval check. For any other request on an
+   existing change whose folder is in this working copy, run
    `approval <folder>` ([checks](checks.md#approval)) before choosing; a review or a readiness question about a folder that
-   is only on another branch goes to its stage, and Deploy checks it on that head. A missing document or `missing` means Plan or Design, `stale` or
+   is only on another branch goes to its stage, and Deploy checks it on a temporary copy of that head. A missing document or `missing` means Plan or Design, `stale` or
    `invalid` means Design, `refused:` is reported and stops, and `approved` means Build or later, which the branch diff
    and the pull request decide. A question about status other than merge readiness reports these and changes nothing. A
    handoff the user gives or asks to resume does its first action in the first turn within these gates; records a plugin
@@ -131,9 +133,9 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
 |---|---|
 | A requested rollback | Deploy |
 | Incident or regression signal | Maintain, then Plan for an authorized fix |
-| No intent, or its open questions remain | Plan |
+| A new change, or a consequential one with no intent or with open questions in it | Plan |
 | Drafts, or `missing`, `stale` or `invalid` | Design |
-| `build: ready`, current READY design audit if required and a known unmet criterion | Build, then Test on the diff |
+| `build: ready` and the current READY design audit if required, or a routine or ordinary change whose scope and checks are agreed; a known unmet criterion | Build, then Test on the diff |
 | Criteria met, missing or stale required review or matching open PR | Test if review is due even locally, else assess Deploy readiness |
 | Criteria and reviews complete, no open PR, folder not archived | Deploy to archive it |
 

@@ -11,7 +11,7 @@
 <Base, branch (ending in `/` and the change id) and worktree. Write "Git-free" when the project has no Git.>
 
 ## Contract changes
-<Small path only (not trust or security, intent and plan together at most 2,000 tokens): for each owning spec, the rules added, changed or removed. Delete this section otherwise.>
+<Small path only (not trust or security, intent and plan together at most 8,000 bytes): for each owning spec, the rules added, changed or removed. Delete this section otherwise.>
 
 ## Inputs and conditions
 <Inputs and conditions the checks depend on. Git-free: the sha256 of REVIEW.md when the project has one.>

@@ -20,16 +20,15 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 
 ### Clarify
 - From a quote or symptom, resolve the target, its impact, the files and the credible checks, using the request or read-only lookup. Never reconfirm a scope that is already clear and bounded.
-- Only the user's requests and existing grants authorize actions.
 - When targets compete, name them and ask which one before editing.
-- Ask once for each unresolved material decision or missing grant, and explain the consequences. Group independent choices and sequence dependent ones. State your assumptions; never guess a decision. When material owner decisions remain after lookup, use the decision-interview skill.
+- Ask once for each missing grant, with its consequences; ask dependent decisions in order. When material owner decisions remain after lookup, use the decision-interview skill.
 - Continue the permitted reads while a grant is pending. A grant cannot supply a tool: never try a shell or write tool that is unavailable. Without a writer, draft inline and report the blockage.
 - Report each check you cannot run, with its purpose and the reason. An exact diff may be enough. Without a credible check, explain why and hold edits.
 
 ### Write the intent
 Start the intent from the intent template. Complete every section, explain each decision, label proposals, and map each observable criterion to a check.
 
-A consequential change that is not trust or security, whose `intent.md` and `plan.md` together stay at or under 2,000 `o200k_base` tokens, takes the small path: it records its contract changes in `plan.md` under `## Contract changes` and has no `spec.md`. Confirm both conditions before approval; `build: ready` proves neither.
+A consequential change that is not trust or security, whose `intent.md` and `plan.md` together stay at or under 8,000 bytes with LF endings, takes the small path: it records its contract changes in `plan.md` under `## Contract changes` and has no `spec.md`. Confirm both conditions before approval; `build: ready` proves neither.
 
 ## Checks
 - [ ] Analysis stayed read-only and planning stopped before Build. Editing granted no commit or publication.

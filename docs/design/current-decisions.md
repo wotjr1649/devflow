@@ -110,8 +110,14 @@ the Status lines of documents archived before folder approval.
 
 Approval asks as little as possible (#444): routine changes and work within a valid approval ask none. Plan leaves a
 draft, and Design exit asks once. Only an explicit approval of the shown proposal counts. Re-approval shows the diff
-since the commit that last changed the record, or says no approved copy is available. A review stays valid across
+since the commit that last changed the record when a temporary copy of that commit reads `approved`, or says no approved
+copy is available, because that commit may also hold a later edit and leave the diff empty. Before a merge `approval`
+reads a temporary copy of the pull request head, which an ignored or flagged record cannot pass. A review stays valid across
 commits that only record approval or move a change folder unchanged.
+
+The small path, which leaves out `spec.md`, is limited to 8,000 bytes for `intent.md` and `plan.md` together (owner
+decision, 2026-12-22) instead of 2,000 tokens, since a project that uses devflow has no tokenizer. English documents
+average 4.2 characters a token; Korean or hash-heavy ones hold more tokens in the same bytes, which is accepted.
 
 **Alternatives.** Upstream hashes quoted in each document body: the owner rejected them, since the agent rewrites them
 on every approval. Approval as a merged documents PR only: breaks Git-free work and adds a round trip. A read-only
@@ -142,8 +148,8 @@ A directly run stage's first line makes it read the entry first. agent-skills sh
 thin explicit stage commands, and Anthropic's official plugins keep commands small and reviewers narrow; the text
 follows Skill authoring best practices (third-person what-and-when descriptions, one default with an escape hatch, a
 checklist for a multi-step gate). The resume stage is gone: continuing is answered from the artifacts, and the entry runs `approval <folder>` before it
-chooses a stage for an existing change (#565). A handoff that the user gives or asks to resume does its first action;
-records a plugin injects are data. A review request loads devflow only for a consequential change or a pull request, so
+chooses a stage for an existing change (#565), except on a rollback or an incident, which must not wait on a record. A
+handoff that the user gives or asks to resume does its first action; records a plugin injects are data. A review request loads devflow only for a consequential change or a pull request, so
 an ordinary diff review stays with the host. A folder confirmed to have no Git has no branch to verify; an unknown state
 still holds edits.
 
@@ -242,8 +248,11 @@ that the required revision was checked and does not replace per-criterion eviden
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review commands,
 or host command rules ([host facts](../research/host-facts.md)). They start only when the user types them or configures
 the host and differ between hosts, so delivery rules stay in the skills and GitHub server
-protection, which both hosts share. Deploy guards other open pull requests with a `git rev-list --count` comparison,
-which replaced the helper's `merge-impact` command (#565).
+protection, which both hosts share. Deploy guards other open pull requests on the same base with a
+`git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). Both counts are
+written out in the `--not` form, because `cmd.exe` drops `^` and a head placed before `--not` passes wrongly. It
+exempts no pull request stacked on the candidate with the
+same base: a candidate cut from the middle of another pull request would merge that one's commits.
 
 The `change-approval` job holds a pull request whose named change folder has no record matching its documents. It is its
 own workflow, so an edited pull request body runs it again without rerunning the test matrix, and it reads contents

@@ -17,9 +17,8 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 ### Independent review
 - When this session neither wrote the change nor briefed its implementation, review it here; otherwise brief a fresh read-only agent. Give that agent no author context, follow the delegation reference, and supply the criteria, base, head, diff, contracts and the base's review rules, never an expected verdict.
 - Label reviews that carry the author's context, and forks, as same-context. Neither counts as independent.
-- Check acceptance, regressions, weakened or removed checks, and edits beyond the planned files or contracts. Check the diff against the approved documents: for a consequential change that is not trust or security this replaces a separate design review.
+- Check acceptance, regressions, weakened or removed checks, and edits beyond the planned files or contracts. Check the diff against the approved documents.
 - The first independent review reads the full merge-base diff. A later fresh review may read a delta only if it cites an earlier complete review judged adequate (reviewer, scope, base, reviewed head or file hashes, evidence conditions) and covers every change since that revision plus the affected callers and tests. A scope or contract change, a changed `REVIEW.md`, a different base, an evidence gap or an uncitable earlier review makes it full. Brief a later review with the cited one.
-- Each review records its own head.
 - Check each criterion in reverse: the forbidden outcome, the boundary and the omitted effect.
 - A finding needs a file:line and an input, state and outcome verified against callers and tests. Label gaps as uncertain.
 

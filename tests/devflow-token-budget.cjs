@@ -10,13 +10,13 @@ const STAGES = ['plan', 'design', 'build', 'test', 'deploy', 'maintain'].map(sta
 const CORE = 'devflow/core.md'
 const ENTRY = 'devflow/SKILL.md'
 const CAPS = {
-  [CORE]: 600, [ENTRY]: 1000,
+  [CORE]: 600, [ENTRY]: 750,
   'devflow/references/branching.md': 600,
   'devflow/references/delegation.md': 600, 'devflow/references/diagnosis.md': 600,
 }
 // The text hooks/core.json delivers at startup, clear and compact, counted whole: at most the core cap (core-entry-split spec rule 7).
 const INJECTION_CAP = CAPS[CORE]
-const ROUTE_CAP = 2500
+const ROUTE_CAP = 2200
 // A route counts the core, the entry and one stage once each; a reference counts only against its own cap.
 const routeSize = (sizes, stage) => sizes[CORE] + sizes[ENTRY] + sizes[stage]
 // Discovery differs by host. Keep the all-skill ceiling and measure the implicit subset separately.

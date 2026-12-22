@@ -9,4 +9,4 @@ Use these steps in order on a failing check, a defect or an incident.
    review stops at the verified diagnosis or finding and makes no fix.
 5. Record each failed attempt per finding in the existing report and keep it when work moves to another worker. Add no
    new file, store or log.
-6. Stop after two failed fixes of one finding. Count each finding on its own and keep its count when the worker changes.
+6. Stop after two failed fixes of one finding.

@@ -33,7 +33,8 @@ Applies to AGENTS.md, SKILL.md, references and delegation briefs. It follows
   words) and `## Working rules` (the lean coding rules and restraint lines as complete sentences that every session and
   every implementer follows). [Core delivery](workflow.md#session-start) prints it at every session start.
 - `devflow` (`SKILL.md`) is the automatic entry and a headed router: `# devflow`, `## Before routing`,
-  `## Choose the stage` (a table), `## Gates` (a checklist), `## Reports and shared work`, `## Helper` and `## References`. It
+  `## Choose the stage` (one line with the stage path and a table that names stages), `## Gates` (a checklist),
+  `## Reports and shared work`, `## Helper` and `## References`. It
   identifies the change, routes to a stage, keeps the approval gate and the branch check, resumes a handoff, holds the
   reporting and shared-write safeguards and names the helper path. It links the core as the fallback when delivery
   did not arrive.
@@ -102,14 +103,14 @@ document limit.
 | Unit | Limit |
 |---|---|
 | core `skills/devflow/core.md` | 600 |
-| entry `skills/devflow/SKILL.md` | 1,000 |
+| entry `skills/devflow/SKILL.md` | 750 |
 | entry and independent descriptions combined | 250 |
 | routing fixture B minus A | 112 |
 | `references/branching.md` | 600 |
 | `references/delegation.md` | 600 |
 | `references/diagnosis.md` | 600 |
 | `hooks/core.json` `additionalContext` (header and body; startup, clear and compact) | 600 |
-| core, entry and one stage | 2,500 |
+| core, entry and one stage | 2,200 |
 | all skill descriptions together | 499 |
 | project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |

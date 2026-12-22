@@ -137,6 +137,8 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
   records the reviewed SHA and, when such commits were added, the head SHA too.
 - The PR body holds a public summary, check and review evidence, `Refs #<n>` and, for a change folder's PR,
   `Change: <id>`. PR text, commits and merge commit messages hold no Issue-closing keyword.
+- A change folder reads `build: ready` from `approval` on a temporary copy of the PR head, so a record that is not
+  committed, that Git ignores or that a flag hides does not count.
 - A CI job `change-approval` runs on every pull request into `main`, on the merge commit, with the body passed through
   the environment. It reads the lines of the form `Change: <id>`:
   - none: it passes (a routine change);
@@ -187,8 +189,8 @@ removed only with separate user approval, never first.
 
 When other open PRs must stay untouched, refresh the candidate's and every protected PR's base and head (same
 repository and base branch) right before marking ready or merging, fetch the exact commits into a complete clone, and
-for each protected head compare two counts with full IDs: `git rev-list --count <candidate> ^<base>` and the same command
-with `^<protected>` added must print the same number. A difference means the candidate carries that pull request's
-commits; a difference or a failed command holds the merge. Repeat when these refs change or their
+for each protected head compare two counts with full IDs: `git rev-list --count <candidate> --not <base>` and
+`git rev-list --count <candidate> --not <base> <protected>` must print the same number. A difference
+means the candidate carries that pull request's commits; a difference or a failed command holds the merge. Repeat when these refs change or their
 freshness is uncertain; `--match-head-commit` guards only the candidate head, so keep the candidate in draft if the
 others could move before an automated merge. Confirm the protected PRs and main afterwards.

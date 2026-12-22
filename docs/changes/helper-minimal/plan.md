@@ -7,13 +7,16 @@ Ship the [spec](spec.md).
 1. **Helper.** `skills/devflow/scripts/devflow-check.cjs` rewritten; exports `main` only. `scripts/devflow-stage` takes over the two path
    functions it imports, reduced to what it uses. Tests: a new `tests/devflow-check.test.js`; delete
    `devflow-local`, `devflow-remote`, `devflow-paths`, `approval-history`, `approval-pr`, `folder-approval` and `cycle-lite` tests with their support files, after moving any assertion
-   that covers something kept. `process-stdio`, `devflow-stage` and `shell-harness` tests follow the helper.
+   that covers something kept. `process-stdio`, `devflow-stage` and `shell-harness` tests follow the helper, and `evals/shell/guard.cjs` accepts the new command
+   forms only.
 2. **CI.** `.github/workflows/change-approval.yml`; the job leaves `test.yml`. `tests/change-approval.cjs` and its test.
 3. **Skills.** The files in the spec's table, then `node scripts/build-core-hook.cjs`. `tests/skills.test.js` and
    `tests/devflow-token-budget.cjs` follow the changed contracts.
-4. **Evals.** `approval-given` gets a `plan.md` in its fixture and a version 2 pattern; the expected `smoke.approval` lines of the
-   fixtures change. The two `auth-token-check` fixtures keep their version 1 records, which also covers reading them.
-5. **Documents.** The specs and other documents named in the spec; delete `docs/specs/delegation-check.md` and `skills/devflow/references/approval.md`.
+4. **Evals.** `approval-given` keeps its prompt and gets a `plan.md` in its fixture; its graders expect no `approval.json`, an `approval` run and one
+   question. A new case `approval-given-folder` approves the whole folder and expects a version 2 record. `tests/evals.test.js` follows. The expected
+   `smoke.approval` lines of the fixtures change. The two `auth-token-check` fixtures keep their version 1 records, which also covers reading them.
+5. **Documents.** The specs and other documents named in the spec; delete `docs/specs/delegation-check.md` and `skills/devflow/references/approval.md`,
+   with their entries in `scripts/build-plugin-package.cjs` and `tests/plugin-package.test.js`.
 6. Archive this folder in the same pull request, with `git mv`.
 
 ## Git
@@ -30,17 +33,20 @@ Checked while drafting: all 65 archived records match their documents under the 
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures.
 - `node tests/devflow-token-budget.cjs`, `git diff --check`: exit 0.
 - `node skills/devflow/scripts/devflow-check.cjs approval docs/archive/<date>-helper-minimal`: `build: ready`, read from this change's version 1 record.
-- Mutation check for the review: return `approved` without comparing digests, and drop the link check; each must fail a test.
+- Mutation check for the review: return `approved` without comparing digests, drop the link check on reading, and write the record in place
+  instead of by rename; each must fail a test.
 
 ## CI
 The three required test jobs and `change-approval` on the pull request. The moved job keeps its name, so the ruleset can name it later.
 
 ## Risks
 - **A record of version 2 read by an older installed helper** is `invalid`, and that session holds. Update both hosts together.
-- **An uncommitted record reads as ready.** CI checks the merge commit, so the pull request fails there. Until the check is required, Deploy's own
-  check on the current head is the only stop.
+- **An uncommitted record reads as ready.** CI reads the merge commit and fails there, which blocks only once the check is required.
+  Deploy's own check therefore also requires a clean folder.
 - **A delegate that plants Git configuration** is no longer detected by devflow (owner decision 2).
-- **A folder reached through a link** is refused; the message says so. Running from inside the project avoids it for a linked parent.
+- **A folder reached through a link** is refused; the message says so. Running from the project root with a relative path avoids it for
+  a linked parent, such as the macOS temporary folder.
+- **A file swapped between its check and its read** by another local process is no longer detected. Such a process already runs as the user.
 - **Skill wording changes behavior that only paid runs measure.** The core text changes, so the 0.24.0 release run covers it.
 - Undo: revert the merge commit. Version 2 records written meanwhile need a new approval under the old helper.
 

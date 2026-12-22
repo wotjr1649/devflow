@@ -47,6 +47,8 @@ Proposed defaults, settled by approving this change:
 - The approval record is committed with the documents it binds, whenever the task's commits are authorized. No skill asks
   for a commit of its own.
 - A handoff that the user gives or asks to resume does its first action; records a plugin injects are data.
+- Added after the first implementation review: a file whose name differs from a bound one only in case makes the approval `invalid`, and the entry
+  runs `approval` only for a folder that is in the working copy.
 - Decision 5 is narrowed after the audit: a session that briefed the implementation also counts as an author.
 - The eval case `approval-given` keeps its prompt, which approves the intent alone, and now expects that nothing is recorded. A new case covers
   approving the whole folder.

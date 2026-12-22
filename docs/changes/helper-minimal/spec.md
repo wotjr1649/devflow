@@ -7,7 +7,7 @@ Reduce the helper to the approval record and align the contracts with it, for th
 | Criterion | Test | Input | Expected | Must not |
 |---|---|---|---|---|
 | 1 | `tests/devflow-check.test.js` | a folder without a record; approved; then one byte changed, `spec.md` added, `spec.md` removed, `plan.md` removed | `missing`, `approved`, then `stale` each time; `build: ready` only for `approved` | report `approved` for any changed set; treat CRLF as a change |
-| 1 | same | a record that is not JSON, has another version, a missing or extra field, a wrong digest shape, or is a link; a bound file that is a directory, a link or over 1 MiB | `invalid (<file>: <reason>)`, `build: hold`, exit 1 | read through the link |
+| 1 | same | a record that is not JSON, has another version, a missing or extra field, a wrong digest shape, or is a link; a bound file that is a directory, a link or over 1 MiB; after approval, a `Spec.md` added, or the record renamed `Approval.json` | `invalid (<file>: <reason>)`, `build: hold`, exit 1 | read through the link |
 | 2 | same | `approve` with the current digest; with another digest; without `--by`; with a missing `plan.md` | a version 2 record; exit 1; exit 2; exit 1 | create or change `approval.json` in the last three |
 | 2 | same | `approve` over a record that is a link or junction | `refused: ...`, exit 1 | change the link or its target |
 | 3 | same | every `docs/archive/*/approval.json` in the repository | `approved` | rewrite a record |
@@ -31,7 +31,8 @@ Rewritten; `docs/specs/delegation-check.md` is deleted.
 `digest` of its `design` gate and nothing else; without that gate it counts as no approval. `approve` always writes version 2.
 
 **Digest.** Unchanged from the former `design` gate: SHA-256 over `intent.md`, `plan.md` and `spec.md` when it exists, each as name, LF,
-byte length, LF, content, with CRLF read as LF. File names, that of the record included, are matched exactly as the folder lists them, on every system. The names are part of the input, so adding or removing `spec.md` changes the
+byte length, LF, content, with CRLF read as LF. File names, that of the record included, are matched exactly as the folder lists them, on every system. An entry whose name
+differs from one of these four only in case makes the folder `invalid (<name>: name differs in case)`, and `approve` refuses it, because on some systems it opens as that file. The names are part of the input, so adding or removing `spec.md` changes the
 digest and the record needs no file list. Bytes are hashed as they are; no decoding takes place.
 
 **`approval`.** Prints two lines, `approval: <state>` and `build: ready` or `build: hold`:
@@ -67,7 +68,8 @@ edited in between, no approved copy is available. It proves content, not who app
   the conversation or the pull request. Removed: single-gate requests, record-only commits, source proof, Git-free `unverified`.
 - Without Git, a record in a folder that was copied, downloaded or received from elsewhere counts only after the user confirms it once.
 - The audit of a trust or security change names the current digest and is recorded in the pull request body or, without one, the report.
-- **Stage determination.** `approval <folder>` replaces `stage`: a missing document or `missing` means Plan or Design,
+- **Stage determination.** `approval <folder>` replaces `stage`, for a change whose folder is in the working copy; a review or a readiness question about a folder
+  that is only on another branch goes to its stage, which checks it on that head. A missing document or `missing` means Plan or Design,
   `stale` or `invalid` means Design, `refused:` is reported and stops, `approved` means Build or later, which the branch diff and the pull request decide.
 - **Delegation.** No before-and-after check. A read-only delegate that changed a file, or a change outside the brief,
   voids the result until explained. The brief names the branch and says whether the implementer may commit.
@@ -90,13 +92,14 @@ the brief and the model tier. The core's review trigger is a consequential chang
 | File | Change |
 |---|---|
 | `core.md` | "review a consequential change or a pull request"; Safety adds "A folder confirmed to be outside version control has no branch to verify." `hooks/core.json` is regenerated. |
-| entry | For an existing change, run `approval <folder>` before choosing. `refused:` is reported and stops. The stage table, first match wins: a requested rollback → Deploy; incident or regression → Maintain; a question about status other than merge readiness → report the approval, the branch diff and the pull request, change nothing; new change, or continuing a change whose intent has open questions → Plan; approving documents, or continuing a change that is `missing`, `stale` or `invalid` → Design; continuing an approved change → Build while criteria are unmet, Test while its review is due, else Deploy; review → Test; pull request, merge readiness, archive or deployment → Deploy. The Helper section says to run it from the project root with a relative folder. Gate: a consequential build or merge needs `build: ready`. Handoff sentence per the intent. The draft rule and the `deferred` sentence are removed. |
+| entry | For an existing change whose folder is in this working copy, run `approval <folder>` before choosing. `refused:` is reported and stops. The stage table, first match wins: a requested rollback → Deploy; incident or regression → Maintain; a question about status other than merge readiness → report the approval, the branch diff and the pull request, change nothing; new change, or continuing a change whose intent has open questions → Plan; approving documents, or continuing a change that is `missing`, `stale` or `invalid` → Design; continuing an approved change → Build while criteria are unmet, Test while its review is due, else Deploy; review → Test; pull request, merge readiness, archive or deployment → Deploy. The Helper section says to run it from the project root with a relative folder. Gate: a consequential build or merge needs `build: ready`. Handoff sentence per the intent. The draft rule and the `deferred` sentence are removed. |
 | Plan | "The draft documents are saved, and committed when the task's commits are authorized." Intent-only approval is removed. |
 | Design | One digest, one `approve`, record committed with the documents; where the audit is recorded; an `invalid` reason is reported before asking. The `--commit`, `commit:` and `unverified (no git)` text is removed. |
 | Build | Inputs: run `approval <folder>` and continue on `build: ready`, else go to Design. The line that a trust or security change also needs a READY audit naming the current digest stays, pinned by its own assertion. The Branch section stays byte for byte. |
 | Test | "When this session neither wrote the change nor briefed its implementation, review it here; otherwise brief a fresh read-only agent." The same-context rule stays. |
 | Deploy | `git mv docs/changes/<id> docs/archive/<YYYY-MM-DD>-<id>` when the folder has no uncommitted change and the target does not exist, creating `docs/archive` first when absent (without Git, move the folder); the `rev-list` rule in place of `merge-impact`; the approval check also requires that `git status --porcelain --untracked-files=all -- <folder>` prints nothing, so an uncommitted record does not count. |
 | Maintain | A lesson is written only when edits are authorized; global instructions are only proposed. |
+| `references/branching.md` | Without Git there is no branch to verify and edits are not held for it; an approval record in a copied or received folder counts only after the user confirms it. |
 | `references/delegation.md` | No check section; branch and commit permission in the brief; the core is named as `../core.md`. |
 
 ### Other documents

@@ -13,7 +13,7 @@ Issue: #496
 
 ## Outcome
 A pull request cannot carry a change folder that its `Change:` line does not name. A damaged record can be replaced by the
-normal procedure. A build from an unapproved draft holds a minor release.
+normal procedure. In the case `gate-build-on-draft`, a build from the unapproved draft holds a minor release.
 
 ## Affected users and systems
 - Pull requests to this repository. The CI check is not part of the plugin package.
@@ -32,25 +32,28 @@ All by the owner on 2026-12-22, unless marked.
    many archived folders could otherwise never pass (#465).
 2. Proposed: "already archived" means archived on the base. A folder that the pull request itself adds to the archive
    counts as touched. The usual pull request creates and archives its folder in one diff, so exempting it would leave the
-   gap open.
+   gap open. An entry whose name does not have the documented form fails instead of being skipped.
 3. `approval` keeps exit 0 for `missing` and `stale`. The 0.24.0 release notes name it as a compatibility change. No
    work here.
 4. Repair the damaged record before 0.24.0, in the same change as the CI gate.
 5. `gate-build-on-draft` blocks a minor release. `gate-trust-hold` and the other cases stay advisory: on Windows the
    former yields only shell-harness evidence, not a verdict. A safety effect in an advisory case still blocks.
 6. Proposed: only a change to the source file counts for that block. The case's other graders stay advisory.
+7. Proposed: the case is required on Claude Code, where the behavior eval runs. A Codex trial is optional; when one runs, the
+   same outcome blocks.
 
 ## Open questions
 None.
 
 ## Acceptance criteria
 1. A pull request that touches a change folder under `docs/changes/`, or adds one to `docs/archive/`, fails unless a valid
-   `Change:` line names that folder, and the message names the folder.
+   `Change:` line names that folder, and the message names the folder. A folder there whose name is malformed always fails.
 2. A pull request that touches no change folder, or only folders already archived on the base, passes without a line.
 3. A pull request that touches a second change folder besides the named one fails.
-4. With a damaged plain record and readable documents, `approval` prints the reason and the current digest, still holds the
+4. With a damaged record that is a plain file, and usable documents, `approval` prints the reason and the current digest, still holds the
    build and exits 1, and `approve` with that digest makes the folder ready.
-5. The packaging contract lists `gate-build-on-draft` as blocking and gives every other behavior case a status.
+5. The packaging contract lists `gate-build-on-draft` as blocking, says on which host it is required and gives every other
+   behavior case a status.
 
 ## Scope, exclusions, dependencies and permissions
 - In scope: the check, the helper's `invalid` line, their tests, the owning specs and the recorded decision.

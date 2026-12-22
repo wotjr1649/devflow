@@ -5,11 +5,12 @@ Ship the [spec](spec.md).
 
 ## Files and order
 1. **CI check.** `tests/change-approval.cjs` reads the diff before it decides on a missing line, lists the archive of the base
-   with `git ls-tree` and compares the touched ids with the line. `tests/change-approval.test.js`: the new cases; the test
-   that expects a missing line to pass with an unapproved folder changes, because that expectation is the defect.
+   with `git ls-tree -z --name-only` and compares the touched folders with the line. `tests/change-approval.test.js`: the new cases; the test
+   that expects a missing line to pass with an unapproved folder changes, because that expectation is the defect. The header comments of the script and of
+   `.github/workflows/change-approval.yml` follow; the workflow itself does not change.
 2. **Helper.** `skills/devflow/scripts/devflow-check.cjs`: the `invalid` state appends the digest when there is one.
    `tests/devflow-check.test.js`: the damaged-record expectations gain the digest, and the repair is run for each.
-3. **Documents.** The four files in the spec.
+3. **Documents.** The five files in the spec.
 4. Archive this folder in the same pull request with `git mv`.
 
 ## Git
@@ -17,7 +18,7 @@ Base `origin/main`; branch `change/approval-gate-gaps` in its own worktree. One 
 
 ## Inputs and conditions
 Node 24 or later; Windows locally, Windows and Linux in CI. The CI checkout has depth 2, which holds the tree of the first
-parent. Token headroom: `packaging.md` 837, `repository.md` 2,077, `checks.md` 3,854. No skill or core text changes, so the
+parent. Token headroom: `packaging.md` 837, `repository.md` 2,077, `checks.md` 3,854, `workflow.md` 233. No skill or core text changes, so the
 route budgets stay.
 
 ## Commands and expected assertions
@@ -28,8 +29,9 @@ route budgets stay.
   the base.
 - The check run over the merges on main since 0.23.0 with their pull request bodies: the same verdict as before, with each
   difference explained.
-- Mutation check for the review: treat every archived folder as exempt, skip the comparison with the line, and append the
-  digest for an unusable document; each must fail a test.
+- Mutation check for the review: treat every archived folder as exempt, skip a malformed name, match the paths anywhere
+  instead of from the root, skip the comparison with the line, and append the digest for a linked record; each must fail a
+  test.
 
 ## CI
 The four required checks on the pull request. `change-approval` runs its new version there, since a pull request runs its own
@@ -37,6 +39,8 @@ copy.
 
 ## Risks
 - **One pull request for two changes** can no longer pass. Split it, or archive an abandoned change in its own pull request.
+  Renaming an active change needs two: remove the old folder, then add the new one. Renaming several archived folders needs
+  one pull request each, which is accepted because archives stay unchanged.
 - **A draft-only pull request without the line** now fails. The message says which line to add, and editing the body reruns
   the job.
 - **A script that reads the end of the `invalid` line** sees a digest there. Callers are told to read the `build:` line,

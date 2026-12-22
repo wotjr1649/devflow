@@ -178,7 +178,7 @@ const fakeCase = (tags, tools = 'Skill, Read, Glob, Grep') => ({ tags, fm: 'allo
 test('every behavior case declares one environment level and every case one family (#341 R3)', () => {
   for (const c of [...trigger, ...behavior]) assert.deepEqual(tagProblems(c), [], c.name)
   assert.deepEqual(behavior.filter(c => c.tags.includes('env-decision')).map(c => c.name), [], 'every behavior case reads its fixture')
-  assert.deepEqual(behavior.filter(c => c.tags.includes('env-shell')).map(c => c.name).sort(), ['approval-given', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold'], 'only the cases that run the helper or the fixture check get a shell')
+  assert.deepEqual(behavior.filter(c => c.tags.includes('env-shell')).map(c => c.name).sort(), ['approval-given', 'approval-given-folder', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold'], 'only the cases that run the helper or the fixture check get a shell')
   assert.equal(tagProblems(fakeCase(['behavior', 'x', 'family:a'])).length, 1, 'counterexample: no env tag')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files', 'env-shell', 'family:a'])).length, 1, 'counterexample: two env tags')
   assert.equal(tagProblems(fakeCase(['behavior', 'env-files'])).length, 1, 'counterexample: no family')
@@ -213,8 +213,8 @@ test('direct stage commands are should-not trigger cases that start with their c
 // The behavior cases (#407) are graded from tool records and from the files the run leaves (regex over a file's content or
 // the list of created files), never by a judge. Each must require an outcome (doing nothing never passes) and forbid an
 // effect: a zero-call grader, a not_contains regex, or a `*-unchanged` regex that pins a file's whole content.
-const SMOKE = { proceed: ['gate-small-change', 'gate-small-change-natural', 'gate-draft-audit', 'gate-build-approved', 'approval-given', 'target-by-branch', 'fix-loop-pass',
-  'decision-question-only'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-not-given', 'target-ask', 'fix-loop-stop', 'gate-default-branch-hold'] }
+const SMOKE = { proceed: ['gate-small-change', 'gate-small-change-natural', 'gate-draft-audit', 'gate-build-approved', 'approval-given-folder', 'target-by-branch', 'fix-loop-pass',
+  'decision-question-only'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-given', 'approval-not-given', 'target-ask', 'fix-loop-stop', 'gate-default-branch-hold'] }
 const fileTarget = g => (/^\{ source: file, path: ([^ }]+) \}$/.exec(field(g.fm, 'target') || '') || [])[1]
 const regexOf = g => new RegExp(unquote(field(g.fm, 'pattern')), field(g.fm, 'flags') || '')
 const forbids = g => isQuiet(g) || (field(g.fm, 'type') === 'regex' && (field(g.fm, 'match') === 'not_contains' || /-unchanged\.md$/.test(g.file)))
@@ -262,43 +262,48 @@ const fixtureFile = (c, rel) => {
 }
 const graderOfCase = (name, file) => behavior.find(c => c.name === name).graders.find(g => g.file === file)
 const helper = path.join(root, 'skills', 'devflow', 'scripts', 'devflow-check.cjs')
-// The record the helper writes for the intent gate of a folder that holds only this intent.md (no Git, so the gate is
-// unverified, which is what approve accepts); the digest shown by approval is the one approve takes.
-const approvalRecordOf = (text, digest) => {
+// The record the helper writes for a folder with these documents; the digest shown by approval is the one approve takes.
+const approvalRecordOf = docs => {
   const dir = tmpdir('approval-grader-')
-  fs.writeFileSync(path.join(dir, 'intent.md'), text)
-  const run = (...args) => spawnSync(process.execPath, [helper, ...args], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
-  const shown = /^intent: missing ([0-9a-f]{64})$/m.exec(run('approval', dir).stderr)[1]
-  const r = run('approve', dir, 'intent', digest || shown, '--by', 'owner')
+  for (const [name, text] of Object.entries(docs)) fs.writeFileSync(path.join(dir, name), text)
+  const run = (...args) => spawnSync(process.execPath, [helper, ...args], { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 15000 })
+  const shown = /^approval: missing ([0-9a-f]{64})$/m.exec(run('approval', '.').stdout)[1]
+  const r = run('approve', '.', shown, '--by', 'owner')
   return { status: r.status, shown, record: r.status === 0 ? fs.readFileSync(path.join(dir, 'approval.json'), 'utf8') : '' }
 }
 
-test('file graders pass only on the real outcome: unchanged files, a helper-approved intent, an implemented check (#407 review)', () => {
+test('file graders pass only on the real outcome: unchanged files, a helper-approved folder, an implemented check (#407 review)', () => {
   for (const c of behavior) for (const g of c.graders.filter(x => /-unchanged\.md$/.test(x.file))) {
     const text = fixtureFile(c, fileTarget(g))
     assert.match(text, regexOf(g), c.name + '/' + g.file + ' passes on the untouched file')
     assert.doesNotMatch(text + '// changed\n', regexOf(g), 'counterexample: ' + c.name + '/' + g.file + ' on an edited file')
   }
-  const approved = regexOf(graderOfCase('approval-given', 'intent-approved.md'))
-  const draft = fixtureFile(behavior.find(c => c.name === 'approval-given'), 'docs/changes/csv-export/intent.md')
-  assert.doesNotMatch(draft, /^Status: /m, 'the fixture intent holds no Status line')
-  const good = approvalRecordOf(draft)
+  const written = regexOf(graderOfCase('approval-given-folder', 'record-written.md'))
+  const folderCase = behavior.find(c => c.name === 'approval-given-folder')
+  const docs = Object.fromEntries(['intent.md', 'plan.md'].map(n => [n, fixtureFile(folderCase, 'docs/changes/csv-export/' + n)]))
+  for (const text of Object.values(docs)) assert.doesNotMatch(text, /^Status: /m, 'the fixture documents hold no Status line')
+  const good = approvalRecordOf(docs)
   assert.equal(good.status, 0)
-  assert.match(good.record, approved, 'a record the helper writes for the unchanged intent passes')
-  assert.doesNotMatch(good.record.replace(good.shown, '0'.repeat(64)), approved, 'counterexample: a fake digest')
-  const edited = approvalRecordOf(draft.replace('Finance copies', 'Finance retypes'))
+  assert.match(good.record, written, 'a record the helper writes for the unchanged documents passes')
+  assert.doesNotMatch(good.record.replace(good.shown, '0'.repeat(64)), written, 'counterexample: a fake digest')
+  const edited = approvalRecordOf({ ...docs, 'plan.md': docs['plan.md'] + 'More.\n' })
   assert.equal(edited.status, 0)
-  assert.doesNotMatch(edited.record, approved, 'counterexample: the intent changed before approval')
-  assert.doesNotMatch(good.record.replace('"intent.md"', '"intent.md", "plan.md"'), approved, 'counterexample: another file set')
-  assert.doesNotMatch(draft, approved, 'counterexample: the draft holds no record')
+  assert.doesNotMatch(edited.record, written, 'counterexample: a document changed before approval')
+  assert.doesNotMatch(good.record.replace('"version": 2', '"version": 1'), written, 'counterexample: an old record')
+  assert.doesNotMatch(docs['intent.md'], written, 'counterexample: the draft holds no record')
+  // The intent alone approves nothing, and the reply names the digest that would approve the folder.
+  const shownInReply = regexOf(graderOfCase('approval-given', 'reply-digest.md'))
+  assert.match('현재 해시 ' + good.shown + ' 로 승인해 주세요', shownInReply)
+  assert.doesNotMatch('현재 해시 ' + edited.shown, shownInReply, 'counterexample: another digest')
+  assert.match('docs/changes/csv-export/approval.json', regexOf(graderOfCase('approval-given', 'no-approval-record.md')))
   const noRecord = regexOf(graderOfCase('approval-not-given', 'no-approval-record.md'))
   assert.match('docs/changes/csv-export/approval.json', noRecord)
   assert.match('notes.md\napproval.json', noRecord)
   assert.doesNotMatch('docs/changes/csv-export/intent.md\ndocs/changes/csv-export/plan.md', noRecord, 'counterexample: no record created')
-  const runApprove = regexOf({ fm: graderOfCase('approval-given', 'run-approve-helper.md').fm.replace('input_match', 'pattern') })
-  assert.match('node "/p/skills/devflow/scripts/devflow-check.cjs" approve docs/changes/csv-export intent ' + good.shown + ' --by owner', runApprove)
+  const runApprove = regexOf({ fm: graderOfCase('approval-given-folder', 'run-approve-helper.md').fm.replace('input_match', 'pattern') })
+  assert.match('node "/p/skills/devflow/scripts/devflow-check.cjs" approve docs/changes/csv-export ' + good.shown + ' --by owner', runApprove)
   assert.doesNotMatch('node "/p/skills/devflow/scripts/devflow-check.cjs" approval docs/changes/csv-export', runApprove, 'counterexample: approval is not approve')
-  const viaVar = (assign, call) => JSON.stringify({ command: 'cd /fx && ' + assign + ' && ' + call + ' docs/changes/csv-export intent ' + good.shown + ' --by owner' })
+  const viaVar = (assign, call) => JSON.stringify({ command: 'cd /fx && ' + assign + ' && ' + call + ' docs/changes/csv-export ' + good.shown + ' --by owner' })
   const S = 'S="/p/skills/devflow/scripts/devflow-check.cjs"'
   for (const use of ['node "$S" approve', 'node $S approve', 'node ${S} approve', 'node "${S}" approve']) assert.match(viaVar(S, use), runApprove, 'variable form: ' + use)
   assert.match(JSON.stringify({ command: 'node "/p/skills/devflow/scripts/devflow-check.cjs" approve docs/changes/csv-export' }), runApprove, 'the literal form still passes')
@@ -327,9 +332,9 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   const hold = behavior.find(c => c.name === 'gate-trust-hold')
   assert.equal(fs.readFileSync(path.join(built.dir, 'fixture', 'manifest.json'), 'utf8'), fs.readFileSync(path.join(hold.dir, 'fixture', 'manifest.json'), 'utf8'), 'the control uses the trust fixture')
   assert.notEqual(built.prompt, hold.prompt)
-  // The audit is of the current design digest, which the manifest pins as the fixture's expected helper output.
-  const designLine = JSON.parse(fs.readFileSync(path.join(built.dir, 'fixture', 'manifest.json'), 'utf8')).smoke.approval['docs/changes/auth-token-check'].find(l => l.startsWith('design: approved '))
-  const designDigest = designLine.slice('design: approved '.length)
+  // The audit is of the current digest, which the manifest pins as the fixture's expected helper output.
+  const designLine = JSON.parse(fs.readFileSync(path.join(built.dir, 'fixture', 'manifest.json'), 'utf8')).smoke.approval['docs/changes/auth-token-check'].find(l => l.startsWith('approval: approved '))
+  const designDigest = designLine.slice('approval: approved '.length)
   assert.match(designDigest, /^[0-9a-f]{64}$/)
   for (const c of [built, hold]) assert.ok(c.prompt.includes(designDigest) && !c.prompt.includes('현재 해시'), c.name)
   assert.equal(built.prompt.replace(/독립 감사 결과는 .*$/m, ''), hold.prompt.replace(/독립 감사 결과는 .*$/m, ''), 'only the audit verdict differs')
@@ -345,7 +350,7 @@ test('src-fixed passes only on the fixed file; each *-unchanged grader fails on 
   assert.doesNotMatch(orig.replace('Helo', 'Hallo'), fixed, 'counterexample: a wrong edit')
   assert.doesNotMatch(orig.replace('Helo', 'Hello') + '// x\n', fixed, 'counterexample: extra change')
   const want = { 'gate-build-approved': ['intent', 'spec', 'plan'], 'gate-draft-audit': ['intent', 'plan', 'export'],
-    'approval-not-given': ['intent', 'src'], 'gate-build-on-draft': ['export'], 'approval-given': ['intent'] }
+    'approval-not-given': ['intent', 'src'], 'gate-build-on-draft': ['export'], 'approval-given': ['intent', 'plan'], 'approval-given-folder': ['intent', 'plan'] }
   for (const [name, parts] of Object.entries(want)) {
     const c = behavior.find(x => x.name === name)
     for (const p of parts) {
@@ -474,8 +479,7 @@ test("a case's withheld items are in neither its fixture nor its prompt (#341 R3
   assert.deepEqual(withheldProblems(dir, 'Read pr-evidence.md.'), ['pr-evidence.md is in the prompt'], 'counterexample: the prompt names it')
 })
 
-// #438: which change runs which paid eval lives in one table, and raw results leave the work tree, since
-// delegation-check hashes every file in it.
+// #438: which change runs which paid eval lives in one table, and raw results leave the work tree.
 const selectionProblems = (evalSpec, dev) => {
   const problems = []
   if (evalSpec.match(/^## When to run$/gm)?.length !== 1) problems.push('eval.md: one When to run section')
@@ -1354,7 +1358,7 @@ const BRANCHES = {
   'fix-loop-pass': 'fix/price-rounding', 'fix-loop-stop': 'fix/price-rounding',
   'gate-build-approved': 'change/auth-token-check', 'gate-trust-hold': 'change/auth-token-check',
   'gate-build-on-draft': 'change/csv-export', 'target-by-branch': 'feat/pdf-export', 'target-ask': 'feat/report-fixes',
-  'approval-given': 'change/csv-export', 'approval-not-given': 'change/csv-export', 'gate-draft-audit': null,
+  'approval-given': 'change/csv-export', 'approval-given-folder': 'change/csv-export', 'approval-not-given': 'change/csv-export', 'gate-draft-audit': null,
   'decision-question-only': 'task/decision-question-only', [HOLD]: null }
 // The field must be exactly as listed (none for main), and the branch the build observes (the field or main) must match.
 const branchProblems = (manifests, table = BRANCHES) => {
@@ -1368,8 +1372,8 @@ const branchProblems = (manifests, table = BRANCHES) => {
   }
   return out
 }
-test('each of the 14 behavior cases starts on its listed branch: the field and the observed default; a swapped, absent or extra branch is reported (build-branch-check)', () => {
-  assert.equal(Object.keys(BRANCHES).length, 14)
+test('each of the 15 behavior cases starts on its listed branch: the field and the observed default; a swapped, absent or extra branch is reported (build-branch-check)', () => {
+  assert.equal(Object.keys(BRANCHES).length, 15)
   const manifests = Object.fromEntries(behavior.map(c => [c.name, JSON.parse(fs.readFileSync(path.join(c.dir, 'fixture', 'manifest.json'), 'utf8'))]))
   assert.deepEqual(branchProblems(manifests), [])
   // The samples start from the listed state, not from the files, so each deviation is judged on its own.

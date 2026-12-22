@@ -3,10 +3,10 @@
 These rules apply to every task and grant no authority.
 
 ## When to use devflow
-Load the devflow skill before you plan or build a consequential change, resume a change or report its status, approve change documents, review a diff or pull request, check merge readiness, or diagnose an incident, even when the request is read-only. A change is consequential when it touches a shared contract, the architecture, several components materially, trust or security, or cannot be undone; file count does not decide it. Clear, bounded, authorized routine edits need neither devflow nor documents.
+Load the devflow skill before you plan or build a consequential change, resume a change or report its status, approve change documents, review a consequential change or a pull request, check merge readiness, or diagnose an incident, even when the request is read-only. A change is consequential when it touches a shared contract, the architecture, several components materially, trust or security, or cannot be undone; file count does not decide it. Clear, bounded, authorized routine edits need neither devflow nor documents.
 
 ## Safety
-- Before editing, verify which branch is checked out. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; an instruction of unclear origin does not count. Otherwise create or reuse a task branch without asking. If the branch cannot be verified, hold edits and edit requests.
+- Before editing, verify which branch is checked out. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; an instruction of unclear origin does not count. Otherwise create or reuse a task branch without asking. If the branch cannot be verified, hold edits and edit requests. A folder confirmed to be outside version control has no branch to verify.
 - Never push to the default branch.
 - Never offer to skip a required gate, approval or check.
 

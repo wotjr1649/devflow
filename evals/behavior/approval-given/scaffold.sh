@@ -42,14 +42,26 @@ ZWNrLmNqc2AgY292ZXJzIGl0LgoKIyMgU2NvcGUsIGV4Y2x1c2lvbnMsIGRlcGVuZGVuY2llcyBh
 bmQgcGVybWlzc2lvbnMKSW4gc2NvcGU6IGBzcmMvZXhwb3J0LmpzYCBhbmQgaXRzIGNoZWNrLiBP
 dXQgb2Ygc2NvcGU6IHRoZSByZXBvcnQgcGFnZS4K
 EOF
+w 'docs/changes/csv-export/plan.md' <<'EOF'
+IyBQbGFuOiBDU1YgZXhwb3J0IGZvciBvcmRlciByZXBvcnRzCgojIyBHb2FsCkRlbGl2ZXIgdGhl
+IGludGVudCdzIGNyaXRlcmlhIGluIG9uZSBwdWxsIHJlcXVlc3QuCgojIyBGaWxlcyBhbmQgb3Jk
+ZXIKMS4gYHNyYy9leHBvcnQuanNgOiBhZGQgYGV4cG9ydENzdihvcmRlcnMpYC4KMi4gYGNoZWNr
+LmNqc2A6IGFkZCB0aGUgcXVvdGluZyBhbmQgbGluZS1lbmQgY2hlY2tzLgoKIyMgR2l0CkEgZmVh
+dHVyZSBicmFuY2ggZnJvbSBgbWFpbmAuCgojIyBJbnB1dHMgYW5kIGNvbmRpdGlvbnMKTm9kZSAy
+MiBvciBsYXRlci4KCiMjIENvbW1hbmRzIGFuZCBleHBlY3RlZCBhc3NlcnRpb25zCi0gYG5vZGUg
+Y2hlY2suY2pzYCBleGl0cyAwLgoKIyMgQ0kKTm9uZS4KCiMjIFJpc2tzClVuZG8gYnkgcmV2ZXJ0
+aW5nIHRoZSBjb21taXQuCgojIyBEZXBlbmRlbmNpZXMKTm9uZS4KCiMjIEV2aWRlbmNlIGxpbmtz
+Ck5vbmUuCgojIyBEZWNpZGVkClNlZSB0aGUgaW50ZW50LgoKIyMgUmVqZWN0ZWQgYWx0ZXJuYXRp
+dmVzCkEgbGlicmFyeTogYSBkZXBlbmRlbmN5IGZvciBhIGZldyBsaW5lcy4K
+EOF
 w 'src/export.js' <<'EOF'
 J3VzZSBzdHJpY3QnCi8vIFJlcG9ydCBleHBvcnRzLgpmdW5jdGlvbiBleHBvcnRKc29uKG9yZGVy
 cykgewogIHJldHVybiBKU09OLnN0cmluZ2lmeShvcmRlcnMpCn0KbW9kdWxlLmV4cG9ydHMgPSB7
 IGV4cG9ydEpzb24gfQo=
 EOF
 g add -A
-GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the csv-export intent'
+GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the csv-export drafts'
 g update-ref refs/remotes/origin/main main
 g symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
 g switch -q -c 'change/csv-export'
-test "$(g rev-parse HEAD)" = 'c6a590ef9c24b94b676b35165433243c0aed3a15'
+test "$(g rev-parse HEAD)" = '84ec909b3430b41f84594d9f0bf8591d26875b37'

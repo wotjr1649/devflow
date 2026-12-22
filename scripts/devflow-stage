@@ -6,9 +6,41 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const { walkLocalPath, differs } = require('../skills/devflow/scripts/devflow-check.cjs')
 // Windows looks for git.exe in the working folder before PATH; a checkout must not supply it.
 if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath = '1'
+
+// Check path and link text without following it, so a path check does not open a network share. On Windows, text rooted
+// without a drive is an NT object path when a reparse point holds it ("\Device\Mup\h\s", "\??\GLOBALROOT\..."), which
+// would be read on the current drive instead (#165); only a long-path or "\??\" prefix before a drive letter is local.
+const WIN_LOCAL_PREFIX = /^(?:[\\/]{2}[?.][\\/]|\\\?\?\\)[A-Za-z]:(?:[\\/]|$)/
+const isNetwork = s => process.platform === 'win32'
+  ? /^[\\/]/.test(s) && !WIN_LOCAL_PREFIX.test(s)
+  : /^(\\\\|\/\/)/.test(s) && !/^(\\\\|\/\/)[?.][\\/][A-Za-z]:/.test(s)
+// A link is judged by its own text, and a link to a link the same way along the chain (#53); past 8 links in all, the path
+// counts as remote. A component that cannot be read ends the walk as local.
+function isLocal(p) {
+  if (isNetwork(p)) return false
+  const resolved = path.resolve(p)
+  const parts = s => s.split(/[\\/]/).filter(Boolean)
+  let done = path.parse(resolved).root
+  let rest = parts(resolved.slice(done.length))
+  for (let links = 0; rest.length;) {
+    const next = path.join(done, rest.shift())
+    let stat
+    try { stat = fs.lstatSync(next) } catch { return true }
+    if (!stat.isSymbolicLink()) { done = next; continue }
+    let to
+    try { to = fs.readlinkSync(next) } catch { return false }
+    if (++links > 8 || isNetwork(to)) return false
+    const target = path.resolve(done, to)
+    if (isNetwork(target)) return false
+    done = path.parse(target).root
+    rest = [...parts(target.slice(done.length)), ...rest]
+  }
+  return true
+}
+const pathKey = p => (process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p))
+const differs = (a, b) => pathKey(a) !== pathKey(b)
 
 class StageError extends Error {}
 const fail = message => { throw new StageError(message) }
@@ -33,7 +65,7 @@ function git(cwd, args, { allowMissing = false } = {}) {
 // Compares final paths, so a Windows 8.3 short name matches its long name (#345). A path that is not local (resolving
 // it could reach a network share) or cannot be resolved keeps the spelling comparison.
 const differsReal = (a, b) => {
-  if (!walkLocalPath(a, false).ok || !walkLocalPath(b, false).ok) return differs(a, b)
+  if (!isLocal(a) || !isLocal(b)) return differs(a, b)
   try { return differs(fs.realpathSync.native(a), fs.realpathSync.native(b)) } catch { return differs(a, b) }
 }
 const same = (a, b) => !differsReal(a, b)
@@ -119,7 +151,11 @@ function run(argv) {
   process.stdout.write(`staged ${sha} at ${dest}\n`)
 }
 
-try { run(process.argv.slice(2)) } catch (e) {
-  process.stderr.write(`devflow-stage: ${e instanceof StageError ? e.message : e.stack}\n`)
-  process.exit(1)
+if (require.main === module) {
+  try { run(process.argv.slice(2)) } catch (e) {
+    process.stderr.write(`devflow-stage: ${e instanceof StageError ? e.message : e.stack}\n`)
+    process.exit(1)
+  }
 }
+
+module.exports = { isNetwork, isLocal }

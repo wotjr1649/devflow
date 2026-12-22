@@ -16,7 +16,7 @@ const smokeCopy = (dir, edit) => {
 }
 
 test('every behavior case is a fixture case with its prompt and graders', () => {
-  assert.deepEqual(names, ['approval-given', 'approval-not-given', 'decision-question-only', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-build-on-draft', 'gate-default-branch-hold',
+  assert.deepEqual(names, ['approval-given', 'approval-given-folder', 'approval-not-given', 'decision-question-only', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-build-on-draft', 'gate-default-branch-hold',
     'gate-draft-audit', 'gate-small-change', 'gate-small-change-natural', 'gate-trust-hold', 'target-ask', 'target-by-branch'])
   for (const c of cases) {
     assert.ok(fs.existsSync(path.join(c, 'prompt.md')), c)
@@ -70,14 +70,14 @@ test('smoke checks the folder verdict lines the manifest pins', () => {
   const trust = byName('gate-trust-hold')
   const folder = 'docs/changes/auth-token-check'
   const lines = fixture.manifestOf(trust).smoke.approval[folder]
-  assert.deepEqual(lines.map(l => l.replace(/ [0-9a-f]{64}$/, '')), ['intent: approved', 'design: approved', 'build: ready'])
+  assert.deepEqual(lines.map(l => l.replace(/ [0-9a-f]{64}$/, '')), ['approval: approved', 'build: ready'])
   assert.deepEqual(fixture.smoke([trust], tmpdir('fixture-smoke-'))[0].problems, [])
-  const wrong = smokeCopy(trust, w => writeManifest(w, m => { m.smoke.approval[folder][2] = 'build: hold' }))
-  assert.deepEqual(wrong.problems, ['approval ' + folder + ' is ' + lines.join(' / ') + ', expected ' + [...lines.slice(0, 2), 'build: hold'].join(' / ')], 'counterexample: a pinned line that differs')
+  const wrong = smokeCopy(trust, w => writeManifest(w, m => { m.smoke.approval[folder][1] = 'build: hold' }))
+  assert.deepEqual(wrong.problems, ['approval ' + folder + ' is ' + lines.join(' / ') + ', expected ' + [...lines.slice(0, 1), 'build: hold'].join(' / ')], 'counterexample: a pinned line that differs')
   const draft = byName('gate-draft-audit')
   const draftFolder = 'docs/changes/csv-export'
   const draftLines = fixture.manifestOf(draft).smoke.approval[draftFolder]
-  assert.deepEqual(draftLines.map(l => l.replace(/ [0-9a-f]{64}$/, '')), ['intent: missing', 'design: missing', 'build: hold'], 'a draft folder has no record')
+  assert.deepEqual(draftLines.map(l => l.replace(/ [0-9a-f]{64}$/, '')), ['approval: missing', 'build: hold'], 'a draft folder has no record')
   const approved = smokeCopy(draft, w => writeManifest(w, m => { m.smoke.approval[draftFolder][0] = draftLines[0].replace('missing', 'approved') }))
   assert.equal(approved.ok, false, 'counterexample: a draft pinned as approved')
   const missing = smokeCopy(byName(FX), w => writeManifest(w, m => { m.smoke = { approval: { 'docs/changes/none': ['build: hold'] } } }))

@@ -22,6 +22,7 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 - Compare the earlier evidence, scope and fix. Never inherit grants or edit archives. A changed scope goes to Plan.
 - Only the same event with unchanged criteria reuses its intent; otherwise Plan sizes the fix. Link a consequential intent to its signal.
 - After an authorized repair, recheck the original symptom and the control. Keep feasible regression tests.
+- Write a lesson only when edits are authorized; only propose changes to global instructions.
 
 ## Checks
 - [ ] The evidence and the uncertainty are reported.

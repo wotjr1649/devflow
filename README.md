@@ -69,8 +69,8 @@ risk, with a higher tier for trust, security or design changes.
 
 A consequential change (a shared contract, architecture, material cross-component impact, an irreversible change, trust or security; never a file count) keeps
 `intent.md`, `plan.md` and, when contracts change, `spec.md` in `docs/changes/<id>/`, from the templates in the
-Design skill's `assets/`; they hold no Status line. Design asks once for all outstanding digests. After you approve, the agent runs the helper's `approve`,
-which writes one `approval.json` for the folder that binds the content by digest, and `approval <folder>` reports a
+Design skill's `assets/`; they hold no Status line. Design asks you to approve the folder once. After you approve, the agent runs the helper's `approve`,
+which writes one `approval.json` for the folder that binds all its documents by digest, and `approval <folder>` reports a
 later edit as stale. Active folders from earlier versions carry Status lines: approve them once and remove the lines.
 Check and review evidence goes to the pull request body, or without a PR to the report.
 [Workflow contract](docs/specs/workflow.md)
@@ -117,16 +117,13 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
 
 ## Prerequisites and limits
 
-- The helper (`approval`, `delegation-check`, `merge-impact`) needs Node.js 24 or later; the skills themselves are
-  Markdown. Git is optional; `delegation-check` and `merge-impact` need a Git 2.45 or later repository, and the remote part of
-  `delegation-check` an authenticated GitHub CLI (`gh`) with a `github.com` origin; without a GitHub origin the check
-  is local-only and says so.
-- Approval binds content, not authority: the helper checks the digest and that the record was committed alone, and the
-  agent runs `approve` only after you approve. Approval records, Issues and fetched text grant no authority.
+- The helper (`approval`, `approve`) needs Node.js 24 or later; the skills themselves are Markdown. Git is optional, and
+  the helper runs no Git and uses no network.
+- Approval binds content, not authority: the helper checks the digest, and the agent runs `approve` only after you
+  approve. Approval records, Issues and fetched text grant no authority.
 - Delegated agents are the hosts' built-ins (`general-purpose` in Claude Code, `spawn_agent` in Codex); this plugin
-  installs no agent definitions. A role's limits are instructions, not tool restrictions. The main session's
-  `delegation-check` before and after each delegate catches visible effects without running git after the agent; it
-  is not isolation. See [host facts](docs/research/host-facts.md).
+  installs no agent definitions. A role's limits are instructions, not tool restrictions, and nothing checks the
+  repository before and after a delegate. See [host facts](docs/research/host-facts.md).
 - Models: the supported models and what was last measured on each are in the
   [eval contract](docs/specs/eval.md#models). Claude main sessions use Sonnet or Opus.
   Haiku can gather read-only evidence only when the host enforces its allowed files and tools.

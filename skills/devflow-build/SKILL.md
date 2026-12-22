@@ -10,9 +10,8 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 
 ## Inputs
 - The agreed scope, the files and the checks.
-- Without Git, or when a gate reads `unverified`, read the approval reference first, or hold.
-- For a consequential change, read its documents and plan. A change folder with no `approval.json` and no Status line holds only drafts: go to Design without running the helper. Otherwise run `approval <folder>` by shell: continue on `build: ready`, or without Git on the user-confirmed `unverified (no git)` that the approval reference describes; otherwise go to Design.
-- A trust or security change also needs an audit READY that names the current design digest.
+- For a consequential change, read its documents and plan, then run `approval <folder>` by shell: continue on `build: ready`, otherwise go to Design.
+- A trust or security change also needs an audit READY that names the current digest.
 
 ## Steps
 

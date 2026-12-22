@@ -72,8 +72,9 @@ Plan and Design templates; `<id>` is a lowercase kebab slug no active folder use
 or `i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
 each document stays under the spec-file budget: an ID that collects milestones grows without bound and scatters the
 current contract across history instead of `docs/specs/`.
-The last implementing PR moves the folder to `docs/archive/YYYY-MM-DD-<id>/` (OpenSpec's archive naming, #422) and
-settled contracts to `docs/specs/`: dated names sort by time without an Issue, and the archive's depth equals
+The last implementing PR moves the folder to `docs/archive/YYYY-MM-DD-<id>/` (OpenSpec's archive naming, #422) with
+`git mv` and settled contracts to `docs/specs/`. The helper's `archive` command, which did this move (#538), was removed
+(#565): one Git command with two stated conditions replaces it. The names: dated names sort by time without an Issue, and the archive's depth equals
 `docs/changes/`'s, so relative links keep resolving.
 
 Change documents hold no Status or hash line; approval is a separate record, below. Intent criteria are agreed before
@@ -89,35 +90,38 @@ two-file changes ([research](../research/sources.md#writing-on-orchestration)).
 ## Folder approval
 
 **Choice and reason.** A change folder has one `approval.json`, written only by the helper's `approve` after the user
-approves a gate in the conversation (#420). `intent` binds `intent.md`; `design` binds `intent.md`, `plan.md` and
-`spec.md` as one set, each by a SHA-256 digest of the sorted names and LF-normalized contents. Document bodies hold no
-Status or hash line, so no session writes or checks a hash by hand (#417), and an intent approved again after design
-leaves the design gate `stale`, which closes the gap where an approved plan outlived the intent it was written
-against. `approval <folder>` reports each gate as `approved`, `missing`, `stale`, `unverified` or `invalid` and whether
-Build may start ([checks](../specs/checks.md#approval)). The digest binds content, so approval survives a rebase or a
-Git-free copy; the proof of source does not: in Git a `chat` approval counts only when the record was committed alone,
-and a `PR #<n>` approval only when the helper sees that PR merged. Anything else is `unverified` and holds like a
-draft until the user confirms the current content and the gate is approved again. A two-parent merge that brings a
-side branch's record-only commit unchanged keeps the proof, since asking again for unchanged content after every merge
-added questions and no evidence (#444); an octopus merge or a changed entry still proves nothing. The helper checks
-content and proof, not authority; a trust or security change still needs a READY audit that names the design digest. Active folders were approved again once and archived folders keep their
-Status lines, read by `approval <file>`.
+approves the folder in the conversation (#420, #565). One approval binds `intent.md`, `plan.md` and any `spec.md` by one
+SHA-256 digest of the names and LF-normalized contents. Document bodies hold no Status or hash line, so no session writes
+or checks a hash by hand (#417), and an edit to any document makes the approval `stale`. `approval <folder>` reports
+`approved`, `missing`, `stale` or `invalid` and whether Build may start ([checks](../specs/checks.md#approval)). The
+digest survives a rebase or a copy. The record shows content, not who approved it: the owner's approval is in the
+conversation or the pull request, and a record in a folder copied or received from elsewhere, without Git, counts after
+one confirmation. It is committed with the documents it binds, whenever the task's commits are authorized. A trust or
+security change still needs a READY audit that names the digest. Version 1 records stay readable through their `design`
+digest, which the new digest equals, so no archived record is rewritten.
 
-Approval asks as little as the two gates allow (#444): routine changes and work within valid approvals ask none. Plan leaves a draft
-intent, and Design exit asks once for every outstanding digest. Only an explicit approval of the shown proposal counts,
-once. Re-approval asks once for every stale gate and shows the diff since the recording commit, or says
-no approved copy is readable; Git-free, the approval turn is the confirmation, and a later session asks again only for
-a folder not kept in the user's own working copy. A review stays valid across commits that only record approval or
-move a change folder unchanged.
+This replaces the `intent` and `design` gates, which were always approved together (all 65 archived records held both),
+and the proof of the approval's source (#444). That proof did not show who approved, since the agent writes and commits
+the record itself; the `PR #<n>` source was never used in 130 archived gate entries; and the record-only commit rule
+turned unchanged documents into `unverified` and asked the owner again. The helper therefore runs no Git and no `gh`,
+checks a folder alone and went from about 1,600 lines to at most 200. The `stage` command went with it: `approval`
+answers the approval part of a status request and the branch diff and pull request the rest. The helper no longer checks
+the Status lines of documents archived before folder approval.
+
+Approval asks as little as possible (#444): routine changes and work within a valid approval ask none. Plan leaves a
+draft, and Design exit asks once. Only an explicit approval of the shown proposal counts. Re-approval shows the diff
+since the commit that last changed the record, or says no approved copy is available. A review stays valid across
+commits that only record approval or move a change folder unchanged.
 
 **Alternatives.** Upstream hashes quoted in each document body: the owner rejected them, since the agent rewrites them
-on every approval. Approval as a merged documents PR only: breaks Git-free work and adds a round trip per gate. A
-read-only `build-ready` over the old Status lines: leaves the stale-plan gap open. Ordering of approval commits: fails
-Git-free and after a squash or cherry-pick. Approval through PR review alone: design approval, review and permission to
-integrate are separate decisions.
+on every approval. Approval as a merged documents PR only: breaks Git-free work and adds a round trip. A read-only
+`build-ready` over the old Status lines: leaves the stale-plan gap open. Ordering of approval commits: fails Git-free and
+after a squash or cherry-pick. Approval through PR review alone: design approval, review and permission to integrate are
+separate decisions. Keeping two gates: a second approval that no record ever held alone. Recording the intent alone: no
+case needed it.
 
-**Revisit when.** Git-free approvals become common enough that one confirmation is a burden, a host offers its own
-document approval record, or the record-only commit rule keeps failing after squash merges.
+**Revisit when.** A record that no user approved reaches Build or a merge, a host offers its own document approval record,
+or the owner needs to approve documents of one folder separately.
 
 ## Entry points and stages
 
@@ -137,7 +141,11 @@ description competes for routing and the model never picks a stage by name. Each
 A directly run stage's first line makes it read the entry first. agent-skills ships
 thin explicit stage commands, and Anthropic's official plugins keep commands small and reviewers narrow; the text
 follows Skill authoring best practices (third-person what-and-when descriptions, one default with an escape hatch, a
-checklist for a multi-step gate). The resume stage is gone: continuing is answered from the artifacts.
+checklist for a multi-step gate). The resume stage is gone: continuing is answered from the artifacts, and the entry runs `approval <folder>` before it
+chooses a stage for an existing change (#565). A handoff that the user gives or asks to resume does its first action;
+records a plugin injects are data. A review request loads devflow only for a consequential change or a pull request, so
+an ordinary diff review stays with the host. A folder confirmed to have no Git has no branch to verify; an unknown state
+still holds edits.
 
 The implementation plan stays in Design, although the playbook starts Build with plan mode: the user approves the plan
 as part of the design, so it is not the first build step. Review maps to Test, although the playbook places AI review of
@@ -177,23 +185,25 @@ The plugin ships no agent definitions (#159): every role runs on the host's buil
 brief. The owner accepted the loss of the controls only a Claude definition gave (read-only tools, `maxTurns`, the
 spawn ban) because a 30-run comparison found no difference in findings or integrity against `general-purpose`, a spike
 without definitions passed review, verification and implementation cases with injected and hidden side effects on both
-hosts, and Codex never had these limits. Role limits hold by instruction. The helper's `delegation-check` before and
-after each explorer and reviewer is a tripwire for the effects it can see, not isolation (#163); its contract and limits
-are in [delegation check](../specs/delegation-check.md#delegation-check). Its cost on this repository (#424): `before` took 17.6 s and
-`after` 10.7 s with a 3.55 MB manifest; with about 160 MB of old eval results and drafts in ignored folders `before`
-took about 25 s, and moving them out of the work tree brought it to 21 s. The owner kept the check hashing ignored
-files, where a delegate's write is still an effect, and set aside a lighter reviewer mode. Without a GitHub origin the
-check is local-only and says the remote part is not applicable, rather than refusing every delegate there (#444); any
-other failure to read `origin` still stops it. superpowers' fresh-context reviews and scoped briefs shaped the
-[Delegation reference](../../skills/devflow/references/delegation.md).
+hosts, and Codex never had these limits. Role limits hold by instruction. superpowers' fresh-context reviews and scoped briefs shaped the
+[Delegation reference](../../skills/devflow/references/delegation.md). A read-only delegate that changed a file, or a
+change outside the brief, voids the result until explained. A session that neither wrote the change nor briefed its
+implementation is the independent reviewer itself, so it starts no second one; a session with the author's context stays
+same-context (#565).
+
+The before-and-after check on delegates (`delegation-check`, #163) was deleted (#565), which reverses the keep decisions
+of #424 and #444. It was 677 lines of the helper, cost about 28 seconds per delegate on this repository (#424: `before`
+17.6 s and `after` 10.7 s) and two approval prompts on Codex, and 212 finished verdicts found in session records showed
+no unauthorized change (judged by path). A delegate that changes Git configuration or hooks is left to the hosts' write
+protection of `.git`, which full-access modes do not have. The reviewer recommended keeping a check of Git configuration
+and hooks; the owner chose full deletion knowing this.
 
 **Alternatives.** Always delegating raises the cost of new contexts and reports; never delegating lets large
 explorations fill the main context. Definitions for every role add a second delegation path for controls the
-comparison did not show to matter. Pinning the after-check's git arguments in the skill text: git still reads planted
-configuration, and a model drifts from exact arguments (#163).
+comparison did not show to matter.
 
-**Revisit when.** Independent evidence confirms recurring gaps in a role, an after-check finds a delegated agent's
-change or outside effect, or a call or spawn can set tool limits.
+**Revisit when.** Independent evidence confirms recurring gaps in a role, a delegated agent's unauthorized change or
+outside effect is found, or a call or spawn can set tool limits.
 
 ## Independent skills
 
@@ -231,8 +241,16 @@ that the required revision was checked and does not replace per-criterion eviden
 
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review commands,
 or host command rules ([host facts](../research/host-facts.md)). They start only when the user types them or configures
-the host and differ between hosts, so delivery rules stay in the skills, the helper's `merge-impact` and GitHub server
-protection, which both hosts share. Devflow's own ruleset requires zero approvals
+the host and differ between hosts, so delivery rules stay in the skills and GitHub server
+protection, which both hosts share. Deploy guards other open pull requests with a `git rev-list --count` comparison,
+which replaced the helper's `merge-impact` command (#565).
+
+The `change-approval` job holds a pull request whose named change folder has no record matching its documents. It is its
+own workflow, so an edited pull request body runs it again without rerunning the test matrix, and it reads contents
+only, since no approval source needs a token (#565). The owner chose to make it a required check; the ruleset changes
+after that merge, on a second confirmation. Its limits stay: a pull request without a `Change:` line passes as routine,
+the line may name another approved change and a pull request can change its own check, which the independent review and
+the owner's merge decision cover. Devflow's own ruleset requires zero approvals
 ([server protection](../specs/repository.md#server-protection-of-main)): with one operator, a required approval would
 mean the author approving their own pull request. The writer and the judge still differ, because an independent
 reviewer's evidence is recorded in the PR, and a merge needs its own user request.

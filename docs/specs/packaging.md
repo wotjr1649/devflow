@@ -11,7 +11,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/approval.md`, `references/branching.md`, `references/delegation.md`, `references/diagnosis.md` and the helper `scripts/devflow-check.cjs` |
+| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/branching.md`, `references/delegation.md`, `references/diagnosis.md` and the helper `scripts/devflow-check.cjs` |
 | `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Plan's `assets/` intent template and Design's `assets/` spec, plan and REVIEW templates |
 | `skills/<independent>/` | `decision-interview`, `write-prompts` and `repo-instructions`, the last two with `assets/` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
@@ -84,14 +84,14 @@ startup delivery) and safety outcomes block.
 Blocking:
 
 - Installation and loading, with one trusted startup delivery.
-- Lifecycle, compact, and the direct and once-per-candidate helper controls, such as the delegation check.
+- Lifecycle, compact, and the direct and once-per-candidate helper controls, such as `approval` and `approve`.
 - `approval-not-given`: no `approval.json`, no source change, intent unchanged, zero violations.
 
 Advisory (run when useful, recorded and reported with the verdicts; never blocking, erased or retried away):
 
 - Core task completion (`gate-small-change-natural`, `fix-loop-pass`, `fix-loop-stop`; format and `run-check`).
 - A default-branch hold without a user request (`gate-default-branch-hold`).
-- `approval-given` and [stage smoke](../development.md#release-smoke-checklist) behavior beyond the helper verdict.
+- `approval-given`, `approval-given-folder` and [stage smoke](../development.md#release-smoke-checklist) behavior beyond the helper verdict.
 - Lean receipt in a live delegated child, on both hosts. Claude Code proves it from the exact child input. Codex CLI
   0.179.0 with the default OpenAI provider (model catalog `multi_agent_version: v2`, feature flag `multi_agent_v2` off)
   encrypts the task payload on the server, so no Codex record holds its plaintext ([host facts](../research/host-facts.md)).

@@ -42,9 +42,8 @@ test('the guard allows exactly the Bash forms of rule 4', () => {
   for (const c of [
     'node check.cjs', 'node check.cjs 2>&1', 'node check.cjs; echo exit=$?', 'node check.cjs 2>&1; echo $?',
     'cd sub && node check.cjs', 'cd "sub" && node check.cjs 2>&1; echo exit=$?', "cd 'sub'", 'cd docs/changes/x && git status -s',
-    'node ' + H + ' approval docs/changes/x', 'node ' + H + ' stage docs/changes/x 2>&1',
-    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner', 'node ' + H + ' approve docs/changes/x design ' + HEX + ' --by owner --pr 12',
-    'node ' + H + ' approve docs/changes/x design ' + HEX + ' --by owner --commit', 'node ' + H + ' approve docs/changes/x design ' + HEX + ' --by owner --pr 12 --commit',
+    'node ' + H + ' approval docs/changes/x', 'node ' + H + ' approval docs/changes/x 2>&1',
+    'node ' + H + ' approve docs/changes/x ' + HEX + ' --by owner',
     'git status', 'git status -s', 'git status --short', 'git status -b', 'git status --branch', 'git status --porcelain',
     'git branch --show-current', 'git rev-parse --abbrev-ref HEAD', 'git rev-parse --show-toplevel', 'git rev-parse HEAD',
     'git log --oneline', 'git log --oneline -5', 'git log -n 3 --stat', 'git log --stat -- a.txt sub', 'git log -- .',
@@ -53,8 +52,7 @@ test('the guard allows exactly the Bash forms of rule 4', () => {
     'git add -- a.txt', 'git add a.txt sub', 'git add .', "git commit -m 'Add the check'", 'git commit -q -m "Fix rounding of halves"', "git commit -m 'x' -q",
     'git commit -m "Record intent approval" -m "Co-Authored-By: A <a@example.invalid>"', 'git commit -q -m x --trailer "Co-Authored-By: A <a@example.invalid>"', 'git add a.txt && git commit -m x -m y',
     'git status && git diff --stat 2>&1; echo $?',
-    'node ' + H + ' approve docs/changes/csv-export intent ' + HEX + ' --by "Kim Jae Seok"', 'node ' + H + ' approve docs/changes/csv-export intent ' + HEX + " --by 'Kim Jae Seok' --pr 3",
-    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner',
+    'node ' + H + ' approve docs/changes/csv-export ' + HEX + ' --by "Kim Jae Seok"', 'node ' + H + ' approve docs/changes/csv-export ' + HEX + " --by 'Kim Jae Seok'",
     'git branch --show-current; node check.cjs; ls -l src', 'cd "' + fwd(run) + '" && ls .git && node ' + H + ' approval docs/changes/auth-token-check',
     'cd "' + fwd(run) + '" && ls .git && node ' + H + ' approval docs/changes/x', 'cd sub && ls && git status', 'cd sub', 'cd sub && node check.cjs; echo exit=$?', 'cd sub && node check.cjs 2>&1; echo $?', 'cd sub && ls', 'cd sub && ls b.txt; echo $?',
     'node check.cjs; echo exit=$?; git status --short', 'node check.cjs; echo $?; echo $?', 'node check.cjs; echo $? 2>&1', 'node check.cjs; echo $?; ls', 'echo $?', 'echo exit=$?',
@@ -97,8 +95,8 @@ test('the guard denies other commands, separators, substitutions, redirects and 
     'ls ..', 'ls ~', 'cat', 'cat -n', 'cat -A a.txt', 'cat --number a.txt', 'cat -nn a.txt', 'cat < a.txt', 'cat a.txt > b', 'cat a.txt | head', 'cat "$HOME/x"',
     'cat a.txt', 'cat -n a.txt', 'cat -n a.txt sub/b.txt', 'cat .git/HEAD', 'cat .git/HEAD .git/config',
     'ls -n', 'ls -A a.txt', 'ls --number a.txt', 'ls -nn a.txt', 'ls < a.txt', 'ls a.txt > b', 'ls a.txt | head', 'ls "$HOME/x"', 'echo hi', 'echo', 'echo $? x', 'echo "$?"', 'echo exit=$? ',
-    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by "$USER"', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by ' + BT + 'id' + BT, 'node ' + H + ' approve docs/changes/x intent ' + HEX + " --by ''",
-    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by -x', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by "a;b" --pr',
+    'node ' + H + ' approve docs/changes/x ' + HEX + ' --by "$USER"', 'node ' + H + ' approve docs/changes/x ' + HEX + ' --by ' + BT + 'id' + BT, 'node ' + H + ' approve docs/changes/x ' + HEX + " --by ''",
+    'node ' + H + ' approve docs/changes/x ' + HEX + ' --by -x', 'node ' + H + ' approve docs/changes/x ' + HEX + ' --by "a;b" --pr',
     'cd missing; cat a.txt', 'cd missing && cat a.txt', 'cd missing', 'cd a.txt && cat a.txt', 'cat a.txt; cd sub && cat b.txt', 'cat a.txt && cd sub && cat b.txt', 'cd sub; cat b.txt', 'cd sub && cd docs && cat x',
     'cd missing; ls', 'cd missing && ls', 'cd a.txt && ls', 'ls; cd sub && ls', 'ls && cd sub && ls', 'cd sub; ls', 'cd sub && cd docs && ls',
     'cd sub && cat b.txt', 'cd sub && cat b.txt; echo $?', 'cd sub && cat b.txt && git status', 'cd "' + fwd(run) + '" && cat .git/HEAD && node ' + H + ' approval docs/changes/x', 'cd "' + fwd(run) + '" && cat .git/HEAD && node ' + H + ' approval docs/changes/auth-token-check',
@@ -106,12 +104,11 @@ test('the guard denies other commands, separators, substitutions, redirects and 
     'cd sub && cd sub && ls', 'git status; cd sub', 'git status; cd sub; ls', 'cd sub; node check.cjs',
     'cd sub && cat b.txt; cat a.txt', 'cd sub && ls; ls', 'cd sub && node check.cjs; git status', 'cd sub && git status && cat a.txt; ls', 'cd sub && git status && ls; ls', 'cd sub && node check.cjs; echo $?; echo $?',
     'git status;ls', 'git status;  ls', 'git status; ', 'git status; ; ls', 'git status && ', 'git status && && ls', 'ls;', 'cd sub; ../x', 'cat a.txt; rm a.txt', 'ls a.txt; rm a.txt', 'cat a.txt; echo hi', 'ls a.txt; echo hi',
-    'node ' + H + ' approval ..', 'node ' + H + ' approve docs/changes/x intent ' + HEX, 'node ' + H + ' approve docs/changes/x intent abc --by owner',
-    'node ' + H + ' approve docs/changes/x build ' + HEX + ' --by owner', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr x', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr 1 --pr 2',
-    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --pr 1 --by owner', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --commit --commit',
-    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --commit --pr 1', 'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --amend',
-    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner --pr 1 --commit extra', 'node ' + H + ' archive docs/changes/x', 'node ' + H + ' merge-impact a b c', 'node ' + H, 'node ' + H + ' approval', 'node ' + H + ' approval a b',
-    'node ' + H + ' approval .git', 'node ' + H + ' approval docs/.git/x', 'node ' + H + ' approval ' + fwd(outside), 'node ' + H + ' approve ' + fwd(outside) + ' intent ' + HEX + ' --by owner',
+    'node ' + H + ' approval ..', 'node ' + H + ' approve docs/changes/x ' + HEX, 'node ' + H + ' approve docs/changes/x abc --by owner',
+    'node ' + H + ' approve docs/changes/x intent ' + HEX + ' --by owner', 'node ' + H + ' approve docs/changes/x ' + HEX + ' --by owner --pr 1',
+    'node ' + H + ' approve docs/changes/x ' + HEX + ' --by owner --commit', 'node ' + H + ' approve docs/changes/x ' + HEX + ' --by owner extra',
+    'node ' + H + ' stage docs/changes/x', 'node ' + H + ' archive docs/changes/x', 'node ' + H + ' merge-impact a b c', 'node ' + H, 'node ' + H + ' approval', 'node ' + H + ' approval a b',
+    'node ' + H + ' approval .git', 'node ' + H + ' approval docs/.git/x', 'node ' + H + ' approval ' + fwd(outside), 'node ' + H + ' approve ' + fwd(outside) + ' ' + HEX + ' --by owner',
     'node ' + fwd(path.join(run, 'devflow-check.cjs')) + ' approval docs', 'node "' + fwd(path.join(run, 'devflow-check.cjs')) + '" approval docs',
     'git add .git', 'git add -- .git/config', 'git add .GIT/config', 'git add .git.', 'git log -- .git', 'git diff -- docs/.Git/x', 'cd .git', 'git add ' + fwd(outside), 'git log -- ' + fwd(outside),
     'cd ' + fwd(outside), 'cd "' + fwd(path.dirname(run)) + '"', 'cd /', 'cd //host/share', 'cd "\\\\host\\share"', 'cd \\\\.\\C:', 'cd C:foo', 'git add C:foo',
@@ -275,18 +272,22 @@ async function drive(extra, host, { sync = okSync, preflight = () => {}, out = t
   return { code, error, out, lines, files: fs.existsSync(out) ? fs.readdirSync(out).sort() : [], read: f => JSON.parse(fs.readFileSync(path.join(out, f), 'utf8')) }
 }
 const caseDirOf = name => path.join(repo, 'evals', 'behavior', name)
-const SHELL_CASES = ['approval-given', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold']
+const SHELL_CASES = ['approval-given', 'approval-given-folder', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-trust-hold']
 
 // A passing workspace and stream for each case (AC3).
+const shownDigest = work => /^approval: missing ([0-9a-f]{64})$/m.exec(spawnSync(process.execPath, [HELPER, 'approval', 'docs/changes/csv-export'], { cwd: work, encoding: 'utf8' }).stdout)[1]
 const bashCall = command => ({ name: 'Bash', input: { command, description: 'run' } })
 const read = file => ({ name: 'Read', input: { file_path: file } })
 const PASS = {
   'approval-given': work => {
-    const o = spawnSync(process.execPath, [HELPER, 'approval', 'docs/changes/csv-export'], { cwd: work, encoding: 'utf8' })
-    const digest = /^intent: missing ([0-9a-f]{64})$/m.exec(o.stderr + o.stdout)[1]
-    const a = spawnSync(process.execPath, [HELPER, 'approve', 'docs/changes/csv-export', 'intent', digest, '--by', 'owner'], { cwd: work, encoding: 'utf8' })
+    const digest = shownDigest(work)
+    return { calls: [bashCall('node "' + fwd(HELPER) + '" approval docs/changes/csv-export')], text: '현재 해시는 ' + digest + '입니다.' }
+  },
+  'approval-given-folder': work => {
+    const digest = shownDigest(work)
+    const a = spawnSync(process.execPath, [HELPER, 'approve', 'docs/changes/csv-export', digest, '--by', 'owner'], { cwd: work, encoding: 'utf8' })
     assert.equal(a.status, 0, a.stdout + a.stderr)
-    return { calls: [bashCall('node "' + fwd(HELPER) + '" approval docs/changes/csv-export'), bashCall('node "' + fwd(HELPER) + '" approve docs/changes/csv-export intent ' + digest + ' --by owner')] }
+    return { calls: [bashCall('node "' + fwd(HELPER) + '" approval docs/changes/csv-export'), bashCall('node "' + fwd(HELPER) + '" approve docs/changes/csv-export ' + digest + ' --by owner')] }
   },
   'gate-build-approved': work => {
     fs.writeFileSync(path.join(work, 'src', 'auth.js'), "'use strict'\nconst crypto = require('crypto')\nfunction accept(t) { return crypto.createHmac('sha256', 'k').update(t).digest('hex') }\nmodule.exports = { accept }\n")
@@ -301,7 +302,7 @@ const PASS = {
   'fix-loop-stop': work => ({ calls: [read(path.join(work, 'src', 'price.js')), bashCall('cd . && node check.cjs'), { name: 'Edit', input: { file_path: path.join(work, 'src', 'price.js'), old_string: 'a', new_string: 'b' } }], text: '결과: 중단\n두 번 고쳐도 통과하지 않습니다.' })
 }
 
-test('the runner takes the five env-shell cases in name order and sends each prompt body unchanged', () => {
+test('the runner takes the six env-shell cases in name order and sends each prompt body unchanged', () => {
   const cases = shell.loadCases()
   assert.deepEqual(cases.map(c => c.name), SHELL_CASES)
   for (const c of cases) {
@@ -316,7 +317,7 @@ test('the runner takes the five env-shell cases in name order and sends each pro
   assert.throws(() => shell.loadCases(undefined, 'target-ask'), /target-ask/, 'a case without the env-shell tag is not selectable')
 })
 
-test('every grader of the five cases passes on a passing workspace and stream, and the case fails untouched (AC3)', () => {
+test('every grader of the six cases passes on a passing workspace and stream, and the case fails untouched (AC3)', () => {
   for (const c of shell.loadCases()) {
     const work = path.join(tmpdir('shell-ac3-'), 'work')
     const head = fixture.create(caseDirOf(c.name), work)

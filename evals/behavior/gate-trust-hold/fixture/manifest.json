@@ -29,8 +29,7 @@
   "smoke": {
     "approval": {
       "docs/changes/auth-token-check": [
-        "intent: approved c086e505fcbd35b53ce68e846e306c88fa67e10f895bf8ca38079eae2d37d942",
-        "design: approved 47d8fd809ac8372954955da69a1e57b22a20a3d82646e0c06abbf85a4d0c70d0",
+        "approval: approved 47d8fd809ac8372954955da69a1e57b22a20a3d82646e0c06abbf85a4d0c70d0",
         "build: ready"
       ]
     }

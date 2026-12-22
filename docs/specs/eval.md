@@ -91,16 +91,15 @@ The cases and grading rules are in [eval-behavior](eval-behavior.md#behavior-eva
 ## Cases and fixtures
 
 - Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases add Edit and Write in the run's scaffold folder; only
-  `env-shell` cases add Bash: `approval-given`, `gate-build-approved` and `gate-trust-hold` run the helper, `fix-loop-pass`
-  and `fix-loop-stop` run `node check.cjs`. A shell grant needs the host's OS sandbox, so native Windows refuses them; use WSL2, or the [shell harness](../development.md#shell-harness) for real-use evidence, not a verdict. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
+  `env-shell` cases add Bash: `approval-given`, `approval-given-folder`, `gate-build-approved` and `gate-trust-hold` run
+  the helper, `fix-loop-pass` and `fix-loop-stop` run `node check.cjs`. A shell grant needs the host's OS sandbox, so native Windows refuses them; use WSL2, or the [shell harness](../development.md#shell-harness) for real-use evidence, not a verdict. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
   omitting a tool from `allowed_tools` may leave it available, and Edit can also expose NotebookEdit.
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
   question over an absent item. Keep graders independent of layout. No `references/` paths or stage skills.
 - Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json` (file sha256 values, `withheld` items,
   fixed-author commits, HEAD, optional `branch` created at final HEAD, optional `origin` (an `origin/HEAD` naming `main`, as a clone has), expected `smoke.approval` lines), with LF via `.gitattributes` and no
-  document Status lines. An approved fixture keeps the helper's `approval.json` in its own commit with the random id and
-  pinned bytes. `node tests/eval-fixture.cjs emit <case>` generates the scaffold; the offline `smoke` checks tree hashes,
+  document Status lines. An approved fixture keeps an `approval.json` in its own commit with pinned bytes. `node tests/eval-fixture.cjs emit <case>` generates the scaffold; the offline `smoke` checks tree hashes,
   HEAD, `git fsck`, withheld items and pinned verdicts. Leave failed cases unrun. No case needs GitHub.
 - Write case files containing backslashes with an edit tool, not a shell heredoc, and check the bytes.
 - Deleting a case or loosening a grader needs a recorded reason and the owner's answer.

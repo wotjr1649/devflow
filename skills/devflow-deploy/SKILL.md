@@ -18,7 +18,7 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 Checking readiness is read-only. Merge only when every item under Checks holds.
 
 ### Archive
-In the last implementing pull request, before merging, run `archive <folder>` and commit its move. It names `docs/archive/YYYY-MM-DD-<id>/` with the local day of the move and commits nothing; after `archive: unknown` retry nothing until you have checked that no Git process you started still runs and inspected both folders and the index. Archive an abandoned change as it is, and explain it in the pull request or report.
+In the last implementing pull request, before merging, move the folder with `git mv docs/changes/<id> docs/archive/<YYYY-MM-DD>-<id>`, dated with the local day, and commit the move; do this only when the folder has no uncommitted change and the target does not exist, creating `docs/archive` first when absent. Without Git, move the folder. Archive an abandoned change as it is, and explain it in the pull request or report.
 
 ### Merge
 - While CI is pending, watch or notify for a bounded time; otherwise report it as pending. Never rerun CI automatically.
@@ -32,10 +32,10 @@ In the last implementing pull request, before merging, run `archive <folder>` an
 ## Checks
 - [ ] The latest required checks passed on the current head from the expected source. Missing, cancelled or skipped checks block.
 - [ ] An independent review covers the current head, or there is proof that later commits only merge the default branch with an identical diff, change only a change folder's `approval.json`, or move a change folder unchanged.
-- [ ] A consequential change's folder, named by the `Change:` line, shows `build: ready` from `approval <folder>` on the current head.
+- [ ] A consequential change's folder, named by the `Change:` line, shows `build: ready` from `approval <folder>` on the current head, and `git status --porcelain --untracked-files=all -- <folder>` prints nothing, so an uncommitted record does not count.
 - [ ] Findings are handled, the criteria are evidenced, and the pull request body names the reviewed SHA and the current head.
 - [ ] The last implementing pull request archived its change folder and moved settled contracts to `docs/specs/`.
-- [ ] To protect pull requests, their exact heads are fetched into a complete clone and `merge-impact <base-sha> <candidate-sha> <protected-sha>...` is run; `hold` blocks.
+- [ ] To protect other open pull requests, their exact heads are fetched into a complete clone and, for each, `git rev-list --count <candidate> ^<base>` prints the same number with `^<protected>` added; a difference or a failed command holds the merge.
 
 ## Output
 A pull request summary with check and review evidence, `Refs #<n>` and no closing keyword, `Change: <id>` for a consequential change, then a merge commit, and an archive or a health report.

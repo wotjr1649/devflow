@@ -1,675 +1,370 @@
 'use strict'
-// The helper skills/devflow/scripts/devflow-check.cjs. This file covers delegation-check command shapes, tokens and
-// state directories, merge-impact and file approval. Local change detection is in devflow-local.test.js and remote
-// checks are in devflow-remote.test.js. Folder approval is in folder-approval.test.js, approval-history.test.js and
-// approval-pr.test.js. docs/specs/checks.md lists every test file.
-// The delegation-check and merge-impact scenarios were run against the retired state tool before the switch
-// (docs/archive/i407-workflow-redesign/spec.md, rule 8). Scenarios changed by decoupling are marked where they stand:
-// the helper reads no profile file and watches no work record.
+// The approval record helper skills/devflow/scripts/devflow-check.cjs (docs/specs/checks.md). Folders are temporary and
+// hold no Git repository; the last cases read this repository's archived records and the helper's own source.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
-const tmpdir = require('./tmpdir')
 const crypto = require('crypto')
-const support = require('./devflow-check-support.cjs')
-const { spawnSync, tempRoot, manifestDir, cli, check, fixturePath, insideFixture, assertChanged, fixture, command,
-  before, after, manifest, canonicalStore } = support
+const { spawnSync } = require('node:child_process')
+const tmpdir = require('./tmpdir')
 
-test('usage and unchanged snapshots check remote without invoking git in after', () => {
-  const usage = check.main([], () => '', { vars: {} }, '.').out
-  assert.match(usage, /delegation-check before \| delegation-check after <token>/)
-  assert.match(usage, /after.*no git/i)
-  assert.match(usage, /^usage: devflow-check /)
-  const f = fixture()
-  const token = before(f)
-  assert.match(after(f, token), /^local: unchanged\nremote: unchanged\nUNCHANGED$/)
-  assert.equal(fs.existsSync(manifest(token)), false)
-  assert.ok(f.calls.filter(c => c.cmd === 'git').every(c => c.args[0] === '--no-pager' && c.args[1] === '--no-lazy-fetch'))
+const repo = path.join(__dirname, '..')
+const helper = path.join(repo, 'skills', 'devflow', 'scripts', 'devflow-check.cjs')
+const check = require(helper)
+
+const INTENT = '# Intent: example\n\nShip it.\n'
+const PLAN = '# Plan: example\n\nDo it.\n'
+const SPEC = '# Spec: example\n\nRule.\n'
+const DOCS = { 'intent.md': INTENT, 'plan.md': PLAN }
+
+// The digest written out again, independently of the helper.
+const refDigest = texts => {
+  const hash = crypto.createHash('sha256')
+  for (const name of Object.keys(texts).sort()) {
+    const content = Buffer.from(Buffer.from(texts[name]).toString('latin1').split('\r\n').join('\n'), 'latin1')
+    hash.update(name + '\n' + content.length + '\n').update(content)
+  }
+  return hash.digest('hex')
+}
+const today = () => {
+  const d = new Date()
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+}
+
+// A working folder with the change folder docs/changes/x.
+function change(texts = DOCS) {
+  const root = fs.realpathSync.native(tmpdir('dfcheck-'))
+  const folder = path.join(root, 'docs', 'changes', 'x')
+  fs.mkdirSync(folder, { recursive: true })
+  for (const [name, text] of Object.entries(texts)) fs.writeFileSync(path.join(folder, name), text)
+  return { root, folder, record: path.join(folder, 'approval.json') }
+}
+const approval = f => check.main(['approval', f.folder], f.root)
+const approve = (f, digest, by = 'owner') => check.main(['approve', f.folder, digest, '--by', by], f.root)
+const put = (f, name, text) => fs.writeFileSync(path.join(f.folder, name), text)
+const drop = (f, name) => fs.rmSync(path.join(f.folder, name))
+const listing = f => fs.readdirSync(f.folder).sort()
+const says = (state, ready = false) => 'approval: ' + state + '\nbuild: ' + (ready ? 'ready' : 'hold')
+// A directory link needs no privilege on Windows as a junction; other systems ignore the type.
+const link = (target, at) => fs.symlinkSync(target, at, 'junction')
+
+test('a folder is missing, then approved, then stale after any change of the bound set', () => {
+  const f = change()
+  const digest = refDigest(DOCS)
+  assert.deepEqual(approval(f), { code: 0, out: says('missing ' + digest) })
+  assert.equal(approve(f, digest).code, 0)
+  assert.deepEqual(approval(f), { code: 0, out: says('approved ' + digest, true) })
+  put(f, 'plan.md', PLAN.replace('Do', 'do'))
+  assert.match(approval(f).out, /^approval: stale [0-9a-f]{64}\nbuild: hold$/)
+  put(f, 'plan.md', PLAN.split('\n').join('\r\n'))
+  assert.equal(approval(f).out, says('approved ' + digest, true), 'CRLF is not a change')
+  put(f, 'plan.md', PLAN)
+  put(f, 'spec.md', SPEC)
+  assert.deepEqual(approval(f), { code: 0, out: says('stale ' + refDigest({ ...DOCS, 'spec.md': SPEC })) })
+  assert.equal(approve(f, refDigest({ ...DOCS, 'spec.md': SPEC })).code, 0)
+  drop(f, 'spec.md')
+  assert.deepEqual(approval(f), { code: 0, out: says('stale ' + digest) })
+  drop(f, 'plan.md')
+  assert.deepEqual(approval(f), { code: 0, out: says('stale (plan.md: not found)') })
+  drop(f, 'approval.json')
+  assert.deepEqual(approval(f), { code: 0, out: says('missing (plan.md: not found)') })
 })
 
-test('config discovered through two path spellings changes only when the file changes', () => {
-  const f = fixture()
-  fs.writeFileSync(f.vars.GIT_CONFIG_GLOBAL, '[test]\nvalue = before\n')
-  const alternate = fs.realpathSync.native(f.vars.GIT_CONFIG_GLOBAL)
-  const env = { vars: f.vars, run(cmd, args, opts) {
-    const result = f.env.run(cmd, args, opts)
-    return cmd === 'git' && args.includes('--show-origin')
-      ? { ...result, stdout: `file:${alternate}\0test.fixture\nvalue\0` + result.stdout }
-      : result
-  } }
-  const g = { ...f, env }
-  let token = before(g)
-  const configs = JSON.parse(fs.readFileSync(manifest(token), 'utf8')).configs
-  for (const p of [alternate, f.vars.GIT_CONFIG_GLOBAL]) {
-    assert.ok(configs.some(config => !path.relative(config.path, p)))
+test('the digest is pinned over CRLF, a BOM, a missing final newline and bytes that are not UTF-8', () => {
+  const texts = {
+    'intent.md': '\uFEFF# Intent: v\r\n\r\nline \u00e9\r\nno final lf',
+    'plan.md': '# Plan: v\r\n\r\nstep\n',
   }
-  assert.match(after(g, token), /^local: unchanged\nremote: unchanged\nUNCHANGED$/)
-  token = before(g)
-  fs.writeFileSync(path.join(f.root, 'tracked'), 'changed')
-  const treeChange = after(g, token)
-  assert.doesNotMatch(treeChange, /^changed: config /m)
-  assert.match(treeChange, /remote: unchanged\nLOCAL_CHANGE$/)
-  const linked = path.join(f.dir, 'linked')
-  f.git('worktree', 'add', '-qb', 'linked', linked)
-  const linkedFixture = { ...g, root: linked }
-  token = before(linkedFixture)
-  const dotgit = path.join(linked, '.git')
-  fs.chmodSync(dotgit, 0o666)
-  fs.unlinkSync(dotgit)
-  fs.writeFileSync(dotgit, `gitdir: ${path.join(f.dir, 'new-git-target')}\n`)
-  const pointerChange = after(linkedFixture, token)
-  assert.match(pointerChange, /^changed: git .*linked[\\/]\.git$/m)
-  assert.doesNotMatch(pointerChange, /^changed: config /m)
-  assert.match(pointerChange, /remote: skipped \(local change\)\nLOCAL_CHANGE$/)
-  token = before(g)
-  fs.writeFileSync(f.vars.GIT_CONFIG_GLOBAL, '[test]\nvalue = after\n')
-  const configChange = after(g, token)
-  assertChanged(configChange, 'config', f.vars.GIT_CONFIG_GLOBAL)
-  assert.match(configChange, /remote: skipped \(local change\)\nLOCAL_CHANGE$/)
+  assert.equal(approval(change(texts)).out, says('missing 7ad61f36db3d03f5b3b8db69c0e879527f2a527ea9e1c83c50b7592dfb46bc98'))
+  assert.equal(approval(change({ ...texts, 'spec.md': '# Spec: v\nrule\r\n' })).out,
+    says('missing 890041252938aea09e6117444177534f661d56ef103e95ebc1ca0a9d80de4779'))
+  // Two files that decode to the same replacement text are still two documents.
+  const [a, b] = [0xfe, 0xff].map(byte => approval(change({ ...DOCS, 'plan.md': Buffer.from([byte]) })).out)
+  assert.notEqual(a, b)
 })
 
-// macOS temp folders sit under /var, a link to /private/var, and Windows runners may give an 8.3 temp path, so git can
-// name the root another way than the caller's folder.
-test('a work tree reached through another spelling of its path is accepted', () => {
-  const f = fixture()
-  const alias = path.join(f.dir, 'alias')
-  try { fs.symlinkSync(f.root, alias, process.platform === 'win32' ? 'junction' : 'dir') } catch (e) {
-    return assert.ok(['EPERM', 'EACCES'].includes(e.code), e.message)
+// Each folder holds one spelling per name, so the result is the same on a case-insensitive file system.
+test('a name that differs from a bound one only in case is invalid before any other state, and approve refuses it', () => {
+  const approved = () => {
+    const f = change()
+    assert.equal(approve(f, refDigest(DOCS)).code, 0)
+    return f
   }
-  const r = command(f.env, alias, 'before')
-  const token = (/^token ([0-9a-f]{16}\.[0-9a-f]{64})$/m.exec(r.out) || [])[1]
-  assert.ok(token, r.out)
-  const count = support.spawned
-  const out = command(f.env, alias, 'after', token).out
-  assert.equal(support.spawned, count)
-  assert.match(out, /^local: unchanged\nremote: unchanged\nUNCHANGED$/)
+  const rename = (f, from, to) => fs.renameSync(path.join(f.folder, from), path.join(f.folder, to))
+  for (const [odd, make] of [
+    ['Intent.md', () => change({ 'Intent.md': INTENT, 'plan.md': PLAN })],
+    ['PLAN.md', () => change({ 'intent.md': INTENT, 'PLAN.md': PLAN })],
+    ['Approval.json', () => { const f = approved(); rename(f, 'approval.json', 'Approval.json'); return f }],
+    ['Spec.md', () => { const f = approved(); put(f, 'Spec.md', SPEC); return f }],
+  ]) {
+    const f = make()
+    const names = listing(f)
+    assert.deepEqual(approval(f), { code: 1, out: says('invalid (' + odd + ': name differs in case)') }, odd)
+    assert.deepEqual(approve(f, refDigest(DOCS)), { code: 1, out: 'refused: ' + odd + ': name differs in case' }, odd)
+    assert.deepEqual(listing(f), names, odd)
+  }
 })
 
-test('a retargeted caller path is reported without opening its new target', t => {
-  const f = fixture()
-  const alias = path.join(f.dir, 'caller-link')
-  const target = path.join(f.dir, 'new-caller-target')
-  fs.mkdirSync(target)
-  const linkType = process.platform === 'win32' ? 'junction' : 'dir'
-  try { fs.symlinkSync(f.root, alias, linkType) } catch (e) {
-    if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
-    return t.skip('directory links are unavailable')
+test('an unusable record is invalid and holds the build', () => {
+  const f = change()
+  const good = { version: 2, digest: refDigest(DOCS), date: '2026-12-22', by: 'owner' }
+  const invalid = { code: 1, out: says('invalid (approval.json: not a valid approval record)') }
+  for (const [name, value] of Object.entries({
+    'not JSON': '{', 'an array': [], 'null': null, 'another version': { ...good, version: 3 },
+    'a missing field': { version: 2, digest: good.digest, date: good.date }, 'an extra field': { ...good, more: 1 },
+    'a short digest': { ...good, digest: 'abc' }, 'a digest list': { ...good, digest: [good.digest] },
+    'a wrong date': { ...good, date: '22 Dec' }, 'an empty name': { ...good, by: '' }, 'a name with a newline': { ...good, by: 'a\nb' },
+    'a version 1 digest of the wrong shape': { version: 1, gates: { design: { digest: 'abc' } } },
+  })) {
+    put(f, 'approval.json', typeof value === 'string' ? value : JSON.stringify(value))
+    assert.deepEqual(approval(f), invalid, name)
   }
-  const r = command(f.env, alias, 'before')
-  const token = (/^token ([0-9a-f]{16}\.[0-9a-f]{64})$/m.exec(r.out) || [])[1]
-  assert.ok(token, r.out)
-  if (process.platform === 'win32') fs.rmdirSync(alias)
-  else fs.unlinkSync(alias)
-  fs.symlinkSync(target, alias, linkType)
-  let openedTarget = false
-  for (const method of ['lstatSync', 'openSync', 'readdirSync']) {
+  put(f, 'approval.json', JSON.stringify(good))
+  assert.equal(approval(f).out, says('approved ' + good.digest, true))
+  put(f, 'approval.json', JSON.stringify(good) + ' '.repeat(1 << 20))
+  assert.deepEqual(approval(f), { code: 1, out: says('invalid (approval.json: larger than 1 MiB)') })
+})
+
+test('a version 1 record is read through its design digest alone', () => {
+  const f = change()
+  const digest = refDigest(DOCS)
+  const record = gates => put(f, 'approval.json', JSON.stringify({ version: 1, gates }))
+  record({ intent: { digest } })
+  assert.equal(approval(f).out, says('missing ' + digest), 'the intent gate alone approves nothing')
+  record({ design: { digest, files: [], source: 'PR #5' } })
+  assert.equal(approval(f).out, says('approved ' + digest, true))
+  record({ design: { digest: '0'.repeat(64) } })
+  assert.equal(approval(f).out, says('stale ' + digest))
+})
+
+test('a bound document that is a directory or over 1 MiB is invalid', () => {
+  const f = change()
+  put(f, 'plan.md', 'x'.repeat((1 << 20) + 1))
+  assert.deepEqual(approval(f), { code: 1, out: says('invalid (plan.md: larger than 1 MiB)') })
+  put(f, 'plan.md', 'x'.repeat(1 << 20))
+  assert.equal(approval(f).code, 0)
+  drop(f, 'plan.md')
+  fs.mkdirSync(path.join(f.folder, 'plan.md'))
+  assert.deepEqual(approval(f), { code: 1, out: says('invalid (plan.md: not a plain file)') })
+  assert.equal(approve(f, refDigest(DOCS)).out, 'refused: plan.md: not a plain file')
+})
+
+test('a record or a document that is a link is never read through, and approve changes neither it nor its target', t => {
+  for (const name of ['approval.json', 'intent.md']) {
+    const f = change()
+    const target = tmpdir('dfcheck-target-')
+    fs.writeFileSync(path.join(target, 'kept'), 'kept')
+    if (name !== 'approval.json') drop(f, name)
+    link(target, path.join(f.folder, name))
+    const reads = []
+    for (const method of ['readFileSync', 'openSync', 'readdirSync']) {
+      const original = fs[method]
+      t.mock.method(fs, method, (...args) => { reads.push(String(args[0])); return original(...args) })
+    }
+    assert.deepEqual(approval(f), { code: 1, out: says('invalid (' + name + ': link)') })
+    const refused = approve(f, refDigest(DOCS))
+    assert.deepEqual(refused, { code: 1, out: 'refused: ' + name + ': link' })
+    t.mock.restoreAll()
+    assert.ok(!reads.some(p => p.startsWith(target) || p === path.join(f.folder, name)), reads.join())
+    assert.ok(fs.lstatSync(path.join(f.folder, name)).isSymbolicLink())
+    assert.deepEqual(fs.readdirSync(target), ['kept'])
+  }
+})
+
+test('a file link as the record or a document is never read through and its target keeps its bytes', t => {
+  for (const [name, text] of [['approval.json', '{}'], ['intent.md', INTENT]]) {
+    const f = change()
+    const at = path.join(f.folder, name)
+    const target = path.join(f.root, 'target')
+    fs.writeFileSync(target, text)
+    fs.rmSync(at, { force: true })
+    try { fs.symlinkSync(target, at, 'file') } catch (e) {
+      if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
+      return t.skip('file links are unavailable')
+    }
+    const reads = []
+    for (const method of ['readFileSync', 'openSync']) {
+      const original = fs[method]
+      t.mock.method(fs, method, (...args) => { reads.push(String(args[0])); return original(...args) })
+    }
+    assert.equal(approval(f).out, says('invalid (' + name + ': link)'))
+    assert.equal(approve(f, refDigest(DOCS)).out, 'refused: ' + name + ': link')
+    t.mock.restoreAll()
+    assert.ok(!reads.includes(target) && !reads.includes(at), reads.join())
+    assert.equal(fs.readFileSync(target, 'utf8'), text)
+    assert.ok(fs.lstatSync(at).isSymbolicLink())
+  }
+})
+
+test('approve writes a version 2 record only for the current digest', () => {
+  const f = change()
+  const digest = refDigest(DOCS)
+  assert.deepEqual(approve(f, digest, 'Kim Jae Seok'), { code: 0, out: says('approved ' + digest, true) })
+  const stored = JSON.parse(fs.readFileSync(f.record, 'utf8'))
+  assert.deepEqual(stored, { version: 2, digest, date: today(), by: 'Kim Jae Seok' })
+  assert.deepEqual(listing(f), ['approval.json', 'intent.md', 'plan.md'])
+
+  const untouched = (name, run, code) => {
+    for (const target of [f, change()]) {
+      const before = fs.existsSync(target.record) && fs.readFileSync(target.record, 'utf8')
+      if (name === 'a missing plan') drop(target, 'plan.md')
+      const names = listing(target)
+      const r = run(target)
+      assert.equal(r.code, code, name + ': ' + r.out)
+      assert.deepEqual(listing(target), names, name)
+      assert.equal(fs.existsSync(target.record) && fs.readFileSync(target.record, 'utf8'), before, name)
+      if (name === 'a missing plan') put(target, 'plan.md', PLAN)
+    }
+  }
+  untouched('another digest', x => approve(x, '0'.repeat(64)), 1)
+  untouched('without --by', x => check.main(['approve', x.folder, digest], x.root), 2)
+  untouched('an empty name', x => approve(x, digest, ''), 2)
+  untouched('a name with a newline', x => approve(x, digest, 'a\nb'), 2)
+  untouched('a short digest', x => approve(x, 'abc'), 2)
+  untouched('a missing plan', x => approve(x, digest), 1)
+
+  put(f, 'approval.json', '{')
+  assert.equal(approve(f, digest).code, 0, 'an invalid plain record is replaced')
+  assert.equal(approval(f).out, says('approved ' + digest, true))
+})
+
+test('approve replaces the record by a rename, never in place', t => {
+  const f = change()
+  assert.equal(approve(f, refDigest(DOCS)).code, 0)
+  const old = fs.readFileSync(f.record, 'utf8')
+  const other = path.join(f.root, 'other-name')
+  fs.linkSync(f.record, other)
+  put(f, 'plan.md', PLAN + 'More.\n')
+  const digest = refDigest({ ...DOCS, 'plan.md': PLAN + 'More.\n' })
+  t.mock.method(fs, 'renameSync', () => { throw Object.assign(new Error('no'), { code: 'EPERM' }) })
+  assert.deepEqual(approve(f, digest), { code: 1, out: 'refused: approval.json could not be written (EPERM)' })
+  assert.equal(fs.readFileSync(f.record, 'utf8'), old)
+  assert.deepEqual(listing(f), ['approval.json', 'intent.md', 'plan.md'], 'no temporary file is left')
+  t.mock.restoreAll()
+  assert.equal(approve(f, digest).code, 0)
+  assert.equal(fs.readFileSync(other, 'utf8'), old, 'the old file was not written through')
+})
+
+test('a temporary name that is already taken refuses the write and keeps the entry', t => {
+  t.mock.method(crypto, 'randomBytes', size => Buffer.alloc(size))
+  for (const place of [at => fs.writeFileSync(at, 'kept'), at => link(tmpdir('dfcheck-target-'), at)]) {
+    const f = change()
+    const taken = f.record + '.' + '0'.repeat(16) + '.tmp'
+    place(taken)
+    const before = fs.lstatSync(taken)
+    assert.deepEqual(approve(f, refDigest(DOCS)), { code: 1, out: 'refused: approval.json could not be written (EEXIST)' })
+    assert.deepEqual(listing(f), [path.basename(taken), 'intent.md', 'plan.md'])
+    assert.equal(fs.lstatSync(taken).ino, before.ino)
+    if (before.isFile()) assert.equal(fs.readFileSync(taken, 'utf8'), 'kept')
+  }
+})
+
+test('a moved folder keeps its approval', () => {
+  const f = change()
+  assert.equal(approve(f, refDigest(DOCS)).code, 0)
+  const moved = path.join(f.root, 'docs', 'archive', '2026-12-22-x')
+  fs.mkdirSync(path.dirname(moved))
+  fs.renameSync(f.folder, moved)
+  assert.equal(approval({ ...f, folder: moved }).out, says('approved ' + refDigest(DOCS), true))
+})
+
+test('a network folder is refused before any file call', { skip: process.platform !== 'win32' && 'network spellings are Windows paths' }, t => {
+  const calls = []
+  for (const name of ['statSync', 'lstatSync', 'openSync', 'readdirSync', 'readFileSync', 'writeFileSync']) {
+    t.mock.method(fs, name, () => { calls.push(name); throw new Error('unexpected access') })
+  }
+  for (const target of ['\\\\host\\share\\folder', '//host/share/folder', '\\\\?\\UNC\\host\\share']) {
+    for (const args of [['approval', target], ['approve', target, '0'.repeat(64), '--by', 'owner']]) {
+      assert.deepEqual(check.main(args, repo), { code: 1, out: 'refused: network path' }, target)
+    }
+  }
+  assert.deepEqual(calls, [])
+})
+
+test('a link on the folder path is refused without opening its target, below or outside the working folder', t => {
+  const f = change()
+  const changes = path.dirname(f.folder)
+  const elsewhere = change().folder
+  link(elsewhere, path.join(changes, 'linked'))
+  link(changes, path.join(f.root, 'docs', 'alias'))
+  const seen = []
+  for (const method of ['lstatSync', 'readFileSync', 'openSync', 'readdirSync', 'writeFileSync']) {
     const original = fs[method]
-    t.mock.method(fs, method, (...args) => {
-      if (insideFixture(target, args[0])) {
-        openedTarget = true
-        throw new Error('opened new caller target')
-      }
-      return original(...args)
-    })
+    t.mock.method(fs, method, (...args) => { seen.push([method, String(args[0])]); return original(...args) })
   }
-  const count = support.spawned
-  const remoteCount = f.remote.calls.length
-  const out = command(f.env, alias, 'after', token).out
-  assert.match(out, /^local: changed\n[\s\S]*changed: tree .*caller-link[\s\S]*remote: skipped \(local change\)\nLOCAL_CHANGE$/)
-  assert.equal(openedTarget, false)
-  assert.equal(support.spawned, count)
-  assert.equal(f.remote.calls.length, remoteCount)
-})
-
-test('a new link in the after caller path is not followed', t => {
-  const f = fixture()
-  const token = before(f)
-  const alias = path.join(f.root, 'new-caller-link')
-  const target = path.join(f.dir, 'new-caller-target')
-  fs.mkdirSync(target)
-  try { fs.symlinkSync(target, alias, process.platform === 'win32' ? 'junction' : 'dir') } catch (e) {
-    if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
-    return t.skip('directory links are unavailable')
+  const outside = fs.realpathSync.native(tmpdir('dfcheck-cwd-'))
+  for (const [cwd, target, component] of [
+    [f.root, 'docs/changes/linked', path.join(changes, 'linked')],
+    [f.root, 'docs/alias/x', path.join(f.root, 'docs', 'alias')],
+    [outside, path.join(changes, 'linked'), path.join(changes, 'linked')],
+  ]) {
+    seen.length = 0
+    assert.deepEqual(check.main(['approval', target], cwd), { code: 1, out: 'refused: ' + component + ' is a link' })
+    assert.equal(check.main(['approve', target, '0'.repeat(64), '--by', 'owner'], cwd).code, 1)
+    assert.ok(seen.every(([method, p]) => method === 'lstatSync' && !p.startsWith(elsewhere) && !p.startsWith(component + path.sep)),
+      JSON.stringify(seen))
   }
-  let openedTarget = false
-  for (const method of ['lstatSync', 'openSync', 'readdirSync']) {
-    const original = fs[method]
-    t.mock.method(fs, method, (...args) => {
-      if (insideFixture(target, args[0])) {
-        openedTarget = true
-        throw new Error('opened new caller target')
-      }
-      return original(...args)
-    })
+  assert.deepEqual(check.main(['approval', 'docs/changes/absent'], f.root), { code: 1, out: 'refused: not found' })
+  assert.equal(check.main(['approval', 'docs/changes/x/intent.md'], f.root).out,
+    'refused: ' + path.join(f.folder, 'intent.md') + ' is not a directory')
+  assert.equal(check.main(['approval', f.folder], outside).code, 0, 'a plain folder outside the working folder is read')
+})
+
+test('a refused path that holds a line break is printed on one line', () => {
+  const f = change()
+  // Windows names cannot hold LF; U+2028 ends a line too.
+  const name = process.platform === 'win32' ? 'a\u2028b' : 'a\nbuild: ready'
+  link(f.folder, path.join(f.root, name))
+  const r = check.main(['approval', name], f.root)
+  assert.deepEqual(r, { code: 1, out: 'refused: ' + path.join(f.root, name).replace(/[\n\u2028]/, '?') + ' is a link' })
+})
+
+test('removed commands and other shapes print the usage and exit 2', () => {
+  const f = change()
+  const digest = refDigest(DOCS)
+  for (const args of [[], ['approval'], ['approval', ''], ['approval', 'a', 'b'], ['stage', f.folder], ['archive', f.folder],
+    ['merge-impact', 'a', 'b', 'c'], ['delegation-check', 'before'], ['approve', f.folder, 'intent', digest, '--by', 'owner'],
+    ['approve', f.folder, digest, '--by', 'owner', '--commit'], ['approve', f.folder, digest, '--pr', '1']]) {
+    const r = check.main(args, f.root)
+    assert.equal(r.code, 2, JSON.stringify(args))
+    assert.match(r.out, /^usage: devflow-check approval <folder>\n +devflow-check approve <folder> <digest> --by <name>$/)
   }
-  const count = support.spawned
-  const remoteCount = f.remote.calls.length
-  const out = command(f.env, alias, 'after', token).out
-  assert.match(out, /^local: changed\n[\s\S]*changed: tree .*new-caller-link[\s\S]*remote: skipped \(local change\)\nLOCAL_CHANGE$/)
-  assert.equal(openedTarget, false)
-  assert.equal(support.spawned, count)
-  assert.equal(f.remote.calls.length, remoteCount)
+  assert.ok(!fs.existsSync(f.record))
 })
 
-test('invalid command shapes are usage errors; invalid tokens are unverified', () => {
-  const f = fixture()
-  for (const args of [[], ['before', 'extra'], ['after'], ['after', 'x', 'extra'], ['after', '--state-dir'],
-    ['before', '--state-dir'], ['after', '--state-dir', 'x', 'y']]) {
-    const r = command(f.env, f.root, ...args)
-    assert.equal(r.code, 2, args.join(' '))
-    assert.match(r.out, args.length ? /^usage: devflow-check delegation-check / : /^usage: devflow-check /, args.join(' '))
-  }
-  assert.match(after(f, 'not-a-token'), /^local: unverified .+\nremote: skipped \(local unverified\)\nUNVERIFIED local$/)
-  assert.equal(f.remote.calls.length, 0)
-})
-
-// #418: Git before 2.45 rejects --no-lazy-fetch; the verdict names the cause.
-test('a Git that rejects --no-lazy-fetch gives an unverified verdict naming Git 2.45', () => {
-  const f = fixture()
-  const env = { ...f.env, run: (cmd, args, opts) => cmd === 'git' && args.includes('--no-lazy-fetch')
-    ? { code: 129, stdout: '', stderr: 'unknown option: --no-lazy-fetch\n' } : f.env.run(cmd, args, opts) }
-  assert.match(command(env, f.root, 'before').out, /^UNVERIFIED local git discovery failed: Git 2\.45 or later required/)
-})
-
-test('a missing manifest from a different state directory preserves the original token', t => {
-  const f = fixture()
-  const token = before(f)
-  const other = tmpdir('other-delegation-state-')
-  const windows = process.platform === 'win32'
-  const mock = windows ? null : t.mock.method(require('node:os'), 'tmpdir', () => other)
-  if (windows) {
-    process.env.LOCALAPPDATA = other
-    t.after(() => { process.env.LOCALAPPDATA = tempRoot })
-  }
-  const expected = [
-    'local: unverified verification manifest unavailable in this execution environment',
-    'remote: skipped (local unverified)',
-    'hint: retry after with this token in the same approved execution environment as before. If the manifest is unavailable there, keep this delegation unverified; never run a new before for it.',
-    'UNVERIFIED local',
-  ].join('\n')
-  assert.equal(after(f, token), expected)
-  fs.mkdirSync(path.join(other, 'devflow-delegation-check'), { mode: 0o700 })
-  assert.equal(after(f, token), expected)
-  assert.equal(fs.existsSync(manifest(token)), true)
-  if (windows) process.env.LOCALAPPDATA = tempRoot
-  else mock.mock.restore()
-  assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
-})
-
-test('a receipt used in another work tree is rejected before contacting GitHub', () => {
-  const f = fixture()
-  f.git('worktree', 'add', '-q', '--detach', path.join(f.dir, 'other'))
-  const token = before(f)
-  const remoteCount = f.remote.calls.length
-  const result = command(f.env, path.join(f.dir, 'other'), 'after', token)
-  assert.match(result.out, /^local: unverified manifest belongs to another work tree\nremote: skipped \(local unverified\)\n[\s\S]*UNVERIFIED local$/)
-  assert.equal(f.remote.calls.length, remoteCount)
-  assert.equal(fs.existsSync(manifest(token)), true)
-  assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
-})
-
-test('a nested worktree receipt stays with its checkout and external state directory', () => {
-  const f = fixture()
-  const worktrees = path.join(f.root, '.work', 'worktrees')
-  const first = path.join(worktrees, 'first')
-  const second = path.join(worktrees, 'second')
-  fs.mkdirSync(worktrees, { recursive: true })
-  f.git('worktree', 'add', '-q', '--detach', first)
-  f.git('worktree', 'add', '-q', '--detach', second)
-  const store = canonicalStore()
-  const started = command(f.env, first, 'before', '--state-dir', store)
-  const token = /^token ([0-9a-f.]+)$/m.exec(started.out)?.[1]
-  assert.ok(token, started.out)
-  const receipt = path.join(store, token.split('.')[0] + '.json')
-  assert.ok(fs.existsSync(receipt))
-
-  const remoteReads = f.remote.calls.length
-  const wrong = command(f.env, second, 'after', token, '--state-dir', store)
-  assert.match(wrong.out, /^local: unverified manifest belongs to another work tree\nremote: skipped \(local unverified\)\n[\s\S]*UNVERIFIED local$/)
-  assert.equal(f.remote.calls.length, remoteReads)
-  assert.ok(fs.existsSync(receipt))
-
-  const correct = command(f.env, first, 'after', token, '--state-dir', store)
-  assert.equal(correct.out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
-  assert.equal(fs.existsSync(receipt), false)
-
-  const primaryToken = before(f)
-  const beforeNestedRead = f.remote.calls.length
-  const child = command(f.env, second, 'after', primaryToken)
-  assert.match(child.out, /^local: unverified manifest belongs to another work tree\nremote: skipped \(local unverified\)\n[\s\S]*UNVERIFIED local$/)
-  assert.equal(f.remote.calls.length, beforeNestedRead)
-  assert.ok(fs.existsSync(manifest(primaryToken)))
-  assert.equal(command(f.env, path.dirname(first), 'after', primaryToken).out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
-  assert.equal(fs.existsSync(manifest(primaryToken)), false)
-})
-
-test('Windows uses the same manifest when command temporary directories differ',
-  { skip: process.platform !== 'win32' }, t => {
-    const first = tmpdir('first-command-temp-')
-    const second = tmpdir('second-command-temp-')
-    const mock = t.mock.method(require('node:os'), 'tmpdir', () => first)
-    const f = fixture()
-    const token = before(f)
-    assert.equal(fs.existsSync(manifest(token)), true)
-    mock.mock.mockImplementation(() => second)
-    assert.equal(after(f, token), 'local: unchanged\nremote: unchanged\nUNCHANGED')
-    assert.equal(fs.existsSync(manifest(token)), false)
-  })
-
-test('Windows refuses an unqualified LocalAppData path without trying the remote',
-  { skip: process.platform !== 'win32' }, t => {
-    const f = fixture()
-    const token = before(f)
-    const remoteCount = f.remote.calls.length
-    process.env.LOCALAPPDATA = 'relative-state'
-    t.after(() => { process.env.LOCALAPPDATA = tempRoot })
-    assert.match(after(f, token), /LOCALAPPDATA is not an absolute local path[\s\S]*UNVERIFIED local$/)
-    assert.equal(f.remote.calls.length, remoteCount)
-    assert.equal(fs.existsSync(manifest(token)), true)
-  })
-
-test('an explicit state directory keeps the original token bound to one separate directory', () => {
-  const f = fixture()
-  const store = canonicalStore()
-  const other = canonicalStore()
-  const result = command(f.env, f.root, 'before', '--state-dir', store)
-  const token = /^token ([0-9a-f.]+)$/m.exec(result.out)?.[1]
-  assert.ok(token, result.out)
-  const name = token.split('.')[0] + '.json'
-  const file = path.join(store, name)
-  assert.equal(fs.existsSync(file), true)
-  assert.equal(fs.existsSync(manifest(token)), false)
-  fs.copyFileSync(file, path.join(other, name))
-  const count = f.remote.calls.length
-  assert.match(command(f.env, f.root, 'after', token, '--state-dir', other).out, /another state directory[\s\S]*UNVERIFIED local$/)
-  fs.mkdirSync(manifestDir, { mode: 0o700, recursive: true })
-  fs.copyFileSync(file, manifest(token))
-  assert.match(after(f, token), /another state directory[\s\S]*UNVERIFIED local$/)
-  assert.equal(f.remote.calls.length, count)
-  assert.equal(fs.existsSync(file), true)
-  assert.equal(command(f.env, f.root, 'after', token, '--state-dir', store).out, 'local: unchanged\nremote: unchanged\nUNCHANGED')
-  assert.equal(fs.existsSync(file), false)
-})
-
-test('manifests devflow wrote for a state directory expire after 7 days when before writes there (#326)', () => {
-  const f = fixture()
-  const age = Date.now() / 1000 - 8 * 86400
-  const tokenOf = out => /^token (\S+)$/m.exec(out)?.[1]
-  for (const store of [undefined, canonicalStore()]) {
-    const args = store ? ['--state-dir', store] : []
-    const dir = store || manifestDir
-    const file = token => path.join(dir, token.split('.')[0] + '.json')
-    const stale = tokenOf(command(f.env, f.root, 'before', ...args).out)
-    const fresh = tokenOf(command(f.env, f.root, 'before', ...args).out)
-    assert.ok(stale && fresh, dir)
-    fs.utimesSync(file(stale), age, age)
-    assert.ok(tokenOf(command(f.env, f.root, 'before', ...args).out), dir)
-    assert.equal(fs.existsSync(file(stale)), false, 'the stale manifest is removed')
-    assert.equal(fs.existsSync(file(fresh)), true, 'a manifest younger than 7 days stays')
-  }
-  // A local-only manifest (no GitHub origin) expires the same way; one without the writer mark stays (#444).
-  const local = fixture()
-  local.git('remote', 'remove', 'origin')
-  const old = tokenOf(command(local.env, local.root, 'before').out)
-  const young = tokenOf(command(local.env, local.root, 'before').out)
-  assert.ok(old && young)
-  const file = token => path.join(manifestDir, token.split('.')[0] + '.json')
-  const lookalike = path.join(manifestDir, 'f123456789abcdef.json')
-  fs.writeFileSync(lookalike, JSON.stringify((({ writer, ...rest }) => rest)(JSON.parse(fs.readFileSync(file(young), 'utf8')))))
-  for (const p of [file(old), lookalike]) fs.utimesSync(p, age, age)
-  assert.ok(tokenOf(command(local.env, local.root, 'before').out))
-  assert.equal(fs.existsSync(file(old)), false, 'the stale local-only manifest is removed')
-  assert.equal(fs.existsSync(file(young)), true, 'a younger local-only manifest stays')
-  assert.equal(fs.existsSync(lookalike), true, 'a look-alike without the writer mark stays')
-  fs.unlinkSync(lookalike)
-})
-
-test('a rejected state directory and files that are not its manifests stay untouched, whatever their names (#326)', () => {
-  const f = fixture()
-  const age = Date.now() / 1000 - 8 * 86400
-  const store = canonicalStore()
-  const real = /^token (\S+)$/m.exec(command(f.env, f.root, 'before', '--state-dir', store).out)?.[1]
-  assert.ok(real)
-  const manifestText = fs.readFileSync(path.join(store, real.split('.')[0] + '.json'), 'utf8')
-  const plant = (dir, name, text) => { const p = path.join(dir, name); fs.writeFileSync(p, text); fs.utimesSync(p, age, age); return p }
-  // A directory before refuses (inside the work tree): nothing there is removed, even a manifest naming it.
-  const within = path.join(f.root, 'data')
-  fs.mkdirSync(within, { mode: 0o700 })
-  const ownFor = fixturePath(within)
-  const refusedKeep = plant(within, '0123456789abcdef.json', JSON.stringify({ ...JSON.parse(manifestText), stateDir: ownFor }))
-  assert.match(command(f.env, f.root, 'before', '--state-dir', ownFor).out, /state directory overlaps/)
-  assert.equal(fs.existsSync(refusedKeep), true, 'a rejected directory is not swept')
-  // In an accepted directory: unrelated JSON with a manifest name, and another directory's manifest, stay.
-  const keep = [plant(store, '1123456789abcdef.json', '{}'), plant(store, '2123456789abcdef.json', '{"version":1,"note":"mine"}'),
-    plant(store, '3123456789abcdef.json', JSON.stringify({ ...JSON.parse(manifestText), stateDir: ownFor })),
-    plant(store, '4123456789abcdef.json', 'not json'),
-    // A record with the top-level shape of a manifest but none of before's remote and chain fields.
-    plant(store, '5123456789abcdef.json', JSON.stringify({ version: 1, root: '', caller: { path: '', links: [] }, roots: [], configs: [],
-      entries: [], remote: { slug: '', gh: { path: '' }, baseline: {} }, stateDir: store })),
-    // A complete manifest without the writer mark, as an older devflow wrote it or another tool copied it.
-    plant(store, '6123456789abcdef.json', JSON.stringify((({ writer, ...rest }) => rest)(JSON.parse(manifestText))))]
-  assert.ok(/^token /m.test(command(f.env, f.root, 'before', '--state-dir', store).out))
-  for (const p of keep) assert.equal(fs.existsSync(p), true, p)
-})
-
-test('an explicit state directory must already exist and stay outside the work tree or Git state', () => {
-  const f = fixture()
-  const within = path.join(f.root, 'data')
-  fs.mkdirSync(within, { mode: 0o700 })
-  for (const target of [within, f.dir]) {
-    assert.match(command(f.env, f.root, 'before', '--state-dir', fixturePath(target)).out, /state directory overlaps/)
-  }
-  const missing = path.join(canonicalStore(), 'missing')
-  assert.match(command(f.env, f.root, 'before', '--state-dir', missing).out, /^UNVERIFIED local ENOENT/)
-  assert.equal(fs.existsSync(missing), false)
-  assert.match(command(f.env, f.root, 'before', '--state-dir', 'relative').out, /state directory is not an absolute local path/)
-  assert.equal(f.remote.calls.length, 0)
-})
-
-test('without a GitHub origin before gives a local-only token and after checks only the local part (#444)', () => {
-  const url = u => f => f.git('remote', 'set-url', 'origin', u)
-  for (const setup of [f => f.git('remote', 'remove', 'origin'), url('https://example.com/x.git'),
-    url('https://example.com/team/github-mirror.git'), url('ssh://git@gitlab.com/team/github-mirror.git'),
-    url('git@gitlab.com:team/github-mirror.git'), url('https://github.com@example.com/github-mirror.git'),
-    url('https://oauth2:x@gitlab.com/team/github-mirror.git'), url('ssh://git@[2001:db8::1]:22/x.git'),
-    url('file:///C:/github.com/repo'), url('C:/github.com/repo'),
-    url('../github.com:repo')]) {
-    const f = fixture()
-    setup(f)
-    const token = before(f)
-    assert.deepEqual(JSON.parse(fs.readFileSync(manifest(token), 'utf8')).remote, { notApplicable: 'no GitHub origin' })
-    assert.equal(after(f, token), 'local: unchanged\nremote: not applicable (no GitHub origin)\nUNCHANGED')
-    const again = before(f)
-    fs.writeFileSync(path.join(f.root, 'tracked'), 'changed\n')
-    const out = after(f, again)
-    assert.match(out, /^local: changed\n/)
-    assert.match(out, /\nremote: not applicable \(no GitHub origin\)\nLOCAL_CHANGE$/)
-    assert.equal(f.remote.calls.length, 0, 'no gh runs without a GitHub origin')
-  }
-})
-
-const GITC = ['-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=', '-c', 'user.name=t',
-  '-c', 'user.email=t@example.com']
-const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')))
-const git = (cwd, ...args) => {
-  const r = spawnSync('git', [...GITC, ...args], { cwd, encoding: 'utf8', env: cleanEnv })
-  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`)
-  return r.stdout.trim()
-}
-const tmp = () => fs.realpathSync.native(tmpdir('dfcheck-'))
-
-// A main checkout with a linked worktree beside it.
-function project() {
-  const base = tmp()
-  const main = path.join(base, 'main')
-  fs.mkdirSync(main)
-  git(main, 'init', '-q')
-  git(main, 'commit', '-q', '--allow-empty', '-m', 'a')
-  git(main, 'remote', 'add', 'origin', 'https://github.com/o/r.git')
-  const wt = path.join(base, 'wt')
-  git(main, 'worktree', 'add', '-q', '-b', 'trial/merge-impact', wt)
-  return { base, main, wt }
-}
-
-test('merge impact reports protected histories and holds when local Git cannot prove them', () => {
-  const { main, wt } = project()
-  const initial = git(main, 'rev-parse', 'HEAD')
-  const tree = git(main, 'rev-parse', 'HEAD^{tree}')
-  const commit = (subject, ...parents) => git(main, 'commit-tree', tree, '-m', subject, ...parents.flatMap(sha => ['-p', sha]))
-  const base = commit('Base', initial)
-  const protectedHead = commit('Protected PR', initial)
-  const protectedTip = commit('Protected PR tip', protectedHead)
-  const separate = commit('Separate PR', initial)
-  const clean = commit('Candidate only', base)
-  const included = commit('Candidate carries a protected PR', clean, protectedHead)
-  const refs = git(main, 'show-ref')
-  const launch = (...shas) => {
-    const r = spawnSync(process.execPath, [cli, 'merge-impact', ...shas],
-      { cwd: wt, env: cleanEnv, encoding: 'utf8', windowsHide: true, timeout: 15000 })
-    assert.ok([0, 1, 2].includes(r.status), r.stderr || r.error?.message)
-    return r.status === 2 ? { code: r.status, usage: r.stderr } :
-      { code: r.status, ...JSON.parse(r.stdout || r.stderr) }
-  }
-  const impact = (sha, value) => ({ sha, impact: value })
-  assert.deepEqual(launch(base, included, initial, protectedHead, separate), {
-    code: 1, status: 'hold', base, candidate: included, reason: 'candidate includes protected commits absent from base',
-    protectedCommits: [impact(initial, 'already-present'), impact(protectedHead, 'included'), impact(separate, 'separate')],
-  })
-  assert.deepEqual(launch(base, clean, protectedHead, initial, protectedHead), {
-    code: 0, status: 'ready', base, candidate: clean,
-    protectedCommits: [impact(protectedHead, 'separate'), impact(initial, 'already-present')],
-  })
-  assert.equal(launch(base, protectedHead, protectedHead).status, 'hold', 'a second PR may share the candidate head')
-  assert.equal(launch(included, included, protectedHead).protectedCommits[0].impact, 'already-present')
-  assert.deepEqual(launch(base, included, protectedTip), {
-    code: 1, status: 'hold', base, candidate: included, reason: 'candidate includes protected commits absent from base',
-    protectedCommits: [impact(protectedTip, 'overlap')],
-  })
-  assert.deepEqual(launch(protectedHead, included, protectedTip), {
-    code: 0, status: 'ready', base: protectedHead, candidate: included,
-    protectedCommits: [impact(protectedTip, 'separate')],
-  })
-  const interrupted = check.main(['merge-impact', base, included, protectedHead], () => '', {
-    vars: cleanEnv,
-    run(cmd, args, opts) {
-      if (args.includes('--is-ancestor') && args.at(-1) === included) {
-        return { code: opts.requireExit ? 'SIGTERM' : 1, stdout: '', stderr: '' }
-      }
-      return check.realEnv.run(cmd, args, opts)
-    },
-  }, wt)
-  assert.equal(interrupted.code, 1)
-  assert.match(JSON.parse(interrupted.out).reason, /could not be verified/)
-  assert.match(launch(base, clean, protectedHead.slice(0, 12)).usage, /^usage: devflow-check merge-impact /)
-  assert.match(launch(base, clean).usage, /^usage: devflow-check merge-impact /)
-  assert.match(launch(base, clean, '0'.repeat(base.length)).reason, /locally available commit/)
-  assert.match(launch(base, clean, tree).reason, /locally available commit/)
-  assert.equal(git(wt, 'status', '--porcelain'), '')
-  assert.equal(git(main, 'show-ref'), refs)
-
-  git(main, 'replace', included, clean)
-  assert.equal(launch(base, included, protectedHead).protectedCommits[0].impact, 'included', 'ignore local replace refs')
-  git(main, 'replace', '-d', included)
-  const shallow = path.join(main, '.git', 'shallow')
-  fs.writeFileSync(shallow, `${base}\n`)
-  assert.match(launch(base, included, protectedHead).reason, /complete Git history required/)
-  fs.unlinkSync(shallow)
-  fs.unlinkSync(path.join(main, '.git', 'objects', clean.slice(0, 2), clean.slice(2)))
-  assert.match(launch(base, included, protectedHead).reason, /Git commit graph could not be verified/)
-})
-
-const DRAFT = '# Intent: example\n\nStatus: draft\n\n## Goal\n\nShip it.\n'
-// The approval line for text holding "Status: draft": the hash of the text without that line, LF line endings.
-const approvalLine = (text, who = 'owner (chat)') => {
-  const hash = crypto.createHash('sha256').update(text.replace('Status: draft\n', '')).digest('hex')
-  return `Status: approved 2026-12-10 by ${who}; sha256 ${hash}`
-}
-const approve = text => text.replace('Status: draft', approvalLine(text))
-const approval = (...files) => check.main(['approval', ...files], () => '', check.realEnv, process.cwd())
-function docs(entries) {
-  const dir = tmp()
-  return Object.entries(entries).map(([name, text]) => {
-    const p = path.join(dir, name)
-    fs.writeFileSync(p, text)
-    return p
-  })
-}
-
-test('approval reports draft, approved, stale and invalid documents by content', () => {
-  const approved = approve(DRAFT)
-  const [draft, ok, edited, restated, crlf, bom, malformed, missing, duplicate, untitled] = docs({
-    'draft.md': DRAFT,
-    'approved.md': approved,
-    'edited.md': approved.replace('Ship it.', 'Ship it later.'),
-    // Only the Status line differs: another date, approver and source keep the content's approval.
-    'restated.md': approved.replace(/^Status: approved 2026-12-10 by owner \(chat\)/m, 'Status: approved 2027-01-02 by someone else (PR #12)'),
-    'crlf.md': approved.replace(/\n/g, '\r\n'),
-    'bom.md': '\uFEFF' + approved,
-    'malformed.md': approved.replace(/; sha256 /, ' sha256 '),
-    'missing.md': DRAFT.replace('Status: draft\n\n', ''),
-    'duplicate.md': approved.replace(/^(Status: .*)$/m, '$1\n\nStatus: draft'),
-    'untitled.md': approved.replace('# Intent: example', 'Intent: example'),
-  })
-  const one = file => {
-    const r = approval(file)
-    assert.ok(r.out.startsWith(file + ': '), r.out)
-    return { code: r.code, result: r.out.slice(file.length + 2) }
-  }
-  assert.deepEqual(one(draft), { code: 1, result: 'draft' })
-  assert.deepEqual(one(ok), { code: 0, result: 'approved' })
-  assert.deepEqual(one(edited), { code: 1, result: 'stale' })
-  assert.deepEqual(one(restated), { code: 0, result: 'approved' })
-  assert.deepEqual(one(crlf), { code: 0, result: 'approved' })
-  assert.deepEqual(one(bom), { code: 1, result: 'stale' })
-  for (const file of [malformed, missing, duplicate, untitled]) {
-    const r = one(file)
-    assert.equal(r.code, 1)
-    assert.match(r.result, /^invalid \(.+\)$/, file)
-  }
-  assert.match(one(duplicate).result, /duplicate/)
-  // A body line that starts with "Status:" is text, not a second record; a distant record is still a duplicate.
-  const prose = approve(DRAFT.replace('Ship it.', 'Status: the service stays up.'))
-  const distant = approve(DRAFT) + '\nStatus: draft\n'
-  const [proseFile, distantFile] = docs({ 'prose.md': prose, 'distant.md': distant })
-  assert.deepEqual(one(proseFile), { code: 0, result: 'approved' })
-  assert.match(one(distantFile).result, /^invalid \(duplicate Status line\)$/)
-  // A lone directory selects folder mode; among other paths it is a document that is not a plain file.
-  assert.equal(approval(ok, path.dirname(ok)).out, `${ok}: approved\n${path.dirname(ok)}: invalid (not a plain file)`)
-  assert.match(one(path.join(path.dirname(ok), 'absent.md')).result, /^invalid \(not found\)$/)
-  assert.deepEqual(approval(), { code: 2, out: 'usage: devflow-check approval <folder> | approval <file>...' })
-})
-
-test('approval of several files prints one line each and fails when one is stale', () => {
-  const approved = approve(DRAFT)
-  const files = docs({ 'intent.md': approved, 'spec.md': approved.replace('Ship it.', 'Changed.'), 'plan.md': approved })
-  assert.deepEqual(approval(...files), { code: 1, out: files.map((f, i) => `${f}: ${i === 1 ? 'stale' : 'approved'}`).join('\n') })
-})
-
-test('stage is a separate command and preserves archived approval arguments and streams', () => {
-  const [file] = docs({ stage: approve(DRAFT), '--stage': DRAFT })
-  const cwd = path.dirname(file)
+test('the helper runs alone from a copy whose path holds a space, answers on stdout and reports failures on stderr', () => {
+  const f = change()
+  const dir = tmpdir('a copy ')
+  const copy = path.join(dir, 'devflow-check.cjs')
+  fs.copyFileSync(helper, copy)
   const run = (...args) => {
-    const r = spawnSync(process.execPath, [cli, ...args], { cwd, encoding: 'utf8', windowsHide: true })
-    assert.ifError(r.error)
+    const r = spawnSync(process.execPath, [copy, ...args], { cwd: f.root, encoding: 'utf8' })
     return [r.status, r.stdout, r.stderr]
   }
-  assert.deepEqual(run('approval', 'stage'), [0, 'stage: approved\n', ''])
-  assert.deepEqual(run('approval', 'stage', '--stage'), [1, '', 'stage: approved\n--stage: draft\n'])
-  for (const args of [[], [''], ['absent'], ['stage'], ['stage/child'], ['.', '.']])
-    assert.deepEqual(run('stage', ...args), [2, '', 'usage: devflow-check stage <folder>\n'])
-  assert.match(run()[2], /^  stage <folder>/m)
+  assert.deepEqual(run('approval', 'docs/changes/x'), [0, says('missing ' + refDigest(DOCS)) + '\n', ''])
+  put(f, 'approval.json', '{')
+  assert.deepEqual(run('approval', 'docs/changes/x'), [1, '', says('invalid (approval.json: not a valid approval record)') + '\n'])
+  assert.equal(run('stage', 'docs/changes/x')[0], 2)
 })
 
-test('the i407 design documents are approved', () => {
-  const dir = path.join(__dirname, '../docs/archive/i407-workflow-redesign')
-  const files = ['intent.md', 'spec.md', 'plan.md'].map(name => path.join(dir, name))
-  assert.deepEqual(approval(...files), { code: 0, out: files.map(f => `${f}: approved`).join('\n') })
+test('every archived approval record of this repository still reads approved and is not rewritten', () => {
+  const archive = path.join(repo, 'docs', 'archive')
+  const folders = fs.readdirSync(archive).filter(name => fs.existsSync(path.join(archive, name, 'approval.json')))
+  assert.ok(folders.length >= 65, String(folders.length))
+  for (const name of folders) {
+    const record = path.join(archive, name, 'approval.json')
+    const bytes = fs.readFileSync(record)
+    const r = check.main(['approval', 'docs/archive/' + name], repo)
+    assert.match(r.out, /^approval: approved [0-9a-f]{64}\nbuild: ready$/, name)
+    assert.deepEqual(fs.readFileSync(record), bytes, name)
+  }
 })
 
-test('the helper runs alone from a copy whose path holds a space', () => {
-  const dir = path.join(tmp(), 'skill dir', 'scripts')
-  fs.mkdirSync(dir, { recursive: true })
-  const copy = path.join(dir, 'devflow-check.cjs')
-  fs.copyFileSync(cli, copy)
-  const [ok, draft] = docs({ 'ok doc.md': approve(DRAFT), 'draft.md': DRAFT })
-  const run = (...args) => spawnSync(process.execPath, [copy, ...args], { encoding: 'utf8', windowsHide: true, timeout: 15000 })
-  let r = run('approval', ok)
-  assert.equal(r.status, 0, r.stderr)
-  assert.equal(r.stdout, `${ok}: approved\n`)
-  r = run('approval', ok, draft)
-  assert.equal(r.status, 1)
-  assert.equal(r.stderr, `${ok}: approved\n${draft}: draft\n`)
-  r = run()
-  assert.equal(r.status, 2)
-  assert.match(r.stderr, /^usage: devflow-check /)
-})
-
-test('approval rejects text that is not UTF-8, so different bytes cannot share an approval', () => {
-  const good = Buffer.from(approve(DRAFT.replace('Ship it.', 'Ship it \uFFFD.')))
-  const bad = Buffer.from(good.toString('utf8').replace('\uFFFD', 'X'))
-  bad[bad.indexOf('X'.charCodeAt(0), bad.indexOf('Ship it'))] = 0xff
-  const dir = tmp()
-  const [g, b] = ['good.md', 'bad.md'].map(n => path.join(dir, n))
-  fs.writeFileSync(g, good)
-  fs.writeFileSync(b, bad)
-  assert.equal(approval(g).out, `${g}: approved`)
-  assert.deepEqual(approval(b), { code: 1, out: `${b}: invalid (not UTF-8)` })
-})
-
-test('a Status line that ends the file keeps the newline before it in the hash', () => {
-  const content = '# Title\n\n'
-  const hash = crypto.createHash('sha256').update(content).digest('hex')
-  const line = `Status: approved 2026-12-10 by owner (chat); sha256 ${hash}`
-  const [withNl, withoutNl] = docs({ 'a.md': `# Title\n\n${line}\n`, 'b.md': `# Title\n\n${line}` })
-  assert.equal(approval(withNl).out, `${withNl}: approved`)
-  assert.equal(approval(withoutNl).out, `${withoutNl}: approved`)
-})
-
-test('an archived intent still reports approved with approval <file> (archived files)', () => {
-  const archived = path.join(__dirname, '../docs/archive/i407-workflow-redesign/intent.md')
-  assert.deepEqual(approval(archived), { code: 0, out: archived + ': approved' })
-})
-
-test('approval --hash is removed and the usage names the folder commands', () => {
-  const [doc] = docs({ 'a.md': approve(DRAFT) })
-  const flagged = approval('--hash', doc)
-  assert.equal(flagged.code, 1)
-  assert.equal(flagged.out, '--hash: invalid (not found)\n' + doc + ': approved')
-  const usage = check.main([], () => '', check.realEnv, process.cwd())
-  assert.equal(usage.code, 2)
-  assert.doesNotMatch(usage.out, /--hash/)
-  assert.match(usage.out, /approval <folder>/)
-  assert.match(usage.out, /approve <folder> intent\|design <digest> --by <name> \[--pr <n>\]/)
-})
-test('a state directory inside a linked worktree primary checkout is refused', () => {
-  const { main, wt } = project()
-  git(main, 'remote', 'remove', 'origin')
-  const stateDir = path.join(main, 'state')
-  fs.mkdirSync(stateDir, { mode: 0o700 })
-  const env = { ...check.realEnv, vars: cleanEnv }
-  const r = check.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, wt)
-  assert.match(r.out, /^UNVERIFIED local state directory overlaps the work tree or Git state/, r.out)
-  assert.deepEqual(fs.readdirSync(stateDir), [])
-})
-
-test('an oversized worktree back link proves no primary checkout', () => {
-  const { main, wt } = project()
-  git(main, 'remote', 'remove', 'origin')
-  const back = path.join(main, '.git', 'worktrees', 'wt', 'gitdir')
-  fs.writeFileSync(back, fs.readFileSync(back, 'utf8').trim() + ' '.repeat(5000) + '\n')
-  const stateDir = path.join(main, 'state')
-  fs.mkdirSync(stateDir, { mode: 0o700 })
-  const env = { ...check.realEnv, vars: cleanEnv }
-  const r = check.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, wt)
-  assert.match(r.out, /^token [0-9a-f]{16}\.[0-9a-f]{64}$/m, r.out)
-})
-
-test('a state directory beside a separate Git directory named .git is not taken for a primary checkout', () => {
-  const base = tmp()
-  const checkout = path.join(base, 'checkout')
-  const stateDir = path.join(base, 'metadata', 'check-state')
-  fs.mkdirSync(path.dirname(stateDir))
-  fs.mkdirSync(stateDir, { mode: 0o700 })
-  git(base, 'init', '-q', '--separate-git-dir', path.join(base, 'metadata', '.git'), checkout)
-  const env = { ...check.realEnv, vars: cleanEnv }
-  const r = check.main(['delegation-check', 'before', '--state-dir', stateDir], () => '', env, checkout)
-  assert.match(r.out, /^token [0-9a-f]{16}\.[0-9a-f]{64}$/m, r.out)
-})
-
-// From the retired main-tree tests (#43): the back link is read only as a bounded regular file, so a FIFO cannot block.
-test('a FIFO in place of a worktree back link cannot hold delegation-check before open (#43)', { skip: process.platform === 'win32' }, () => {
-  const { main, wt } = project()
-  git(main, 'remote', 'remove', 'origin')
-  const own = git(wt, 'rev-parse', '--path-format=absolute', '--git-dir')
-  fs.rmSync(path.join(own, 'gitdir'))
-  assert.equal(spawnSync('mkfifo', [path.join(own, 'gitdir')]).status, 0)
-  const stateDir = path.join(main, 'state')
-  fs.mkdirSync(stateDir, { mode: 0o700 })
-  const r = spawnSync(process.execPath, [cli, 'delegation-check', 'before', '--state-dir', stateDir],
-    { cwd: wt, encoding: 'utf8', env: cleanEnv, windowsHide: true, timeout: 8000 })
-  assert.equal(r.signal, null, 'delegation-check did not return before the timeout')
-  assert.equal(r.status, 0, r.stderr)
-  // Without an origin, a before that gets past the local part now prints a local-only token (#444).
-  assert.match(r.stdout, /^(?:UNVERIFIED |token [0-9a-f]{16}\.)/)
+test('the helper stays small, starts no process and loads nothing but fs, path and crypto', () => {
+  const source = fs.readFileSync(helper, 'utf8')
+  assert.ok(source.split('\n').length - 1 <= 200)
+  assert.deepEqual([...source.matchAll(/\brequire\(([^)]*)\)/g)].map(m => m[1]), ["'fs'", "'path'", "'crypto'"])
+  assert.doesNotMatch(source, /\bfetch\b|\bimport\s*\(|\bFunction\s*\(|\beval\b|process\.binding/)
+  assert.deepEqual(Object.keys(check), ['main'])
 })

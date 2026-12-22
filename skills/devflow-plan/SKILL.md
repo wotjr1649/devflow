@@ -25,7 +25,6 @@ Read [devflow](../devflow/SKILL.md) first unless this conversation already read 
 - Ask once for each unresolved material decision or missing grant, and explain the consequences. Group independent choices and sequence dependent ones. State your assumptions; never guess a decision. When material owner decisions remain after lookup, use the decision-interview skill.
 - Continue the permitted reads while a grant is pending. A grant cannot supply a tool: never try a shell or write tool that is unavailable. Without a writer, draft inline and report the blockage.
 - Report each check you cannot run, with its purpose and the reason. An exact diff may be enough. Without a credible check, explain why and hold edits.
-- When the user asks for intent-only approval, follow the approval step of Design and stop.
 
 ### Write the intent
 Start the intent from the intent template. Complete every section, explain each decision, label proposals, and map each observable criterion to a check.
@@ -36,7 +35,7 @@ A consequential change that is not trust or security, whose `intent.md` and `pla
 - [ ] Analysis stayed read-only and planning stopped before Build. Editing granted no commit or publication.
 - [ ] Routine change: the scope and checks are agreed.
 - [ ] Ordinary change: a short plan names the affected checks. It needs no extra approval, and the gates still apply.
-- [ ] Consequential change: the draft intent and its questions are committed, and Plan is reported as pending the intent. When authorized, Design (`../devflow-design/SKILL.md`) is drafted before the one joint approval, including on resume; stop at the intent alone only when the user asks.
+- [ ] Consequential change: the draft documents are saved, and committed when the task's commits are authorized, and Plan is reported as pending approval. When authorized, Design (`../devflow-design/SKILL.md`) is drafted before the one joint approval, including on resume; stop at the intent alone only when the user asks.
 
 ## Output
 A small agreement, or `docs/changes/<id>/intent.md` started from the template.

@@ -42,6 +42,7 @@ if (require.main === module) {
   if (folders.length !== 1) fail('change ' + id + ' needs exactly one folder, found ' + (folders.length ? folders.join(', ') : 'none'))
   const result = spawnSync(process.execPath, [HELPER, 'approval', folders[0]], { encoding: 'utf8' })
   process.stdout.write(result.stdout + result.stderr)
-  if (result.status !== 0 || !/^build: ready$/m.test(result.stdout)) fail('the folder ' + folders[0] + ' is not ready to build')
+  // The build line decides: a folder that is missing or stale also exits 0.
+  if (!/^build: ready$/m.test(result.stdout)) fail('the folder ' + folders[0] + ' is not ready to build')
   console.log('the folder ' + folders[0] + ' is ready to build')
 }

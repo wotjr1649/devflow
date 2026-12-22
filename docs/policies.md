@@ -6,12 +6,12 @@ This page describes how the Devflow plugin handles development records and how i
 
 Devflow reads the project instructions, change documents, specs, working tree, Git history and pull requests the
 requested task needs. It stores no work memory: no progress file, session record or status comment. Its helper reads the
-files it checks and, for a delegation check, writes one snapshot of local paths and hashes outside the work tree, deleted
-when the check completes or after 7 days. Records can contain project paths, task details, and test evidence. Keep
+change documents it checks and writes only the approval record in that change folder; it runs no other program and uses no
+network. Records can contain project paths, task details, and test evidence. Keep
 private evidence in the project’s approved local storage.
 
-Devflow uses the configured GitHub CLI identity to read pull requests and, during a delegation check, the origin
-repository's refs, Issues and comments; it writes Issues, PRs or comments only when the user asks. The automatic Issue
+Devflow uses the configured GitHub CLI identity to read pull requests; it writes Issues, PRs or comments only when the
+user asks. The automatic Issue
 text filter and the refusal of Issue writes in unattended runs are removed. Before any Issue, PR or comment write, the
 agent checks the text for secrets, local absolute paths, private content and raw logs and confirms the target, as the
 [safety contract](specs/safety.md#secrets-and-public-text) requires. The host and GitHub handle model inputs, session

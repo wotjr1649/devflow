@@ -22,8 +22,8 @@
       "Write"
     ],
     "websiteURL": "https://github.com/wotjr1649/devflow",
-    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/c2c4d647ac8ce25e44287fcbfd1f9bc0678c98e1/docs/policies.md#privacy-and-data-handling",
-    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/c2c4d647ac8ce25e44287fcbfd1f9bc0678c98e1/docs/policies.md#terms-of-use",
+    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/8fdd3edc4b8d3e32daf11727ee2783ccd3b752f5/docs/policies.md#privacy-and-data-handling",
+    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/8fdd3edc4b8d3e32daf11727ee2783ccd3b752f5/docs/policies.md#terms-of-use",
     "defaultPrompt": [
       "Draft the intent and acceptance criteria for a new change.",
       "Which stage is this change in, and what work is ready next?",

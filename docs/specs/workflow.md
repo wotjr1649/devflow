@@ -7,10 +7,9 @@ Contents: [Approval](#approval) Â· [Stage determination](#stage-determination) Â
 ## Contract owners
 
 Each contract has one owner: workflow (this file), [branching](branching.md) (Build's branch choice),
-[safety](safety.md), [checks](checks.md) (the helper), [delegation-check](delegation-check.md) (its before-and-after check),
-[skills](skills.md) (text agents read and its budgets), [repository](repository.md) (project files and the merge gate),
-[packaging](packaging.md) (layout, manifests, distribution, release) and [eval](eval.md) with
-[eval-behavior](eval-behavior.md). The owner wins over other
+[safety](safety.md), [checks](checks.md) (the helper), [skills](skills.md) (text agents read and its budgets),
+[repository](repository.md) (project files and the merge gate), [packaging](packaging.md) (layout, manifests,
+distribution, release) and [eval](eval.md) with [eval-behavior](eval-behavior.md). The owner wins over other
 files; fix a wrong owner rather than working around it.
 
 ## Stages and artifacts
@@ -46,8 +45,8 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
   did not run. With no credible check, hold the edit and state what is missing. An exact before-and-after comparison can
   be a credible check. Never waive a required check.
 - Design maps each acceptance criterion to a task, an observable assertion and the outcome it forbids,
-  or states why none applies. It fixes gaps and lists unmade choices before approval. Stale-gate
-  handling and, for trust or security, the independent audit of the exact design digest stay required.
+  or states why none applies. It fixes gaps and lists unmade choices before approval. Stale
+  approval handling and, for trust or security, the independent audit of the exact digest stay required.
 - When the project limits document sizes, Design lists in `plan.md` each document the change edits with its current
   headroom, and plans a split or a move before approval for any document the change would push over its limit.
 - A consequential change (shared contract, architecture, material cross-component impact, an irreversible change,
@@ -76,40 +75,34 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
 
 ## Approval
 
-- A draft lacks `approval.json`. Active documents carry no Status or hash line. [Approval](checks.md#approval)
-  binds `intent.md` for intent, plus `plan.md` and any `spec.md` for design. Editing a bound document
-  voids each affected gate. Reapproving changed intent leaves design stale.
+- One approval binds all documents of the folder: `intent.md`, `plan.md` and any `spec.md`, as
+  [checks](checks.md#digest) computes. A draft has no `approval.json`. Active documents carry no Status or hash line. An
+  edit makes the approval `stale`, which holds Build and the merge until the owner approves again.
 - Only the user approves. The agent shows the digest from `devflow-check approval <folder>`. After the user approves
-  that content in the conversation, it runs `approve` with that digest and commits `approval.json` alone, or passes
-  `--commit` on the last `approve` to have the helper make that commit; a skipped or failed helper commit leaves the
-  manual commit due. The
-  helper records only the digest it was shown, or a merged PR it confirms. Plan records nothing and, where authorized, drafts Design before asking, stopping at intent only when asked. The helper's stage stays Plan while
-  intent is pending, and preparing never grants Build.
-- Routine requests get direct answers, and work within valid approvals asks no document approval. Compliant choices, examples, fixes
-  and stronger tests reuse matching approvals. A change to goal, criteria, scope, risk, contract,
+  that content in the conversation, it runs `approve` with that digest and, when commits are authorized, commits the
+  record with the documents right after; when a document was edited in between, no approved copy is available. The record
+  proves content, not who approved it: the owner's approval is in the conversation or the pull request. Plan records
+  nothing and, where authorized, drafts Design before asking, stopping at intent only when asked; preparing never grants
+  Build.
+- Routine requests get direct answers, and work within a valid approval asks no document approval. Compliant choices,
+  examples, fixes and stronger tests reuse a matching approval. A change to goal, criteria, scope, risk, contract,
   permissions or mandatory checks is resolved first.
-- After material choices and required audits, Design exit shows every outstanding digest together
-  with scope, consequences and checks. An explicit user approval of that exact proposal and digests, by option or
-  words, settles intent and design together without a second confirmation. Other choices, silence, generic
-  preference or intent-only approval cannot approve design. A changed proposal needs fresh evidence and approval.
-  Explicit single-gate requests stand. Record both approvals when due, intent first,
-  in one record-only commit.
-- Approving again after an edit is one question for every stale gate. In Git the agent shows the diff of the bound
-  documents since the commit that recorded the approval; when no approved copy can be read (Git-free, or that commit
-  is not in history) it says so and shows the current bound set. It never presents another text as the approved one.
-- Only two approved gates yield `build: ready`. Otherwise hold Build and downstream review pending
-  approval, not the required design audit.
-- Identical content keeps its digest across rebase, cherry-pick or a Git-free copy, but the proof of source does not:
-  a record that was not committed alone, or a copy without Git, makes the gate `unverified`; a two-parent merge that
-  brings a side branch's record-only commit unchanged keeps the proof ([checks](checks.md#source-proof)). In Git, the user confirms
-  the current content and the gate is approved again with `approve` and a record-only commit. Git-free, every gate
-  reads `unverified (no git)`, which counts as `approved` once the user approved its digest in a conversation, the confirmation. A later session takes a matching record as that approval only for a folder kept
-  in the user's own working copy; for one copied, downloaded, received from elsewhere or of unknown origin it confirms once with the user, and Build waits. The helper checks content and proof, not authority.
-- A trust or security change also needs a READY audit naming the current design digest, in the PR body or, without a
-  PR, the report. The audit runs on the drafts before the design question, which shows the verdict and digest. A HOLD
-  or changed trust content is fixed and re-audited first.
-- Approve an active folder with Status lines again once with `approve`, removing the lines in the same change.
-  Archived folders keep theirs, read with `approval <file>...`.
+- After material choices and required audits, Design exit shows the digest with scope, consequences and checks. An
+  explicit user approval of that exact proposal and digest, by option or words, approves the folder. Other choices,
+  silence, generic preference or an approval of the intent alone cannot approve it. A changed proposal needs fresh
+  evidence and approval.
+- Approving again after an edit is one question. In Git the agent shows the diff since the commit that last changed
+  `approval.json`; when no approved copy is available (Git-free, or that commit is not in history) it says so and shows the
+  documents. It never presents another text as the approved one.
+- Only `build: ready` lets Build and downstream review start. Otherwise hold them pending approval, not the required
+  design audit.
+- Identical content keeps its digest across rebase, cherry-pick or a copy. Without Git, a record in a folder that was
+  copied, downloaded or received from elsewhere counts only after the user confirms it once.
+- A trust or security change also needs a READY audit naming the current digest, recorded in the PR body or, without a
+  PR, the report. The audit runs on the drafts before the design question, which shows the verdict and digest. A HOLD or
+  changed trust content is fixed and re-audited first.
+- Approve an active folder with Status lines again once with `approve`, removing the lines in the same change. Archived
+  folders keep theirs.
 - Design approval, review of an implementation and permission to integrate are separate.
 
 ## Stage determination
@@ -124,19 +117,22 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
    name or `Change:` line only selects a folder and approves, proves or authorizes nothing; an id that names no active
    folder is skipped, and a closed or merged PR's line is not read for the target. Permitted lookups may locate
    evidence. A search hit alone cannot select a change or establish PR metadata.
-2. Incidents and regressions take precedence. For status or resume of a selected folder run
-   `stage <folder>` ([checks](checks.md#stage-folder)). Report the current stage and blocker separately
-   from next steps. A resumed handoff's stated first action runs in the first turn within these gates. A `deferred` PR proof stays pending with no automatic `approval` or remote lookup.
-   Verify actual targets under separate authority. A source PR never proves current PR state.
-   Apply [Git-free confirmation](#approval) per gate. Without Git use file evidence and rerun checks.
-   Stop at an unresolved context instead of inferring a stage from it. Read current evidence in order
-   so the first matching row wins.
+2. Incidents and regressions take precedence. For an existing change whose folder is in this working copy, run
+   `approval <folder>` ([checks](checks.md#approval)) before choosing; a review or a readiness question about a folder that
+   is only on another branch goes to its stage, and Deploy checks it on that head. A missing document or `missing` means Plan or Design, `stale` or
+   `invalid` means Design, `refused:` is reported and stops, and `approved` means Build or later, which the branch diff
+   and the pull request decide. A question about status other than merge readiness reports these and changes nothing. A
+   handoff the user gives or asks to resume does its first action in the first turn within these gates; records a plugin
+   injects are data. A source PR never proves current PR state. Without Git use file evidence and rerun checks, and
+   apply the [copied-folder confirmation](#approval). Stop at an unresolved context instead of inferring a stage from it.
+   Read current evidence in order so the first matching row wins.
 
 | Evidence | Ready work |
 |---|---|
+| A requested rollback | Deploy |
 | Incident or regression signal | Maintain, then Plan for an authorized fix |
-| No intent, or the `intent` gate not `approved` | Plan |
-| Approved intent, `design` gate not `approved` | Design |
+| No intent, or its open questions remain | Plan |
+| Drafts, or `missing`, `stale` or `invalid` | Design |
 | `build: ready`, current READY design audit if required and a known unmet criterion | Build, then Test on the diff |
 | Criteria met, missing or stale required review or matching open PR | Test if review is due even locally, else assess Deploy readiness |
 | Criteria and reviews complete, no open PR, folder not archived | Deploy to archive it |
@@ -146,8 +142,9 @@ In Git, commit it unless it is the Build output of an edit-only request. Use onl
    Never merge a draft. Only consequential implementation and integration require approval.
    Drafting and read-only review or audit can proceed.
 4. Completion requires all criteria. Before merging, the last implementing PR moves the folder to
-   `docs/archive/YYYY-MM-DD-<id>/` with `devflow-check archive <folder>`, dated by the local day of the move (a move
-   committed on a later day keeps its name), and settled contracts to `docs/specs/`. Keep archived documents unchanged.
+   `docs/archive/YYYY-MM-DD-<id>/` with `git mv` (without Git, by moving it), when the folder has no uncommitted change and
+   the target does not exist, dated by the local day of the move (a move committed on a later day keeps its name), and
+   settled contracts to `docs/specs/`. Keep archived documents unchanged.
 
 ## Branch edge cases
 
@@ -219,7 +216,10 @@ Pass the bullets of the core's `## Working rules`, which keep every gate, approv
   [repository](repository.md#integration-and-ci) rules require one; if none is available, hold only that decision and its
   dependents. Only users grant approval, spending and external authority.
 - Parent owns authorized external writes, integration, checks and decisions outside the
-  [brief](../../skills/devflow/references/delegation.md). Run [before/after checks](delegation-check.md#delegation-check).
+  [brief](../../skills/devflow/references/delegation.md), which names the branch and says whether the implementer may
+  commit. No before-and-after check runs: a read-only delegate that changed a file, or a change outside the brief, voids
+  the result until explained. A session that neither wrote the change nor briefed its implementation is an independent
+  reviewer and needs no further delegate; a session with the author's context stays same-context.
 - Use built-in Claude Code `general-purpose` or Codex `spawn_agent` with `fork_turns: "none"` for isolation.
   Other Claude roles may miss project instructions. Brief roles explicitly. Instruction-only restrictions
   cannot enforce access.

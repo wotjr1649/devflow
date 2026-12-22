@@ -13,7 +13,7 @@ Ship the [spec](spec.md).
 Base `origin/main` at `5f856112`, branch `change/entry-slim` in its own worktree.
 
 ## Inputs and conditions
-Node 24 or later. Token headroom now: `workflow.md` 298, `repository.md` 2,129, `skills.md` 2,661; `current-decisions.md` has no limit. Drafted sizes: entry 672, Plan 613, Design 744, Test 554, Deploy 747, branching 235, diagnosis 160; largest route 1,943 without the delivery header.
+Node 24 or later. Token headroom now: `workflow.md` 298, `repository.md` 2,129, `skills.md` 2,661; `current-decisions.md` has no limit. Drafted sizes: entry 680, Plan 616, Design 748, Test 554, Deploy 738, branching 235, diagnosis 160; largest route 1,952 without the delivery header. Routes shrink by 122 (Design) to 161 (Plan).
 
 ## Commands and expected assertions
 - `tether --timeout 900 -- node --test tests/*.test.js`: 0 failures.

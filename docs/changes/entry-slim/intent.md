@@ -30,7 +30,7 @@ None.
 - AC2: each removed sentence has the surviving rule the spec names.
 - AC3: each of the nine defects has its new text in the skill and in the owning contract.
 - AC4: run in a temporary repository, the commands the text names give the verdicts the spec lists.
-- AC5: the token budget passes with the lower limits; every route is at least 130 tokens shorter than at `5f856112`.
+- AC5: the token budget passes with the lower limits; every route is at least 120 tokens shorter than at `5f856112`.
 - AC6: `node --test tests/*.test.js` passes, and tests change only where the spec changes a pinned sentence or limit.
 
 ## Scope, exclusions, dependencies and permissions

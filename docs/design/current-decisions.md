@@ -247,8 +247,8 @@ which replaced the helper's `merge-impact` command (#565).
 
 The `change-approval` job holds a pull request whose named change folder has no record matching its documents. It is its
 own workflow, so an edited pull request body runs it again without rerunning the test matrix, and it reads contents
-only, since no approval source needs a token (#565). The owner chose to make it a required check; the ruleset changes
-after that merge, on a second confirmation. Its limits stay: a pull request without a `Change:` line passes as routine,
+only, since no approval source needs a token (#565). The owner made it a required check in the ruleset
+after that merge, on a second confirmation (2026-12-22). Its limits stay: a pull request without a `Change:` line passes as routine,
 the line may name another approved change and a pull request can change its own check, which the independent review and
 the owner's merge decision cover. Devflow's own ruleset requires zero approvals
 ([server protection](../specs/repository.md#server-protection-of-main)): with one operator, a required approval would

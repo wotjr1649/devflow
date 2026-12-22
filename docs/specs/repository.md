@@ -150,7 +150,7 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
   with the types `opened`, `synchronize`, `reopened` and `edited`, with `contents: read` and a checkout depth of 2, and one
   run per pull request at a time (a newer event cancels the older run). After a body edit only the run of the latest event
   counts; an earlier run is not started again.
-- The job is separate from the required test jobs, so it gates merging only once the owner adds it to the ruleset.
+- The job is separate from the test jobs and is [required](#server-protection-of-main).
 - Merge commits only, to keep reviewed SHAs; no squash or rebase, and no enforced linear history. Update a stale
   branch by merging main into it.
 - For pending CI use a bounded watch or completion notification when available. On timeout report pending.
@@ -166,14 +166,15 @@ main has one active ruleset with no bypass actors:
 
 - No branch deletion and no force push.
 - Through a PR: zero required approvals, conversation resolution required, merge as the only allowed method.
-- Strict passing of the three required checks below, from `.github/workflows/test.yml` via the GitHub Actions app
-  (integration id `15368`).
+- Strict passing of the four required checks below, from `.github/workflows/test.yml` and
+  `.github/workflows/change-approval.yml` via the GitHub Actions app (integration id `15368`).
 
 | Required check |
 |---|
 | `test (windows-latest, 24)` |
 | `test (windows-latest, 26)` |
 | `test (ubuntu-latest, 26)` |
+| `change-approval` |
 
 Changing this list needs a separate user instruction. The macOS job is advisory: record its result in the PR; its
 failure or cancellation does not hold integration and needs no rerun, and a failure that reproduces is tracked

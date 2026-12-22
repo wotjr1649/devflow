@@ -1,6 +1,6 @@
 # A pull request's Change line must name a folder that shows build: ready (docs/specs/repository.md). Its own workflow, so
-# an edited body runs it again without rerunning the test matrix; it gates merging only once the owner adds it to the
-# ruleset. The body goes through env, never into the script text.
+# an edited body runs it again without rerunning the test matrix. The ruleset requires it. The body goes
+# through env, never into the script text.
 name: change-approval
 on:
   pull_request:

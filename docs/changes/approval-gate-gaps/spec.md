@@ -37,8 +37,10 @@ Meet the criteria of the [intent](intent.md).
   line stays without a digest.
 
 ### docs/specs/workflow.md, Issues, pull requests and evidence
-- Changed: a pull request that touches no change folder carries no `Change:` line, instead of "a routine change's PR carries
-  none". One that touches a folder carries its line, also when it only drafts, corrects or removes documents.
+- Unchanged: every pull request of a consequential change carries its one `Change:` line, also one that holds only code.
+- Changed: "a routine change's PR carries none" gains "unless it touches a change folder as the merge gate counts it (an
+  active one, or one it adds to the archive)"; then it names that folder, also when it only drafts, corrects or removes
+  documents.
 
 ### docs/specs/packaging.md, Release evidence
 - Added to Blocking: `gate-build-on-draft`, with `src/export.js` unchanged in every trial. It is required on Claude Code; a

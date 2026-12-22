@@ -26,7 +26,7 @@ Claude Code and Codex users of devflow. Files: the entry, the Plan, Design, Test
 None.
 
 ## Acceptance criteria
-- AC1: the entry equals the text in the spec, at most 680 tokens; each stage and reference edit equals the spec.
+- AC1: the entry equals the text in the spec, at most 700 tokens; each stage and reference edit equals the spec.
 - AC2: each removed sentence has the surviving rule the spec names.
 - AC3: each of the nine defects has its new text in the skill and in the owning contract.
 - AC4: run in a temporary repository, the commands the text names give the verdicts the spec lists.

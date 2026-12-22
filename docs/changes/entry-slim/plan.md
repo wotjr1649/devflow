@@ -27,8 +27,8 @@ The three required test jobs and `change-approval` on the pull request.
 ## Risks
 - **Shorter wording changes what a model does.** Only a paid run shows it. The 0.24.0 release run covers these files; until then the pull request names the changed sentences as unmeasured.
 - **One line with `<stage>` instead of full paths** may be misread. Release 0.23.0 shipped the same form.
-- **The stacked exemption lets a merge through that was held.** It covers only a head that contains the whole candidate and more, so none of its own commits are merged.
-- **`--ignored` also reports unrelated ignored files in the change folder.** The merge holds until they are removed.
+- **A pull request on the same base that is stacked on the candidate still holds.** Its commits would otherwise merge unseen; changing its base to the candidate's branch makes it a stack.
+- **A temporary copy costs one more command** at a merge and after an edit. It replaces the `git status` check, which ignored and `skip-worktree` files pass.
 - Undo: revert the merge commit. No data or record format changes.
 
 ## Dependencies
@@ -44,6 +44,7 @@ See the intent.
 - Move Deploy's rollout rules to a reference: 60 tokens less, but one more file to miss when a rollout or rollback is urgent.
 - Return to the 0.23.0 wording: shorter, but fragments that are easy to misread.
 - Drop the entry's branch check, which repeats the core: Plan and Design write documents without reading Build, so it is their only reminder.
+- Exempt every descendant of the candidate: a candidate cut from the middle of another pull request would merge that one's commits.
 - Store file hashes in the record to find the approved copy: a new record format for what one command on a temporary copy shows.
 
 Results go to the PR body or the report, never here.

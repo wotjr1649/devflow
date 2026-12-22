@@ -142,15 +142,15 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   finds AGENTS.md on disk each time the engine builds the context and inserts it as `project` instructions, and this
   recomputation also happens after compact and `/clear`. An AGENTS.md in a subfolder is attached when a file of that
   folder is read again.
-- Up to 5 recently handled files are read again, most recently modified first. A file over 5,000 tokens leaves only its
-  path (same source, checked 2026-12-07).
+- From v2.1.345 Claude gets only the paths of up to five of the most recently modified files, so it can read them again
+  ([context window](https://code.claude.com/docs/en/context-window), checked 2026-12-22).
 
 **effort**
 - Opus 5.5, Sonnet 5.5 and Haiku 5.5 support `low` to `max`, and the default is `medium`. Haiku 4.5 does not support
   effort. If an unsupported level is chosen, the highest supported level below it is used (2026-11-01).
-- The aliases `haiku`, `sonnet`, `opus` and `fable` resolve to the latest version on the Anthropic API and to an earlier
-  version on Bedrock, Google Cloud and Foundry (for example `haiku` -> Haiku 4.5). An alias of the same family as the
-  main model runs as the main's exact model (2026-11-01, [model-config](https://code.claude.com/docs/en/model-config)).
+- The aliases `haiku`, `sonnet`, `opus` and `fable` resolve to the latest version on the Anthropic API. On Bedrock,
+  Google Cloud and Foundry `opus` and `sonnet` do too, while `haiku` is Haiku 4.5 (checked 2026-12-22). An alias of the same
+  family as the main model runs as the main's exact model (2026-11-01, [model-config](https://code.claude.com/docs/en/model-config)).
 - Changing effort in the main session invalidates the cache.
 
 **Plugin eval** (v2.1.269+)
@@ -282,8 +282,10 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - `name` and `description` are required. From 0.176.0 the initial listing gives only names and locations by default, so
   a skill is invoked implicitly when its name matches the task; with `omit_skill_descriptions = false` under `[features]`
   and a restart, the listing includes descriptions again and a matching description also invokes it.
-- When descriptions are listed, the initial listing is up to 2% of the context or 8,000 characters. When it overflows,
-  descriptions are shortened first, and if it still overflows, skills are dropped.
+- The initial listing takes up to 2% of the context window for names, locations and any descriptions together, or 8,000
+  characters when the window size is unknown; `skills.max_context_tokens` sets another limit. When it overflows,
+  descriptions are shortened first, and if it still overflows, skills are dropped
+  ([skills](https://developers.openai.com/codex/skills), checked 2026-12-22).
 - `agents/openai.yaml`: `interface` (for display), `policy.allow_implicit_invocation` (default `true`), `dependencies`.
 - Observed once (2026-12-08, devflow 0.12.0 install): on Codex v0.174.0 the explicit mention `$devflow:devflow-build`
   loaded a skill with `allow_implicit_invocation: false`, while `$devflow-build` found no such skill. Claude Code
@@ -340,6 +342,10 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - A marketplace in the working folder is not picked up automatically. To appear in `codex plugin marketplace list`, it
   must be registered with `codex plugin marketplace add <root>` (2026-10-01).
 - What a plugin can contain is skills, MCP servers, browser extensions and hooks. The documentation has no agents item.
+- A plugin's hooks run only after the user trusts them in `/hooks`, and a plugin update that changes a bundled script needs
+  a new review even when the definition stays the same ([hooks](https://developers.openai.com/codex/hooks), checked
+  2026-12-22). From 0.164.0 the source binds that trust to a hash over the plugin's files (`plugin_fingerprint.rs`, read at
+  `rust-v0.179.0`). Not reproduced on an installed plugin.
 - In the CLI, install with `/plugins` and start a new session for it to take effect. From the shell,
   `codex plugin add <plugin>@<marketplace>` also installs (0.159.3). Observation (2026-10-03, 0.160.0, five times):
   reinstalling the same plugin made the cache equal to the deployment worktree. If a worktree is registered as the
@@ -362,7 +368,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - They are spawned when asked for directly, or when AGENTS.md or a skill instruction asks.
 - The built-in agents are `default`, `worker` and `explorer`.
 - Custom agents are placed in `~/.codex/agents/*.toml` or `.codex/agents/*.toml`. The required entries are `name`,
-  `description` and `developer_instructions`, and `model`, `model_reasoning_effort` and `sandbox_mode` can also be used.
+  `description` and `developer_instructions`, and `model` and `model_reasoning_effort` can also be used. `sandbox_mode` and
+  `approval_policy` there do not override the parent
+  ([subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents), checked 2026-12-22).
 - A subagent inherits the parent's sandbox.
 - A value given at spawn takes precedence over `agents.default_subagent_model` and
   `agents.default_subagent_reasoning_effort`. However, the 0.160.0 `spawn_agent` tool description says a subagent
@@ -426,6 +434,8 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   SECRET or TOKEN are removed.
 - `sandbox_mode` (read-only, workspace-write, danger-full-access), `sandbox_workspace_write.network_access`,
   `windows.sandbox` (unelevated, elevated, mxc).
+- In `workspace-write` a writable root's `.git`, and the Git directory a `.git` file points to, stay read-only
+  ([approvals and security](https://developers.openai.com/codex/agent-approvals-security), checked 2026-12-22).
 
 **Delivery features** (2026-12-04 documentation, [rules](https://learn.chatgpt.com/docs/agent-configuration/rules),
 [code review](https://learn.chatgpt.com/docs/code-review))

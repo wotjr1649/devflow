@@ -222,8 +222,8 @@ is set, so there a skill is chosen by its name or an explicit mention.
 
 `write-prompts` ships one skeleton per frequent prompt kind in `assets/` (#549) and no longer audits prompts. The audit
 procedure it carried since #325 (verdicts, SHA-256 and pass counting) is replaced by a self-check before handover, and
-dispatch and execution stay with the caller. Trigger cases assert which sibling fires at the boundary between task
-prompts and host-loaded instructions.
+dispatch and execution stay with the caller. No trigger case covers the boundary between task
+prompts and host-loaded instructions yet.
 
 `repo-instructions` (#553) ships the AGENTS.md and CLAUDE.md skeletons, which are also devflow's project AGENTS.md format, so a
 repository has one layout. It replaced an instruction-design skill whose audits Claude Code's `/doctor
@@ -246,8 +246,8 @@ that the required revision was checked and does not replace per-criterion eviden
 ([repository](../specs/repository.md#integration-and-ci), [evidence](../specs/workflow.md#issues-pull-requests-and-evidence)).
 
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review commands,
-or host command rules ([host facts](../research/host-facts.md)). They start only when the user types them or configures
-the host and differ between hosts, so delivery rules stay in the skills and GitHub server
+or host command rules ([host facts](../research/host-facts.md)). They differ between hosts in who can start
+them and in what they record, so delivery rules stay in the skills and GitHub server
 protection, which both hosts share. Deploy guards other open pull requests on the same base with a
 `git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). Both counts are
 written out in the `--not` form, because `cmd.exe` drops `^` and a head placed before `--not` passes wrongly. It
@@ -388,8 +388,8 @@ rather than product defects, and its intervals at affordable trial counts were t
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
 one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
 Trigger statistics and routing rates are research under separate authorization, never a release or integration gate
-(`risk-based-workflow`). Behavior cases run per minor release, not per PR, per patch or per model change (#444, #427): seven cases at three trials catch only
-gross breaks, three need an OS sandbox, users receive changes only through a release, and no compared workflow tool
+(`risk-based-workflow`). Behavior cases run per minor release, not per PR, per patch or per model change (#444, #427): a few cases at three trials catch only
+gross breaks, the shell cases need an OS sandbox, users receive changes only through a release, and no compared workflow tool
 runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review
 checked it; model compliance stays open until the next minor release run; a patch runs no paid evals (deterministic [patch evidence](../specs/packaging.md#release-evidence)).
 

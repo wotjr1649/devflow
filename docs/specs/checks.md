@@ -55,7 +55,7 @@ file list. Reference vectors in the tests pin it.
 | `approved <digest>` | the record's digest equals the current one |
 | `missing <digest>` | no approval; without the digest and with `(<file>: not found)` while `intent.md` or `plan.md` does not exist |
 | `stale <digest>` | the digests differ; `stale (<file>: not found)` when a required document is gone |
-| `invalid (<file>: <reason>)` | the record or a document cannot be used |
+| `invalid (<file>: <reason>)` | the record or a document cannot be used; followed by ` <digest>`, the current one, when the record is a plain file that is not a valid record or is over 1 MiB and every document can be used, so `approve` can replace it |
 
 It exits 0 for the first three, because each is an answer, and 1 for `invalid`. Callers read the `build:` line, never the
 exit code, for readiness. A `refused:` line and exit 1 replace both lines when the folder itself is refused.

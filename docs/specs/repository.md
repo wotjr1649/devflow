@@ -140,11 +140,16 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
 - A change folder reads `build: ready` from `approval` on a temporary copy of the PR head, so a record that is not
   committed, that Git ignores or that a flag hides does not count.
 - A CI job `change-approval` runs on every pull request into `main`, on the merge commit, with the body passed through
-  the environment. It reads the lines of the form `Change: <id>`:
-  - none: it passes (a routine change);
+  the environment. From the changed paths (first parent to merge commit, a rename counted as both its old and new path) it
+  takes the touched change folders: each folder directly under `docs/changes/`, and each folder directly under
+  `docs/archive/` that the first parent does not have. A regular file directly under either one is not a change folder. It
+  fails, naming the path, when the pull request adds or changes a link or submodule directly under one of the two or in
+  place of one or of `docs`, in any case spelling, and when a touched folder is not `docs/changes/<slug>/` or `docs/archive/YYYY-MM-DD-<slug>/` in that
+  spelling. Then it reads the lines of the form `Change: <id>`:
+  - none: it passes when no change folder is touched (a routine change) and otherwise fails, naming the folders;
   - more than one, or an id that is not a lowercase kebab slug: it fails;
-  - when every path the pull request changes (first parent to merge commit, a rename counted as both its old and new
-    path) lies inside `docs/changes/<id>/` or `docs/archive/YYYY-MM-DD-<id>/`, it passes, because only change documents
+  - when a touched folder has another id, it fails, naming the folders;
+  - when every changed path lies inside `docs/changes/<id>/` or `docs/archive/YYYY-MM-DD-<id>/`, it passes, because only change documents
     move (a draft, an abandoned change's archive move);
   - otherwise exactly one of `docs/changes/<id>/` and the `docs/archive/YYYY-MM-DD-<id>/` folders must exist, and
     `devflow-check approval <folder>` must print `build: ready`; anything else fails with the helper's lines.

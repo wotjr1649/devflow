@@ -7,11 +7,15 @@ const crypto = require('crypto')
 
 const LIMIT = 1 << 20
 const RECORD = 'approval.json'
+const DOCUMENTS = ['intent.md', 'plan.md', 'spec.md']
 const CONTROL = /[\x00-\x1f\x7f-\x9f\u2028\u2029]/g
 const isDigest = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)
 const isName = x => typeof x === 'string' && x !== '' && x.search(CONTROL) < 0
 // A printed path must not start a new line, which a caller could read as a verdict.
 const refuse = why => ({ code: 1, out: 'refused: ' + why.replace(CONTROL, '?') })
+
+// The first entry whose name differs from a bound one only in case: some systems open it as that file.
+const miscased = names => names.find(n => [...DOCUMENTS, RECORD].some(b => n !== b && n.toUpperCase() === b.toUpperCase()))
 
 // { folder, names } of the folder to read, or { why } it is refused. A link or junction is never followed.
 function openFolder(cwd, target) {
@@ -52,7 +56,7 @@ function readPlain({ folder, names }, name) {
 // { digest } over each bound document as name, LF, byte length, LF, content, or the first one's { file, why }.
 function documents(opened) {
   const hash = crypto.createHash('sha256')
-  for (const name of ['intent.md', 'plan.md', 'spec.md']) {
+  for (const name of DOCUMENTS) {
     if (name === 'spec.md' && !opened.names.includes(name)) continue
     const read = readPlain(opened, name)
     if (!read.bytes) return { file: name, ...read }
@@ -82,6 +86,8 @@ function approvedDigest(opened) {
 }
 
 function approval(opened) {
+  const odd = miscased(opened.names)
+  if (odd) return { code: 1, out: 'approval: invalid (' + odd + ': name differs in case)\nbuild: hold' }
   const record = approvedDigest(opened)
   const now = documents(opened)
   const unusable = record.why ? RECORD + ': ' + record.why : now.why && !now.absent ? now.file + ': ' + now.why : ''
@@ -92,6 +98,8 @@ function approval(opened) {
 }
 
 function approve(opened, digest, by) {
+  const odd = miscased(opened.names)
+  if (odd) return refuse(odd + ': name differs in case')
   const record = path.join(opened.folder, RECORD)
   try {
     const stat = fs.lstatSync(record)
@@ -109,7 +117,8 @@ function approve(opened, digest, by) {
     fs.writeFileSync(temp, JSON.stringify({ version: 2, digest, date, by }, null, 2) + '\n', { flag: 'wx' })
     fs.renameSync(temp, record)
   } catch (e) {
-    try { fs.rmSync(temp, { force: true }) } catch {}
+    // EEXIST: the name was taken before this call, so the entry there is not ours to remove.
+    if (e.code !== 'EEXIST') try { fs.rmSync(temp, { force: true }) } catch {}
     return refuse(RECORD + ' could not be written (' + (e.code || 'error') + ')')
   }
   return approval({ folder: opened.folder, names: fs.readdirSync(opened.folder) })

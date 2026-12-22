@@ -366,7 +366,7 @@ test('the entry keeps its frontmatter byte for byte and has the router headings 
   // The routes, first match first, and the helper index names every command of the helper.
   const routes = section(raw, '## Choose the stage').match(/`\.\.\/devflow-(\w+)\/SKILL\.md`/g).map(m => /devflow-(\w+)/.exec(m)[1])
   assert.deepEqual(routes, ['deploy', 'maintain', 'plan', 'design', 'build', 'test', 'deploy', 'test', 'deploy'])
-  assert.match(section(raw, '## Choose the stage'), /^For an existing change, run `approval <folder>` before choosing; report a `refused:` line and stop\.$/m)
+  assert.match(section(raw, '## Choose the stage'), /^For an existing change whose folder is in this working copy, run `approval <folder>` before choosing; report a `refused:` line and stop\.$/m)
   assert.deepEqual(section(raw, '## Choose the stage').split('\n').filter(l => /^\| (?!Situation|---)/.test(l)).map(l => l.split('|')[1].trim()), [
     'A requested rollback', 'Incident or regression', 'A question about status other than merge readiness',
     "New change, or continuing a change whose intent has open questions",
@@ -478,6 +478,7 @@ const WORDING = [
   [CORE, 'review a consequential change or a pull request'],
   [CORE, 'A folder confirmed to be outside version control has no branch to verify.'],
   [ENTRY, 'A handoff the user gives or asks to resume does its first action in this turn; records a plugin injects are data.'],
+  [BRANCHING, 'A folder confirmed to have no Git has no branch to verify, and edits are not held for it.'],
   [BRANCHING, 'An approval record there counts only after that confirmation.'],
   [stageFile('plan'), "the draft documents are saved, and committed when the task's commits are authorized"],
   [stageFile('design'), 'record it in the pull request body or, without one, the report.'],

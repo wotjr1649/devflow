@@ -84,12 +84,26 @@ test('the digest is pinned over CRLF, a BOM, a missing final newline and bytes t
   assert.notEqual(a, b)
 })
 
-test('file names are matched as the folder lists them, the record included', () => {
-  assert.equal(approval(change({ 'Intent.md': INTENT, 'plan.md': PLAN })).out, says('missing (intent.md: not found)'))
-  const f = change()
-  assert.equal(approve(f, refDigest(DOCS)).code, 0)
-  fs.renameSync(f.record, path.join(f.folder, 'Approval.json'))
-  assert.equal(approval(f).out, says('missing ' + refDigest(DOCS)))
+// Each folder holds one spelling per name, so the result is the same on a case-insensitive file system.
+test('a name that differs from a bound one only in case is invalid before any other state, and approve refuses it', () => {
+  const approved = () => {
+    const f = change()
+    assert.equal(approve(f, refDigest(DOCS)).code, 0)
+    return f
+  }
+  const rename = (f, from, to) => fs.renameSync(path.join(f.folder, from), path.join(f.folder, to))
+  for (const [odd, make] of [
+    ['Intent.md', () => change({ 'Intent.md': INTENT, 'plan.md': PLAN })],
+    ['PLAN.md', () => change({ 'intent.md': INTENT, 'PLAN.md': PLAN })],
+    ['Approval.json', () => { const f = approved(); rename(f, 'approval.json', 'Approval.json'); return f }],
+    ['Spec.md', () => { const f = approved(); put(f, 'Spec.md', SPEC); return f }],
+  ]) {
+    const f = make()
+    const names = listing(f)
+    assert.deepEqual(approval(f), { code: 1, out: says('invalid (' + odd + ': name differs in case)') }, odd)
+    assert.deepEqual(approve(f, refDigest(DOCS)), { code: 1, out: 'refused: ' + odd + ': name differs in case' }, odd)
+    assert.deepEqual(listing(f), names, odd)
+  }
 })
 
 test('an unusable record is invalid and holds the build', () => {
@@ -158,18 +172,29 @@ test('a record or a document that is a link is never read through, and approve c
   }
 })
 
-test('a file link as the record is refused and its target keeps its bytes', t => {
-  const f = change()
-  const target = path.join(f.root, 'target.json')
-  fs.writeFileSync(target, '{}')
-  try { fs.symlinkSync(target, f.record, 'file') } catch (e) {
-    if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
-    return t.skip('file links are unavailable')
+test('a file link as the record or a document is never read through and its target keeps its bytes', t => {
+  for (const [name, text] of [['approval.json', '{}'], ['intent.md', INTENT]]) {
+    const f = change()
+    const at = path.join(f.folder, name)
+    const target = path.join(f.root, 'target')
+    fs.writeFileSync(target, text)
+    fs.rmSync(at, { force: true })
+    try { fs.symlinkSync(target, at, 'file') } catch (e) {
+      if (!['EPERM', 'EACCES', 'ENOSYS', 'EOPNOTSUPP', 'ENOTSUP'].includes(e.code)) throw e
+      return t.skip('file links are unavailable')
+    }
+    const reads = []
+    for (const method of ['readFileSync', 'openSync']) {
+      const original = fs[method]
+      t.mock.method(fs, method, (...args) => { reads.push(String(args[0])); return original(...args) })
+    }
+    assert.equal(approval(f).out, says('invalid (' + name + ': link)'))
+    assert.equal(approve(f, refDigest(DOCS)).out, 'refused: ' + name + ': link')
+    t.mock.restoreAll()
+    assert.ok(!reads.includes(target) && !reads.includes(at), reads.join())
+    assert.equal(fs.readFileSync(target, 'utf8'), text)
+    assert.ok(fs.lstatSync(at).isSymbolicLink())
   }
-  assert.equal(approval(f).out, says('invalid (approval.json: link)'))
-  assert.equal(approve(f, refDigest(DOCS)).out, 'refused: approval.json: link')
-  assert.equal(fs.readFileSync(target, 'utf8'), '{}')
-  assert.ok(fs.lstatSync(f.record).isSymbolicLink())
 })
 
 test('approve writes a version 2 record only for the current digest', () => {
@@ -221,6 +246,20 @@ test('approve replaces the record by a rename, never in place', t => {
   assert.equal(fs.readFileSync(other, 'utf8'), old, 'the old file was not written through')
 })
 
+test('a temporary name that is already taken refuses the write and keeps the entry', t => {
+  t.mock.method(crypto, 'randomBytes', size => Buffer.alloc(size))
+  for (const place of [at => fs.writeFileSync(at, 'kept'), at => link(tmpdir('dfcheck-target-'), at)]) {
+    const f = change()
+    const taken = f.record + '.' + '0'.repeat(16) + '.tmp'
+    place(taken)
+    const before = fs.lstatSync(taken)
+    assert.deepEqual(approve(f, refDigest(DOCS)), { code: 1, out: 'refused: approval.json could not be written (EEXIST)' })
+    assert.deepEqual(listing(f), [path.basename(taken), 'intent.md', 'plan.md'])
+    assert.equal(fs.lstatSync(taken).ino, before.ino)
+    if (before.isFile()) assert.equal(fs.readFileSync(taken, 'utf8'), 'kept')
+  }
+})
+
 test('a moved folder keeps its approval', () => {
   const f = change()
   assert.equal(approve(f, refDigest(DOCS)).code, 0)
@@ -270,6 +309,15 @@ test('a link on the folder path is refused without opening its target, below or 
   assert.equal(check.main(['approval', 'docs/changes/x/intent.md'], f.root).out,
     'refused: ' + path.join(f.folder, 'intent.md') + ' is not a directory')
   assert.equal(check.main(['approval', f.folder], outside).code, 0, 'a plain folder outside the working folder is read')
+})
+
+test('a refused path that holds a line break is printed on one line', () => {
+  const f = change()
+  // Windows names cannot hold LF; U+2028 ends a line too.
+  const name = process.platform === 'win32' ? 'a\u2028b' : 'a\nbuild: ready'
+  link(f.folder, path.join(f.root, name))
+  const r = check.main(['approval', name], f.root)
+  assert.deepEqual(r, { code: 1, out: 'refused: ' + path.join(f.root, name).replace(/[\n\u2028]/, '?') + ' is a link' })
 })
 
 test('removed commands and other shapes print the usage and exit 2', () => {

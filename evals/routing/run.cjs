@@ -12,7 +12,7 @@ const USAGE = `usage: node evals/routing/run.cjs --host claude|codex --out <dir>
   --plugin-dir <path>  devflow source for Claude Code (required with --host claude); Codex tests the plugin installed in the active CODEX_HOME, hooks included
   --runs <n>           runs per request and arm (default: 5 for claude, 3 for codex)
   --max-cost <usd>     stop before a Claude Code run that could take the recorded cost past this (default 8)
-  --model <id>         model for Claude Code (default claude-sonnet-5-5); for Codex, overrides the configured model
+  --model <id>         model for Claude Code (default claude-sonnet-5-6); for Codex, overrides the configured model
   --only <ids>         comma-separated request ids to run (default: every request)
   --arms <dir>         fixed folder for the Codex arms A and B, trusted once in the active CODEX_HOME (required with --host codex)`
 
@@ -207,7 +207,7 @@ function codexArms(dir, owned) {
 const readTools = ['Skill', 'Read', 'Glob', 'Grep']
 function hostArgs(host, a, dir) {
   if (host === 'claude')
-    return ['-p', '--output-format', 'stream-json', '--verbose', '--model', a.model || 'claude-sonnet-5-5',
+    return ['-p', '--output-format', 'stream-json', '--verbose', '--model', a.model || 'claude-sonnet-5-6',
       '--setting-sources', 'project', '--plugin-dir', path.resolve(a['plugin-dir']), '--strict-mcp-config',
       '--no-session-persistence', '--max-turns', '6', '--max-budget-usd', String(RUN_BUDGET_USD),
       '--tools', readTools.join(','), '--allowedTools', ...readTools,

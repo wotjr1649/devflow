@@ -6,7 +6,7 @@ const path = require('node:path')
 const tools = ['Glob', 'Grep', 'Read', 'Skill']
 const money = value => Number.isFinite(value) && value >= 0
 const single = items => Array.isArray(items) && items.length === 1 ? items[0] : null
-const models = ['claude-sonnet-5-5', 'claude-opus-5-5']
+const models = ['claude-sonnet-5-6', 'claude-opus-5-6']
 
 // Claude Code can record the plugin's startup before init. Never discard arbitrary system events.
 function validStartup(events, init) {

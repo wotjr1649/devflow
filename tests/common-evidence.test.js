@@ -83,7 +83,7 @@ test('both hosts, exact batch, unconsumed row and cumulative unsettled liability
 
 test('a technical decision binds independent people, eligible models and the reviewed revision', () => {
   const reviewer={id:'reviewer',model:'gpt-6.2-sol',revision}
-  const integrator={id:'parent',model:'claude-sonnet-5-5',revision}
+  const integrator={id:'parent',model:'claude-sonnet-5-6',revision}
   const role={authors:['builder'],reviewer,integrator,reviewed:true,checks:true,revision}
   assert.equal(verdict(role),true)
   const writingLead={...role,authors:['parent','builder']}

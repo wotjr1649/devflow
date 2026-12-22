@@ -3,7 +3,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { runSerial } = require('../evals/serial-trigger.cjs')
 
-const model = 'claude-sonnet-5-5'
+const model = 'claude-sonnet-5-6'
 const host = '2.1.346'
 const plan = { cases: ['devflow--continue', 'devflow--incident'], model, host, ceiling: 1, reserve: 0.25 }
 const message = (role, block) => ({ type: role, message: { role, model, content: [block] } })

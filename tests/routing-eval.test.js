@@ -544,7 +544,7 @@ test('main routing rejects explorers and unsupported overrides before host resol
       () => { calls++ }), /unsupported main model/)
     assert.equal(calls,0)
   }
-  for (const id of ['claude-opus-5-5','claude-sonnet-5-5'])
+  for (const id of ['claude-opus-5-6','claude-sonnet-5-6'])
     assert.equal(parseArgs(['--host','claude','--out','unused','--plugin-dir','.','--model',id]).model,id)
 })
 

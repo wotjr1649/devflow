@@ -474,7 +474,7 @@ test('a full run records only fixed fields; the arguments, files and environment
   })
   const marker = shell.loadCases(undefined, 'fix-loop-pass')[0]
   try {
-    const d = await drive(['--max-cost', '2', '--only', 'fix-loop-pass', '--trials', '2', '--model', 'claude-opus-5-5'], host)
+    const d = await drive(['--max-cost', '2', '--only', 'fix-loop-pass', '--trials', '2', '--model', 'claude-opus-5-6'], host)
     assert.equal(d.code, 0, d.lines.join('\n') + String(d.error && d.error.stack))
     assert.deepEqual(d.files, ['shell-fix-loop-pass-1.json', 'shell-fix-loop-pass-1.trace.jsonl', 'shell-fix-loop-pass-2.json', 'shell-fix-loop-pass-2.trace.jsonl',
       'shell-probe.json', 'shell-probe.trace.jsonl', 'shell-summary.json'])
@@ -488,7 +488,7 @@ test('a full run records only fixed fields; the arguments, files and environment
     assert.equal(probe.outcome, 'pass')
     assert.deepEqual(probe.guard, { calls: 1, denied: 1 })
     assert.deepEqual(d.read('shell-summary.json'), { probe: 'pass', kind: 'real-use', note: 'real-use evidence, not a plugin eval verdict; allowed commands ran without a sandbox',
-      model: 'claude-opus-5-5', trials: 2, cost: 0.45, errors: 0, stopped: false, cases: { 'fix-loop-pass': { pass: 2, fail: 0, error: 0 } } })
+      model: 'claude-opus-5-6', trials: 2, cost: 0.45, errors: 0, stopped: false, cases: { 'fix-loop-pass': { pass: 2, fail: 0, error: 0 } } })
     // The trace is the raw stream; records and the console hold no host text or variable value.
     assert.match(fs.readFileSync(path.join(d.out, 'shell-fix-loop-pass-1.trace.jsonl'), 'utf8'), /결과: 통과/)
     const everything = d.files.filter(f => f.endsWith('.json')).map(f => fs.readFileSync(path.join(d.out, f), 'utf8')).join('') + d.lines.join('\n')
@@ -508,7 +508,7 @@ test('a full run records only fixed fields; the arguments, files and environment
       assert.equal(val('--permission-mode'), 'dontAsk')
       assert.equal(val('--max-budget-usd'), '0.4')
       assert.equal(val('--tools'), 'Skill,Read,Glob,Grep,Edit,Write,Bash')
-      assert.equal(val('--model'), 'claude-opus-5-5')
+      assert.equal(val('--model'), 'claude-opus-5-6')
       assert.ok(a.includes('--strict-mcp-config') && a.includes('--no-session-persistence'))
       assert.equal(val('--plugin-dir'), path.resolve(repo))
       const list = flag => { const out = []; for (let j = a.indexOf(flag) + 1; j < a.length && !a[j].startsWith('--'); j++) out.push(a[j].replace(/^"|"$/g, '')); return out }

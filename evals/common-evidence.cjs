@@ -12,7 +12,7 @@ const hosts = ['claude','codex']
 
 function verdict({authors,reviewer,integrator,reviewed,checks,revision}) {
   const eligible = actor => named(actor?.id) && actor.revision === revision &&
-    ['claude-sonnet-5-5','claude-opus-5-5','gpt-6.1-sol','gpt-6.2-sol'].includes(actor.model)
+    ['claude-sonnet-5-6','claude-opus-5-6','gpt-6.1-sol','gpt-6.2-sol'].includes(actor.model)
   return typeof revision === 'string' && /^[0-9a-f]{40}$/.test(revision) &&
     Array.isArray(authors) && authors.length > 0 && authors.every(named) &&
     eligible(reviewer) && eligible(integrator) && reviewer.id !== integrator.id &&
@@ -109,7 +109,7 @@ function eligibility(revision, snapshot) {
 
 function pin(t) {
   const claude = t.host === 'claude'
-  return {model:claude ? 'claude-sonnet-5-5' : 'gpt-6.1-sol', version:claude ? '2.1.347' : '0.177.4',
+  return {model:claude ? 'claude-sonnet-5-6' : 'gpt-6.1-sol', version:claude ? '2.1.355' : '0.177.4',
     path:'natural', tools:'isolated-node-only', workers:'none', effort:'medium', cache:'cold',
     endpoint:t.host+'-native', billing:t.host+'-independent-actual-USD'}
 }

@@ -311,7 +311,7 @@ function parseArgs(argv) {
   if (!Number.isFinite(a.maxCost) || a.maxCost < 0) throw new Error('--max-cost is required: a non-negative number of dollars')
   a.trials = a.trials === undefined ? 3 : Number(a.trials)
   if (!Number.isInteger(a.trials) || a.trials < 1) throw new Error('--trials must be a positive whole number')
-  a.model = a.model || 'claude-sonnet-5-5'
+  a.model = a.model || 'claude-sonnet-5-6'
   if (!require('../serial-trigger.cjs').models.includes(a.model)) throw new Error('unsupported main model')
   return a
 }

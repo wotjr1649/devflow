@@ -1,40 +1,53 @@
 'use strict'
 // The change-approval merge gate (docs/specs/repository.md, #541): tests/change-approval.cjs runs on a pull request's
 // merge commit and checks the folder its Change line names. Each case builds a temporary repository whose task branch is
-// merged into main with --no-ff, as GitHub does, so HEAD^1 is the base. No test uses the network.
+// merged into main with --no-ff, as GitHub does, so HEAD^1 is the base. No test uses the network or a token.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const { check, git, tmp, INTENT, PLAN, accept, commitRecord } = require('./folder-approval-support.cjs')
+const tmpdir = require('./tmpdir')
+const check = require('../skills/devflow/scripts/devflow-check.cjs')
 
 const script = path.join(__dirname, 'change-approval.cjs')
+const INTENT = '# Intent: example\n\nShip it.\n'
+const PLAN = '# Plan: example\n\nDo it.\n'
+const GITC = ['-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=', '-c', 'user.name=t',
+  '-c', 'user.email=t@example.com']
+const git = (cwd, ...args) => {
+  const r = spawnSync('git', [...GITC, ...args], { cwd, encoding: 'utf8' })
+  assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`)
+}
 const put = (root, rel, text) => {
   fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true })
   fs.writeFileSync(path.join(root, rel), text)
 }
 const commit = (root, message) => { git(root, 'add', '-A'); git(root, 'commit', '-qm', message) }
-
-// A repository on a task branch with the change documents of `id`, one outside file and, when approve is set, a
-// record-only commit approving both gates. The caller edits the branch and then merges it.
-function scenario({ id = 'x', approve = true } = {}) {
-  const root = tmp()
+function repository() {
+  const root = fs.realpathSync.native(tmpdir('dfapproval-'))
   git(root, 'init', '-q')
   put(root, 'README', 'base\n')
+  put(root, 'src/a.js', 'a\n')
+  return root
+}
+
+// A repository on a task branch with the change documents of `id`, one outside file and, when approve is set, the record
+// committed with them. The caller edits the branch and then merges it.
+function scenario({ id = 'x', approve = true } = {}) {
+  const root = repository()
   commit(root, 'base')
   git(root, 'switch', '-q', '-c', 'change/' + id)
-  const folder = path.join(root, 'docs', 'changes', id)
-  put(root, 'docs/changes/' + id + '/intent.md', INTENT)
-  put(root, 'docs/changes/' + id + '/plan.md', PLAN)
-  put(root, 'src/a.js', 'a\n')
-  commit(root, 'documents and code')
-  const f = { root, folder, env: check.realEnv }
+  const rel = 'docs/changes/' + id
+  put(root, rel + '/intent.md', INTENT)
+  put(root, rel + '/plan.md', PLAN)
+  put(root, 'src/a.js', 'changed\n')
   if (approve) {
-    for (const gate of ['intent', 'design']) assert.equal(accept(f, gate).code, 0)
-    commitRecord(f)
+    const digest = /[0-9a-f]{64}/.exec(check.main(['approval', rel], root).out)[0]
+    assert.equal(check.main(['approve', rel, digest, '--by', 'owner'], root).code, 0)
   }
-  return f
+  commit(root, 'documents and code')
+  return { root }
 }
 // Merges the task branch into main once with a merge commit and runs the gate on it, as CI does.
 function gate(f, body, { id = 'x' } = {}) {
@@ -45,6 +58,8 @@ function gate(f, body, { id = 'x' } = {}) {
   }
   const env = { ...process.env }
   delete env.PR_BODY
+  delete env.GH_TOKEN
+  delete env.GITHUB_TOKEN
   if (body !== undefined) env.PR_BODY = body
   const r = spawnSync(process.execPath, [script, 'HEAD^1', 'HEAD'], { cwd: f.root, encoding: 'utf8', env, windowsHide: true })
   return { status: r.status, out: r.stdout + r.stderr }
@@ -57,8 +72,8 @@ test('an approved active folder passes with the helper output, an approved archi
   assert.match(r.out, /^build: ready$/m)
 
   const f = scenario()
-  assert.equal(check.main(['archive', f.folder], () => '', f.env, f.root).code, 0)
-  put(f.root, 'src/b.js', 'b\n')
+  fs.mkdirSync(path.join(f.root, 'docs', 'archive'))
+  git(f.root, 'mv', 'docs/changes/x', 'docs/archive/2026-12-22-x')
   commit(f.root, 'archive')
   const archived = gate(f, line('x'))
   assert.equal(archived.status, 0, archived.out)
@@ -71,11 +86,12 @@ test('a stale design, a missing record, a missing folder and both folders at onc
   commit(stale.root, 'edit')
   const s = gate(stale, line('x'))
   assert.equal(s.status, 1, s.out)
-  assert.match(s.out, /^design: stale /m)
+  assert.match(s.out, /^approval: stale /m)
   assert.match(s.out, /^build: hold$/m)
 
   const none = gate(scenario({ approve: false }), line('x'))
   assert.equal(none.status, 1, none.out)
+  assert.match(none.out, /^approval: missing [0-9a-f]{64}$/m)
   assert.doesNotMatch(none.out, /build: ready/)
 
   const absent = gate(scenario(), line('nope'))
@@ -109,10 +125,7 @@ test('a body without a Change line passes; two lines and a malformed id fail bef
 
 // A repository whose main already holds `x` unapproved, then a branch that edits it with the callback.
 function onMain(edit) {
-  const root = tmp()
-  git(root, 'init', '-q')
-  put(root, 'README', 'base\n')
-  put(root, 'src/a.js', 'a\n')
+  const root = repository()
   put(root, 'docs/changes/x/intent.md', INTENT)
   commit(root, 'base')
   git(root, 'switch', '-q', '-c', 'change/work')
@@ -147,31 +160,18 @@ test('a file renamed from outside into the folder is not a documents-only change
   assert.match(r.out, /not ready to build/)
 })
 
-test('an approval whose source is a pull request the helper cannot prove fails as unverified', () => {
-  const f = scenario()
-  const record = path.join(f.folder, 'approval.json')
-  fs.writeFileSync(record, fs.readFileSync(record, 'utf8').replace(/"source": "chat"/g, '"source": "PR #5"'))
-  commit(f.root, 'claim a pull request source')
-  const r = gate(f, line('x'))
-  assert.equal(r.status, 1, r.out)
-  assert.doesNotMatch(r.out, /^build: ready$/m)
-  assert.match(r.out, /not ready to build/)
-})
-
-test('test.yml runs the gate as its own pull-request job with the body in env, a read-only token and no shell interpolation', () => {
-  const yml = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'test.yml'), 'utf8').replace(/\r\n/g, '\n')
-  const job = /^  change-approval:\n((?:    .*\n|\n)+)/m.exec(yml)?.[1]
-  assert.ok(job, 'a top-level change-approval job')
-  assert.match(job, /^    if: github\.event_name == 'pull_request'$/m)
-  assert.match(job, /^    permissions:\n      contents: read\n      pull-requests: read$/m)
-  assert.match(job, /^          PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}$/m)
-  assert.match(job, /^          GH_TOKEN: \$\{\{ github\.token \}\}$/m)
-  assert.match(job, /^        run: node tests\/change-approval\.cjs HEAD\^1 HEAD$/m)
-  assert.match(job, /persist-credentials: false/)
-  assert.match(job, /fetch-depth: 0/)
-  assert.doesNotMatch(job, /write/)
-  for (const run of job.match(/^\s+run: .*$/gm)) assert.doesNotMatch(run, /\$\{\{/, 'no expression inside a script')
-  // The job is not a step of the matrix job that the ruleset requires.
-  const testJob = yml.slice(yml.indexOf('\n  test:\n'), yml.indexOf('\n  change-approval:\n'))
-  assert.doesNotMatch(testJob, /change-approval/)
+test('the change-approval workflow runs again on an edited body, with a read-only token alone and no shell interpolation', () => {
+  const read = name => fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', name), 'utf8').replace(/\r\n/g, '\n')
+  const yml = read('change-approval.yml')
+  assert.match(yml, /^on:\n  pull_request:\n    branches: \[main\]\n    types: \[opened, synchronize, reopened, edited\]\n/m)
+  assert.match(yml, /^permissions:\n  contents: read\njobs:\n  change-approval:\n/m)
+  assert.equal(yml.match(/permissions:/g).length, 1)
+  assert.match(yml, /^  group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}\n  cancel-in-progress: true$/m)
+  assert.match(yml, /^          PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}$/m)
+  assert.match(yml, /^        run: node tests\/change-approval\.cjs HEAD\^1 HEAD$/m)
+  assert.match(yml, /persist-credentials: false/)
+  assert.match(yml, /fetch-depth: 2\n/)
+  assert.doesNotMatch(yml, /write|TOKEN|github\.token|secrets\./)
+  for (const run of yml.match(/^\s+run: .*$/gm)) assert.doesNotMatch(run, /\$\{\{/, 'no expression inside a script')
+  assert.doesNotMatch(read('test.yml'), /change-approval/)
 })

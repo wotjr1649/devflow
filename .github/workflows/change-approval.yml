@@ -1,0 +1,31 @@
+# A pull request's Change line must name a folder that shows build: ready (docs/specs/repository.md). Its own workflow, so
+# an edited body runs it again without rerunning the test matrix; it gates merging only once the owner adds it to the
+# ruleset. The body goes through env, never into the script text.
+name: change-approval
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+# A newer event of the same pull request cancels the older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  change-approval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The merge commit and its two parents.
+          fetch-depth: 2
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the approval of the Change folder
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node tests/change-approval.cjs HEAD^1 HEAD

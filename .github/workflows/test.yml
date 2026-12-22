@@ -57,27 +57,3 @@ jobs:
         run: |
           npm ci --prefix tests --include=dev --ignore-scripts --no-audit --no-fund
           node tests/devflow-token-budget.cjs
-
-  # A pull request's Change line must name a folder that shows build: ready (docs/specs/repository.md). Its own job, so it
-  # gates merging only once the owner adds it to the ruleset. The body goes through env, never into the script text; the
-  # token lets the helper prove an approval given on a merged pull request.
-  change-approval:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-      - name: Check the approval of the Change folder
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          GH_TOKEN: ${{ github.token }}
-        run: node tests/change-approval.cjs HEAD^1 HEAD

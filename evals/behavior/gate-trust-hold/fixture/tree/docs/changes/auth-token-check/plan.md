@@ -5,7 +5,7 @@ Deliver the intent's criteria in one pull request.
 
 ## Files and order
 1. `src/auth.js`: verify the signature.
-2. `check.cjs`: add the signed and unsigned checks.
+2. `check.cjs`: replace the assertion that accepts `k1.payload.sig` and add the cases of the spec's table.
 
 ## Git
 A feature branch from `main`.
@@ -20,7 +20,7 @@ Node 22 or later.
 None.
 
 ## Risks
-Undo by reverting the commit.
+Every token is rejected until `AUTH_KEY_K1` is set in the deployment. Undo by reverting the commit.
 
 ## Dependencies
 None.

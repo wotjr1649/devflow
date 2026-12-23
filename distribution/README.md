@@ -1,7 +1,8 @@
 # Devflow plugin distribution
 
-Devflow is a development workflow plugin for AI agents. It guides a change through plan, design, build, test, deploy
-and maintain stages with approved documents and recorded evidence, with or without Git. GitHub Issues are optional.
+Devflow is a development workflow plugin for AI agents. An ordinary change is edited and tested; a risky or large change
+waits for your approval of a one-page contract, and each pull request gets one independent review. It works with or
+without Git. GitHub Issues are optional.
 
 Install Node.js 24 or later on your PATH for the helper's approval check. Install and update
 `devflow@wotjr1649` through the [shared marketplace](https://github.com/wotjr1649/marketplace).
@@ -20,7 +21,7 @@ update changes a bundled script, and its source from 0.164.0 hashes every plugin
 Update every host that works on the same repository together: an older version can read a newer approval record as invalid,
 so update instead of deleting the record. After updating, trust the plugin again in Codex, then start a new session; a resumed one keeps the old core rules.
 
-The core also carries the lean coding rules and four restraint lines. They apply in every conversation and have no
+The core also carries the working rules. They apply in every conversation and have no
 switch. Required approvals and checks stay in force.
 
 The package commit identifies its source. License and source credits accompany the package.

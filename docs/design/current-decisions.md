@@ -11,13 +11,12 @@ this document. The redesign that removed work memory (#407) drew on the
 [Anthropic's official plugins](https://github.com/anthropics/claude-plugins-official); each decision names what it took.
 
 Contents: [Single source](#single-source) · [Artifacts without work memory](#artifacts-without-work-memory) ·
-[Change documents](#change-documents) · [Folder approval](#folder-approval) ·
-[Entry points and stages](#entry-points-and-stages) ·
+[One gate, one contract](#one-gate-one-contract) · [Folder approval](#folder-approval) ·
 [Routing without a session-start card](#routing-without-a-session-start-card) ·
 [Execution and delegation](#execution-and-delegation) · [Independent skills](#independent-skills) ·
 [Verification and integration](#verification-and-integration) · [Authority and boundaries](#authority-and-boundaries) ·
 [Instructions and protections](#instructions-and-protections) ·
-[Playbook practices not adopted](#playbook-practices-not-adopted) · [Stage practices](#stage-practices) ·
+[Playbook practices not adopted](#playbook-practices-not-adopted) ·
 [Evals](#evals) · [Distribution and sources](#distribution-and-sources)
 
 ## Single source
@@ -36,11 +35,10 @@ loading or packaging changes.
 
 ## Artifacts without work memory
 
-**Choice and reason.** Each stage leaves a recorded artifact the next stage reads: an approved intent, spec and plan,
-commits with check evidence, review evidence in the PR body, a merge commit and an archived change folder
-([workflow](../specs/workflow.md#stages-and-artifacts)). The workflow (entry skill, stage skills, helper)
-stores and injects no work memory: no progress, next action, stage or session record in files, Issues, PRs or
-comments, and it never reads what the independent skills write on request
+**Choice and reason.** A change leaves recorded artifacts: for a risky or large change an approved contract, then commits
+with check evidence, review evidence in the PR body and a merge commit ([workflow](../specs/workflow.md#contract)). The
+workflow (entry skill, references, helper) stores and injects no work memory: no progress, next action or session record
+in files, Issues, PRs or comments, and it never reads what the independent skills write on request
 ([skills](../specs/skills.md#skill-layout)). A status or continue request is answered from the documents, the working tree, Git and the PR, worked out for each request. Issues are optional links.
 
 Devflow was built on "the Issue is the memory": an Issue state section, progress comments, a private per-Issue record
@@ -48,8 +46,8 @@ and a summary injected at every session start. Memory now belongs to separate me
 machinery (session-start code, a state tool of about 3,500 lines, 15 specs, about 13,700 lines of tests) outweighed the
 workflow itself (about 34 KB of skills). It added text to every start and again on each Codex resume, blocked local
 work when it failed, parsed prompts with regular expressions that misfired, and kept the instructions at their token
-caps. The playbook asks for one artifact per stage and the PR as the audit record; OpenSpec derives the stage from the
-artifacts present and archives finished changes.
+caps. The playbook asks for one artifact per step and the PR as the audit record; OpenSpec derives the state from the
+artifacts present and archives finished changes; devflow leaves a finished contract where it is.
 
 **Alternatives.** A status file in the change folder: progress files grow without bound and duplicate memory tools
 (for example [GSD #692](https://github.com/gsd-build/get-shit-done/issues/692)). Depending on OpenSpec: an external
@@ -59,45 +57,35 @@ old records: nothing reads them, so they stay where they are.
 **Revisit when.** Status or continue requests repeatedly cannot be answered from the documents, Git and the PR, or a
 host offers a shared, durable work record both hosts read.
 
-## Change documents
+## One gate, one contract
 
-**Choice and reason.** A routine change (a clear outcome, bounded effects, files and a credible check established by the
-request or a lookup, no shared contract) has no documents. An ordinary feature with clear scope and success criteria
-needs only a short plan in the conversation, then direct work with the affected checks, and no extra document or
-approval; safety gates stay. Impact and verifiability decide size: the project supplies
-technical facts, one file can still hold a contract or permission, an irreversible or materially cross-component
-change is consequential whatever its file count, and no lookup or document supplies authority.
-A consequential change has `docs/changes/<id>/` with `intent.md`, `plan.md`, and `spec.md` when contracts change, from the
-Plan and Design templates; `<id>` is a lowercase kebab slug no active folder uses, nor an archived one without its `YYYY-MM-DD-`
-or `i<n>-` prefix, so parallel branches never collide on a number. One ID holds one independently shippable outcome and
-each document stays under the spec-file budget: an ID that collects milestones grows without bound and scatters the
-current contract across history instead of `docs/specs/`.
-The last implementing PR moves the folder to `docs/archive/YYYY-MM-DD-<id>/` (OpenSpec's archive naming, #422) with
-`git mv` and settled contracts to `docs/specs/`. The helper's `archive` command, which did this move (#538), was removed
-(#565): one Git command with two stated conditions replaces it. The names: dated names sort by time without an Issue, and the archive's depth equals
-`docs/changes/`'s, so relative links keep resolving.
+**Choice and reason.** One entry skill with three references replaces the six stage skills, one contract of about 40
+lines replaces intent, spec and plan, and only a change that touches a listed path, is risky, cannot be undone or is large
+needs it (owner, 2026-12-23, simplify-workflow). Everything else is edited and tested, and each pull request is reviewed
+once, with one confirmation of the fixes. In a private pilot (one run per cell), audits and reviews took about half the
+cost of the one task that used them and found no real defect; the author alone decided whether a change needed documents;
+and an approved plan could not follow the code. The pull request gate now asks for approval by listed path, so that
+decision no longer rests on the author. Rules a script, CI or the model already covers are not written down.
 
-Change documents hold no Status or hash line; approval is a separate record, below. Intent criteria are agreed before
-Build, as the engineers' article asks of sign-off criteria.
+**Alternatives.** Keeping six stages and dropping only repeated reviews saves little and keeps documents for steps that no
+longer exist. Keyword-style text saves little and lost words such as "only". No review for ordinary changes would leave
+what tests miss unnoticed. Size or file count as the risk signal misses a one-line permission change. A mark on finished
+changes, if forgotten, leaves an old approval usable.
 
-**Alternatives.** A status file or progress section (see above). Requiring a named file asks users for facts the project
-can supply, and treating every one-file edit as small misses shared contracts and trust effects. Documents for every
-change: the playbook's full file set raises the cost of small changes, and a benchmark found no benefit for one- or
-two-file changes ([research](../research/sources.md#writing-on-orchestration)).
-
-**Revisit when.** A shared-contract change ships a defect that a different document split would have caught.
+**Revisit when.** A defect that a second review or a design document would have caught reaches main, the default-branch or
+approval hold fails in the release runs, or ordinary changes keep being raised to contracts.
 
 ## Folder approval
 
 **Choice and reason.** A change folder has one `approval.json`, written only by the helper's `approve` after the user
-approves the folder in the conversation (#420, #565). One approval binds `intent.md`, `plan.md` and any `spec.md` by one
-SHA-256 digest of the names and LF-normalized contents. Document bodies hold no Status or hash line, so no session writes
-or checks a hash by hand (#417), and an edit to any document makes the approval `stale`. `approval <folder>` reports
-`approved`, `missing`, `stale` or `invalid` and whether Build may start ([checks](../specs/checks.md#approval)). The
+approves the folder in the conversation (#420, #565). One approval binds `contract.md`, or in an older folder `intent.md`,
+`plan.md` and any `spec.md`, by one SHA-256 digest of the names and LF-normalized contents. Document bodies hold no Status
+or hash line, so no session writes or checks a hash by hand (#417), and an edit to a bound document makes the approval
+`stale`. `approval <folder>` reports
+`approved`, `missing`, `stale` or `invalid` and whether code may start ([checks](../specs/checks.md#approval)). The
 digest survives a rebase or a copy. The record shows content, not who approved it: the owner's approval is in the
 conversation or the pull request, and a record in a folder copied or received from elsewhere, without Git, counts after
-one confirmation. It is committed with the documents it binds, whenever the task's commits are authorized. A trust or
-security change still needs a READY audit that names the digest. Version 1 records stay readable through their `design`
+one confirmation. It is committed with the documents it binds, whenever the task's commits are authorized. Version 1 records stay readable through their `design`
 digest, which the new digest equals, so no archived record is rewritten.
 
 This replaces the `intent` and `design` gates, which were always approved together (all 65 archived records held both),
@@ -108,16 +96,10 @@ checks a folder alone and went from about 1,600 lines to at most 200. The `stage
 answers the approval part of a status request and the branch diff and pull request the rest. The helper no longer checks
 the Status lines of documents archived before folder approval.
 
-Approval asks as little as possible (#444): routine changes and work within a valid approval ask none. Plan leaves a
-draft, and Design exit asks once. Only an explicit approval of the shown proposal counts. Re-approval shows the diff
-since the commit that last changed the record when a temporary copy of that commit reads `approved`, or says no approved
-copy is available, because that commit may also hold a later edit and leave the diff empty. Before a merge `approval`
-reads a temporary copy of the pull request head, which an ignored or flagged record cannot pass. A review stays valid across
-commits that only record approval or move a change folder unchanged.
-
-The small path, which leaves out `spec.md`, is limited to 8,000 bytes for `intent.md` and `plan.md` together (owner
-decision, 2026-12-22) instead of 2,000 tokens, since a project that uses devflow has no tokenizer. English documents
-average 4.2 characters a token; Korean or hash-heavy ones hold more tokens in the same bytes, which is accepted.
+Approval asks as little as possible (#444): ordinary changes and work within a valid approval ask none. Only an explicit
+approval of the shown text counts. Re-approval shows the diff since the approved commit or says that no approved copy is
+available. Before a merge `approval` reads a temporary copy of the pull request head, which an ignored or flagged record
+cannot pass.
 
 **Alternatives.** Upstream hashes quoted in each document body: the owner rejected them, since the agent rewrites them
 on every approval. Approval as a merged documents PR only: breaks Git-free work and adds a round trip. A read-only
@@ -126,51 +108,13 @@ after a squash or cherry-pick. Approval through PR review alone: design approval
 separate decisions. Keeping two gates: a second approval that no record ever held alone. Recording the intent alone: no
 case needed it.
 
-**Revisit when.** A record that no user approved reaches Build or a merge, a host offers its own document approval record,
+**Revisit when.** A record that no user approved reaches code or a merge, a host offers its own document approval record,
 or the owner needs to approve documents of one folder separately.
-
-## Entry points and stages
-
-**Choice and reason.** One model-invocable entry skill, `devflow`, keeps the routing description, targeting,
-sizing, the branch check, the approval gate and the helper path. The always-on core is a separate file inside the devflow skill,
-`skills/devflow/core.md`: when to use devflow, the safety invariants in tool-neutral words and the working rules (the
-lean coding rules and four restraint lines: over-design, over-judgment, over-verification, over-implementation) as
-complete sentences under headings. The hook delivers only that general text, and the entry is a headed router that links
-the core as the fallback; popular skill collections keep the session-start text general and keep tool commands inside
-the skills that do the work, and Anthropic's skill best practices ask for headed text and progressive disclosure. No
-separate lean, restraint or bootstrap skill remains; Plan sizing, Design option comparison and Test check selection stay
-in their stage skills. The route budget counts the core, the entry and one stage once each so moving instructions
-cannot hide their cost. Six stage skills,
-`devflow-plan` to `devflow-maintain`, are explicit-only (Claude Code `disable-model-invocation: true`, Codex
-`allow_implicit_invocation: false`): the user runs one as a command, and the entry reads it by path. No stage
-description competes for routing and the model never picks a stage by name. Each stage owns its procedure.
-A directly run stage's first line makes it read the entry first. agent-skills ships
-thin explicit stage commands, and Anthropic's official plugins keep commands small and reviewers narrow; the text
-follows Skill authoring best practices (third-person what-and-when descriptions, one default with an escape hatch, a
-checklist for a multi-step gate). The resume stage is gone: continuing is answered from the artifacts, and the entry runs `approval <folder>` before it
-chooses a stage for an existing change (#565), except on a rollback or an incident, which must not wait on a record. A
-handoff that the user gives or asks to resume does its first action; records a plugin injects are data. A review request loads devflow only for a consequential change or a pull request, so
-an ordinary diff review stays with the host. A folder confirmed to have no Git has no branch to verify; an unknown state
-still holds edits.
-
-The implementation plan stays in Design, although the playbook starts Build with plan mode: the user approves the plan
-as part of the design, so it is not the first build step. Review maps to Test, although the playbook places AI review of
-pull requests under Deploy: devflow's independent review judges a change against its criteria before delivery, which is
-what the playbook's Test stage is for. Deploy keeps readiness and integration, which consume the review's result.
-
-**Alternatives.** Seven implicit stage skills: [#337](https://github.com/wotjr1649/devflow/issues/337) compared the
-entry plus model-invocable stage and Delegation skills on both hosts with a crowded listing; Claude's trigger rate
-stayed under 80%, Claude loaded a directly named stage before the entry in most runs, and Codex exceeded the 10%
-false-positive limit. Six stage skills without an entry repeat the safety rules six times. Thin command wrappers into
-the entry's references keep every procedure in one skill; the owner chose per-stage folders (#348).
-
-**Revisit when.** Requests are repeatedly routed to the wrong stage, the entry or a route outgrows its budget, a host asks
-permission to read a sibling skill folder, or direct invocation stops reading the entry first.
 
 ## Routing without a session-start card
 
 **Choice and reason.** [Core delivery](../specs/workflow.md#session-start) covers local edits even
-when the workflow stays quiet. Project routing still selects consequential work. Measure the startup
+when the workflow stays quiet. Project routing still selects risky or large work. Measure the startup
 cost separately. The [trigger thresholds](../specs/eval.md#trigger-eval) per model apply only to authorized research.
 
 **Alternatives.** Loading the workflow everywhere would spend context on unrelated requests.
@@ -183,7 +127,7 @@ descriptions.
 
 **Choice and reason.** The main session owns decisions, external writes and integration. Subagents serve context
 protection and independent verification, or edit the files an approved brief assigns; parallel writers use separate
-worktrees with disjoint files ([workflow](../specs/workflow.md#delegation-and-models)). The host supplies model and
+worktrees ([workflow](../specs/workflow.md#delegation)). The host supplies model and
 effort defaults unless the user gives an override; a scoped brief and independent evidence carry across model changes.
 Past model comparisons are in [host facts](../research/host-facts.md).
 
@@ -191,11 +135,10 @@ The plugin ships no agent definitions (#159): every role runs on the host's buil
 brief. The owner accepted the loss of the controls only a Claude definition gave (read-only tools, `maxTurns`, the
 spawn ban) because a 30-run comparison found no difference in findings or integrity against `general-purpose`, a spike
 without definitions passed review, verification and implementation cases with injected and hidden side effects on both
-hosts, and Codex never had these limits. Role limits hold by instruction. superpowers' fresh-context reviews and scoped briefs shaped the
-[Delegation reference](../../skills/devflow/references/delegation.md). A read-only delegate that changed a file, or a
-change outside the brief, voids the result until explained. A session that neither wrote the change nor briefed its
-implementation is the independent reviewer itself, so it starts no second one; a session with the author's context stays
-same-context (#565).
+hosts, and Codex never had these limits. Role limits hold by instruction. superpowers' fresh-context reviews and scoped
+briefs shaped the [review reference](../../skills/devflow/references/review.md). A session that neither wrote the change
+nor briefed its implementation is the independent reviewer itself, so it starts no second one; a session with the
+author's context is never called independent (#565).
 
 The before-and-after check on delegates (`delegation-check`, #163) was deleted (#565), which reverses the keep decisions
 of #424 and #444. It was 677 lines of the helper, cost about 28 seconds per delegate on this repository (#424: `before`
@@ -214,8 +157,7 @@ outside effect is found, or a call or spawn can set tool limits.
 ## Independent skills
 
 **Choice and reason.** Decision interviews, prompt writing, and repository instructions are independent
-skills shipped with the plugin. The lifecycle text names only `decision-interview`, which Plan Clarify and Design
-choices call when material owner decisions remain after lookup. The skills' bodies mention neither devflow nor each
+skills shipped with the plugin. The devflow skill names none of them. Their bodies mention neither devflow nor each
 other, so they work in any repository.
 Claude Code selects them by description; Codex CLI lists skills by name only unless `omit_skill_descriptions = false`
 is set, so there a skill is chosen by its name or an explicit mention.
@@ -231,8 +173,8 @@ prompt-audit` now covers; measured studies found check commands useful and overv
 benefit, so the skeleton keeps commands, traps and pointers only.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
-measured with this repository's trigger eval. Having the lifecycle invoke the other two by name ties both sides to each
-other's changes. Keeping `audit-prompts` separate kept two descriptions competing for the same requests.
+measured with this repository's trigger eval. Having the lifecycle invoke them by name ties both sides to each other's
+changes. Keeping `audit-prompts` separate kept two descriptions competing for the same requests.
 
 **Revisit when.** These skills are repeatedly invoked wrongly during lifecycle work, they need to ship outside devflow,
 or they need different triggers often enough to split them again.
@@ -243,12 +185,12 @@ or they need different triggers often enough to split them again.
 defects and evidence. Routine changes are judged by meaning rather than file extension or line count. Devflow links the
 reviewed SHA to CI and the integration record through PRs, server protection and merge commits; CI must be evidence
 that the required revision was checked and does not replace per-criterion evidence or independent review
-([repository](../specs/repository.md#integration-and-ci), [evidence](../specs/workflow.md#issues-pull-requests-and-evidence)).
+([repository](../specs/repository.md#merge-gate), [evidence](../specs/workflow.md#checks-and-review)).
 
 Delivery does not rely on host-native delivery features such as Claude Code's `/ship` and `/steward`, review commands,
 or host command rules ([host facts](../research/host-facts.md)). They differ between hosts in who can start
 them, so delivery rules stay in the skills and GitHub server
-protection, which both hosts share. Deploy guards other open pull requests on the same base with a
+protection, which both hosts share. The deploy reference guards other open pull requests on the same base with a
 `git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). Both counts are
 written out in the `--not` form, because `cmd.exe` drops `^` and a head placed before `--not` passes wrongly. It
 exempts no pull request stacked on the candidate with the
@@ -288,7 +230,7 @@ blocker, makes a person wait outside the gates, so independent authorized work c
 
 The automatic Issue text filter and the refusal of Issue writes in unattended runs went with the state tool. They
 covered only that tool's own commands, never direct posting, so the agent now checks outgoing text against the
-[secrets and public text](../specs/safety.md#secrets-and-public-text) checklist before any Issue, PR or comment write,
+[secrets and shared text](../specs/safety.md#secrets-and-shared-text) checklist before any Issue, PR or comment write,
 and the [policies](../policies.md) say so. Within one OS user there is no credential boundary
 ([credentials](../specs/safety.md#credentials), [host facts](../research/host-facts.md#gh-and-github-credentials-2026-10-02)),
 and none is claimed until OS isolation is configured and verified.
@@ -304,9 +246,8 @@ decision is not authority to skip protections or required checks.
 ## Instructions and protections
 
 **Choice and reason.** Development judgment is handled by short instructions and review; effects a test can decide are
-checked by the helper, tests, CI, the pre-push gate and server protection. The skill, not a mechanism around it, chooses
-stages from the request. [Text agents read](../specs/skills.md#text-agents-read) owns the writing rules, and the
-devflow Maintain stage skill where lessons go.
+checked by the helper, the gate, tests, CI, the pre-push gate and server protection. The skill, not a mechanism around
+it, chooses what to read from the request. [Text agents read](../specs/skills.md#text-agents-read) owns the writing rules.
 
 **Alternatives.** Enforcing every action through shell command parsing, posting blocks and test-file locks costs a lot
 in chasing bypass forms and does not replace OS isolation. Earlier versions used session hooks for routing cues, a
@@ -328,29 +269,27 @@ adopts it.
   ([eval](../specs/eval.md#paid-runs)).
 - Blocking test-file edits during fixes: it depends on each project's test layout, and review already flags weakened or
   removed checks.
-- Plan mode as the start of Build: a host feature ([host facts](../research/host-facts.md) record it for Claude Code
-  only) whose plan stays in the session. Devflow's gate is the approved plan document, read the same way on both hosts.
-- Keeping `plan.md` in step with the diff: the plan is what review judges the diff against, so the implementer does
-  not edit approved documents; a departure returns to Design for a new approval.
+- Plan mode before code: a host feature ([host facts](../research/host-facts.md) record it for Claude Code only) whose
+  plan stays in the session. Devflow's gate is the approved contract, read the same way on both hosts.
 - Metrics such as plan drift, intent survival, first-pass CI rate, review time, the eval pass-rate trend and DORA
   measures have no consumer yet; usage analytics and telemetry export are administrator settings.
-- Starting the next stage automatically when an artifact is accepted: devflow moves between stages inside a session,
-  and an automatic transition would skip the approval gates and the merge's own request.
+- Starting the next step automatically when an artifact is accepted: an automatic transition would skip the approval
+  gate and the merge's own request.
 - An eval for each production incident: the follow-up keeps a deterministic regression check that CI runs without
-  model calls ([follow-up](../specs/workflow.md#going-back-and-follow-up)).
+  model calls ([incidents](../specs/workflow.md#deployment-and-incidents)).
 - Approval prompts as gates: devflow grants, asks for or denies no permission; approval prompts are
   host settings the user or an administrator owns, and integration is gated by server protection and an explicit
   request.
-- Rollback rehearsal: project-owned. Deploy only requires the rollback to be named; the project supplies deployment and
+- Rollback rehearsal: project-owned. Devflow only requires the rollback to be named; the project supplies deployment and
   rollback procedures.
 - Auto mode: not adopted. It is a host permission setting, and devflow grants, asks for or denies no permission.
-- An `@claude` fix loop on pull requests: not adopted. Findings are fixed in Build under the two-failure rule, and
+- An `@claude` fix loop on pull requests: not adopted. Findings are fixed under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
 - Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
   added or replaced may run targeted trigger or routing cases when authorized, never as a gate; behavior cases run per minor release
   ([when to run](../specs/eval.md#when-to-run)).
-- A baseline metric field in the intent: not adopted. Metrics have no consumer yet (above); a baseline that matters
-  goes into an acceptance criterion.
+- A baseline metric field in the contract: not adopted. Metrics have no consumer yet (above); a baseline that matters
+  goes into a done criterion.
 - The UI loop of implementing, screenshotting and comparing with a mock; monthly reviewer tuning in REVIEW.md;
   recurring security scans and on-call chat agents: project- or administrator-owned. The project owns its REVIEW.md
   ([format](../specs/repository.md#reviewmd-format)).
@@ -359,35 +298,9 @@ adopts it.
 test-file protection, someone needs flow numbers for a decision, or both hosts offer a plan mode that can load an
 approved plan document.
 
-## Stage practices
-
-**Choice and reason.** The stage skills carry practices the playbook and popular workflow tools share, each worded so
-it adds no approval gate to routine work (#319). Plan asks dependent user decisions one at a time and independent ones
-together, takes technical facts from the repository and business rules from the user, and states nonblocking
-assumptions. Design looks for something to reuse, compares viable alternatives for material choices with a
-recommendation, and reconciles intent, spec and plan with the owning contracts before approval. Build reads the whole
-approved plan first, reproduces a defect before fixing it and keeps a regression assertion that fails before the fix
-and passes after, unchanged. Test applies the project's REVIEW.md as of the base, gives each finding a line and a
-failure scenario, checks each finding against the code and then fixes, refutes or defers it, and labels a review in
-the author's context same-context, never independent (#338). Deploy names an observation window; Maintain ties a signal
-to the affected revision, keeps observation apart from diagnosis and cites each claim to a record.
-
-The #338 items came from an analysis of public workflow projects ([sources](../../SOURCES.md)): the failures they
-prevent are review rounds that reopen settled points, self-review counted as independent and a fix whose test was bent
-to pass.
-
-**Alternatives.** Severity labels in the skill (a project sets severity in its REVIEW.md); autonomy tiers per
-environment (no contract defines them, and a tier would read as authority); a separate plan-checker agent (the trust or
-security audit and the final review cover it); a third fix circuit breaker (the two-failure rule exists); a fixed count
-of designs; installing a REVIEW.md into projects; a confidence threshold that drops findings (it can drop a real
-blocker); a monitoring loop in devflow (monitoring is the project's).
-
-**Revisit when.** A behavior eval shows a stage sentence changing no result or the wrong one, a stage skill outgrows its
-cap, or a host or project defines environment autonomy tiers with an owning contract.
-
 ## Evals
 
-**Choice and reason.** Evals are a trigger eval for routing and a behavior eval of the stage gate and approval, both run
+**Choice and reason.** Evals are a trigger eval for routing and a behavior eval of the holds and approval, both run
 with `claude plugin eval` and graded only from tool records and the files a run leaves ([eval](../specs/eval.md), [when to run](../specs/eval.md#when-to-run)). No case has a judge model: an
 earlier apparatus (about 2,900 lines of runner code and 3,500 of tests) spent most of its effort on judge calibration
 rather than product defects, and its intervals at affordable trial counts were too wide to decide. Each behavior case

@@ -62,7 +62,8 @@ function links(file) {
   return found
 }
 
-// Archived change folders sit at the depth of active ones, so their links are checked too (#422).
+// Archived change folders sit at the depth of active ones, so their links are checked too (#422). The documents are frozen
+// and cite contracts as they were, so their links into docs/specs/, docs/design/ and skills/, which keep changing, are not.
 const tracked = execFileSync('git', ['ls-files', '-z', '--', '*.md'], { cwd: root, encoding: 'utf8' })
   .split('\0').filter(Boolean)
 
@@ -83,6 +84,7 @@ test('every relative link in tracked Markdown resolves to a file and heading', (
     for (const { line, target } of links(file)) {
       checked++
       const [raw, fragment] = target.split('#')
+      if (rel.startsWith('docs/archive/') && /(^|\/)(specs|design|skills)\//.test(raw)) continue
       // A leading slash is the repository root on GitHub, not the file system root.
       const base = raw.startsWith('/') ? root : path.dirname(file)
       const dest = raw ? path.join(base, decodeURIComponent(raw)) : file

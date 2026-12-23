@@ -14,12 +14,12 @@ Devflow uses the configured GitHub CLI identity to read pull requests; it writes
 user asks. The automatic Issue
 text filter and the refusal of Issue writes in unattended runs are removed. Before any Issue, PR or comment write, the
 agent checks the text for secrets, local absolute paths, private content and raw logs and confirms the target, as the
-[safety contract](specs/safety.md#secrets-and-public-text) requires. The host and GitHub handle model inputs, session
+[safety contract](specs/safety.md#secrets-and-shared-text) requires. The host and GitHub handle model inputs, session
 history, accounts, and service data under their own settings and policies.
 
 Operational follow-up uses observations supplied by the project. Keep raw observations in approved storage and
 share only authorized evidence with the host, public Issue or PR. The project controls access, monitoring and
-deployment. [Maintain stage](../skills/devflow-maintain/SKILL.md)
+deployment. [Deployment and incidents](../skills/devflow/references/deploy.md)
 
 - [OpenAI policies](https://openai.com/policies/)
 - [Anthropic policies and terms](https://www.anthropic.com/legal)

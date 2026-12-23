@@ -59,11 +59,11 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
     helper, tests, CI and server protection ([why](../design/current-decisions.md#instructions-and-protections)). Plan
     mode is not adopted ([why](../design/current-decisions.md#playbook-practices-not-adopted)).
   - Feedback loops, configuration evals, REVIEW.md.
-  - Maintain uses the service's deterministic sensing and pre-approved response policy to feed a new intent
-    into the workflow. [Devflow's operational boundary](../specs/workflow.md#going-back-and-follow-up).
+  - A signal from the service's deterministic sensing and pre-approved response policy starts a read-only diagnosis, and
+    its fix is a change like any other. [Devflow's operational boundary](../specs/workflow.md#deployment-and-incidents).
 - [How Anthropic's engineers turn ideas into AI agents](https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents)
   - Agree the success criteria before building, and sign off on evals rather than impressions. Devflow agrees acceptance
-    criteria before Build and measures routing with the [trigger eval](../specs/eval.md#trigger-eval).
+    criteria before code and measures routing with the [trigger eval](../specs/eval.md#trigger-eval).
 - [OpenSpec](https://github.com/Fission-AI/OpenSpec): the stage follows from which artifacts exist, and a finished change
   moves to an archive while settled contracts move to the current specs.
 - [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills): thin, explicitly invoked stage commands and no

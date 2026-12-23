@@ -11,7 +11,7 @@
 <What this change leaves alone.>
 
 ## Decisions
-<Each choice the owner made, with its reason. Mark a proposal as proposed.>
+<Each answer the owner gave, with its reason. Only a technical choice the owner would not want to make may stand as proposed.>
 
 ## Risks and undo
 <What could go wrong, how it would be noticed, how to undo it, and which effects cannot be undone.>

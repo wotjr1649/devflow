@@ -13,7 +13,7 @@ const readme = 'distribution/README.md'
 const stages = ['plan', 'design', 'build', 'test', 'deploy', 'maintain']
 const required = [codex, claude, readme, 'hooks/hooks.json', 'hooks/core.json', '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
   'skills/devflow/SKILL.md', 'skills/devflow/core.md', 'skills/devflow/references/branching.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md',
-  'skills/devflow/scripts/devflow-check.cjs',
+  'skills/devflow/scripts/devflow-check.cjs', 'skills/devflow/scripts/devflow-gate.cjs',
   ...stages.flatMap(stage => [`skills/devflow-${stage}/SKILL.md`, `skills/devflow-${stage}/agents/openai.yaml`]),
   'skills/devflow-plan/assets/intent.md', ...['spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
 

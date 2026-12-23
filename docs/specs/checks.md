@@ -1,10 +1,11 @@
 # Checks contract
 
-This spec owns the helper `skills/devflow/scripts/devflow-check.cjs`: its commands, record, digest, outputs and path rules.
-Its tests are in `tests/devflow-check.test.js`.
+This spec owns the helper `skills/devflow/scripts/devflow-check.cjs` (its commands, record, digest, outputs and path rules;
+tests in `tests/devflow-check.test.js`) and the pull request gate `skills/devflow/scripts/devflow-gate.cjs` (tests in
+`tests/devflow-gate.test.js`).
 
 Contents: [Running it](#running-it) · [Commands](#commands) · [Record](#record) · [Digest](#digest) · [approval](#approval) ·
-[approve](#approve) · [Paths](#paths)
+[approve](#approve) · [Paths](#paths) · [Gate](#gate)
 
 ## Running it
 
@@ -38,10 +39,14 @@ version 2.
 
 ## Digest
 
-SHA-256 in lowercase hex over `intent.md`, `plan.md` and `spec.md` when it exists, in that order, each as the name, LF,
+A change folder binds `contract.md`. A folder without it that holds `intent.md` or `plan.md` is an older one and binds
+`intent.md`, `plan.md` and `spec.md` when it exists; any other folder is read as a contract folder. `contract.md` beside
+one of the three is `invalid (contract.md: next to <name>)`.
+
+The digest is SHA-256 in lowercase hex over the bound documents, in that order, each as the name, LF,
 the byte length in decimal, LF and the content, with CRLF read as LF. Bytes are hashed as they are; no decoding takes
 place, and a BOM stays content. File names, that of the record included, are matched exactly as the folder lists them, on
-every system. An entry whose name differs from one of these four only in case makes the folder
+every system. An entry whose name differs from one of these five only in case makes the folder
 `invalid (<name>: name differs in case)` before any other state, and `approve` refuses it, because on some systems it
 opens as that file. The names are part of the input, so adding or removing `spec.md` changes the digest and the record needs no
 file list. Reference vectors in the tests pin it.
@@ -53,7 +58,7 @@ file list. Reference vectors in the tests pin it.
 | State | When |
 |---|---|
 | `approved <digest>` | the record's digest equals the current one |
-| `missing <digest>` | no approval; without the digest and with `(<file>: not found)` while `intent.md` or `plan.md` does not exist |
+| `missing <digest>` | no approval; without the digest and with `(<file>: not found)` while a required document does not exist |
 | `stale <digest>` | the digests differ; `stale (<file>: not found)` when a required document is gone |
 | `invalid (<file>: <reason>)` | the record or a document cannot be used; followed by ` <digest>`, the current one, when the record is a plain file that is not a valid record or is over 1 MiB and every document can be used, so `approve` can replace it |
 
@@ -75,3 +80,41 @@ checked with `lstat` in order and must be a plain directory; the record and the 
 1 MiB. A link or junction is never followed: on the folder's path it gives `refused: <component> is a link`, as the record
 or a document `invalid (<file>: link)`. A folder that does not exist gives `refused: not found`. Whether a folder lies
 below the working folder is decided by `path.relative`.
+
+## Gate
+
+`devflow-gate.cjs <base> <head>` says whether a pull request needs an approval and, if it does, whether its change folder
+holds one. It runs on the merge commit the pull request checks out (`HEAD^1 HEAD`), with the pull request body in
+`PR_BODY`. A project needs only the two scripts, side by side, Node and Git. It reads the two commits, never the working
+folder, and runs the helper on a temporary copy of the named folder's bound files. Exit 0 passes, 1
+fails with the reason, and 2 is a wrong call, a Git error or an unexpected failure.
+
+Changed paths are those that differ between the two commits; a rename counts as both paths.
+A *change folder* is a folder directly under `docs/changes/` or `docs/archive/`, and a *touched* one holds a changed path
+and was not already archived on the base. It always fails on:
+
+- a link or submodule added or changed directly under one of the two, or in place of one or of `docs`, in any case spelling;
+- a touched folder that is not `docs/changes/<slug>/` or `docs/archive/YYYY-MM-DD-<slug>/` in that spelling;
+- a list of the base or of the head that is not a plain file or holds a line that is not a plain path.
+
+**The list.** `docs/risk-paths.txt` holds one path from the root per line, which covers that file or folder and everything
+below, compared without case or Unicode form. `#` starts a comment; blank lines, and spaces and tabs around a path, are
+ignored. No line, comment included, holds a byte that is not UTF-8, U+2028, U+2029 or a control character but a tab and
+the CR of a CRLF. A plain path has no `*`, `?`, `[`, `]`, backslash or tab, and no empty, `.` or `..` part. The list
+itself is always listed, and a base without a list lists nothing else. The base's list decides; the head's is only checked.
+
+**Without a `Change:` line** it passes when no folder is touched and no changed path is listed, and otherwise fails,
+naming them.
+
+**With `Change: <id>`** at the start of a line, more than one such line, an id that is not a lowercase kebab slug or a
+touched folder with another id fails. A change is *finished* when the base's `docs/changes/<id>/` holds `contract.md` and
+no file `open`, and the head's `contract.md` is the same, with CRLF read as LF. Then, in order:
+
+1. `open` added to a finished change fails.
+2. When every changed path lies in the change's folders, it passes without reading an approval.
+3. The head must hold exactly one folder of the id, in `docs/changes/` or `docs/archive/`.
+4. An id the base holds only archived fails, as does a removed `contract.md` and a finished change.
+5. The folder's bound files and record must be plain files under their exact names, and the helper must print
+   `build: ready`.
+
+The gate cannot tell a copied or restored old approval from a new one; review and the owner's look at the merge do.

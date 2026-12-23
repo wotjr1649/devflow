@@ -13,7 +13,7 @@ const build = (cwd, source) => execFileSync(process.execPath, [buildScript, sour
 const HELPER = 'skills/devflow/scripts/devflow-check.cjs'
 // The smallest source the build accepts: every required file.
 const REQUIRED = ['hooks/hooks.json', 'hooks/core.json', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
-  'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/core.md', 'skills/devflow/references/branching.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md', HELPER,
+  'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/core.md', 'skills/devflow/references/branching.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md', HELPER, 'skills/devflow/scripts/devflow-gate.cjs',
   ...['plan', 'design', 'build', 'test', 'deploy', 'maintain'].flatMap(x => [`skills/devflow-${x}/SKILL.md`, `skills/devflow-${x}/agents/openai.yaml`]),
   'skills/devflow-plan/assets/intent.md', ...['spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
 const WRITE_PROMPTS_ASSETS = ['implement-brief.md', 'review-brief.md', 'handoff.md', 'research-brief.md'].map(name => 'skills/write-prompts/assets/' + name)

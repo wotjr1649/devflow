@@ -16,6 +16,7 @@ const check = require(helper)
 const INTENT = '# Intent: example\n\nShip it.\n'
 const PLAN = '# Plan: example\n\nDo it.\n'
 const SPEC = '# Spec: example\n\nRule.\n'
+const CONTRACT = '# Contract: example\n\nShip it.\n'
 const DOCS = { 'intent.md': INTENT, 'plan.md': PLAN }
 
 // The digest written out again, independently of the helper.
@@ -71,6 +72,32 @@ test('a folder is missing, then approved, then stale after any change of the bou
   assert.deepEqual(approval(f), { code: 0, out: says('missing (plan.md: not found)') })
 })
 
+test('a contract folder binds contract.md alone', () => {
+  const f = change({ 'contract.md': CONTRACT })
+  const digest = refDigest({ 'contract.md': CONTRACT })
+  assert.equal(approval(f).out, says('missing ' + digest))
+  assert.deepEqual(approve(f, digest), { code: 0, out: says('approved ' + digest, true) })
+  put(f, 'open', '')
+  put(f, 'contract.md', CONTRACT.split('\n').join('\r\n'))
+  assert.equal(approval(f).out, says('approved ' + digest, true), 'another file and CRLF are no change')
+  put(f, 'contract.md', CONTRACT + 'More.\n')
+  assert.equal(approval(f).out, says('stale ' + refDigest({ 'contract.md': CONTRACT + 'More.\n' })))
+  drop(f, 'contract.md')
+  assert.equal(approval(f).out, says('stale (contract.md: not found)'))
+  const pinned = change({ 'contract.md': '\uFEFF# Contract: v\r\n\r\nline \u00e9\r\nno final lf' })
+  assert.equal(approval(pinned).out, says('missing 4781ff312e0e42b7360a4443256ed87ee0e7706452f0f926db0dcd50a7ebe581'))
+  for (const texts of [{}, { 'spec.md': SPEC }]) assert.equal(approval(change(texts)).out, says('missing (contract.md: not found)'))
+})
+
+test('contract.md beside an older document is invalid, and approve refuses it', () => {
+  for (const name of ['intent.md', 'plan.md', 'spec.md']) {
+    const f = change({ 'contract.md': CONTRACT, [name]: PLAN })
+    assert.deepEqual(approval(f), { code: 1, out: says('invalid (contract.md: next to ' + name + ')') }, name)
+    assert.deepEqual(approve(f, refDigest({ 'contract.md': CONTRACT })), { code: 1, out: 'refused: contract.md: next to ' + name }, name)
+    assert.deepEqual(listing(f), ['contract.md', name].sort(), name)
+  }
+})
+
 test('the digest is pinned over CRLF, a BOM, a missing final newline and bytes that are not UTF-8', () => {
   const texts = {
     'intent.md': '\uFEFF# Intent: v\r\n\r\nline \u00e9\r\nno final lf',
@@ -97,6 +124,7 @@ test('a name that differs from a bound one only in case is invalid before any ot
     ['PLAN.md', () => change({ 'intent.md': INTENT, 'PLAN.md': PLAN })],
     ['Approval.json', () => { const f = approved(); rename(f, 'approval.json', 'Approval.json'); return f }],
     ['Spec.md', () => { const f = approved(); put(f, 'Spec.md', SPEC); return f }],
+    ['Contract.md', () => change({ 'Contract.md': CONTRACT })],
   ]) {
     const f = make()
     const names = listing(f)

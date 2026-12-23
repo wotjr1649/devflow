@@ -11,7 +11,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/branching.md`, `references/delegation.md`, `references/diagnosis.md` and the helper `scripts/devflow-check.cjs` |
+| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/branching.md`, `references/delegation.md`, `references/diagnosis.md`, the helper `scripts/devflow-check.cjs` and the gate `scripts/devflow-gate.cjs` |
 | `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Plan's `assets/` intent template and Design's `assets/` spec, plan and REVIEW templates |
 | `skills/<independent>/` | `decision-interview`, `write-prompts` and `repo-instructions`, the last two with `assets/` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
@@ -39,7 +39,7 @@ No agent definitions or session state tool. Private material stays in ignored `.
 ## Package
 
 `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>` prints a reproducible parentless Git commit that
-names the source SHA. Its `plugin/` tree holds both manifests, the two startup assets, the tracked skills (helper, templates and
+names the source SHA. Its `plugin/` tree holds both manifests, the two startup assets, the tracked skills (helper, gate, templates and
 `agents/openai.yaml` included), the distribution README, license files and the credits, whose source-document links
 point to the exact source commit. Tests, Git hooks, development tools and private files stay out. Building twice from
 one SHA gives one tree; the package test checks the allowlist.

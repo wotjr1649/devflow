@@ -255,7 +255,7 @@ exempts no pull request stacked on the candidate with the
 same base: a candidate cut from the middle of another pull request would merge that one's commits.
 
 The `change-approval` job holds a pull request that touches a path in `docs/risk-paths.txt` or a change folder without
-naming an approved, unfinished change. Before, the author alone decided whether a change needed an approval, and a finished,
+naming an approved, unfinished change, unless only that change's documents move. Before, the author alone decided whether a change needed an approval, and a finished,
 unrelated change could be named (2026-12-23, simplify-workflow). The base's scripts and list judge. It is its
 own workflow, so an edited pull request body runs it again without rerunning the test matrix, and it reads contents
 only, since no approval source needs a token (#565). The owner made it a required check in the ruleset

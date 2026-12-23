@@ -1,5 +1,5 @@
 # A pull request that changes a path in docs/risk-paths.txt, or a change folder, must name an approved, unfinished change in
-# its Change line (docs/specs/checks.md, Gate). Its own workflow, so an edited body runs it again without rerunning the test
+# its Change line, unless only that change's documents move (docs/specs/checks.md, Gate). Its own workflow, so an edited body runs it again without rerunning the test
 # matrix. The ruleset requires it. The body goes through env, never into the script text.
 name: change-approval
 on:

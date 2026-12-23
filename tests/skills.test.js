@@ -149,7 +149,7 @@ test('the entry links the core and the three references and ships only the core,
     ['core.md', 'references/branching.md', 'references/delegation.md', 'references/diagnosis.md'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow')).sort(), ['SKILL.md', 'core.md', 'references', 'scripts'])
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/references')).sort(), ['branching.md', 'delegation.md', 'diagnosis.md'])
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs'])
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/devflow/scripts')), ['devflow-check.cjs', 'devflow-gate.cjs'])
   // The helper runs from beside the loaded SKILL.md, quoted, and is never searched for (docs/specs/checks.md, Running it).
   assert.ok(entry.includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
 })

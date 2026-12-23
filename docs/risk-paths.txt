@@ -1,0 +1,11 @@
+# A pull request that changes one of these needs an approved change (docs/specs/checks.md).
+.github
+.githooks
+hooks
+scripts/verify.sh
+skills/devflow/core.md
+skills/devflow/references
+skills/devflow/scripts
+docs/specs/workflow.md
+docs/specs/safety.md
+docs/specs/repository.md

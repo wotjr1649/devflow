@@ -20,7 +20,7 @@ Take the change the user names, else the folder in `docs/changes/` that the bran
 For status, report the approval, the branch diff and the pull request, and change nothing. A handoff the user gives does its first action in this turn, within the gates.
 
 ## Gates
-- Before edits verify the branch yourself, without a shell in `.git/HEAD`, and apply the core's branch rule.
+- Before edits verify the branch yourself (without a shell, in `.git/HEAD`) and apply the core's branch rule.
 - Code for a change with a contract starts only when `approval <folder>` prints `build: ready`. Report a `refused:` line and stop.
 
 ## Shared work
@@ -29,4 +29,4 @@ For status, report the approval, the branch diff and the pull request, and chang
 - After a timeout or an unclear result, check that the process ended and what it changed before a retry. Never stop others' processes.
 
 ## Helper
-From the project root run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>`, with a relative folder. If it is missing, hold that step without searching for it.
+From the project root run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>`, with a relative folder. If it is missing, hold that step without a search.

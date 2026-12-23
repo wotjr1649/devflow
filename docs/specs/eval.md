@@ -122,7 +122,7 @@ Each row is a supported host, role and model with its last measurement, updated 
 |---|---|---|---|
 | Claude Code, main session | `claude-opus-5-6` | Supported | Unmeasured. Its predecessor `claude-opus-5-5`: routing at low effort, 90% of the boundary requests (#427, 2026-12-11) |
 | Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Unmeasured. Its predecessor `claude-sonnet-5-5`: routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
-| Claude Code, read-only explorer | `claude-haiku-5-5` | Only with [enforced scope](workflow.md#delegation) | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
+| Claude Code, read-only explorer | `claude-haiku-5-5` | Only with enforced scope: the host limits its files and tools | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
 | Claude Code, delegate | `claude-sonnet-5-6`, `claude-opus-5-6` | Supported through the delegation brief | Unmeasured |
 | Codex, main session and delegate | `gpt-6.1-sol` | Supported | Unmeasured for routing and behavior; delegate role checks in [host facts](../research/host-facts.md) |
 
@@ -146,7 +146,8 @@ Run only the paid cases from all matching rows.
 | A patch release (0.Y.Z) | None; [patch evidence](packaging.md#release-evidence) only | Model compliance until the next minor release |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
-  `user-invocable`.- A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
+  `user-invocable`.
+- A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
   version number alone proves nothing. [Version-only PRs](packaging.md#release-readiness) have a stricter exception.
 
 Paid trigger batches and owner-capped subscription checks reserve each case before dispatch. Missing evidence blocks dispatch. Apply the [serial gate](../../evals/serial-trigger.cjs) between stop-on-attempt cases. See [operator duties](../development.md).

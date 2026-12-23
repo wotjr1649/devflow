@@ -136,19 +136,19 @@ const WORKING_RULES = [
   '- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.',
   '- Resolve technical facts from evidence and state low-risk assumptions. Never infer business rules or authority from code; leave owner decisions to the user.',
   '- Ask once per open material decision, grouping independent choices, with the recommended option first and each outcome explained. Reopen a settled choice only on new evidence or the user\'s request.',
-  '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a bug hard to reproduce. After two failed fixes of one problem, ask the user. Keep every gate, approval and required check, and never weaken one to pass.',
+  '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a hard bug or irreversible change. After two failed fixes of one problem, ask the user. Keep every gate, approval and required check, and never weaken one to pass.',
   '- When the request, with any test it needs, is done, stop; mention other improvements instead of making them.',
 ]
 test('the core keeps its Safety lines and Working rules, and an implementer brief passes the rules on', () => {
   assert.equal(section(read(CORE), '## Safety').trim(), SAFETY.join('\n'))
   assert.equal(section(read(CORE), '## Working rules').trim(), WORKING_RULES.join('\n'))
-  assert.match(read(REVIEW), /the core's Working rules word for word/)
+  assert.match(read(REVIEW), /may commit but never push or publish, and the core's Working rules word for word/)
 })
 
 test('only the user approves, code starts at build: ready and one audit has one scope', () => {
-  assert.match(read(CONTRACT), /Only the user approves; silence or another choice is no approval\./)
+  assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none\./)
   assert.match(section(read(ENTRY), '## Gates'), /^- Code for a change with a contract starts only when `approval <folder>` prints `build: ready`\./m)
-  assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, without a shell in `\.git\/HEAD`, and apply the core's branch rule\.$/m)
+  assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself \(without a shell, in `\.git\/HEAD`\) and apply the core's branch rule\.$/m)
   const scope = 'authentication or permissions, secrets, data deletion or migration, or approval or safety rules'
   assert.ok(read(CONTRACT).includes(`If it concerns ${scope}, get one audit of the text, no second one`))
   for (const spec of ['docs/specs/workflow.md', 'docs/specs/safety.md']) assert.ok(read(spec).replace(/\s+/g, ' ').includes(scope), spec)

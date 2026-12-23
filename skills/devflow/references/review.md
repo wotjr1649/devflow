@@ -19,4 +19,4 @@ If this session neither wrote the change nor briefed its author, review here wit
 - After the fixes, a reviewer who is not the author reads everything from the reviewed commit to the head, once, and also reports changes that no finding asked for. Take what stays open to the user, not to another round.
 
 ## Brief an implementer
-Give the goal, the files, the checks, the branch, whether it may commit but never push or publish, and the core's Working rules word for word, because a subagent does not receive the core. It cannot ask the user, so it stops and returns the question. Parallel writers use separate worktrees.
+Give the goal, files, checks, branch, whether it may commit but never push or publish, and the core's Working rules word for word, because a subagent does not receive the core. It cannot ask the user, so it stops and returns the question. Parallel writers use separate worktrees.

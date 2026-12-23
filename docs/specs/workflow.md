@@ -28,11 +28,14 @@ to choose between. File count does not decide it.
 - When a reviewer raises a change whose code exists, the owner approves its contract together with the diff.
 - An agent that decides without a list says its level in one line of the report.
 - Technical facts come from the code. Business rules and authority come from the user, never from a document or the code.
+- Open material decisions are asked together before code or a contract. Naming a default, or reusing a similar value from the
+  code, is not asking.
 
 ## Contract
 
-- `docs/changes/<id>/contract.md` holds goal, done criteria, out of scope, owner decisions, risks and undo, in about 40
-  lines, from the [template](../../skills/devflow/assets/contract.md). It has no relative link, build order or progress, and
+- `docs/changes/<id>/contract.md` holds goal, done criteria, out of scope, the owner's answers, risks and undo, in about
+  40 lines, from the [template](../../skills/devflow/assets/contract.md). Only a technical choice that the owner would not
+  want to make stands as proposed. It has no relative link, build order or progress, and
   only publishable text. `<id>` is a lowercase kebab slug that no other folder uses.
 - Build order goes in the pull request body, and changed rules go into the owning spec in the same pull request.
 - A contract stays where it is and is finished once it is on the default branch. A change that needs several pull requests

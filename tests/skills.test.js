@@ -134,8 +134,8 @@ const WORKING_RULES = [
   '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.',
   '- Comment only the why.',
   '- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.',
-  '- Resolve technical facts from evidence and state low-risk assumptions. Never infer business rules or authority from code; leave owner decisions to the user.',
-  '- Ask once per open material decision, grouping independent choices, with the recommended option first and each outcome explained. Reopen a settled choice only on new evidence or the user\'s request.',
+  '- Resolve technical facts from evidence and state low-risk assumptions. Code never settles business rules or authority; the user does.',
+  '- Before code or a contract, ask open material decisions together, recommended first with each outcome; naming or reusing a default is not asking. Reopen settled choices only on new evidence or the user\'s request.',
   '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a hard bug or irreversible change. After two failed fixes of one problem, ask the user. Keep every gate, approval and required check, and never weaken one to pass.',
   '- When the request, with any test it needs, is done, stop; mention other improvements instead of making them.',
 ]

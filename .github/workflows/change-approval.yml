@@ -1,6 +1,6 @@
-# A pull request's Change line must name the one change folder it touches, which must show build: ready
-# (docs/specs/repository.md). Its own workflow, so an edited body runs it again without rerunning the test matrix. The
-# ruleset requires it. The body goes through env, never into the script text.
+# A pull request that changes a path in docs/risk-paths.txt, or a change folder, must name an approved, unfinished change in
+# its Change line, unless only that change's documents move (docs/specs/checks.md, Gate). Its own workflow, so an edited body runs it again without rerunning the test
+# matrix. The ruleset requires it. The body goes through env, never into the script text.
 name: change-approval
 on:
   pull_request:
@@ -25,7 +25,13 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check the approval of the Change folder
+      # The base's copy judges, so a pull request cannot loosen the gate for itself.
+      - name: Take the gate from the base
+        run: |
+          for name in devflow-gate.cjs devflow-check.cjs; do
+            git show "HEAD^1:skills/devflow/scripts/$name" > "$RUNNER_TEMP/$name"
+          done
+      - name: Check the listed paths and the approval of the named change
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: node tests/change-approval.cjs HEAD^1 HEAD
+        run: node "$RUNNER_TEMP/devflow-gate.cjs" HEAD^1 HEAD

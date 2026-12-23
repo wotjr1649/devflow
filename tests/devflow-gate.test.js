@@ -92,13 +92,15 @@ function fixtures() {
   stream = [commit('main', {
     [LIST]: RISK, 'secure/a.js': 'a\n', 'secure/b.js': 'b\n', 'scripts/verify.sh': 'v\n', 'src/a.js': 'a\n',
     ...change('done', done), ...change('multi', { ...done, open: '' }), ...change('older', older),
-    ...at('docs/archive/2026-12-01-gone', older),
+    ...at('docs/archive/2026-12-01-gone', older), ...at('docs/archive/i1-x', older), 'docs/archive/2026-12-23-file': 'x\n',
   })]
   stream.push(commit('nolist', { [LIST]: null }, 'main'), commit('badlist', { [LIST]: 'secure/*\n' }, 'main'))
 
   const fresh = change('new', approved({ 'contract.md': CONTRACT + 'New.\n' }))
-  input('ordinary', { ...code, 'secure-not/a.js': 'x\n', 'scripts/verify.sh.bak': 'x\n' })
-  input('archive link fixed', { ...code, 'docs/archive/2026-12-01-gone/plan.md': PLAN + 'link\n' })
+  input('ordinary', { ...code, 'secure-not/a.js': 'x\n', 'scripts/verify.sh.bak': 'x\n', 'docs/archive/README.md': 'x\n', 'evals/tree/docs/changes/x/intent.md': INTENT })
+  // More than 1 MiB of paths: a cut Git output must not read as a short diff.
+  input('wide', { ...Object.fromEntries(Array.from({ length: 6000 }, (_, i) => [('d'.repeat(60) + '/').repeat(3) + i, 'x\n'])), 'secure/z.js': 'x\n' })
+  input('archive link fixed', { ...code, 'docs/archive/2026-12-01-gone/plan.md': PLAN + 'link\n', 'docs/archive/i1-x/plan.md': PLAN + 'link\n' })
 
   input('edited', risky)
   input('renamed', { 'secure/a.js': null, 'src/moved.js': 'a\n' })
@@ -120,9 +122,11 @@ function fixtures() {
   input('list is a link', { [LIST]: link('risk') })
   input('broken base', code, 'badlist')
 
-  input('new', { ...fresh, ...risky })
+  input('new', { ...fresh, ...risky, 'docs/archive/2026-12-01-gone/plan.md': PLAN + 'link\n' })
+  input('new, archived', { ...at('docs/archive/2026-12-23-new', approved({ 'contract.md': CONTRACT + 'New.\n' })), ...risky })
   input('new older', { ...change('fresh', approved({ 'intent.md': INTENT + 'Fresh.\n', 'plan.md': PLAN })), ...risky })
   input('older on base', risky)
+  input('older, archived', { ...at('docs/archive/2026-12-23-older', older), 'docs/changes/older/intent.md': null, 'docs/changes/older/plan.md': null, 'docs/changes/older/approval.json': null, ...risky })
   input('open', risky)
   input('changed', { ...change('done', approved({ 'contract.md': CONTRACT + 'More.\n' })), ...risky })
   input('unapproved', { ...change('draft', { 'contract.md': CONTRACT }), ...risky })
@@ -137,15 +141,21 @@ function fixtures() {
   input('archived, moved back', { ...move('docs/archive/2026-12-01-gone', 'docs/changes/gone', older), ...risky })
 
   input('draft', change('draft', { 'contract.md': CONTRACT }))
+  input('draft, archived', { ...move('docs/changes/older', 'docs/archive/2026-12-23-older', older), 'docs/archive/2026-12-23-older/plan.md': PLAN + 'Ended.\n' })
+  input('no line, archived', { ...at('docs/archive/2026-12-23-y', { 'contract.md': CONTRACT }), ...code })
+  input('file to folder', { ...at('docs/archive/2026-12-23-file', { 'contract.md': CONTRACT }), ...code })
   input('second folder', { ...fresh, ...change('other', { 'contract.md': CONTRACT }) })
+  input('second folder, archived', { ...fresh, ...at('docs/archive/2026-12-23-other', { 'contract.md': CONTRACT }), ...risky })
   input('two folders', { ...fresh, ...at('docs/archive/2026-12-23-new', approved({ 'contract.md': CONTRACT + 'New.\n' })), ...risky })
   input('record is a link', { ...fresh, 'docs/changes/new/approval.json': link('../done/approval.json'), ...risky })
   input('two spellings', { ...fresh, 'docs/changes/new/Contract.md': CONTRACT, ...risky })
   input('long s', { ...fresh, 'docs/changes/new/\u017fpec.md': 'x\n', ...risky })
   input('folder root link', { 'docs/changes': link('archive') })
   input('folder link', { 'docs/changes/x': link('done') })
+  input('folder link, cased', { 'Docs/changes/x': link('done') })
   input('folder submodule', { 'docs/archive/2026-12-23-x': ['160000', '1'.repeat(40)] })
   input('folder name', { ...at('docs/Changes/x', { 'contract.md': CONTRACT }), ...code })
+  input('folder date', { ...at('docs/archive/x', { 'contract.md': CONTRACT }), ...code })
 }
 
 describe('devflow-gate', { concurrency: 8 }, () => {
@@ -165,7 +175,7 @@ describe('devflow-gate', { concurrency: 8 }, () => {
   test('a listed path fails without a Change line: edited, renamed away or in, deleted, in another case or Unicode form, a link, the list itself', async () => {
     for (const [name, file] of [['edited', 'secure/a.js'], ['renamed', 'secure/a.js'], ['moved in', 'secure/c.js'], ['deleted', 'secure/b.js'],
       ['cased', 'SECURE/new.js'], ['linked', 'scripts/verify.sh'], ['list edited', LIST],
-      ['kelvin', 'docs/ris\u212a-paths.txt'], ['decomposed', 'cafe\u0301/a.js']]) {
+      ['kelvin', 'docs/ris\u212a-paths.txt'], ['decomposed', 'cafe\u0301/a.js'], ['wide', 'secure/z.js']]) {
       await fails(name, undefined, new RegExp('^a path listed in .*: "' + file.replaceAll('.', '\\.') + '"$', 'm'))
     }
   })
@@ -183,8 +193,8 @@ describe('devflow-gate', { concurrency: 8 }, () => {
   })
 
   test('an approved change passes while unfinished: new, older style, open on the base or with a changed contract', async () => {
-    for (const [name, id] of [['new', 'new'], ['new older', 'fresh'], ['older on base', 'older'], ['open', 'multi'], ['changed', 'done']]) {
-      await passes(name, id, /^build: ready\nthe folder docs\/changes\/[a-z]+ is ready to build$/m)
+    for (const [name, id] of [['new', 'new'], ['new, archived', 'new'], ['new older', 'fresh'], ['older on base', 'older'], ['older, archived', 'older'], ['open', 'multi'], ['changed', 'done']]) {
+      await passes(name, id, /^build: ready\nthe folder docs\/(?:changes\/|archive\/2026-12-23-)[a-z]+ is ready to build$/m)
     }
   })
 
@@ -205,8 +215,12 @@ describe('devflow-gate', { concurrency: 8 }, () => {
 
   test('only the documents of the named change need no approval, and the Change line names every touched folder', async () => {
     await passes('draft', 'draft', /only the documents of change draft move/)
+    await passes('draft, archived', 'older', /only the documents of change older move/)
     await fails('draft', undefined, /^no Change line .*"docs\/changes\/draft"/m)
+    await fails('no line, archived', undefined, /^no Change line .*"docs\/archive\/2026-12-23-y"/m)
+    await fails('file to folder', undefined, /^no Change line .*"docs\/archive\/2026-12-23-file"/m)
     await fails('second folder', 'new', /also touches: "docs\/changes\/other"/)
+    await fails('second folder, archived', 'new', /also touches: "docs\/archive\/2026-12-23-other"/)
     await fails('ordinary', 'nope', /needs exactly one folder, found none/)
     await fails('two folders', 'new', /needs exactly one folder, found docs\/archive\/2026-12-23-new, docs\/changes\/new/)
   })
@@ -222,8 +236,9 @@ describe('devflow-gate', { concurrency: 8 }, () => {
   })
 
   test('a link or a submodule in place of a change folder, and a folder name in another spelling, fail', async () => {
-    for (const name of ['folder link', 'folder submodule', 'folder root link']) await fails(name, 'multi', /a link or a submodule stands in place/)
+    for (const name of ['folder link', 'folder link, cased', 'folder submodule', 'folder root link']) await fails(name, 'multi', /a link or a submodule stands in place/)
     await fails('folder name', undefined, /^not docs\/changes\/<slug> .*"docs\/Changes\/x"/m)
+    await fails('folder date', 'x', /^not docs\/changes\/<slug> .*"docs\/archive\/x"/m)
   })
 
   test('a bound file that is a link, or has a second spelling, is never approved', async () => {
@@ -263,5 +278,21 @@ describe('devflow-gate', { concurrency: 8 }, () => {
     assert.match(r.out, /^a path listed in .*: "secure\/dep"$/m)
     const named = await gateFrom('Change: multi\n')
     assert.equal(named.status, 0, named.out)
+  })
+
+  test('the change-approval workflow runs the base copy of the gate, again on an edited body, with a read-only token and no expression in a script', () => {
+    const read = name => fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', name), 'utf8').replace(/\r\n/g, '\n')
+    const yml = read('change-approval.yml')
+    assert.match(yml, /^on:\n  pull_request:\n    branches: \[main\]\n    types: \[opened, synchronize, reopened, edited\]\n/m)
+    assert.match(yml, /^permissions:\n  contents: read\njobs:\n  change-approval:\n/m)
+    assert.equal(yml.match(/permissions:/g).length, 1)
+    assert.match(yml, /^  group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}\n  cancel-in-progress: true$/m)
+    assert.match(yml, /^          for name in devflow-gate\.cjs devflow-check\.cjs; do\n            git show "HEAD\^1:skills\/devflow\/scripts\/\$name" > "\$RUNNER_TEMP\/\$name"\n          done$/m)
+    assert.match(yml, /^          PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n        run: node "\$RUNNER_TEMP\/devflow-gate\.cjs" HEAD\^1 HEAD$/m)
+    assert.match(yml, /persist-credentials: false/)
+    assert.match(yml, /fetch-depth: 2\n/)
+    assert.doesNotMatch(yml, /write|TOKEN|github\.token|secrets\./)
+    assert.equal(yml.match(/\$\{\{/g).length, 3, 'the concurrency group and PR_BODY alone hold an expression')
+    assert.doesNotMatch(read('test.yml'), /change-approval/)
   })
 })

@@ -1,5 +1,0 @@
-interface:
-  display_name: "Devflow Maintain"
-  short_description: "Diagnoses an incident or regression and routes its fix"
-policy:
-  allow_implicit_invocation: false

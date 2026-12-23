@@ -1,7 +1,7 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { cases, fixture, schedule, explorer, refactorEvidence } = require('../evals/common-comparison.cjs')
+const { cases, fixture, schedule, explorer, refactorEvidence } = require('../common-comparison.cjs')
 
 test('every hidden oracle rejects both the unchanged seed and a plausible wrong edit', () => {
   assert.equal(new Set(cases.map(c => c.id)).size, 8)

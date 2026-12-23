@@ -8,7 +8,7 @@ const os = require('os')
 const path = require('path')
 const { spawn, spawnSync } = require('child_process')
 const routing = require('../routing/run.cjs')
-const fixture = require('../../tests/eval-fixture.cjs')
+const fixture = require('../eval-fixture.cjs')
 const { inside } = require('./guard.cjs')
 
 const HERE = __dirname

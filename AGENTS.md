@@ -11,7 +11,7 @@ Scoped reads find targets/credible checks, never grants. Ask only decisions/gran
 Clear bounded authorized routine edits (sometimes restoration) skip devflow/docs/questions. Respect endpoints/report skips.
 
 ## Commands
-- `node --test tests/*.test.js`: the gate; run one `tests/<name>.test.js` while iterating.
+- `sh scripts/verify.sh`: the gate; run one `tests/<name>.test.js` while iterating.
 
 ## Rules
 - Fix failures without weakening checks. Change tests only for changed requirements or expectations.

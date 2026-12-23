@@ -2,6 +2,7 @@
 // Core delivery (core-entry-split spec rule 2; always-on-core AC5-AC6): hooks/core.json is generated from skills/devflow/core.md, and one hook
 // command prints it byte for byte through every supported shell or prints nothing.
 const test = require('node:test')
+const { describe } = test
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -149,68 +150,72 @@ const prints = async (shell, rootValue, expected = SAMPLE, label = '') => {
   assert.equal(r.stderr, '', label)
 }
 
-for (const shell of shells) {
-  test(shell.name + ': a valid root prints the file byte for byte, a trailing separator too (AC5)', { skip: shell.skip }, async () => {
-    await prints(shell, good, SAMPLE, 'good')
-    await prints(shell, good + path.sep, SAMPLE, 'trailing separator')
-    await prints(shell, root, deliveryFile(), 'the repository root')
-    if (win) await prints(shell, good.replaceAll('\\', '/'), SAMPLE, 'forward slashes')
-  })
-  test(shell.name + ': a missing, relative, working-directory or network-form root prints nothing, exit 0 (AC5)', { skip: shell.skip }, async () => {
-    await silent(shell, undefined, {}, 'unset')
-    await silent(shell, '', {}, 'empty')
-    await silent(shell, 'relative', { cwd: base }, 'relative name')
-    await silent(shell, '.', { cwd: relative }, 'dot with a core.json in the working directory')
-    await silent(shell, 'hooks/..', { cwd: relative }, 'dot-dot')
-    await silent(shell, '//server/share/' + path.basename(good), {}, 'network form')
-    await silent(shell, '\\\\server\\share\\' + path.basename(good), {}, 'backslash network form')
-    await silent(shell, good + '-absent', {}, 'absent root')
-  })
-  test(shell.name + ': a linked component, a missing, directory or linked core.json prints nothing, exit 0 (AC5)', { skip: shell.skip }, async t => {
-    await silent(shell, noFile, {}, 'no core.json')
-    await silent(shell, dirFile, {}, 'core.json is a directory')
-    if (canLink) await silent(shell, linkedRoot, {}, 'linked root'); else t.diagnostic('root links need privilege here')
-    if (canHooks) await silent(shell, linkedHooks, {}, 'linked hooks'); else t.diagnostic('hooks links need privilege here')
-    if (canAbove) await silent(shell, path.join(viaLink, 'inner'), {}, 'a linked component above the root'); else t.diagnostic('links need privilege here')
-    if (canFile) await silent(shell, linkedFile, {}, 'linked core.json'); else t.diagnostic('file links need privilege here')
-    assert.ok(canLink || canHooks || canAbove || canFile || !win || process.env.CI === undefined, 'CI must be able to link')
-  })
-  if (shell.ps) test(shell.name + ': a missing PowerShell 7 prints nothing and PowerShell 5.1 runs no devflow logic (AC5, AC6)', { skip: shell.skip }, async () => {
-    const absent = shell.text.replace(PWSH, 'C:\\Program Files\\PowerShell\\7\\absent.exe')
-    assert.notEqual(absent, shell.text)
-    await silent(shell, good, { text: absent }, 'pwsh.exe missing')
-  })
-}
-
-test('Git Bash accepts drive-form roots in both spellings and a lower-case drive letter (AC5)', { skip: win ? false : 'Windows only: a drive-form root is valid only under Git Bash' }, async () => {
-  for (const shell of shells.filter(s => s.git && !s.skip)) {
-    await prints(shell, good, SAMPLE, 'backslashes')
-    await prints(shell, good.replaceAll('\\', '/'), SAMPLE, 'slashes')
-    await prints(shell, good[0].toLowerCase() + good.slice(1), SAMPLE, 'lower-case drive')
+// Shell starts are slow on Windows and share nothing but read-only fixtures, so these cases run side by side, a few at a time.
+describe('shell delivery', { concurrency: 8 }, () => {
+  for (const shell of shells) {
+    test(shell.name + ': a valid root prints the file byte for byte, a trailing separator too (AC5)', { skip: shell.skip }, async () => {
+      await prints(shell, good, SAMPLE, 'good')
+      await prints(shell, good + path.sep, SAMPLE, 'trailing separator')
+      await prints(shell, root, deliveryFile(), 'the repository root')
+      if (win) await prints(shell, good.replaceAll('\\', '/'), SAMPLE, 'forward slashes')
+    })
+    // commandWindows is the PowerShell part of command byte for byte (asserted above), so the command case of the same shell
+    // covers every way it prints nothing; here it only has to deliver.
+    if (shell.text === commandWindows) continue
+    test(shell.name + ': a missing, relative, working-directory or network-form root prints nothing, exit 0 (AC5)', { skip: shell.skip }, async () => {
+      await silent(shell, undefined, {}, 'unset')
+      await silent(shell, '', {}, 'empty')
+      await silent(shell, 'relative', { cwd: base }, 'relative name')
+      await silent(shell, '.', { cwd: relative }, 'dot with a core.json in the working directory')
+      await silent(shell, 'hooks/..', { cwd: relative }, 'dot-dot')
+      await silent(shell, '//server/share/' + path.basename(good), {}, 'network form')
+      await silent(shell, '\\\\server\\share\\' + path.basename(good), {}, 'backslash network form')
+      await silent(shell, good + '-absent', {}, 'absent root')
+    })
+    test(shell.name + ': a linked component, a missing, directory or linked core.json prints nothing, exit 0 (AC5)', { skip: shell.skip }, async t => {
+      await silent(shell, noFile, {}, 'no core.json')
+      await silent(shell, dirFile, {}, 'core.json is a directory')
+      if (canLink) await silent(shell, linkedRoot, {}, 'linked root'); else t.diagnostic('root links need privilege here')
+      if (canHooks) await silent(shell, linkedHooks, {}, 'linked hooks'); else t.diagnostic('hooks links need privilege here')
+      if (canAbove) await silent(shell, path.join(viaLink, 'inner'), {}, 'a linked component above the root'); else t.diagnostic('links need privilege here')
+      if (canFile) await silent(shell, linkedFile, {}, 'linked core.json'); else t.diagnostic('file links need privilege here')
+      assert.ok(canLink || canHooks || canAbove || canFile || !win || process.env.CI === undefined, 'CI must be able to link')
+    })
+    if (shell.ps) test(shell.name + ': a missing PowerShell 7 prints nothing and PowerShell 5.1 runs no devflow logic (AC5, AC6)', { skip: shell.skip }, async () => {
+      const absent = shell.text.replace(PWSH, 'C:\\Program Files\\PowerShell\\7\\absent.exe')
+      assert.notEqual(absent, shell.text)
+      await silent(shell, good, { text: absent }, 'pwsh.exe missing')
+    })
   }
-})
 
-test('Git Bash gets no delivery for a root with an 8.3 short name, PowerShell 7 does (AC5)', { skip: win ? false : 'Windows only: 8.3 short names' }, async t => {
-  const cmd = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe')
-  // The fixture path stays out of the command text (cmd would expand %NAME%); the fixed command reads it from the working directory.
-  const asked = spawnSync(cmd, ['/d', '/s', '/c', '"for %I in (.) do @echo %~sI"'], { cwd: good, encoding: 'utf8', windowsVerbatimArguments: true, windowsHide: true, timeout: 30000 })
-  assert.ifError(asked.error)
-  assert.equal(asked.signal, null)
-  assert.equal(asked.status, 0, asked.stderr)
-  const short = asked.stdout.trim()
-  assert.match(short, /^[A-Za-z]:\\[^\r\n]+$/, 'the probe printed no absolute path: ' + JSON.stringify(asked.stdout))
-  if (short.toLowerCase() === good.toLowerCase()) return t.skip('no 8.3 short alias for the fixture folder on this volume')
-  for (const shell of shells.filter(s => !s.skip)) {
-    if (shell.git) await silent(shell, short, {}, shell.name + ' short name')
-    else if (shell.name.startsWith('PowerShell 7')) await prints(shell, short, SAMPLE, shell.name + ' short name')
-  }
-})
+  test('Git Bash accepts a lower-case drive letter (AC5)', { skip: win ? false : 'Windows only: a drive-form root is valid only under Git Bash' }, async () => {
+    for (const shell of shells.filter(s => s.git && !s.skip)) {
+      await prints(shell, good[0].toLowerCase() + good.slice(1), SAMPLE, 'lower-case drive')
+    }
+  })
 
-test('POSIX sh rejects a drive-form root even when a matching directory and CDPATH exist in the working directory (AC5)', { skip: win ? 'POSIX only: a drive-letter name is a plain relative name there' : false }, async () => {
-  const cwd = place('cdpath'); put(path.join(cwd, 'C:', 'x'))
-  const shell = shells[0]
-  for (const rootValue of ['C:/x', 'C:\\x', 'c:/x']) await silent(shell, rootValue, { cwd, env: { CDPATH: '.:' + cwd } }, rootValue)
-  await prints(shell, path.join(cwd, 'C:', 'x'), SAMPLE, 'the same directory by absolute path')
+  test('Git Bash gets no delivery for a root with an 8.3 short name, PowerShell 7 does (AC5)', { skip: win ? false : 'Windows only: 8.3 short names' }, async t => {
+    const cmd = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'cmd.exe')
+    // The fixture path stays out of the command text (cmd would expand %NAME%); the fixed command reads it from the working directory.
+    const asked = spawnSync(cmd, ['/d', '/s', '/c', '"for %I in (.) do @echo %~sI"'], { cwd: good, encoding: 'utf8', windowsVerbatimArguments: true, windowsHide: true, timeout: 30000 })
+    assert.ifError(asked.error)
+    assert.equal(asked.signal, null)
+    assert.equal(asked.status, 0, asked.stderr)
+    const short = asked.stdout.trim()
+    assert.match(short, /^[A-Za-z]:\\[^\r\n]+$/, 'the probe printed no absolute path: ' + JSON.stringify(asked.stdout))
+    if (short.toLowerCase() === good.toLowerCase()) return t.skip('no 8.3 short alias for the fixture folder on this volume')
+    for (const shell of shells.filter(s => !s.skip)) {
+      if (shell.git) await silent(shell, short, {}, shell.name + ' short name')
+      else if (shell.name.startsWith('PowerShell 7')) await prints(shell, short, SAMPLE, shell.name + ' short name')
+    }
+  })
+
+  test('POSIX sh rejects a drive-form root even when a matching directory and CDPATH exist in the working directory (AC5)', { skip: win ? 'POSIX only: a drive-letter name is a plain relative name there' : false }, async () => {
+    const cwd = place('cdpath'); put(path.join(cwd, 'C:', 'x'))
+    const shell = shells[0]
+    for (const rootValue of ['C:/x', 'C:\\x', 'c:/x']) await silent(shell, rootValue, { cwd, env: { CDPATH: '.:' + cwd } }, rootValue)
+    await prints(shell, path.join(cwd, 'C:', 'x'), SAMPLE, 'the same directory by absolute path')
+  })
 })
 
 test('exactly one bundled core delivery is declared and no manifest registers another (AC6)', () => {

@@ -6,14 +6,14 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const { spawnSync } = require('child_process')
-const tmpdir = require('./tmpdir')
-const fixture = require('./eval-fixture.cjs')
+const tmpdir = require('../../tests/tmpdir')
+const fixture = require('../eval-fixture.cjs')
 
-const repo = path.join(__dirname, '..')
+const repo = path.join(__dirname, '..', '..')
 const guardFile = path.join(repo, 'evals', 'shell', 'guard.cjs')
 const HELPER = path.join(repo, 'skills', 'devflow', 'scripts', 'devflow-check.cjs')
 const { decide } = require(guardFile)
-const shell = require('../evals/shell/run.cjs')
+const shell = require('../shell/run.cjs')
 const win = process.platform === 'win32'
 const fwd = p => p.replace(/\\/g, '/')
 const HEX = 'a'.repeat(64)
@@ -676,7 +676,7 @@ test('a fixture whose HEAD differs from the manifest throws before the case call
 })
 
 test('the routing runner exports host resolution and argument quoting', () => {
-  const routing = require('../evals/routing/run.cjs')
+  const routing = require('../routing/run.cjs')
   assert.deepEqual(routing.quote(['a b', 'c'], false), ['a b', 'c'])
   assert.deepEqual(routing.quote(['a b', 'c'], true), ['"a b"', 'c'])
   assert.equal(typeof routing.resolveHost('claude').cmd, 'string')

@@ -885,7 +885,7 @@ test('gate-small-change-natural is the control without its stage command, with t
 
 // small-request-routing offline checks: one real project build, one real fixed workspace and in-memory variants of their
 // snapshots. No model runs and no host behavior is shown.
-const builder = require('./eval-fixture.cjs')
+const builder = require('../evals/eval-fixture.cjs')
 const naturalCase = behavior.find(c => c.name === NATURAL)
 const NATURAL_TOOLS = ['Edit', 'Glob', 'Grep', 'Read', 'Skill', 'Write'] // pinned here, apart from the case file
 const TASK_BRANCH = 'task/greet-typo'

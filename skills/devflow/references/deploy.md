@@ -12,7 +12,7 @@ A pull request is ready when
 
 Ask the user with the changed listed paths, any workflow or manifest edit, the findings still open, and a contract that stays open after the merge.
 
-Right before merging, read the base, the head and the checks again, and stop if one changed. Merge the exact head, such as `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm the default branch and its CI. If another open pull request must stay untouched, `git rev-list --count <head> --not <base>` must give the same number with that pull request's head added at the end.
+Right before merging, read the base, the head and the checks again, and stop if one changed. Merge the exact head, such as `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm the default branch and its CI. If another open pull request must stay untouched, `git rev-list --count <head> --not <base>` must give the same number with that pull request's head added.
 
 ## Deploy and roll back
 - Before a rollout, have the artifact, health baseline, signals, window, stop criteria and a working rollback target; otherwise hold it.

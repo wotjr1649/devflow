@@ -20,6 +20,6 @@ Run `approval <folder>` and ask the user once, with the scope, the risks, the au
 Any edit to the contract needs approval again. Show the diff since the approved commit, or say that no approved copy exists. A record received from elsewhere counts only after the user confirms it.
 
 ## Build
-Ask first when the goal, the criteria, the scope or a risk would change. After two failed fixes for one finding, return to the user.
+Put the build order in the pull request body. Ask first when the goal, the criteria, the scope or a risk would change.
 
 A contract on the default branch without `open` is finished: new work needs a changed contract and a new approval. An older folder with `intent.md` works as before and moves unchanged to `docs/archive/<YYYY-MM-DD>-<id>/` when done.

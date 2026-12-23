@@ -22,8 +22,8 @@
       "Write"
     ],
     "websiteURL": "https://github.com/wotjr1649/devflow",
-    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/8fdd3edc4b8d3e32daf11727ee2783ccd3b752f5/docs/policies.md#privacy-and-data-handling",
-    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/8fdd3edc4b8d3e32daf11727ee2783ccd3b752f5/docs/policies.md#terms-of-use",
+    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/1d7f3eec841b87a626708e99595581c0ce1f84cd/docs/policies.md#privacy-and-data-handling",
+    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/1d7f3eec841b87a626708e99595581c0ce1f84cd/docs/policies.md#terms-of-use",
     "defaultPrompt": [
       "Draft the contract for a risky change.",
       "What is the status of this change, and what comes next?",

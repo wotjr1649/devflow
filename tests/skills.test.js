@@ -95,10 +95,10 @@ test('skill files are ASCII with LF endings and one final newline', () => {
   }
 })
 
-// docs/specs/skills.md, Skill layout: the entry links the core and the references, a reference only its template.
+// docs/specs/skills.md, Skill layout: the entry links the core and the references, a reference only a template.
 const LINKS = {
   [ENTRY]: ['core.md', 'references/contract.md', 'references/deploy.md', 'references/review.md'],
-  [CORE]: [], [CONTRACT]: ['../assets/contract.md'], [REVIEW]: [], [DEPLOY]: [],
+  [CORE]: [], [CONTRACT]: ['../assets/contract.md'], [REVIEW]: ['../assets/REVIEW.md'], [DEPLOY]: [],
   ...Object.fromEntries(TEMPLATES.map(rel => [rel, []])),
 }
 const SPEC_NAME = /\b(workflow|safety|checks|packaging|skills|repository|eval|host-facts|sources|overview)\.md\b/
@@ -136,7 +136,7 @@ const WORKING_RULES = [
   '- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.',
   '- Resolve technical facts from evidence and state low-risk assumptions. Never infer business rules or authority from code; leave owner decisions to the user.',
   '- Ask once per open material decision, grouping independent choices, with the recommended option first and each outcome explained. Reopen a settled choice only on new evidence or the user\'s request.',
-  '- Start a bug fix with a failing test. Run the affected tests once after a change, and the full tests and one independent review once, at the pull request or, without one, the full tests at the end. Rerun a passing test only after the code changed. Keep every gate, approval and required check.',
+  '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a bug hard to reproduce. After two failed fixes of one problem, ask the user. Keep every gate, approval and required check, and never weaken one to pass.',
   '- When the request, with any test it needs, is done, stop; mention other improvements instead of making them.',
 ]
 test('the core keeps its Safety lines and Working rules, and an implementer brief passes the rules on', () => {

@@ -7,7 +7,7 @@ const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const tmpdir = require('./tmpdir')
 
-test('verify.sh adds the evaluation tool tests when evals/ or the approval helper differs, or git cannot tell', t => {
+test('verify.sh adds the evaluation tool tests when evals/, the approval helper or tests/tmpdir.js differs, or git cannot tell', t => {
   if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
   const d = fs.realpathSync.native(tmpdir('devflow-verify-'))
   const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(d, rel)), { recursive: true }); fs.writeFileSync(path.join(d, rel), text) }
@@ -44,6 +44,9 @@ test('verify.sh adds the evaluation tool tests when evals/ or the approval helpe
   put('evals/new.txt', 'untracked\n')
   runs(true, 'an untracked file under evals/')
   fs.rmSync(path.join(d, 'evals/new.txt'))
+  put('tests/tmpdir.js', 'module.exports = 1\n')
+  runs(true, 'an untracked tests/tmpdir.js, which the tool tests use')
+  fs.rmSync(path.join(d, 'tests/tmpdir.js'))
   put(helper, 'two\n')
   runs(true, 'an unstaged helper edit')
   git('add', helper)

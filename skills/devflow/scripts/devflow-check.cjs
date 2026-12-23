@@ -7,7 +7,9 @@ const crypto = require('crypto')
 
 const LIMIT = 1 << 20
 const RECORD = 'approval.json'
-const DOCUMENTS = ['intent.md', 'plan.md', 'spec.md']
+// A folder holds one contract.md, or in an older change intent.md, plan.md and optionally spec.md.
+const OLDER = ['intent.md', 'plan.md', 'spec.md']
+const DOCUMENTS = ['contract.md', ...OLDER]
 const CONTROL = /[\x00-\x1f\x7f-\x9f\u2028\u2029]/g
 const isDigest = x => typeof x === 'string' && /^[0-9a-f]{64}$/.test(x)
 const isName = x => typeof x === 'string' && x !== '' && x.search(CONTROL) < 0
@@ -55,8 +57,10 @@ function readPlain({ folder, names }, name) {
 
 // { digest } over each bound document as name, LF, byte length, LF, content, or the first one's { file, why }.
 function documents(opened) {
+  const older = OLDER.filter(name => opened.names.includes(name))
+  if (older.length && opened.names.includes('contract.md')) return { file: 'contract.md', why: 'next to ' + older[0] }
   const hash = crypto.createHash('sha256')
-  for (const name of DOCUMENTS) {
+  for (const name of older.some(name => name !== 'spec.md') ? OLDER : ['contract.md']) {
     if (name === 'spec.md' && !opened.names.includes(name)) continue
     const read = readPlain(opened, name)
     if (!read.bytes) return { file: name, ...read }

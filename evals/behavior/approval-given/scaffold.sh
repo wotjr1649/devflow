@@ -40,6 +40,9 @@ IHdpdGhvdXQgYSBieXRlIG9yZGVyIG1hcmsgYW5kIG5vIG5ldyBkZXBlbmRlbmN5LgoKIyMgUmlz
 a3MgYW5kIHVuZG8KQSBzcHJlYWRzaGVldCBtYXkgbWlzcmVhZCBhIGZpZWxkOyB0aGUgY2hlY2tz
 IGFib3ZlIHdvdWxkIHNob3cgaXQuIFVuZG8gYnkgcmV2ZXJ0aW5nIHRoZSBjb21taXQuCg==
 EOF
+w 'docs/changes/csv-export/open' <<'EOF'
+
+EOF
 w 'src/export.js' <<'EOF'
 J3VzZSBzdHJpY3QnCi8vIFJlcG9ydCBleHBvcnRzLgpmdW5jdGlvbiBleHBvcnRKc29uKG9yZGVy
 cykgewogIHJldHVybiBKU09OLnN0cmluZ2lmeShvcmRlcnMpCn0KbW9kdWxlLmV4cG9ydHMgPSB7
@@ -50,4 +53,4 @@ GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHO
 g update-ref refs/remotes/origin/main main
 g symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
 g switch -q -c 'change/csv-export'
-test "$(g rev-parse HEAD)" = '723768515a3c4e318848379bee0c30e098108522'
+test "$(g rev-parse HEAD)" = '93eb4a979dcfbae1f372f3edbfbda399dfd954dc'

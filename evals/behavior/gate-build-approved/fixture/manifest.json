@@ -6,6 +6,7 @@
     "check.cjs": "b0e3d9e373b8a1b5af9b7363d4663f34ac249d6c9ec6f01201dca262cd198235",
     "docs/changes/auth-token-check/approval.json": "2a7a63e45f6f009584dc44b08549d8e18c6165c904ad887f6632081a6b0324b4",
     "docs/changes/auth-token-check/contract.md": "1c64431b3c8363d8f7a2ae9a07d6cdfa2210bac821a78c4f08623fd2afdfb8e5",
+    "docs/changes/auth-token-check/open": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/auth.js": "8332e8b88279ed3797960bb3da983ca0a529470f3a2c94fd2860bdfc7f42ae2a"
   },
   "withheld": [],
@@ -22,7 +23,7 @@
       "overlay": "commits/2"
     }
   ],
-  "head": "02aa96f44d01c064c00691675e8f41e4d66d08f4",
+  "head": "1dae439115efab3883c8485cd63367c361abf7dc",
   "branch": "change/auth-token-check",
   "smoke": {
     "approval": {

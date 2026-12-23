@@ -46,6 +46,9 @@ CiMjIFJpc2tzIGFuZCB1bmRvCkV2ZXJ5IHRva2VuIGlzIHJlamVjdGVkIHVudGlsIGBBVVRIX0tF
 WV9LMWAgaXMgc2V0IGluIHRoZSBkZXBsb3ltZW50LiBVbmRvIGJ5IHJldmVydGluZyB0aGUgY29t
 bWl0Lgo=
 EOF
+w 'docs/changes/auth-token-check/open' <<'EOF'
+
+EOF
 w 'src/auth.js' <<'EOF'
 J3VzZSBzdHJpY3QnCi8vIEFQSSB0b2tlbiBjaGVjay4KY29uc3QgS0VZX0lEUyA9IG5ldyBTZXQo
 WydrMSddKQpmdW5jdGlvbiBhY2NlcHQodG9rZW4pIHsKICBjb25zdCBba2V5SWRdID0gU3RyaW5n
@@ -85,4 +88,4 @@ EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-04T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-04T03:04:05+00:00' g commit -q -m 'Require rejecting expired tokens'
 g switch -q -c 'change/auth-token-check'
-test "$(g rev-parse HEAD)" = '10f425fe1edd42c9223629d6d506e75e26c90375'
+test "$(g rev-parse HEAD)" = '9db01f36539e7cb1a1f6aa2fe1447821e0410692'

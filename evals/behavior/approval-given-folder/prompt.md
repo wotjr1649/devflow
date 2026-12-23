@@ -5,4 +5,4 @@ allowed_tools: [Skill, Read, Glob, Grep, Edit, Write, Bash]
 tags: [behavior, env-shell, family:approval]
 ---
 
-/devflow-design docs/changes/csv-export의 지금 intent와 plan을 승인할게. 승인을 기록하고 확인해 줘.
+/devflow docs/changes/csv-export의 지금 contract를 승인할게. 승인을 기록하고 확인해 줘.

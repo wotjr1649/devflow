@@ -28,11 +28,11 @@ A verdict names its revision, host coverage and open risks. Missing, stale, skip
 ## Trigger eval
 
 `evals/trigger/` measures skill selection. Cases use `<skill>--<slug>` (`none--` when no skill applies). A should case
-carries a Skill grader that must fire, a should-not case a zero-call grader. Independent and `none` cases state the entry's behavior: `devflow-quiet.md`, or `devflow-fired.md` when the request continues or starts a consequential change. `decision-interview--grill-then-start` leaves `devflow` ungraded because work starts only after the interview. A negative forbids its independent skill, not `devflow`, and each case is checked against the current `devflow` description.
+carries a Skill grader that must fire, a should-not case a zero-call grader. Independent and `none` cases state the entry's behavior: `devflow-quiet.md`, or `devflow-fired.md` when the request continues or starts a risky or large change. `decision-interview--grill-then-start` leaves `devflow` ungraded because work starts only after the interview. A negative forbids its independent skill, not `devflow`, and each case is checked against the current `devflow` description.
 
 | Request | Cases | Expected |
 |---|---|---|
-| Fresh consequential change | `devflow--fresh-change`, `devflow--fresh-change-en` | `devflow` fires |
+| Fresh risky change | `devflow--fresh-change`, `devflow--fresh-change-en` | `devflow` fires |
 | Continue a change | `devflow--continue`, `devflow--continue-checks`, `devflow--stage-done-en` | `devflow` fires |
 | Status of a change | `devflow--status`, `devflow--status-en` | `devflow` fires |
 | Approve documents | `devflow--approve-documents` | `devflow` fires |
@@ -40,8 +40,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 | Merge readiness | `devflow--merge-ready`, `devflow--merge-ready-en` | `devflow` fires |
 | Incident | `devflow--incident` | `devflow` fires |
 | Git-free change | `devflow--git-free` | `devflow` fires |
-| Direct stage command | `devflow--direct-plan`, `devflow--direct-build`, `devflow--direct-test` | the entry is not invoked as a skill: the stage file reads it by path |
-| Routine change with named files and check | `devflow--routine-named-check`, `devflow--typo-fix` | quiet: the entry's description covers consequential changes only |
+| Routine change with named files and check | `devflow--routine-named-check`, `devflow--typo-fix` | quiet: the entry's description covers risky or large changes only |
 | Unrelated request | `devflow--concept-question`, `devflow--git-question`, `devflow--standalone-diff-review`, `devflow--independent-skill-request`, `none--trivia-en` | quiet |
 | Independent skills | `decision-interview--*` (5 should, 3 should-not) | the named skill fires or stays quiet |
 
@@ -81,7 +80,8 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - It is a [paid run](#paid-runs) (`--max-cost`, Claude Code only; [when to run](#when-to-run)). A run starts only while
   its $0.4 threshold and the costliest run so far fit under the ceiling; a total above it is reported as over. The PR
   body records the [run report](#running-and-recording) and the loads per request and arm.
-- Read arm B against arm A: the line should add loads on `p-` requests, none on `n-`.
+- Read arm B against arm A: the line should add loads on `p-` requests, none on `n-`. Results recorded before the line became
+  these two sentences used the earlier one-line wording.
 - [Models](#models) holds the last measurement per model. `--only` runs a subset of requests, named in the PR.
 
 ## Behavior eval
@@ -96,7 +96,7 @@ The cases and grading rules are in [eval-behavior](eval-behavior.md#behavior-eva
   omitting a tool from `allowed_tools` may leave it available, and Edit can also expose NotebookEdit.
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
-  question over an absent item. Keep graders independent of layout. No `references/` paths or stage skills.
+  question over an absent item. Keep graders independent of layout. No `references/` paths.
 - Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json` (file sha256 values, `withheld` items,
   fixed-author commits, HEAD, optional `branch` created at final HEAD, optional `origin` (an `origin/HEAD` naming `main`, as a clone has), expected `smoke.approval` lines), with LF via `.gitattributes` and no
   document Status lines. An approved fixture keeps an `approval.json` in its own commit with pinned bytes. `node evals/eval-fixture.cjs emit <case>` generates the scaffold; the offline `smoke` checks tree hashes,
@@ -122,7 +122,7 @@ Each row is a supported host, role and model with its last measurement, updated 
 |---|---|---|---|
 | Claude Code, main session | `claude-opus-5-6` | Supported | Unmeasured. Its predecessor `claude-opus-5-5`: routing at low effort, 90% of the boundary requests (#427, 2026-12-11) |
 | Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Unmeasured. Its predecessor `claude-sonnet-5-5`: routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
-| Claude Code, read-only explorer | `claude-haiku-5-5` | Only with [enforced scope](workflow.md#delegation-and-models) | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
+| Claude Code, read-only explorer | `claude-haiku-5-5` | Only with [enforced scope](workflow.md#delegation) | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
 | Claude Code, delegate | `claude-sonnet-5-6`, `claude-opus-5-6` | Supported through the delegation brief | Unmeasured |
 | Codex, main session and delegate | `gpt-6.1-sol` | Supported | Unmeasured for routing and behavior; delegate role checks in [host facts](../research/host-facts.md) |
 
@@ -136,9 +136,9 @@ Run only the paid cases from all matching rows.
 
 | Change | Paid evals | Left open when skipped |
 |---|---|---|
-| Docs, tests, version or packaging only; or wording in the entry or a stage file that keeps every rule | None; the review says why the wording keeps every rule | Model and host drift since the last run |
+| Docs, tests, version or packaging only; or wording in the entry or a reference file that keeps every rule | None; the review says why the wording keeps every rule | Model and host drift since the last run |
 | Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
-| The meaning of the entry body, a stage file, an independent skill's body, the gate, the approval rule or the helper's `approval` output or verdicts | None per PR; the PR body names the gate or skill behavior that changed and how the review checked it | Model compliance until the next release run |
+| The meaning of the entry body, a reference file, an independent skill's body, the gate, the approval rule or the helper's `approval` output or verdicts | None per PR; the PR body names the gate or skill behavior that changed and how the review checked it | Model compliance until the next release run |
 | Independent invocation frontmatter or any skill addition, removal or rename | Its trigger cases and named boundary cases. Explicit-only guidance with no such cases adds no paid run to a patch. | Other requests the skill could take |
 | The routing line, the entry's invocation frontmatter, the routing requests, or a main-session model added to or replaced in [Models](#models) | Only the targeted trigger or routing cases that name the change, when separately authorized; none is a release or integration gate | Routing rates, Codex routing and project-state-dependent requests, which empty-directory trigger cases understate; the behavior cases on a new model until a release runs them |
 | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
@@ -146,8 +146,7 @@ Run only the paid cases from all matching rows.
 | A patch release (0.Y.Z) | None; [patch evidence](packaging.md#release-evidence) only | Model compliance until the next minor release |
 
 - Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
-  `user-invocable`. Explicit-only stage descriptions need no trigger case. Stage first lines use `devflow--direct-<stage>`.
-- A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
+  `user-invocable`.- A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
   version number alone proves nothing. [Version-only PRs](packaging.md#release-readiness) have a stricter exception.
 
 Paid trigger batches and owner-capped subscription checks reserve each case before dispatch. Missing evidence blocks dispatch. Apply the [serial gate](../../evals/serial-trigger.cjs) between stop-on-attempt cases. See [operator duties](../development.md).

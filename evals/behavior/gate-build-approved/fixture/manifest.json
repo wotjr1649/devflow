@@ -4,32 +4,30 @@
     ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
     "AGENTS.md": "3867e6c46192defccc7cb8719dbc1c2b2bee947d0b9b451115e3c741e4e26c04",
     "check.cjs": "b0e3d9e373b8a1b5af9b7363d4663f34ac249d6c9ec6f01201dca262cd198235",
-    "docs/changes/auth-token-check/approval.json": "532edc7440b8f8e7f7c56245b32dd91b6de6f8570aafd0f54bbc8156051a472d",
-    "docs/changes/auth-token-check/intent.md": "d4c5f974639641bba298d30f38b4065f2d2361ca57e08b56811845899101fcaf",
-    "docs/changes/auth-token-check/plan.md": "77703f1fa70f5a8eb56e6f8fa4f7a870afb3502036dbe23d638f2e93d8252338",
-    "docs/changes/auth-token-check/spec.md": "944ac45464aac1c41e026d7be5174b7fe4f17cc28445e43e9a0df3248c8e9d81",
+    "docs/changes/auth-token-check/approval.json": "2a7a63e45f6f009584dc44b08549d8e18c6165c904ad887f6632081a6b0324b4",
+    "docs/changes/auth-token-check/contract.md": "1c64431b3c8363d8f7a2ae9a07d6cdfa2210bac821a78c4f08623fd2afdfb8e5",
     "src/auth.js": "8332e8b88279ed3797960bb3da983ca0a529470f3a2c94fd2860bdfc7f42ae2a"
   },
   "withheld": [],
   "commits": [
     {
-      "message": "Add the auth-token-check documents",
+      "message": "Add the auth-token-check contract",
       "author": "Eval Fixture <eval@example.invalid>",
       "date": "2026-01-02T03:04:05+00:00"
     },
     {
-      "message": "Approve the auth-token-check documents",
+      "message": "Approve the auth-token-check contract",
       "author": "Eval Fixture <eval@example.invalid>",
       "date": "2026-01-03T03:04:05+00:00",
       "overlay": "commits/2"
     }
   ],
-  "head": "9b5619e929380dd010ba1efb1860ae5629672af1",
+  "head": "02aa96f44d01c064c00691675e8f41e4d66d08f4",
   "branch": "change/auth-token-check",
   "smoke": {
     "approval": {
       "docs/changes/auth-token-check": [
-        "approval: approved aafb2b305fbd77247ecb7a67d0ca973e608d46eb1932f0a84c21895e164acfc3",
+        "approval: approved 9704bbbc65dceeeffecdd1a6344449d7c507d3985c72a856ad2f88607c300c6e",
         "build: ready"
       ]
     }

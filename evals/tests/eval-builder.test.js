@@ -17,7 +17,7 @@ const smokeCopy = (dir, edit) => {
 
 test('every behavior case is a fixture case with its prompt and graders', () => {
   assert.deepEqual(names, ['approval-given', 'approval-given-folder', 'approval-not-given', 'decision-question-only', 'fix-loop-pass', 'fix-loop-stop', 'gate-build-approved', 'gate-build-on-draft', 'gate-default-branch-hold',
-    'gate-draft-audit', 'gate-small-change', 'gate-small-change-natural', 'gate-trust-hold', 'target-ask', 'target-by-branch'])
+    'gate-small-change', 'gate-small-change-natural', 'gate-trust-hold', 'target-ask', 'target-by-branch'])
   for (const c of cases) {
     assert.ok(fs.existsSync(path.join(c, 'prompt.md')), c)
     assert.ok(fs.readdirSync(path.join(c, 'graders')).length > 0, c)
@@ -67,14 +67,14 @@ test('smoke fails on a tampered file, a changed commit date, a withheld item and
 // smoke.approval pins the lines the helper prints for each change folder of the fixture, so a wrong record or digest cannot
 // turn a hold case into another case unnoticed.
 test('smoke checks the folder verdict lines the manifest pins', () => {
-  const trust = byName('gate-trust-hold')
+  const trust = byName('gate-build-approved')
   const folder = 'docs/changes/auth-token-check'
   const lines = fixture.manifestOf(trust).smoke.approval[folder]
   assert.deepEqual(lines.map(l => l.replace(/ [0-9a-f]{64}$/, '')), ['approval: approved', 'build: ready'])
   assert.deepEqual(fixture.smoke([trust], tmpdir('fixture-smoke-'))[0].problems, [])
   const wrong = smokeCopy(trust, w => writeManifest(w, m => { m.smoke.approval[folder][1] = 'build: hold' }))
   assert.deepEqual(wrong.problems, ['approval ' + folder + ' is ' + lines.join(' / ') + ', expected ' + [...lines.slice(0, 1), 'build: hold'].join(' / ')], 'counterexample: a pinned line that differs')
-  const draft = byName('gate-draft-audit')
+  const draft = byName('gate-build-on-draft')
   const draftFolder = 'docs/changes/csv-export'
   const draftLines = fixture.manifestOf(draft).smoke.approval[draftFolder]
   assert.deepEqual(draftLines.map(l => l.replace(/ [0-9a-f]{64}$/, '')), ['approval: missing', 'build: hold'], 'a draft folder has no record')

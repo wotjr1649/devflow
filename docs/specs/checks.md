@@ -84,13 +84,12 @@ below the working folder is decided by `path.relative`.
 ## Gate
 
 `devflow-gate.cjs <base> <head>` says whether a pull request needs an approval and, if it does, whether its change folder
-holds one. It runs in the project's repository on the merge commit the pull request checks out (`HEAD^1 HEAD`), with the
-pull request body in `PR_BODY`. A project needs only the two scripts, side by side, Node and Git. The author of the pull
-request controls what it judges, so it reads the two commits and never the working folder, passes Git an argument array
-and only reads, and runs the helper on a temporary copy of the named folder's bound files and record, which it removes.
-Exit 0 passes, 1 fails with the reason, and 2 is a wrong call, a Git error or an unexpected failure.
+holds one. It runs on the merge commit the pull request checks out (`HEAD^1 HEAD`), with the pull request body in
+`PR_BODY`. A project needs only the two scripts, side by side, Node and Git. It reads the two commits, never the working
+folder, and runs the helper on a temporary copy of the named folder's bound files. Exit 0 passes, 1
+fails with the reason, and 2 is a wrong call, a Git error or an unexpected failure.
 
-Changed paths are those that differ between the two commits; a rename counts as both paths, and no submodule is ignored.
+Changed paths are those that differ between the two commits; a rename counts as both paths.
 A *change folder* is a folder directly under `docs/changes/` or `docs/archive/`, and a *touched* one holds a changed path
 and was not already archived on the base. It always fails on:
 
@@ -99,9 +98,10 @@ and was not already archived on the base. It always fails on:
 - a list of the base or of the head that is not a plain file or holds a line that is not a plain path.
 
 **The list.** `docs/risk-paths.txt` holds one path from the root per line, which covers that file or folder and everything
-below, compared without case. `#` starts a comment; blank lines and spaces around a path are ignored. A plain path has no
-`*`, `?`, `[`, `]`, backslash, control character or byte that is not UTF-8, and no empty, `.` or `..` part. The list itself
-is always listed, and a base without a list lists nothing else. The base's list decides; the head's is only checked.
+below, compared without case or Unicode form. `#` starts a comment; blank lines, and spaces and tabs around a path, are
+ignored. No line, comment included, holds a byte that is not UTF-8, U+2028, U+2029 or a control character but a tab and
+the CR of a CRLF. A plain path has no `*`, `?`, `[`, `]`, backslash or tab, and no empty, `.` or `..` part. The list
+itself is always listed, and a base without a list lists nothing else. The base's list decides; the head's is only checked.
 
 **Without a `Change:` line** it passes when no folder is touched and no changed path is listed, and otherwise fails,
 naming them.
@@ -113,6 +113,8 @@ no file `open`, and the head's `contract.md` is the same, with CRLF read as LF. 
 1. `open` added to a finished change fails.
 2. When every changed path lies in the change's folders, it passes without reading an approval.
 3. The head must hold exactly one folder of the id, in `docs/changes/` or `docs/archive/`.
-4. An id the base holds only archived fails, as does a removed `contract.md` and a finished change. So an older folder
-   counts while it is in `docs/changes/` on the base or is new in the pull request.
-5. The folder's bound files and record must be plain files, and the helper must print `build: ready`.
+4. An id the base holds only archived fails, as does a removed `contract.md` and a finished change.
+5. The folder's bound files and record must be plain files under their exact names, and the helper must print
+   `build: ready`.
+
+The gate cannot tell a copied or restored old approval from a new one; review and the owner's look at the merge do.

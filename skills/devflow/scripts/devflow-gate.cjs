@@ -17,8 +17,10 @@ const LIST = 'docs/risk-paths.txt'
 const HELPER = path.join(__dirname, 'devflow-check.cjs')
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const FOLDER = /^docs\/(?:changes\/|archive\/\d{4}-\d{2}-\d{2}-)([a-z0-9]+(?:-[a-z0-9]+)*)$/
-const BOUND = /^(?:(?:contract|intent|plan|spec)\.md|approval\.json)$/i
+const BOUND = ['contract.md', 'intent.md', 'plan.md', 'spec.md', 'approval.json']
 
+// One spelling for the paths that name one file where case or Unicode form is ignored.
+const fold = text => text.normalize('NFC').toUpperCase().toLowerCase()
 const idOf = folder => FOLDER.exec(folder)?.[1]
 const quoted = list => list.map(item => JSON.stringify(item)).join(', ')
 const plain = entry => entry?.mode === '100644' || entry?.mode === '100755'
@@ -40,25 +42,29 @@ function entries(commit, folder) {
   }))
 }
 
-// The paths a commit's list names, in upper case. A commit without a list names none.
+// The paths a commit's list names, folded. A commit without a list names none.
 function listed(commit, side) {
   const [line] = fields('ls-tree', '--full-tree', '-z', commit, LIST)
   if (!line) return []
   const [mode, , oid] = line.split(/\s/)
   if (!plain({ mode })) fail(LIST + ' of ' + side + ' is not a plain file')
-  return blob({ oid }).toString().split('\n').map(text => text.split('#')[0].trim()).filter(Boolean).map(entry => {
-    // A control or replacement character means another encoding or line ending, and such a list would match nothing.
-    if (/[*?[\]\\\x00-\x1f\x7f\ufffd]/.test(entry) || entry.split('/').some(part => /^\.{0,2}$/.test(part))) {
-      fail('not a plain path in ' + LIST + ' of ' + side + ': ' + JSON.stringify(entry))
+  return blob({ oid }).toString().split('\n').map(line => {
+    const entry = line.split('#')[0].trim()
+    // The whole line, comment too: in another encoding or line ending the list can read as one comment and name nothing.
+    if (/[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029\ufffd]/.test(line.replace(/\r$/, '')) ||
+      entry && (/[*?[\]\\\t]/.test(entry) || entry.split('/').some(part => /^\.{0,2}$/.test(part)))) {
+      fail('not a plain path in ' + LIST + ' of ' + side + ': ' + JSON.stringify(entry || line))
     }
-    return entry.toUpperCase()
-  })
+    return fold(entry)
+  }).filter(Boolean)
 }
 
 // Runs the helper beside this script on a copy of the commit's bound files, so no link and nothing uncommitted is read.
 function approval(folder, now) {
-  // Git lists an upper-case spelling first, so where names ignore case the helper still sees it and refuses.
-  const bound = [...now.keys()].filter(name => BOUND.test(name))
+  // Picked as the helper compares them. Another spelling is refused here: in the copy it could overwrite the bound file.
+  const bound = [...now.keys()].filter(name => BOUND.some(fixed => name.toUpperCase() === fixed.toUpperCase()))
+  const other = bound.find(name => !BOUND.includes(name))
+  if (other) fail(JSON.stringify(folder + '/' + other) + ' differs from a bound name in case')
   const odd = bound.find(name => !plain(now.get(name)))
   if (odd) fail(JSON.stringify(folder + '/' + odd) + ' is not a plain file')
   const files = bound.map(name => [name, blob(now.get(name))])
@@ -95,13 +101,13 @@ function gate([baseRef, headRef, ...extra], body) {
   if (malformed.length) fail('not docs/changes/<slug> or docs/archive/YYYY-MM-DD-<slug>: ' + quoted(malformed))
 
   // The base's list decides. The head's is read only so that a broken list cannot be merged.
-  const risk = [...listed(base, 'the base'), LIST.toUpperCase()]
+  const risk = [...listed(base, 'the base'), fold(LIST)]
   listed(head, 'the head')
 
   const ids = body.split(/\r?\n/).map(line => /^Change:(.*)$/.exec(line)).filter(Boolean).map(m => m[1].trim())
   if (!ids.length) {
     if (touched.length) fail('no Change line at the start of a line names the touched change folder: ' + quoted(touched))
-    const hits = files.filter(file => risk.some(entry => (file.toUpperCase() + '/').startsWith(entry + '/')))
+    const hits = files.filter(file => risk.some(entry => (fold(file) + '/').startsWith(entry + '/')))
     if (hits.length) fail('a path listed in ' + LIST + ' changed and no Change line names an approved change: ' + quoted(hits))
     return 'no Change line, no touched change folder and no listed path: no approval record is needed'
   }

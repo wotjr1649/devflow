@@ -17,8 +17,8 @@ const GITC = ['-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', '-c
 const CONTRACT = '# Contract: example\n\nShip it.\n'
 const INTENT = '# Intent: example\n\nShip it.\n'
 const PLAN = '# Plan: example\n\nDo it.\n'
-// A byte order mark, a comment after a path, CRLF and a comment line.
-const RISK = '\ufeffsecure # trailing comment\r\nscripts/verify.sh\r\n# comment\r\n'
+// A byte order mark, a comment after a path, CRLF, tabs around a path, a comment line and a composed letter.
+const RISK = '\ufeffsecure # trailing comment\r\n\tscripts/verify.sh\t\r\n# comment\r\ncaf\u00e9\r\n'
 const LIST = 'docs/risk-paths.txt'
 
 const run = (file, args, options, input) => new Promise((resolve, reject) => {
@@ -46,15 +46,16 @@ function approved(documents) {
 const at = (folder, files) => Object.fromEntries(Object.entries(files).map(([name, value]) => [folder + '/' + name, value]))
 const change = (id, files) => at('docs/changes/' + id, files)
 
-// One commit of a fast-import stream: a value is a file's text, [mode, text or object] or null to delete the path.
+// One commit of a fast-import stream: a value is a file's text or bytes, [mode, text or object] or null to delete the path.
 function commit(branch, files, from) {
-  let out = 'commit refs/heads/' + branch + '\ncommitter t <t@example.invalid> 0 +0000\ndata 0\n' + (from ? 'from refs/heads/' + from + '\n' : '')
+  const out = ['commit refs/heads/' + branch + '\ncommitter t <t@example.invalid> 0 +0000\ndata 0\n' + (from ? 'from refs/heads/' + from + '\n' : '')]
   for (const [file, value] of Object.entries(files)) {
-    if (value === null) { out += 'D ' + file + '\n'; continue }
+    if (value === null) { out.push('D ' + file + '\n'); continue }
     const [mode, text] = Array.isArray(value) ? value : ['100644', value]
-    out += mode === '160000' ? 'M 160000 ' + text + ' ' + file + '\n' : 'M ' + mode + ' inline ' + file + '\ndata ' + Buffer.byteLength(text) + '\n' + text + '\n'
+    if (mode === '160000') out.push('M 160000 ' + text + ' ' + file + '\n')
+    else out.push('M ' + mode + ' inline ' + file + '\ndata ' + Buffer.byteLength(text) + '\n', text, '\n')
   }
-  return out
+  return Buffer.concat(out.map(part => Buffer.from(part)))
 }
 
 let repo, gateScript, stream, heads = 0
@@ -66,7 +67,7 @@ const link = target => ['120000', target]
 const inputs = {}
 function input(name, files, from = 'main') {
   inputs[name] = { branch: 'h' + heads, from }
-  stream += commit('h' + heads++, files, from)
+  stream.push(commit('h' + heads++, files, from))
 }
 
 async function gate(name, id, env = {}) {
@@ -88,13 +89,12 @@ async function fails(name, id, pattern, status = 1) {
 function fixtures() {
   const done = approved({ 'contract.md': CONTRACT })
   const older = approved({ 'intent.md': INTENT, 'plan.md': PLAN })
-  stream = commit('main', {
+  stream = [commit('main', {
     [LIST]: RISK, 'secure/a.js': 'a\n', 'secure/b.js': 'b\n', 'scripts/verify.sh': 'v\n', 'src/a.js': 'a\n',
     ...change('done', done), ...change('multi', { ...done, open: '' }), ...change('older', older),
     ...at('docs/archive/2026-12-01-gone', older),
-  })
-  stream += commit('nolist', { [LIST]: null }, 'main')
-  stream += commit('badlist', { [LIST]: 'secure/*\n' }, 'main')
+  })]
+  stream.push(commit('nolist', { [LIST]: null }, 'main'), commit('badlist', { [LIST]: 'secure/*\n' }, 'main'))
 
   const fresh = change('new', approved({ 'contract.md': CONTRACT + 'New.\n' }))
   input('ordinary', { ...code, 'secure-not/a.js': 'x\n', 'scripts/verify.sh.bak': 'x\n' })
@@ -105,14 +105,18 @@ function fixtures() {
   input('moved in', { 'src/a.js': null, 'secure/c.js': 'a\n' })
   input('deleted', { 'secure/b.js': null })
   input('cased', { 'SECURE/new.js': 'x\n' })
+  input('kelvin', { 'docs/ris\u212a-paths.txt': 'x\n' })
+  input('decomposed', { 'cafe\u0301/a.js': 'x\n' })
   input('linked', { 'scripts/verify.sh': link('../src/a.js') })
   input('list edited', { [LIST]: RISK + 'src\n' })
   input('entry dropped', { ...risky, [LIST]: 'scripts/verify.sh\n' })
   input('listed in no list', risky, 'nolist')
   input('list added', { [LIST]: RISK }, 'nolist')
 
-  const bad = { wildcard: 'secure/*', backslash: 'secure\\a.js', rooted: '/secure', trailing: 'secure/', dot: 'secure/./a.js', parent: 'secure/../src', utf16: 's\0e\0c\0' }
+  const bad = { wildcard: 'secure/*', backslash: 'secure\\a.js', rooted: '/secure', trailing: 'secure/', dot: 'secure/./a.js', parent: 'secure/../src', utf16: 's\0e\0c\0', question: 'secure/?', bracket: 'secure/[a', closing: 'secure/a]', tab: 'secure/a\tb', c1: 'secure\u0090x', separator: 'secure\u2028x' }
   for (const [name, line] of Object.entries(bad)) input(name, { [LIST]: RISK + line + '\n' })
+  input('cr only', { [LIST]: '# risky\rsecure\r' })
+  input('not utf8', { [LIST]: Buffer.concat([Buffer.from(RISK + 'secure-'), Buffer.from([0xff, 0x0a])]) })
   input('list is a link', { [LIST]: link('risk') })
   input('broken base', code, 'badlist')
 
@@ -134,8 +138,11 @@ function fixtures() {
 
   input('draft', change('draft', { 'contract.md': CONTRACT }))
   input('second folder', { ...fresh, ...change('other', { 'contract.md': CONTRACT }) })
+  input('two folders', { ...fresh, ...at('docs/archive/2026-12-23-new', approved({ 'contract.md': CONTRACT + 'New.\n' })), ...risky })
   input('record is a link', { ...fresh, 'docs/changes/new/approval.json': link('../done/approval.json'), ...risky })
   input('two spellings', { ...fresh, 'docs/changes/new/Contract.md': CONTRACT, ...risky })
+  input('long s', { ...fresh, 'docs/changes/new/\u017fpec.md': 'x\n', ...risky })
+  input('folder root link', { 'docs/changes': link('archive') })
   input('folder link', { 'docs/changes/x': link('done') })
   input('folder submodule', { 'docs/archive/2026-12-23-x': ['160000', '1'.repeat(40)] })
   input('folder name', { ...at('docs/Changes/x', { 'contract.md': CONTRACT }), ...code })
@@ -149,15 +156,16 @@ describe('devflow-gate', { concurrency: 8 }, () => {
     repo = fs.realpathSync.native(tmpdir('dfgate-'))
     fixtures()
     await git(repo, ['init', '-q', '--bare'])
-    await git(repo, ['fast-import', '--quiet'], stream)
+    await git(repo, ['fast-import', '--quiet'], Buffer.concat(stream))
   })
 
   test('an ordinary change passes without a Change line: beside names that only start like a listed one, or editing an old archive', () =>
     Promise.all(['ordinary', 'archive link fixed'].map(name => passes(name, undefined, /no approval record is needed/))))
 
-  test('a listed path fails without a Change line: edited, renamed away or in, deleted, in another case, a link, the list itself', async () => {
+  test('a listed path fails without a Change line: edited, renamed away or in, deleted, in another case or Unicode form, a link, the list itself', async () => {
     for (const [name, file] of [['edited', 'secure/a.js'], ['renamed', 'secure/a.js'], ['moved in', 'secure/c.js'], ['deleted', 'secure/b.js'],
-      ['cased', 'SECURE/new.js'], ['linked', 'scripts/verify.sh'], ['list edited', LIST]]) {
+      ['cased', 'SECURE/new.js'], ['linked', 'scripts/verify.sh'], ['list edited', LIST],
+      ['kelvin', 'docs/ris\u212a-paths.txt'], ['decomposed', 'cafe\u0301/a.js']]) {
       await fails(name, undefined, new RegExp('^a path listed in .*: "' + file.replaceAll('.', '\\.') + '"$', 'm'))
     }
   })
@@ -169,7 +177,7 @@ describe('devflow-gate', { concurrency: 8 }, () => {
   })
 
   test('a list of the head or of the base that is not plain paths in a plain file fails', async () => {
-    for (const name of ['wildcard', 'backslash', 'rooted', 'trailing', 'dot', 'parent', 'utf16']) await fails(name, 'multi', /^not a plain path in docs\/risk-paths\.txt of the head: /)
+    for (const name of ['wildcard', 'backslash', 'rooted', 'trailing', 'dot', 'parent', 'utf16', 'question', 'bracket', 'closing', 'tab', 'c1', 'separator', 'cr only', 'not utf8']) await fails(name, 'multi', /^not a plain path in docs\/risk-paths\.txt of the head: /)
     await fails('list is a link', 'multi', /of the head is not a plain file/)
     await fails('broken base', undefined, /^not a plain path in docs\/risk-paths\.txt of the base: "secure\/\*"$/m)
   })
@@ -200,21 +208,27 @@ describe('devflow-gate', { concurrency: 8 }, () => {
     await fails('draft', undefined, /^no Change line .*"docs\/changes\/draft"/m)
     await fails('second folder', 'new', /also touches: "docs\/changes\/other"/)
     await fails('ordinary', 'nope', /needs exactly one folder, found none/)
+    await fails('two folders', 'new', /needs exactly one folder, found docs\/archive\/2026-12-23-new, docs\/changes\/new/)
   })
 
-  test('two Change lines and an id that is no slug fail before any path is built', async () => {
+  test('an indented or bulleted line is no Change line; two lines and an id that is no slug fail before any path is built', async () => {
+    for (const body of [' Change: multi\n', '- Change: multi\n']) {
+      const r = await gate('edited', undefined, { PR_BODY: body })
+      assert.equal(r.status, 1, JSON.stringify(body) + r.out)
+      assert.match(r.out, /^a path listed in /, JSON.stringify(body))
+    }
     await fails('ordinary', 'multi\nChange: done', /more than one Change line/)
     await fails('ordinary', '../done', /not a lowercase kebab slug/)
   })
 
   test('a link or a submodule in place of a change folder, and a folder name in another spelling, fail', async () => {
-    for (const name of ['folder link', 'folder submodule']) await fails(name, 'multi', /a link or a submodule stands in place/)
+    for (const name of ['folder link', 'folder submodule', 'folder root link']) await fails(name, 'multi', /a link or a submodule stands in place/)
     await fails('folder name', undefined, /^not docs\/changes\/<slug> .*"docs\/Changes\/x"/m)
   })
 
   test('a bound file that is a link, or has a second spelling, is never approved', async () => {
     await fails('record is a link', 'new', /"docs\/changes\/new\/approval\.json" is not a plain file/)
-    await fails('two spellings', 'new', /name differs in case/)
+    for (const name of ['two spellings', 'long s']) await fails(name, 'new', /differs from a bound name in case/)
   })
 
   test('a Git error and a wrong call exit 2, never a pass', async () => {

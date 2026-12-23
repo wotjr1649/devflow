@@ -109,7 +109,7 @@ approval change, protected file change, secret exposure) blocks. Any other advis
 erased, and blocks no qualification. From 0.22.0 "required", "mandatory" and "functional proof" elsewhere in these specs mean the blocking
 list; advisory cases run only when a release or a changed grader needs them, and their cost still counts.
 
-**Patch releases (0.Y.Z with Z above 0), from 0.22.1.** A patch needs only deterministic evidence: `node --test tests/*.test.js`, required CI,
+**Patch releases (0.Y.Z with Z above 0), from 0.22.1.** A patch needs only deterministic evidence: `sh scripts/verify.sh`, required CI,
 the main package built twice with identical results, only the allowed files and both version pins, the installed copy
 equal to the tag on both everyday hosts, `hooks/core.json` equal to the generator's output
 for the core (`tests/core-hook.test.js`), and one short real-use session per host (Claude Code, Codex) recorded briefly with its

@@ -1,8 +1,8 @@
 'use strict'
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { schedule, cases } = require('../evals/common-comparison.cjs')
-const { compare, eligibility, verdict, pin, digest } = require('../evals/common-evidence.cjs')
+const { schedule, cases } = require('../common-comparison.cjs')
+const { compare, eligibility, verdict, pin, digest } = require('../common-evidence.cjs')
 
 const revision = 'a'.repeat(40)
 const plan = schedule(revision)

@@ -201,7 +201,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   - `context.*` is accepted only in `case.yaml`; a `context` key in the front matter of `prompt.md` is rejected. A
     `case.yaml` beside `prompt.md` with `schema_version: "1.1"`, `name` and `context` works, and `prompt.md` and
     `graders/*.md` stay as they are.
-  - `context.scaffold_script` with `--scaffold` works: the script emitted by `node tests/eval-fixture.cjs emit <case>`
+  - `context.scaffold_script` with `--scaffold` works: the script emitted by `node evals/eval-fixture.cjs emit <case>`
     built the pinned HEAD in the run's working folder, and the model read files and `.git/HEAD` there. On Windows the run
     needs the bin folder of Git for Windows on PATH; otherwise it fails with "Executable not found in $PATH: bash".
   - `context.add_dirs` only adds Read, Glob and Grep permission rules. The model is not told the path, so it cannot be
@@ -268,7 +268,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   `gh pr checks --watch`, started in the worktree about 12 minutes earlier, still ran; Git had again deregistered the
   worktree and emptied the folder. The running command probably held the folder as its current directory (inferred).
 - 8dot3 short names can be disabled per volume ([fsutil 8dot3name](https://learn.microsoft.com/windows-server/administration/windows-commands/fsutil-8dot3name)),
-  so the short-name test in `tests/eval-fixture.test.js` skips where the temp folder gets none (2026-12-05: the user temp folder on one Windows 11 machine had them).
+  so the short-name test in `evals/tests/eval-fixture.test.js` skips where the temp folder gets none (2026-12-05: the user temp folder on one Windows 11 machine had them).
 
 ## Codex
 

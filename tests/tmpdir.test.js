@@ -18,8 +18,10 @@ test('a test process removes its temporary folders when it exits, git repositori
 })
 
 test('no test file makes folders in the OS temp folder directly', () => {
-  for (const f of fs.readdirSync(__dirname).filter(n => n.endsWith('.js') && !['tmpdir.js', 'tmpdir.test.js'].includes(n))) {
-    assert.doesNotMatch(fs.readFileSync(path.join(__dirname, f), 'utf8'), /os\.tmpdir\(\)/, `${f} uses os.tmpdir(); use require('./tmpdir')`)
+  for (const dir of [__dirname, path.join(__dirname, '..', 'evals', 'tests')]) {
+    for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.js') && !['tmpdir.js', 'tmpdir.test.js'].includes(n))) {
+      assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /os\.tmpdir\(\)/, `${f} uses os.tmpdir(); use require('./tmpdir') from tests/`)
+    }
   }
 })
 

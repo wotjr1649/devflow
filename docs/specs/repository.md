@@ -118,6 +118,11 @@ devflow integrates through pull requests into `main` with CI. Nobody pushes to `
 
 - `scripts/verify.sh` is the one gate command; the pre-push hook `.githooks/pre-push` and CI both run it, so they
   cannot drift apart.
+- It runs the product tests, `tests/*.test.js`, and adds the evaluation tool tests, `evals/tests/*.test.js`, when
+  `evals/` or `skills/devflow/scripts/devflow-check.cjs` differs from the merge base with `origin/main` (committed,
+  staged, unstaged or untracked), when that ref or the merge base is missing, when `HEAD` is `origin/main`, when Git
+  cannot list the changes, and in every CI run on main. It prints which set it runs and why. A test that reads any
+  other product file stays in `tests/`.
 - The pre-push hook checks only `HEAD`: it refuses a push of any other commit, a dirty working tree, and tracked files
   flagged assume-unchanged or skip-worktree (status cannot prove those clean). Ref deletions pass. It runs the gate with
   Git's local environment variables unset, because the checks create other repositories. A clone enables it with

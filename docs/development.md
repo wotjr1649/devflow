@@ -173,10 +173,10 @@ and compare the source SHA with the cache contents. Do not run the development `
 
 ### Verify a checkout before installation
 
-From a Git clone, confirm Git and Node.js 24 or 26 are available, then run:
+From a Git clone, confirm Git and Node.js 24 or 26 are available, then run the product and evaluation tool tests:
 
 ```powershell
-node --test tests/*.test.js
+node --test tests/*.test.js evals/tests/*.test.js
 ```
 
 Read the skip reasons as well as the failure count. To check Claude Code discovery without a model call, use a
@@ -188,9 +188,9 @@ and the source checks leave skill behavior to a fresh session.
 
 The fixture cases (`evals/behavior/*/case.yaml`) build their Git state with a bash scaffold, which `claude plugin eval` runs
 only with `--scaffold`. On Windows the bin folder of Git for Windows must be on PATH, otherwise every run fails with
-"Executable not found in $PATH: bash". Check it before a run with `node tests/eval-fixture.cjs check-bash` (a runner that
-launches `claude plugin eval` calls `requireBash()` from `tests/eval-fixture.cjs` and stops with that message). The
-scaffolds are generated: `node tests/eval-fixture.cjs emit <case>` prints one to stdout, so regenerate it with a redirect
+"Executable not found in $PATH: bash". Check it before a run with `node evals/eval-fixture.cjs check-bash` (a runner that
+launches `claude plugin eval` calls `requireBash()` from `evals/eval-fixture.cjs` and stops with that message). The
+scaffolds are generated: `node evals/eval-fixture.cjs emit <case>` prints one to stdout, so regenerate it with a redirect
 from a POSIX shell such as Git Bash (`emit <case> > evals/behavior/<case>/scaffold.sh`; a PowerShell redirect would
 re-encode the file), and a test fails when the committed file differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
 
@@ -207,7 +207,7 @@ worktree at the tested commit. From PowerShell 7:
 ```powershell
 $gitRoot = Split-Path (Split-Path (Split-Path (git --exec-path)))
 $env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixture scaffold
-node tests/eval-fixture.cjs smoke
+node evals/eval-fixture.cjs smoke
 $evidence = '../devflow-evidence'   # outside the work tree (eval.md, running and recording)
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null
 $common = '--ablation', 'none', '--model', 'claude-sonnet-5-6', '--max-cost-usd', '<approved ceiling less the costliest trial>',
@@ -675,7 +675,7 @@ Do not apply this section's repetitions, intervals or billing criteria to it.
 
 ### Common evidence
 
-Run `node --test tests/common-comparison.test.js tests/common-evidence.test.js` offline.
+Run `node --test evals/tests/common-comparison.test.js evals/tests/common-evidence.test.js` offline.
 `evals/common-evidence.cjs` has no provider client. Use the exact `schedule(candidate)` and `pin(row)`.
 The operator must authenticate host, review, approval and settlement records outside model workspaces.
 Pin a distinct run ID and the SHA-256 of JSON.stringify(schedule(revision)) to the authorized batch.
@@ -709,7 +709,7 @@ comparison uses temporary copies. The published `gate-small-change` control and 
 files, graders and recorded status, and nothing here is a live result. Offline checks in `tests/evals.test.js` cover
 the setup, the four requests, the check runner and the file outcome. They show no host behavior.
 
-**Setup.** Build a disposable copy of `gate-small-change-natural` with the fixture builder (`tests/eval-fixture.cjs`).
+**Setup.** Build a disposable copy of `gate-small-change-natural` with the fixture builder (`evals/eval-fixture.cjs`).
 Report the starting branch of that natural control separately and keep every branch its fixture publishes. Add a
 `## Read what your task touches` section holding only the tested revision's routing line (the one in
 `evals/routing/fixture/agents-b.md`) directly before `## Commands` in `AGENTS.md`. Switch to the explicit branch
@@ -898,10 +898,11 @@ and public catalog outside the trial.
 
 If local check files already exist, first confirm that the expected SHA, cache version and inputs fit this test.
 
-Run the final repository checks on the development working branch.
+Run the final repository checks on the development working branch. The [gate](specs/repository.md#pre-push-and-ci),
+`sh scripts/verify.sh`, picks the test sets itself. To run every test from PowerShell:
 
 ```powershell
-node --test tests/*.test.js
+node --test tests/*.test.js evals/tests/*.test.js
 ```
 
 Run the separate Devflow token budget check when its skill or references change:

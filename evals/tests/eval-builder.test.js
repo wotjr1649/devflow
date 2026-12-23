@@ -5,8 +5,8 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const tmpdir = require('./tmpdir')
-const fixture = require('./eval-fixture.cjs')
+const tmpdir = require('../../tests/tmpdir')
+const fixture = require('../eval-fixture.cjs')
 const { cases, names, copyCase, writeManifest, byName, FX } = require('./eval-fixture-support.cjs')
 
 const smokeCopy = (dir, edit) => {

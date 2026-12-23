@@ -6,8 +6,8 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
-const tmpdir = require('./tmpdir')
-const fixture = require('./eval-fixture.cjs')
+const tmpdir = require('../../tests/tmpdir')
+const fixture = require('../eval-fixture.cjs')
 const { cases, names, copyCase, writeManifest, byName, FX } = require('./eval-fixture-support.cjs')
 
 test('the emitted scaffold equals the one case.yaml names and builds the pinned HEAD', t => {
@@ -16,7 +16,7 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
   assert.deepEqual(committed.map(c => path.basename(c)).sort(), names, 'every fixture case names its scaffold in case.yaml')
   for (const c of committed) {
     const script = fixture.scaffoldPath(c)
-    assert.equal(fixture.emitScaffold(c), fs.readFileSync(script, 'utf8'), 'regenerate with: node tests/eval-fixture.cjs emit ' + path.basename(c))
+    assert.equal(fixture.emitScaffold(c), fs.readFileSync(script, 'utf8'), 'regenerate with: node evals/eval-fixture.cjs emit ' + path.basename(c))
     if (!hasBash) { t.diagnostic('no bash: scaffold run skipped'); continue }
     const work = tmpdir('fixture-scaffold-')
     const run = spawnSync('bash', [script], { cwd: work, encoding: 'utf8', windowsHide: true, timeout: 60000 })
@@ -30,7 +30,7 @@ test('the emitted scaffold equals the one case.yaml names and builds the pinned 
 })
 
 test('the CLI: smoke prints one line per fixture and a bad case name is an error', () => {
-  const run = (args, timeout = 120000) => spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout })
+  const run = (args, timeout = 120000) => spawnSync(process.execPath, [path.join(__dirname, '..', 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout })
   const ok = run(['smoke'], 0) // smoke builds every fixture: the outer tether bounds it, not a fixed child timeout
   assert.equal(ok.status, 0, ok.stdout + ok.stderr)
   assert.deepEqual(ok.stdout.trim().split('\n').map(l => l.replace(/^ok\s+/, '').replace(/ \[held:.*$/, '')).sort(), names)
@@ -52,7 +52,7 @@ const otherRepo = () => {
 }
 const repoState = dir => [gitHere(dir, 'rev-parse', 'HEAD').stdout, gitHere(dir, 'status', '--porcelain').stdout, gitHere(dir, 'log', '--oneline').stdout].join('|')
 const hasBash = !spawnSync('bash', ['--version'], { windowsHide: true }).error
-const buildInChild = (caseDir, dest, env) => spawnSync(process.execPath, ['-e', 'process.stdout.write(require(process.argv[1]).create(process.argv[2], process.argv[3]))', path.join(__dirname, 'eval-fixture.cjs'), caseDir, dest],
+const buildInChild = (caseDir, dest, env) => spawnSync(process.execPath, ['-e', 'process.stdout.write(require(process.argv[1]).create(process.argv[2], process.argv[3]))', path.join(__dirname, '..', 'eval-fixture.cjs'), caseDir, dest],
   { encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
 const scaffoldIn = (caseDir, work, env) => spawnSync('bash', [fixture.scaffoldPath(caseDir)], { cwd: work, encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
 
@@ -137,7 +137,7 @@ test('a runner that launches claude plugin eval stops with a clear message when 
   const env = { ...process.env, PATH: empty, Path: empty }
   assert.match(fixture.bashProblem(env), /bash does not resolve on PATH.*Git for Windows/)
   assert.throws(() => fixture.requireBash(env), /bash does not resolve/)
-  const cli = spawnSync(process.execPath, [path.join(__dirname, 'eval-fixture.cjs'), 'check-bash'], { encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
+  const cli = spawnSync(process.execPath, [path.join(__dirname, '..', 'eval-fixture.cjs'), 'check-bash'], { encoding: 'utf8', env, windowsHide: true, timeout: 60000 })
   assert.equal(cli.status, 1, 'the CLI check fails closed')
   assert.match(cli.stdout, /bash does not resolve/)
   if (!hasBash) return t.diagnostic('no bash on this PATH: the positive check was skipped')

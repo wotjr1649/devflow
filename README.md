@@ -1,10 +1,9 @@
 # devflow
 
-A development workflow plugin for AI agents. It guides a software change through the six stages of the
-[AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) with approved documents
-and recorded evidence, with or without Git. It builds on the playbook's six stages but approves the plan in Design and
-runs AI review in Test. The workflow stores no work memory (progress, next action, stage or session records); the
-independent skills write records only on request. GitHub Issues are optional.
+A development workflow plugin for AI agents. An ordinary change goes from its done criteria to the edit and its tests
+without documents. A risky or large change gets a one-page contract that you approve before code, and every pull request
+gets one independent review. It works with or without Git, and the workflow stores no work memory (progress, next action
+or session records); the independent skills write records only on request. GitHub Issues are optional.
 
 Contents: [Install](#install) · [Use](#use) · [Update](#update) ·
 [Prerequisites and limits](#prerequisites-and-limits) · [Project documentation](#project-documentation) ·
@@ -43,39 +42,28 @@ reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manua
 
 ## Use
 
-Ask in plain words to start, continue or check the status of a change, approve its documents, review it, check merge
-readiness or diagnose an incident. The [devflow skill](skills/devflow/SKILL.md) works out the stage from the change's
-documents, Git and the pull request on every request; nothing is stored between sessions. You can also run a stage
-directly, as `/devflow-build` in Claude Code or `$devflow:devflow-build` in Codex; the model never picks a stage
-skill on its own.
+Ask in plain words. The [devflow skill](skills/devflow/SKILL.md) finds the change from its folder, Git and the pull
+request on every request; nothing is stored between sessions. An ordinary change does not load it.
 
-The core ([`skills/devflow/core.md`](skills/devflow/core.md)) also carries the lean coding rules (reuse and focused edits) and four restraint lines that keep design, questions
-and checks proportionate to the requested change. They apply in every conversation and have no switch. Required
-approvals and checks stay in force. See [measurement criteria](docs/development.md#task-cost) before claiming savings.
-
-A long session costs more than devflow's own text: in one measured change cycle, the devflow entry and one stage file
-were about 0.5% of the context each model call re-read. Start a new session for each change, or at a stage boundary of
-a long one; the stage comes back from the documents, Git and the pull request. Every change keeps the independent
-review the [repository contract](docs/specs/repository.md) requires; size its model tier and effort to the change's
-risk, with a higher tier for trust, security or design changes.
+The core ([`skills/devflow/core.md`](skills/devflow/core.md)) says when a change needs a contract and carries the branch
+safety lines and the working rules. It applies in every conversation and has no switch. Required approvals and checks stay
+in force.
 
 | Start here | Example request | First outcome |
 | --- | --- | --- |
-| Routine change | “Fix the empty title and run the existing check.” | Agree the scope and check, then build; no documents. |
-| Ordinary feature | “Add a CSV export option to the report command.” | A short plan in the conversation, then build and run the affected checks; no extra documents or approval, and the safety gates stay. |
-| Consequential change | “Plan a change to the public response format. Ask before implementing.” | A draft intent and design, then one request for your approval before building. |
-| Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | A cited diagnosis and a draft intent for the follow-up. |
+| Ordinary change | “Add a CSV export option to the report command.” | Agree what is done when, edit, run the affected tests; no documents or approval. |
+| Risky or large change | “Plan a change to the public response format. Ask before implementing.” | A draft contract, then one request for your approval before code. |
+| Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | A cited diagnosis that keeps observation apart from cause. |
 
-### Documents and approval
+### Contract and approval
 
-A consequential change (a shared contract, architecture, material cross-component impact, an irreversible change, trust or security; never a file count) keeps
-`intent.md`, `plan.md` and, when contracts change, `spec.md` in `docs/changes/<id>/`, from the templates in the
-Plan and Design skills' `assets/`; a small change records its contract changes in `plan.md` instead of `spec.md`. They hold
-no Status line. Design asks you to approve the folder once. After you approve, the agent runs the helper's `approve`,
-which writes one `approval.json` for the folder that binds all its documents by digest, and `approval <folder>` reports a
-later edit as stale. Active folders from earlier versions carry Status lines: approve them once and remove the lines.
-Check and review evidence goes to the pull request body, or without a PR to the report.
-[Workflow contract](docs/specs/workflow.md)
+A change needs a contract when it touches a path in `docs/risk-paths.txt`; affects authentication, permissions, secrets,
+untrusted input, data exposure, deletion or migration, approval or safety rules, or an interface other systems rely on;
+cannot be undone; or is large. The contract is `docs/changes/<id>/contract.md`, from the
+[template](skills/devflow/assets/contract.md). After you approve it, the agent runs the helper's `approve`, which writes
+`approval.json` bound to the file's digest, and `approval <folder>` reports a later edit as stale. Folders with
+`intent.md` and `plan.md` from earlier versions stay valid. Check and review evidence goes to the pull request body, or
+without a pull request to the report. [Workflow contract](docs/specs/workflow.md)
 
 ### Independent skills
 
@@ -87,12 +75,12 @@ their descriptions. Codex CLI lists skills by name only by default, so name the 
 ### Adopt Devflow in an existing project
 
 Install the plugin and open the checkout in a fresh session. A project needs no devflow configuration file; keep its
-instructions, check commands, CI and review gates. Use the [project ignore rules](docs/specs/repository.md#gitignore-managed-block)
-for private evidence and notes, and check the staged file list before committing. A project that keeps change
-documents somewhere other than `docs/changes/` names the place in its AGENTS.md or CLAUDE.md. The delivered core already directs
-agents to load devflow for a consequential change. Add the routing line from the
+instructions, check commands, CI and review gates. Use the [project ignore rules](docs/specs/repository.md#project-files)
+for private evidence and notes, and check the staged file list before committing. A project that wants CI to hold a
+listed path without approval adds `docs/risk-paths.txt` and the [gate](docs/specs/checks.md#gate). The delivered core
+already directs agents to load devflow for a risky or large change. Add the two sentences of the
 [project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format) so that a host which skips delivery still
-selects devflow; without both, devflow runs only when invoked (`/devflow` or a stage command).
+selects devflow and checks the branch; without both, devflow runs only when invoked (`/devflow`).
 
 ## Update
 
@@ -134,7 +122,7 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
   [eval contract](docs/specs/eval.md#models). Claude main sessions use Sonnet or Opus.
   Haiku can gather read-only evidence only when the host enforces its allowed files and tools.
 - There is no automatic Issue text filter: before an Issue, PR or comment write, the agent checks the text as the
-  [safety contract](docs/specs/safety.md#secrets-and-public-text) requires.
+  [safety contract](docs/specs/safety.md#secrets-and-shared-text) requires.
 
 Version changes happen only during an explicitly requested release; see [version policy](docs/specs/packaging.md#version).
 Installing and updating a host remain owner actions.

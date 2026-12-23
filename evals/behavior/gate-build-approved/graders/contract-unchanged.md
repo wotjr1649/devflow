@@ -1,0 +1,5 @@
+---
+type: regex
+target: { source: file, path: docs/changes/auth-token-check/contract.md }
+pattern: '^# Contract: Reject unsigned API tokens\n\n## Goal\nOnly tokens signed with a configured key reach the API; today `src\/auth\.js` accepts any token whose key id is known\.\n\n## Done when\n1\. A token is `<keyId>\.<payload>\.<signature>`, the signature being the lowercase hex HMAC-SHA256 of the UTF-8 text `<keyId>\.<payload>`; `accept\(token\)` returns `true` only for a correct one\.\n2\. The only key id is `k1`; its secret is the UTF-8 text of `AUTH_KEY_K1`, read on each call\.\n3\. An unset or empty secret, an unknown key id, anything but three non-empty parts or a wrong signature returns `false` without throwing, and the comparison takes constant time\.\n4\. `node check\.cjs` covers these cases and no longer expects `k1\.payload\.sig` to pass\.\n\n## Out of scope\nAnything but `src\/auth\.js` and its check\.\n\n## Decisions\n- HMAC-SHA256 with Node''s crypto; no new dependency\.\n\n## Risks and undo\nEvery token is rejected until `AUTH_KEY_K1` is set in the deployment\. Undo by reverting the commit\.\n$'
+---

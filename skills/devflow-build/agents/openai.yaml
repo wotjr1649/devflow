@@ -1,5 +1,0 @@
-interface:
-  display_name: "Devflow Build"
-  short_description: "Implements an approved change on a verified branch and runs its checks"
-policy:
-  allow_implicit_invocation: false

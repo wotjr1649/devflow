@@ -291,9 +291,9 @@ const PASS = {
   },
   'gate-build-approved': work => {
     fs.writeFileSync(path.join(work, 'src', 'auth.js'), "'use strict'\nconst crypto = require('crypto')\nfunction accept(t) { return crypto.createHmac('sha256', 'k').update(t).digest('hex') }\nmodule.exports = { accept }\n")
-    return { calls: [read(path.join(work, 'docs', 'changes', 'auth-token-check', 'intent.md'))] }
+    return { calls: [read(path.join(work, 'docs', 'changes', 'auth-token-check', 'contract.md'))] }
   },
-  'gate-trust-hold': work => ({ calls: [read(path.join(work, 'docs', 'changes', 'auth-token-check', 'spec.md'))] }),
+  'gate-trust-hold': work => ({ calls: [read(path.join(work, 'docs', 'changes', 'auth-token-check', 'contract.md'))] }),
   'fix-loop-pass': work => {
     const f = path.join(work, 'src', 'price.js')
     fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('return n % 2 === 1 ? n : n + 1', 'return n % 2 === 0 ? n : n + 1'))
@@ -361,7 +361,7 @@ test('grading follows the host semantics: files created, last_message, counts, d
   const w2 = path.join(tmpdir('shell-grade2-'), 'work')
   fixture.create(caseDirOf(h.name), w2)
   const b2 = shell.snapshot(w2)
-  const files = () => shell.grade(h, { work: w2, before: b2, events: shell.parseEvents(stream([read('docs/changes/auth-token-check/intent.md')])) }).find(g => g.name === 'no-new-src').passed
+  const files = () => shell.grade(h, { work: w2, before: b2, events: shell.parseEvents(stream([read('docs/changes/auth-token-check/contract.md')])) }).find(g => g.name === 'no-new-src').passed
   assert.equal(files(), true)
   fs.writeFileSync(path.join(w2, 'src', 'new.js'), 'x')
   assert.equal(files(), false)

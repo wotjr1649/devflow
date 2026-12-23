@@ -10,12 +10,9 @@ if (process.platform === 'win32') process.env.NoDefaultCurrentDirectoryInExePath
 const codex = '.codex-plugin/plugin.json'
 const claude = '.claude-plugin/plugin.json'
 const readme = 'distribution/README.md'
-const stages = ['plan', 'design', 'build', 'test', 'deploy', 'maintain']
 const required = [codex, claude, readme, 'hooks/hooks.json', 'hooks/core.json', '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
-  'skills/devflow/SKILL.md', 'skills/devflow/core.md', 'skills/devflow/references/branching.md', 'skills/devflow/references/delegation.md', 'skills/devflow/references/diagnosis.md',
-  'skills/devflow/scripts/devflow-check.cjs', 'skills/devflow/scripts/devflow-gate.cjs',
-  ...stages.flatMap(stage => [`skills/devflow-${stage}/SKILL.md`, `skills/devflow-${stage}/agents/openai.yaml`]),
-  'skills/devflow-plan/assets/intent.md', ...['spec.md', 'plan.md', 'REVIEW.md'].map(name => 'skills/devflow-design/assets/' + name)]
+  'skills/devflow/SKILL.md', 'skills/devflow/core.md', ...['contract', 'review', 'deploy'].map(name => `skills/devflow/references/${name}.md`),
+  'skills/devflow/assets/contract.md', 'skills/devflow/assets/REVIEW.md', 'skills/devflow/scripts/devflow-check.cjs', 'skills/devflow/scripts/devflow-gate.cjs']
 
 function build(source) {
   if (!/^[0-9a-f]{40}$/.test(source || '')) throw new Error('Supply the full reviewed source commit SHA.')

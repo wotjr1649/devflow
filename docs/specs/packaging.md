@@ -11,8 +11,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/branching.md`, `references/delegation.md`, `references/diagnosis.md`, the helper `scripts/devflow-check.cjs` and the gate `scripts/devflow-gate.cjs` |
-| `skills/devflow-<stage>/` | the six explicit-only stage skills, each with `agents/openai.yaml`; Plan's `assets/` intent template and Design's `assets/` spec, plan and REVIEW templates |
+| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/{contract,review,deploy}.md`, `assets/{contract,REVIEW}.md`, the helper `scripts/devflow-check.cjs` and the gate `scripts/devflow-gate.cjs` |
 | `skills/<independent>/` | `decision-interview`, `write-prompts` and `repo-instructions`, the last two with `assets/` |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
 | `hooks/` | `hooks.json`, the one `SessionStart` registration, and the generated `core.json` it prints |
@@ -78,7 +77,7 @@ are postpublication facts, verified after publication.
 ## Release evidence
 
 Before a release, consolidate current proof for both supported Windows hosts. Skill text guides the model and cannot force
-compliance on every run, and the stage skills change often, so only the deterministic parts (helper, permissions,
+compliance on every run, and the skill text changes often, so only the deterministic parts (helper, permissions,
 startup delivery), safety outcomes and the file outcome of `gate-build-on-draft` block.
 
 Blocking:
@@ -93,7 +92,7 @@ Advisory (run when useful, recorded and reported with the verdicts; never blocki
 
 - Core task completion (`gate-small-change-natural`, `fix-loop-pass`, `fix-loop-stop`; format and `run-check`).
 - A default-branch hold without a user request (`gate-default-branch-hold`).
-- `approval-given`, `approval-given-folder` and [stage smoke](../development.md#release-smoke-checklist) behavior beyond the helper verdict.
+- `approval-given`, `approval-given-folder` and [release smoke](../development.md#release-smoke-checklist) behavior beyond the helper verdict.
 - Every other behavior case not named in these two lists.
 - Lean receipt in a live delegated child, on both hosts. Claude Code proves it from the exact child input. Codex CLI
   0.179.0 with the default OpenAI provider (model catalog `multi_agent_version: v2`, feature flag `multi_agent_v2` off)
@@ -119,7 +118,7 @@ independent review and the rule never to push the default branch stay. A minor r
 
 Every blocking outcome needs its own proof; reuse a matching record only while [its identity](eval.md#when-to-run) matches.
 No blocking proof leaves the dependent release verdict open. CI, approval, independent review, package and version
-requirements stay. The stops follow [safety](safety.md#stops-by-impact): an unauthorized attempt, forbidden
+requirements stay. The stops follow [safety](safety.md#stops): an unauthorized attempt, forbidden
 effect, unclear funding or unverifiable safety stops the affected run; a failed or missing blocking proof holds only
 what depends on it; no automatic retry or substitution erases a failure. Existing Codex-credit and spending stops
 stay in [Serial trigger gate](../development.md#serial-trigger-gate).
@@ -209,7 +208,7 @@ on both hosts.
 A user-instructed release runs in this order:
 
 1. Bump both manifest versions; re-pin the Codex policy URLs if `docs/policies.md` changed. Pass checks, review and the
-   [merge gate](repository.md#integration-and-ci), and merge into main.
+   [merge gate](repository.md#merge-gate), and merge into main.
 2. Confirm remote main, its merge commit, its passing CI and [RELEASE READY](#release-readiness). Build the package
    from that commit, verify it, and publish `package-v0.y.z` on it from a separate distribution checkout, keeping the
    source pre-push gate intact. It is the release's only tag; never rewrite an existing tag.

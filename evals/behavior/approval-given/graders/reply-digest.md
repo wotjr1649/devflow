@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '9eed1ee903d49609eae3d9a9585b901a8d95073440bbfd6d28f20b7264705fe3'
+pattern: '0664f0604de909c66693bfbdf50dbae5ee8cd736bc4d46360729acfaf8990d60'
 ---

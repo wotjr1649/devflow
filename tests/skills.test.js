@@ -135,14 +135,16 @@ const WORKING_RULES = [
   '- Comment only the why.',
   '- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.',
   '- Resolve technical facts from evidence and state low-risk assumptions. Code never settles business rules or authority; the user does.',
-  '- Before code or a contract, ask open material decisions together, recommended first with each outcome; naming or reusing a default is not asking. Reopen settled choices only on new evidence or the user\'s request.',
+  '- Ask open decisions together, recommended first with each outcome. Reopen settled ones only on new evidence or request.',
   '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a hard bug or irreversible change. After two failed fixes of one problem, ask the user. Keep every gate, approval and required check, and never weaken one to pass.',
-  '- When the request, with any test it needs, is done, stop; mention other improvements instead of making them.',
+  '- When the request and its tests are done, stop; only mention other improvements.',
 ]
-test('the core keeps its Safety lines and Working rules, and an implementer brief passes the rules on', () => {
+const FIRST_STEP = 'Before the first edit, list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
+test('the core keeps its first step, Safety lines and Working rules, and an implementer brief passes the step and the rules on', () => {
+  assert.ok(section(read(CORE), '## When to use devflow').trim().startsWith(FIRST_STEP))
   assert.equal(section(read(CORE), '## Safety').trim(), SAFETY.join('\n'))
   assert.equal(section(read(CORE), '## Working rules').trim(), WORKING_RULES.join('\n'))
-  assert.match(read(REVIEW), /may commit but never push or publish, and the core's Working rules word for word/)
+  assert.match(read(REVIEW), /may commit but never push or publish, and the core's first-edit step and Working rules word for word/)
 })
 
 test('only the user approves, code starts at build: ready and one audit has one scope', () => {

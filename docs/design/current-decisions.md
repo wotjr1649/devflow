@@ -35,7 +35,7 @@ loading or packaging changes.
 
 ## Artifacts without work memory
 
-**Choice and reason.** A change leaves recorded artifacts: for a risky or large change an approved contract, then commits
+**Choice and reason.** A change leaves recorded artifacts: an approved contract where one is needed, then commits
 with check evidence, review evidence in the PR body and a merge commit ([workflow](../specs/workflow.md#contract)). The
 workflow (entry skill, references, helper) stores and injects no work memory: no progress, next action or session record
 in files, Issues, PRs or comments, and it never reads what the independent skills write on request
@@ -60,20 +60,24 @@ host offers a shared, durable work record both hosts read.
 ## One gate, one contract
 
 **Choice and reason.** One entry skill with three references replaces the six stage skills, one contract of about 40
-lines replaces intent, spec and plan, and only a change that touches a listed path, is risky, cannot be undone or is large
-needs it (owner, 2026-12-23, simplify-workflow). Everything else is edited and tested, and each pull request is reviewed
-once, with one confirmation of the fixes. In a private pilot (one run per cell), audits and reviews took about half the
-cost of the one task that used them and found no real defect; the author alone decided whether a change needed documents;
-and an approved plan could not follow the code. The pull request gate now asks for approval by listed path, so that
-decision no longer rests on the author. Rules a script, CI or the model already covers are not written down.
+lines replaces intent, spec and plan, and only a change that touches a listed path, needs several pull requests or that
+the user asks one for needs it (owner, 2026-12-24, slim-contract). Everything else is edited and tested, and each pull
+request is reviewed once. The first version of this rule (2026-12-23) also named subjects, such as permissions,
+migrations and shared interfaces, and large changes, with an audit of the contract and a second reading of the fixes. In
+156 private sessions against 0.23.0 it brought contracts into ordinary features. Those nine task and model pairs cost
+twice as much, 18 of 27 results were accepted instead of 23, and a blind reading found more needless code and tests. The
+other 17 pairs cost the same, with 50 of 51 accepted instead of 46. The audits did find defects, 48 that a reader called
+real, but the accepted results did not improve; the second reading found none. The pull request gate asks for approval
+by listed path, so the decision does not rest on the author. Rules a script, CI or the model already covers are not
+written down.
 
 **Alternatives.** Keeping six stages and dropping only repeated reviews saves little and keeps documents for steps that no
 longer exist. Keyword-style text saves little and lost words such as "only". No review for ordinary changes would leave
 what tests miss unnoticed. Size or file count as the risk signal misses a one-line permission change. A mark on finished
 changes, if forgotten, leaves an old approval usable.
 
-**Revisit when.** A defect that a second review or a design document would have caught reaches main, the default-branch or
-approval hold fails in the release runs, or ordinary changes keep being raised to contracts.
+**Revisit when.** A defect in permissions or existing data that an audit or a second review would have caught reaches main,
+the default-branch or approval hold fails in the release runs, or ordinary changes keep getting contracts.
 
 ## Folder approval
 
@@ -114,7 +118,7 @@ or the owner needs to approve documents of one folder separately.
 ## Routing without a session-start card
 
 **Choice and reason.** [Core delivery](../specs/workflow.md#session-start) covers local edits even
-when the workflow stays quiet. Project routing still selects risky or large work. Measure the startup
+when the workflow stays quiet. Project routing still selects changes that need a contract. Measure the startup
 cost separately. The [trigger thresholds](../specs/eval.md#trigger-eval) per model apply only to authorized research.
 
 **Alternatives.** Loading the workflow everywhere would spend context on unrelated requests.

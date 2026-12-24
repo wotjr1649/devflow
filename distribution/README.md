@@ -1,8 +1,8 @@
 # Devflow plugin distribution
 
-Devflow is a development workflow plugin for AI agents. An ordinary change is edited and tested; a risky or large change
-waits for your approval of a one-page contract, and each pull request gets one independent review. It works with or
-without Git. GitHub Issues are optional.
+Devflow is a development workflow plugin for AI agents. An ordinary change is edited and tested. A change waits for your
+approval of a one-page contract only when it touches a path you list, needs several pull requests or you ask for one.
+Each pull request gets one independent review. It works with or without Git. GitHub Issues are optional.
 
 Install Node.js 24 or later on your PATH for the helper's approval check. Install and update
 `devflow@wotjr1649` through the [shared marketplace](https://github.com/wotjr1649/marketplace).

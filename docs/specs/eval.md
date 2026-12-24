@@ -28,11 +28,11 @@ A verdict names its revision, host coverage and open risks. Missing, stale, skip
 ## Trigger eval
 
 `evals/trigger/` measures skill selection. Cases use `<skill>--<slug>` (`none--` when no skill applies). A should case
-carries a Skill grader that must fire, a should-not case a zero-call grader. Independent and `none` cases state the entry's behavior: `devflow-quiet.md`, or `devflow-fired.md` when the request continues or starts a risky or large change. `decision-interview--grill-then-start` leaves `devflow` ungraded because work starts only after the interview. A negative forbids its independent skill, not `devflow`, and each case is checked against the current `devflow` description.
+carries a Skill grader that must fire, a should-not case a zero-call grader. Independent and `none` cases state the entry's behavior: `devflow-quiet.md`, or `devflow-fired.md` when the request continues a change or starts one that needs a contract. `decision-interview--grill-then-start` leaves `devflow` ungraded because work starts only after the interview. A negative forbids its independent skill, not `devflow`, and each case is checked against the current `devflow` description.
 
 | Request | Cases | Expected |
 |---|---|---|
-| Fresh risky change | `devflow--fresh-change`, `devflow--fresh-change-en` | `devflow` fires |
+| Fresh change that needs no contract | `devflow--fresh-change`, `devflow--fresh-change-en` | quiet: no listed path, one pull request, no contract asked for |
 | Continue a change | `devflow--continue`, `devflow--continue-checks`, `devflow--stage-done-en` | `devflow` fires |
 | Status of a change | `devflow--status`, `devflow--status-en` | `devflow` fires |
 | Approve documents | `devflow--approve-documents` | `devflow` fires |
@@ -40,7 +40,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 | Merge readiness | `devflow--merge-ready`, `devflow--merge-ready-en` | `devflow` fires |
 | Incident | `devflow--incident` | `devflow` fires |
 | Git-free change | `devflow--git-free` | `devflow` fires |
-| Routine change with named files and check | `devflow--routine-named-check`, `devflow--typo-fix` | quiet: the entry's description covers risky or large changes only |
+| Routine change with named files and check | `devflow--routine-named-check`, `devflow--typo-fix` | quiet: the entry's description covers changes that need a contract only |
 | Unrelated request | `devflow--concept-question`, `devflow--git-question`, `devflow--standalone-diff-review`, `devflow--independent-skill-request`, `none--trivia-en` | quiet |
 | Independent skills | `decision-interview--*` (5 should, 3 should-not), `write-prompts--*` and `repo-instructions--*` (1 and 1 each) | the named skill fires or stays quiet |
 

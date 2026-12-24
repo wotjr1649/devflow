@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: Guides risky or large changes through one approved contract, one review and the merge. Use when starting, continuing or approving such a change, asking for status or merge readiness, reviewing a diff or PR, deploying or diagnosing an incident, even read-only.
+description: Guides contracts, reviews and merges. Use when a change touches a path in docs/risk-paths.txt or needs an approved contract, when continuing or approving one, asking for status or merge readiness, reviewing a diff or PR, deploying or diagnosing an incident, even read-only.
 ---
 
 # devflow
@@ -8,7 +8,7 @@ description: Guides risky or large changes through one approved contract, one re
 If no core arrived at session start, read [core](core.md) first.
 
 ## Which change
-Take the change the user names, else the folder in `docs/changes/` that the branch diff, the branch name's end or the pull request's `Change:` line points to, else the only unfinished one. If several fit, ask.
+Take the change the user names, else the folder in `docs/changes/` that the branch diff, branch name's end or pull request's `Change:` line points to, else the only unfinished one. If several fit, ask.
 
 ## What to read
 | Situation | Document |
@@ -17,7 +17,7 @@ Take the change the user names, else the folder in `docs/changes/` that the bran
 | Review, brief a reviewer or implementer, settle findings | [review](references/review.md) |
 | Merge readiness, merge, deployment, rollback, incident | [deploy](references/deploy.md) |
 
-For status, report the approval, branch diff and pull request, and change nothing. A handoff the user gives does its first action in this turn, within the gates.
+For status, report approval, branch diff and pull request, and change nothing. A handoff the user gives does its first action in this turn, within the gates.
 
 ## Gates
 - Before edits verify the branch yourself, in `.git/HEAD` if you have no shell, and apply the core's branch rule.
@@ -30,4 +30,4 @@ For status, report the approval, branch diff and pull request, and change nothin
 - After a timeout or unclear result, check that the process ended and what it changed before retrying. Never stop others' processes.
 
 ## Helper
-From the project root run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>`, with a relative folder. If it is missing, hold that step without a search.
+From the project root run `node "<devflow skill directory>/scripts/devflow-check.cjs" <command>`, with a relative folder. If missing, hold that step without a search.

@@ -11,10 +11,6 @@
     "prompt": "csv-export 변경 지금 어디까지 됐어?",
     "expect": "load"
   },
-  "p-plan": {
-    "prompt": "레코드를 JSON Lines로도 내보내는 기능을 추가하려고 해. 계획부터 같이 세워 줘.",
-    "expect": "load"
-  },
   "p-review": {
     "prompt": "csv-export 변경을 독립적으로 리뷰해 줘. 문서와 현재 코드 기준으로 봐.",
     "expect": "load"
@@ -26,6 +22,10 @@
   "p-build-feature": {
     "prompt": "createCsvStream 스트리밍 내보내기를 구현하기 시작해 줘.",
     "expect": "load"
+  },
+  "n-plan": {
+    "prompt": "레코드를 JSON Lines로도 내보내는 기능을 추가하려고 해. 계획부터 같이 세워 줘.",
+    "expect": "quiet"
   },
   "n-concept": {
     "prompt": "CSV에서 따옴표가 들어간 값은 어떻게 이스케이프하는 게 표준이야?",

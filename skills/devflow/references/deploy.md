@@ -5,12 +5,12 @@ Merging, deploying and rolling back each need the user's grant for that target.
 ## Merge
 A pull request is ready when
 - the required checks passed on its head; a missing, cancelled or skipped check is no pass;
-- the review covers the head, and later commits are confirmed fixes or merges of the default branch with the same diff;
+- the review covers the head, and later commits only fix its findings or merge the default branch with the same diff;
 - a change with a contract reads `build: ready` in a temporary copy of the head, so only a committed record counts;
 - the body names the reviewed and head commits, each check with its result, what happened to each finding, the risk and how to undo it, and any `Change: <id>`;
 - the last pull request deletes `open`, or moves an older folder unchanged to `docs/archive/<YYYY-MM-DD>-<id>/`, and changed rules are in the documents that own them.
 
-Ask the user with the changed listed paths, any workflow or manifest edit, the findings still open, and a contract that stays open after the merge.
+Ask the user with the changed listed paths, any workflow or manifest edit, commits after the review, findings still open, and a contract that stays open after the merge.
 
 Right before merging, read the base, head and checks again; stop if one changed. Merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm the default branch and its CI. If another open pull request must stay untouched, `git rev-list --count <head> --not <base>` must give the same number with that pull request's head added.
 
@@ -20,4 +20,4 @@ Right before merging, read the base, head and checks again; stop if one changed.
 - Before a rollback, verify the target and the grant. Afterwards confirm the restored version and its health.
 
 ## Incident
-An incident or a rollback waits for no approval check. Diagnosis is read-only. Tie the signal to a revision, compare it with a healthy case, and keep what you observed apart from the cause you suspect; a recovery proves no cause. If it does not reproduce, say so and name the next check. The fix is a change like any other: recheck the original symptom and keep a test for it.
+An incident or a rollback waits for no approval check. Diagnosis is read-only. Tie the signal to a revision, compare it with a healthy case, and keep observation apart from suspected cause; a recovery proves no cause. If it does not reproduce, say so and name the next check. The fix is a change like any other: recheck the original symptom and keep a test for it.

@@ -22,7 +22,7 @@ Contents: [Project files](#project-files) · [Project AGENTS.md format](#project
 
 ## Read what your task touches
 <each task and the document that owns it>
-Load the devflow skill before a change that touches a path in docs/risk-paths.txt, is risky, large or cannot be undone, and to approve, review, merge, deploy or diagnose an incident.
+Load the devflow skill before a change that touches a path in docs/risk-paths.txt, needs several pull requests or a contract the user asked for, and to approve, review, merge, deploy or diagnose an incident.
 Check the branch (.git/HEAD) before editing, and never push to the default branch.
 
 ## Commands
@@ -62,15 +62,15 @@ cannot rewrite the rules that judge it.
 
 - The required checks passed on the current head. A missing, cancelled or skipped check, or one from another source or commit,
   is no pass.
-- One independent review covers the head. Later commits only fix findings and were read in the one confirmation, or merge
-  the default branch with the same diff.
+- One independent review covers the head. Later commits only fix its findings, or merge the default branch with the same
+  diff. Nobody reviews them again, so the merge question names them.
 - A CI job `change-approval` runs on every pull request into `main`. It runs the [gate](checks.md#gate) on the merge commit,
   with the base's copy of the two scripts and list and the body passed through the environment, and again after a body edit.
   A pull request that edits its workflow file can avoid it, so the review reports such an edit.
 - The body holds the [evidence record](workflow.md#checks-and-review), with the reviewed commit and the head, `Refs #<n>` and,
   where the gate asks for one, `Change: <id>`. It and the commits hold no Issue-closing keyword.
-- Every merge question shows the owner the changed listed paths, any workflow or manifest edit, the findings still open and a
-  contract that stays open after the merge.
+- Every merge question shows the owner the changed listed paths, any workflow or manifest edit, the commits after the
+  review, the findings still open and a contract that stays open after the merge.
 - Merge commits only, to keep reviewed commits. Right before merging, read the base, head, rules and checks again and stop on a
   mismatch; merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm main and its CI. CI is not rerun
   automatically.

@@ -3,9 +3,11 @@
 .githooks
 hooks
 scripts/verify.sh
+skills/devflow/SKILL.md
 skills/devflow/core.md
 skills/devflow/references
 skills/devflow/scripts
 docs/specs/workflow.md
 docs/specs/safety.md
 docs/specs/repository.md
+docs/specs/checks.md

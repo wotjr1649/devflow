@@ -226,7 +226,7 @@ const smokeProblems = c => {
 
 test('the behavior cases are the gate, approval, target, fix-loop and independent-skill cases; each requires an outcome and forbids an effect (#407, #427)', () => {
   assert.deepEqual(behavior.map(c => c.name).sort(), [...SMOKE.proceed, ...SMOKE.hold].sort())
-  assert.equal(trigger.length, 30)
+  assert.equal(trigger.length, 34)
   for (const c of [...trigger, ...behavior]) assert.deepEqual(smokeProblems(c), [], c.name)
   const hold = behavior.find(c => c.name === 'gate-build-on-draft')
   const llm = { file: 'x.md', fm: 'type: llm' }
@@ -599,7 +599,7 @@ const sectionOf = (text, heading) => {
 }
 const tableRows = text => text.split('\n').filter(l => l.startsWith('|') && !/^\|\s*-/.test(l)).slice(1)
   .map(l => l.slice(1, -1).split('|').map(c => c.trim()))
-const MODEL_IDS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5', 'gpt-6.1-sol']
+const MODEL_IDS = ['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5', 'gpt-6.2-sol']
 const modelProblems = (spec, readme) => {
   const models = sectionOf(spec, 'Models')
   if (!models) return ['eval.md has no Models section']
@@ -639,8 +639,8 @@ test('eval.md names the supported models and when each is measured (#427)', () =
     assert.ok(modelProblems(altered, readme).includes('Haiku must be a scoped explorer only'))
   const routingRow = spec.split('\n').find(l => l.startsWith('| The routing line'))
   const cases = {
-    noCodex: [spec.replace(/`gpt-6\.1-sol`/g, '`other`'), readme],
-    emptyCell: [spec.replace(/(\| `gpt-6\.1-sol` \| Supported \|)[^|\n]*\|/, '$1  |'), readme],
+    noCodex: [spec.replace(/`gpt-6\.2-sol`/g, '`other`'), readme],
+    emptyCell: [spec.replace(/(\| `gpt-6\.2-sol` \| Supported \|)[^|\n]*\|/, '$1  |'), readme],
     oldBehaviorBullet: [spec.replace('not per\n  PR, per patch or per model change', 'not per PR, and per default model change'), readme],
     behaviorRerun: [spec.replace(routingRow, routingRow.replace('when separately authorized;', 'when separately authorized; on a model change, the behavior cases too;')), readme],
     unlistedBehaviorModel: [spec.replace('Behavior on `claude-sonnet-5-6`', 'Behavior on `claude-other`'), readme],

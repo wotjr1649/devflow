@@ -78,6 +78,10 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
 - [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)
   - Check finished work against completion criteria and drop redundant verification steps. Devflow runs each check
     [once](../specs/workflow.md#checks-and-review).
+- [A practical guide to shipping with Claude Code](https://claude.dev/blog/the-work-after-you-open-a-pr/)
+  - Failed checks and review comments are the work after a pull request opens. Devflow settles them like findings, but the
+    article's commands that watch and fix a pull request are not adopted.
+  - A check of the change reports the steps that were run and what was seen. Devflow puts this in the pull request body.
 - [OpenSpec](https://github.com/Fission-AI/OpenSpec): the stage follows from which artifacts exist, and a finished change
   moves to an archive while settled contracts move to the current specs.
 - [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills): thin, explicitly invoked stage commands and no

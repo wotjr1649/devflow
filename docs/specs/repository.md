@@ -61,13 +61,13 @@ cannot rewrite the rules that judge it.
 
 - The required checks passed on the current head. A missing, cancelled or skipped check, or one from another source or commit,
   is no pass.
-- One independent review covers the head. Later commits only fix its findings and were read in the one confirmation, or merge
+- One independent review covers the head. Later commits only fix findings and were read in the one confirmation, or merge
   the default branch with the same diff.
 - A CI job `change-approval` runs on every pull request into `main`. It runs the [gate](checks.md#gate) on the merge commit,
   with the base's copy of the two scripts and list and the body passed through the environment, and again after a body edit.
   A pull request that edits its workflow file can avoid it, so the review reports such an edit.
-- The body names the reviewed commit and the head, the checks, the review, `Refs #<n>` and, where the gate asks for one,
-  `Change: <id>`. It and the commits hold no Issue-closing keyword.
+- The body holds the [evidence record](workflow.md#checks-and-review), with the reviewed commit and the head, `Refs #<n>` and,
+  where the gate asks for one, `Change: <id>`. It and the commits hold no Issue-closing keyword.
 - Every merge question shows the owner the changed listed paths, any workflow or manifest edit, the findings still open and a
   contract that stays open after the merge.
 - Merge commits only, to keep reviewed commits. Right before merging, read the base, head, rules and checks again and stop on a

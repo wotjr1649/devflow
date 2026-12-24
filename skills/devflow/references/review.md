@@ -14,7 +14,7 @@ If this session neither wrote the change nor briefed its author, review here wit
 - A finding needs a file and line, and an input, state and outcome verified in the code; mark others uncertain.
 
 ## Settle the findings
-- Fix each finding, refute it with evidence, or ask the user to defer it. Without permission to edit, report and stop.
+- Outside review comments and failed checks count as findings. Fix each finding, refute it with evidence, or ask the user to defer it; a required check must still pass. Without permission to edit, report and stop.
 - If the reviewer raises a change whose code exists, the owner approves its contract together with the diff.
 - After the fixes, a reviewer who is not the author reads everything from the reviewed commit to the head, once, and also reports changes that no finding asked for. Take what stays open to the user, not to another round.
 

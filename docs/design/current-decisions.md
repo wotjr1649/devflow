@@ -164,8 +164,8 @@ is set, so there a skill is chosen by its name or an explicit mention.
 
 `write-prompts` ships one skeleton per frequent prompt kind in `assets/` (#549) and no longer audits prompts. The audit
 procedure it carried since #325 (verdicts, SHA-256 and pass counting) is replaced by a self-check before handover, and
-dispatch and execution stay with the caller. No trigger case covers the boundary between task
-prompts and host-loaded instructions yet.
+dispatch and execution stay with the caller. One trigger case each measures
+the selection of `write-prompts` and `repo-instructions`; no case grades that the other of the two stays quiet.
 
 `repo-instructions` (#553) ships the AGENTS.md and CLAUDE.md skeletons, which are also devflow's project AGENTS.md format, so a
 repository has one layout. It replaced an instruction-design skill whose audits Claude Code's `/doctor

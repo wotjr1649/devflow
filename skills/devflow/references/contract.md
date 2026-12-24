@@ -1,21 +1,21 @@
 # Contract
 
 ## Does the change need one
-The core (`../core.md`) names the cases. A shared interface is one other systems rely on. Large means several pull requests, or competing designs the owner would want to choose between.
+The core (`../core.md`) names the cases. A shared interface is one other systems rely on. Large means several pull requests, or competing designs the owner would choose between.
 
-You and the reviewer may raise a change. Only the owner lowers one, and a listed path only by changing the list. Without a list, say your judgment in one line of the report.
+You and the reviewer may raise a change. Only the owner lowers one, and a listed path only by changing the list. Without a list, report your judgment in one line.
 
 ## Write it
-With the open decisions answered, fill in the [template](../assets/contract.md) as `docs/changes/<id>/contract.md`. For several pull requests add an empty file `open` beside it; the last one deletes it.
+Until the user answers the open decisions, change no draft, not even to fill an obvious gap. Then fill in the [template](../assets/contract.md) as `docs/changes/<id>/contract.md`. For several pull requests add an empty file `open` beside it; the last one deletes it.
 
 If it concerns authentication or permissions, secrets, data deletion or migration, or approval or safety rules, get one audit of the text, no second one, by a fresh read-only agent briefed as a reviewer.
 
 ## Get approval
-Run `approval <folder>` and ask the user once, with the scope, the risks, the audit's findings, what you changed for them, and the digest. Only the user approves that exact text; silence, a part or another choice is none. Then run `approve <folder> <digest> --by <name>` and commit `approval.json` with the contract when commits are authorized.
+Run `approval <folder>` and ask the user once, with the scope, risks, audit findings, your changes for them, and the digest. Only the user approves that exact text; silence, a part or another choice is none. Then run `approve <folder> <digest> --by <name>` and commit `approval.json` with the contract when commits are authorized.
 
 Any edit to the contract needs approval again. Show the diff since the approved commit, or say that no approved copy exists. A record received from elsewhere counts only after the user confirms it.
 
 ## Build
-The build order goes in the pull request body. Ask first when the goal, criteria, scope or a risk would change.
+Build order goes in the pull request body. Ask first when the goal, criteria, scope or a risk would change.
 
-A contract on the default branch without `open` is finished: new work needs a changed contract and a new approval. An older folder with `intent.md` works as before.
+A contract on the default branch without `open` is finished: new work needs a changed contract and new approval. An older `intent.md` folder works as before.

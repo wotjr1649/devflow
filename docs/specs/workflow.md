@@ -37,6 +37,8 @@ to choose between. File count does not decide it.
   40 lines, from the [template](../../skills/devflow/assets/contract.md). Only a technical choice that the owner would not
   want to make stands as proposed. It has no relative link, build order or progress, and
   only publishable text. `<id>` is a lowercase kebab slug that no other folder uses.
+- While a decision that only the user can make is open, a draft stays unchanged, even where it has an obvious gap. The agent
+  names the gap in its reply.
 - Build order goes in the pull request body, and changed rules go into the owning spec in the same pull request.
 - A contract stays where it is and is finished once it is on the default branch. A change that needs several pull requests
   keeps an empty file `open` beside its contract, and the last one deletes it. New work on a finished change needs a changed
@@ -63,6 +65,8 @@ fresh read-only audit before the question. There is no second audit.
 
 - The affected tests run once after a change. The agent runs the full tests once at the pull request, or without one when the
   work ends. CI and a push hook run by their own rules. A passing test runs again only after the code changed.
+- Tests that the user rules out hold up no edit and are reported as unrun. The approval, the branch rule, a required check and
+  the review stay.
 - A bug starts with a failing test. A bug that is hard to reproduce or a change that cannot be undone may be checked as much
   as it needs.
 - Each pull request gets one review by a fresh reviewer that did not write the change, on the whole diff, against the

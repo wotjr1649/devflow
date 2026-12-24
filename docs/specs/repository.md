@@ -36,8 +36,9 @@ Check the branch (.git/HEAD) before editing, and never push to the default branc
 
 - The two sentences stay because Codex delivers no core until its hook is trusted.
 - Keep AGENTS.md and CLAUDE.md together within 60 lines. CLAUDE.md is `@AGENTS.md` and only what holds for Claude Code alone.
-  Leave out what goes stale (versions, counts, dates, status, file lists) and what the code or CI already shows. Do not restate
-  the user's global instructions.
+  Leave out what goes stale (versions, counts, dates, status, file lists) and what the code or CI already shows. In a
+  repository only the user works in, do not restate the user's global instructions; when
+  that is unknown, keep the rule.
 - A file being AGENTS.md creates no new authority.
 
 ## REVIEW.md format
@@ -55,7 +56,7 @@ cannot rewrite the rules that judge it.
   skip-worktree. It runs with Git's local environment variables unset, because the checks create other repositories. A clone
   enables it with `git config core.hooksPath .githooks`.
 - CI (`.github/workflows/test.yml`) runs for every pull request on Windows with Node 24 and 26, Linux 26 and macOS 26, on the
-  merge result, and on Linux for every push to main. The Linux job also checks the token budget and Issue-closing keywords.
+  merge result, and on Linux for every push to main. A job stops after 15 minutes. The Linux job also checks the token budget and Issue-closing keywords.
 
 ## Merge gate
 

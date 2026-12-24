@@ -81,6 +81,11 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - A hook's `additionalContext` and its plain stdout are each capped at 10,000 characters. Longer text is saved to a file, and
   the model gets the path and a preview of at most 2,000 characters without being asked to read the file, so the core must
   stay below the cap ([hooks](https://code.claude.com/docs/en/hooks), checked 2026-12-24).
+- Observation (2026-12-25, 2.1.358, Windows, Git Bash): when a Bash command holds a heredoc, its standard input stays open, so a
+  `cat > file` without input in the same command waits until the 120 second limit. Without a heredoc it ends at once.
+- Each Bash command first runs the file that a `SessionStart` hook filled through `CLAUDE_ENV_FILE`. PowerShell commands get
+  its variables only when every line in it, across all hooks, is a plain assignment
+  ([hooks](https://code.claude.com/docs/en/hooks#persist-environment-variables), checked 2026-12-25).
 - Path variables: `${CLAUDE_PLUGIN_ROOT}` (installed location, changes with each version), `${CLAUDE_PLUGIN_DATA}`
   (persists across updates).
 - `CLAUDE.md` at the plugin root is not loaded. Validate with `claude plugin validate <dir>`.

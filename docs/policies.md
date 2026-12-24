@@ -7,7 +7,8 @@ This page describes how the Devflow plugin handles development records and how i
 Devflow reads the project instructions, change documents, specs, working tree, Git history and pull requests the
 requested task needs. It stores no work memory: no progress file, session record or status comment. Its helper reads the
 change documents it checks and writes only the approval record in that change folder; it runs no other program and uses no
-network. Records can contain project paths, task details, and test evidence. Keep
+network. In Claude Code its session-start hook adds one fixed line, `exec </dev/null`, to the host's environment file for that
+session, so that shell commands do not wait for input. Records can contain project paths, task details, and test evidence. Keep
 private evidence in the project’s approved local storage.
 
 Devflow uses the configured GitHub CLI identity to read pull requests; it writes Issues, PRs or comments only when the

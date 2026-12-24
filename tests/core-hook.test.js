@@ -130,6 +130,8 @@ else {
 const exec = (shell, rootValue, { cwd = base, env = {}, text = shell.text } = {}) => new Promise(resolve => {
   const vars = { ...process.env, ...env }
   delete vars.CLAUDE_PLUGIN_ROOT
+  // The tests may run inside a session whose environment file is live.
+  if (!('CLAUDE_ENV_FILE' in env)) delete vars.CLAUDE_ENV_FILE
   if (rootValue !== undefined) vars.CLAUDE_PLUGIN_ROOT = rootValue
   const child = spawn(shell.file, [...shell.args, text], { cwd, env: vars, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
   let stdout = '', stderr = ''
@@ -185,6 +187,31 @@ describe('shell delivery', { concurrency: 8 }, () => {
       const absent = shell.text.replace(PWSH, 'C:\\Program Files\\PowerShell\\7\\absent.exe')
       assert.notEqual(absent, shell.text)
       await silent(shell, good, { text: absent }, 'pwsh.exe missing')
+    })
+  }
+
+  for (const shell of shells.filter(s => !s.ps)) {
+    test(shell.name + ': the session environment file gets one line that closes standard input, and the core still prints (stdin-hang 2)', { skip: shell.skip }, async () => {
+      const envFile = place('env ' + shell.name.replaceAll('/', '_') + '.sh')
+      fs.writeFileSync(envFile, 'export KEPT=1\n')
+      const r = await exec(shell, good, { env: { CLAUDE_ENV_FILE: envFile } })
+      assert.deepEqual([r.status, r.stdout, r.stderr], [0, SAMPLE, ''])
+      const text = fs.readFileSync(envFile, 'utf8')
+      assert.equal(text, 'export KEPT=1\nexec </dev/null\n', 'appended, the line of another hook kept')
+      // The host runs the file before the command. Standard input is a pipe nobody closes, as in the hang.
+      const run = prefix => new Promise(resolve => {
+        const child = spawn(shell.file, [...shell.args, prefix + "cat; cat <<'EOF'\nb\nEOF"], { cwd: base, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
+        let stdout = ''
+        child.stdout.setEncoding('utf8').on('data', d => { stdout += d })
+        const timer = setTimeout(() => { stdout = 'waits'; child.stdin.end() }, 5000)
+        child.on('close', () => { clearTimeout(timer); resolve(stdout) })
+      })
+      assert.equal(await run(''), 'waits' + 'b\n', 'control: without the line the command waits')
+      assert.equal(await run(text), 'b\n')
+      const unwritable = await exec(shell, good, { env: { CLAUDE_ENV_FILE: base } })
+      assert.deepEqual([unwritable.status, unwritable.stdout, unwritable.stderr], [0, SAMPLE, ''], 'a file that cannot be written')
+      await silent(shell, noFile, { env: { CLAUDE_ENV_FILE: envFile } }, 'no core.json')
+      assert.equal(fs.readFileSync(envFile, 'utf8'), text, 'without a delivery nothing is written')
     })
   }
 

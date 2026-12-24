@@ -129,3 +129,7 @@ The only `SessionStart` registration delivers the [core](../../skills/devflow/co
 Subagents get no startup context. Supported shells: [core delivery](../development.md#core-delivery). Where a host skips
 delivery, the [AGENTS.md sentences](repository.md#project-agentsmd-format) still select devflow, or the user invokes it; the
 entry then links the core. Never install a fallback automatically.
+
+When the host names a session environment file (`CLAUDE_ENV_FILE`, Claude Code only), the same command also appends the one
+line `exec </dev/null` to it. Bash commands then get an empty standard input instead of waiting for one until their time
+limit ([host facts](../research/host-facts.md#claude-code)). It writes nothing else, and a failed write changes nothing.

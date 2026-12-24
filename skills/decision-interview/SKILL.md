@@ -5,7 +5,7 @@ description: Interviews the owner on open decisions, challenges proposals or ask
 
 # Decision interview
 
-Map the open decisions as a tree: each decision branches into the decisions that depend on it.
+Map the open decisions as a tree: each decision branches into the decisions that depend on it. For a proposal, treat its weak assumptions and likely failures as open decisions.
 
 Each round, ask every decision whose prerequisites are settled. Number the questions and give each your recommended answer with its reason, worded so "yes" accepts it. Ask each round with AskUserQuestion, request_user_input or request_user_input_async when available, then wait for the answers. Silence, a cancelled prompt or a timeout answers nothing: report the decision as open and wait instead of asking again.
 

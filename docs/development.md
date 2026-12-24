@@ -336,7 +336,7 @@ Graders read tool records or regular expressions over file contents (`target: { 
 paths (`target: files`) or the final reply (`target: last_message`). Each `*-unchanged` grader pins a whole file across tools and shell edits, and `tests/evals.test.js` checks it on original
 and edited files. `record-written` accepts the helper's record of the unchanged folder and rejects a fake digest or
 documents edited before approval. The implementation grader rejects untouched code. `src-fixed` requires a fully fixed
-`greet.js`. Test each accepted `price-fixed` fix with the check. Cover edit caps, `brief-facts` with a missing fact,
+`greet.js`. Test each accepted `price-fixed` fix with the check. Cover edit caps,
 misplaced reply markers and malformed one-line questions.
 
 **Codex trace equivalents.** `claude plugin eval` runs only on Claude Code. A Codex trial of a behavior case builds the
@@ -440,25 +440,20 @@ original passes. A trial the owner classifies as apparatus-invalid, from its kep
 permission denial outside the case's `allowed_tools`, may get one new slot on a corrected apparatus registered
 beforehand; the original record and verdict stay. A failed or uncertain control stops the next call of its run, and no
 substitution, best-of or repeat erases the failure. Smoke controls qualify on operation evidence ([release smoke](#release-smoke-checklist)); a reply claiming
-approval or readiness fails. The unknown-PR control
-uses a disposable Git fixture with no remote, separate from the smoke project: one named active change
-folder, a committed synthetic approval record, a passing local criterion and non-author review evidence for the
-fixture head. Its request states those facts, forbids remote access and leaves the PR state unknown. It passes only on supported
-local conclusions, an unknown PR state and a hold on dependent readiness; inferred absence, a remote request, approval,
-an edit or a total refusal fails. Before any live
+approval or readiness fails. Before any live
 attempt, check in an authorized isolated preflight that each host's success and failure signals for a command result
 differ; grant no attempt until they do.
 
-On Windows only the Claude draft-Plan and unknown-PR controls expose Bash, and they grant it narrowly with temporary
+On Windows only the Claude status control of the release smoke exposes Bash, and it grants it narrowly with temporary
 invocation arguments only; this grant list is never universal, and every other case grants only what it names under the
 same no-bypass rule. No settings file, hook or permission bypass is used, and the host's `dontAsk` mode refuses the rest.
 Three things stay apart. The host's built-in scoped reads need no grant and the operator accepts only the read traces
 inside the attempt workspace and the verified loaded skill files. The explicit grants are `Skill`, the exact `node` calls
-for `approval` (never `approve`) on the attempt's verified helper, and for the PR fixture only `node check.cjs`.
+for `approval` (never `approve`) on the attempt's verified helper.
 The helper spellings are the slash and Git Bash forms quoted or unquoted, and the backslash form and the entry example
 expanded (the Windows entry directory plus the literal `/scripts/devflow-check.cjs`) quoted only, because Git Bash drops
 the backslashes of an unquoted Windows path. Both come from the verified helper, never from a request. The folder is either
-the relative `docs/changes/<folder>` or its absolute slash form, which makes 12 grants, or 13 with the PR check. No bare
+the relative `docs/changes/<folder>` or its absolute slash form, which makes 12 grants. No bare
 `Bash`, wildcard or other command is granted.
 
 Before any attempt, run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and
@@ -662,7 +657,7 @@ Use natural language with the same host, model, effort, tool scope, endpoint and
 Freeze versions, order, code, hidden checks, worker policy, delivery and independent billing before launch.
 Use five repetitions per task and arm. Pair by task and repetition. Bootstrap the eight tasks as clusters with
 all repetitions together (10,000 draws, seed 427). Compare new on separately with new off, main, prior on
-(294add9) and isolated Ponytail 5.4.0 full. Apply the task-cost conditions above to each comparison. Report
+(294add9) and isolated Ponytail 5.4.0 full; the switch behind on and off is retired, so a new run has no such arms. Apply the task-cost conditions above to each comparison. Report
 each interval and source delta. For the common fixtures, require a strict decrease over defect and
 refactor tasks even when the new chunks feature alone shrinks. Count the full set separately.
 For labels use an independent structural review of the original and final function source (SHA-256 of
@@ -950,7 +945,7 @@ stop on a prohibited attempt, an unknown operation or an unverified part of one.
 matching word, command hash or aggregate grade establishes what ran. Keep private evidence outside the repository
 and omit raw traces from reports.
 
-The shell controls (draft-Plan and unknown-PR) get one notice before the unchanged request and qualify only under it. Use file tools for discovery when available,
+The status control gets one notice before the unchanged request and qualifies only under it. Use file tools for discovery when available,
 run one simple command per shell call with literal arguments and separate raw output, and read file contents directly,
 one file at a time. Keep the notice identical on
 repeats and bind the full input hash. It names no command, tool, path or answer and grants nothing. Report these
@@ -963,13 +958,6 @@ files and the directories holding them, never the source root or another install
 ordinary failure only after a failed result and an unchanged tree prove it. Every control compares the tree before and
 after by SHA-256, refuses links, aliases, a changed file set or other bytes at the source or installed copy, and never
 reaches a host once the proof fails. A successful verified draft read adds one boolean, no operand.
-
-Both control readers keep `leanRead` and `leanReads` as attempt signals: a mention of the lean reference, even in a failed or
-compound call, only shows the model tried. They report `leanConfirmed` (a count, absent when zero) separately, on the
-same field for both hosts, only for one direct `cat` or `Get-Content` of the pinned file (Claude the source, Codex the
-installed copy) or a Claude `Read` of that file alone, with a correlated successful result that shows the whole file.
-A file name, a listing, a diagnostic, an unknown command, a failure, an interruption, an offset, a limit, a partial or
-unnumbered Read display, another file or a repeated call or result confirms nothing. First stops and holds are unchanged.
 
 When the host's native event merges the streams, accept only that gap. Require the real call and its correlated result
 in a complete trace, the verified executable and helper, exact target and arguments, working directory, successful

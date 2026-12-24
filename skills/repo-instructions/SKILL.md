@@ -5,7 +5,7 @@ description: Writes or revises a repository's AGENTS.md and CLAUDE.md from a fix
 
 # Repository instructions
 
-Write or revise the repository's `AGENTS.md` and `CLAUDE.md` in English, starting from the [AGENTS.md skeleton](assets/AGENTS.md) and the [CLAUDE.md skeleton](assets/CLAUDE.md): keep their headings verbatim, fill or delete every placeholder and follow their comments. Write only the files the user asks for and leave the work they describe undone. Without a file writer, return the text in the reply and say that nothing was saved. When the instructions name paths, suggest a repository test or CI step that fails when a named path no longer exists. For a rule that must never break, also suggest a CI check, a hook or a deny rule; a safety rule keeps its sentence.
+Write or revise the repository's `AGENTS.md` and `CLAUDE.md` in English, starting from the [AGENTS.md skeleton](assets/AGENTS.md) and the [CLAUDE.md skeleton](assets/CLAUDE.md): keep their headings verbatim, fill or delete every placeholder and follow their comments. Write only the files the user asks for, propose any other document that detail should move to, and leave the work they describe undone. Without a file writer, return the text in the reply and say that nothing was saved. When the instructions name paths, suggest a repository test or CI step that fails when a named path no longer exists. For a rule that must never break, also suggest a CI check, a hook or a deny rule; a safety rule keeps its sentence.
 
 ## Keep
 - What an agent cannot learn by reading the repository: the checks that must pass, non-obvious conventions, traps, the documents that bind, and limits on actions.

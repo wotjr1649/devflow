@@ -74,7 +74,7 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
 - [Our PRs doubled every 45 days](https://claude.dev/blog/our-prs-doubled-every-45-days/)
   - Describing the product and its risks worked better than a decision tree over files and size, which was too strict.
     Devflow's [levels](../specs/workflow.md#levels) do not count files.
-  - Later review rounds look only at the new changes, as devflow's one confirmation does.
+  - Later review rounds focus on the new changes, as devflow's one confirmation does.
 - [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)
   - Check finished work against completion criteria and drop redundant verification steps. Devflow runs each check
     [once](../specs/workflow.md#checks-and-review).

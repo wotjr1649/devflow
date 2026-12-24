@@ -356,8 +356,8 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - `request_user_input` works only in Plan mode by default. The feature `default_mode_request_user_input`, off and under
   development, adds Default mode (`config_types.rs`, `tool_config.rs` and `features/src/lib.rs` at `rust-v0.180.0`; the
   documentation pages read on 2026-12-24 do not say it). Without a question tool an agent asks in its reply.
-  `request_user_input_async` is a separate tool that a
-  session offers when the model catalog lists it (`spec_plan.rs`).
+  `request_user_input_async` is a separate tool, offered when the model catalog lists it,
+  `experimental_request_user_input_enabled` is on and the session is not restricted (`spec_plan.rs`).
 - In the CLI, install with `/plugins` and start a new session for it to take effect. From the shell,
   `codex plugin add <plugin>@<marketplace>` also installs (0.159.3). Observation (2026-10-03, 0.160.0, five times):
   reinstalling the same plugin made the cache equal to the deployment worktree. If a worktree is registered as the

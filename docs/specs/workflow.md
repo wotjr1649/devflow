@@ -70,7 +70,7 @@ requests, or the user asks for one. Its subject, its size and its file count do 
   contract, whether the named contract covers the diff, and whether a workflow or manifest edit changes what is checked or
   shipped.
 - A finding is what breaks the request, the contract, a check or the base's `REVIEW.md`, what exposes data or widens access, or
-  what a user would plausibly meet. Style and unlikely cases are none.
+  what a user would plausibly meet. Style is none.
 - After fixes the affected tests run again, and the report says what changed since the review. There is no second review. A fix
   that changes the approach goes to the user.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary

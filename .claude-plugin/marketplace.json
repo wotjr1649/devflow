@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "devflow",
-      "description": "Guide changes to a merged pull request: an approved contract where you want one and one review for each.",
+      "description": "Guide changes to a merged pull request: an approved contract for listed paths, several pull requests or on request, and one review for each.",
       "source": "./"
     }
   ]

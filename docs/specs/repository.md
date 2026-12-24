@@ -69,8 +69,8 @@ cannot rewrite the rules that judge it.
   A pull request that edits its workflow file can avoid it, so the review reports such an edit.
 - The body holds the [evidence record](workflow.md#checks-and-review), with the reviewed commit and the head, `Refs #<n>` and,
   where the gate asks for one, `Change: <id>`. It and the commits hold no Issue-closing keyword.
-- Every merge question shows the owner the changed listed paths, any workflow or manifest edit, the findings still open and a
-  contract that stays open after the merge.
+- Every merge question shows the owner the changed listed paths, any workflow or manifest edit, the commits after the
+  review, the findings still open and a contract that stays open after the merge.
 - Merge commits only, to keep reviewed commits. Right before merging, read the base, head, rules and checks again and stop on a
   mismatch; merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm main and its CI. CI is not rerun
   automatically.

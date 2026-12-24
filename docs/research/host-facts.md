@@ -78,6 +78,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   rounds, the request input (input, cache creation and cache reads) with the plugin was 1,115 tokens above the same
   request without it, both at startup and on the first resumed request; that gap covers the whole plugin, not the card
   alone. Interactive `/resume` was not measured.
+- A hook's `additionalContext` and its plain stdout are each capped at 10,000 characters. Longer text is saved to a file, and
+  the model gets the path and a preview of at most 2,000 characters without being asked to read the file, so the core must
+  stay below the cap ([hooks](https://code.claude.com/docs/en/hooks), checked 2026-12-24).
 - Path variables: `${CLAUDE_PLUGIN_ROOT}` (installed location, changes with each version), `${CLAUDE_PLUGIN_DATA}`
   (persists across updates).
 - `CLAUDE.md` at the plugin root is not loaded. Validate with `claude plugin validate <dir>`.
@@ -347,6 +350,14 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   a new review even when the definition stays the same ([hooks](https://developers.openai.com/codex/hooks), checked
   2026-12-22). From 0.164.0 the source binds that trust to a hash over the plugin's files (`plugin_fingerprint.rs`, read at
   `rust-v0.179.0`). Not reproduced on an installed plugin.
+- Codex limits each hook-output message the model sees to about 2,500 tokens unless the handler sets
+  `additionalContextLimit`. It saves longer text to a file and gives the model a head-and-tail preview with the path, so the
+  core must stay below the limit ([hooks](https://learn.chatgpt.com/docs/hooks), checked 2026-12-24).
+- `request_user_input` works only in Plan mode by default. The feature `default_mode_request_user_input`, off and under
+  development, adds Default mode (`config_types.rs`, `tool_config.rs` and `features/src/lib.rs` at `rust-v0.180.0`; the
+  documentation pages read on 2026-12-24 do not say it). Without a question tool an agent asks in its reply.
+  `request_user_input_async` is a separate tool, offered when the model catalog lists it,
+  `experimental_request_user_input_enabled` is on and the session is not restricted (`spec_plan.rs`).
 - In the CLI, install with `/plugins` and start a new session for it to take effect. From the shell,
   `codex plugin add <plugin>@<marketplace>` also installs (0.159.3). Observation (2026-10-03, 0.160.0, five times):
   reinstalling the same plugin made the cache equal to the deployment worktree. If a worktree is registered as the

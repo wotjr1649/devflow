@@ -19,9 +19,11 @@ Model: <model and effort for the delegate>
 
 ## Stops
 - Stop and report before: <open owner decisions or approvals; delete if none>
+- If a test looks wrong, stop and report it instead of working around it.
 - Do not stop to confirm routine steps within scope.
 - After <two> failed attempts at one problem, report BLOCKED with what you tried, or NEEDS_CONTEXT with the question, to
   the caller instead of delegating further.
 
 ## Report
-Commits, files, each check with its exit code, deviations with reasons and open issues. Write in <language>.
+Commits, files, each check with its exit code, what could not be checked, deviations with reasons and open issues.
+Write in <language>.

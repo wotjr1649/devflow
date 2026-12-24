@@ -20,6 +20,7 @@ Limit the review to the fix range and the code and tests it affects only when th
 scope and base is cited; otherwise review the whole target.
 
 ## Report
-Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes and counts.
+Findings, most severe first, each with its location, failure scenario and minimal fix; then the checks with exit codes and counts,
+and what could not be checked.
 Write in <language>. End with exactly one line: `VERDICT: PASS <identifier>` or `VERDICT: HOLD <identifier>`, or the
 verdict line the caller's process requires.

@@ -14,7 +14,7 @@ Write or revise the repository's `AGENTS.md` and `CLAUDE.md` in English, startin
 
 ## Leave out
 - Anything that goes stale: versions, counts, dates, work status, Issue or PR history, enumerated directory or file lists, and output examples.
-- What the code, a manifest, the README, a linter or CI already shows or enforces, and rules the user's global instructions already give.
+- What the code, a manifest, the README, a linter or CI already shows or enforces, and, in a repository only the user works in, rules the user's global instructions already give; when unsure, keep them.
 - Emphasis words, personas and generic advice such as "double-check your work".
 
 ## Revise

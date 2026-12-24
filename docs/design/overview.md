@@ -1,8 +1,8 @@
 # devflow overview
 
 devflow is a development workflow for AI agents in Claude Code and Codex. An ordinary change goes from its done criteria
-to the edit and its tests; a risky or large change waits for the user's approval of one contract; each pull request gets
-one independent review. A session works out where a change stands from the contract, Git and the pull request every
+to the edit and its tests; a change waits for the user's approval of one contract only when it touches a listed path,
+needs several pull requests or the user asks for one; each pull request gets one independent review. A session works out where a change stands from the contract, Git and the pull request every
 time. The workflow (entry skill, references, helper, gate) stores and injects no work memory; the independent skills
 write records only when the user asks. One repository is the source of the plugin.
 [Verified hosts and installation](../../README.md#install)

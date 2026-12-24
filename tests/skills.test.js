@@ -146,15 +146,20 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
   assert.match(read(REVIEW), /may commit but never push or publish, and the core's first-edit step and Working rules word for word/)
 })
 
-test('only the user approves, code starts at build: ready and one audit has one scope', () => {
+test('only the user approves, code starts at build: ready, and only a listed path, several pull requests or a request bring a contract', () => {
   assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none\./)
   assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, in `\.git\/HEAD` if you have no shell, and apply the core's branch rule\.$/m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap\. Then fill in /)
-  const scope = 'authentication or permissions, secrets, data deletion or migration, or approval or safety rules'
-  assert.ok(read(CONTRACT).includes(`If it concerns ${scope}, get one audit of the text, no second one`))
-  for (const spec of ['docs/specs/workflow.md', 'docs/specs/safety.md']) assert.ok(read(spec).replace(/\s+/g, ' ').includes(scope), spec)
+  const flat = rel => read(rel).replace(/\s+/g, ' ')
+  assert.ok(section(read(CORE), '## When to use devflow').includes('A change needs a contract the owner approves before code only if it touches a path in docs/risk-paths.txt, needs several pull requests, or the user asks for one. '))
+  assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word."))
+  assert.ok(flat(CONTRACT).includes("names the only cases: a path in `docs/risk-paths.txt`, several pull requests, or the user's request."))
+  assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
+  assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)
+  // No audit of a contract's text (slim-contract).
+  for (const rel of [CORE, ENTRY, CONTRACT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
 })
 
 test('the helper runs from beside the entry and works on the contract template: missing, approved, stale after an edit', () => {

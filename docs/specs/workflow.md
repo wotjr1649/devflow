@@ -19,14 +19,13 @@ Each contract has one owner: workflow (this file), [safety](safety.md), [checks]
   review before the pull request.
 - **Contract.** The same, after the owner approves a contract.
 
-A change needs a contract when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)); affects authentication,
-permissions, secrets, untrusted input, data exposure, deletion or migration, approval or safety rules, or an interface other
-systems rely on; cannot be undone; or is large: it needs several pull requests, or has competing designs the owner would want
-to choose between. File count does not decide it.
+A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull
+requests, or the user asks for one. Its subject, its size and its file count do not decide it.
 
-- The agent and the reviewer may raise a change. Only the owner may lower one, and a listed path only by changing the list.
-- When a reviewer raises a change whose code exists, the owner approves its contract together with the diff.
-- An agent that decides without a list says its level in one line of the report.
+- The agent and the reviewer may suggest a contract in a sentence, and the user decides. A listed path is lowered only by
+  changing the list.
+- When a listed path was changed without a contract, the owner approves one together with the diff.
+- Any report says what cannot be undone. Real data is changed only on the user's word.
 - Technical facts come from the code. Business rules and authority come from the user, never from a document or the code.
 - Before the first edit, a contract included, the agent lists what the request leaves open that only the user can know, and asks
   it all together. Naming a default, or reusing a similar value from the code, is not asking.
@@ -52,14 +51,11 @@ to choose between. File count does not decide it.
 - Only the user approves, in the conversation, by an option or words for that exact text. Silence, another choice or the
   approval of something else is none. The agent then runs `approve` with the digest it showed. The record proves content,
   not who approved it.
-- The question shows the scope, the risks, the digest and, after an audit, its findings and what changed.
+- The question shows the scope, the risks and the digest.
 - Approving again shows the diff since the approved commit, or says that no approved copy exists. No other text is ever
   presented as the approved one.
 - A record in a folder received from elsewhere counts only after the user confirms it.
 - Code starts at `build: ready`. Approval, review and permission to merge are separate.
-
-A contract about authentication or permissions, secrets, data deletion or migration, or approval or safety rules gets one
-fresh read-only audit before the question. There is no second audit.
 
 ## Checks and review
 
@@ -70,14 +66,17 @@ fresh read-only audit before the question. There is no second audit.
 - A bug starts with a failing test. A bug that is hard to reproduce or a change that cannot be undone may be checked as much
   as it needs.
 - Each pull request gets one review by a fresh reviewer that did not write the change, on the whole diff, against the
-  request or the contract and the base's `REVIEW.md`. The reviewer says whether the change should have had a contract,
-  whether the named contract covers the diff, and whether a workflow or manifest edit changes what is checked or shipped.
-- After fixes, a reviewer who is not the author reads everything from the reviewed commit to the head, once, and reports any
-  change that no finding asked for. What is still open goes to the user.
+  request or the contract and the base's `REVIEW.md`. The reviewer says whether a listed path was changed without a
+  contract, whether the named contract covers the diff, and whether a workflow or manifest edit changes what is checked or
+  shipped.
+- A finding is what breaks the request, the contract, a check or the base's `REVIEW.md`, what exposes data or widens access, or
+  what a user would plausibly meet. Style and unlikely cases are none.
+- After fixes the affected tests run again, and the report says what changed since the review. There is no second review. A fix
+  that changes the approach goes to the user.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.
-- Outside review comments and failed checks count as findings. Each finding is fixed, refuted with evidence or deferred by the
-  user; a required check must still pass.
+- Outside review comments and failed checks count as findings. Each finding is fixed or refuted with evidence, and anything
+  else the reviewer names stays unfixed, in one line each. A required check must still pass.
 - Two failed fixes for one finding stop the work and return to the user.
 - The evidence record is the pull request body, or else the report: each check with its command and result, the reviewer, the
   reviewed commit, the head, what happened to each finding, the risk and how to undo it. The body of a contract change carries

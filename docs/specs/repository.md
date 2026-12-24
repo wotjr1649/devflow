@@ -22,7 +22,7 @@ Contents: [Project files](#project-files) · [Project AGENTS.md format](#project
 
 ## Read what your task touches
 <each task and the document that owns it>
-Load the devflow skill before a change that touches a path in docs/risk-paths.txt, is risky, large or cannot be undone, and to approve, review, merge, deploy or diagnose an incident.
+Load the devflow skill before a change that touches a path in docs/risk-paths.txt, needs several pull requests or a contract the user asked for, and to approve, review, merge, deploy or diagnose an incident.
 Check the branch (.git/HEAD) before editing, and never push to the default branch.
 
 ## Commands
@@ -62,8 +62,8 @@ cannot rewrite the rules that judge it.
 
 - The required checks passed on the current head. A missing, cancelled or skipped check, or one from another source or commit,
   is no pass.
-- One independent review covers the head. Later commits only fix findings and were read in the one confirmation, or merge
-  the default branch with the same diff.
+- One independent review covers the head. Later commits only fix its findings, or merge the default branch with the same
+  diff. Nobody reviews them again, so the merge question names them.
 - A CI job `change-approval` runs on every pull request into `main`. It runs the [gate](checks.md#gate) on the merge commit,
   with the base's copy of the two scripts and list and the body passed through the environment, and again after a body edit.
   A pull request that edits its workflow file can avoid it, so the review reports such an edit.

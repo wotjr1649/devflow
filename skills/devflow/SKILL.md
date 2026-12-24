@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: Guides risky or large changes through one approved contract, one review and the merge. Use when starting, continuing or approving such a change, asking for status or merge readiness, reviewing a diff or PR, deploying or diagnosing an incident, even read-only.
+description: Guides contracts, reviews and merges. Use when a change touches docs/risk-paths.txt or needs an approved contract, when continuing or approving one, asking for status or merge readiness, reviewing a diff or PR, deploying or diagnosing an incident, even read-only.
 ---
 
 # devflow
@@ -8,7 +8,7 @@ description: Guides risky or large changes through one approved contract, one re
 If no core arrived at session start, read [core](core.md) first.
 
 ## Which change
-Take the change the user names, else the folder in `docs/changes/` that the branch diff, the branch name's end or the pull request's `Change:` line points to, else the only unfinished one. If several fit, ask.
+Take the change the user names, else the folder in `docs/changes/` that the branch diff, branch name's end or pull request's `Change:` line points to, else the only unfinished one. If several fit, ask.
 
 ## What to read
 | Situation | Document |

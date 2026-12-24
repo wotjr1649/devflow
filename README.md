@@ -1,8 +1,8 @@
 # devflow
 
 A development workflow plugin for AI agents. An ordinary change goes from its done criteria to the edit and its tests
-without documents. A risky or large change gets a one-page contract that you approve before code, and every pull request
-gets one independent review. It works with or without Git, and the workflow stores no work memory (progress, next action
+without documents. A change gets a one-page contract that you approve before code only when it touches a path you list,
+needs several pull requests or you ask for one. Every pull request gets one independent review. It works with or without Git, and the workflow stores no work memory (progress, next action
 or session records); the independent skills write records only on request. GitHub Issues are optional.
 
 Contents: [Install](#install) · [Use](#use) · [Update](#update) ·
@@ -52,14 +52,14 @@ in force.
 | Start here | Example request | First outcome |
 | --- | --- | --- |
 | Ordinary change | “Add a CSV export option to the report command.” | Agree what is done when, edit, run the affected tests; no documents or approval. |
-| Risky or large change | “Plan a change to the public response format. Ask before implementing.” | A draft contract, then one request for your approval before code. |
+| Change with a contract | “Write a contract for the change to the public response format.” | A draft contract, then one request for your approval before code. |
 | Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | A cited diagnosis that keeps observation apart from cause. |
 
 ### Contract and approval
 
-A change needs a contract when it touches a path in `docs/risk-paths.txt`; affects authentication, permissions, secrets,
-untrusted input, data exposure, deletion or migration, approval or safety rules, or an interface other systems rely on;
-cannot be undone; or is large. The contract is `docs/changes/<id>/contract.md`, from the
+A change needs a contract only when it touches a path in `docs/risk-paths.txt`, needs several pull requests, or you ask for
+one. List there the paths whose changes need your approval, such as permissions, migrations or deployment; without the list
+such a change starts without a contract, and only a pull request brings its review. The contract is `docs/changes/<id>/contract.md`, from the
 [template](skills/devflow/assets/contract.md). After you approve it, the agent runs the helper's `approve`, which writes
 `approval.json` bound to the file's digest, and `approval <folder>` reports a later edit as stale. Folders with
 `intent.md` and `plan.md` from earlier versions stay valid. Check and review evidence goes to the pull request body, or
@@ -77,8 +77,8 @@ their descriptions. Codex CLI lists skills by name only by default, so name the 
 Install the plugin and open the checkout in a fresh session. A project needs no devflow configuration file; keep its
 instructions, check commands, CI and review gates. Use the [project ignore rules](docs/specs/repository.md#project-files)
 for private evidence and notes, and check the staged file list before committing. A project that wants CI to hold a
-listed path without approval adds `docs/risk-paths.txt` and the [gate](docs/specs/checks.md#gate). The delivered core
-already directs agents to load devflow for a risky or large change. Add the two sentences of the
+listed path without approval also adds the [gate](docs/specs/checks.md#gate). The delivered core already directs agents to
+load devflow for a change that needs a contract. Add the two sentences of the
 [project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format) so that a host which skips delivery still
 selects devflow and checks the branch; without both, devflow runs only when invoked (`/devflow`).
 

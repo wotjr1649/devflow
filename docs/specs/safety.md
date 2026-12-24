@@ -4,7 +4,7 @@ This spec owns devflow's safety rules. The [core](../../skills/devflow/core.md) 
 [entry](../../skills/devflow/SKILL.md) the approval gate.
 
 Contents: [Authority](#authority) · [Secrets and shared text](#secrets-and-shared-text) ·
-[Uncertain effects](#uncertain-effects) · [Audits, reviews and checks](#audits-reviews-and-checks) ·
+[Uncertain effects](#uncertain-effects) · [Reviews and checks](#reviews-and-checks) ·
 [Stops](#stops) · [Credentials](#credentials)
 
 ## Authority
@@ -30,10 +30,8 @@ Contents: [Authority](#authority) · [Secrets and shared text](#secrets-and-shar
 - After a timeout, confirm that the process tree ended and find partial effects before a retry. A timeout proves no end and
   permits no kill; never stop another session's process.
 
-## Audits, reviews and checks
+## Reviews and checks
 
-- A contract about authentication or permissions, secrets, data deletion or migration, or approval or safety rules gets one
-  independent read-only audit before the approval question ([workflow](workflow.md#approval)).
 - A reviewer gets no author conversation and no expected verdict, and uses the project's review rules as of the base.
 - Skipping, weakening or removing a valid check needs an equivalent check or the user's approval, because a weaker check can
   pass the defect it guards. A test's expectation changes only with a changed requirement or evidence that it is wrong.

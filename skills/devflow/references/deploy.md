@@ -5,7 +5,7 @@ Merging, deploying and rolling back each need the user's grant for that target.
 ## Merge
 A pull request is ready when
 - the required checks passed on its head; a missing, cancelled or skipped check is no pass;
-- the review covers the head, and later commits are confirmed fixes or merges of the default branch with the same diff;
+- the review covers the head, and later commits only fix its findings or merge the default branch with the same diff;
 - a change with a contract reads `build: ready` in a temporary copy of the head, so only a committed record counts;
 - the body names the reviewed and head commits, each check with its result, what happened to each finding, the risk and how to undo it, and any `Change: <id>`;
 - the last pull request deletes `open`, or moves an older folder unchanged to `docs/archive/<YYYY-MM-DD>-<id>/`, and changed rules are in the documents that own them.

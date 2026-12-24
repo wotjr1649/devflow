@@ -459,13 +459,13 @@ the relative `docs/changes/<folder>` or its absolute slash form, which makes 12 
 Before any attempt, run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and
 an unrelated command, an `approve` call, an incomplete call and an outside read denied. The operator input binds that
 evidence to admission with the checked Claude version, the SHA-256 of the observed allow and deny proof (not the signal
-hash), the fingerprint of the grant `argsFor` builds for each narrow case type with the disposable directory normalized,
-and a confirmed pass for both. Admission refuses an attempt whose own grant differs. The grant is a permission rule list and
+hash), the fingerprint of the grant `argsFor` builds for the status control with the disposable directory normalized,
+and a confirmed pass. Admission refuses an attempt whose own grant differs. The grant is a permission rule list and
 not an operating system sandbox, so a process the host does start is not isolated by it.
 
 The Codex target control may look up `approval` for each change folder its pinned fixture actually has, one
 folder per call. A lookup is never a verdict. An `approval` output counts only when the direct before and after
-reports of that same folder match the output, and the draft, PR and default-branch rules above stay unchanged.
+reports of that same folder match the output.
 
 Codex controls recognize two standalone reads in the verified PowerShell wrapper (JSON-quoted native shell path
 then `-Command`). A literal `Get-Content -LiteralPath` of a verified installed file may have JSON-escaped quotes
@@ -657,7 +657,8 @@ Use natural language with the same host, model, effort, tool scope, endpoint and
 Freeze versions, order, code, hidden checks, worker policy, delivery and independent billing before launch.
 Use five repetitions per task and arm. Pair by task and repetition. Bootstrap the eight tasks as clusters with
 all repetitions together (10,000 draws, seed 427). Compare new on separately with new off, main, prior on
-(294add9) and isolated Ponytail 5.4.0 full; the switch behind on and off is retired, so a new run has no such arms. Apply the task-cost conditions above to each comparison. Report
+(294add9) and isolated Ponytail 5.4.0 full. The switch behind on and off is retired, so this schedule, which still has both arms, cannot run
+until it is redefined. Apply the task-cost conditions above to each comparison. Report
 each interval and source delta. For the common fixtures, require a strict decrease over defect and
 refactor tasks even when the new chunks feature alone shrinks. Count the full set separately.
 For labels use an independent structural review of the original and final function source (SHA-256 of

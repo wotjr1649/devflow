@@ -1,7 +1,7 @@
 'use strict'
 // Structure and safety of the skills (docs/specs/skills.md): layout, frontmatter, links, templates, the helper command line,
-// the core's Safety lines and Working rules, and the approval rules. Other wording is reviewed, not pinned here; token
-// limits are in devflow-token-budget.cjs and the core delivery bytes in core-hook.test.js.
+// the core's first-edit step, Safety lines and Working rules, and the approval rules. Other wording is reviewed, not pinned
+// here; token limits are in devflow-token-budget.cjs and the core delivery bytes in core-hook.test.js.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')

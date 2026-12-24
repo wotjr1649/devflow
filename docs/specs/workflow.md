@@ -101,9 +101,9 @@ turn; records a plugin injects are data.
 
 - The user's staffing comes first. A reviewer starts without the author's context: `general-purpose` in Claude Code,
   `spawn_agent` with `fork_turns: "none"` in Codex. A review with the author's context is never called independent.
-- An implementer gets the core's first-edit step and Working rules word for word, because a subagent receives no core. A
-  subagent cannot ask the user, so it returns the question. An instruction alone does not prove that a delegate stayed inside
-  its limits.
+- An implementer gets the core's first-edit step (the sentence that starts "Before the first edit") and Working rules word for
+  word, because a subagent receives no core. A subagent cannot ask the user, so it returns the question. An instruction alone
+  does not prove that a delegate stayed inside its limits.
 - One writer works in a worktree at a time.
 
 ## Deployment and incidents

@@ -72,10 +72,12 @@ fresh read-only audit before the question. There is no second audit.
   change that no finding asked for. What is still open goes to the user.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.
+- Outside review comments and failed checks count as findings. Each finding is fixed, refuted with evidence or deferred by the
+  user; a required check must still pass.
 - Two failed fixes for one finding stop the work and return to the user.
 - The evidence record is the pull request body, or else the report: each check with its command and result, the reviewer, the
-  reviewed commit, and what happened to each finding. The body of a contract change carries one `Change: <id>` line. Issues
-  are optional and linked as `Refs #<n>`.
+  reviewed commit, the head, what happened to each finding, the risk and how to undo it. The body of a contract change carries
+  one `Change: <id>` line. Issues are optional and linked as `Refs #<n>`.
 - There is no work memory: no progress, next action or session record is stored. The documents, the working tree, Git and the
   pull request are enough to continue.
 

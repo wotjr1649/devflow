@@ -1,11 +1,7 @@
 # Contract
 
 ## Does the change need one
-Yes, when it
-- touches a path in `docs/risk-paths.txt`;
-- affects authentication, permissions, secrets, untrusted input, data exposure, deletion or migration, approval or safety rules, or an interface other systems rely on;
-- cannot be undone; or
-- is large: several pull requests, or competing designs the owner would want to choose between.
+The core (`../core.md`) names the cases. A shared interface is one other systems rely on. Large means several pull requests, or competing designs the owner would want to choose between.
 
 You and the reviewer may raise a change. Only the owner lowers one, and a listed path only by changing the list. Without a list, say your judgment in one line of the report.
 

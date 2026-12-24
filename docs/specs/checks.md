@@ -64,7 +64,8 @@ The folder is resolved against the working folder. A result that starts with two
 file call. Each component, below the working folder or from the root for a folder outside it, must be a plain directory by
 `lstat`; the record and the documents must be plain files of at most 1 MiB. A link or junction is never followed: it gives
 `refused: <component> is a link`, or for the record or a document `invalid (<file>: link)`. A folder that does not exist gives
-`refused: not found`.
+`refused: not found`. One limit: `lstat` does not report a junction to a volume GUID path as a link, so it is followed. Only a local
+user can make one, and Git does not carry it.
 
 ## Gate
 

@@ -148,8 +148,10 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
 
 test('only the user approves, code starts at build: ready and one audit has one scope', () => {
   assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none\./)
-  assert.match(section(read(ENTRY), '## Gates'), /^- Code for a change with a contract starts only when `approval <folder>` prints `build: ready`\./m)
-  assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself \(without a shell, in `\.git\/HEAD`\) and apply the core's branch rule\.$/m)
+  assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
+  assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, in `\.git\/HEAD` if you have no shell, and apply the core's branch rule\.$/m)
+  assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
+  assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap\. Then fill in /)
   const scope = 'authentication or permissions, secrets, data deletion or migration, or approval or safety rules'
   assert.ok(read(CONTRACT).includes(`If it concerns ${scope}, get one audit of the text, no second one`))
   for (const spec of ['docs/specs/workflow.md', 'docs/specs/safety.md']) assert.ok(read(spec).replace(/\s+/g, ' ').includes(scope), spec)

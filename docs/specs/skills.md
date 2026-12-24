@@ -59,4 +59,5 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 | project AGENTS.md | 390, no dated or versioned text |
 | a spec, change document or independent `SKILL.md` | under 5,000 |
 
-Over a limit: remove duplication or a rule a script already covers. The core keeps its Safety lines and Working rules.
+Over a limit: remove duplication or a rule a script already covers. The core keeps its first-edit step, Safety
+lines and Working rules.

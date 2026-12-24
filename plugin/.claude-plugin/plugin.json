@@ -1,0 +1,12 @@
+{
+  "name": "devflow",
+  "version": "0.24.0",
+  "description": "Guides software changes in two levels: ordinary changes are edited and tested, and a change waits for one approved contract only when it touches a listed path, needs several pull requests or the user asks for one. Each pull request gets one independent review, with or without Git, and no work memory is stored. Includes independent skills for decision interviews, prompt and brief skeletons, and repository instruction files (AGENTS.md, CLAUDE.md).",
+  "author": {
+    "name": "wotjr1649",
+    "url": "https://github.com/wotjr1649"
+  },
+  "homepage": "https://github.com/wotjr1649/devflow",
+  "repository": "https://github.com/wotjr1649/devflow",
+  "license": "Apache-2.0"
+}

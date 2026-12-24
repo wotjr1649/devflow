@@ -5,7 +5,7 @@
 <What is true when this is done, and for whom.>
 
 ## Done when
-1. <A result someone can observe, and the check that shows it.>
+1. <A result someone can observe, and the check that shows it: use the result as a user would, not tests alone.>
 
 ## Out of scope
 <What this change leaves alone.>

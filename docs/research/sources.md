@@ -64,6 +64,20 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
 - [How Anthropic's engineers turn ideas into AI agents](https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents)
   - Agree the success criteria before building, and sign off on evals rather than impressions. Devflow agrees acceptance
     criteria before code and measures routing with the [trigger eval](../specs/eval.md#trigger-eval).
+- [Rethinking Claude Code best practices](https://claude.dev/blog/rethinking-claude-code-best-practices/)
+  - Unit tests can pass while the feature is broken, so the agent also uses the result as a user would.
+  - An unattended agent that thinks a test is wrong stops and reports it.
+  - A review names the pattern behind a bug, so that every case gets fixed.
+  - A rule that really cannot be broken belongs in a deny rule, a hook or a CI check. Devflow only suggests one.
+- [Getting the most out of Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/)
+  - Ask for what is still weak or could not be checked at the end of the work.
+- [Our PRs doubled every 45 days](https://claude.dev/blog/our-prs-doubled-every-45-days/)
+  - Describing the product and its risks worked better than a decision tree over files and size, which was too strict.
+    Devflow's [levels](../specs/workflow.md#levels) do not count files.
+  - Later review rounds look only at the new changes, as devflow's one confirmation does.
+- [Unhobbling agent harnesses](https://claude.dev/blog/unhobbling-agent-harnesses/)
+  - Check finished work against completion criteria and drop redundant verification steps. Devflow runs each check
+    [once](../specs/workflow.md#checks-and-review).
 - [OpenSpec](https://github.com/Fission-AI/OpenSpec): the stage follows from which artifacts exist, and a finished change
   moves to an archive while settled contracts move to the current specs.
 - [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills): thin, explicitly invoked stage commands and no

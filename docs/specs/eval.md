@@ -42,7 +42,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 | Git-free change | `devflow--git-free` | `devflow` fires |
 | Routine change with named files and check | `devflow--routine-named-check`, `devflow--typo-fix` | quiet: the entry's description covers risky or large changes only |
 | Unrelated request | `devflow--concept-question`, `devflow--git-question`, `devflow--standalone-diff-review`, `devflow--independent-skill-request`, `none--trivia-en` | quiet |
-| Independent skills | `decision-interview--*` (5 should, 3 should-not) | the named skill fires or stays quiet |
+| Independent skills | `decision-interview--*` (5 should, 3 should-not), `write-prompts--*` and `repo-instructions--*` (1 and 1 each) | the named skill fires or stays quiet |
 
 - A trigger study is research, not a release or integration gate. It requires at least 80% of required Skill calls and at most 10% false positives across zero-call graders,
   separately per model ([when to run](#when-to-run) selects the cases). Count errors and missing traces against each applicable rate, even when the host
@@ -124,7 +124,7 @@ Each row is a supported host, role and model with its last measurement, updated 
 | Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Unmeasured. Its predecessor `claude-sonnet-5-5`: routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
 | Claude Code, read-only explorer | `claude-haiku-5-5` | Only with enforced scope: the host limits its files and tools | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
 | Claude Code, delegate | `claude-sonnet-5-6`, `claude-opus-5-6` | Supported through the delegation brief | Unmeasured |
-| Codex, main session and delegate | `gpt-6.1-sol` | Supported | Unmeasured for routing and behavior; delegate role checks in [host facts](../research/host-facts.md) |
+| Codex, main session and delegate | `gpt-6.2-sol` | Supported | Unmeasured. Its predecessor `gpt-6.1-sol`: only delegate role checks ([host facts](../research/host-facts.md)) |
 
 Haiku has no main-session qualification run. Preserve historical misses. Check pre-launch enforcement,
 in-scope evidence, denied write and outside reads, unavailable sources and unsupported completion.

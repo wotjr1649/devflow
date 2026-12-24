@@ -60,15 +60,16 @@ host offers a shared, durable work record both hosts read.
 ## One gate, one contract
 
 **Choice and reason.** One entry skill with three references replaces the six stage skills, one contract of about 40
-lines replaces intent, spec and plan, and only a change that touches a listed path, needs several pull requests or that the user
-asks one for needs it (owner, 2026-12-24, slim-contract). Everything else is edited and tested, and each pull request is
-reviewed once. The first version of this rule (2026-12-23) also named subjects, such as permissions, migrations and shared
-interfaces, and large changes, with an audit of the contract and a second reading of the fixes. In 156 private sessions
-against 0.23.0 it brought contracts into ordinary features. Those nine task and model pairs cost twice as much, 18 of 27
-results were accepted instead of 23, and a blind reading found more needless code and tests. The other 17 pairs cost the
-same, with 50 of 51 accepted instead of 46. The audits did find defects, 48 that a reader called real, but the accepted
-results did not improve; the second reading found none. The pull request gate asks for approval by listed path, so the
-decision does not rest on the author. Rules a script, CI or the model already covers are not written down.
+lines replaces intent, spec and plan, and only a change that touches a listed path, needs several pull requests or that
+the user asks one for needs it (owner, 2026-12-24, slim-contract). Everything else is edited and tested, and each pull
+request is reviewed once. The first version of this rule (2026-12-23) also named subjects, such as permissions,
+migrations and shared interfaces, and large changes, with an audit of the contract and a second reading of the fixes. In
+156 private sessions against 0.23.0 it brought contracts into ordinary features. Those nine task and model pairs cost
+twice as much, 18 of 27 results were accepted instead of 23, and a blind reading found more needless code and tests. The
+other 17 pairs cost the same, with 50 of 51 accepted instead of 46. The audits did find defects, 48 that a reader called
+real, but the accepted results did not improve; the second reading found none. The pull request gate asks for approval
+by listed path, so the decision does not rest on the author. Rules a script, CI or the model already covers are not
+written down.
 
 **Alternatives.** Keeping six stages and dropping only repeated reviews saves little and keeps documents for steps that no
 longer exist. Keyword-style text saves little and lost words such as "only". No review for ordinary changes would leave

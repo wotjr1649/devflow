@@ -2,8 +2,9 @@
 
 A development workflow plugin for AI agents. An ordinary change goes from its done criteria to the edit and its tests
 without documents. A change gets a one-page contract that you approve before code only when it touches a path you list,
-needs several pull requests or you ask for one. Every pull request gets one independent review. It works with or without Git, and the workflow stores no work memory (progress, next action
-or session records); the independent skills write records only on request. GitHub Issues are optional.
+needs several pull requests or you ask for one. Every pull request gets one independent review. It works with or without
+Git, and the workflow stores no work memory (progress, next action or session records); the independent skills write
+records only on request. GitHub Issues are optional.
 
 Contents: [Install](#install) · [Use](#use) · [Update](#update) ·
 [Prerequisites and limits](#prerequisites-and-limits) · [Project documentation](#project-documentation) ·
@@ -57,13 +58,13 @@ in force.
 
 ### Contract and approval
 
-A change needs a contract only when it touches a path in `docs/risk-paths.txt`, needs several pull requests, or you ask for
-one. List there the paths whose changes need your approval, such as permissions, migrations or deployment; without the list
-such a change starts without a contract, and only a pull request brings its review. The contract is `docs/changes/<id>/contract.md`, from the
-[template](skills/devflow/assets/contract.md). After you approve it, the agent runs the helper's `approve`, which writes
-`approval.json` bound to the file's digest, and `approval <folder>` reports a later edit as stale. Folders with
-`intent.md` and `plan.md` from earlier versions stay valid. Check and review evidence goes to the pull request body, or
-without a pull request to the report. [Workflow contract](docs/specs/workflow.md)
+A change needs a contract only when it touches a path in `docs/risk-paths.txt`, needs several pull requests, or you ask
+for one. List there the paths whose changes need your approval, such as permissions, migrations or deployment; without
+the list such a change starts without a contract, and only a pull request brings its review. The contract is
+`docs/changes/<id>/contract.md`, from the [template](skills/devflow/assets/contract.md). After you approve it, the agent
+runs the helper's `approve`, which writes `approval.json` bound to the file's digest, and `approval <folder>` reports a
+later edit as stale. Folders with `intent.md` and `plan.md` from earlier versions stay valid. Check and review evidence
+goes to the pull request body, or without a pull request to the report. [Workflow contract](docs/specs/workflow.md)
 
 ### Independent skills
 
@@ -75,12 +76,13 @@ their descriptions. Codex CLI lists skills by name only by default, so name the 
 ### Adopt Devflow in an existing project
 
 Install the plugin and open the checkout in a fresh session. A project needs no devflow configuration file; keep its
-instructions, check commands, CI and review gates. Use the [project ignore rules](docs/specs/repository.md#project-files)
-for private evidence and notes, and check the staged file list before committing. A project that wants CI to hold a
-listed path without approval also adds the [gate](docs/specs/checks.md#gate). The delivered core already directs agents to
-load devflow for a change that needs a contract. Add the two sentences of the
-[project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format) so that a host which skips delivery still
-selects devflow and checks the branch; without both, devflow runs only when invoked (`/devflow`).
+instructions, check commands, CI and review gates. Use the [project ignore
+rules](docs/specs/repository.md#project-files) for private evidence and notes, and check the staged file list before
+committing. A project that wants CI to hold a listed path without approval also adds the
+[gate](docs/specs/checks.md#gate). The delivered core already directs agents to load devflow for a change that needs a
+contract. Add the two sentences of the [project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format) so
+that a host which skips delivery still selects devflow and checks the branch; without both, devflow runs only when
+invoked (`/devflow`).
 
 ## Update
 

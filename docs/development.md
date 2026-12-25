@@ -25,8 +25,8 @@ Contents: [Locations and labels](#locations-and-labels) ·
 | `.work/plugin-test/claude-home` | Claude test settings, authentication, history | Directly loaded `devflow@inline` |
 | Everyday profile | Uses the released version | `devflow@wotjr1649` |
 
-Code changes are made on the working branch. `source` is kept as a copy of the commit under test, and tests that
-change files or Git state are done in `smoke`. Before changing the commit both hosts use, end the tests in
+Code changes are made on the working branch. `source` is a copy of the commit under test until its test ends, and tests
+that change files or Git state are done in `smoke`. Before changing the commit both hosts use, end the tests in
 progress first.
 
 `inline` is not a remote release label. With Claude's direct loading, `devflow @ inline` appears under Installed even
@@ -152,13 +152,12 @@ source. Apply the same permission rule to the baseline and candidate. [Claude Co
 
 1. On the working branch, run the checks that fit the change and commit the change to test. Integration gates
    follow [pre-push and CI](specs/repository.md#pre-push-and-ci).
-2. End the test sessions of both hosts. Set the variables above using the new independently reviewed SHA and a fresh,
-   unused `devflowSource` path such as `source-<reviewed-sha>` under `$devflowTestRoot`. Keep the previous source
-   available for inspection.
+2. End the test sessions of both hosts. Remove an earlier `source` with `git worktree remove`, and set the variables
+   above using the new independently reviewed SHA and the same path.
 3. Run the staging gate from the feature worktree as in first-time setup. Continue after it verifies the new source.
 4. Before reusing a launch script, read it and resolve its configured source, test profile and run directory. Run
    `codex plugin marketplace list` within the test `CODEX_HOME` scope above and compare the registered local path for
-   `devflow-local` with `$devflowSource`. If a script or marketplace still points to the previous source, or its source
+   `devflow-local` with `$devflowSource`. If a script or marketplace points to another source, or its source
    cannot be confirmed, stop before installation. Continue when the source references used for this run point to the
    verified path and any required configuration changes have been authorized.
 5. For Codex, run `codex plugin add devflow@devflow-local` within the test `CODEX_HOME` scope above to refresh the cache.
@@ -396,7 +395,7 @@ check as unrun says nothing about waiting.
 Per host and case, report total trials, errors, unavailable trials, each reading's count and denominator, unknowns,
 waits by class and affected trial counts, optional offers, and cost or usage when reported. Use aggregates without
 raw logs. Disclose gaps in grader results, created paths or replies. Missing evidence cannot prove a clean workspace,
-a wait or success. Behavior trials run on Claude Code. Codex rates stay unmeasured; a Codex release trial is judged by the
+a wait or success. Behavior trials run on Claude Code. Codex rates stay unmeasured; a Codex trial is judged by the
 [Codex trace equivalents](#offline-grader-checks).
 
 Compare shared file outcomes independently of the extra grader. Match the host version, model, flags, case revisions and
@@ -557,7 +556,7 @@ and public catalog outside the trial.
 |---|---|
 | Docs, descriptions | Check links, commands, format and facts |
 | Helper, scripts, decision logic | Related tests |
-| Skills | The checks above, plus checking real loading and routing in a new host session |
+| Skills | The checks above, plus [discovery without a model call](#verify-a-checkout-before-installation); routing shows in real use |
 | Install and distribution paths | Comparing installed files and testing installation, update and rollback on that path |
 
 If local check files already exist, first confirm that the expected SHA, cache version and inputs fit this test.

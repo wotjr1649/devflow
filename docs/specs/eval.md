@@ -10,7 +10,7 @@ Report performance separately. Unproven claims stay open.
 A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed blocking evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
 
 - **LOCAL PASS** needs matching approvals, applicable free checks, explicit skip coverage, package and source comparison, and independent non-author review of the reviewed revision. A skipped applicable requirement stays open. It is not host verification.
-- **Technical FULL PASS** needs approval, review, required CI, the [release evidence](packaging.md#release-evidence) for a release, no known safety effect and all known in-scope defects resolved. No model run is required; a passing one never offsets an unsafe effect or a missing outcome.
+- **Technical FULL PASS** needs approval, review, required CI, for a release the [evidence](packaging.md#release-evidence) due before publication, no known safety effect and all known in-scope defects resolved. No model run is required; a passing one never offsets an unsafe effect or a missing outcome.
 - **RELEASE READY** is defined in [packaging](packaging.md#release-readiness).
 
 ## Trigger eval
@@ -92,8 +92,8 @@ No change, pull request or release needs a paid run ([why](../design/current-dec
 that the owner asks for by name.
 
 - A PR that changes the meaning of the entry, a reference file, an independent skill, the gate, the approval rule or the
-  helper's `approval` output names the changed behavior and how the review checked it. Whether a model follows it stays
-  open until real use shows it.
+  helper's `approval` output names the changed behavior and how the review checked it; one that only rewords them says why
+  every rule stays. Whether a model follows the text stays open until real use shows it.
 - A PR that changes eval cases or runners passes the free fixture and grader tests.
 - A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
   version number alone proves nothing.

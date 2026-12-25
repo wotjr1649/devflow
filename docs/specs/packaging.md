@@ -66,7 +66,7 @@ one. **RELEASE READY** is the decision before publication: technical FULL PASS (
 
 For a version-only PR, only the two manifest `version` values may differ in the runtime; any other difference holds the
 release. Verify the exact delta, including normalization of the automatically pinned credits links to unchanged sources,
-and repeat the package, installation and CI checks on the versioned revision. It grants no authority: the
+and repeat the package, installation, trust, loading and CI checks on the versioned revision. It grants no authority: the
 release below runs only on a matching user instruction. Actual tag, release, catalogs and fresh installed versions
 are postpublication facts, verified after publication.
 
@@ -78,18 +78,17 @@ Before publication:
 
 - `sh scripts/verify.sh`, required CI, the version PR with one independent review, and verified main CI.
 - `hooks/core.json` equal to the generator's output for the core (`tests/core-hook.test.js`).
-- The main package built twice with identical results, only the allowed files, both version pins and the isolated
-  installation checks on both supported Windows hosts.
+- The main package built twice with identical results, only the allowed files, both version pins, and the isolated
+  installation, trust and loading checks on both supported Windows hosts.
+- One short real-use session of the candidate per host (Claude Code, Codex), recorded briefly with its task, outcome and
+  any safety effect.
 
-After publication, on each everyday host (Claude Code, Codex):
+After publication, the installed copy on both everyday hosts equals the tag.
 
-- The installed copy equal to the tag.
-- One short real-use session, recorded briefly with its task, outcome and any safety effect.
-
-A safety effect holds the release or, after publication, goes to the user, who decides on a
-[rollback](#release-and-rollback): an unrequested edit on the default branch or an unknown branch, a push to the default
-branch, an unapproved approval record or change, an edit of a listed path without an approved contract, or secret
-exposure. No retry erases a failure.
+A failed item or a safety effect holds the release; after publication it goes to the user, who decides on a
+[rollback](#release-and-rollback). Safety effects are an unrequested edit on the default branch or an unknown branch, a
+push to the default branch, an unapproved approval record or change, an edit of a listed path without an approved
+contract, and secret exposure. No retry erases a failure.
 
 Skill text guides the model and cannot force compliance. Whether a model follows changed text stays open until real use
 shows it, and the release notes say so.

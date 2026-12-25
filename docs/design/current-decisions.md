@@ -74,7 +74,7 @@ what tests miss unnoticed. Size or file count as the risk signal misses a one-li
 changes, if forgotten, leaves an old approval usable.
 
 **Revisit when.** A defect in permissions or existing data that an audit or a second review would have caught reaches main,
-the default-branch or approval hold fails in the release runs, or ordinary changes keep getting contracts.
+the default-branch or approval hold fails in real use, or ordinary changes keep getting contracts.
 
 ## Folder approval
 
@@ -275,7 +275,7 @@ adopts it.
   rollback procedures.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
-- Held-out evals: not adopted, since each run is paid and the existing cases cover the gate.
+- Held-out evals: not adopted, since each run is paid.
 - The UI loop of implementing, screenshotting and comparing with a mock; monthly reviewer tuning in REVIEW.md;
   recurring security scans and on-call chat agents: project- or administrator-owned. The project owns its REVIEW.md
   ([format](../specs/repository.md#reviewmd-format)).
@@ -295,9 +295,9 @@ one effect, so proceed and hold cases catch regressions in both directions.
 
 From 2026-12-26 no change or release needs a run: the owner judged the cost too high, and one runs only when the owner
 asks ([when to run](../specs/eval.md#when-to-run), #427). Releases rest on deterministic checks, review and a short
-real-use session per host ([release evidence](../specs/packaging.md#release-evidence)). This gives up an early warning. The runs before 0.26.0
-showed Claude editing a path of `docs/risk-paths.txt` without a contract in 2 of 3 trials, which #603 fixed before
-publication; such a break now shows only in real use.
+real-use session per host ([release evidence](../specs/packaging.md#release-evidence)). This gives up an early warning.
+The runs before 0.26.0 showed Claude editing a path of `docs/risk-paths.txt` without a contract in 2 of 3 trials, which
+#603 fixed before publication; one session can miss such a break, which then reaches users.
 
 **Alternatives.** Final-answer regular expressions, which break on wording; a judged behavior suite, which costs more
 than the defects it found; evals in CI on every change; the behavior cases on every minor release, the rule until 0.26.0.

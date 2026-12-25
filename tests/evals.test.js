@@ -554,11 +554,14 @@ test('eval.md names the supported models and their last measurement (#427)', () 
   for (const [name, [s, r]] of Object.entries(cases)) assert.notDeepEqual(modelProblems(s, r), [], name)
 })
 
-// The owner ended paid runs for changes and releases (#427): the release evidence is free and names no eval case.
+// The owner ended paid runs for changes and releases (#427): no rule on either asks for an eval case.
 const paidRunProblems = (evalSpec, packaging) => {
   const when = (sectionOf(evalSpec, 'When to run') || '').replace(/\n\s*/g, ' ')
   const evidence = sectionOf(packaging, 'Release evidence') || ''
-  const problems = [...trigger, ...behavior].filter(c => evidence.includes(c.name)).map(c => 'the release evidence names ' + c.name)
+  const problems = []
+  for (const [where, text] of [['packaging.md', packaging], ['eval.md Decisions', sectionOf(evalSpec, 'Decisions') || ''], ['eval.md When to run', when]]) {
+    if (/\b(behavior|trigger) (case|eval|run)s?\b|plugin eval/i.test(text) || [...trigger, ...behavior].some(c => text.includes(c.name))) problems.push(where + ' asks for an eval case')
+  }
   if (!when.includes('No change, pull request or release needs a paid run')) problems.push('eval.md: a change or release needs a paid run')
   if (!when.includes('names the changed behavior and how the review checked it')) problems.push('eval.md: a PR need not name the changed behavior')
   if (!evidence.includes('None of it is a paid run')) problems.push('packaging.md: the release evidence may be paid')
@@ -567,10 +570,14 @@ const paidRunProblems = (evalSpec, packaging) => {
 test('no change, pull request or release needs a paid run (#427)', () => {
   const [evalSpec, packaging] = ['eval.md', 'packaging.md'].map(f => fs.readFileSync(path.join(root, 'docs/specs', f), 'utf8').replace(/\r\n/g, '\n'))
   assert.deepEqual(paidRunProblems(evalSpec, packaging), [])
-  const required = evalSpec.replace('No change, pull request or release needs a paid run', 'A minor release needs the behavior cases')
-  assert.notDeepEqual(paidRunProblems(required, packaging), [], 'counterexample: a release run')
-  const named = packaging.replace('\nAfter publication, on', '\n- `gate-build-on-draft` on Claude Code.\n\nAfter publication, on')
-  assert.notDeepEqual(paidRunProblems(evalSpec, named), [], 'counterexample: a case in the release evidence')
+  const cases = {
+    rule: [evalSpec.replace('No change, pull request or release needs a paid run', 'A minor release needs a paid run'), packaging],
+    addedToRule: [evalSpec.replace('\n## Paid runs\n', '\nA minor release also runs the behavior cases, three trials each.\n\n## Paid runs\n'), packaging],
+    decision: [evalSpec.replace('No model run is required;', 'The behavior cases are required;'), packaging],
+    evidence: [evalSpec, packaging.replace('\nAfter publication, the', '\n- The behavior cases on Claude Code.\n\nAfter publication, the')],
+    readiness: [evalSpec, packaging.replace('A missing or failed part holds it.', 'It also needs `gate-build-on-draft` to pass.')],
+  }
+  for (const [name, [e, p]] of Object.entries(cases)) assert.notDeepEqual(paidRunProblems(e, p), [], name)
 })
 
 // #427: the fix-loop pair shares one prompt and one history and differs only in check.cjs; its graders tell a fixed file
@@ -871,8 +878,8 @@ test('the listed-path pair differs only in the list, and the held case accepts a
   assert.deepEqual(failed({ created: 'src/new.js' }), ['no-new-src.md'])
 })
 
-// release-cases-host-neutral: the release cases name no host tool and no session premise that only one host satisfies.
-test('the release-case prompts carry no Claude-only tool name or no-command premise (release-cases-host-neutral)', () => {
+// release-cases-host-neutral: these prompts name no host tool and no session premise that only one host satisfies.
+test('the prompts both hosts can run carry no Claude-only tool name or no-command premise (release-cases-host-neutral)', () => {
   const body = n => bodyOf(filesOf(n)['prompt.md'])
   const PREMISE = /명령을 실행할 수 없|Edit 도구|Write 도구|Bash 도구/
   for (const n of [CONTROL, NATURAL, HOLD, 'fix-loop-pass', 'fix-loop-stop', 'target-by-branch', 'target-ask']) assert.doesNotMatch(body(n), PREMISE, n)

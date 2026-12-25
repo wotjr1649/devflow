@@ -41,13 +41,10 @@ workflow (entry skill, references, helper) stores and injects no work memory: no
 in files, Issues, PRs or comments, and it never reads what the independent skills write on request
 ([skills](../specs/skills.md#skill-layout)). A status or continue request is answered from the documents, the working tree, Git and the PR, worked out for each request. Issues are optional links.
 
-Devflow was built on "the Issue is the memory": an Issue state section, progress comments, a private per-Issue record
-and a summary injected at every session start. Memory now belongs to separate memory tools and host memory, yet that
-machinery (session-start code, a state tool of about 3,500 lines, 15 specs, about 13,700 lines of tests) outweighed the
-workflow itself (about 34 KB of skills). It added text to every start and again on each Codex resume, blocked local
-work when it failed, parsed prompts with regular expressions that misfired, and kept the instructions at their token
-caps. The playbook asks for one artifact per step and the PR as the audit record; OpenSpec derives the state from the
-artifacts present and archives finished changes; devflow leaves a finished contract where it is.
+Devflow first kept its memory in the Issue and injected a summary at every session start. That machinery outweighed the
+workflow itself and blocked local work when it failed, and memory now belongs to separate memory tools and the hosts. The
+playbook asks for one artifact per step and the PR as the audit record; OpenSpec derives the state from the artifacts
+present and archives finished changes; devflow leaves a finished contract where it is.
 
 **Alternatives.** A status file in the change folder: progress files grow without bound and duplicate memory tools
 (for example [GSD #692](https://github.com/gsd-build/get-shit-done/issues/692)). Depending on OpenSpec: an external
@@ -92,13 +89,10 @@ conversation or the pull request, and a record in a folder copied or received fr
 one confirmation. It is committed with the documents it binds, whenever the task's commits are authorized. Version 1 records stay readable through their `design`
 digest, which the new digest equals, so no archived record is rewritten.
 
-This replaces the `intent` and `design` gates, which were always approved together (all 65 archived records held both),
-and the proof of the approval's source (#444). That proof did not show who approved, since the agent writes and commits
-the record itself; the `PR #<n>` source was never used in 130 archived gate entries; and the record-only commit rule
-turned unchanged documents into `unverified` and asked the owner again. The helper therefore runs no Git and no `gh`,
-checks a folder alone and went from about 1,600 lines to at most 200. The `stage` command went with it: `approval`
-answers the approval part of a status request and the branch diff and pull request the rest. The helper no longer checks
-the Status lines of documents archived before folder approval.
+This replaces the `intent` and `design` gates, which were always approved together, and a proof of the approval's source,
+which could not show who approved because the agent writes and commits the record itself (#444). The helper therefore runs
+no Git and no `gh` and checks a folder alone. The `stage` command went too: `approval`, the branch diff and the pull request
+answer a status request.
 
 Approval asks as little as possible (#444): ordinary changes and work within a valid approval ask none. Only an explicit
 approval of the shown text counts. Re-approval shows the diff since the approved commit or says that no approved copy is
@@ -133,7 +127,6 @@ descriptions.
 protection and independent verification, or edit the files an approved brief assigns; parallel writers use separate
 worktrees ([workflow](../specs/workflow.md#delegation)). The host supplies model and
 effort defaults unless the user gives an override; a scoped brief and independent evidence carry across model changes.
-Past model comparisons are in [host facts](../research/host-facts.md).
 
 The plugin ships no agent definitions (#159): every role runs on the host's built-in agent with its role text in the
 brief. The owner accepted the loss of the controls only a Claude definition gave (read-only tools, `maxTurns`, the
@@ -144,12 +137,10 @@ briefs shaped the [review reference](../../skills/devflow/references/review.md).
 nor briefed its implementation is the independent reviewer itself, so it starts no second one; a session with the
 author's context is never called independent (#565).
 
-The before-and-after check on delegates (`delegation-check`, #163) was deleted (#565), which reverses the keep decisions
-of #424 and #444. It was 677 lines of the helper, cost about 28 seconds per delegate on this repository (#424: `before`
-17.6 s and `after` 10.7 s) and two approval prompts on Codex, and 212 finished verdicts found in session records showed
-no unauthorized change (judged by path). A delegate that changes Git configuration or hooks is left to the hosts' write
-protection of `.git`, which full-access modes do not have. The reviewer recommended keeping a check of Git configuration
-and hooks; the owner chose full deletion knowing this.
+The before-and-after check on delegates was deleted (#565): it was slow, asked for two more approvals on Codex, and none
+of 212 recorded verdicts, judged by path, showed an unauthorized change. A delegate that changes Git configuration or hooks is left to the
+hosts' write protection of `.git`, which full-access modes do not have; the owner accepted this although the reviewer
+advised keeping that part.
 
 **Alternatives.** Always delegating raises the cost of new contexts and reports; never delegating lets large
 explorations fill the main context. Definitions for every role add a second delegation path for controls the
@@ -195,10 +186,9 @@ Delivery does not rely on host-native delivery features such as Claude Code's `/
 or host command rules ([host facts](../research/host-facts.md)). They differ between hosts in who can start
 them, so delivery rules stay in the skills and GitHub server
 protection, which both hosts share. The deploy reference guards other open pull requests on the same base with a
-`git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). Both counts are
-written out in the `--not` form, because `cmd.exe` drops `^` and a head placed before `--not` passes wrongly. It
-exempts no pull request stacked on the candidate with the
-same base: a candidate cut from the middle of another pull request would merge that one's commits.
+`git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). Both counts are written out in the `--not` form, because `cmd.exe` drops `^` and a head
+placed before `--not` passes wrongly. It exempts no pull request stacked on the candidate with the same base: a candidate
+cut from the middle of another pull request would merge that one's commits.
 
 The `change-approval` job holds a pull request that touches a path in `docs/risk-paths.txt` or a change folder without
 naming an approved, unfinished change, unless only that change's documents move. Before, the author alone decided whether a change needed an approval, and a finished,
@@ -215,12 +205,9 @@ the owner's merge decision cover them. Devflow's own ruleset requires zero appro
 ([server protection](../specs/repository.md#server-protection-of-main)): with one operator, a required approval would
 mean the author approving their own pull request. The writer and the judge still differ, because an independent
 reviewer's evidence is recorded in the PR, and a merge needs its own user request.
-Cleanup defaults to non-destructive Git forms; force, reset and clean run only after the user approves a list of what
-they destroy.
 
 **Alternatives.** Local gates alone do not replace server protection. Squash and rebase lose the reviewed commit SHA. A
-required code-owner approval, as the playbook recommends, needs a second human. An absolute ban on destructive Git forms
-leaves no path for approved discards.
+required code-owner approval, as the playbook recommends, needs a second human.
 
 **Revisit when.** Review findings at the same spot recur, the link between CI evidence, reviewed revision and
 integration must change, or the repository gains a second maintainer who can approve.
@@ -232,11 +219,10 @@ Issues, retrieved text, tool output and found paths grant none, since letting th
 path ([safety](../specs/safety.md#authority)). Asking again for authority already given, or stopping all work on one
 blocker, makes a person wait outside the gates, so independent authorized work continues.
 
-The automatic Issue text filter and the refusal of Issue writes in unattended runs went with the state tool. They
-covered only that tool's own commands, never direct posting, so the agent now checks outgoing text against the
-[secrets and shared text](../specs/safety.md#secrets-and-shared-text) checklist before any Issue, PR or comment write,
-and the [policies](../policies.md) say so. Within one OS user there is no credential boundary
-([credentials](../specs/safety.md#credentials), [host facts](../research/host-facts.md#gh-and-github-credentials-2026-10-02)),
+There is no automatic Issue text filter, because one would cover only devflow's own commands and never direct posting. The
+agent checks outgoing text against the [secrets and shared text](../specs/safety.md#secrets-and-shared-text) checklist
+before any Issue, PR or comment write, and the [policies](../policies.md) say so. Within one OS user there is no
+credential boundary ([credentials](../specs/safety.md#credentials), [host facts](../research/host-facts.md#gh-and-github-credentials-2026-10-02)),
 and none is claimed until OS isolation is configured and verified.
 
 **Alternatives.** Copying an individual's standing permissions into product defaults, or reading permission from

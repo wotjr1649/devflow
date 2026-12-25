@@ -72,12 +72,6 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - Observation (2026-10-01, temporary `CLAUDE_CONFIG_DIR`): installing with `source: "./"` creates a copy (excluding
   `.git`, including ignored private folders) under `plugins/cache/<marketplace>/<plugin>/<version>/`, and `installPath`
   also points there. In a temporary config folder, installation works without authentication.
-- Observation (2026-12-09, 2.1.340, claude-haiku-5-5, `claude -p` then `claude -p --resume`, `--plugin-dir`), measured
-  for devflow's former session-start card: after the first resume the session record still held one card attachment,
-  and the resumed request carried it once. In two
-  rounds, the request input (input, cache creation and cache reads) with the plugin was 1,115 tokens above the same
-  request without it, both at startup and on the first resumed request; that gap covers the whole plugin, not the card
-  alone. Interactive `/resume` was not measured.
 - A hook's `additionalContext` and its plain stdout are each capped at 10,000 characters. Longer text is saved to a file, and
   the model gets the path and a preview of at most 2,000 characters without being asked to read the file, so the core must
   stay below the cap ([hooks](https://code.claude.com/docs/en/hooks), checked 2026-12-24).
@@ -296,11 +290,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   descriptions are shortened first, and if it still overflows, skills are dropped
   ([skills](https://developers.openai.com/codex/skills), checked 2026-12-22).
 - `agents/openai.yaml`: `interface` (for display), `policy.allow_implicit_invocation` (default `true`), `dependencies`.
-- Observed once (2026-12-08, devflow 0.12.0 install): on Codex v0.174.0 the explicit mention `$devflow:devflow-build`
-  loaded a skill with `allow_implicit_invocation: false`, while `$devflow-build` found no such skill. Claude Code
-  v2.1.339 resolved `/devflow-build` to `/devflow:devflow-build`. The v0.174.0 release notes list
-  [openai/codex#64805](https://github.com/openai/codex/pull/64805), "Honor the skill installation named in an explicit
-  mention"; the Codex skills documentation does not describe the `$<plugin>:<skill>` form.
+- Observed once (2026-12-08, Codex v0.174.0): the explicit mention `$<plugin>:<skill>` loaded a skill with
+  `allow_implicit_invocation: false`, while `$<skill>` found none ([openai/codex#64805](https://github.com/openai/codex/pull/64805));
+  the Codex skills documentation does not describe that form. Claude Code v2.1.339 resolved `/<skill>` to `/<plugin>:<skill>`.
 - To turn one off, put `enabled = false` under `[[skills.config]]` in `config.toml`.
 - Even with Claude-only frontmatter (`when_to_use`, `allowed-tools`, `model`, `effort`, `context`, `agent`, `hooks`,
   `paths` and so on), the skill is listed with `name` and `description` without error (2026-10-01).
@@ -374,12 +366,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - On Windows, Codex Desktop helper processes can keep a finished task's managed worktree as their current directory,
   so it cannot be deleted ([openai/codex#61602](https://github.com/openai/codex/issues/61602)); no CLI report was found
   (2026-12-04).
-- Observation (2026-12-09, codex-cli 0.174.0, `codex exec` on gpt-6-luna, then `codex exec resume`, which ran the
-  default gpt-6.2-sol), measured for devflow's former session-start card: on resume the card was added again and the
-  history kept the first one, so the resumed turn carried it twice. Per-turn input (`last_token_usage` in the session record) with devflow enabled
-  was 810 tokens above the disabled plugin at startup and 1,151 on the first resumed turn; the 341-token gap is close
-  to the card (about 330 tokens). Only one resume per thread was measured, and the model changed between start and
-  resume. The `turn.completed` usage that `exec --json` prints is the thread total. Resume in the TUI was not measured.
+- Observation (2026-12-09, codex-cli 0.174.0, one `codex exec resume`): a text from a session-start hook registered for `resume` was
+  added again while the history kept the first one, so the resumed turn carried it twice. The `turn.completed` usage that
+  `exec --json` prints is the thread total.
 
 **Subagents**
 - They are spawned when asked for directly, or when AGENTS.md or a skill instruction asks.
@@ -403,18 +392,6 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   unconfirmed): a `"all"` child answered a marker that existed only in the parent conversation, and a `"none"` child
   could not find it. The `"none"` child said it could see a summary of the earlier conversation, but that content was not
   checked.
-- Observation (2026-11-01, 0.166.0, comparison on past devflow tasks): for 3 mechanical implementations from the same
-  brief, gpt-6.1-terra `medium` and gpt-6.1-sol `high` both passed the original PR's regression tests and the full tests.
-  In the review of 3 diffs with 4 planted defects (both at `high`), both found all 4 every time over 3 repetitions, and
-  false findings were 2 for terra (the same precision finding from an ambiguous phrase in the plan summary) and 0 for
-  sol. In 2 execution checks with one failure criterion each, both were right in all 3 runs (0 false passes). Terra's
-  cost was 20-50% of sol's by role, total tokens 53-154% (only implementation was more than sol), and time 45-78%
-  (Standard pricing; cached input is 5% of the input price for both models). Implementation was run only once.
-- Observation (same day, 3 implementation briefs with one decision removed, terra `medium` and sol `high`): when the
-  brief only mentioned a case without deciding the behavior, and when the fork in the road was not visible, both models
-  silently chose the same side and finished with `DONE`. When the list of editable files and the acceptance criteria
-  disagreed, both reported the contradiction without editing files outside the list (terra `DONE_WITH_CONCERNS`, sol
-  `NEEDS_DECISION`).
 - Model IDs have no alias that follows the latest version. `gpt-6.1-terra` requires Codex CLI 0.159.0+ (2026-11-01,
   [models](https://learn.chatgpt.com/docs/models), local 0.166.0).
 - The documentation says a custom agent can be chosen by name, and that a custom agent takes precedence when it has the

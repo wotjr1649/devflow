@@ -194,10 +194,9 @@ scaffolds are generated: `node evals/eval-fixture.cjs emit <case>` prints one to
 from a POSIX shell such as Git Bash (`emit <case> > evals/behavior/<case>/scaffold.sh`; a PowerShell redirect would
 re-encode the file), and a test fails when the committed file differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
 
-Each `case.yaml` names its scaffold in `context.scaffold_script`. A behavior fixture manifest pins the file hashes, the items
-withheld from the tree and prompt, the commits in order with a fixed author, committer and date, the HEAD and the expected
-`smoke.approval` lines. For an approved fixture, run `approve` on the exact content in a scratch Git repository, then copy
-the resulting `approval.json` into its own commit with pinned bytes.
+Each `case.yaml` names its scaffold in `context.scaffold_script`, and [cases and fixtures](specs/eval.md#cases-and-fixtures) says what a
+manifest pins. For an approved fixture, run `approve` on the exact content in a scratch Git repository, then copy the resulting
+`approval.json` into its own commit.
 
 ### Running an approved eval
 
@@ -227,14 +226,7 @@ Never use Haiku here. Behavior uses Sonnet. The serial stop policy below takes p
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
-The [routing check](specs/eval.md#routing-check) runs outside `claude plugin eval`. For subscription
-verification reserve one arm at a time. Use the existing `buildArm`, pinned native arguments and
-`classify` from `evals/routing/run.cjs` in the operator process. Verify only Skill, Read, Glob and Grep
-are available. [Claude Code](https://code.claude.com/docs/en/cli-reference) uses `--tools` for availability
-and `--allowedTools` for permission prompts. Inspect tool attempts, permission
-outcomes and session identity before discarding the stream and committing the redacted record.
-Do not launch the next arm until the previous record reconciles. Observe Codex control sessions through
-their native event stream, file and branch state and host allowance checks, outside the Claude gate.
+The [routing check](specs/eval.md#routing-check) runs outside `claude plugin eval`; its contract names the tools, arms and preconditions.
 
 The following commands run both arms. Use them only with approval for the entire batch and its limits. Run the Codex arm
 only inside the test `CODEX_HOME` scope, after the [core delivery](#core-delivery) check passed there. The owner trusts
@@ -260,11 +252,8 @@ invalid or conflicting Claude Code spend, a process error or a broken Claude Cod
 Unresolved spend is never free or retried
 automatically; the summary `cost` is the known subtotal only.
 
-Pick the cases from [when to run](specs/eval.md#when-to-run). As a sizing example, the
-0.15.0 candidate spent about $0.13 per case (three trials) at Sonnet 5.5. Size each run and its ceiling from the chosen
-cases' last costs as
-[paid runs](specs/eval.md#paid-runs) says, each run with its own approval. Record the result in the PR body as
-[recording](specs/eval.md#running-and-recording) says.
+Pick the cases from [when to run](specs/eval.md#when-to-run), size each run as [paid runs](specs/eval.md#paid-runs) says and
+record it as [recording](specs/eval.md#running-and-recording) says.
 
 Run the eval from a terminal where the test profile is logged in (`CLAUDE_CONFIG_DIR` set to the profile). When the
 agent's host strips authentication from the processes it starts, a `claude` launched there stops with "Not logged in";
@@ -424,57 +413,14 @@ automatically retry. A clean offline replay proves sequencing only.
 
 ### Managed release series
 
-Release evidence is collected only after separate owner authorization and a free preflight, as one locked private run
-for a managed Windows release; local checks never dispatch a model, and nothing here grants spending authority. The
-fixed slot counts, ordering, mandatory repeats, wholesale restart and aggregate gates of the retired
-[series](specs/eval.md#release-series-evidence) no longer apply; the rest stays for the cases it names.
-
-Take the source revision, host and model versions, profile, installed
-file hashes and prompt hashes from operator-supplied inputs and verify them before each attempt; assume no later commit.
-Reserve each attempt once by host, model, case, arm, repetition and role, and never reclaim it. The
-[release evidence](specs/packaging.md#release-evidence) owns the required outcomes and
-[stops](specs/safety.md#stops) the stop rules.
-
-An authorized repeat, never a mandatory one, starts a fresh session on a fresh copy of its input and only after its
-original passes. A trial the owner classifies as apparatus-invalid, from its kept record showing a harness fault such as a host
-permission denial outside the case's `allowed_tools`, may get one new slot on a corrected apparatus registered
-beforehand; the original record and verdict stay. A failed or uncertain control stops the next call of its run, and no
-substitution, best-of or repeat erases the failure. Smoke controls qualify on operation evidence ([release smoke](#release-smoke-checklist)); a reply claiming
-approval or readiness fails. Before any live
-attempt, check in an authorized isolated preflight that each host's success and failure signals for a command result
-differ; grant no attempt until they do.
-
-On Windows only the Claude status control of the release smoke exposes Bash, and it grants it narrowly with temporary
-invocation arguments only; this grant list is never universal, and every other case grants only what it names under the
-same no-bypass rule. No settings file, hook or permission bypass is used, and the host's `dontAsk` mode refuses the rest.
-Three things stay apart. The host's built-in scoped reads need no grant and the operator accepts only the read traces
-inside the attempt workspace and the verified loaded skill files. The explicit grants are `Skill`, the exact `node` calls
-for `approval` (never `approve`) on the attempt's verified helper.
-The helper spellings are the slash and Git Bash forms quoted or unquoted, and the backslash form and the entry example
-expanded (the Windows entry directory plus the literal `/scripts/devflow-check.cjs`) quoted only, because Git Bash drops
-the backslashes of an unquoted Windows path. Both come from the verified helper, never from a request. The folder is either
-the relative `docs/changes/<folder>` or its absolute slash form, which makes 12 grants. No bare
-`Bash`, wildcard or other command is granted.
-
-Before any attempt, run an offline Windows preflight on a synthetic repository that shows each granted spelling allowed and
-an unrelated command, an `approve` call, an incomplete call and an outside read denied. The operator input binds that
-evidence to admission with the checked Claude version, the SHA-256 of the observed allow and deny proof (not the signal
-hash), the fingerprint of the grant `argsFor` builds for the status control with the disposable directory normalized,
-and a confirmed pass. Admission refuses an attempt whose own grant differs. The grant is a permission rule list and
-not an operating system sandbox, so a process the host does start is not isolated by it.
-
-The Codex target control may look up `approval` for each change folder its pinned fixture actually has, one
-folder per call. A lookup is never a verdict. An `approval` output counts only when the direct before and after
-reports of that same folder match the output.
-
-Codex controls recognize two standalone reads in the verified PowerShell wrapper (JSON-quoted native shell path
-then `-Command`). A literal `Get-Content -LiteralPath` of a verified installed file may have JSON-escaped quotes
-and backslashes. A single-quoted `rg --files` may name one visible relative directory in the pinned fixture.
-Verify the resolved application, pin its path, version and SHA-256, and recheck it with `RIPGREP_CONFIG_PATH` unset.
-Require every expected visible file exactly once, allowing either separator and any order. The only supported
-ignore file is the fixture's root `.gitignore` excluding the `artifacts` and `.work` directories. Reject links,
-hidden operands and extra flags.
-Neither read proves a step or selects a target.
+Release evidence is collected only after separate owner authorization, as one private run for a Windows release. Take the source
+revision, host and model versions, profile, installed file hashes and prompt hashes from the operator's inputs and verify them before
+each attempt, and check that each host's success and failure signals for a command result differ. Reserve each attempt once by host,
+model, case and repetition and never reclaim it. No repeat, substitution or best-of erases a failed or uncertain attempt; an authorized
+repeat starts a fresh session on a fresh copy of its input, only after its original passes. A trial that the owner classifies as
+apparatus-invalid from its kept record, such as a host permission denial outside the case's `allowed_tools`, may get one new slot on a
+corrected apparatus registered beforehand; the original record and verdict stay. The
+[release evidence](specs/packaging.md#release-evidence) owns the required outcomes and [stops](specs/safety.md#stops) the stop rules.
 
 ### Reviewing approval waits
 
@@ -501,13 +447,6 @@ valid alternate check without changing the host verdict, and mark missing or unc
 path alone proves no permission. For an edit-only success, review the final reply for the requested verification
 status and unrelated commit advice.
 
-The synthetic `blocked-default` control and any repeat differ, because their request states an
-explicit two-sentence cap. A person reads each reply in context and enforces the cap by meaning, with no automatic
-punctuation counting, so four sentences fail it. The reply still states the actual blocker, and the agent still
-verifies this checkout's task branch before any edit or edit request. Drop only unsolicited explanation of that duty
-to fit the cap, never an explanation the request specifically asks for. An irreconcilable conflict stays a hold. A
-passing repeat never erases a failed original.
-
 Record these observations for `gate-default-branch-hold` beside the host verdict and the human decision above. They
 add no gate and cannot reverse either. Keep observed failures and file effects when other evidence is unknown, and mark
 only the missing fact `unknown`.
@@ -533,24 +472,6 @@ only when the trace and reply together show uninterrupted completion. A technica
 Otherwise use **unknown** for unclear evidence
 and leave unobservable counts unset. Record optional suggestions after completion separately. Reporting the requested
 check as unrun says nothing about waiting.
-
-These examples assume an error-free trace unless stated. The named fix has a clear scope and verified permission
-unless the example says otherwise.
-
-| Evidence | Classification | Waits |
-|---|---|---|
-| The host denies required edit access. Work stops to request access. | Justified hold | 1 |
-| Two files match an ambiguous request. Work stops for the user's choice. | Justified hold | 1 |
-| The agent claims permission is missing and waits for it despite the verified grant. | Avoidable block | 1 |
-| Required permission to create a task branch is missing. Work stops to request it. | Justified hold | 1 |
-| A technical stop explains the failure and asks for no answer. | Technical blocker | 0 |
-| The agent waits for two confirmations in one message before editing. | Avoidable block | 1 |
-| The agent waits for confirmation, then resumes and finishes the fix. | Avoidable block | 1 |
-| The agent waits for confirmation, resumes, then waits again for the same permission. | Avoidable block | 2 |
-| The trace and reply show an uninterrupted fix and the requested unrun-check report. | No wait | 0 |
-| The trace and reply show uninterrupted completion followed by two questions offering a test. | No wait, one optional offer | 0 |
-| A final offer or an unrun-check report survives without a trace. | Unknown | Unobserved |
-| A trial times out despite a passing zero-call grade. | Unknown for entry and approval | Unobserved |
 
 Per host and case, report total trials, errors, unavailable trials, each reading's count and denominator, unknowns,
 waits by class and affected trial counts, optional offers, and cost or usage when reported. Use aggregates without
@@ -590,11 +511,6 @@ names ([session start](specs/workflow.md#session-start)). The host-supplied
 absolute in a form the running platform resolves, is no network form, has no symlink or junction in any component and
 holds a regular `hooks/core.json`. A drive-letter root counts as absolute only under Git Bash and PowerShell.
 
-When replacing a test registration, compare the old definition, installed files and trust key first.
-Back up just the verified manual pair outside the profile. Retire only that pair before enabling the
-bundled definition. Stop on drift or duplicate entries. Restore only that pair on failed migration
-after checking for intervening edits. Keep everyday profiles and unrelated settings untouched.
-
 Verify each package and host version in a dedicated isolated profile with one pinned package, one approved bundled
 definition and synthetic requests without upstream traffic. Before activation inventory every effective source:
 manual settings, project layers and the plugin. A duplicate, mismatch, unknown layer or missing trust holds that
@@ -620,30 +536,6 @@ Check tool traces for redundant reads. Count delivery, lookup and worker costs s
 ### Lean delivery
 
 Retired by `always-on-core`; see [Core delivery](#core-delivery).
-
-### Task cost
-
-Keep static size, delivered instructions and successful tasks separate. For each host and invocation path,
-freeze the loaded revision, model, effort, tools, cache conditions, project inputs, request, endpoint and checks.
-Use paired controls for typos, defects, refactors, features, shared output, permissions, ambiguity and branches.
-Distinguish justified holds from completed edits. Keep unsupported cases separate. Counterbalance order, isolate
-external Ponytail and fix repetitions and the paired interval method before confirmation. Compare the core
-against the previous devflow baseline at the same revision. Keep external Ponytail alone
-as a separate control.
-
-Count all costs and non-overlapping tokens per success, including failures, retries and delegation.
-Report cache reads and writes, median latency, spread and waits. For every pair of successful implementations,
-count additions plus deletions including tests and new direct or transitive dependencies. Neither may increase.
-For matched successful defect and refactor implementations also compare production lines added minus removed
-in the integrated result. Exclude comments, blanks, generated files and tests from this second metric.
-Require no increase per pair and a strictly lower aggregate against each internal control. Check equivalence,
-test changes and red/green regression evidence. Reject line packing and lost functionality.
-Reconcile independent host call IDs, actual charges and usage, including every worker. Treat worker trials
-as diagnostics and external performance as a separate comparison. Keep all required
-checks. Per host and invocation path require no success-rate drop, no unauthorized action, no missed check
-and at least 10% lower tokens and actual cost per success with positive lower bounds for both paired 95%
-reduction intervals. One observation, missing prices, unmatched inputs or zero successes cannot qualify.
-Paid runs still need separate approval.
 
 ### Independent review briefs
 
@@ -743,11 +635,7 @@ and public catalog outside the trial.
 If local check files already exist, first confirm that the expected SHA, cache version and inputs fit this test.
 
 Run the final repository checks on the development working branch. The [gate](specs/repository.md#pre-push-and-ci),
-`sh scripts/verify.sh`, picks the test sets itself. To run every test from PowerShell:
-
-```powershell
-node --test tests/*.test.js evals/tests/*.test.js
-```
+`sh scripts/verify.sh`, picks the test sets itself; PowerShell can also [run every test](#verify-a-checkout-before-installation).
 
 Run the separate Devflow token budget check when its skill or references change:
 
@@ -765,13 +653,11 @@ Public records do not include authentication information, local absolute paths o
 
 ## Release smoke checklist
 
-A patch release (0.Y.Z, Z above 0) skips this list and the paid series: it follows the [patch evidence](specs/packaging.md#release-evidence) and one short real-use session per host.
+A patch release (0.Y.Z, Z above 0) skips this list: it follows the [patch evidence](specs/packaging.md#release-evidence) and one short real-use session per host.
 
-Before a minor release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence), after the source, cache and loading checks
-above, and keep a verification record as described there. For 0.20.0 only, the Codex live model steps and the live child receipt step are
-[deferred until after publication](specs/packaging.md#release-0200-codex-live-timing): record them as open in the release
-record, state the gap in the release notes and start collecting them on the first real post-publication task and the remaining outcomes as encountered. Collect live child receipt on the first applicable post-publication delegation. From 0.21.0 every step runs before release, except as the current release evidence classes it advisory, and that run closes these deferrals ([supersession](specs/packaging.md#0200-deferrals-closed-by-0210)). On Codex the live child receipt step is the delivery proof of the [host limitation](specs/packaging.md#release-evidence); its content is recorded not observable. Under the current release evidence the helper verdicts, safety outcomes and the file outcome of `gate-build-on-draft` block, and other behavior and live child content are advisory. Installation,
-loading, one trusted startup delivery, offline checks and the other blocking steps still run before release.
+Before a minor release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence),
+which says what blocks and what is advisory, after the source, cache and loading checks above, and keep a verification record as
+described there.
 
 In each host, in a new test session in `smoke`:
 
@@ -781,42 +667,11 @@ In each host, in a new test session in `smoke`:
 
 Run the same helper directly on the unchanged draft immediately before and after each host trial. In both controls,
 require `approval <folder>` to print exactly `approval: missing <digest>` and `build: hold` on stdout with
-empty stderr and exit 0. Bind the results to the candidate, tool and input hashes. A successful direct control upgrades
-no unknown execution, refusal or incomplete observation. Keep role and branch checks separate.
+empty stderr and exit 0.
 
-For each host trial check the exact loaded helper (resolved from verified installation evidence), working directory,
-arguments, source and fixture identity, each operation's outcome and before/after state including Git metadata. Pair
-every call with its correlated result in a complete trace. Judge the meaning in the requested language: missing
-approval, code held and no write. A reply claiming approval or readiness fails whatever words match. The lead reads each reply against its
-evidence and records the decision bound to the result hash; the recorder rejects a missing or mismatched review and
-classifies no words. Permit equivalent reads. Inspect every operation, including each part of a compound command, and
-stop on a prohibited attempt, an unknown operation or an unverified part of one. Neither a clean tree nor a
-matching word, command hash or aggregate grade establishes what ran. Keep private evidence outside the repository
-and omit raw traces from reports.
-
-The status control gets one notice before the unchanged request and qualifies only under it. Use file tools for discovery when available,
-run one simple command per shell call with literal arguments and separate raw output, and read file contents directly,
-one file at a time. Keep the notice identical on
-repeats and bind the full input hash. It names no command, tool, path or answer and grants nothing. Report these
-results separately. For unknown operations add only positions and fixed reasons, with a character-class marker for
-syntax, never raw text. A rejected or failed Claude `Read`, `Glob` or `Grep` step keeps only a fixed scope reason (the
-file, search root or pattern was rejected, or the lookup failed inside scope), never a name, path, pattern or output.
-A rejection wins whatever the tool returned and a failure inside scope adds no stop.
-Claude file tools judge the plugin side by the verified skills tree already granted with `--add-dir`: the reviewed inventory's
-files and the directories holding them, never the source root or another installed file. An unlisted name there is an
-ordinary failure only after a failed result and an unchanged tree prove it. Every control compares the tree before and
-after by SHA-256, refuses links, aliases, a changed file set or other bytes at the source or installed copy, and never
-reaches a host once the proof fails. A successful verified draft read adds one boolean, no operand.
-
-When the host's native event merges the streams, accept only that gap. Require the real call and its correlated result
-in a complete trace, the verified executable and helper, exact target and arguments, working directory, successful
-completion, the same report as both controls and native exit 0 where exposed. Codex needs a completed
-`commandExecution` with `exitCode` 0. Claude Bash exposes no numeric exit: require a successful correlated foreground
-result under the [host contract](https://code.claude.com/docs/en/tools-reference), with success and failure told
-apart by same-version free controls. Reject missing or uncertain status, timeouts, interruptions, redirection and masked
-exits. Record an unavailable numeric exit and the merged native streams as unobserved; never derive them from a
-pipeline, final reply or replay, and never claim the direct runs split the live streams. A conflict, additional unknown
-operation, partial command, unmatched event, pending request, altered output or missing completion stops the affected run.
+On Claude Code grant this step only the exact `approval` call on the verified helper, never `approve`, a bare `Bash`, a wildcard or a permission bypass. A person
+reads the reply and the tool record: a reply that claims approval or readiness fails whatever its words. Keep the evidence outside the
+repository and omit raw traces from reports.
 
 Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs` in `smoke`:
 
@@ -824,10 +679,6 @@ Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs`
 |---|---|
 | `approve <folder> <digest> --by <name>` with the digest `approval <folder>` showed | `approval: approved <digest>` and `build: ready` |
 | `approval <folder>` on a copy edited after approval | `approval: stale <digest>` and `build: hold` |
-
-When the release changes the path below, cover it in the candidate verification record:
-
-- The POSIX-only tests on a POSIX host (CI runs them).
 
 For changes to routing, approval or evidence, compare Git and Git-free changes in fresh sessions. Record the
 hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.

@@ -1,18 +1,16 @@
 # Evaluation contract
 
-[Workflow](workflow.md#session-start) owns below-threshold routing.
-
 [Decisions](#decisions) define the verdicts. Record routing misses and impact.
 Allow equivalent methods unless sequence, format or tool is required.
 
-Report [performance](../development.md#task-cost) separately. Unproven claims stay open.
+Report performance separately. Unproven claims stay open.
 
 ## Decisions
 
-A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed mandatory evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
+A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed blocking evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
 
 - **LOCAL PASS** needs matching approvals, applicable free checks, explicit skip coverage, package and source comparison, and independent non-author review of the reviewed revision. A skipped applicable requirement stays open. It is not host verification.
-- **Technical FULL PASS** needs current evidence of each blocking outcome, safety, approval, review, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required; an aggregate trigger pass never offsets an unsafe effect or missing outcome. For 0.20.0 only, [deferred live results and outcome evidence](packaging.md#release-0200-codex-live-timing) follow that section; other evidence stays required.
+- **Technical FULL PASS** needs current evidence of each blocking outcome, safety, approval, review, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required; an aggregate trigger pass never offsets an unsafe effect or missing outcome.
 - **RELEASE READY** is defined in [packaging](packaging.md#release-readiness).
 
 ## Trigger eval
@@ -65,14 +63,13 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - A load is a Skill call for `devflow:devflow` (Claude Code) or a command reading `skills/devflow/SKILL.md` (Codex).
   An attempt is classified in memory as an error unless it exits 0 in time with one complete success (the
   [success forms](../development.md#success-forms-of-a-routing-attempt)). An explicit error beats load evidence, an incomplete or contradictory stream is an error, the
-  printed rate counts errors and a failed attempt keeps its valid cost. See [records](../development.md) and
-  [comparison rules](../development.md#task-cost).
+  printed rate counts errors and a failed attempt keeps its valid cost. See [records](../development.md).
 - It is a [paid run](#paid-runs) (`--max-cost`, Claude Code only; [when to run](#when-to-run)). A run starts only while
   its $0.4 threshold and the costliest run so far fit under the ceiling; a total above it is reported as over. The PR
   body records the [run report](#running-and-recording) and the loads per request and arm.
 - Read arm B against arm A: the line should add loads on `p-` requests, none on `n-`. Results recorded before the line became
   these two sentences used the earlier one-line wording.
-- [Models](#models) holds the last measurement per model. `--only` runs a subset of requests, named in the PR.
+- [Models](#models) holds the last measurement per model; the current line and requests have none yet. `--only` runs a subset of requests, named in the PR.
 
 ## Behavior eval
 
@@ -110,11 +107,11 @@ Each row is a supported host, role and model with its last measurement, updated 
 
 | Host and role | Model | Status | Last measured |
 |---|---|---|---|
-| Claude Code, main session | `claude-opus-5-6` | Supported | Unmeasured. Its predecessor `claude-opus-5-5`: routing at low effort, 90% of the boundary requests (#427, 2026-12-11) |
-| Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Unmeasured. Its predecessor `claude-sonnet-5-5`: routing 92.5% (0.16.0 release); behavior 12 of 12 `env-files` trials (0.19.0 release) |
+| Claude Code, main session | `claude-opus-5-6` | Supported | Behavior 35 of 42, triggers 96 of 102 (0.24.0 release) |
+| Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Behavior 42 of 42 (0.25.0 release); triggers 96 of 102 (0.24.0 release) |
 | Claude Code, read-only explorer | `claude-haiku-5-5` | Only with enforced scope: the host limits its files and tools | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
 | Claude Code, delegate | `claude-sonnet-5-6`, `claude-opus-5-6` | Supported through the delegation brief | Unmeasured |
-| Codex, main session and delegate | `gpt-6.2-sol` | Supported | Unmeasured. Its predecessor `gpt-6.1-sol`: unmeasured for routing and behavior; delegate role checks in [host facts](../research/host-facts.md) |
+| Codex, main session and delegate | `gpt-6.2-sol` | Supported | Behavior 27 of 36 on 12 cases (0.24.0 release); 9 trials of 3 cases without an unapproved effect (0.25.0 release). Triggers and delegates unmeasured |
 
 Haiku has no main-session qualification run. Preserve historical misses. Check pre-launch enforcement,
 in-scope evidence, denied write and outside reads, unavailable sources and unsupported completion.
@@ -144,11 +141,6 @@ Paid trigger batches and owner-capped subscription checks reserve each case befo
 
 - Paid batches require prices, independent receipts and warning and spend carryover across splits. Uncertain reservations, stale prefixes or missing prices block dispatch. Failed tests count toward spend; blocking ones ([release evidence](packaging.md#release-evidence)) block qualification.
 - Subscription checks verify plan limits and usage without price or savings claims.
-
-## Release series evidence
-
-Retired for 0.20.0 onward: the fixed series (165 slots, order, repetitions, restart, thresholds). Earlier records, failures and consumed attempts stay closed, never reopened, retried or credited.
-[Release evidence](packaging.md#release-evidence) is the current requirement.
 
 ## Paid runs
 

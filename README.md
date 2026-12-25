@@ -118,8 +118,8 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
 - The approval gate is an instruction to the agent. The plugin installs nothing that blocks an edit or a merge; your
   project's CI and branch protection decide what can merge.
 - Delegated agents are the hosts' built-ins (`general-purpose` in Claude Code, `spawn_agent` in Codex); this plugin
-  installs no agent definitions. A role's limits are instructions, not tool restrictions, and nothing checks the
-  repository before and after a delegate. See [host facts](docs/research/host-facts.md).
+  installs no agent definitions. A role's limits are instructions, not tool restrictions. See
+  [host facts](docs/research/host-facts.md).
 - Models: the supported models and what was last measured on each are in the
   [eval contract](docs/specs/eval.md#models). Claude main sessions use Sonnet or Opus.
   Haiku can gather read-only evidence only when the host enforces its allowed files and tools.
@@ -131,7 +131,7 @@ Installing and updating a host remain owner actions.
 
 ## Project documentation
 
-- [Overview and workflow](docs/design/overview.md) · [current decisions](docs/design/current-decisions.md)
+- [Current design decisions](docs/design/current-decisions.md)
 - [Workflow](docs/specs/workflow.md) · [safety](docs/specs/safety.md) · [checks](docs/specs/checks.md) ·
   [skills](docs/specs/skills.md) · [repository](docs/specs/repository.md) · [packaging](docs/specs/packaging.md) ·
   [local development and checkout verification](docs/development.md)

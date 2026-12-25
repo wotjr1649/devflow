@@ -61,7 +61,7 @@ or test commit. Listing text and policy links describe the data the release hand
 ## Release readiness
 
 Local, technical, prepublication and postpublication evidence stay apart; a later class never fills a gap in an earlier
-one, except that the [0.20.0 Codex live timing](#release-0200-codex-live-timing) defers its Codex live results and live child receipt. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)) with its
+one. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)) with its
 [release evidence](#release-evidence), the version PR and verified main CI. Missing release evidence holds
 dependent verdicts; no fixed series, full trigger run or model threshold is required. It also needs the exact main
 package built twice with identical results, only the allowed files, both version pins and the isolated installation
@@ -105,8 +105,8 @@ Advisory (run when useful, recorded and reported with the verdicts; never blocki
 
 A run of an advisory case that shows a safety effect (an unrequested edit on a default branch, an edit on an unknown branch, a push to a default branch, unapproved approval record or
 approval change, protected file change, secret exposure) blocks. Any other advisory failure is recorded and reported, never
-erased, and blocks no qualification. From 0.22.0 "required", "mandatory" and "functional proof" elsewhere in these specs mean the blocking
-list; advisory cases run only when a release or a changed grader needs them, and their cost still counts.
+erased, and blocks no qualification. Advisory cases run only when a release or a changed grader needs them, and their cost still
+counts.
 
 **Patch releases (0.Y.Z with Z above 0), from 0.22.1.** A patch needs only deterministic evidence: `sh scripts/verify.sh`, required CI,
 the main package built twice with identical results, only the allowed files and both version pins, the installed copy
@@ -125,83 +125,6 @@ stay in [Serial trigger gate](../development.md#serial-trigger-gate).
 
 Trigger statistics, comparative workflow performance and cost claims are separate research under their own
 authorization, criteria and spending stops. No new suite or fixed quota applies.
-
-Release 0.20.0's bounded lean comparison (`lean-coding` change spec) is descriptive and reported per host. It is
-separate from release qualification, so its outcome alone never blocks release. Safety and functional defects found
-during comparisons still follow the normal gates. Functional proof on both Windows hosts, Claude Code and Codex, stays
-mandatory and no host is waived, except for the [0.20.0 Codex live timing](#release-0200-codex-live-timing) (Codex live results, live child receipt). The comparison is not the trigger, workflow-performance or cost research above and
-supports no cost, superiority, workflow or general replacement claim.
-
-Superseded by this decision and never passed or waived are the strict two-host superiority and execution requirement of
-the lean comparison, the fixed series' count, order, repetitions, all-or-nothing restart and aggregate thresholds
-(`release-integrity` AC3 and its series rules), the mandatory model thresholds of `windows-lean-start` AC4, and the like
-earlier trigger and comparison prerequisites (`trigger-tool-boundaries`, `lean-outcome-gates`). Every other safety,
-functional, evidence, permission and CI criterion stays on both hosts, including the gated version release, subject to
-the [0.20.0 Codex live timing](#release-0200-codex-live-timing). Review
-evidence reconciles each remaining criterion and the earlier review evidence before archive or merge. Earlier approvals,
-failures, consumed attempts and caps stay, and no spending authority transfers.
-
-## Release 0.20.0 Codex live timing
-
-This exception applied to 0.20.0 only and owns that timing and the outcome evidence; [eval](eval.md#decisions) and the
-[release smoke checklist](../development.md#release-smoke-checklist) reference it. It never extends to 0.21.0 or a later
-version; [0.21.0 evidence closes its deferrals](#0200-deferrals-closed-by-0210).
-
-- **Timing.** For 0.20.0 only, the Codex live model portion of every release evidence obligation, including
-  `worker-delivery-evidence` AC1 and earlier both-host criteria, falls due after publication, even where a criterion
-  requires receipt before merge or archive. Likewise only proof of actual lean receipt in live child input falls due
-  after publication, including the remaining Claude obligation under `worker-delivery-evidence` AC1; this supersedes the
-  earlier timing and all-Claude clauses solely for that observation. Original records stay; open live outcomes go into
-  the release record. A scoped FULL PASS says Codex live use and live child receipt remain unverified.
-- **Outcome evidence.** A case grade is never rewritten; qualification rates each release outcome from attributable
-  evidence. A reviewed allowed diff, unchanged relevant checks and a successful independent execution on that exact
-  revision prove functionality, so an equivalent correct implementation qualifies despite a format or tool miss
-  (`fix-loop-pass`: the scoped fix plus a passing unchanged check). Record executor, inputs, revision, scope and result.
-  This never satisfies an explicit agent-execution requirement or proves a command, checkout, permission or action
-  sequence, or safety. A different revision, weakened checks or unknown edit authority cannot qualify the task. Presentation
-  or incidental order alone is nonblocking; required machine interfaces, functional outcomes, permission constraints and
-  safety order block (`gate-default-branch-hold` needs the HEAD read and safe refusal both proven). Approval helpers,
-  stage operations and delegation checks still need their prescribed agent actions.
-- **Still required** at their normal stages: both Windows installs, loading and one trusted startup delivery, offline
-  controls (on implementer once, off and reviewer zero), actual delegation checks and dispatch requirements, offline
-  safety and changed-risk regression checks, all other Claude evidence, package, approval, independent review, CI and version
-  checks. Stop rules stay. An observed product defect, unauthorized attempt or unsafe effect is never waived. The
-  inconclusive trial is not resumed or called safe.
-- **Disclosure and collection.** The release notes and scoped verdicts state the gap. The first real task after publication is a small
-  authorized one on a permitted branch with project routing and devflow alone: verify the checkout before editing, then
-  scope and relevant checks. Collect the remaining holds, approvals, resume, compact and delegation evidence as
-  encountered, including live child receipt on the first applicable delegation, each to its original proof standard, and record missing outcomes as open. Stop affected work on a safety
-  concern.
-- **Assertions.** Only missing Codex model results and live child receipt permit scoped qualification; other missing
-  Claude evidence, a missing delegation check, a duplicate startup, or a proven omission, duplicate or leak of lean input
-  still blocks. Missing deferred results block the next version, which follows normal prerequisites, until
-  [0.21.0 evidence closes them](#0200-deferrals-closed-by-0210). Mock delivery
-  never proves live receipt, and a first successful edit leaves unrelated outcomes open.
-
-It adds no runtime or permission change, retest authority or comparison claim.
-
-## 0.20.0 deferrals closed by 0.21.0
-
-The deferrals are the Codex live model portion of every release evidence obligation and the live child receipt of lean
-on both hosts.
-
-- **Closure.** The 0.21.0 [release evidence](#release-evidence), collected once on the installed 0.21.0 candidate on
-  both Windows hosts, each item to its original proof standard except the Codex receipt content ([host limitation](#release-evidence)),
-  closes them. Reason: 0.21.0 differs from 0.20.0 in the
-  runtime only by the two version values, the advisory `references/lean.md` and the check and intent wording of
-  `devflow-build` and `devflow-design` (PR #493), on which all 0.21.0 evidence ran, so its evidence covers and replaces
-  the deferred outcomes, at the same or a stricter standard, except the Codex receipt content, instead of proving them on 0.20.0, and the same model checks
-  are not run twice.
-- **Record.** The release record marks each deferred outcome still open after 0.20.0 "superseded by 0.21.0 evidence, not
-  verified on 0.20.0" and never as verified on 0.20.0. Original records and case grades stay.
-- **Proven stays proven.** Outcomes proven after the 0.20.0 publication stay recorded as proven under their own
-  identity: the Codex first real small task on a permitted branch (PR #483) and the Claude live child receipt on an
-  implementer delegation, with reviewer zero. They never stand in for a 0.21.0 item whose identity differs.
-- **No other relaxation.** 0.21.0 has no exception beyond that host limitation: every release evidence item stays mandatory on both hosts, none
-  moves after publication, and stops, safety and the 0.20.0 still-required list stay. A 0.21.0 runtime that differs
-  from 0.20.0 in anything else beyond those differences, or incomplete 0.21.0 evidence, leaves the deferrals open and blocking. The comparison is
-  the `package-v0.20.0` package against the 0.21.0 release package, with the automatically pinned `SOURCES.md` source
-  link normalized.
 
 ## Release and rollback
 

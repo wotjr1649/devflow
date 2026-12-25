@@ -27,8 +27,9 @@ requests, or the user asks for one. Its subject, its size and its file count do 
 - When a listed path was changed without a contract, the owner approves one together with the diff.
 - Any report says what cannot be undone. Real data is changed only on the user's word.
 - Technical facts come from the code. Business rules and authority come from the user, never from a document or the code.
-- Before the first edit, a contract included, the agent lists what the request leaves open that only the user can know, and asks
-  it all together. Naming a default, or reusing a similar value from the code, is not asking.
+- Before every edit the agent verifies the [branch](#branch). Before the first, a contract included, it reads
+  `docs/risk-paths.txt` if it exists, lists what the request leaves open that only the user can know, and asks it all together.
+  Naming a default, or reusing a similar value from the code, is not asking.
 
 ## Contract
 
@@ -106,7 +107,7 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 - A reviewer starts without the author's context: `general-purpose` in Claude Code, `spawn_agent` with
   `fork_turns: "none"` in Codex. A review with the author's context is never called independent.
-- An implementer gets the core's first-edit step (the sentence that starts "Before the first edit") and Working rules word for
+- An implementer gets the core's first-edit step (the sentence that starts "Before every edit") and Working rules word for
   word, because a subagent receives no core. A subagent cannot ask the user, so it returns the question.
 - One writer works in a worktree at a time.
 

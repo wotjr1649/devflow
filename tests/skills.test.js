@@ -109,16 +109,16 @@ test('skill files link only what the skills spec allows and cite no plugin spec'
   }
 })
 
-test('the core has its four headings and no frontmatter, link, backtick or command', () => {
+test('the core has its three headings and no frontmatter, link, backtick or command', () => {
   const raw = read(CORE)
   assert.ok(!raw.startsWith('---'), 'no frontmatter')
-  assert.deepEqual(unfenced(raw).filter(l => l.startsWith('#')), ['# devflow core', '## When to use devflow', '## Safety', '## Working rules'])
+  assert.deepEqual(unfenced(raw).filter(l => l.startsWith('#')), ['## When to use devflow', '## Safety', '## Working rules'])
   assert.deepEqual(linkTargets(raw), [])
   assert.doesNotMatch(raw, /`|\bgit\b|\.git\b|devflow-check|\bnode\b/i)
 })
 
 const SAFETY = [
-  '- Before editing, verify the checked-out branch. Edit the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking. If no command can even with host approval, or the branch is unknown, hold edits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
+  '- Edit the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking. If no command can even with host approval, or the branch is unknown, hold edits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
   "- Never push to the default branch or discard or commit others' work.",
 ]
 const WORKING_RULES = [
@@ -135,7 +135,7 @@ const WORKING_RULES = [
   '- Keep documents and reports to what is needed, without retelling the diff; reports name what failed or is unchecked.',
   '- When the request and its tests are done, stop; only mention other improvements.',
 ]
-const FIRST_STEP = 'Before the first edit, list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
+const FIRST_STEP = 'Before every edit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
 test('the core keeps its first step, Safety lines and Working rules, and an implementer brief passes the step and the rules on', () => {
   assert.ok(section(read(CORE), '## When to use devflow').trim().startsWith(FIRST_STEP))
   assert.equal(section(read(CORE), '## Safety').trim(), SAFETY.join('\n'))
@@ -150,7 +150,7 @@ test('only the user approves, code starts at build: ready, and only a listed pat
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
-  assert.ok(section(read(CORE), '## When to use devflow').includes('A change needs a contract the owner approves before code only if it touches a path in docs/risk-paths.txt, needs several pull requests, or the user asks for one. '))
+  assert.ok(section(read(CORE), '## When to use devflow').includes('A change needs a contract the owner approves before code only if it touches a path listed there, needs several pull requests, or the user asks for one. '))
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word."))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))

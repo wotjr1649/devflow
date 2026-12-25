@@ -24,8 +24,8 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 ## Skill layout
 
 - `skills/devflow/core.md` is the always-on core and the single source of the session-start text
-  ([delivery](workflow.md#session-start)). It has no frontmatter, link, backtick or command, and four headings:
-  `# devflow core`, `## When to use devflow`, `## Safety` and `## Working rules`.
+  ([delivery](workflow.md#session-start)). It has no frontmatter, link, backtick or command, and three headings:
+  `## When to use devflow`, `## Safety` and `## Working rules`.
 - `skills/devflow/SKILL.md` is the entry. It finds the change, routes to a reference, and keeps the approval gate, the branch
   check and the rules for shared work. It links the core for a host that delivered none.
 - `references/contract.md` covers sizing, the contract and its approval; `references/review.md` the one review, its fixes and

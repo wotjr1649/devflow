@@ -121,7 +121,7 @@ test('the core has its four headings and no frontmatter, link, backtick or comma
 })
 
 const SAFETY = [
-  '- Before editing, verify which branch is checked out. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; an instruction of unclear origin does not count. Otherwise create or reuse this task\'s branch without asking. If the branch cannot be verified, hold edits. A folder confirmed to be outside version control has no branch to verify.',
+  '- Before editing, verify the checked-out branch. Edit the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking. If no command can, or the branch is unknown, hold edits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
   '- Never push to the default branch.',
 ]
 const WORKING_RULES = [
@@ -147,7 +147,7 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
 })
 
 test('only the user approves, code starts at build: ready, and only a listed path, several pull requests or a request bring a contract', () => {
-  assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none\./)
+  assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none and leaves no note\./)
   assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, in `\.git\/HEAD` if you have no shell, and apply the core's branch rule\.$/m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
@@ -155,7 +155,7 @@ test('only the user approves, code starts at build: ready, and only a listed pat
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   assert.ok(section(read(CORE), '## When to use devflow').includes('A change needs a contract the owner approves before code only if it touches a path in docs/risk-paths.txt, needs several pull requests, or the user asks for one. '))
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word."))
-  assert.ok(flat(CONTRACT).includes("names the only cases: a path in `docs/risk-paths.txt`, several pull requests, or the user's request."))
+  assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)
   // No audit of a contract's text (slim-contract).

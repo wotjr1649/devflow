@@ -5,7 +5,7 @@ Each pull request gets one independent review. Without a pull request, only a co
 ## Start the reviewer
 If this session neither wrote the change nor briefed its author, review here with the inputs below. Otherwise start a fresh agent: `general-purpose` in Claude Code, `spawn_agent` with `fork_turns: "none"` in Codex. A fork, or any review with the author's context, is never called independent. The brief names:
 - the repository, the base and the head;
-- the request or the contract, and the base's `REVIEW.md` if it exists ([template](../assets/REVIEW.md));
+- the request or the contract, the base's project rules and `REVIEW.md` ([template](../assets/REVIEW.md));
 - read-only work without publishing or delegation, what to report, and no expected result.
 
 ## Review the change

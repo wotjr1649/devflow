@@ -276,7 +276,7 @@ adopts it.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
 - Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
-  added or replaced may run targeted trigger or routing cases when authorized, never as a gate; behavior cases run per minor release
+  added or replaced may run targeted trigger cases when authorized, never as a gate; behavior cases run per minor release
   ([when to run](../specs/eval.md#when-to-run)).
 - A baseline metric field in the contract: not adopted. Metrics have no consumer yet (above); a baseline that matters
   goes into a done criterion.
@@ -296,7 +296,7 @@ earlier apparatus (about 2,900 lines of runner code and 3,500 of tests) spent mo
 rather than product defects, and its intervals at affordable trial counts were too wide to decide. Each behavior case
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
 one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
-Trigger statistics and routing rates are research under separate authorization, never a release or integration gate
+Trigger statistics are research under separate authorization, never a release or integration gate
 (`risk-based-workflow`). Behavior cases run per minor release, not per PR, per patch or per model change (#444, #427): the behavior cases at three trials each catch only
 gross breaks, the shell cases need an OS sandbox, users receive changes only through a release, and no compared workflow tool
 runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review

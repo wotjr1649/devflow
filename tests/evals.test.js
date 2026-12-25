@@ -423,7 +423,7 @@ const selectionProblems = (evalSpec, dev) => {
   if (table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change ')).length !== 8) problems.push('eval.md: eight rows')
   // The Behavior eval section moved to eval-behavior.md (#543), so its link to the table names eval.md.
   const behaviorSpec = fs.readFileSync(path.join(root, 'docs/specs/eval-behavior.md'), 'utf8').replace(/\r\n/g, '\n')
-  for (const [text, file, section, link] of [[evalSpec, 'eval.md', '## Trigger eval', '(#when-to-run)'], [evalSpec, 'eval.md', '## Routing check', '(#when-to-run)'],
+  for (const [text, file, section, link] of [[evalSpec, 'eval.md', '## Trigger eval', '(#when-to-run)'],
     [behaviorSpec, 'eval-behavior.md', '## Behavior eval', '(eval.md#when-to-run)']]) {
     const start = text.indexOf(section)
     if (start < 0 || !text.slice(start, text.indexOf('\n## ', start + 1)).includes(link)) problems.push(file + ': ' + section + ' links the table')

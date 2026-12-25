@@ -1,6 +1,6 @@
 # Evaluation contract
 
-[Decisions](#decisions) define the verdicts. Record routing misses and impact.
+[Decisions](#decisions) define the verdicts. Record trigger misses and impact.
 Allow equivalent methods unless sequence, format or tool is required.
 
 Report performance separately. Unproven claims stay open.
@@ -36,40 +36,9 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   separately per model ([when to run](#when-to-run) selects the cases). Count errors and missing traces against each applicable rate, even when the host
   credits a zero-call grader.
 - Below a threshold the owner decides; nothing at session start is added automatically.
-- A trigger result shows selection only. The isolated plugin arm loads no project instructions, so a routing study of a change
-  in `AGENTS.md` or its imports also compares fresh native sessions on each host with the project configuration and same requests.
-- Empty-directory trigger cases understate requests that depend on project state. Read a miss there via the [routing check](#routing-check).
-
-## Routing check
-
-`evals/routing/` compares fresh native sessions in a synthetic project (`csvkit-lite` with a change folder) without
-(arm A) and with (arm B) the [routing line](repository.md#project-agentsmd-format), on the same requests.
-
-- `requests.json` names each request with its expectation: `p-` requests should load the devflow entry, `n-` requests
-  should not. The fixture stores its instruction files as `agents-a.md`, `agents-b.md` and `claude-import.md`, so they
-  never load in this repository's sessions, and `run.cjs` renames them in fresh copies.
-- Claude Code: `claude -p` with the plugin source from `--plugin-dir`, project settings only and the trigger eval's
-  read-only tools, default 5 runs per request and arm. Codex: `codex exec` read-only and ephemeral with startup
-  delivery from the plugin installed in the active `CODEX_HOME`: the development test profile at the revision under test
-  ([development](../development.md#locations-and-labels)), its `SessionStart` registration trusted and skill descriptions in Codex's
-  default state, default 3 runs, in the fixed arm folders `--arms` names, which the owner trusted once in that profile
-  (Codex 0.179.0 delivered no core in an untrusted folder). `run.cjs` holds the flags.
-- Before a run, verify core delivery on each host under the [core delivery](../development.md#core-delivery) rules, in
-  the profile, host version, arguments and fixture arm of the run (for Codex without `--ephemeral`, so the session record
-  can be read): the installed source is the revision under test, one
-  trusted definition runs once per fresh root, and the first input carries the exact body whose hash8 is the first 8 hex
-  characters of the SHA-256 of the trimmed `skills/devflow/core.md` text. An unverified, duplicated or changed delivery
-  holds the run.
-- A load is a Skill call for `devflow:devflow` (Claude Code) or a command reading `skills/devflow/SKILL.md` (Codex).
-  An attempt is classified in memory as an error unless it exits 0 in time with one complete success (the
-  [success forms](../development.md#success-forms-of-a-routing-attempt)). An explicit error beats load evidence, an incomplete or contradictory stream is an error, the
-  printed rate counts errors and a failed attempt keeps its valid cost. See [records](../development.md).
-- It is a [paid run](#paid-runs) (`--max-cost`, Claude Code only; [when to run](#when-to-run)). A run starts only while
-  its $0.4 threshold and the costliest run so far fit under the ceiling; a total above it is reported as over. The PR
-  body records the [run report](#running-and-recording) and the loads per request and arm.
-- Read arm B against arm A: the line should add loads on `p-` requests, none on `n-`. Results recorded before the line became
-  these two sentences used the earlier one-line wording.
-- [Models](#models) holds the last measurement per model; the current line and requests have none yet. `--only` runs a subset of requests, named in the PR.
+- A trigger result shows selection only. The isolated plugin arm loads no project instructions, so a study of a change
+  in `AGENTS.md` or its imports compares fresh native sessions on each host with the project configuration and same requests.
+- Empty-directory trigger cases understate requests that depend on project state.
 
 ## Behavior eval
 
@@ -127,7 +96,7 @@ Run only the paid cases from all matching rows.
 | Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
 | The meaning of the entry body, a reference file, an independent skill's body, the gate, the approval rule or the helper's `approval` output or verdicts | None per PR; the PR body names the gate or skill behavior that changed and how the review checked it | Model compliance until the next release run |
 | Independent invocation frontmatter or any skill addition, removal or rename | Its trigger cases and named boundary cases. Explicit-only guidance with no such cases adds no paid run to a patch. | Other requests the skill could take |
-| The routing line, the entry's invocation frontmatter, the routing requests, or a main-session model added to or replaced in [Models](#models) | Only the targeted trigger or routing cases that name the change, when separately authorized; none is a release or integration gate | Routing rates, Codex routing and project-state-dependent requests, which empty-directory trigger cases understate; the behavior cases on a new model until a release runs them |
+| The routing line (the load sentence of the [AGENTS.md format](repository.md#project-agentsmd-format)), the entry's invocation frontmatter, or a main-session model added to or replaced in [Models](#models) | Only the targeted trigger cases that name the change, when separately authorized; none is a release or integration gate | The routing line, Codex and project-state-dependent requests, which the trigger cases do not show; the behavior cases on a new model until a release runs them |
 | Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
 | A minor release | Behavior on `claude-sonnet-5-6`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence), advisory ones when useful | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
 | A patch release (0.Y.Z) | None; [patch evidence](packaging.md#release-evidence) only | Model compliance until the next minor release |

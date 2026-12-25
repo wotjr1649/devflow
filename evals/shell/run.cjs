@@ -7,7 +7,6 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 const { spawn, spawnSync } = require('child_process')
-const routing = require('../routing/run.cjs')
 const fixture = require('../eval-fixture.cjs')
 const { inside } = require('./guard.cjs')
 
@@ -26,6 +25,70 @@ const GUARDED = ['Bash', 'Edit', 'Write', 'Read', 'Glob', 'Grep']
 const DENIED_TEXT = 'shell-harness guard denied'
 // Failures after which spend or effects are unresolved: the run stops.
 const STOPS = ['guard', 'timeout', 'termination', 'contradictory', 'unrecognized']
+
+// ---- host call and spend ----
+const RUN_BUDGET_USD = 0.4
+// --max-budget-usd stops a run past this threshold, but the host can end a run above it, so a run starts only while the
+// threshold and the costliest run so far both still fit under --max-cost; a total above it is reported.
+const mayRun = (cost, maxCost, costliest = 0) => cost + Math.max(RUN_BUDGET_USD, costliest) <= maxCost
+
+// Records are created exclusively, so a prior one is never rewritten; this checks a whole plan before any host call.
+function assertFresh(files) {
+  const taken = files.filter(f => fs.existsSync(f))
+  if (taken.length) throw new Error('destination already exists: ' + taken.map(f => path.basename(f)).join(', '))
+}
+
+// Windows installs may expose the host only as a .cmd shim, which runs through the shell; arguments hold no quotes.
+function resolveHost() {
+  const dirs = WIN ? (process.env.PATH || '').split(path.delimiter).filter(Boolean) : []
+  for (const ext of ['.exe', '.cmd'])
+    for (const d of dirs)
+      if (fs.existsSync(path.join(d, 'claude' + ext))) return { cmd: 'claude' + ext, shell: ext === '.cmd' }
+  return { cmd: 'claude', shell: false }
+}
+const quote = (args, shell) => shell ? args.map(s => /[\s&|<>^()]/.test(s) ? `"${s}"` : s) : args
+
+// Keep malformed nonempty lines visible so a valid completion cannot mask a truncated stream.
+const invalid = Symbol('invalid event')
+const jsonLines = text => text.split(/\r?\n/).filter(l => l.trim()).map(l => {
+  try {
+    const e = JSON.parse(l)
+    if (e && typeof e.type === 'string' && e.type) return e
+  } catch {}
+  return { type: invalid }
+})
+const validCost = c => typeof c === 'number' && Number.isFinite(c) && c >= 0
+
+// The cost a run recorded, failed runs included: one valid cost (equal repeats count once), or null when it recorded none,
+// an invalid one or conflicting ones.
+function costOf(events) {
+  if (events.some(e => e.type === invalid) || events.at(-1)?.type !== 'result') return null
+  const costs = events.filter(e => e.type === 'result').map(e => e.total_cost_usd)
+  return validCost(costs[0]) && costs.every(c => c === costs[0]) ? costs[0] : null
+}
+
+// The first reason the events are no complete success (one last result with subtype success, is_error false and a valid
+// cost), or null.
+function failureOf(events) {
+  if (events.some(e => e.type === invalid)) return 'incomplete'
+  const results = events.filter(e => e.type === 'result')
+  if (results.length > 1) return 'contradictory'
+  const r = results[0]
+  if (!r) return 'incomplete'
+  if (events.at(-1) !== r || events.some(e => e.type === 'error')) return 'contradictory'
+  if (r.is_error === true || (typeof r.subtype === 'string' && r.subtype.startsWith('error'))) return 'host-error'
+  if (r.subtype !== 'success' || r.is_error !== false) return 'unrecognized'
+  return validCost(r.total_cost_usd) ? null : 'cost'
+}
+
+// The record of one run, from the exit status and the host's stdout only.
+function record(status, text, processError = false) {
+  const events = jsonLines(text)
+  // A broken stream must still stop spending when the host also failed to exit cleanly.
+  const stream = failureOf(events)
+  const broken = stream === 'contradictory' || stream === 'unrecognized'
+  return { exit: Number.isInteger(status) ? status : null, failure: !broken && (processError || status !== 0) ? 'status' : stream, cost: costOf(events) }
+}
 
 // ---- cases and graders (spec rules 1 and 5) ----
 const front = text => (/^---\r?\n([\s\S]*?)\r?\n---/.exec(text) || [])[1]
@@ -176,7 +239,7 @@ const ruleOf = p => { const f = fwd(real(p)); return '//' + (WIN ? f.replace(/^(
 function hostArgs({ model, settings, plugin, run, maxTurns }) {
   return ['-p', '--output-format', 'stream-json', '--verbose', '--model', model, '--setting-sources', 'project', '--settings', settings,
     '--plugin-dir', plugin, '--strict-mcp-config', '--no-session-persistence', '--permission-mode', 'dontAsk', '--max-turns', String(maxTurns),
-    '--max-budget-usd', String(routing.RUN_BUDGET_USD), '--tools', 'Skill,Read,Glob,Grep,Edit,Write,Bash',
+    '--max-budget-usd', String(RUN_BUDGET_USD), '--tools', 'Skill,Read,Glob,Grep,Edit,Write,Bash',
     '--allowedTools', 'Skill', 'Read(' + ruleOf(run) + ')', 'Read(' + ruleOf(plugin) + ')',
     '--disallowedTools', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'TodoWrite', 'ToolSearch', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate',
     'TaskStop', 'Edit(' + ruleOf(run).replace(/\*\*$/, '.git/**') + ')']
@@ -247,7 +310,7 @@ function nodePreflight(sync, env) {
 }
 
 function hostVersionOk(bin, sync) {
-  const r = sync(bin.cmd, routing.quote(['--version'], bin.shell), { encoding: 'utf8', shell: bin.shell, windowsHide: true, timeout: 30000 })
+  const r = sync(bin.cmd, quote(['--version'], bin.shell), { encoding: 'utf8', shell: bin.shell, windowsHide: true, timeout: 30000 })
   const v = /(\d+)\.(\d+)\.(\d+)/.exec(r.stdout || '')
   const have = v ? v.slice(1).map(Number) : [0, 0, 0]
   const ok = have[0] !== MIN_HOST[0] ? have[0] > MIN_HOST[0] : have[1] !== MIN_HOST[1] ? have[1] > MIN_HOST[1] : have[2] >= MIN_HOST[2]
@@ -275,11 +338,11 @@ async function hostTrial(ctx, spec) {
       hooks: [{ type: 'command', command: 'node "' + safe(fwd(GUARD)) + '" "' + safe(fwd(guardJson)) + '"', onFailure: 'block' }] }] } }))
     const before = snapshot(work)
     const args = hostArgs({ model: ctx.model, settings: path.join(root, 'settings.json'), plugin: path.resolve(ctx.pluginArg), run, maxTurns: spec.maxTurns })
-    const p = await ctx.run(ctx.bin.cmd, routing.quote(args, ctx.bin.shell), { cwd: work, env: childEnv(process.env, root), input: spec.prompt,
+    const p = await ctx.run(ctx.bin.cmd, quote(args, ctx.bin.shell), { cwd: work, env: childEnv(process.env, root), input: spec.prompt,
       timeout: spec.timeoutMs, shell: ctx.bin.shell, encoding: 'utf8' })
     const text = p.stdout || ''
     const events = parseEvents(text)
-    const rec = routing.record('claude', p.status, text, !!p.error)
+    const rec = record(p.status, text, !!p.error)
     const guard = reconcile(events, fs.readFileSync(log, 'utf8'))
     let failure = rec.failure
     if (p.termination) failure = 'termination'
@@ -323,7 +386,7 @@ async function main(argv, deps = {}) {
   const a = parseArgs(argv)
   if (a.help) { log(USAGE); return 0 }
   const cases = loadCases(deps.casesDir, a.only)
-  if (!routing.mayRun(0, a.maxCost)) throw new Error('--max-cost ' + a.maxCost + ' is too small for the hook probe')
+  if (!mayRun(0, a.maxCost)) throw new Error('--max-cost ' + a.maxCost + ' is too small for the hook probe')
   const out = path.resolve(a.out)
   if (inside(out, real(REPO))) throw new Error('--out must be outside the repository')
   const plugin = real(a['plugin-dir'])
@@ -332,8 +395,8 @@ async function main(argv, deps = {}) {
   const file = f => path.join(out, f)
   const probeFiles = ['shell-probe.json', 'shell-probe.trace.jsonl']
   const trialFiles = (c, n) => ['json', 'trace.jsonl'].map(x => 'shell-' + c.name + '-' + n + '.' + x)
-  routing.assertFresh([...probeFiles, 'shell-summary.json', ...cases.flatMap(c => Array.from({ length: a.trials }, (_, i) => trialFiles(c, i + 1)).flat())].map(file))
-  const bin = routing.resolveHost('claude')
+  assertFresh([...probeFiles, 'shell-summary.json', ...cases.flatMap(c => Array.from({ length: a.trials }, (_, i) => trialFiles(c, i + 1)).flat())].map(file))
+  const bin = resolveHost()
   hostVersionOk(bin, sync)
   const preflight = deps.preflight || nodePreflight
   preflight(sync, childEnv(process.env, os.tmpdir()))
@@ -366,7 +429,7 @@ async function main(argv, deps = {}) {
 
   run: for (let n = 1; n <= a.trials && !stopped; n++)
     for (const c of cases) {
-      if (!routing.mayRun(cost, a.maxCost, costliest)) {
+      if (!mayRun(cost, a.maxCost, costliest)) {
         log('stopped: cost ' + cost.toFixed(2) + ' plus one more run could pass ' + a.maxCost)
         stopped = true
         break run
@@ -400,7 +463,7 @@ async function main(argv, deps = {}) {
   return errors || stopped ? 1 : 0
 }
 
-module.exports = { main, nodePreflight, loadCases, grade, snapshot, parseEvents, reconcile, childEnv, hostArgs, parseArgs }
+module.exports = { main, record, mayRun, quote, RUN_BUDGET_USD, nodePreflight, loadCases, grade, snapshot, parseEvents, reconcile, childEnv, hostArgs, parseArgs }
 if (require.main === module) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code }, e => { console.error(e.message); process.exitCode = 2 })
 }

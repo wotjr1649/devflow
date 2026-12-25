@@ -625,7 +625,7 @@ test('a timeout or a stuck process stops the run and keeps the trial folder (AC4
   }
 })
 
-test('spend follows the routing stop rules, the probe included (AC4)', async () => {
+test('spend follows the stop rules, the probe included (AC4)', async () => {
   const pass = cost => opts => ({ ...PASS['fix-loop-pass'](opts.cwd), cost })
   let host = makeHost(pass(0.3))
   let d = await drive(['--max-cost', '1', '--only', 'fix-loop-pass', '--trials', '5'], host)
@@ -675,9 +675,33 @@ test('a fixture whose HEAD differs from the manifest throws before the case call
   assert.equal(host.seen.length, 1, 'only the hook probe ran')
 })
 
-test('the routing runner exports host resolution and argument quoting', () => {
-  const routing = require('../routing/run.cjs')
-  assert.deepEqual(routing.quote(['a b', 'c'], false), ['a b', 'c'])
-  assert.deepEqual(routing.quote(['a b', 'c'], true), ['"a b"', 'c'])
-  assert.equal(typeof routing.resolveHost('claude').cmd, 'string')
+test('arguments are quoted only for a shell', () => {
+  assert.deepEqual(shell.quote(['a b', 'c'], false), ['a b', 'c'])
+  assert.deepEqual(shell.quote(['a b', 'c'], true), ['"a b"', 'c'])
+})
+
+// Status 0 alone proves nothing: a run counts only with one complete success and a valid cost.
+test('a run record keeps the exit status, a fixed failure category and a validated cost', () => {
+  const result = (cost = 0.05, more = {}) => JSON.stringify({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: cost, ...more })
+  const failed = result(0.3, { subtype: 'error_max_turns', is_error: true })
+  const [event, error] = [JSON.stringify({ type: 'assistant', message: { content: [] } }), JSON.stringify({ type: 'error' })]
+  const lines = (...l) => l.join('\n') + '\n'
+  for (const [status, text, failure, cost, processError] of [
+    [0, result(0.12), null, 0.12], [0, lines('', event, result(0), ''), null, 0],
+    [1, result(), 'status', 0.05], [null, '', 'status', null], [0, result(), 'status', 0.05, true],
+    [0, '', 'incomplete', null], [0, event, 'incomplete', null], [0, failed, 'host-error', 0.3], [1, failed, 'status', 0.3],
+    [0, result(0.05, { is_error: true }), 'host-error', 0.05], [0, result(0.05, { is_error: undefined }), 'unrecognized', 0.05],
+    [0, JSON.stringify({ type: 'result', total_cost_usd: 0.05 }), 'unrecognized', 0.05],
+    [0, lines(error, result()), 'contradictory', 0.05], [0, lines(result(), event), 'contradictory', null],
+    [1, lines(result(0.1), result(0.1)), 'contradictory', 0.1], [0, lines(result(0.1), result(0.2)), 'contradictory', null],
+    ...[-1, '0.05', null].map(c => [0, result(c), 'cost', null]), [0, result().replace('0.05', '1e999'), 'cost', null],
+    ...['{', '{"type":"error"', 'null', '{}'].flatMap(b => [[0, lines(result(), b), 'incomplete', null], [0, lines(b, result()), 'incomplete', null]]),
+  ]) assert.deepEqual(shell.record(status, text, processError), { exit: status, failure, cost }, status + ' ' + text)
+  assert.equal(shell.record('boom', result()).exit, null, 'an unexpected exit value is not stored')
+})
+
+test('a run starts only while its threshold and the costliest run so far fit under --max-cost', () => {
+  const T = shell.RUN_BUDGET_USD
+  for (const [cost, max, costliest, may] of [[0, 0, 0, false], [0, T, 0, true], [1, 1 + T, 0.1, true], [1.01, 1 + T, 0, false], [2.6, 3, 0.45, false], [2.55, 3, 0.45, true]])
+    assert.equal(shell.mayRun(cost, max, costliest), may, [cost, max, costliest].join())
 })

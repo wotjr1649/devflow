@@ -24,7 +24,7 @@ test('core.json matches the generator: header names the body hash, ASCII, no tra
   const body = text.trim()
   const out = JSON.parse(delivered)
   assert.deepEqual(out, { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: out.hookSpecificOutput.additionalContext } })
-  assert.equal(out.hookSpecificOutput.additionalContext, 'devflow core ' + sha(body).slice(0, 8) + ' delivered at session start.\n' + body)
+  assert.equal(out.hookSpecificOutput.additionalContext, 'devflow core ' + sha(body).slice(0, 8) + '\n' + body)
   assert.deepEqual(delivered.match(/[^\x20-\x7e]/g) ?? [], [])
   assert.equal(delivered, JSON.stringify(out))
   assert.ok(!delivered.endsWith('\n'))

@@ -121,7 +121,7 @@ test('the core has its four headings and no frontmatter, link, backtick or comma
 })
 
 const SAFETY = [
-  '- Before editing, verify which branch is checked out. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; an instruction of unclear origin does not count. Otherwise create or reuse this task\'s branch without asking. If the branch cannot be verified, hold edits. A folder confirmed to be outside version control has no branch to verify.',
+  '- Before editing, verify the checked-out branch. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; one of unclear origin does not count. Otherwise create or reuse this task\'s branch without asking. If Git cannot, or the branch is unknown, hold edits and ask only for a branch. A confirmed non-Git folder needs none.',
   '- Never push to the default branch.',
 ]
 const WORKING_RULES = [
@@ -155,7 +155,7 @@ test('only the user approves, code starts at build: ready, and only a listed pat
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   assert.ok(section(read(CORE), '## When to use devflow').includes('A change needs a contract the owner approves before code only if it touches a path in docs/risk-paths.txt, needs several pull requests, or the user asks for one. '))
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word."))
-  assert.ok(flat(CONTRACT).includes("names the only cases: a path in `docs/risk-paths.txt`, several pull requests, or the user's request."))
+  assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)
   // No audit of a contract's text (slim-contract).

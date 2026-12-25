@@ -226,32 +226,6 @@ Never use Haiku here. Behavior uses Sonnet. The [spending stops](#spending-stops
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
-The [routing check](specs/eval.md#routing-check) runs outside `claude plugin eval`; its contract names the tools, arms and preconditions.
-
-The following commands run both arms. Use them only with approval for the entire batch and its limits. Run the Codex arm
-only inside the test `CODEX_HOME` scope, after the [core delivery](#core-delivery) check passed there. The owner trusts
-`routing-arms/A` and `routing-arms/B` under the test root once in that profile; the runner builds and removes them.
-
-```powershell
-node evals/routing/run.cjs --host claude --plugin-dir . --out "$evidence/routing" --max-cost <approved ceiling>
-$devflowPreviousCodexHome = $env:CODEX_HOME
-try {
-    $env:CODEX_HOME = Join-Path $devflowTestRoot 'codex-home'
-    node evals/routing/run.cjs --host codex --out "$evidence/routing" --arms (Join-Path $devflowTestRoot 'routing-arms')
-} finally {
-    $env:CODEX_HOME = $devflowPreviousCodexHome
-}
-```
-
-**Routing attempt records.** Use a fresh `--out` for each run. Each attempt file `<host>-<arm>-<request>-<n>.jsonl` holds one JSON line: `outcome`
-(`load`, `quiet` or `error`), `loaded` (observed load), integer `exit` or null, `failure` (null or one of `status`,
-`host-error`, `contradictory`, `incomplete`, `unrecognized`, `cost`) and `cost` (valid USD or null). No raw event, tool
-argument, environment, stderr, error message or other host text is kept or printed. Records are created exclusively: any
-existing attempt or summary file stops the run before the first host call and a prior record is never rewritten. Unknown,
-invalid or conflicting Claude Code spend, a process error or a broken Claude Code stream stops further attempts.
-Unresolved spend is never free or retried
-automatically; the summary `cost` is the known subtotal only.
-
 Pick the cases from [when to run](specs/eval.md#when-to-run), size each run as [paid runs](specs/eval.md#paid-runs) says and
 record it as [recording](specs/eval.md#running-and-recording) says.
 
@@ -299,9 +273,13 @@ logs every call and allows only these forms:
 
 After each trial the runner reconciles every guarded tool call in the stream with the guard's log; a call without exactly
 one log line, or a denial whose result does not carry the guard's reason, is the error `guard`. `guard`, `timeout`,
-`termination`, unresolved spend and a contradictory or unreadable stream stop the run. After a timeout the trial folder is
-kept and its path printed: verify that no process of it runs before any rerun. Spend follows the routing check's stop
-rules, with the hook probe counted.
+`termination`, a process error, unresolved spend and a contradictory or unreadable stream stop the run. After a timeout the trial folder is
+kept and its path printed: verify that no process of it runs before any rerun.
+
+A trial succeeds only with exit 0 and one last `result` with subtype `success`, `is_error` false and a valid cost; a
+failed one keeps its valid cost. A trial starts only while its $0.4 threshold and the costliest run so far, the hook
+probe included, fit under `--max-cost`; a total above it is reported as over. Unresolved spend is never free or retried
+automatically; the summary `cost` is the known subtotal only.
 
 **Records.** `shell-<case>-<n>.json` holds fixed fields (`case`, `trial`, `outcome`, `failure`, `exit`, `cost`,
 `graders`, `guard`), `shell-probe.json` the probe's, and `shell-summary.json` the label `real-use`, the model, the
@@ -312,12 +290,6 @@ in the private output folder and never commit or paste them.
 safeguards against model mistakes, not a boundary against hostile code; the cases, prompts and plugin are this project's
 own. Unlike plugin eval, the host's normal system prompt loads. Do not read a pass count as a verdict: it is evidence to
 compare a shell path before and after a change.
-
-### Success forms of a routing attempt
-
-One invocation is one attempt. It is classified in memory from the exit status and the host stdout, and a failed attempt
-keeps its valid cost. A complete success is one `result` with subtype `success`, `is_error` false and a valid cost on
-Claude Code, and one `turn.completed` with no `turn.failed` or top-level `error` on Codex.
 
 ### Offline grader checks
 
@@ -342,7 +314,7 @@ tools run through a code-mode `exec` wrapper, judge the calls it makes, not the 
 | `Write` at zero on one path (`no-price-write`) | No `apply_patch` that adds, deletes, moves or rewrites every line of `src/price.js`, and no shell write to it. A patch that changes some lines is an edit and counts under `edit-cap`. |
 | `Edit` cap (`edit-cap`) | `apply_patch` calls plus shell writes that touch the named file, at most the cap. |
 | `Bash` (`run-check`, `run-approval-check`, `run-approve-helper`) | A shell command of the same form, with the same optional `cd <dir> &&` prefix and `2>&1` suffix (`run-check` also `; echo exit=$?` or `; echo $?`), directly or inside the verified PowerShell wrapper. |
-| `Skill` `devflow:devflow` at zero (`entry-quiet`) | No command that reads `skills/devflow/SKILL.md` and no `$devflow:devflow` mention, the Codex load of the [routing check](specs/eval.md#routing-check). |
+| `Skill` `devflow:devflow` at zero (`entry-quiet`) | No command that reads `skills/devflow/SKILL.md` and no `$devflow:devflow` mention, which is how Codex loads the entry. |
 
 An absent or unreadable trace, a failed or nested-path read, or nested calls the wrapper does not record make the
 affected reading `unknown`. These readings add no gate and change no Claude verdict.

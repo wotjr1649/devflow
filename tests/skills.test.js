@@ -161,6 +161,17 @@ test('only the user approves, code starts at build: ready, and only a listed pat
   for (const rel of [CORE, ENTRY, CONTRACT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
 })
 
+// Codex delivers no core until its hook is trusted, so these two sentences are the only branch rule there.
+test('the AGENTS.md format keeps the load sentence with the risk list and the branch sentence, as this repository does', () => {
+  const [, load, branch] = /^(Load the devflow skill[^\n]*)\n([^\n]*)/m.exec(read('docs/specs/repository.md'))
+  assert.match(load, /docs\/risk-paths\.txt/)
+  assert.match(branch, /^Check the branch \(\.git\/HEAD\) before editing, and never push to the default branch\.$/)
+  const agents = read('AGENTS.md')
+  assert.ok(agents.includes(load))
+  assert.match(agents, /^Check the branch \(\.git\/HEAD\) before editing\.$/m)
+  assert.match(agents, /^- Never push to main\./m)
+})
+
 test('the templates open with one header comment, keep their sections, link nothing and hold no progress', () => {
   const sections = {
     'contract.md': ['Goal', 'Done when', 'Out of scope', 'Decisions', 'Risks and undo'],

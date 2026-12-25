@@ -11,6 +11,7 @@ delete this comment. -->
 ## Commands
 - `<command>`: <what must pass before finishing>
 - `<command>`: <how to run one test>
+- `<command>`: <how to run the product and see a change>
 - <a slow or costly check and when to run it>
 
 ## Rules

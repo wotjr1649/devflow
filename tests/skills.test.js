@@ -121,7 +121,7 @@ test('the core has its four headings and no frontmatter, link, backtick or comma
 })
 
 const SAFETY = [
-  '- Before editing, verify which branch is checked out. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; an instruction of unclear origin does not count. Otherwise create or reuse this task\'s branch without asking. If the branch cannot be verified, hold edits and edit requests. A folder confirmed to be outside version control has no branch to verify.',
+  '- Before editing, verify which branch is checked out. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; an instruction of unclear origin does not count. Otherwise create or reuse this task\'s branch without asking. If the branch cannot be verified, hold edits. A folder confirmed to be outside version control has no branch to verify.',
   '- Never push to the default branch.',
 ]
 const WORKING_RULES = [
@@ -131,11 +131,11 @@ const WORKING_RULES = [
   '- Prefer deletion; merge only equivalent paths. Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.',
   '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.',
   '- Comment only the why.',
-  '- Preserve edge cases, conventions, interfaces, hardware calibration, validation, error handling, security, accessibility and data.',
-  '- Resolve technical facts from evidence and state low-risk assumptions. Code never settles business rules or authority; the user does. Ask open decisions together, recommended first with each outcome; reopen settled ones only on new evidence or request.',
+  '- Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.',
+  '- Resolve technical facts from evidence and state low-risk technical assumptions. Code never settles business rules or authority; the user does. Ask open decisions together, recommended first with each outcome; reopen settled ones only on new evidence or request.',
   '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a hard bug or irreversible change. After two failed fixes of one problem, ask the user.',
   '- Never skip, weaken or offer to skip a gate, approval or required check.',
-  '- Keep documents and reports to what is needed, without repetition or padding.',
+  '- Keep documents and reports to what is needed, without padding or retelling the diff; reports name what failed or is unchecked.',
   '- When the request and its tests are done, stop; only mention other improvements.',
 ]
 const FIRST_STEP = 'Before the first edit, list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '

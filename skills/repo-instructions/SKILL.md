@@ -9,7 +9,7 @@ Write or revise the repository's `AGENTS.md` and `CLAUDE.md` in English, startin
 
 ## Keep
 - What an agent cannot learn by reading the repository: the checks that must pass, non-obvious conventions, traps, the documents that bind, and limits on actions.
-- Commands exactly as they run, how to run one test, and which checks are slow or costly. No testing policy beyond that.
+- Commands exactly as they run, how to run one test, how to run the product and see a change, and which checks are slow or costly. No testing policy beyond that.
 - A short reason for a rule whose purpose is not obvious, so that it can be removed safely later.
 
 ## Leave out

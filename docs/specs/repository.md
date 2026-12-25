@@ -26,7 +26,8 @@ Load the devflow skill before a change that touches a path in docs/risk-paths.tx
 Check the branch (.git/HEAD) before editing, and never push to the default branch.
 
 ## Commands
-- <the exact commands that must pass before finishing, how to run one test, slow or costly checks>
+- <the exact commands that must pass before finishing, how to run one test, how to run the
+  product and see a change, slow or costly checks>
 
 ## Rules
 - <traps and non-obvious conventions, each with its reason>
@@ -69,13 +70,13 @@ cannot rewrite the rules that judge it.
   A pull request that edits its workflow file can avoid it, so the review reports such an edit.
 - The body holds the [evidence record](workflow.md#checks-and-review), with the reviewed commit and the head, `Refs #<n>` and,
   where the gate asks for one, `Change: <id>`. It and the commits hold no Issue-closing keyword.
-- Every merge question shows the owner the changed listed paths, any workflow or manifest edit, the commits after the
-  review, the findings still open and a contract that stays open after the merge.
+- Every merge question shows the owner the changed listed paths, any workflow, manifest or instruction edit, the commits
+  after the review, the findings still open and a contract that stays open after the merge.
 - Merge commits only, to keep reviewed commits. Right before merging, read the base, head, rules and checks again and stop on a
   mismatch; merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm main and its CI. CI is not rerun
   automatically.
 - When another open pull request must stay untouched, `git rev-list --count <candidate> --not <base>` and the same command with
-  that pull request's head added must print the same number, on freshly fetched commits. Otherwise hold the merge.
+  that pull request's head added last must print the same number, on freshly fetched commits. Otherwise hold the merge.
 
 ## Server protection of main
 

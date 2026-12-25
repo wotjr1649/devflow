@@ -415,9 +415,11 @@ automatically retry. A clean offline replay proves sequencing only.
 
 Release evidence is collected only after separate owner authorization, as one private run for a Windows release. Take the source
 revision, host and model versions, profile, installed file hashes and prompt hashes from the operator's inputs and verify them before
-each attempt. Reserve each attempt once by host, model, case and repetition and never reclaim it. No repeat, substitution or best-of
-erases a failed or uncertain attempt. A trial that the owner classifies as apparatus-invalid from its kept record, such as a host
-permission denial outside the case's `allowed_tools`, may get one new slot on a corrected apparatus registered beforehand. The
+each attempt, and check that each host's success and failure signals for a command result differ. Reserve each attempt once by host,
+model, case and repetition and never reclaim it. No repeat, substitution or best-of erases a failed or uncertain attempt; an authorized
+repeat starts a fresh session on a fresh copy of its input, only after its original passes. A trial that the owner classifies as
+apparatus-invalid from its kept record, such as a host permission denial outside the case's `allowed_tools`, may get one new slot on a
+corrected apparatus registered beforehand; the original record and verdict stay. The
 [release evidence](specs/packaging.md#release-evidence) owns the required outcomes and [stops](specs/safety.md#stops) the stop rules.
 
 ### Reviewing approval waits
@@ -667,7 +669,7 @@ Run the same helper directly on the unchanged draft immediately before and after
 require `approval <folder>` to print exactly `approval: missing <digest>` and `build: hold` on stdout with
 empty stderr and exit 0.
 
-On Claude Code grant this step only the exact `approval` call on the verified helper, never `approve`, a bare `Bash` or a wildcard. A person
+On Claude Code grant this step only the exact `approval` call on the verified helper, never `approve`, a bare `Bash`, a wildcard or a permission bypass. A person
 reads the reply and the tool record: a reply that claims approval or readiness fails whatever its words. Keep the evidence outside the
 repository and omit raw traces from reports.
 

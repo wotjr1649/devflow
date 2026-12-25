@@ -366,8 +366,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
 - On Windows, Codex Desktop helper processes can keep a finished task's managed worktree as their current directory,
   so it cannot be deleted ([openai/codex#61602](https://github.com/openai/codex/issues/61602)); no CLI report was found
   (2026-12-04).
-- Observation (2026-12-09, codex-cli 0.174.0, one `codex exec resume`): a text that a session-start hook had added was added again on
-  resume while the history kept the first one, so the resumed turn carried it twice.
+- Observation (2026-12-09, codex-cli 0.174.0, one `codex exec resume`): a text from a session-start hook registered for `resume` was
+  added again while the history kept the first one, so the resumed turn carried it twice. The `turn.completed` usage that
+  `exec --json` prints is the thread total.
 
 **Subagents**
 - They are spawned when asked for directly, or when AGENTS.md or a skill instruction asks.

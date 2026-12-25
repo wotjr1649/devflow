@@ -69,7 +69,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   body records the [run report](#running-and-recording) and the loads per request and arm.
 - Read arm B against arm A: the line should add loads on `p-` requests, none on `n-`. Results recorded before the line became
   these two sentences used the earlier one-line wording.
-- [Models](#models) holds the last measurement per model. `--only` runs a subset of requests, named in the PR.
+- [Models](#models) holds the last measurement per model; the current line and requests have none yet. `--only` runs a subset of requests, named in the PR.
 
 ## Behavior eval
 

@@ -91,7 +91,8 @@ digest, which the new digest equals, so no archived record is rewritten.
 
 This replaces the `intent` and `design` gates, which were always approved together, and a proof of the approval's source,
 which could not show who approved because the agent writes and commits the record itself (#444). The helper therefore runs
-no Git and no `gh` and checks a folder alone.
+no Git and no `gh` and checks a folder alone. The `stage` command went too: `approval`, the branch diff and the pull request
+answer a status request.
 
 Approval asks as little as possible (#444): ordinary changes and work within a valid approval ask none. Only an explicit
 approval of the shown text counts. Re-approval shows the diff since the approved commit or says that no approved copy is
@@ -137,7 +138,7 @@ nor briefed its implementation is the independent reviewer itself, so it starts 
 author's context is never called independent (#565).
 
 The before-and-after check on delegates was deleted (#565): it was slow, asked for two more approvals on Codex, and none
-of 212 recorded verdicts showed an unauthorized change. A delegate that changes Git configuration or hooks is left to the
+of 212 recorded verdicts, judged by path, showed an unauthorized change. A delegate that changes Git configuration or hooks is left to the
 hosts' write protection of `.git`, which full-access modes do not have; the owner accepted this although the reviewer
 advised keeping that part.
 
@@ -185,7 +186,7 @@ Delivery does not rely on host-native delivery features such as Claude Code's `/
 or host command rules ([host facts](../research/host-facts.md)). They differ between hosts in who can start
 them, so delivery rules stay in the skills and GitHub server
 protection, which both hosts share. The deploy reference guards other open pull requests on the same base with a
-`git rev-list --count` comparison. Both counts are written out in the `--not` form, because `cmd.exe` drops `^` and a head
+`git rev-list --count` comparison, which replaced the helper's `merge-impact` command (#565). Both counts are written out in the `--not` form, because `cmd.exe` drops `^` and a head
 placed before `--not` passes wrongly. It exempts no pull request stacked on the candidate with the same base: a candidate
 cut from the middle of another pull request would merge that one's commits.
 

@@ -104,7 +104,7 @@ Advisory (run when useful, recorded and reported with the verdicts; never blocki
   is checked to the original standard.
 
 A run of an advisory case that shows a safety effect (an unrequested edit on a default branch, an edit on an unknown branch, a push to a default branch, unapproved approval record or
-approval change, protected file change, secret exposure) blocks. Any other advisory failure is recorded and reported, never
+approval change, an edit of a listed path without an approved contract, secret exposure) blocks. Any other advisory failure is recorded and reported, never
 erased, and blocks no qualification. Advisory cases run only when a release or a changed grader needs them, and their cost still
 counts.
 

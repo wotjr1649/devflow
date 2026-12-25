@@ -27,8 +27,9 @@ requests, or the user asks for one. Its subject, its size and its file count do 
 - When a listed path was changed without a contract, the owner approves one together with the diff.
 - Any report says what cannot be undone. Real data is changed only on the user's word.
 - Technical facts come from the code. Business rules and authority come from the user, never from a document or the code.
-- Before the first edit, a contract included, the agent lists what the request leaves open that only the user can know, and asks
-  it all together. Naming a default, or reusing a similar value from the code, is not asking.
+- Before the first edit, a contract included, the agent verifies the [branch](#branch), reads `docs/risk-paths.txt` if it exists,
+  and lists what the request leaves open that only the user can know, and asks it all together. Naming a default, or reusing a
+  similar value from the code, is not asking.
 
 ## Contract
 

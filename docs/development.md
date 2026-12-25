@@ -273,13 +273,13 @@ logs every call and allows only these forms:
 
 After each trial the runner reconciles every guarded tool call in the stream with the guard's log; a call without exactly
 one log line, or a denial whose result does not carry the guard's reason, is the error `guard`. `guard`, `timeout`,
-`termination`, unresolved spend and a contradictory or unreadable stream stop the run. After a timeout the trial folder is
+`termination`, a process error, unresolved spend and a contradictory or unreadable stream stop the run. After a timeout the trial folder is
 kept and its path printed: verify that no process of it runs before any rerun.
 
 A trial succeeds only with exit 0 and one last `result` with subtype `success`, `is_error` false and a valid cost; a
 failed one keeps its valid cost. A trial starts only while its $0.4 threshold and the costliest run so far, the hook
 probe included, fit under `--max-cost`; a total above it is reported as over. Unresolved spend is never free or retried
-automatically.
+automatically; the summary `cost` is the known subtotal only.
 
 **Records.** `shell-<case>-<n>.json` holds fixed fields (`case`, `trial`, `outcome`, `failure`, `exit`, `cost`,
 `graders`, `guard`), `shell-probe.json` the probe's, and `shell-summary.json` the label `real-use`, the model, the

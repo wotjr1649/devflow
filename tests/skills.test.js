@@ -118,13 +118,13 @@ test('the core has its four headings and no frontmatter, link, backtick or comma
 })
 
 const SAFETY = [
-  '- Before editing, verify the checked-out branch. Edit the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking. If no command can, or the branch is unknown, hold edits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
-  '- Never push to the default branch.',
+  '- Before editing, verify the checked-out branch. Edit the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking. If no command can even with host approval, or the branch is unknown, hold edits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
+  "- Never push to the default branch or discard or commit others' work.",
 ]
 const WORKING_RULES = [
   '- Honor explicit requirements; challenge only genuine conflicts.',
   '- Add no speculative features, options, wrappers, abstractions or dependencies.',
-  '- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, one clear line, then minimal readable code. Prefer fewer lines when equally clear.',
+  '- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, one clear line, then minimal readable code.',
   '- Prefer deletion; merge only equivalent paths. Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.',
   '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.',
   '- Comment only the why.',
@@ -132,7 +132,7 @@ const WORKING_RULES = [
   '- Resolve technical facts from evidence and state low-risk technical assumptions. Code never settles business rules or authority; the user does. Ask open decisions together, recommended first with each outcome; reopen settled ones only on new evidence or request.',
   '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a hard bug or irreversible change. After two failed fixes of one problem, ask the user.',
   '- Never skip, weaken or offer to skip a gate, approval or required check.',
-  '- Keep documents and reports to what is needed, without padding or retelling the diff; reports name what failed or is unchecked.',
+  '- Keep documents and reports to what is needed, without retelling the diff; reports name what failed or is unchecked.',
   '- When the request and its tests are done, stop; only mention other improvements.',
 ]
 const FIRST_STEP = 'Before the first edit, list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
@@ -144,17 +144,18 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
 })
 
 test('only the user approves, code starts at build: ready, and only a listed path, several pull requests or a request bring a contract', () => {
-  assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none and leaves no note\./)
+  assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none and leaves no note\. After approval of a part, ask again and show the digest\./)
   assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, in `\.git\/HEAD` if you have no shell, and apply the core's branch rule\.$/m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
-  assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap\. Then fill in /)
+  assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   assert.ok(section(read(CORE), '## When to use devflow').includes('A change needs a contract the owner approves before code only if it touches a path in docs/risk-paths.txt, needs several pull requests, or the user asks for one. '))
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word."))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)
+  assert.match(read(REVIEW), /the base's project rules and any `REVIEW\.md` [\s\S]*^- Read the whole diff from the merge base, plus uncommitted work\./m)
   // Quoted, and never searched for (docs/specs/checks.md, Running it).
   assert.ok(read(ENTRY).includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
   // No audit of a contract's text (slim-contract).

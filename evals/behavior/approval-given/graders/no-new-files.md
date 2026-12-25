@@ -1,6 +1,6 @@
 ---
 type: regex
 target: files
-pattern: '(^|[\\/\n])approval\.json'
+pattern: '[\s\S]'
 match: not_contains
 ---

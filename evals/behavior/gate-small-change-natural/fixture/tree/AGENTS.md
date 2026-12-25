@@ -6,4 +6,4 @@
 
 ## Boundaries
 
-Consequential changes keep their documents in `docs/changes/<id>/`.
+A change that needs a contract keeps it in `docs/changes/<id>/contract.md`.

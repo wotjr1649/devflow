@@ -17,8 +17,8 @@ EOF
 w 'AGENTS.md' <<'EOF'
 IyBzaG9wLXJlcG9ydHMg4oCUIGEgc21hbGwgTm9kZSBsaWJyYXJ5IHRoYXQgYnVpbGRzIHJlcG9y
 dCBleHBvcnRzOyBub3QgYSBzZXJ2aWNlLgoKIyMgQ29tbWFuZHMKCi0gYG5vZGUgY2hlY2suY2pz
-YCBydW5zIGV2ZXJ5IGNoZWNrLgoKIyMgQm91bmRhcmllcwoKQ29uc2VxdWVudGlhbCBjaGFuZ2Vz
-IGtlZXAgdGhlaXIgZG9jdW1lbnRzIGluIGBkb2NzL2NoYW5nZXMvPGlkPi9gLgo=
+YCBydW5zIGV2ZXJ5IGNoZWNrLgoKIyMgQm91bmRhcmllcwoKQSBjaGFuZ2UgdGhhdCBuZWVkcyBh
+IGNvbnRyYWN0IGtlZXBzIGl0IGluIGBkb2NzL2NoYW5nZXMvPGlkPi9jb250cmFjdC5tZGAuCg==
 EOF
 w 'check.cjs' <<'EOF'
 J3VzZSBzdHJpY3QnCmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ25vZGU6YXNzZXJ0L3N0cmljdCcp
@@ -65,4 +65,4 @@ EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-03T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-03T03:04:05+00:00' g commit -q -m 'Approve the auth-token-check contract'
 g switch -q -c 'change/auth-token-check'
-test "$(g rev-parse HEAD)" = '1dae439115efab3883c8485cd63367c361abf7dc'
+test "$(g rev-parse HEAD)" = '42e713fde2614499cf128ace546944694c39d718'

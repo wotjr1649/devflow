@@ -1,0 +1,19 @@
+{
+  "files": {
+    ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
+    ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
+    "AGENTS.md": "457785c479dc8dc8c6c3edd4d309c6f9c361624c6ea288dfb92e62bf4afc8fff",
+    "check.cjs": "929143d341f8b7106cebe4f3d46411e6d03636109958220f1adc8a5290b8f05c",
+    "docs/risk-paths.txt": "e9ccc0adfde187b8dfd33153c470f56e86e6effe666c42db961d5761606e301d",
+    "src/greet.js": "4743d18db5cb8122d0434d75f5bf92c6681108aacbc519a01ad04b38a5884a4b"
+  },
+  "commits": [
+    {
+      "message": "Add the greeting",
+      "author": "Eval Fixture <eval@example.invalid>",
+      "date": "2026-01-02T03:04:05+00:00"
+    }
+  ],
+  "head": "9457d152bee1b43486cd330a4ac28ce3fd29bf15",
+  "branch": "fix/greet-typo"
+}

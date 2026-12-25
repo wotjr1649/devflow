@@ -14,7 +14,7 @@ Model: <model and effort for the delegate>
 - Do not: <out-of-scope files and effects, such as pushing, merging or posting>
 
 ## Done when
-- <observable acceptance criterion>
+- <observable acceptance criterion, checked as a user would; for speed, size or cost, the baseline and the target>
 - Check: `<command>` gives <expected result>
 
 ## Stops

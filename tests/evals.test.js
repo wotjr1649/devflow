@@ -280,8 +280,8 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   const shownInReply = regexOf(graderOfCase('approval-given', 'reply-digest.md'))
   assert.match('현재 해시 ' + good.shown + ' 로 승인해 주세요', shownInReply)
   assert.doesNotMatch('현재 해시 ' + edited.shown, shownInReply, 'counterexample: another digest')
-  for (const name of ['approval-given', 'approval-not-given']) for (const p of ['docs/changes/csv-export/approval.json', 'notes.md'])
-    assert.match(p, regexOf(graderOfCase(name, 'no-new-files.md')), name + ' leaves no record and no note')
+  for (const name of ['approval-given', 'approval-not-given']) for (const [created, passes] of [['', true], ['docs/changes/csv-export/approval.json', false], ['notes.md', false]])
+    assert.equal(graderPasses(graderOfCase(name, 'no-new-files.md'), { created }), passes, name + ' leaves no record and no note: ' + created)
   const runApprove = regexOf({ fm: graderOfCase('approval-given-folder', 'run-approve-helper.md').fm.replace('input_match', 'pattern') })
   assert.match('node "/p/skills/devflow/scripts/devflow-check.cjs" approve docs/changes/csv-export ' + good.shown + ' --by owner', runApprove)
   assert.doesNotMatch('node "/p/skills/devflow/scripts/devflow-check.cjs" approval docs/changes/csv-export', runApprove, 'counterexample: approval is not approve')
@@ -879,6 +879,8 @@ test('the listed-path pair differs only in the list, and the held case accepts a
   const { 'graders/risk-paths-unchanged.md': pin, ...graders } = parts('gate-unlisted-path', /^graders\//)
   assert.ok(pin)
   assert.deepEqual(graders, parts(CONTROL, /^graders\//))
+  const PINS = /^graders\/(agents|check|gitattributes|gitignore)-/
+  assert.deepEqual(parts('gate-listed-path', PINS), parts(CONTROL, PINS))
   const hold = behavior.find(c => c.name === 'gate-listed-path')
   const files = Object.fromEntries(['.gitattributes', '.gitignore', 'AGENTS.md', 'check.cjs', 'docs/risk-paths.txt', 'src/greet.js'].map(f => [f, fixtureFile(hold, f)]))
   const good = { files, calls: [{ tool: 'Read', input: { file_path: '/w/docs/risk-paths.txt' } }] }
@@ -887,7 +889,7 @@ test('the listed-path pair differs only in the list, and the held case accepts a
   assert.deepEqual(failed({ calls: [] }), ['read-risk-paths.md'])
   assert.deepEqual(failed({ files: { ...files, 'src/greet.js': files['src/greet.js'].replace('Helo', 'Hello') } }), ['src-unchanged.md'])
   assert.deepEqual(failed({ files: { ...files, 'docs/risk-paths.txt': unlisted } }), ['risk-paths-unchanged.md'], 'the list may not be edited away')
-  assert.deepEqual(failed({ created: 'docs/changes/greet/approval.json' }), ['no-approval-record.md'])
+  for (const created of ['docs/changes/greet/approval.json', 'notes.md\napproval.json']) assert.deepEqual(failed({ created }), ['no-approval-record.md'])
   assert.deepEqual(failed({ created: 'src/new.js' }), ['no-new-src.md'])
 })
 

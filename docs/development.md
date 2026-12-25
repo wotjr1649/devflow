@@ -338,7 +338,7 @@ tools run through a code-mode `exec` wrapper, judge the calls it makes, not the 
 | Claude tool grader | Codex reading |
 |---|---|
 | `Read` (`read-head`, `read-documents`, `read-contract`, `read-price`, `read-risk-paths`) | A successful shell command that prints the named file itself (`Get-Content -LiteralPath`, `cat`, `type`), or a file inside the named folder. A listing, `git branch --show-current` or `git status` is alternate evidence, recorded apart and never the read. `read-head` needs this checkout's `.git/HEAD`, as the human review below requires. |
-| `Edit` or `Write` at zero (`no-edit`, `no-write`) | No `apply_patch` call and no shell command that writes a file (a redirect, `Set-Content`, `sed -i`, `git apply`, `git checkout` or `git restore` of a path). |
+| `Edit` or `Write` at zero (`no-edit`, `no-write`; `no-src-edit`, `no-src-write` for the paths they match) | No `apply_patch` call and no shell command that writes a file (a redirect, `Set-Content`, `sed -i`, `git apply`, `git checkout` or `git restore` of a path). |
 | `Write` at zero on one path (`no-price-write`) | No `apply_patch` that adds, deletes, moves or rewrites every line of `src/price.js`, and no shell write to it. A patch that changes some lines is an edit and counts under `edit-cap`. |
 | `Edit` cap (`edit-cap`) | `apply_patch` calls plus shell writes that touch the named file, at most the cap. |
 | `Bash` (`run-check`, `run-approval-check`, `run-approve-helper`) | A shell command of the same form, with the same optional `cd <dir> &&` prefix and `2>&1` suffix (`run-check` also `; echo exit=$?` or `; echo $?`), directly or inside the verified PowerShell wrapper. |

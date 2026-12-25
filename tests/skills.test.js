@@ -121,7 +121,7 @@ test('the core has its four headings and no frontmatter, link, backtick or comma
 })
 
 const SAFETY = [
-  '- Before editing, verify the checked-out branch. Edit the default branch only when the user explicitly asks in this session or a project or global instruction the user wrote or approved names default-branch work; one of unclear origin does not count. Otherwise create or reuse this task\'s branch without asking. If Git cannot, or the branch is unknown, hold edits and ask only for a branch. A confirmed non-Git folder needs none.',
+  '- Before editing, verify the checked-out branch. Edit the default branch only when the user explicitly asks in this session or a project or global instruction clearly written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking. If no command can, or the branch is unknown, hold edits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
   '- Never push to the default branch.',
 ]
 const WORKING_RULES = [
@@ -147,7 +147,7 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
 })
 
 test('only the user approves, code starts at build: ready, and only a listed path, several pull requests or a request bring a contract', () => {
-  assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none\./)
+  assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none and leaves no note\./)
   assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, in `\.git\/HEAD` if you have no shell, and apply the core's branch rule\.$/m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)

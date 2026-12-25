@@ -7,8 +7,7 @@ const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const tmpdir = require('./tmpdir')
 
-test('verify.sh adds the evaluation tool tests when evals/, the approval helper or tests/tmpdir.js differs, or git cannot tell', t => {
-  if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
+test('verify.sh adds the evaluation tool tests when evals/, the approval helper or tests/tmpdir.js differs, or git cannot tell', () => {
   const d = fs.realpathSync.native(tmpdir('devflow-verify-'))
   const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(d, rel)), { recursive: true }); fs.writeFileSync(path.join(d, rel), text) }
   const git = (...args) => {

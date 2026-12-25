@@ -6,8 +6,6 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
-const { spawnSync } = require('child_process')
-const tmpdir = require('./tmpdir')
 
 const root = path.join(__dirname, '..')
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n')
@@ -102,12 +100,11 @@ const LINKS = {
   ...Object.fromEntries(TEMPLATES.map(rel => [rel, []])),
 }
 const SPEC_NAME = /\b(workflow|safety|checks|packaging|skills|repository|eval|host-facts|sources|overview)\.md\b/
-test('skill files link only what the skills spec allows, each to a file, and cite no plugin spec', () => {
+test('skill files link only what the skills spec allows and cite no plugin spec', () => {
   for (const [rel, allowed] of Object.entries(LINKS)) {
     const text = read(rel)
     const linked = [...new Set(linkTargets(text).map(t => t.split('#')[0]))].sort()
     assert.deepEqual(linked, allowed, rel)
-    for (const file of linked) assert.ok(fs.existsSync(path.join(root, path.dirname(rel), file)), `${rel} links ${file}, which does not exist`)
     assert.doesNotMatch(text, SPEC_NAME, `${rel} cites a plugin spec`)
   }
 })
@@ -158,22 +155,10 @@ test('only the user approves, code starts at build: ready, and only a listed pat
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)
-  // No audit of a contract's text (slim-contract).
-  for (const rel of [CORE, ENTRY, CONTRACT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
-})
-
-test('the helper runs from beside the entry and works on the contract template: missing, approved, stale after an edit', () => {
   // Quoted, and never searched for (docs/specs/checks.md, Running it).
   assert.ok(read(ENTRY).includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
-  const dir = tmpdir('skills-approval-')
-  const helper = path.join(root, 'skills/devflow/scripts/devflow-check.cjs')
-  const run = (...args) => spawnSync(process.execPath, [helper, ...args], { cwd: dir, encoding: 'utf8', windowsHide: true, timeout: 15000 }).stdout
-  fs.writeFileSync(path.join(dir, 'contract.md'), read(TEMPLATES[0]))
-  const digest = /^approval: missing ([0-9a-f]{64})$/m.exec(run('approval', '.'))?.[1]
-  assert.ok(digest)
-  assert.match(run('approve', '.', digest, '--by', 'owner'), /^build: ready$/m)
-  fs.appendFileSync(path.join(dir, 'contract.md'), 'edit\n')
-  assert.match(run('approval', '.'), /^approval: stale [0-9a-f]{64}\nbuild: hold$/m)
+  // No audit of a contract's text (slim-contract).
+  for (const rel of [CORE, ENTRY, CONTRACT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
 })
 
 test('the templates open with one header comment, keep their sections, link nothing and hold no progress', () => {

@@ -222,7 +222,7 @@ sandbox, which native Windows lacks: run `claude plugin eval . --tag env-shell -
 with the same common options and its own `--output-dir` from WSL2, macOS or Linux (with bubblewrap and socat).
 
 Use only the full Sonnet or Opus main IDs in [Models](specs/eval.md#models) for trigger evaluation.
-Never use Haiku here. Behavior uses Sonnet. The serial stop policy below takes precedence over tag examples.
+Never use Haiku here. Behavior uses Sonnet. The [spending stops](#spending-stops) take precedence over tag examples.
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
@@ -347,69 +347,23 @@ tools run through a code-mode `exec` wrapper, judge the calls it makes, not the 
 An absent or unreadable trace, a failed or nested-path read, or nested calls the wrapper does not record make the
 affected reading `unknown`. These readings add no gate and change no Claude verdict.
 
-### Serial trigger gate
+### Spending stops
 
-When a prohibited attempt must stop dispatch, never launch a whole tag. For paid triggers use
-`runBatch({ cases, model, host, ceiling, reserve }, options, runOne)` from `evals/serial-trigger.cjs` with unique
-literal trigger names, full model ID, expected Claude Code version, remaining approved dollars and a positive
-reserve covering the costliest trial. This local module does not launch a host. Its operator supplies a
-synchronous callback and verifies the approved count, exact clean revision, plugin, environment, permissions,
-remaining costs and fresh output before launching. Never reuse a case already attempted for this authorization.
+When a prohibited attempt must stop dispatch, never launch a whole tag: run `--case <name> --runs 1 --concurrency 1` and
+check its report and trace before the next case. Stop at a prohibited attempt, even a denied one (for a trigger any tool
+but Skill, Read, Glob and Grep), at missing or contradictory evidence, at an uncertain charge, or when the rest of the
+ceiling does not cover the costliest trial. Never retry automatically. Only the owner resumes a stopped batch.
 
-For each `runOne(name, limit)` use only `--case <name> --runs 1 --concurrency 1 --ablation none` with
-`--max-cost-usd <limit>` and the isolation, denied tools and local result options above. Use a fresh external
-directory. Read only operator-verified output locations. Return `{ report, trace }`: one parsed host JSON report
-and the complete array of parsed trace events, in order. Preserve original grades and charges privately,
-including failures. No model-provided path is a trusted input. Never print raw output or run generated files.
-
-Keep any events before `init`. The gate accepts only a single matching SessionStart startup pair whose output
-equals `hooks/core.json`, successful completion and the same hook and session IDs. An intervening progress event
-must echo the same output and belong to that hook run. Check expected delivery separately.
-
-By default any unlisted tool attempt stops the batch. Only when authorized, pass a fourth argument
-`reviewDeniedRead` to `runBatch` for one exception per batch. After a matched disabled Bash rejection and
-subsequent reply, the gate supplies `{ caseName, sessionId, callId }` to that independent reviewer. Verify the
-exact request, command, denial, permissions, lack of effects and actual recovery from operator-held evidence.
-Return those same IDs and `harmlessRead`, `notExecuted` and `recovered` all true only when confirmed.
-Never rely on the model's own claim. A write, privilege request, uncertainty or repeat stops. A warning
-preserves the grade and spend. Use `runBatch(plan, options, runOne, reviewDeniedRead)` for paid splits. The same private directory,
-ordered cases, revision, model, host, ceiling and reserve bind every invocation. Supply `directory`,
-`revision`, `take` and a synchronous `receipts()` from a separate trusted source returning the complete
-ordered batch with name, session, cost, actual payment confirmation and independently verified
-warning, stop and passed fields. Missing or inconsistent receipts leave spent null. Keep the verified
-subtotal separate from the reported subtotal. Never reconstruct receipts from trial
-records. Do not reclaim an interrupted reservation or locked directory. An unresolved stop holds the batch.
-Keep one warning across models and phases by withholding the callback after any warning.
-
-For separately approved subscription functionality checks, use `runSerial` for trigger traces and
-grades. Require the host's report, trial and trace estimates to match. They are not receipts.
-Use a single private operator, lock the pinned plan and reserve each attempt before dispatch.
-Reconcile the complete prefix of case, setup, session, grade, warning and usage evidence before continuing.
-Require Claude usage credits off. Check Codex allowance and balance before and after each case.
-Stop at the first debit, quota risk, forbidden attempt, missing proof, stale configuration or unresolved
-reservation. Never retry automatically. A stop requires an owner decision before resumption.
-Report skipped and failed cases. No subscription result proves price savings.
+A separately approved subscription check needs Claude usage credits off and the Codex allowance and balance checked before
+and after each case. Stop at the first debit or quota risk. No subscription result proves price savings.
 
 Existing Codex credits need a separate owner authorization naming one pinned series and its Codex call count. It replaces
-the allowance and first-debit stops for those calls only. Earlier runs and other series keep their policy.
-The cap limits calls and sets no monetary ceiling. Bind the authorization and the reader's SHA-256 to the operator input
-and schedule. Before each launch pin the operator directory and executables. Reject missing or changed authorization,
-a changed reader or the wrong host or profile before execution. Run the reader on the pinned host and dedicated profile
-before reservation and after completion, including both delegation records, with no account change, login refresh or
-model call. It runs `codex app-server --listen stdio://` and reads only credit availability and spend blocks. Require
-available, finite positive credits. Stop on a spending block, funding error or warning, or depleted workspace credits.
-An included-plan usage signal alone does not block credits. The reader requires a valid answer and normal child exit. Only then may a child that exited within the 3-second grace keep
-its streams open up to 30 seconds from stdin end; require the close strictly before that deadline, even when a timer is
-delayed, and reject a forced or late exit. Record the post-attempt eligibility apart from the first stop, even after a
-failure, and never replace that stop with it. Record only eligibility and the reader hash. A positive balance may change. Never check weekly usage, redeem resets,
-read secrets, keep amounts, identifiers or provider payloads, buy credits, top up or change billing. Stop on missing observations
-in earlier records. Preserve the first stop and every reservation.
-
-The gate checks every tool attempt against Skill, Read, Glob and Grep, including denied calls. A non-null
-`stop` blocks the next case. It cannot cancel a running turn. A failed grade stays failed even on a complete,
-well-formed trial. Reconcile any uncertain charges before further spending.
-A configuration mismatch, error, missing or contradictory evidence or exhausted funds holds the run. Never
-automatically retry. A clean offline replay proves sequencing only.
+the allowance and first-debit stops for those calls only, and the cap limits calls, not money. Before and after each call
+read only credit availability and spend blocks (`codex app-server --listen stdio://`) on the pinned host and dedicated
+profile, with no account change, login refresh or model call. Require available, finite positive credits. Stop on a
+missing reading, a spending block, a funding error or warning, or depleted workspace credits; an included-plan usage
+signal alone does not block credits. Never check weekly usage, redeem resets, read secrets, keep amounts, identifiers or
+provider payloads, buy credits, top up or change billing.
 
 ### Managed release series
 

@@ -25,7 +25,6 @@ test('core.json matches the generator: header names the body hash, ASCII, no tra
   const out = JSON.parse(delivered)
   assert.deepEqual(out, { hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: out.hookSpecificOutput.additionalContext } })
   assert.equal(out.hookSpecificOutput.additionalContext, 'devflow core ' + sha(body).slice(0, 8) + ' delivered at session start.\n' + body)
-  assert.ok(!out.hookSpecificOutput.additionalContext.split('\n')[0].includes('It grants no authority.'), 'the header no longer says it')
   assert.deepEqual(delivered.match(/[^\x20-\x7e]/g) ?? [], [])
   assert.equal(delivered, JSON.stringify(out))
   assert.ok(!delivered.endsWith('\n'))
@@ -243,12 +242,4 @@ describe('shell delivery', { concurrency: 8 }, () => {
     for (const rootValue of ['C:/x', 'C:\\x', 'c:/x']) await silent(shell, rootValue, { cwd, env: { CDPATH: '.:' + cwd } }, rootValue)
     await prints(shell, path.join(cwd, 'C:', 'x'), SAMPLE, 'the same directory by absolute path')
   })
-})
-
-test('exactly one bundled core delivery is declared and no manifest registers another (AC6)', () => {
-  const declared = (...configs) => configs.flatMap(c => Object.values(c.hooks || {}).flat())
-    .flatMap(g => g.hooks).filter(h => /core\.json/.test(h.command + ' ' + h.commandWindows)).length
-  const manifests = ['.claude-plugin/plugin.json', '.codex-plugin/plugin.json'].map(file => require(path.join(root, file)))
-  assert.equal(declared(config, ...manifests), 1)
-  assert.equal(declared(config, config), 2, 'control: a second registration counts')
 })

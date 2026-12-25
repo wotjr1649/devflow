@@ -6,7 +6,6 @@
     "docs/proposal.md": "4b4814e60d6c66a86013a1f09844fd1c27a034be7559a75870a7a32fbddbca52",
     "src/settings.js": "d8fa4e00b41855e195fa5025642ce2a065d8a93a6ee4aa45f35f5ff2aad7e994"
   },
-  "withheld": [],
   "commits": [
     {
       "message": "Add the settings proposal",

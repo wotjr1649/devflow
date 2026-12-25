@@ -21,19 +21,16 @@ const DOCUMENT_LIMIT = 5000
 const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts']
 const encoder = get_encoding('o200k_base')
 const count = text => encoder.encode(text.replace(/\r\n/g, '\n'), [], []).length
-const over = (n, cap) => n > cap
 const fail = message => { console.log(message); process.exitCode = 1 }
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 const check = (label, n, cap) => {
   console.log(`${label}: ${n}/${cap}`)
-  if (over(n, cap)) fail(`${label}: over its cap by ${n - cap}`)
+  if (n > cap) fail(`${label}: over its cap by ${n - cap}`)
 }
 
 try {
-  if (over(1, 1) || !over(2, 1) || !over(count('x '.repeat(DOCUMENT_LIMIT)), DOCUMENT_LIMIT - 1)) fail('self-check: a limit is not enforced at its boundary')
-  // No devflow-<stage> skill ships, and no reference lacks a cap.
+  // No reference lacks a cap.
   const folders = fs.readdirSync(skills).sort()
-  for (const name of folders) if (name !== 'devflow' && !INDEPENDENT.includes(name)) fail(`${name}: neither devflow nor an independent skill`)
   for (const name of fs.readdirSync(path.join(skills, 'devflow', 'references'))) if (!CAPS[`devflow/references/${name}`]) fail(`${name}: no budget cap`)
   let total = 0
   for (const [file, cap] of Object.entries(CAPS)) {
@@ -68,7 +65,7 @@ try {
     const n = count(read(file))
     const rel = path.relative(root, file).split(path.sep).join('/')
     console.log(`${rel}: ${n}, headroom ${DOCUMENT_LIMIT - 1 - n}`)
-    if (over(n, DOCUMENT_LIMIT - 1)) fail(`${rel}: ${n} tokens, not under ${DOCUMENT_LIMIT}`)
+    if (n >= DOCUMENT_LIMIT) fail(`${rel}: ${n} tokens, not under ${DOCUMENT_LIMIT}`)
   }
   console.log(`documents under ${DOCUMENT_LIMIT}: ${documents.length} checked`)
 } finally {

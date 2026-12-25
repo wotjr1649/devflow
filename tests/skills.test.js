@@ -155,6 +155,7 @@ test('only the user approves, code starts at build: ready, and only a listed pat
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)
+  assert.match(read(REVIEW), /the base's project rules and any `REVIEW\.md` [\s\S]*^- Read the whole diff from the merge base, plus uncommitted work\./m)
   // Quoted, and never searched for (docs/specs/checks.md, Running it).
   assert.ok(read(ENTRY).includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
   // No audit of a contract's text (slim-contract).

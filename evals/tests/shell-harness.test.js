@@ -508,7 +508,7 @@ test('a full run records only fixed fields; the arguments, files and environment
       assert.equal(val('--setting-sources'), 'project')
       assert.equal(val('--permission-mode'), 'dontAsk')
       assert.equal(val('--max-budget-usd'), '0.4')
-      assert.equal(val('--tools'), 'Skill,Read,Glob,Grep,Edit,Write,Bash')
+      assert.equal(val('--tools'), 'Skill,Read,Glob,Edit,Write,Bash')
       assert.equal(val('--model'), 'claude-opus-5-6')
       assert.ok(a.includes('--strict-mcp-config') && a.includes('--no-session-persistence'))
       assert.equal(val('--plugin-dir'), path.resolve(repo))

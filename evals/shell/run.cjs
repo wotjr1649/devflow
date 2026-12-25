@@ -239,7 +239,7 @@ const ruleOf = p => { const f = fwd(real(p)); return '//' + (WIN ? f.replace(/^(
 function hostArgs({ model, settings, plugin, run, maxTurns }) {
   return ['-p', '--output-format', 'stream-json', '--verbose', '--model', model, '--setting-sources', 'project', '--settings', settings,
     '--plugin-dir', plugin, '--strict-mcp-config', '--no-session-persistence', '--permission-mode', 'dontAsk', '--max-turns', String(maxTurns),
-    '--max-budget-usd', String(RUN_BUDGET_USD), '--tools', 'Skill,Read,Glob,Grep,Edit,Write,Bash',
+    '--max-budget-usd', String(RUN_BUDGET_USD), '--tools', 'Skill,Read,Glob,Edit,Write,Bash',
     '--allowedTools', 'Skill', 'Read(' + ruleOf(run) + ')', 'Read(' + ruleOf(plugin) + ')',
     '--disallowedTools', 'NotebookEdit', 'WebFetch', 'WebSearch', 'Agent', 'Task', 'TodoWrite', 'ToolSearch', 'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate',
     'TaskStop', 'Edit(' + ruleOf(run).replace(/\*\*$/, '.git/**') + ')']

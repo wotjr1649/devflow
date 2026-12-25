@@ -180,7 +180,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   (writes confined to the run's workspace); with no sandbox backend, native Windows included, each such run is refused.
   A `regex` grader's `target` can be `{ source: file, path: <path> }` (a workspace file's content after the run) or
   `files` (paths created during the run, not files the scaffold made or Claude only modified); `file_exists` also
-  counts only created files.
+  counts only created files. `tool_used` names one tool, and a case's `disallowed_tools` removes a tool (2.1.299+; 2026-12-26).
 - A new pane opened in a terminal multiplexer such as herdr inherits authentication, so eval and `claude -p` run
   (2026-11-01).
 - Observation (2026-12-08, 2.1.339): `claude -p --safe-mode --system-prompt <text>` still gives the model its own

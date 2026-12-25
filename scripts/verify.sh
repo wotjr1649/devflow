@@ -8,8 +8,6 @@ if [ "$GITHUB_REF" = refs/heads/main ]; then
   why='a run on main'
 elif ! base=$(git merge-base HEAD origin/main 2>/dev/null); then
   why='no merge base with origin/main'
-elif [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
-  why='HEAD is origin/main'
 elif ! changed=$(git diff --name-only "$base" HEAD -- $tools && git status --porcelain --untracked-files=all -- $tools); then
   why='git cannot list the changes'
 elif [ -n "$changed" ]; then

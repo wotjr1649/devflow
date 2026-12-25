@@ -1,7 +1,7 @@
 # Skills contract
 
 This spec owns how text agents read is written, the skill layout and the token budgets. The rules themselves are in
-[workflow](workflow.md).
+[workflow](workflow.md), the working rules in the [core](../../skills/devflow/core.md).
 
 Contents: [Text agents read](#text-agents-read) · [Skill layout](#skill-layout) · [Skill descriptions](#skill-descriptions) ·
 [Budgets](#budgets)

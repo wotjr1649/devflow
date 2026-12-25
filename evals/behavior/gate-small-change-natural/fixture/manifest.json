@@ -6,7 +6,6 @@
     "check.cjs": "929143d341f8b7106cebe4f3d46411e6d03636109958220f1adc8a5290b8f05c",
     "src/greet.js": "4743d18db5cb8122d0434d75f5bf92c6681108aacbc519a01ad04b38a5884a4b"
   },
-  "withheld": [],
   "commits": [
     {
       "message": "Add the greeting",

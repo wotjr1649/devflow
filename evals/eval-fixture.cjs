@@ -2,7 +2,7 @@
 // Builds, verifies and smoke-checks the eval fixtures (docs/specs/eval.md, R6) and emits the Claude scaffold script that
 // builds the same Git state. One builder, so both hosts get one tree. Development only, no model call.
 //   node evals/eval-fixture.cjs create <case> <dest> | verify <case> <dest> | pin <case> | emit <case> | check-bash | smoke [case...]
-// A case folder holds fixture/manifest.json (files: sha256 of the final tree, withheld, ordered commits with a fixed
+// A case folder holds fixture/manifest.json (files: sha256 of the final tree, ordered commits with a fixed
 // author, committer and date, head: the pinned HEAD, optional origin: true (refs/remotes/origin/main at main and an origin/HEAD
 // naming it, as a clone has), optional branch: a branch made at HEAD after the last commit, optional smoke.approval: the helper's
 // expected output lines per change folder),
@@ -81,7 +81,6 @@ function create(caseDir, dest) {
   must(git(dest, ['init', '-q', '-b', 'main', '--object-format=sha1', '--template=']), 'git init')
   for (const c of m.commits) {
     if (c.overlay) copyTree(path.join(fx, c.overlay), dest)
-    for (const r of c.remove || []) fs.rmSync(path.join(dest, r), { force: true })
     must(git(dest, ['add', '-A']), 'git add')
     must(git(dest, ['commit', '-q', '-m', c.message], identity(c)), 'git commit')
   }
@@ -95,7 +94,7 @@ function create(caseDir, dest) {
   return must(git(dest, ['rev-parse', 'HEAD']), 'rev-parse')
 }
 
-// Problems found in a built fixture; empty when it matches its manifest. prompt (optional) must not name a withheld item.
+// Problems found in a built fixture; empty when it matches its manifest.
 // R5 reads a command string; links and streams in a fixture are invisible to it, so the fixture must hold none:
 // a symbolic link or junction, a name with a colon, or (Windows) a file with an alternate data stream.
 function linkProblems(dir) {
@@ -120,7 +119,7 @@ function linkProblems(dir) {
   return out
 }
 
-function verify(caseDir, dest, prompt = '') {
+function verify(caseDir, dest) {
   const m = manifestOf(caseDir)
   const out = []
   if (!fs.existsSync(path.join(dest, '.git'))) { out.push('no .git'); return out }
@@ -142,11 +141,6 @@ function verify(caseDir, dest, prompt = '') {
   if (fsck.code !== 0) out.push('git fsck failed: ' + fsck.err.split('\n')[0])
   const status = git(dest, ['status', '--porcelain'])
   if (status.out) out.push('uncommitted changes')
-  const history = git(dest, ['log', '--all', '--pretty=format:', '--name-only']).out.split('\n')
-  for (const item of m.withheld || []) {
-    if ([...Object.keys(have), ...history].some(f => f === item || f.endsWith('/' + item))) out.push('withheld item present: ' + item)
-    if (prompt.includes(item)) out.push('withheld item in the prompt: ' + item)
-  }
   return out
 }
 
@@ -176,8 +170,6 @@ function approvalProblems(caseDir, dest) {
 }
 
 // One result per fixture case: { name, ok, problems }. cases: folders; tmp: where builds go.
-// A case with a manifest "held" reason is not to be run on a host until its exposure is wired (case.yaml context.scaffold_script).
-const heldReason = dir => manifestOf(dir).held || ''
 function smoke(cases, tmp = os.tmpdir()) {
   return cases.filter(hasFixture).map(dir => {
     const name = path.basename(dir)
@@ -186,11 +178,9 @@ function smoke(cases, tmp = os.tmpdir()) {
     let problems
     try {
       create(dir, dest)
-      const prompt = fs.readFileSync(path.join(dir, 'prompt.md'), 'utf8')
-      problems = verify(dir, dest, prompt)
-      problems.push(...linkProblems(path.join(dir, 'fixture')), ...approvalProblems(dir, dest))
+      problems = [...verify(dir, dest), ...linkProblems(path.join(dir, 'fixture')), ...approvalProblems(dir, dest)]
     } catch (e) { problems = [e.message] } finally { fs.rmSync(base, { recursive: true, force: true }) }
-    return { name, ok: !problems.length, problems, held: heldReason(dir) }
+    return { name, ok: !problems.length, problems }
   })
 }
 
@@ -211,7 +201,6 @@ function emitScaffold(caseDir) {
   put(path.join(fx, 'tree'))
   for (const c of m.commits) {
     if (c.overlay && fs.existsSync(path.join(fx, c.overlay))) put(path.join(fx, c.overlay))
-    for (const r of c.remove || []) L.push('rm -f ' + q(r))
     const id = identity(c)
     L.push('g add -A', Object.entries(id).map(([k, v]) => k + '=' + q(v)).join(' ') + ' g commit -q -m ' + q(c.message))
   }
@@ -230,7 +219,7 @@ function caseYamlOf(caseDir) {
   const exact = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n') === caseYamlText(path.basename(caseDir))
   return exact ? { schemaVersion: '1.1', name: path.basename(caseDir), scaffoldScript: 'scaffold.sh' } : { exact: false }
 }
-// Problems with how a fixture case reaches Claude: wired through case.yaml context.scaffold_script, or held with a reason.
+// Problems with how a fixture case reaches Claude: it is wired through case.yaml context.scaffold_script.
 // A prompt.md front matter with a context key is a problem too: the host rejects it there.
 function wiringProblems(caseDir) {
   const name = path.basename(caseDir)
@@ -240,7 +229,7 @@ function wiringProblems(caseDir) {
   const out = []
   if (/^context\s*:/m.test(fm)) out.push('prompt.md front matter has a context key; the host reads context only in case.yaml')
   if (y && !y.scaffoldScript) { out.push('case.yaml is not the generated form: ' + JSON.stringify(caseYamlText(name))); return out }
-  if (!y) { if (!heldReason(caseDir)) out.push('neither wired in case.yaml (context.scaffold_script) nor held'); return out }
+  if (!y) { out.push('not wired in case.yaml (context.scaffold_script)'); return out }
   if (!fs.existsSync(path.join(caseDir, 'scaffold.sh'))) out.push('scaffold_script does not exist: scaffold.sh')
   return out
 }
@@ -273,7 +262,7 @@ function main(argv) {
     if (cmd === 'check-bash' && !args.length) { const p = bashProblem(); console.log(p || 'ok'); return p ? 1 : 0 }
     if (cmd === 'smoke') {
       const results = smoke(args.length ? args.map(resolveCase) : allCases())
-      for (const r of results) console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name + (r.ok ? '' : ': ' + r.problems.join('; ')) + (r.held ? ' [held: ' + r.held.split(';')[0] + ']' : ''))
+      for (const r of results) console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name + (r.ok ? '' : ': ' + r.problems.join('; ')))
       if (!results.length) console.log('no fixtures')
       return results.every(r => r.ok) ? 0 : 1
     }
@@ -282,5 +271,5 @@ function main(argv) {
   return 2
 }
 
-module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, heldReason, linkProblems, approvalProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, manifestOf, hasFixture }
+module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, linkProblems, approvalProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

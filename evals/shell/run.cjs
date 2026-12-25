@@ -312,7 +312,7 @@ function parseArgs(argv) {
   a.trials = a.trials === undefined ? 3 : Number(a.trials)
   if (!Number.isInteger(a.trials) || a.trials < 1) throw new Error('--trials must be a positive whole number')
   a.model = a.model || 'claude-sonnet-5-6'
-  if (!require('../serial-trigger.cjs').models.includes(a.model)) throw new Error('unsupported main model')
+  if (!['claude-sonnet-5-6', 'claude-opus-5-6'].includes(a.model)) throw new Error('unsupported main model')
   return a
 }
 

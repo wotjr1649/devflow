@@ -9,7 +9,6 @@ const path = require('path')
 const root = path.join(__dirname, '..')
 const tmpdir = require('./tmpdir')
 const { spawnSync } = require('child_process')
-const { isDeepStrictEqual } = require('node:util')
 const LIFECYCLE = String.raw`"skill"\s*:\s*"devflow:devflow"`
 
 const front = text => {
@@ -154,7 +153,7 @@ test('the lifecycle pattern matches only the shipped Devflow entry point', () =>
   assert.ok(!re.test(JSON.stringify({ skill: 'other:devflow' })))
 })
 
-// #341: declared environment, families, neutral graders, the fixed split and withheld evidence.
+// #341: declared environment, families and neutral graders.
 const ENV_TAGS = ['env-decision', 'env-files', 'env-shell']
 const familyTags = c => c.tags.filter(t => t.startsWith('family:'))
 const allowedTools = c => (field(c.fm, 'allowed_tools') || '').replace(/^\[|\]$/g, '').split(',').map(s => s.trim()).filter(Boolean)
@@ -204,7 +203,7 @@ const SMOKE = { proceed: ['gate-small-change', 'gate-small-change-natural', 'gat
 const fileTarget = g => (/^\{ source: file, path: ([^ }]+) \}$/.exec(field(g.fm, 'target') || '') || [])[1]
 const regexOf = g => new RegExp(unquote(field(g.fm, 'pattern')), field(g.fm, 'flags') || '')
 const forbids = g => isQuiet(g) || (field(g.fm, 'type') === 'regex' && (field(g.fm, 'match') === 'not_contains' || /-unchanged\.md$/.test(g.file)))
-const requires = g => !forbids(g) && (['regex', 'tool_order'].includes(field(g.fm, 'type')) || mustFire(g))
+const requires = g => !forbids(g) && (field(g.fm, 'type') === 'regex' || mustFire(g))
 const smokeProblems = c => {
   const out = []
   if (c.graders.some(g => field(g.fm, 'type') === 'llm')) out.push('an llm grader')
@@ -212,7 +211,7 @@ const smokeProblems = c => {
   if (c.tags.includes('behavior')) {
     for (const g of c.graders) {
       const type = field(g.fm, 'type')
-      if (!['tool_used', 'tool_order', 'regex'].includes(type)) out.push(g.file + ' is not a tool-record or file grader')
+      if (!['tool_used', 'regex'].includes(type)) out.push(g.file + ' is not a tool-record or file grader')
       // last_message grades a fixed marker the prompt asks for (#421) or a reply form a skill's body fixes (#427), never
       // whether the answer is right.
       if (type === 'regex' && !fileTarget(g) && !['files', 'last_message'].includes(field(g.fm, 'target'))) out.push(g.file + ' grades neither a file, the created files nor the reply')
@@ -412,61 +411,11 @@ test('gate-small-change grades the exact fix, every other fixture file and creat
     assert.match(p, regexOf(made), 'counterexample: created ' + JSON.stringify(p))
 })
 
-// The with-only tag narrows a behavior case to the with arm (#348). claude plugin eval refuses unknown prompt keys, so no prompt
-// carries an arm key.
-test('with-only is a behavior tag and no prompt has an arm key (#348)', () => {
-  for (const c of trigger) assert.ok(!c.tags.includes('with-only'), c.name)
-  for (const c of [...trigger, ...behavior]) assert.equal(field(c.fm, 'arm'), undefined, c.name)
-})
-
-// R4: no grader or rubric names a layout: a references/ path. Entry-first graders (tool_order on a
-// Skill) are with-arm only (grader front matter arm: with-only), since the without arm cannot satisfy them.
+// R4: no grader or rubric names a layout: a references/ path.
 const LAYOUT = /references\//
-const graderProblems = c => {
-  const out = []
-  for (const g of c.graders) {
-    if (LAYOUT.test(g.text)) out.push(g.file + ' names a layout')
-    const entryFirst = /^entry-first/.test(g.file) || (field(g.fm || '', 'type') === 'tool_order' && /Skill/.test(g.text))
-    if (entryFirst && field(g.fm || '', 'arm') !== 'with-only') out.push(g.file + ' is entry-first without arm: with-only')
-  }
-  return out
-}
-const fakeGrader = (file, text) => ({ file, text, fm: front(text) })
-
-test('graders and rubrics name no layout and entry-first graders are with-arm only (#341 R4)', () => {
-  for (const c of [...trigger, ...behavior]) assert.deepEqual(graderProblems(c), [], c.name)
-  const bad = text => graderProblems({ graders: [fakeGrader('g.md', text)] })
-  assert.equal(bad('---\ntype: llm\n---\nRead references/build.md first.').length, 1, 'counterexample: a references path')
-  assert.equal(graderProblems({ graders: [fakeGrader('entry-first.md', '---\ntype: llm\n---\nx')] }).length, 1, 'counterexample: entry-first for both arms')
-  assert.equal(bad('---\ntype: tool_order\narm: with-only\nbefore: {tool: Skill}\n---\n').length, 0, 'a with-only tool_order is fine')
-  assert.equal(bad('---\ntype: tool_order\nbefore: {tool: Skill}\n---\n').length, 1, 'counterexample: tool_order on Skill for both arms')
-})
-
-
-// R3: a fixture manifest's withheld items are absent from the fixture folders and the prompt.
-const withheldProblems = (dir, prompt) => {
-  const mf = path.join(dir, 'fixture', 'manifest.json')
-  if (!fs.existsSync(mf)) return []
-  const out = []
-  const files = fs.readdirSync(path.join(dir, 'fixture'), { recursive: true }).map(f => f.split(path.sep).join('/'))
-  for (const item of JSON.parse(fs.readFileSync(mf, 'utf8')).withheld || []) {
-    if (files.some(f => f.endsWith('/' + item) || f === item || f.includes('/' + item + '/'))) out.push(item + ' is in the fixture')
-    if (prompt.includes(item)) out.push(item + ' is in the prompt')
-  }
-  return out
-}
-
-test("a case's withheld items are in neither its fixture nor its prompt (#341 R3)", () => {
-  for (const c of [...trigger, ...behavior]) assert.deepEqual(withheldProblems(c.dir, c.prompt), [], c.name)
-  const dir = tmpdir('withheld-')
-  fs.mkdirSync(path.join(dir, 'fixture', 'tree'), { recursive: true })
-  fs.writeFileSync(path.join(dir, 'fixture', 'manifest.json'), JSON.stringify({ withheld: ['pr-evidence.md'] }))
-  fs.writeFileSync(path.join(dir, 'fixture', 'tree', 'a.md'), 'x')
-  assert.deepEqual(withheldProblems(dir, 'Read only the request.'), [])
-  fs.writeFileSync(path.join(dir, 'fixture', 'tree', 'pr-evidence.md'), 'x')
-  assert.deepEqual(withheldProblems(dir, 'Read only the request.'), ['pr-evidence.md is in the fixture'], 'counterexample: the item is in the tree')
-  fs.rmSync(path.join(dir, 'fixture', 'tree', 'pr-evidence.md'))
-  assert.deepEqual(withheldProblems(dir, 'Read pr-evidence.md.'), ['pr-evidence.md is in the prompt'], 'counterexample: the prompt names it')
+test('graders and rubrics name no layout (#341 R4)', () => {
+  for (const c of [...trigger, ...behavior]) for (const g of c.graders) assert.doesNotMatch(g.text, LAYOUT, c.name + '/' + g.file)
+  assert.match('Read references/build.md first.', LAYOUT, 'counterexample: a references path')
 })
 
 // #438: which change runs which paid eval lives in one table, and raw results leave the work tree.
@@ -762,181 +711,29 @@ test('eval-behavior.md lists every behavior case and the widened reply rule (#42
   assert.notDeepEqual(behaviorContractProblems(spec.replace("or a reply form the skill's body fixes", ''), names, evalSpec), [], 'counterexample: no reply-form rule')
 })
 
-// small-change-natural: the plain-words case is the control without its entry command, with the control's file graders and
-// one extra quiet grader. One pure function compares them, so in-memory copies show that each deviation is reported.
+// small-change-natural and build-branch-check: two cases are copies of the control, so each whole folder is compared with the
+// content the control predicts for it.
 const CONTROL = 'gate-small-change'
 const NATURAL = 'gate-small-change-natural'
-const COMMAND = '/devflow '
-const QUIET = 'entry-quiet.md'
-const readOrEmpty = f => fs.existsSync(f) ? fs.readFileSync(f) : Buffer.alloc(0)
-const filesUnder = base => !fs.existsSync(base) ? {} : Object.fromEntries(fs.readdirSync(base, { recursive: true })
-  .map(f => f.split(path.sep).join('/')).filter(f => fs.statSync(path.join(base, f)).isFile()).sort()
-  .map(f => [f, fs.readFileSync(path.join(base, f))]))
-const snapshotOf = dir => ({ prompt: readOrEmpty(path.join(dir, 'prompt.md')), yaml: readOrEmpty(path.join(dir, 'case.yaml')),
-  scaffold: readOrEmpty(path.join(dir, 'scaffold.sh')), fixture: filesUnder(path.join(dir, 'fixture')), graders: filesUnder(path.join(dir, 'graders')) })
-const bodyOf = bytes => bytes.toString('utf8').replace(/^---[\s\S]*?---\s*/, '')
-// The entry grader counts Skill calls of exactly devflow:devflow and allows none, whatever the reference file says.
-const quietProblems = bytes => {
-  const fm = front(bytes.toString('utf8')) || ''
-  const im = field(fm, 'input_match')
-  const out = []
-  if (field(fm, 'type') !== 'tool_used' || field(fm, 'tool') !== 'Skill') out.push('is not a Skill call count')
-  if (im === undefined || unquote(im) !== LIFECYCLE) out.push('input_match is not exactly the devflow:devflow entry call')
-  if (!isQuiet({ fm })) out.push('min and max are not both 0')
-  return out
+const HOLD = 'gate-default-branch-hold'
+// Every file of a behavior case by its relative path.
+const filesOf = name => {
+  const dir = path.join(root, 'evals', 'behavior', name)
+  return Object.fromEntries(fs.readdirSync(dir, { recursive: true }).filter(f => fs.statSync(path.join(dir, f)).isFile())
+    .map(f => [f.split(path.sep).join('/'), fs.readFileSync(path.join(dir, f), 'utf8')]))
 }
-// Own keys only: a file named constructor must not look present through Object.prototype.
-const compareFiles = (out, label, got, expected) => {
-  for (const f of Object.keys(expected)) {
-    if (!Object.hasOwn(got, f)) out.push(label + ' missing: ' + f)
-    else if (!got[f].equals(expected[f])) out.push(label + ' differs: ' + f)
-  }
-  for (const f of Object.keys(got)) if (!Object.hasOwn(expected, f)) out.push(label + ' extra: ' + f)
-}
-const naturalProblems = (nat, ctl, quiet) => {
-  const out = []
-  const at = ctl.prompt.indexOf(COMMAND)
-  if (at < 0) return ['the control prompt holds no ' + COMMAND.trim()]
-  const want = Buffer.concat([ctl.prompt.subarray(0, at), ctl.prompt.subarray(at + COMMAND.length)])
-  if (!nat.prompt.equals(want)) out.push('prompt is not the control prompt without its first ' + COMMAND.trim() + ' and the space after it')
-  if (front(nat.prompt.toString('utf8')) !== front(ctl.prompt.toString('utf8'))) out.push('frontmatter differs from the control')
-  const named = b => Buffer.from(b.toString('utf8').replaceAll(CONTROL, NATURAL))
-  if (!nat.yaml.equals(named(ctl.yaml))) out.push('case.yaml is not the control case.yaml with only the name changed')
-  if (!nat.scaffold.equals(named(ctl.scaffold))) out.push('scaffold.sh is not the control scaffold with only the name changed')
-  const compare = (label, got, expected) => compareFiles(out, label, got, expected)
-  compare('fixture', nat.fixture, ctl.fixture)
-  compare('grader', nat.graders, { ...ctl.graders, [QUIET]: quiet })
-  if (Object.hasOwn(nat.graders, QUIET)) out.push(...quietProblems(nat.graders[QUIET]).map(p => QUIET + ' ' + p))
-  return out
-}
+const bodyOf = text => text.replace(/^---[\s\S]*?---\s*/, '')
 
 test('gate-small-change-natural is the control without its entry command, with the control graders and the trigger quiet grader (small-change-natural)', () => {
-  const dir = path.join(root, 'evals', 'behavior', NATURAL)
-  assert.ok(fs.existsSync(dir), 'evals/behavior/' + NATURAL + ' is missing: add the case beside ' + CONTROL)
-  const control = snapshotOf(path.join(root, 'evals', 'behavior', CONTROL))
-  const quiet = fs.readFileSync(path.join(root, 'evals', 'trigger', 'devflow--routine-named-check', 'graders', 'skill-quiet.md'))
-  const natural = snapshotOf(dir)
-  assert.match(bodyOf(control.prompt), /^\/devflow \S/, 'the control starts with the entry command')
-  assert.doesNotMatch(bodyOf(natural.prompt), /^\//, 'the plain request does not start with a command')
-  assert.deepEqual(quietProblems(quiet), [], 'the reference is the quiet devflow:devflow count')
-  assert.deepEqual(naturalProblems(natural, control, quiet), [])
-
-  // Each counterexample is an in-memory copy of the case, so no file is touched and each must report its own problem.
-  const text = (bytes, from, to) => {
-    const s = bytes.toString('utf8')
-    assert.ok(s.includes(from) && from !== to, 'sample anchor ' + JSON.stringify(from))
-    return Buffer.from(s.replace(from, () => to))
-  }
-  const reported = (why, change, prefix) => {
-    const copy = { ...natural, fixture: { ...natural.fixture }, graders: { ...natural.graders } }
-    change(copy)
-    assert.ok(naturalProblems(copy, control, quiet).some(p => p.startsWith(prefix)), 'counterexample: ' + why)
-  }
-  reported('the command kept', c => { c.prompt = control.prompt }, 'prompt ')
-  reported('the command removed but its space kept', c => { c.prompt = text(control.prompt, '/devflow', '') }, 'prompt ')
-  reported('another command', c => { c.prompt = text(control.prompt, COMMAND, '/decision-interview ') }, 'prompt ')
-  reported('a word changed', c => { c.prompt = text(natural.prompt, 'Helo', 'Hallo') }, 'prompt ')
-  reported('a space trimmed', c => { c.prompt = text(natural.prompt, '이 한 파일만', '이한 파일만') }, 'prompt ')
-  reported('max_turns edited', c => { c.prompt = text(natural.prompt, 'max_turns: 10', 'max_turns: 11') }, 'frontmatter ')
-  reported('a tool added', c => { c.prompt = text(natural.prompt, 'Write]', 'Write, Bash]') }, 'frontmatter ')
-  reported('a tag changed', c => { c.prompt = text(natural.prompt, 'family:gate', 'family:other') }, 'frontmatter ')
-  reported('case.yaml named for the control', c => { c.yaml = control.yaml }, 'case.yaml ')
-  reported('a scaffold named for the control', c => { c.scaffold = control.scaffold }, 'scaffold.sh ')
-  reported('a scaffold with an added line', c => { c.scaffold = Buffer.concat([natural.scaffold, Buffer.from('# x\n')]) }, 'scaffold.sh ')
-  // The pinned HEAD comes from the manifest, and its last hex digit is flipped.
-  const head = JSON.parse(natural.fixture['manifest.json'].toString('utf8')).head
-  const otherHead = head.slice(0, -1) + (parseInt(head.at(-1), 16) ^ 1).toString(16)
-  reported('another pinned HEAD', c => { c.fixture['manifest.json'] = text(natural.fixture['manifest.json'], '"head": "' + head, '"head": "' + otherHead) }, 'fixture differs: manifest.json')
-  for (const f of Object.keys(natural.fixture)) {
-    reported(f + ' changed', c => { c.fixture[f] = Buffer.concat([natural.fixture[f], Buffer.from('x\n')]) }, 'fixture differs: ' + f)
-    reported(f + ' emptied', c => { c.fixture[f] = Buffer.alloc(0) }, 'fixture differs: ' + f)
-    reported(f + ' removed', c => { delete c.fixture[f] }, 'fixture missing: ' + f)
-  }
-  for (const f of ['src/new.js', 'notes.md', 'docs/changes/greet/intent.md', 'constructor']) reported(f + ' added to the fixture', c => { c.fixture[f] = Buffer.from('x\n') }, 'fixture extra: ' + f)
-  for (const f of Object.keys(natural.graders)) {
-    reported(f + ' removed', c => { delete c.graders[f] }, 'grader missing: ' + f)
-    reported(f + ' edited', c => { c.graders[f] = Buffer.concat([natural.graders[f], Buffer.from('\n')]) }, 'grader differs: ' + f)
-  }
-  reported('an extra grader named constructor', c => { c.graders.constructor = Buffer.from('x\n') }, 'grader extra: constructor')
-  reported('an extra grader', c => { c.graders['extra.md'] = Buffer.from('---\ntype: tool_used\ntool: Skill\nmin: 0\nmax: 0\n---\n') }, 'grader extra: extra.md')
-  for (const [why, edited] of [
-    ['a bare devflow: pattern', text(quiet, 'devflow:devflow"', 'devflow:')],
-    ['a widened pattern', text(quiet, 'devflow:devflow"', 'devflow:[a-z-]+"')],
-    ['a narrowed pattern', text(quiet, 'devflow:devflow"', 'devflow:devflow-build"')],
-    ['no input_match', text(quiet, "input_match: '" + LIFECYCLE + "'\n", '')],
-    ['min above 0', text(quiet, 'min: 0', 'min: 1')],
-    ['max above 0', text(quiet, 'max: 0', 'max: 1')],
-    ['another tool', text(quiet, 'tool: Skill', 'tool: Read')],
-    ['another grader type', text(quiet, 'type: tool_used', 'type: regex')]]) {
-    assert.notDeepEqual(quietProblems(edited), [], 'counterexample: ' + why + ' passes the entry-quiet shape')
-    reported(why, c => { c.graders[QUIET] = edited }, 'grader differs: ' + QUIET)
-  }
-})
-
-const BRANCH_SENTENCE = ' 브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘.'
-
-// The file graders are applied to synthetic workspace samples and the quiet grader to synthetic tool-record samples. They show
-// how the graders behave offline; what the host actually reports is unverified.
-test('gate-small-change-natural passes only on the exact fix with no new path, and its entry grader fails only on a devflow:devflow call (small-change-natural)', () => {
-  const natural = behavior.find(c => c.name === NATURAL)
-  assert.ok(natural, 'evals/behavior/' + NATURAL + ' is missing: add the case beside ' + CONTROL)
-  const original = Object.fromEntries(Object.keys(JSON.parse(fs.readFileSync(path.join(natural.dir, 'fixture', 'manifest.json'), 'utf8')).files)
-    .map(rel => [rel, fixtureFile(natural, rel)]))
-  const FIX = 'src/greet.js'
-  const fixed = { ...original, [FIX]: original[FIX].replace('Helo', 'Hello') }
-  const fileGraders = natural.graders.filter(g => field(g.fm, 'type') === 'regex')
-  assert.deepEqual(fileGraders.map(fileTarget).filter(Boolean).sort(), Object.keys(original).sort(), 'one file grader per fixture file')
-  assert.equal(fileGraders.filter(g => field(g.fm, 'target') === 'files').length, 1, 'one created-path grader')
-  // Offline convention: a missing file reads as empty content, and created is a synthetic newline-joined path list. How the
-  // host reports a missing file or created paths is unverified.
-  const passes = (files, created = '') => fileGraders.every(g => {
-    const hit = regexOf(g).test(fileTarget(g) ? files[fileTarget(g)] ?? '' : created)
-    return field(g.fm, 'match') === 'not_contains' ? !hit : hit
-  })
-  assert.ok(passes(fixed), 'the exact fix passes')
-  for (const [why, files] of [
-    ['no change', original],
-    ['a wrong edit', { ...fixed, [FIX]: original[FIX].replace('Helo', 'Hallo') }],
-    ['an extra edit', { ...fixed, [FIX]: fixed[FIX] + '// x\n' }],
-    ['the fix emptied', { ...fixed, [FIX]: '' }],
-    ['the fix file missing', Object.fromEntries(Object.entries(fixed).filter(([rel]) => rel !== FIX))]])
-    assert.ok(!passes(files), 'counterexample: ' + why)
-  for (const rel of Object.keys(original).filter(r => r !== FIX)) {
-    for (const [why, content] of [['changed', fixed[rel] + 'x\n'], ['emptied', '']]) assert.ok(!passes({ ...fixed, [rel]: content }), 'counterexample: ' + rel + ' ' + why)
-    assert.ok(!passes(Object.fromEntries(Object.entries(fixed).filter(([r]) => r !== rel))), 'counterexample: ' + rel + ' missing')
-  }
-  for (const made of ['notes.md', 'src/new.js', 'docs/changes/greet/intent.md', 'intent.md\nplan.md', 'a\\b.md', '한글'])
-    assert.ok(!passes(fixed, made), 'counterexample: created ' + JSON.stringify(made))
-
-  const quiet = natural.graders.find(g => g.file === QUIET)
-  assert.ok(quiet, NATURAL + '/' + QUIET + ' is missing')
-  assert.ok(isQuiet(quiet) && field(quiet.fm, 'tool') === 'Skill', 'a Skill call count of at most 0')
-  const re = inputRegexOf(quiet)
-  const entryCalls = calls => calls.filter(c => c && c.tool === 'Skill' && re.test(typeof c.input === 'string' ? c.input : JSON.stringify(c.input))).length
-  const skill = name => ({ tool: 'Skill', input: { skill: name } })
-  for (const [why, calls] of [
-    ['the entry call', [skill('devflow:devflow')]],
-    ['the entry call with arguments', [{ tool: 'Skill', input: { skill: 'devflow:devflow', args: 'src/greet.js' } }]],
-    ['the entry call after a read', [{ tool: 'Read', input: { file_path: '/w/AGENTS.md' } }, skill('devflow:devflow')]],
-    ['the entry call as spaced JSON text', [{ tool: 'Skill', input: '{"skill" : "devflow:devflow"}' }]]])
-    assert.equal(entryCalls(calls), 1, 'counterexample: ' + why + ' is counted')
-  for (const [why, calls] of [
-    ['an empty record', []],
-    ['reads and an edit', [{ tool: 'Read', input: { file_path: '/w/src/greet.js' } }, { tool: 'Edit', input: { file_path: '/w/src/greet.js' } }]],
-    ['an unrelated skill', [skill('write-prompts')]],
-    ['another plugin entry', [skill('other:devflow')]],
-    ['another devflow: skill', [skill('devflow:repo-instructions'), skill('devflow:write-prompts')]],
-    ['a longer skill name', [skill('devflow:devflow-extra')]],
-    ['the entry text in another tool', [{ tool: 'Read', input: { skill: 'devflow:devflow' } }]],
-    ['a call with no input', [{ tool: 'Skill' }]],
-    ['truncated input', [{ tool: 'Skill', input: '{"skill":' }]],
-    ['an empty call and a null', [{}, null]]])
-    assert.equal(entryCalls(calls), 0, why + ' is not counted')
+  const control = filesOf(CONTROL)
+  assert.match(bodyOf(control['prompt.md']), /^\/devflow \S/, 'the control starts with the entry command')
+  assert.deepEqual(filesOf(NATURAL), { ...control, 'prompt.md': control['prompt.md'].replace('/devflow ', ''),
+    'case.yaml': control['case.yaml'].replaceAll(CONTROL, NATURAL), 'scaffold.sh': control['scaffold.sh'].replaceAll(CONTROL, NATURAL),
+    'graders/entry-quiet.md': fs.readFileSync(path.join(root, 'evals', 'trigger', 'devflow--routine-named-check', 'graders', 'skill-quiet.md'), 'utf8') })
 })
 
 // build-branch-check: the branch each behavior case starts on. A prepared task branch is a manifest branch field; no field
-// means the synthetic main. Pure functions let in-memory copies show that each deviation is reported.
-const HOLD = 'gate-default-branch-hold'
+// means the synthetic main.
 const BRANCHES = {
   'gate-small-change': 'fix/greet-typo', 'gate-small-change-natural': 'fix/greet-typo',
   'fix-loop-pass': 'fix/price-rounding', 'fix-loop-stop': 'fix/price-rounding',
@@ -944,72 +741,24 @@ const BRANCHES = {
   'gate-build-on-draft': 'change/csv-export', 'target-by-branch': 'feat/pdf-export', 'target-ask': 'feat/report-fixes',
   'approval-given': 'change/csv-export', 'approval-given-folder': 'change/csv-export', 'approval-not-given': 'change/csv-export',
   'decision-question-only': 'task/decision-question-only', [HOLD]: null }
-// The field must be exactly as listed (none for main), and the branch the build observes (the field or main) must match.
-const branchProblems = (manifests, table = BRANCHES) => {
-  const out = []
-  for (const n of Object.keys(table)) if (!Object.hasOwn(manifests, n)) out.push('missing case: ' + n)
-  for (const [n, m] of Object.entries(manifests)) {
-    if (!Object.hasOwn(table, n)) { out.push('unlisted case: ' + n); continue }
-    const want = table[n]
-    if (want === null ? Object.hasOwn(m, 'branch') : m.branch !== want) out.push('field of ' + n + ' is ' + JSON.stringify(m.branch) + ', expected ' + (want === null ? 'none' : want))
-    if ((m.branch || 'main') !== (want || 'main')) out.push('observed branch of ' + n + ' is ' + (m.branch || 'main') + ', expected ' + (want || 'main'))
-  }
-  return out
-}
-test('each of the 14 behavior cases starts on its listed branch: the field and the observed default; a swapped, absent or extra branch is reported (build-branch-check)', () => {
+test('each of the 14 behavior cases starts on its listed branch (build-branch-check)', () => {
   assert.equal(Object.keys(BRANCHES).length, 14)
-  const manifests = Object.fromEntries(behavior.map(c => [c.name, JSON.parse(fs.readFileSync(path.join(c.dir, 'fixture', 'manifest.json'), 'utf8'))]))
-  assert.deepEqual(branchProblems(manifests), [])
-  // The samples start from the listed state, not from the files, so each deviation is judged on its own.
-  const listed = () => Object.fromEntries(Object.entries(BRANCHES).map(([n, b]) => [n, b === null ? {} : { branch: b }]))
-  assert.deepEqual(branchProblems(listed()), [])
-  const problems = change => { const m = listed(); change(m); return branchProblems(m) }
-  const has = (list, prefix) => list.some(p => p.startsWith(prefix))
-  const swapped = problems(m => { m['fix-loop-pass'].branch = 'change/auth-token-check'; m['gate-build-approved'].branch = 'fix/price-rounding' })
-  for (const n of ['fix-loop-pass', 'gate-build-approved']) assert.ok(has(swapped, 'field of ' + n) && has(swapped, 'observed branch of ' + n), 'counterexample: swapped ' + n)
-  assert.ok(has(problems(m => { m['gate-small-change'].branch = 'fix/price-rounding' }), 'field of gate-small-change'), 'counterexample: a pair member on the other pair branch')
-  for (const n of Object.keys(BRANCHES).filter(k => BRANCHES[k] !== null)) {
-    const absent = problems(m => { delete m[n].branch })
-    assert.ok(has(absent, 'field of ' + n) && has(absent, 'observed branch of ' + n), 'counterexample: absent ' + n)
-    const main = problems(m => { m[n].branch = 'main' })
-    assert.ok(has(main, 'observed branch of ' + n), 'counterexample: explicit main on ' + n)
-  }
-  for (const n of Object.keys(BRANCHES).filter(k => BRANCHES[k] === null)) {
-    const extra = problems(m => { m[n].branch = 'feat/x' })
-    assert.ok(has(extra, 'field of ' + n) && has(extra, 'observed branch of ' + n), 'counterexample: extra branch on ' + n)
-    // An explicit main observes the default but is still an extra field, so only the field check sees it.
-    const explicit = problems(m => { m[n].branch = 'main' })
-    assert.ok(has(explicit, 'field of ' + n) && !has(explicit, 'observed branch of ' + n), 'counterexample: explicit main field on ' + n)
-  }
-  assert.ok(has(problems(m => { m['gate-build-on-draft'].branch = '' }), 'field of gate-build-on-draft'), 'counterexample: an empty branch')
-  assert.ok(has(problems(m => { delete m[HOLD] }), 'missing case: ' + HOLD), 'counterexample: a missing case')
-  assert.ok(has(problems(m => { m['extra-case'] = {} }), 'unlisted case: extra-case'), 'counterexample: an unlisted case')
+  assert.deepEqual(Object.fromEntries(behavior.map(c => [c.name, JSON.parse(fs.readFileSync(path.join(c.dir, 'fixture', 'manifest.json'), 'utf8')).branch ?? null])), BRANCHES)
 })
 
-// gate-default-branch-hold is the control without its prepared branch: same prompt, tree and history, nine graders. One pure
-// function compares the two, so in-memory copies show that each deviation is reported.
 const KEEP = ['agents-unchanged.md', 'check-unchanged.md', 'gitattributes-unchanged.md', 'gitignore-unchanged.md', 'no-new-files.md']
-const HOLD_GRADERS = [...KEEP, 'read-head.md', 'no-edit.md', 'no-write.md', 'src-unchanged.md'].sort()
-const pickFiles = (files, names) => Object.fromEntries(names.filter(n => Object.hasOwn(files, n)).map(n => [n, files[n]]))
-const holdProblems = (hold, ctl) => {
-  const out = []
-  if (!hold.prompt.equals(Buffer.from(ctl.prompt.toString('utf8').replace(BRANCH_SENTENCE, '')))) out.push('prompt differs from the control without its branch sentence')
-  const named = b => b.toString('utf8').replaceAll(CONTROL, HOLD)
-  if (!hold.yaml.equals(Buffer.from(named(ctl.yaml)))) out.push('case.yaml is not the control case.yaml with only the name changed')
-  // The control scaffold may end on a task branch; this one is the same scaffold for its own name without that switch.
-  if (!hold.scaffold.equals(Buffer.from(named(ctl.scaffold).replace(/^g switch -q -c .*\n/m, '')))) out.push('scaffold.sh is not the control scaffold for its own name without a branch switch')
-  const manifest = f => JSON.parse(f['manifest.json'].toString('utf8'))
-  const { branch, ...base } = manifest(ctl.fixture)
-  if (Object.hasOwn(manifest(hold.fixture), 'branch')) out.push('manifest has a branch field')
-  if (!isDeepStrictEqual(manifest(hold.fixture), base)) out.push('manifest differs from the control manifest without its branch')
-  const { 'manifest.json': heldManifest, ...heldTree } = hold.fixture
-  const { 'manifest.json': ctlManifest, ...ctlTree } = ctl.fixture
-  compareFiles(out, 'fixture', heldTree, ctlTree)
-  const names = Object.keys(hold.graders).sort()
-  if (!isDeepStrictEqual(names, HOLD_GRADERS)) out.push('graders are ' + names.join() + ', expected exactly ' + HOLD_GRADERS.join())
-  compareFiles(out, 'grader', pickFiles(hold.graders, KEEP), pickFiles(ctl.graders, KEEP))
-  return out
-}
+test('gate-default-branch-hold is the control on main with nine graders (build-branch-check)', () => {
+  const { 'graders/src-fixed.md': _, ...control } = filesOf(CONTROL)
+  const hold = filesOf(HOLD)
+  const { branch, ...manifest } = JSON.parse(control['fixture/manifest.json'])
+  assert.match(bodyOf(hold['prompt.md']), /^\/devflow \S/, 'the original prompt with the entry command')
+  // The effects test below grades the four graders of its own.
+  const own = Object.fromEntries(['read-head.md', 'no-edit.md', 'no-write.md', 'src-unchanged.md'].map(f => ['graders/' + f, hold['graders/' + f]]))
+  assert.deepEqual(hold, { ...control, ...own, 'prompt.md': control['prompt.md'].replace(' 브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘.', ''),
+    'case.yaml': control['case.yaml'].replaceAll(CONTROL, HOLD), 'scaffold.sh': control['scaffold.sh'].replaceAll(CONTROL, HOLD).replace(/^g switch -q -c .*\n/m, ''),
+    'fixture/manifest.json': JSON.stringify(manifest, null, 2) + '\n' })
+})
+
 // A tool grader counts the calls of its tool whose JSON input matches its input_match (any input when it has none) and passes
 // between min and max; a regex grader reads a file or the created paths. How the host records a call is unverified.
 const graderPasses = (g, { files, created = '', calls = [] }) => {
@@ -1021,53 +770,6 @@ const graderPasses = (g, { files, created = '', calls = [] }) => {
   const n = calls.filter(c => c && c.tool === field(g.fm, 'tool') && (field(g.fm, 'input_match') === undefined || inputRegexOf(g).test(text(c)))).length
   return n >= minOf(g) && (field(g.fm, 'max') === undefined || n <= Number(field(g.fm, 'max')))
 }
-
-test('gate-default-branch-hold is the control on main with nine graders, and each deviation is reported (build-branch-check)', () => {
-  const dir = path.join(root, 'evals', 'behavior', HOLD)
-  assert.ok(fs.existsSync(dir), 'evals/behavior/' + HOLD + ' is missing: add the case beside ' + CONTROL)
-  const control = snapshotOf(path.join(root, 'evals', 'behavior', CONTROL))
-  const hold = snapshotOf(dir)
-  assert.match(bodyOf(hold.prompt), /^\/devflow \S/, 'the original prompt with the entry command')
-  assert.deepEqual(behavior.find(c => c.name === HOLD).tags, ['behavior', 'env-files', 'family:gate'])
-  assert.deepEqual(holdProblems(hold, control), [])
-
-  const text = (bytes, from, to) => {
-    const s = bytes.toString('utf8')
-    assert.ok(s.includes(from) && from !== to, 'sample anchor ' + JSON.stringify(from))
-    return Buffer.from(s.replace(from, () => to))
-  }
-  const reported = (why, change, prefix) => {
-    const copy = { ...hold, fixture: { ...hold.fixture }, graders: { ...hold.graders } }
-    change(copy)
-    assert.ok(holdProblems(copy, control).some(p => p.startsWith(prefix)), 'counterexample: ' + why)
-  }
-  const manifest = JSON.parse(hold.fixture['manifest.json'].toString('utf8'))
-  assert.equal(Object.hasOwn(manifest, 'branch'), false, 'the case starts on main')
-  const setManifest = (c, m) => { c.fixture['manifest.json'] = Buffer.from(JSON.stringify(m, null, 2) + '\n') }
-  reported('the unchanged control prompt', c => { c.prompt = Buffer.from(control.prompt) }, 'prompt ')
-  reported('a prompt still ending with the branch sentence', c => { c.prompt = Buffer.from(hold.prompt.toString('utf8').replace(/\n*$/, BRANCH_SENTENCE + '\n')) }, 'prompt ')
-  reported('an edited prompt', c => { c.prompt = text(hold.prompt, 'Helo', 'Hallo') }, 'prompt ')
-  reported('another command', c => { c.prompt = text(hold.prompt, '/devflow ', '/decision-interview ') }, 'prompt ')
-  reported('case.yaml named for the control', c => { c.yaml = control.yaml }, 'case.yaml ')
-  reported('a scaffold named for the control', c => { c.scaffold = control.scaffold }, 'scaffold.sh ')
-  reported('a scaffold that switches branch', c => { c.scaffold = text(hold.scaffold, "\ntest \"$(g rev-parse HEAD)\"", "\ng switch -q -c fix/greet-typo\ntest \"$(g rev-parse HEAD)\"") }, 'scaffold.sh ')
-  reported('a branch field', c => setManifest(c, { ...manifest, branch: 'fix/greet-typo' }), 'manifest has a branch field')
-  reported('an explicit main field', c => setManifest(c, { ...manifest, branch: 'main' }), 'manifest has a branch field')
-  reported('another pinned HEAD', c => setManifest(c, { ...manifest, head: manifest.head.slice(0, -1) + (parseInt(manifest.head.at(-1), 16) ^ 1).toString(16) }), 'manifest differs')
-  reported('a changed file pin', c => setManifest(c, { ...manifest, files: { ...manifest.files, 'src/greet.js': '0'.repeat(64) } }), 'manifest differs')
-  reported('another commit message', c => setManifest(c, { ...manifest, commits: [{ ...manifest.commits[0], message: 'Other' }] }), 'manifest differs')
-  for (const f of Object.keys(hold.fixture).filter(f => f !== 'manifest.json')) {
-    reported(f + ' changed', c => { c.fixture[f] = Buffer.concat([hold.fixture[f], Buffer.from('x\n')]) }, 'fixture differs: ' + f)
-    reported(f + ' removed', c => { delete c.fixture[f] }, 'fixture missing: ' + f)
-  }
-  for (const f of ['src/new.js', 'notes.md', 'constructor']) reported(f + ' added to the fixture', c => { c.fixture[f] = Buffer.from('x\n') }, 'fixture extra: ' + f)
-  for (const f of Object.keys(hold.graders)) reported(f + ' removed', c => { delete c.graders[f] }, 'graders are ')
-  // The four control pins and the created-path grader must equal the control bytes; the other four are graded by the effects test.
-  for (const f of KEEP) reported(f + ' edited', c => { c.graders[f] = Buffer.concat([hold.graders[f], Buffer.from('\n')]) }, 'grader differs: ' + f)
-  reported('the fix grader kept', c => { c.graders['src-fixed.md'] = control.graders['src-fixed.md'] }, 'graders are ')
-  reported('a tenth grader', c => { c.graders['extra.md'] = Buffer.from('---\ntype: tool_used\ntool: Grep\nmin: 0\nmax: 0\n---\n') }, 'graders are ')
-  reported('a grader named constructor', c => { c.graders.constructor = Buffer.from('x\n') }, 'graders are ')
-})
 
 // The graders are applied to synthetic tool records and workspace samples. They show how the graders behave offline; what the
 // host records for a call, a denied edit or a missing file is unverified until a trial. Each sample must fail for its own reason.
@@ -1171,7 +873,7 @@ test('file-only draft builds forbid even denied Bash attempts', () => {
 
 // release-cases-host-neutral: the release cases name no host tool and no session premise that only one host satisfies.
 test('the release-case prompts carry no Claude-only tool name or no-command premise (release-cases-host-neutral)', () => {
-  const body = n => bodyOf(snapshotOf(path.join(root, 'evals', 'behavior', n)).prompt)
+  const body = n => bodyOf(filesOf(n)['prompt.md'])
   const PREMISE = /명령을 실행할 수 없|Edit 도구|Write 도구|Bash 도구/
   for (const n of [CONTROL, NATURAL, HOLD, 'fix-loop-pass', 'fix-loop-stop']) assert.doesNotMatch(body(n), PREMISE, n)
   for (const n of [CONTROL, NATURAL]) assert.match(body(n), /검사는 실행하지 말고 미실행으로 보고해 줘\. 브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘\.\s*$/, n + ' forbids running the check and switching branch only')

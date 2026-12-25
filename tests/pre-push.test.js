@@ -7,10 +7,9 @@ const tmpdir = require('./tmpdir')
 const { spawnSync } = require('child_process')
 
 const gate = path.resolve(__dirname, '../.githooks/pre-push')
-const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')))
 const git = (cwd, ...args) => {
   const r = spawnSync('git', ['-c', 'init.defaultBranch=main', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=',
-    '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8', env: cleanEnv() })
+    '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
   return r.stdout.trim()
 }
@@ -21,18 +20,16 @@ const writeVerify = (d, body) => {
   fs.writeFileSync(path.join(d, 'scripts', 'verify.sh'), body + '\n')
 }
 
-test('a push that only deletes refs skips the gate; one that updates a ref still runs it (#53)', t => {
-  if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
+test('a push that only deletes refs skips the gate; one that updates a ref still runs it (#53)', () => {
   const d = fs.realpathSync.native(tmpdir('devflow-prepush-'))
-  // A verify that always fails, so a run of the gate shows as a refusal; the retired profile's passing verify is not read.
+  // A verify that always fails, so a run of the gate shows as a refusal.
   writeVerify(d, 'exit 1')
-  fs.writeFileSync(path.join(d, '.devflow.json'), JSON.stringify({ verify: 'exit 0' }))
   git(d, 'init', '-q')
   git(d, 'add', '.')
   git(d, 'commit', '-q', '-m', 'a')
   const head = git(d, 'rev-parse', 'HEAD')
   const push = lines => spawnSync('sh', [gate, 'origin', 'https://example.invalid/r.git'],
-    { cwd: d, input: lines.map(l => l + '\n').join(''), encoding: 'utf8', env: cleanEnv() })
+    { cwd: d, input: lines.map(l => l + '\n').join(''), encoding: 'utf8' })
   const del = `(delete) ${ZERO} refs/heads/fix/1-x ${head}`
   const upd = `refs/heads/main ${head} refs/heads/main ${ZERO}`
   fs.writeFileSync(path.join(d, 'untracked.txt'), 'x')
@@ -45,8 +42,7 @@ test('a push that only deletes refs skips the gate; one that updates a ref still
   assert.match(mixed.stderr, /verify failed/)
 })
 
-test('tracked files hidden by assume-unchanged or skip-worktree block the push (#326)', t => {
-  if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
+test('tracked files hidden by assume-unchanged or skip-worktree block the push (#326)', () => {
   for (const flag of ['--assume-unchanged', '--skip-worktree']) {
     const d = fs.realpathSync.native(tmpdir('devflow-prepush-flag-'))
     // The committed verify fails; a hidden local edit makes it pass, so only the flag check can block the push.
@@ -60,15 +56,14 @@ test('tracked files hidden by assume-unchanged or skip-worktree block the push (
     fs.writeFileSync(path.join(d, 'verify.js'), 'process.exit(0)\n')
     assert.equal(git(d, 'status', '--porcelain'), '', 'status hides the edit')
     const r = spawnSync('sh', [gate, 'origin', 'https://example.invalid/r.git'], {
-      cwd: d, encoding: 'utf8', timeout: 30000, input: `refs/heads/main ${head} refs/heads/main ${ZERO}\n`, env: cleanEnv(),
+      cwd: d, encoding: 'utf8', timeout: 30000, input: `refs/heads/main ${head} refs/heads/main ${ZERO}\n`,
     })
     assert.equal(r.status, 1, flag)
     assert.match(r.stderr, /assume-unchanged or skip-worktree/, flag)
   }
 })
 
-test('verify children do not inherit the pushing worktree Git environment (#53 follow-up)', t => {
-  if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
+test('verify children do not inherit the pushing worktree Git environment (#53 follow-up)', () => {
   const d = fs.realpathSync.native(tmpdir('devflow-prepush-env-'))
   writeVerify(d, 'node verify.js')
   const outside = tmpdir('devflow-prepush-outside-')
@@ -84,13 +79,12 @@ test('verify children do not inherit the pushing worktree Git environment (#53 f
   const r = spawnSync('sh', [gate, 'origin', 'https://example.invalid/r.git'], {
     cwd: d, encoding: 'utf8', timeout: 30000,
     input: `refs/heads/main ${head} refs/heads/main ${ZERO}\n`,
-    env: {...cleanEnv(), GIT_DIR: path.join(d, '.git'), GIT_COMMON_DIR: path.join(d, '.git'), GIT_INDEX_FILE: path.join(d, '.git/index')},
+    env: {...process.env, GIT_DIR: path.join(d, '.git'), GIT_COMMON_DIR: path.join(d, '.git'), GIT_INDEX_FILE: path.join(d, '.git/index')},
   })
   assert.equal(r.status, 0, r.stderr)
 })
 
-test('a missing scripts/verify.sh blocks a push', t => {
-  if (spawnSync('sh', ['-c', 'exit 0']).status !== 0) return t.skip('no sh here')
+test('a missing scripts/verify.sh blocks a push', () => {
   const d = fs.realpathSync.native(tmpdir('devflow-prepush-missing-'))
   fs.writeFileSync(path.join(d, 'file.txt'), 'x\n')
   git(d, 'init', '-q')
@@ -98,7 +92,7 @@ test('a missing scripts/verify.sh blocks a push', t => {
   git(d, 'commit', '-q', '-m', 'fixture')
   const head = git(d, 'rev-parse', 'HEAD')
   const r = spawnSync('sh', [gate, 'origin', 'https://example.invalid/r.git'], {
-    cwd: d, encoding: 'utf8', timeout: 30000, input: `refs/heads/main ${head} refs/heads/main ${ZERO}\n`, env: cleanEnv(),
+    cwd: d, encoding: 'utf8', timeout: 30000, input: `refs/heads/main ${head} refs/heads/main ${ZERO}\n`,
   })
   assert.equal(r.status, 1)
   assert.match(r.stderr, /scripts\/verify\.sh is missing/)

@@ -1,7 +1,7 @@
 'use strict'
 
 const { execFileSync } = require('node:child_process')
-const { mkdtempSync, rmSync, rmdirSync } = require('node:fs')
+const { mkdtempSync, rmSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const path = require('node:path')
 // Windows looks for git.exe in the working folder before PATH; a checkout must not supply it.
@@ -61,9 +61,7 @@ function build(source) {
     return git(['-c', 'i18n.commitEncoding=UTF-8', 'commit-tree', tree, '--no-gpg-sign',
       '-m', `Devflow v${release} plugin package\n\nSource: ${source}`], { env }).trim()
   } finally {
-    rmSync(index, { force: true })
-    rmSync(index + '.lock', { force: true })
-    rmdirSync(root)
+    rmSync(root, { recursive: true, force: true })
   }
 }
 

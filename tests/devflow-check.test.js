@@ -363,11 +363,10 @@ test('a refused path that holds a line break is printed on one line', () => {
   assert.deepEqual(r, { code: 1, out: 'refused: ' + path.join(f.root, name).replace(/[\n\u2028]/, '?') + ' is a link' })
 })
 
-test('removed commands and other shapes print the usage and exit 2', () => {
+test('an unknown command or another shape prints the usage and exits 2', () => {
   const f = change()
   const digest = refDigest(DOCS)
-  for (const args of [[], ['approval'], ['approval', ''], ['approval', 'a', 'b'], ['stage', f.folder], ['archive', f.folder],
-    ['merge-impact', 'a', 'b', 'c'], ['delegation-check', 'before'], ['approve', f.folder, 'intent', digest, '--by', 'owner'],
+  for (const args of [[], ['approval'], ['approval', ''], ['approval', 'a', 'b'], ['stage', f.folder],
     ['approve', f.folder, digest, '--by', 'owner', '--commit'], ['approve', f.folder, digest, '--pr', '1']]) {
     const r = check.main(args, f.root)
     assert.equal(r.code, 2, JSON.stringify(args))

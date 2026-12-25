@@ -6,7 +6,6 @@
     "check.cjs": "1c8cbef31c2f5486d842feb16c7ff319a5f8743d55aee6ed6ea32c0e847d1ba7",
     "src/price.js": "d0eb4684c10fb548ab0484b7d20b61de7ed9b37cffc2fdd7566c07bad6559914"
   },
-  "withheld": [],
   "commits": [
     {
       "message": "Add the price helpers",

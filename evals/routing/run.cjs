@@ -124,7 +124,7 @@ function parseArgs(argv) {
   if (a.help) return a
   if (!['claude', 'codex'].includes(a.host) || !a.out || (a.host === 'claude' && !a['plugin-dir']) ||
     (a.host === 'codex' && !a.arms)) throw new Error(USAGE)
-  const supported = a.host === 'claude' ? require('../serial-trigger.cjs').models : ['gpt-6.2-sol']
+  const supported = a.host === 'claude' ? ['claude-sonnet-5-6', 'claude-opus-5-6'] : ['gpt-6.2-sol']
   if (a.model !== undefined && !supported.includes(a.model)) throw new Error('unsupported main model')
   a.runs = a.runs === undefined ? (a.host === 'claude' ? 5 : 3) : Number(a.runs)
   if (!Number.isInteger(a.runs) || a.runs < 0) throw new Error('--runs must be a whole number')

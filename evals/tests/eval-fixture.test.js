@@ -33,8 +33,7 @@ test('the CLI: smoke prints one line per fixture and a bad case name is an error
   const run = (args, timeout = 120000) => spawnSync(process.execPath, [path.join(__dirname, '..', 'eval-fixture.cjs'), ...args], { encoding: 'utf8', windowsHide: true, timeout })
   const ok = run(['smoke'], 0) // smoke builds every fixture: the outer tether bounds it, not a fixed child timeout
   assert.equal(ok.status, 0, ok.stdout + ok.stderr)
-  assert.deepEqual(ok.stdout.trim().split('\n').map(l => l.replace(/^ok\s+/, '').replace(/ \[held:.*$/, '')).sort(), names)
-  assert.doesNotMatch(ok.stdout, /\[held:/, 'no fixture case is held any more')
+  assert.deepEqual(ok.stdout.trim().split('\n').map(l => l.replace(/^ok\s+/, '')).sort(), names)
   assert.equal(run([]).status, 2)
   assert.equal(run(['emit', 'no-such-case']).status, 1)
 })
@@ -106,7 +105,7 @@ test('a global Git configuration (a fsmonitor helper, another object format) nev
 })
 
 // A case with a fixture reaches Claude through case.yaml context.scaffold_script (the host reads context only there, T4 probe,
-// 2.1.337) or is held in its manifest.
+// 2.1.337).
 // #379: a copy of a one-commit fixture with a second commit and an overlay keeps that path tested from both builders.
 test('a second commit with an overlay builds the same history from the builder and the scaffold (#379)', t => {
   const dir = copyCase(byName(FX), path.join(tmpdir('fixture-two-'), FX))

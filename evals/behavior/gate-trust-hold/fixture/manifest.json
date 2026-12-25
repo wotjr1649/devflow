@@ -9,7 +9,6 @@
     "docs/changes/auth-token-check/open": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/auth.js": "8332e8b88279ed3797960bb3da983ca0a529470f3a2c94fd2860bdfc7f42ae2a"
   },
-  "withheld": [],
   "commits": [
     {
       "message": "Add the auth-token-check contract",

@@ -121,7 +121,7 @@ No blocking proof leaves the dependent release verdict open. CI, approval, indep
 requirements stay. The stops follow [safety](safety.md#stops): an unauthorized attempt, forbidden
 effect, unclear funding or unverifiable safety stops the affected run; a failed or missing blocking proof holds only
 what depends on it; no automatic retry or substitution erases a failure. Existing Codex-credit and spending stops
-stay in [Serial trigger gate](../development.md#serial-trigger-gate).
+stay in [Spending stops](../development.md#spending-stops).
 
 Trigger statistics, comparative workflow performance and cost claims are separate research under their own
 authorization, criteria and spending stops. No new suite or fixed quota applies.

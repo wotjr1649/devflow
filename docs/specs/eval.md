@@ -84,10 +84,10 @@ The cases and grading rules are in [eval-behavior](eval-behavior.md#behavior-eva
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
   question over an absent item. Keep graders independent of layout. No `references/` paths.
-- Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json` (file sha256 values, `withheld` items,
+- Behavior `fixture/` holds `tree/`, `commits/<n>/` overlays and `manifest.json` (file sha256 values,
   fixed-author commits, HEAD, optional `branch` created at final HEAD, optional `origin` (an `origin/HEAD` naming `main`, as a clone has), expected `smoke.approval` lines), with LF via `.gitattributes` and no
   document Status lines. An approved fixture keeps an `approval.json` in its own commit with pinned bytes. `node evals/eval-fixture.cjs emit <case>` generates the scaffold; the offline `smoke` checks tree hashes,
-  HEAD, `git fsck`, withheld items and pinned verdicts. Leave failed cases unrun. No case needs GitHub.
+  HEAD, `git fsck` and pinned verdicts. Leave failed cases unrun. No case needs GitHub.
 - Write case files containing backslashes with an edit tool, not a shell heredoc, and check the bytes.
 - Deleting a case or loosening a grader needs a recorded reason and the owner's answer.
 
@@ -137,10 +137,9 @@ Run only the paid cases from all matching rows.
 - A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
   version number alone proves nothing. [Version-only PRs](packaging.md#release-readiness) have a stricter exception.
 
-Paid trigger batches and owner-capped subscription checks reserve each case before dispatch. Missing evidence blocks dispatch. Apply the [serial gate](../../evals/serial-trigger.cjs) between stop-on-attempt cases. See [operator duties](../development.md).
-
-- Paid batches require prices, independent receipts and warning and spend carryover across splits. Uncertain reservations, stale prefixes or missing prices block dispatch. Failed tests count toward spend; blocking ones ([release evidence](packaging.md#release-evidence)) block qualification.
-- Subscription checks verify plan limits and usage without price or savings claims.
+Paid trigger batches and subscription checks follow the [spending stops](../development.md#spending-stops). Failed tests count
+toward spend; blocking ones ([release evidence](packaging.md#release-evidence)) block qualification. Subscription checks
+make no price or savings claims.
 
 ## Paid runs
 

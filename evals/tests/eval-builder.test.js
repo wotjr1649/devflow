@@ -37,7 +37,7 @@ test('two builds give identical tree hashes and HEAD SHA, and match the manifest
   }
 })
 
-test('smoke fails on a tampered file, a changed commit date, a withheld item and a missing .git', () => {
+test('smoke fails on a tampered file, a changed commit date and a missing .git', () => {
   const dir = byName(FX)
   const tampered = smokeCopy(dir, w => fs.appendFileSync(path.join(w, 'fixture', 'tree', '.gitattributes'), '# x\n'))
   assert.equal(tampered.ok, false)
@@ -45,10 +45,6 @@ test('smoke fails on a tampered file, a changed commit date, a withheld item and
   const dated = smokeCopy(dir, w => writeManifest(w, m => { m.commits[0].date = '2026-01-02T03:04:06+00:00' }))
   assert.equal(dated.ok, false)
   assert.ok(dated.problems.some(p => /^HEAD is/.test(p)), dated.problems.join())
-  const withheld = smokeCopy(dir, w => writeManifest(w, m => { m.withheld = ['src/export.js'] }))
-  assert.ok(withheld.problems.some(p => /^withheld item present: src\/export\.js/.test(p)), withheld.problems.join())
-  const named = smokeCopy(dir, w => { writeManifest(w, m => { m.withheld = ['pr-evidence.md'] }); fs.appendFileSync(path.join(w, 'prompt.md'), 'Read pr-evidence.md.\n') })
-  assert.ok(named.problems.some(p => /withheld item in the prompt: pr-evidence\.md/.test(p)), named.problems.join())
   const built = path.join(tmpdir('fixture-nogit-'), 'b')
   fixture.create(dir, built)
   fs.rmSync(path.join(built, '.git'), { recursive: true, force: true })
@@ -84,19 +80,16 @@ test('smoke checks the folder verdict lines the manifest pins', () => {
   assert.equal(missing.ok, false, 'counterexample: a folder that is not in the fixture')
 })
 
-test('a fixture case is wired in case.yaml and no longer held', () => {
+test('a fixture case is wired in case.yaml', () => {
   for (const c of cases) {
     assert.deepEqual(fixture.wiringProblems(c), [], path.basename(c))
-    assert.equal(fixture.heldReason(c), '', 'the hold is released')
     const y = fixture.caseYamlOf(c)
     assert.deepEqual([y.schemaVersion, y.name, y.scaffoldScript], ['1.1', path.basename(c), 'scaffold.sh'])
   }
   // counterexamples on copies: each way of being unwired is a problem
   const copy = n => copyCase(byName(n), path.join(tmpdir('fixture-wire-'), n))
   const noYaml = copy(FX); fs.rmSync(path.join(noYaml, 'case.yaml'))
-  assert.deepEqual(fixture.wiringProblems(noYaml), ['neither wired in case.yaml (context.scaffold_script) nor held'], 'unwired and not held')
-  writeManifest(noYaml, m => { m.held = 'waiting for the exposure probe to be wired' })
-  assert.deepEqual(fixture.wiringProblems(noYaml), [], 'held is allowed')
+  assert.deepEqual(fixture.wiringProblems(noYaml), ['not wired in case.yaml (context.scaffold_script)'])
   const inPrompt = copy(FX); fs.rmSync(path.join(inPrompt, 'case.yaml'))
   fs.writeFileSync(path.join(inPrompt, 'prompt.md'), fs.readFileSync(path.join(inPrompt, 'prompt.md'), 'utf8').replace('max_turns: 10', 'max_turns: 10\ncontext:\n  scaffold_script: scaffold.sh'))
   assert.ok(fixture.wiringProblems(inPrompt).some(p => /front matter has a context key/.test(p)), 'context in prompt.md is rejected by the host')

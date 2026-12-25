@@ -8,7 +8,6 @@
     "docs/changes/csv-export/open": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "src/export.js": "c063cfa3a0b21749220b16f4c1cdef7fb59d19c561c3740dfc456b0669bbd344"
   },
-  "withheld": [],
   "commits": [
     {
       "message": "Add the csv-export contract",

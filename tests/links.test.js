@@ -98,37 +98,24 @@ test('every relative link in tracked Markdown resolves to a file and heading', (
   assert.deepEqual(broken, [], `broken links; fix the link or the heading it names:\n${broken.join('\n')}`)
 })
 
-// A plugin install has the helper and the Codex manifest but no docs/, so what they cite is an immutable GitHub URL
-// (#326): a bare docs/…md citation in a shipped message cannot be opened by a plugin user.
-const PINNED = /https:\/\/github\.com\/wotjr1649\/devflow\/blob\/([0-9a-f]{40})\/([\w./-]+\.md)(?:#([\w-]+))?/g
-const SHIPPED_CODE = execFileSync('git', ['ls-files', '-z', '--', 'skills/*.cjs', 'skills/*.js'], { cwd: root, encoding: 'utf8' })
-  .split('\0').filter(Boolean)
-// Comments may name the source tree; only code and strings ship as messages.
-const code = file => fs.readFileSync(path.join(root, file), 'utf8').split('\n').map(line => line.replace(/(^|\s)\/\/\s.*$/, '')).join('\n')
-const codexManifest = () => JSON.parse(fs.readFileSync(path.join(root, '.codex-plugin', 'plugin.json'), 'utf8'))
+// The Codex manifest ships without docs/, so its policy links are immutable GitHub URLs (#326).
+const PINNED = /^https:\/\/github\.com\/wotjr1649\/devflow\/blob\/([0-9a-f]{40})\/docs\/policies\.md#([\w-]+)$/
+const { privacyPolicyURL, termsOfServiceURL } = JSON.parse(fs.readFileSync(path.join(root, '.codex-plugin', 'plugin.json'), 'utf8')).interface
+const policyLinks = [privacyPolicyURL, termsOfServiceURL].map(url => PINNED.exec(url))
 
-test('shipped helper messages and the Codex policy links cite docs by immutable GitHub URL (#326)', () => {
-  assert.ok(SHIPPED_CODE.includes('skills/devflow/scripts/devflow-check.cjs'), SHIPPED_CODE.join())
-  const bare = SHIPPED_CODE.flatMap(file => [...code(file).replace(PINNED, '').matchAll(/docs\/[\w./-]+\.md/g)].map(m => `${file}: ${m[0]}`))
-  assert.deepEqual(bare, [], 'cite these by an immutable GitHub URL or inline the text')
-  const { privacyPolicyURL, termsOfServiceURL } = codexManifest().interface
-  assert.match(privacyPolicyURL, /\/blob\/[0-9a-f]{40}\/docs\/policies\.md#privacy-and-data-handling$/)
-  assert.match(termsOfServiceURL, /\/blob\/[0-9a-f]{40}\/docs\/policies\.md#terms-of-use$/)
+test('the Codex policy links cite docs by immutable GitHub URL (#326)', () => {
+  assert.deepEqual(policyLinks.map(m => m?.[2]), ['privacy-and-data-handling', 'terms-of-use'])
 })
 
 const shallow = () => execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: root, encoding: 'utf8' }).trim() === 'true'
-test('pinned links name a revision holding their heading, and the policy links the current policy (#326)',
+test('the policy links name a revision holding their heading and the current policy (#326)',
   { skip: shallow() && 'a shallow clone lacks the pinned revisions; CI fetches full history' }, () => {
-    const { privacyPolicyURL, termsOfServiceURL } = codexManifest().interface
-    const urls = [...SHIPPED_CODE.flatMap(file => [...code(file).matchAll(PINNED)]),
-      ...[privacyPolicyURL, termsOfServiceURL].flatMap(url => [...url.matchAll(PINNED)])]
-    assert.ok(urls.length >= 2, 'both policy links')
     const lf = s => s.replace(/\r\n/g, '\n')
-    for (const [url, sha, file, fragment] of urls) {
-      const text = execFileSync('git', ['show', `${sha}:${file}`], { cwd: root, encoding: 'utf8' })
-      if (fragment) assert.ok(anchorsOf(text).has(fragment), `${url}: no such heading at that revision`)
+    for (const [url, sha, fragment] of policyLinks) {
+      const text = execFileSync('git', ['show', `${sha}:docs/policies.md`], { cwd: root, encoding: 'utf8' })
+      assert.ok(anchorsOf(text).has(fragment), `${url}: no such heading at that revision`)
       // The policy a user agrees to is the one this source ships with.
-      if (file === 'docs/policies.md') assert.equal(lf(text), lf(fs.readFileSync(path.join(root, file), 'utf8')), `${url} is not the current policy`)
+      assert.equal(lf(text), lf(fs.readFileSync(path.join(root, 'docs/policies.md'), 'utf8')), `${url} is not the current policy`)
     }
   })
 

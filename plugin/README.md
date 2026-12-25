@@ -1,0 +1,28 @@
+# Devflow plugin distribution
+
+Devflow is a development workflow plugin for AI agents. An ordinary change is edited and tested. A change waits for your
+approval of a one-page contract only when it touches a path you list, needs several pull requests or you ask for one.
+Each pull request gets one independent review. It works with or without Git. GitHub Issues are optional.
+
+Install Node.js 24 or later on your PATH for the helper's approval check. Install and update
+`devflow@wotjr1649` through the [shared marketplace](https://github.com/wotjr1649/marketplace).
+Use a host that supports the marketplace's `git-subdir` source. See the release notes for the verified host versions.
+See the [Devflow source repository](https://github.com/wotjr1649/devflow) for usage, development and verification
+documentation, and [GitHub Releases](https://github.com/wotjr1649/devflow/releases) for versioned release notes.
+
+The plugin delivers its core rules at the start of every session through one `SessionStart` definition, on startup, clear
+and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. It needs only the host's shell
+(sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`. A Windows host with neither
+gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex),
+which links the core rules. Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
+with `/hooks`, and trust it again after every update; until you do, the core rules do not arrive. Codex asks again when an
+update changes a bundled script, and its source from 0.164.0 hashes every plugin file (read, not reproduced). Remove any manual startup registration before upgrade.
+
+Update every host that works on the same repository together: an older version can read a newer approval record as invalid,
+so update instead of deleting the record. After updating, trust the plugin again in Codex, then start a new session; a resumed one keeps the old core rules.
+In an open Claude Code, `/clear` alone keeps the old version: run `/reload-plugins` first, or restart it.
+
+The core also carries the working rules. They apply in every conversation and have no
+switch. Required approvals and checks stay in force.
+
+The package commit identifies its source. License and source credits accompany the package.

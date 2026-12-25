@@ -46,10 +46,11 @@ cannot rewrite the rules that judge it.
 
 ## Merge gate
 
-[Deploy](../../skills/devflow/references/deploy.md#merge) owns readiness, the merge question and the steps of a merge. This
-repository adds:
+Readiness, the merge question and the steps of a merge are those of [deploy](../../skills/devflow/references/deploy.md#merge). In
+this repository also:
 
 - A check from another source or commit is no pass.
+- Right before merging, read the rules again too, and fetch before the count that protects another open pull request.
 - A CI job `change-approval` runs on every pull request into `main`. It runs the [gate](checks.md#gate) on the merge commit,
   with the base's copy of the two scripts and list and the body passed through the environment, and again after a body edit.
   A pull request that edits its workflow file can avoid it, so the review reports such an edit.

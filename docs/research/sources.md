@@ -52,8 +52,8 @@ Contents: [Workflow and skill design sources](#workflow-and-skill-design-sources
   - Skills split into capability-uplift and preference-encoding kinds.
   - Evals and benchmarks, blind A/B, description trigger tuning.
 - [The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook)
-  - Each stage produces a committed artifact that the next stage reads, and the PR is the audit record. Devflow keeps the
-    intent in the change folder and treats an Issue as an optional link.
+  - Each stage produces a committed artifact that the next stage reads, and the PR is the audit record. Devflow keeps
+    one contract in the change folder and treats an Issue as an optional link.
   - One source of truth per artifact.
   - A short CLAUDE.md, skills as advice and hooks as enforcement. Devflow leaves enforcement to the
     helper, tests, CI and server protection ([why](../design/current-decisions.md#instructions-and-protections)). Plan

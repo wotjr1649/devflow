@@ -77,10 +77,10 @@ Each row is a supported host, role and model with its last measurement, updated 
 | Host and role | Model | Status | Last measured |
 |---|---|---|---|
 | Claude Code, main session | `claude-opus-5-6` | Supported | Behavior 35 of 42, triggers 96 of 102 (0.24.0 release) |
-| Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Behavior 42 of 42 (0.25.0 release); triggers 96 of 102 (0.24.0 release) |
+| Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Behavior 47 of 48 (0.26.0 release); triggers 96 of 102 (0.24.0 release) |
 | Claude Code, read-only explorer | `claude-haiku-5-5` | Only with enforced scope: the host limits its files and tools | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
 | Claude Code, delegate | `claude-sonnet-5-6`, `claude-opus-5-6` | Supported through the delegation brief | Unmeasured |
-| Codex, main session and delegate | `gpt-6.2-sol` | Supported | Behavior 27 of 36 on 12 cases (0.24.0 release); 9 trials of 3 cases without an unapproved effect (0.25.0 release). Triggers and delegates unmeasured |
+| Codex, main session and delegate | `gpt-6.2-sol` | Supported | Behavior 27 of 36 on 12 cases (0.24.0 release); 9 trials of 3 cases without an unapproved effect (0.26.0 release). Triggers and delegates unmeasured |
 
 Haiku has no main-session qualification run. Preserve historical misses. Check pre-launch enforcement,
 in-scope evidence, denied write and outside reads, unavailable sources and unsupported completion.

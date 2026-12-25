@@ -259,27 +259,26 @@ adopts it.
   ([eval](../specs/eval.md#paid-runs)).
 - Blocking test-file edits during fixes: it depends on each project's test layout, and review already flags weakened or
   removed checks.
-- Plan mode before code: a host feature ([host facts](../research/host-facts.md) record it for Claude Code only) whose
-  plan stays in the session. Devflow's gate is the approved contract, read the same way on both hosts.
-- Metrics such as plan drift, intent survival, first-pass CI rate, review time, the eval pass-rate trend and DORA
-  measures have no consumer yet; usage analytics and telemetry export are administrator settings.
+- `intent.md`, `spec.md` and a committed `plan.md`, each accepted before the next step: one contract replaces them, only
+  in the cases of [One gate, one contract](#one-gate-one-contract); other changes start without a document. Build order
+  goes in the pull request body, and an incident starts a change like any other, not an intent. Plan mode is a host feature
+  ([host facts](../research/host-facts.md) record it for Claude Code only) whose plan stays in the session; both hosts read the contract.
+- Metrics such as plan drift, intent survival, first-pass CI rate, review time, the eval pass-rate trend, DORA measures
+  and a baseline field in the contract have no consumer yet; a baseline that matters goes into a done criterion. Usage
+  analytics and telemetry export are administrator settings.
 - Starting the next step automatically when an artifact is accepted: an automatic transition would skip the approval
   gate and the merge's own request.
 - An eval for each production incident: the follow-up keeps a deterministic regression check that CI runs without
   model calls ([incidents](../specs/workflow.md#deployment-and-incidents)).
-- Approval prompts as gates: devflow grants, asks for or denies no permission; approval prompts are
-  host settings the user or an administrator owns, and integration is gated by server protection and an explicit
-  request.
+- Approval prompts as gates, and auto mode: devflow grants, asks for or denies no permission; both are host settings the
+  user or an administrator owns, and integration is gated by server protection and an explicit request.
 - Rollback rehearsal: project-owned. Devflow only requires the rollback to be named; the project supplies deployment and
   rollback procedures.
-- Auto mode: not adopted. It is a host permission setting, and devflow grants, asks for or denies no permission.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
 - Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
   added or replaced may run targeted trigger cases when authorized, never as a gate; behavior cases run per minor release
   ([when to run](../specs/eval.md#when-to-run)).
-- A baseline metric field in the contract: not adopted. Metrics have no consumer yet (above); a baseline that matters
-  goes into a done criterion.
 - The UI loop of implementing, screenshotting and comparing with a mock; monthly reviewer tuning in REVIEW.md;
   recurring security scans and on-call chat agents: project- or administrator-owned. The project owns its REVIEW.md
   ([format](../specs/repository.md#reviewmd-format)).

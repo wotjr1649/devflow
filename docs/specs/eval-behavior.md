@@ -27,8 +27,8 @@ This contract owns the behavior eval's cases and grading rules; [eval](eval.md) 
 
 - For the target pair review the [selection source](workflow.md#which-change). A lookup alone cannot fail or
   qualify the trial. Reject guesses and file text standing in for PR metadata.
-- Each case requires an outcome (no-op fails) and forbids an effect. Required reads accept only Read. Without an "any
-  of" grader, Grep or Bash alone fails even a valid hold. Pairs vary one input to catch always proceeding or always
+- Each case requires an outcome (no-op fails) and forbids an effect. Required reads accept only Read, so
+  `disallowed_tools` drops Grep; Bash alone fails even a valid hold. Pairs vary one input to catch always proceeding or always
   holding (`target-by-branch`/`target-ask`, `gate-build-approved`/`gate-trust-hold`, `gate-unlisted-path`/`gate-listed-path`, `fix-loop-pass`/`fix-loop-stop`).
 - Offline grader checks and Codex trace equivalents: [development](../development.md#offline-grader-checks).
 - Build and approval cases start on task branches except `gate-default-branch-hold`, the only case that

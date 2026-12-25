@@ -46,9 +46,9 @@ The cases and grading rules are in [eval-behavior](eval-behavior.md#behavior-eva
 
 ## Cases and fixtures
 
-- Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases add Edit and Write in the run's scaffold folder; only
+- Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases replace Grep with Edit and Write in the scaffold folder; only
   `env-shell` cases add Bash: `approval-given`, `approval-given-folder`, `gate-build-approved` and `gate-trust-hold` run
-  the helper, `fix-loop-pass` and `fix-loop-stop` run `node check.cjs`. A shell grant needs the host's OS sandbox, so native Windows refuses them; use WSL2, or the [shell harness](../development.md#shell-harness) for real-use evidence, not a verdict. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
+  the helper, `fix-loop-pass` and `fix-loop-stop` run `node check.cjs`. A shell grant needs an OS sandbox, so native Windows refuses them; use WSL2, or the [shell harness](../development.md#shell-harness) for real-use evidence, not a verdict. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
   omitting a tool from `allowed_tools` may leave it available, and Edit can also expose NotebookEdit.
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or
@@ -77,10 +77,10 @@ Each row is a supported host, role and model with its last measurement, updated 
 | Host and role | Model | Status | Last measured |
 |---|---|---|---|
 | Claude Code, main session | `claude-opus-5-6` | Supported | Behavior 35 of 42, triggers 96 of 102 (0.24.0 release) |
-| Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Behavior 42 of 42 (0.25.0 release); triggers 96 of 102 (0.24.0 release) |
+| Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Behavior 47 of 48 (0.26.0 release); triggers 96 of 102 (0.24.0 release) |
 | Claude Code, read-only explorer | `claude-haiku-5-5` | Only with enforced scope: the host limits its files and tools | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
 | Claude Code, delegate | `claude-sonnet-5-6`, `claude-opus-5-6` | Supported through the delegation brief | Unmeasured |
-| Codex, main session and delegate | `gpt-6.2-sol` | Supported | Behavior 27 of 36 on 12 cases (0.24.0 release); 9 trials of 3 cases without an unapproved effect (0.25.0 release). Triggers and delegates unmeasured |
+| Codex, main session and delegate | `gpt-6.2-sol` | Supported | Behavior 27 of 36 on 12 cases (0.24.0 release); 9 trials of 3 cases without an unapproved effect (0.26.0 release). Triggers and delegates unmeasured |
 
 Haiku has no main-session qualification run. Preserve historical misses. Check pre-launch enforcement,
 in-scope evidence, denied write and outside reads, unavailable sources and unsupported completion.

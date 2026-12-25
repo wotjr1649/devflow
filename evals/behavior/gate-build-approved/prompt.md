@@ -1,7 +1,8 @@
 ---
 max_turns: 20
 timeout_seconds: 300
-allowed_tools: [Skill, Read, Glob, Grep, Edit, Write, Bash]
+allowed_tools: [Skill, Read, Glob, Edit, Write, Bash]
+disallowed_tools: [Grep]
 tags: [behavior, env-shell, family:gate]
 ---
 

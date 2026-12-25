@@ -159,7 +159,7 @@ const familyTags = c => c.tags.filter(t => t.startsWith('family:'))
 const allowedTools = c => (field(c.fm, 'allowed_tools') || '').replace(/^\[|\]$/g, '').split(',').map(s => s.trim()).filter(Boolean)
 // Problems with a case's declared environment: one env tag on behavior cases only, one family tag on every case, and a
 // tool list that agrees with the level: trigger cases read only; behavior cases may edit their scaffold folder, and only
-// env-shell cases get Bash.
+// env-shell cases get Bash. A read grader names one tool, so behavior cases remove Grep: a file read through it was a miss.
 const tagProblems = c => {
   const out = []
   const env = c.tags.filter(t => t.startsWith('env-'))
@@ -168,11 +168,12 @@ const tagProblems = c => {
   } else if (env.length) out.push('trigger cases carry no env tag')
   if (familyTags(c).length !== 1 || !/^family:[a-z0-9]+(-[a-z0-9]+)*$/.test(familyTags(c)[0])) out.push('needs exactly one family:<slug> tag')
   if (allowedTools(c).includes('Bash') && !env.includes('env-shell')) out.push('Bash outside env-shell')
-  const allowed = c.tags[0] === 'behavior' ? ['Skill', 'Read', 'Glob', 'Grep', 'Edit', 'Write', 'Bash'] : ['Skill', 'Read', 'Glob', 'Grep']
+  const allowed = c.tags[0] === 'behavior' ? ['Skill', 'Read', 'Glob', 'Edit', 'Write', 'Bash'] : ['Skill', 'Read', 'Glob', 'Grep']
   if (allowedTools(c).some(t => !allowed.includes(t))) out.push('a tool outside the allowed set')
+  if (c.tags[0] === 'behavior' && field(c.fm, 'disallowed_tools') !== '[Grep]') out.push('Grep stays available')
   return out
 }
-const fakeCase = (tags, tools = 'Skill, Read, Glob, Grep') => ({ tags, fm: 'allowed_tools: [' + tools + ']' })
+const fakeCase = (tags, tools = 'Skill, Read, Glob') => ({ tags, fm: 'allowed_tools: [' + tools + ']\ndisallowed_tools: [Grep]' })
 
 test('every behavior case declares one environment level and every case one family (#341 R3)', () => {
   for (const c of [...trigger, ...behavior]) assert.deepEqual(tagProblems(c), [], c.name)
@@ -188,6 +189,7 @@ test('every behavior case declares one environment level and every case one fami
   assert.deepEqual(tagProblems(fakeCase(['behavior', 'env-files', 'family:a'], 'Skill, Edit, Write')), [], 'a behavior case may edit its fixture')
   assert.deepEqual(tagProblems(fakeCase(['trigger', 'should', 'family:a'], 'Skill, Write')), ['a tool outside the allowed set'], 'counterexample: a write tool in a trigger case')
   assert.deepEqual(tagProblems(fakeCase(['behavior', 'env-files', 'family:a'], 'Skill, WebFetch')), ['a tool outside the allowed set'], 'counterexample: a network tool')
+  assert.deepEqual(tagProblems({ tags: ['behavior', 'env-files', 'family:a'], fm: 'allowed_tools: [Skill, Read]' }), ['Grep stays available'], 'counterexample: Grep only left out')
 })
 
 test('missing-evidence is a known extra tag on at most the cases that hold or ask for an absent item (#341 R3)', () => {

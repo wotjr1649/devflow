@@ -151,7 +151,7 @@ outside effect is found, or a call or spawn can set tool limits.
 
 ## Independent skills
 
-**Choice and reason.** Decision interviews, prompt writing, and repository instructions are independent
+**Choice and reason.** Decision interviews, prompt writing, repository instructions and READMEs are independent
 skills shipped with the plugin. The devflow skill names none of them. Their bodies mention neither devflow nor each
 other, so they work in any repository.
 Claude Code selects them by description; Codex CLI lists skills by name only unless `omit_skill_descriptions = false`
@@ -166,6 +166,11 @@ the selection of `write-prompts` and `repo-instructions`; no case grades that th
 repository has one layout. It replaced an instruction-design skill whose audits Claude Code's `/doctor
 prompt-audit` now covers; measured studies found check commands useful and overviews and maps without measured
 benefit, so the skeleton keeps commands, traps and pointers only.
+
+`write-readme` ships one README skeleton, because the owner's repositories each had their own order and hid what a project
+does and achieves. It puts an example and measured results before installation, as widely used READMEs do, and leaves out
+their star charts, sponsors and testimonials. The owner set its 400-token limit. It has no trigger case, since paid runs
+ended.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
 measured with this repository's trigger eval. Having the lifecycle invoke them by name ties both sides to each other's

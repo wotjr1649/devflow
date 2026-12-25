@@ -10,9 +10,9 @@ const path = require('path')
 const root = path.join(__dirname, '..')
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n')
 const list = rel => fs.readdirSync(path.join(root, rel)).sort()
-const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts']
+const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts', 'write-readme']
 const WRITE_PROMPTS_ASSETS = ['handoff.md', 'implement-brief.md', 'research-brief.md', 'review-brief.md']
-const REPO_INSTRUCTIONS_ASSETS = ['AGENTS.md', 'CLAUDE.md']
+const ASSETS = { 'repo-instructions': ['AGENTS.md', 'CLAUDE.md'], 'write-prompts': WRITE_PROMPTS_ASSETS, 'write-readme': ['README.md'] }
 const ENTRY = 'skills/devflow/SKILL.md'
 const CORE = 'skills/devflow/core.md'
 const CONTRACT = 'skills/devflow/references/contract.md'
@@ -40,7 +40,7 @@ const section = (text, heading) => {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n')
 }
 
-test('the skills are the devflow entry and three independent skills, each named after its folder', () => {
+test('the skills are the devflow entry and four independent skills, each named after its folder', () => {
   const names = list('skills')
   assert.deepEqual(names, ['devflow', ...INDEPENDENT].sort())
   for (const name of names) {
@@ -61,7 +61,7 @@ test('devflow ships the entry, the core, three references, two templates and the
 test('independent skills ship as SKILL.md and agents/openai.yaml without mentioning devflow or each other', () => {
   for (const name of INDEPENDENT) {
     const entries = fs.readdirSync(path.join(root, 'skills', name), { recursive: true }).map(f => f.replace(/\\/g, '/'))
-    const assets = name === 'write-prompts' ? WRITE_PROMPTS_ASSETS : name === 'repo-instructions' ? REPO_INSTRUCTIONS_ASSETS : []
+    const assets = ASSETS[name] ?? []
     assert.deepEqual(entries.sort(), ['SKILL.md', ...(assets.length ? ['assets', ...assets.map(a => 'assets/' + a)] : []), 'agents', 'agents/openai.yaml'].sort(), name)
     for (const rel of [`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`, ...assets.map(a => `skills/${name}/assets/${a}`)]) {
       const text = read(rel)

@@ -16,9 +16,10 @@ const INJECTION_CAP = 600
 const TOTAL_CAP = 2300
 const DESCRIPTIONS_CAP = 250
 const AGENTS_CAP = 390
+const WRITE_README_CAP = 400
 // Each spec, active change document and independent SKILL.md stays under this (#429).
 const DOCUMENT_LIMIT = 5000
-const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts']
+const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts', 'write-readme']
 const encoder = get_encoding('o200k_base')
 const count = text => encoder.encode(text.replace(/\r\n/g, '\n'), [], []).length
 const fail = message => { console.log(message); process.exitCode = 1 }
@@ -45,6 +46,7 @@ try {
   let descriptions = 0
   for (const name of folders) descriptions += count(/^---\n[\s\S]*?^description: (.*)$/m.exec(read(path.join(skills, name, 'SKILL.md')))[1])
   check('descriptions', descriptions, DESCRIPTIONS_CAP)
+  check('write-readme/SKILL.md', count(read(path.join(skills, 'write-readme', 'SKILL.md'))), WRITE_README_CAP)
   const agents = read(path.join(root, 'AGENTS.md'))
   check('AGENTS.md', count(agents), AGENTS_CAP)
   if (/\b20\d\d-\d\d-\d\d\b|\bv?\d+\.\d+\.\d+\b/.test(agents)) fail('AGENTS.md: holds a date or a version')
@@ -52,7 +54,7 @@ try {
   const budgets = read(path.join(root, 'docs', 'specs', 'skills.md'))
   for (const [label, cap] of [['core `skills/devflow/core.md`', CAPS[CORE]], ['`hooks/core.json` `additionalContext`', INJECTION_CAP],
     ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['each of `references/contract.md`', 450], ['core, entry and the three references', TOTAL_CAP],
-    ['all skill descriptions', DESCRIPTIONS_CAP], ['project AGENTS.md', AGENTS_CAP], ['a spec, change document', DOCUMENT_LIMIT]]) {
+    ['all skill descriptions', DESCRIPTIONS_CAP], ['project AGENTS.md', AGENTS_CAP], ['independent `skills/write-readme/SKILL.md`', WRITE_README_CAP], ['a spec, change document', DOCUMENT_LIMIT]]) {
     const row = budgets.split('\n').find(line => line.startsWith('| ' + label))
     if (!row || Number(row.split('|')[2].replace(/[^0-9]/g, '')) !== cap) fail(`docs/specs/skills.md: the budget row "${label}" is not ${cap}`)
   }

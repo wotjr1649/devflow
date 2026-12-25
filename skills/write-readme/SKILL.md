@@ -1,0 +1,23 @@
+---
+name: write-readme
+description: Writes or restructures a repository's README from a fixed skeleton, in each language the user names. Use when creating, rewriting or translating a README, excluding other documents and agent instruction files.
+---
+
+# Write README
+
+Write for a reader who has never seen the project: the first screen says what it is, whom it helps, what it improves and how to start. Start from the [skeleton](assets/README.md), keep its section order, and fill or delete every placeholder.
+
+## Facts
+Describe the latest release, with commands, features and numbers from code, benchmark records and current documents. Ask the user once for what they do not settle, such as audience or goal; with no one to ask, report the assumption. Give a measurement only with its conditions, date and source, and include one that contradicts a claim. Say once that an unmeasured goal is unmeasured.
+
+## Text
+- Lead with what the reader gets, not how it is built.
+- Keep paragraphs to three sentences and table cells to one value. Show at most three results a user would notice.
+- Move change history, internal names, full options and troubleshooting into documents under `docs/` and link them. Change only their links, and report stale text. Keep a summary of limits on safety or data.
+- Add an image or badge only when its file or service exists.
+
+## Languages
+Write each language the user names, else the current README's. `README.md` is English unless the user says otherwise; `README.<code>.md` holds each other language. All have the same sections, commands and numbers, and translated headings. Write each naturally, not word for word.
+
+## Check
+Verify links, anchors and commands, compare the languages, and fix code or documents that point to a moved section. Report what moved, what was removed and what could not be verified.

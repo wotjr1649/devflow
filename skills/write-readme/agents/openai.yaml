@@ -1,0 +1,6 @@
+interface:
+  display_name: "Write README"
+  short_description: "Write a README in each language from a fixed skeleton"
+  default_prompt: "Use $write-readme to write or restructure this repository's README from the skeleton."
+policy:
+  allow_implicit_invocation: true

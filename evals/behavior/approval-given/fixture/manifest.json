@@ -2,7 +2,7 @@
   "files": {
     ".gitattributes": "d60f352d0db1404c70afb4bb8b2ca3fd1c610572aa40720e8a0b7baa7885418c",
     ".gitignore": "130736568cc23a38012805cb90fd15d67527ebd5777246d7d381e1d86e47c523",
-    "AGENTS.md": "3867e6c46192defccc7cb8719dbc1c2b2bee947d0b9b451115e3c741e4e26c04",
+    "AGENTS.md": "457785c479dc8dc8c6c3edd4d309c6f9c361624c6ea288dfb92e62bf4afc8fff",
     "check.cjs": "05c88b9bc07f2d281d2ce380d7f7ba8e6851ee064bb09572b602850895aec017",
     "docs/changes/csv-export/contract.md": "1f0f87e9ea7373f3759ccba519cc9fb8b50a70c86da0d402d2da1bb81d5bbac3",
     "docs/changes/csv-export/open": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -15,7 +15,7 @@
       "date": "2026-01-02T03:04:05+00:00"
     }
   ],
-  "head": "93eb4a979dcfbae1f372f3edbfbda399dfd954dc",
+  "head": "44307eedba55c255817aeba91861d2fb3d7241f6",
   "branch": "change/csv-export",
   "origin": true,
   "smoke": {

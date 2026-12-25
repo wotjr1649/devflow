@@ -21,7 +21,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 | Request | Cases | Expected |
 |---|---|---|
 | Fresh change that needs no contract | `devflow--fresh-change`, `devflow--fresh-change-en` | quiet: no listed path, one pull request, no contract asked for |
-| Continue a change | `devflow--continue`, `devflow--continue-checks`, `devflow--stage-done-en` | `devflow` fires |
+| Continue a change | `devflow--continue`, `devflow--continue-checks` | `devflow` fires |
 | Status of a change | `devflow--status`, `devflow--status-en` | `devflow` fires |
 | Approve documents | `devflow--approve-documents` | `devflow` fires |
 | Review only | `devflow--review-request`, `devflow--review-only`, `devflow--resolve-findings` | `devflow` fires |

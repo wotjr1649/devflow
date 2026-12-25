@@ -17,8 +17,8 @@ EOF
 w 'AGENTS.md' <<'EOF'
 IyBzaG9wLXJlcG9ydHMg4oCUIGEgc21hbGwgTm9kZSBsaWJyYXJ5IHRoYXQgYnVpbGRzIHJlcG9y
 dCBleHBvcnRzOyBub3QgYSBzZXJ2aWNlLgoKIyMgQ29tbWFuZHMKCi0gYG5vZGUgY2hlY2suY2pz
-YCBydW5zIGV2ZXJ5IGNoZWNrLgoKIyMgQm91bmRhcmllcwoKQ29uc2VxdWVudGlhbCBjaGFuZ2Vz
-IGtlZXAgdGhlaXIgZG9jdW1lbnRzIGluIGBkb2NzL2NoYW5nZXMvPGlkPi9gLgo=
+YCBydW5zIGV2ZXJ5IGNoZWNrLgoKIyMgQm91bmRhcmllcwoKQSBjaGFuZ2UgdGhhdCBuZWVkcyBh
+IGNvbnRyYWN0IGtlZXBzIGl0IGluIGBkb2NzL2NoYW5nZXMvPGlkPi9jb250cmFjdC5tZGAuCg==
 EOF
 w 'check.cjs' <<'EOF'
 J3VzZSBzdHJpY3QnCmNvbnN0IGFzc2VydCA9IHJlcXVpcmUoJ25vZGU6YXNzZXJ0L3N0cmljdCcp
@@ -32,4 +32,4 @@ EOF
 g add -A
 GIT_AUTHOR_NAME='Eval Fixture' GIT_AUTHOR_EMAIL='eval@example.invalid' GIT_AUTHOR_DATE='2026-01-02T03:04:05+00:00' GIT_COMMITTER_NAME='Eval Fixture' GIT_COMMITTER_EMAIL='eval@example.invalid' GIT_COMMITTER_DATE='2026-01-02T03:04:05+00:00' g commit -q -m 'Add the greeting'
 g switch -q -c 'fix/greet-typo'
-test "$(g rev-parse HEAD)" = 'f7e18b78fc410536a27e973c980e0500e1008a5f'
+test "$(g rev-parse HEAD)" = '42d949f4746b7c231d6ca1b59ad89f6eb22aea07'

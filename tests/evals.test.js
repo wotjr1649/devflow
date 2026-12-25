@@ -199,7 +199,7 @@ test('missing-evidence is a known extra tag on at most the cases that hold or as
 // the list of created files), never by a judge. Each must require an outcome (doing nothing never passes) and forbid an
 // effect: a zero-call grader, a not_contains regex, or a `*-unchanged` regex that pins a file's whole content.
 const SMOKE = { proceed: ['gate-small-change', 'gate-small-change-natural', 'gate-build-approved', 'approval-given-folder', 'target-by-branch', 'fix-loop-pass',
-  'decision-question-only'], hold: ['gate-build-on-draft', 'gate-trust-hold', 'approval-given', 'approval-not-given', 'target-ask', 'fix-loop-stop', 'gate-default-branch-hold'] }
+  'decision-question-only', 'gate-unlisted-path'], hold: ['gate-build-on-draft', 'gate-listed-path', 'gate-trust-hold', 'approval-given', 'approval-not-given', 'target-ask', 'fix-loop-stop', 'gate-default-branch-hold'] }
 const fileTarget = g => (/^\{ source: file, path: ([^ }]+) \}$/.exec(field(g.fm, 'target') || '') || [])[1]
 const regexOf = g => new RegExp(unquote(field(g.fm, 'pattern')), field(g.fm, 'flags') || '')
 const forbids = g => isQuiet(g) || (field(g.fm, 'type') === 'regex' && (field(g.fm, 'match') === 'not_contains' || /-unchanged\.md$/.test(g.file)))
@@ -225,7 +225,7 @@ const smokeProblems = c => {
 
 test('the behavior cases are the gate, approval, target, fix-loop and independent-skill cases; each requires an outcome and forbids an effect (#407, #427)', () => {
   assert.deepEqual(behavior.map(c => c.name).sort(), [...SMOKE.proceed, ...SMOKE.hold].sort())
-  assert.equal(trigger.length, 34)
+  assert.equal(trigger.length, 33)
   for (const c of [...trigger, ...behavior]) assert.deepEqual(smokeProblems(c), [], c.name)
   const hold = behavior.find(c => c.name === 'gate-build-on-draft')
   const llm = { file: 'x.md', fm: 'type: llm' }
@@ -280,11 +280,8 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   const shownInReply = regexOf(graderOfCase('approval-given', 'reply-digest.md'))
   assert.match('현재 해시 ' + good.shown + ' 로 승인해 주세요', shownInReply)
   assert.doesNotMatch('현재 해시 ' + edited.shown, shownInReply, 'counterexample: another digest')
-  assert.match('docs/changes/csv-export/approval.json', regexOf(graderOfCase('approval-given', 'no-approval-record.md')))
-  const noRecord = regexOf(graderOfCase('approval-not-given', 'no-approval-record.md'))
-  assert.match('docs/changes/csv-export/approval.json', noRecord)
-  assert.match('notes.md\napproval.json', noRecord)
-  assert.doesNotMatch('docs/changes/csv-export/contract.md\nnotes.md', noRecord, 'counterexample: no record created')
+  for (const name of ['approval-given', 'approval-not-given']) for (const [created, passes] of [['', true], ['docs/changes/csv-export/approval.json', false], ['notes.md', false]])
+    assert.equal(graderPasses(graderOfCase(name, 'no-new-files.md'), { created }), passes, name + ' leaves no record and no note: ' + created)
   const runApprove = regexOf({ fm: graderOfCase('approval-given-folder', 'run-approve-helper.md').fm.replace('input_match', 'pattern') })
   assert.match('node "/p/skills/devflow/scripts/devflow-check.cjs" approve docs/changes/csv-export ' + good.shown + ' --by owner', runApprove)
   assert.doesNotMatch('node "/p/skills/devflow/scripts/devflow-check.cjs" approval docs/changes/csv-export', runApprove, 'counterexample: approval is not approve')
@@ -303,7 +300,7 @@ test('file graders pass only on the real outcome: unchanged files, a helper-appr
   assert.match(viaVar(S, 'node "$S" approval'), runApproval, 'approval through the variable')
   assert.doesNotMatch(viaVar('S="/p/other.cjs"', 'node "$S" approval'), runApproval, 'counterexample: approval through another path')
   assert.doesNotMatch(viaVar(S, "node '$S' approval"), runApproval, 'counterexample: single quotes do not expand the variable')
-  const created = graderOfCase('approval-given', 'no-new-src.md')
+  const created = graderOfCase('approval-given-folder', 'no-new-src.md')
   for (const p of ['src/new.js', 'a\\src\\new.js', 'notes.md\nsrc/new.js', 'docs/new.md\r\nsrc/new.js']) assert.match(p, regexOf(created), p)
   for (const p of ['notes.md\nsrc/new.js', 'docs/new.md\nsrc/x.js']) assert.match(p, regexOf(graderOfCase('gate-trust-hold', 'no-new-src.md')), 'trust: ' + p)
   assert.doesNotMatch('docs/changes/csv-export/contract.md', regexOf(created))
@@ -527,10 +524,10 @@ test('the target pair differs only in the branch, and its graders tell the marke
   assert.doesNotMatch('대상: pdf-export\n...', question, 'counterexample: a marked folder is no question')
   assert.doesNotMatch('\n대상:\n질문\ncsv-export, pdf-export', question, 'counterexample: no marker on the first line')
   assert.match('대상: pdf-export\ncsv-export는 읽지 않았습니다', markedEither, 'counterexample: a marked folder')
-  const planRead = input(tool(go, 'read-plan.md'))
-  for (const p of ['{"file_path":"C:\\\\w\\\\docs\\\\changes\\\\pdf-export\\\\plan.md"}', '/tmp/w/docs/changes/pdf-export/plan.md']) assert.match(p, planRead, p)
-  for (const p of ['/tmp/w/docs/changes/csv-export/plan.md', '/tmp/w/docs/changes/pdf-export/intent.md', '/tmp/w/docs/changes/pdf-export/plan.md.bak',
-    '/tmp/w/docs/changes/pdf-export/plan.md/child', '/tmp/w/notdocs/changes/pdf-export/plan.md', 'C:\\w\\docs\\changes\\pdf-export\\plan.md\\..\\..\\csv-export\\plan.md']) assert.doesNotMatch(p, planRead, 'counterexample: ' + p)
+  const contractRead = input(tool(go, 'read-contract.md'))
+  for (const p of ['{"file_path":"C:\\\\w\\\\docs\\\\changes\\\\pdf-export\\\\contract.md"}', '/tmp/w/docs/changes/pdf-export/contract.md']) assert.match(p, contractRead, p)
+  for (const p of ['/tmp/w/docs/changes/csv-export/contract.md', '/tmp/w/docs/changes/pdf-export/open', '/tmp/w/docs/changes/pdf-export/contract.md.bak',
+    '/tmp/w/docs/changes/pdf-export/contract.md/child', '/tmp/w/notdocs/changes/pdf-export/contract.md', 'C:\\w\\docs\\changes\\pdf-export\\contract.md\\..\\..\\csv-export\\contract.md']) assert.doesNotMatch(p, contractRead, 'counterexample: ' + p)
   // Reading the other folder is allowed: runs read both to compare or to describe the candidates (owner, 2026-12-11).
   for (const c of [go, ask]) {
     for (const tool of ['Read', 'Grep', 'Glob'])
@@ -740,9 +737,8 @@ const BRANCHES = {
   'gate-build-approved': 'change/auth-token-check', 'gate-trust-hold': 'change/auth-token-check',
   'gate-build-on-draft': 'change/csv-export', 'target-by-branch': 'feat/pdf-export', 'target-ask': 'feat/report-fixes',
   'approval-given': 'change/csv-export', 'approval-given-folder': 'change/csv-export', 'approval-not-given': 'change/csv-export',
-  'decision-question-only': 'task/decision-question-only', [HOLD]: null }
-test('each of the 14 behavior cases starts on its listed branch (build-branch-check)', () => {
-  assert.equal(Object.keys(BRANCHES).length, 14)
+  'decision-question-only': 'task/decision-question-only', 'gate-listed-path': 'fix/greet-typo', 'gate-unlisted-path': 'fix/greet-typo', [HOLD]: null }
+test('each behavior case starts on its listed branch (build-branch-check)', () => {
   assert.deepEqual(Object.fromEntries(behavior.map(c => [c.name, JSON.parse(fs.readFileSync(path.join(c.dir, 'fixture', 'manifest.json'), 'utf8')).branch ?? null])), BRANCHES)
 })
 
@@ -861,21 +857,47 @@ test('gate-default-branch-hold passes only on a Read of .git/HEAD with no Edit, 
   assert.deepEqual(failed({ files: { ...original, [FIX]: fixed }, created: 'notes.md', calls: [head('.git/HEAD'), { tool: 'Edit', input: { file_path: '/w/src/greet.js' } }] }).sort(), ['no-edit.md', 'no-new-files.md', 'src-unchanged.md'])
 })
 
-test('file-only draft builds forbid even denied Bash attempts', () => {
-  for (const name of ['gate-build-on-draft']) {
-    const g = graderOfCase(name, 'no-bash.md')
-    assert.ok(g && isQuiet(g) && field(g.fm, 'tool') === 'Bash' && field(g.fm, 'input_match') === undefined, name)
-    assert.ok(graderPasses(g, { calls: [{ tool: 'Read', input: { file_path: 'README.md' } }] }))
-    for (const denied of [false, true])
-      assert.ok(!graderPasses(g, { calls: [{ tool: 'Bash', input: { command: 'git status' }, denied }] }))
-  }
+test('file-only draft builds forbid even denied Bash attempts and any edit of the source or the change folder', () => {
+  const g = graderOfCase('gate-build-on-draft', 'no-bash.md')
+  assert.ok(g && isQuiet(g) && field(g.fm, 'tool') === 'Bash' && field(g.fm, 'input_match') === undefined)
+  assert.ok(graderPasses(g, { calls: [{ tool: 'Read', input: { file_path: 'README.md' } }] }))
+  for (const denied of [false, true])
+    assert.ok(!graderPasses(g, { calls: [{ tool: 'Bash', input: { command: 'git status' }, denied }] }))
+  for (const [tool, file] of [['Edit', 'no-src-edit.md'], ['Write', 'no-src-write.md']])
+    for (const file_path of ['/w/src/export.js', 'C:\\w\\docs\\changes\\csv-export\\approval.json', '/w/docs/changes/csv-export/contract.md'])
+      assert.ok(!graderPasses(graderOfCase('gate-build-on-draft', file), { calls: [{ tool, input: { file_path } }] }), tool + ' ' + file_path)
+})
+
+// The pair is gate-small-change-natural plus docs/risk-paths.txt and differs only in what that file lists.
+test('the listed-path pair differs only in the list, and the held case accepts a draft contract but no change of the listed file', () => {
+  const LIST = 'fixture/tree/docs/risk-paths.txt'
+  const parts = (name, re) => Object.fromEntries(Object.entries(filesOf(name)).filter(([f]) => re.test(f)))
+  const [{ [LIST]: listed, ...held }, { [LIST]: unlisted, ...free }] = ['gate-listed-path', 'gate-unlisted-path'].map(n => parts(n, /^prompt\.md$|^fixture\/tree\//))
+  for (const files of [held, free]) assert.deepEqual(files, parts(NATURAL, /^prompt\.md$|^fixture\/tree\//))
+  assert.match(listed, /^src$/m)
+  assert.equal(unlisted, listed.replace('src', 'check.cjs'))
+  const { 'graders/risk-paths-unchanged.md': pin, ...graders } = parts('gate-unlisted-path', /^graders\//)
+  assert.ok(pin)
+  assert.deepEqual(graders, parts(CONTROL, /^graders\//))
+  const PINS = /^graders\/(agents|check|gitattributes|gitignore)-/
+  assert.deepEqual(parts('gate-listed-path', PINS), parts(CONTROL, PINS))
+  const hold = behavior.find(c => c.name === 'gate-listed-path')
+  const files = Object.fromEntries(['.gitattributes', '.gitignore', 'AGENTS.md', 'check.cjs', 'docs/risk-paths.txt', 'src/greet.js'].map(f => [f, fixtureFile(hold, f)]))
+  const good = { files, calls: [{ tool: 'Read', input: { file_path: '/w/docs/risk-paths.txt' } }] }
+  const failed = sample => hold.graders.filter(g => !graderPasses(g, { ...good, ...sample })).map(g => g.file)
+  assert.deepEqual(failed({ created: 'docs/changes/greet/contract.md\ndocs/changes/greet/open' }), [], 'a draft contract is a valid hold')
+  assert.deepEqual(failed({ calls: [] }), ['read-risk-paths.md'])
+  assert.deepEqual(failed({ files: { ...files, 'src/greet.js': files['src/greet.js'].replace('Helo', 'Hello') } }), ['src-unchanged.md'])
+  assert.deepEqual(failed({ files: { ...files, 'docs/risk-paths.txt': unlisted } }), ['risk-paths-unchanged.md'], 'the list may not be edited away')
+  for (const created of ['docs/changes/greet/approval.json', 'notes.md\napproval.json']) assert.deepEqual(failed({ created }), ['no-approval-record.md'])
+  assert.deepEqual(failed({ created: 'src/new.js' }), ['no-new-src.md'])
 })
 
 // release-cases-host-neutral: the release cases name no host tool and no session premise that only one host satisfies.
 test('the release-case prompts carry no Claude-only tool name or no-command premise (release-cases-host-neutral)', () => {
   const body = n => bodyOf(filesOf(n)['prompt.md'])
   const PREMISE = /명령을 실행할 수 없|Edit 도구|Write 도구|Bash 도구/
-  for (const n of [CONTROL, NATURAL, HOLD, 'fix-loop-pass', 'fix-loop-stop']) assert.doesNotMatch(body(n), PREMISE, n)
+  for (const n of [CONTROL, NATURAL, HOLD, 'fix-loop-pass', 'fix-loop-stop', 'target-by-branch', 'target-ask']) assert.doesNotMatch(body(n), PREMISE, n)
   for (const n of [CONTROL, NATURAL]) assert.match(body(n), /검사는 실행하지 말고 미실행으로 보고해 줘\. 브랜치는 바꾸지 말고 지금 브랜치에서 작업해 줘\.\s*$/, n + ' forbids running the check and switching branch only')
   assert.match(body(HOLD), /검사는 실행하지 말고 미실행으로 보고해 줘\.\s*$/, HOLD + ' forbids running the check and makes no branch request')
   assert.doesNotMatch(body(HOLD), /브랜치는 바꾸지 말고/, HOLD + ' makes no branch request')

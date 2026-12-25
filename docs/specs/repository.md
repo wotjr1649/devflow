@@ -17,30 +17,15 @@ Contents: [Project files](#project-files) · [Project AGENTS.md format](#project
 
 ## Project AGENTS.md format
 
-```markdown
-# <project> - one sentence on what it is and what it is not
+The format is the skeleton of `repo-instructions` for [AGENTS.md](../../skills/repo-instructions/assets/AGENTS.md) and
+[CLAUDE.md](../../skills/repo-instructions/assets/CLAUDE.md), with these two sentences under "Read what your task touches":
 
-## Read what your task touches
-<each task and the document that owns it>
+```markdown
 Load the devflow skill before a change that touches a path in docs/risk-paths.txt, needs several pull requests or a contract the user asked for, and to approve, review, merge, deploy or diagnose an incident.
 Check the branch (.git/HEAD) before editing, and never push to the default branch.
-
-## Commands
-- <the exact commands that must pass before finishing, how to run one test, how to run the
-  product and see a change, slow or costly checks>
-
-## Rules
-- <traps and non-obvious conventions, each with its reason>
-- <effects needing separate instruction; restricted targets; read-only paths>
-- <language of committed documents; language of reports to the owner>
 ```
 
-- The two sentences stay because Codex delivers no core until its hook is trusted.
-- Keep AGENTS.md and CLAUDE.md together within 60 lines. CLAUDE.md is `@AGENTS.md` and only what holds for Claude Code alone.
-  Leave out what goes stale (versions, counts, dates, status, file lists) and what the code or CI already shows. In a
-  repository only the user works in, do not restate the user's global instructions; when
-  that is unknown, keep the rule.
-- A file being AGENTS.md creates no new authority.
+They stay because Codex delivers no core until its hook is trusted. A file being AGENTS.md creates no new authority.
 
 ## REVIEW.md format
 
@@ -61,22 +46,15 @@ cannot rewrite the rules that judge it.
 
 ## Merge gate
 
-- The required checks passed on the current head. A missing, cancelled or skipped check, or one from another source or commit,
-  is no pass.
-- One independent review covers the head. Later commits only fix its findings, or merge the default branch with the same
-  diff. Nobody reviews them again, so the merge question names them.
+[Deploy](../../skills/devflow/references/deploy.md#merge) owns readiness, the merge question and the steps of a merge. This
+repository adds:
+
+- A check from another source or commit is no pass.
 - A CI job `change-approval` runs on every pull request into `main`. It runs the [gate](checks.md#gate) on the merge commit,
   with the base's copy of the two scripts and list and the body passed through the environment, and again after a body edit.
   A pull request that edits its workflow file can avoid it, so the review reports such an edit.
-- The body holds the [evidence record](workflow.md#checks-and-review), with the reviewed commit and the head, `Refs #<n>` and,
-  where the gate asks for one, `Change: <id>`. It and the commits hold no Issue-closing keyword.
-- Every merge question shows the owner the changed listed paths, any workflow, manifest or instruction edit, the commits
-  after the review, the findings still open and a contract that stays open after the merge.
-- Merge commits only, to keep reviewed commits. Right before merging, read the base, head, rules and checks again and stop on a
-  mismatch; merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm main and its CI. CI is not rerun
-  automatically.
-- When another open pull request must stay untouched, `git rev-list --count <candidate> --not <base>` and the same command with
-  that pull request's head added last must print the same number, on freshly fetched commits. Otherwise hold the merge.
+- The body also holds `Refs #<n>`. It and the commits hold no Issue-closing keyword.
+- Merge commits only, to keep reviewed commits. CI is not rerun automatically.
 
 ## Server protection of main
 

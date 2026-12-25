@@ -20,16 +20,12 @@ if printf '%s\n' "$flags" | grep -q '^[a-zS] '; then
   echo "pre-push: tracked files carry assume-unchanged or skip-worktree flags, so status cannot prove the tree is clean; clear them before pushing" >&2
   exit 1
 fi
-if [ -n "$(git status --porcelain)" ]; then
+if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
   echo "pre-push: commit your local changes first; the gate checks the working tree" >&2
   exit 1
 fi
 # scripts/verify.sh is the one gate command (docs/specs/repository.md); CI runs it too, so the two cannot drift apart.
 verify=scripts/verify.sh
-if [ ! -f "$verify" ]; then
-  echo "pre-push: $verify is missing; push blocked" >&2
-  exit 1
-fi
 # Git exports the pushing worktree context; checks create other repositories, so do not pass that context on.
 local_env=$(git rev-parse --local-env-vars) || exit 1
 if ! out=$(unset $local_env; sh "$verify" 2>&1); then

@@ -33,9 +33,10 @@ test('a push that only deletes refs skips the gate; one that updates a ref still
   const del = `(delete) ${ZERO} refs/heads/fix/1-x ${head}`
   const upd = `refs/heads/main ${head} refs/heads/main ${ZERO}`
   fs.writeFileSync(path.join(d, 'untracked.txt'), 'x')
+  git(d, 'config', 'status.showUntrackedFiles', 'no')
   const only = push([del, `(delete) ${ZERO} refs/heads/fix/2-y ${head}`])
   assert.equal(only.status, 0, only.stderr)
-  assert.equal(push([del, upd]).status, 1, 'a dirty tree still blocks a push with an update')
+  assert.match(push([del, upd]).stderr, /commit your local changes first/, 'an untracked file still blocks a push with an update, whatever status shows')
   fs.rmSync(path.join(d, 'untracked.txt'))
   const mixed = push([del, upd])
   assert.equal(mixed.status, 1)
@@ -95,5 +96,5 @@ test('a missing scripts/verify.sh blocks a push', () => {
     cwd: d, encoding: 'utf8', timeout: 30000, input: `refs/heads/main ${head} refs/heads/main ${ZERO}\n`,
   })
   assert.equal(r.status, 1)
-  assert.match(r.stderr, /scripts\/verify\.sh is missing/)
+  assert.match(r.stderr, /verify failed \(scripts\/verify\.sh\)/)
 })

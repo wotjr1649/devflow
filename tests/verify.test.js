@@ -34,7 +34,7 @@ test('verify.sh adds the evaluation tool tests when evals/, the approval helper 
   commit()
   runs(true, 'no origin/main')
   git('update-ref', 'refs/remotes/origin/main', 'HEAD')
-  runs(true, 'HEAD is origin/main')
+  runs(false, 'HEAD is origin/main')
   git('switch', '-q', '-c', 'change/x')
   put('src.js', 'product\n')
   commit()

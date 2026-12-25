@@ -180,7 +180,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   (writes confined to the run's workspace); with no sandbox backend, native Windows included, each such run is refused.
   A `regex` grader's `target` can be `{ source: file, path: <path> }` (a workspace file's content after the run) or
   `files` (paths created during the run, not files the scaffold made or Claude only modified); `file_exists` also
-  counts only created files. `tool_used` names one tool, and a case's `disallowed_tools` removes a tool (2.1.299+; 2026-12-26).
+  counts only created files.
 - A new pane opened in a terminal multiplexer such as herdr inherits authentication, so eval and `claude -p` run
   (2026-11-01).
 - Observation (2026-12-08, 2.1.339): `claude -p --safe-mode --system-prompt <text>` still gives the model its own
@@ -209,7 +209,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   - `context.add_dirs` only adds Read, Glob and Grep permission rules. The model is not told the path, so it cannot be
     used without a machine-specific absolute path. Not used.
   - A Read outside every granted root was denied (dontAsk mode). With `allowed_tools` set to Read, Glob and Grep the
-    session still exposed Task, Skill, TaskStop and ToolSearch (see the next group for what removed them).
+    session still exposed Task, Skill, TaskStop and ToolSearch (removed in the next group).
 - Eval runs (2026-12-07, 2.1.337, Windows 11, run model claude-sonnet-5-5 with claude-haiku-5-5 as judge; the pilots and a
   375-trial baseline of #341):
   - The `--json` result has `claudeVersion`, `partial`, `suite.modelOverride`, `suite.judgeModel` and
@@ -221,8 +221,8 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
     names), `cwd` (the run's working folder, under a `claude-eval-*` temp folder), `plugins` and `mcp_servers`. The
     final `result` event holds the answer in `result`.
   - `--disallow-tools Agent Task TodoWrite TaskCreate TaskGet TaskList TaskUpdate TaskStop ToolSearch` left exactly the
-    `allowed_tools` (Glob, Grep, Read, Skill) in the init event. Without it Task, TaskStop and ToolSearch stayed
-    exposed. The trace names the subagent tool Task.
+    `allowed_tools` (Glob, Grep, Read, Skill) in the init event. A case's `disallowed_tools` is removed as well
+    (2.1.358, 2026-12-26). The trace names the subagent tool Task.
   - In the without arm a Skill call of the plugin's skill returned the tool error "Unknown skill"; a tool outside the
     exposed set (Bash, Write) was refused by the host with an error result.
   - Cost per trial, run plus judge: mean about 0.03 dollars and a maximum of about 0.15 (0.146 in the #341 baseline) for sonnet-5-5 runs with a

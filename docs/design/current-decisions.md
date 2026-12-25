@@ -259,18 +259,18 @@ adopts it.
   ([eval](../specs/eval.md#paid-runs)).
 - Blocking test-file edits during fixes: it depends on each project's test layout, and review already flags weakened or
   removed checks.
-- `intent.md`, `spec.md` and a committed `plan.md`, each accepted before the next step: one contract replaces them, only
-  in the cases of [One gate, one contract](#one-gate-one-contract); other changes start without a document. Build order
-  goes in the pull request body, and an incident starts a change like any other, not an intent. Plan mode is a host feature
-  ([host facts](../research/host-facts.md) record it for Claude Code only) whose plan stays in the session; both hosts read the contract.
+- `intent.md`, `spec.md` and `plan.md`, each accepted before the next step: one contract replaces them, only in the cases
+  of [One gate, one contract](#one-gate-one-contract), with build order in the pull request body. An incident starts a
+  change, not an intent. Plan mode is a host feature ([host facts](../research/host-facts.md) record it for Claude Code
+  only) whose plan stays in the session.
 - Metrics such as plan drift, intent survival, first-pass CI rate, review time, the eval pass-rate trend, DORA measures
-  and a baseline field in the contract have no consumer yet; a baseline that matters goes into a done criterion. Usage
+  and a contract baseline field have no consumer yet; a baseline that matters goes into a done criterion. Usage
   analytics and telemetry export are administrator settings.
 - Starting the next step automatically when an artifact is accepted: an automatic transition would skip the approval
   gate and the merge's own request.
 - An eval for each production incident: the follow-up keeps a deterministic regression check that CI runs without
   model calls ([incidents](../specs/workflow.md#deployment-and-incidents)).
-- Approval prompts as gates, and auto mode: devflow grants, asks for or denies no permission; both are host settings the
+- Approval prompts as gates and auto mode: devflow grants, asks for or denies no permission; both are host settings the
   user or an administrator owns, and integration is gated by server protection and an explicit request.
 - Rollback rehearsal: project-owned. Devflow only requires the rollback to be named; the project supplies deployment and
   rollback procedures.

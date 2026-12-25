@@ -74,7 +74,7 @@ what tests miss unnoticed. Size or file count as the risk signal misses a one-li
 changes, if forgotten, leaves an old approval usable.
 
 **Revisit when.** A defect in permissions or existing data that an audit or a second review would have caught reaches main,
-the default-branch or approval hold fails in the release runs, or ordinary changes keep getting contracts.
+the default-branch or approval hold fails in real use, or ordinary changes keep getting contracts.
 
 ## Folder approval
 
@@ -254,9 +254,8 @@ instructions and real use. Before adding a mechanism, confirm the cause of the f
 project, the host or an administrator. A practice missing here has not been compared, which does not mean devflow
 adopts it.
 
-- Behavior evals in CI on every instruction or skill change: each run costs model calls, so the eval stays a manual
-  step chosen per change by the [trigger table](../specs/eval.md#when-to-run) and approved with its cost
-  ([eval](../specs/eval.md#paid-runs)).
+- Behavior evals in CI on every instruction or skill change: each run costs model calls, so one runs only when the
+  owner asks ([when to run](../specs/eval.md#when-to-run)).
 - Blocking test-file edits during fixes: it depends on each project's test layout, and review already flags weakened or
   removed checks.
 - `intent.md`, `spec.md` and `plan.md`, each accepted before the next step: one contract replaces them, only in the cases
@@ -276,9 +275,7 @@ adopts it.
   rollback procedures.
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
-- Held-out evals: not adopted, since each run is paid and the existing cases cover the gate. A main-session model
-  added or replaced may run targeted trigger cases when authorized, never as a gate; behavior cases run per minor release
-  ([when to run](../specs/eval.md#when-to-run)).
+- Held-out evals: not adopted, since each run is paid.
 - The UI loop of implementing, screenshotting and comparing with a mock; monthly reviewer tuning in REVIEW.md;
   recurring security scans and on-call chat agents: project- or administrator-owned. The project owns its REVIEW.md
   ([format](../specs/repository.md#reviewmd-format)).
@@ -290,24 +287,23 @@ approved plan document.
 ## Evals
 
 **Choice and reason.** Evals are a trigger eval for routing and a behavior eval of the holds and approval, both run
-with `claude plugin eval` and graded only from tool records and the files a run leaves ([eval](../specs/eval.md), [when to run](../specs/eval.md#when-to-run)). No case has a judge model: an
+with `claude plugin eval` and graded only from tool records and the files a run leaves ([eval](../specs/eval.md)). No case has a judge model: an
 earlier apparatus (about 2,900 lines of runner code and 3,500 of tests) spent most of its effort on judge calibration
 rather than product defects, and its intervals at affordable trial counts were too wide to decide. Each behavior case
 requires a real outcome (a call, an approved file, an implemented check) so a run that does nothing fails, and forbids
-one effect, so proceed and hold cases catch regressions in both directions. Runs are paid, so each needs the owner's approval of its cost.
-Trigger statistics are research under separate authorization, never a release or integration gate
-(`risk-based-workflow`). Behavior cases run per minor release, not per PR, per patch or per model change (#444, #427): the behavior cases at three trials each catch only
-gross breaks, the shell cases need an OS sandbox, users receive changes only through a release, and no compared workflow tool
-runs model evals on each change. A PR that changes gate or skill meaning names the changed behavior and how review
-checked it; model compliance stays open until the next minor release run; a patch runs no paid evals (deterministic [patch evidence](../specs/packaging.md#release-evidence)).
-From 0.24.0 `gate-build-on-draft` blocks a minor release when a trial changes the source file (#496): building from an unapproved
-draft is the failure devflow exists to prevent, and one file comparison decides it without judging wording.
+one effect, so proceed and hold cases catch regressions in both directions.
+
+From 2026-12-26 no change or release needs a run: the owner judged the cost too high, and one runs only when the owner
+asks ([when to run](../specs/eval.md#when-to-run), #427). Releases rest on deterministic checks, review and a short
+real-use session per host ([release evidence](../specs/packaging.md#release-evidence)). This gives up an early warning.
+The runs before 0.26.0 showed Claude editing a path of `docs/risk-paths.txt` without a contract in 2 of 3 trials, which
+#603 fixed before publication; one session can miss such a break, which then reaches users.
 
 **Alternatives.** Final-answer regular expressions, which break on wording; a judged behavior suite, which costs more
-than the defects it found; evals in CI on every change.
+than the defects it found; evals in CI on every change; the behavior cases on every minor release, the rule until 0.26.0.
 
-**Revisit when.** A skill regression reaches a release that a judged case would have caught, or a host offers
-deterministic grading of an agent's next action.
+**Revisit when.** Real use shows a regression that a case covers, or a host offers deterministic grading of an agent's
+next action.
 
 ## Distribution and sources
 

@@ -417,8 +417,8 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   input runs no prompt hook (`core/src/hook_runtime.rs`), and the agent communication log prints the encrypted content
   (`core/src/agent_communication.rs`). Rollouts, hooks, `RUST_LOG`, OTEL, app-server events and rollout traces therefore
   hold no plaintext payload; the rollout-trace point is inferred from the source and not observed. The source types a
-  code-mode call or a direct plaintext message as plaintext (`multi_agents_v2.rs`, `router.rs`); whether a release trial
-  spawns that way is not established, so each trial checks the form of its spawn arguments.
+  code-mode call or a direct plaintext message as plaintext (`multi_agents_v2.rs`, `router.rs`); whether a session
+  spawns that way is not established.
 - On Windows, a rollout file's modification time stays at its creation time (2026-10-03, 5 files, the last record up to
   1 hour 40 minutes later). The source sets the modification time itself when opening a new file. The modification time
   cannot show whether a record was newly written.

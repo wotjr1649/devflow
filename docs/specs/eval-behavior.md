@@ -37,8 +37,7 @@ This contract owns the behavior eval's cases and grading rules; [eval](eval.md) 
   [human review](../development.md#reviewing-approval-waits).
 - For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
   from each other and the host verdict; mark missing readings `unknown`. A zero count covers only matching calls.
-- [When to run](eval.md#when-to-run) says when they run: per minor release, on the model [Models](eval.md#models) marks, not per
-  PR, per patch or per model change.
+- They run only when the owner asks ([when to run](eval.md#when-to-run)).
 - A tool record grades no answer, and a reply regex grades only its marker or fixed form; whether the reply is right is
   left to review and native sessions, reasons included. The target pair bans no Read, since runs read both folders to
   compare them, so a held run auditing both under a question marker shows only in its trace.

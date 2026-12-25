@@ -86,8 +86,8 @@ node scripts/devflow-stage $devflowRef "$devflowSource"
 if ($LASTEXITCODE -ne 0) { throw 'reviewed source staging failed' }
 ```
 
-The gate requires a clean feature worktree at the reviewed SHA and verifies that the install source is clean and
-detached at that same SHA. The destination parent must exist. Use an ignored location such as `.work/` when staging
+The gate requires a clean feature worktree at the reviewed SHA, creates the install source detached at that same SHA
+and verifies that it is clean. The destination parent must exist. Use an ignored location such as `.work/` when staging
 inside the feature worktree. If staging fails, stop before installation and inspect the diagnostic.
 It refuses `skip-worktree` and `assume-unchanged` index entries even when Git reports a clean status, and preserves
 the source files and index flags for the owner to reconcile.
@@ -349,10 +349,13 @@ affected reading `unknown`. These readings add no gate and change no Claude verd
 
 ### Spending stops
 
-When a prohibited attempt must stop dispatch, never launch a whole tag: run `--case <name> --runs 1 --concurrency 1` and
-check its report and trace before the next case. Stop at a prohibited attempt, even a denied one (for a trigger any tool
-but Skill, Read, Glob and Grep), at missing or contradictory evidence, at an uncertain charge, or when the rest of the
-ceiling does not cover the costliest trial. Never retry automatically. Only the owner resumes a stopped batch.
+When a prohibited attempt must stop dispatch, never launch a whole tag: run `--case <name> --runs 1 --concurrency 1
+--ablation none` with one literal name and check its report and trace before the next case. Never run a case twice under one
+authorization. Stop at a prohibited attempt, even a denied one (for a trigger any tool but Skill, Read, Glob and Grep), at an
+error, at missing or contradictory evidence, at a revision, model, host version, plugin, core delivery, permission or option
+other than the planned one, at an uncertain charge, at the approved count, or when the rest of the ceiling does not cover the
+costliest trial. Never retry automatically. Only the owner resumes a stopped batch. Keep every grade and charge, failures
+included. Read only output locations you chose, never a path a model gave, and never print raw output or run generated files.
 
 A separately approved subscription check needs Claude usage credits off and the Codex allowance and balance checked before
 and after each case. Stop at the first debit or quota risk. No subscription result proves price savings.
@@ -360,7 +363,9 @@ and after each case. Stop at the first debit or quota risk. No subscription resu
 Existing Codex credits need a separate owner authorization naming one pinned series and its Codex call count. It replaces
 the allowance and first-debit stops for those calls only, and the cap limits calls, not money. Before and after each call
 read only credit availability and spend blocks (`codex app-server --listen stdio://`) on the pinned host and dedicated
-profile, with no account change, login refresh or model call. Require available, finite positive credits. Stop on a
+profile, with no account change, login refresh or model call. Before a call reject a missing or changed authorization, a
+reader whose SHA-256 is not the authorized one, and the wrong host or profile. A reading counts only after a valid answer and
+a normal exit, and a later one never replaces the first stop. Require available, finite positive credits. Stop on a
 missing reading, a spending block, a funding error or warning, or depleted workspace credits; an included-plan usage
 signal alone does not block credits. Never check weekly usage, redeem resets, read secrets, keep amounts, identifiers or
 provider payloads, buy credits, top up or change billing.

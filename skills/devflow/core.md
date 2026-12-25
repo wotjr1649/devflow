@@ -1,7 +1,7 @@
 These rules apply to every task and grant no authority.
 
 ## When to use devflow
-Before the first edit, verify the checked-out branch, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. A change needs a contract the owner approves before code only if it touches a path listed there, needs several pull requests, or the user asks for one. Load the devflow skill for it, and to approve, review, merge, deploy or diagnose an incident, even read-only. Otherwise agree when it is done, edit and check. Report what cannot be undone; change real data only on the user's word.
+Before every edit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. A change needs a contract the owner approves before code only if it touches a path listed there, needs several pull requests, or the user asks for one. Load the devflow skill for it, and to approve, review, merge, deploy or diagnose an incident, even read-only. Otherwise agree when it is done, edit and check. Report what cannot be undone; change real data only on the user's word.
 
 ## Safety
 - Edit the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task's branch without asking. If no command can even with host approval, or the branch is unknown, hold edits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.

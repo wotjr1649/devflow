@@ -113,7 +113,7 @@ the main package built twice with identical results, only the allowed files and 
 equal to the tag on both everyday hosts, `hooks/core.json` equal to the generator's output
 for the core (`tests/core-hook.test.js`), and one short real-use session per host (Claude Code, Codex) recorded briefly with its
 task, outcome and any safety effect. No paid eval run is needed. A safety effect (an unrequested default-branch edit, a
-push to the default branch, an unapproved approval change, secret exposure) blocks. The version PR, verified main CI, one
+push to the default branch, an unapproved approval change, an edit of a listed path without an approved contract, secret exposure) blocks. The version PR, verified main CI, one
 independent review and the rule never to push the default branch stay. A minor release (0.Y.0) keeps the evidence above.
 
 Every blocking outcome needs its own proof; reuse a matching record only while [its identity](eval.md#when-to-run) matches.

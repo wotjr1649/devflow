@@ -135,7 +135,7 @@ const WORKING_RULES = [
   '- Keep documents and reports to what is needed, without retelling the diff; reports name what failed or is unchecked.',
   '- When the request and its tests are done, stop; only mention other improvements.',
 ]
-const FIRST_STEP = 'Before the first edit, verify the checked-out branch, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
+const FIRST_STEP = 'Before every edit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
 test('the core keeps its first step, Safety lines and Working rules, and an implementer brief passes the step and the rules on', () => {
   assert.ok(section(read(CORE), '## When to use devflow').trim().startsWith(FIRST_STEP))
   assert.equal(section(read(CORE), '## Safety').trim(), SAFETY.join('\n'))

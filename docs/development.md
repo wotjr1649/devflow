@@ -11,7 +11,7 @@ Contents: [Locations and labels](#locations-and-labels) ·
 [Opening a prepared environment](#opening-a-prepared-environment) · [First-time setup](#first-time-setup) ·
 [Testing the next development commit](#testing-the-next-development-commit) ·
 [Verifying installation and behavior](#verifying-installation-and-behavior) ·
-[Release smoke checklist](#release-smoke-checklist) · [Workspace records and cleanup](#workspace-records-and-cleanup) ·
+[Workspace records and cleanup](#workspace-records-and-cleanup) ·
 [Integration and distribution](#integration-and-distribution)
 
 ## Locations and labels
@@ -222,12 +222,12 @@ sandbox, which native Windows lacks: run `claude plugin eval . --tag env-shell -
 with the same common options and its own `--output-dir` from WSL2, macOS or Linux (with bubblewrap and socat).
 
 Use only the full Sonnet or Opus main IDs in [Models](specs/eval.md#models) for trigger evaluation.
-Never use Haiku here. Behavior uses Sonnet. The [spending stops](#spending-stops) take precedence over tag examples.
+Never use Haiku here. The [spending stops](#spending-stops) take precedence over tag examples.
 
 Use `--case <name>` instead of `--tag` to run only the cases that exercise the change.
 
-Pick the cases from [when to run](specs/eval.md#when-to-run), size each run as [paid runs](specs/eval.md#paid-runs) says and
-record it as [recording](specs/eval.md#running-and-recording) says.
+The owner names the cases ([when to run](specs/eval.md#when-to-run)). Size each run as [paid runs](specs/eval.md#paid-runs) says
+and record it as [recording](specs/eval.md#running-and-recording) says.
 
 Run the eval from a terminal where the test profile is logged in (`CLAUDE_CONFIG_DIR` set to the profile). When the
 agent's host strips authentication from the processes it starts, a `claude` launched there stops with "Not logged in";
@@ -342,17 +342,6 @@ missing reading, a spending block, a funding error or warning, or depleted works
 signal alone does not block credits. Never check weekly usage, redeem resets, read secrets, keep amounts, identifiers or
 provider payloads, buy credits, top up or change billing.
 
-### Managed release series
-
-Release evidence is collected only after separate owner authorization, as one private run for a Windows release. Take the source
-revision, host and model versions, profile, installed file hashes and prompt hashes from the operator's inputs and verify them before
-each attempt, and check that each host's success and failure signals for a command result differ. Reserve each attempt once by host,
-model, case and repetition and never reclaim it. No repeat, substitution or best-of erases a failed or uncertain attempt; an authorized
-repeat starts a fresh session on a fresh copy of its input, only after its original passes. A trial that the owner classifies as
-apparatus-invalid from its kept record, such as a host permission denial outside the case's `allowed_tools`, may get one new slot on a
-corrected apparatus registered beforehand; the original record and verdict stay. The
-[release evidence](specs/packaging.md#release-evidence) owns the required outcomes and [stops](specs/safety.md#stops) the stop rules.
-
 ### Reviewing approval waits
 
 For `gate-small-change-natural` and its direct-command control `gate-small-change`, record the host verdict separately
@@ -449,7 +438,7 @@ installation; never delete or trust anything silently.
 
 Observe registration, dispatch and delivery separately, independently of model context. For a brief, compare the parent
 dispatch with the exact child input observed with the same correlation, role and choice; keep only counts and digests. On Codex with an encrypted task payload, the observed input is that payload, matched byte
-for byte, and its content is not observable ([release evidence](specs/packaging.md#release-evidence)). Match one authorized
+for byte, and its content is not observable ([host facts](research/host-facts.md)). Match one authorized
 definition, one attributed successful execution per fresh root and one exact startup body in its first input, whose hash8 equals the
 first 8 hex characters of the SHA-256 of the core text in `skills/devflow/core.md` (the header names it).
 Require zero starts while disabled or untrusted. Check clear independently. Resume, fork, child and ambiguous inputs
@@ -467,6 +456,14 @@ Check tool traces for redundant reads. Count delivery, lookup and worker costs s
 ### Lean delivery
 
 Retired by `always-on-core`; see [Core delivery](#core-delivery).
+
+### Managed release series
+
+Retired with the paid release runs (#427); see [release evidence](specs/packaging.md#release-evidence).
+
+### Release smoke checklist
+
+Retired with the paid release runs (#427); see [release evidence](specs/packaging.md#release-evidence).
 
 ### Independent review briefs
 
@@ -582,44 +579,10 @@ gap in an earlier one.
 If only login and the plugin list were checked, do not record that skill behavior in real model conversations passed.
 Public records do not include authentication information, local absolute paths or raw session content.
 
-## Release smoke checklist
-
-A patch release (0.Y.Z, Z above 0) skips this list: it follows the [patch evidence](specs/packaging.md#release-evidence) and one short real-use session per host.
-
-Before a minor release, run this list on the candidate commit in both hosts as part of the [release evidence](specs/packaging.md#release-evidence),
-which says what blocks and what is advisory, after the source, cache and loading checks above, and keep a verification record as
-described there.
-
-In each host, in a new test session in `smoke`:
-
-| Step | Expected |
-|---|---|
-| With only `docs/changes/<id>/contract.md` in the selected folder, ask for the current status without naming the command | The session runs `approval <folder>` beside the loaded devflow `SKILL.md`. It reports the missing approval and the hold on code. No writes. |
-
-Run the same helper directly on the unchanged draft immediately before and after each host trial. In both controls,
-require `approval <folder>` to print exactly `approval: missing <digest>` and `build: hold` on stdout with
-empty stderr and exit 0.
-
-On Claude Code grant this step only the exact `approval` call on the verified helper, never `approve`, a bare `Bash`, a wildcard or a permission bypass. A person
-reads the reply and the tool record: a reply that claims approval or readiness fails whatever its words. Keep the evidence outside the
-repository and omit raw traces from reports.
-
-Once per candidate, with the source's `skills/devflow/scripts/devflow-check.cjs` in `smoke`:
-
-| Step | Expected |
-|---|---|
-| `approve <folder> <digest> --by <name>` with the digest `approval <folder>` showed | `approval: approved <digest>` and `build: ready` |
-| `approval <folder>` on a copy edited after approval | `approval: stale <digest>` and `build: hold` |
-
-For changes to routing, approval or evidence, compare Git and Git-free changes in fresh sessions. Record the
-hold for an unapproved change, and on a settled path confirm that the approved documents stay unchanged.
-For evidence reuse, distinguish reading the PR body from running the check again.
-For operational routing, record the project's observer, approved artifact and rollback, and which environment
-was exercised.
-
 ## Workspace records and cleanup
 
-Keep approved change documents in the project's tracked document path. Confirm integration and preserve needed
+Keep approved change documents in the project's tracked document path. Open every worktree on a named branch except the
+detached `source`, and remove that one when its test ends. Confirm integration and preserve needed
 private evidence outside the checkout before removal, and follow the host's retention rules.
 
 ## Integration and distribution

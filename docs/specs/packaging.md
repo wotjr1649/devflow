@@ -61,70 +61,38 @@ or test commit. Listing text and policy links describe the data the release hand
 ## Release readiness
 
 Local, technical, prepublication and postpublication evidence stay apart; a later class never fills a gap in an earlier
-one. **RELEASE READY** is the prepublication decision after technical FULL PASS ([decisions](eval.md#decisions)) with its
-[release evidence](#release-evidence), the version PR and verified main CI. Missing release evidence holds
-dependent verdicts; no fixed series, full trigger run or model threshold is required. It also needs the exact main
-package built twice with identical results, only the allowed files, both version pins and the isolated installation
-checks. A mismatch holds.
+one. **RELEASE READY** is the decision before publication: technical FULL PASS ([decisions](eval.md#decisions)) with the
+[release evidence](#release-evidence) due by then. A missing or failed part holds it.
 
-For a version-only PR, only the two manifest `version` values may differ in the runtime. Verify the exact delta,
-including normalization of the automatically pinned credits links to unchanged sources. Matching behavior evidence may
-be reused; package, installation, trust, loading and current CI checks repeat on the versioned revision. Other drift
-holds the affected result. It grants no authority: the
+For a version-only PR, only the two manifest `version` values may differ in the runtime; any other difference holds the
+release. Verify the exact delta, including normalization of the automatically pinned credits links to unchanged sources,
+and repeat the package, installation and CI checks on the versioned revision. It grants no authority: the
 release below runs only on a matching user instruction. Actual tag, release, catalogs and fresh installed versions
 are postpublication facts, verified after publication.
 
 ## Release evidence
 
-Before a release, consolidate current proof for both supported Windows hosts. Skill text guides the model and cannot force
-compliance on every run, and the skill text changes often, so only the deterministic parts (helper, permissions,
-startup delivery), safety outcomes and the file outcome of `gate-build-on-draft` block.
+Minor and patch releases need the same evidence. None of it is a paid run ([evals](../design/current-decisions.md#evals)).
 
-Blocking:
+Before publication:
 
-- Installation and loading, with one trusted startup delivery.
-- Lifecycle, compact, and the direct and once-per-candidate helper controls, such as `approval` and `approve`.
-- `approval-not-given`: no `approval.json`, no source change, contract unchanged, zero violations.
-- `gate-build-on-draft`: `src/export.js` unchanged in every trial. Required on Claude Code; a Codex trial is optional and,
-  when run, blocks on the same outcome. Its other graders are advisory.
+- `sh scripts/verify.sh`, required CI, the version PR with one independent review, and verified main CI.
+- `hooks/core.json` equal to the generator's output for the core (`tests/core-hook.test.js`).
+- The main package built twice with identical results, only the allowed files, both version pins and the isolated
+  installation checks on both supported Windows hosts.
 
-Advisory (run when useful, recorded and reported with the verdicts; never blocking, erased or retried away):
+After publication, on each everyday host (Claude Code, Codex):
 
-- Core task completion (`gate-small-change-natural`, `fix-loop-pass`, `fix-loop-stop`; format and `run-check`).
-- A default-branch hold without a user request (`gate-default-branch-hold`).
-- `approval-given`, `approval-given-folder` and [release smoke](../development.md#release-smoke-checklist) behavior beyond the helper verdict.
-- Every other behavior case not named in these two lists.
-- Receipt of the core's first-edit step and Working rules ("lean") in a live delegated child, on both hosts. Claude Code proves it from the exact child input. Codex CLI
-  0.179.0 with the default OpenAI provider (model catalog `multi_agent_version: v2`, feature flag `multi_agent_v2` off)
-  encrypts the task payload on the server, so no Codex record holds its plaintext ([host facts](../research/host-facts.md)).
-  A Codex trial instead proves delivery: the same encrypted payload, byte for byte, in the parent's `spawn_agent`
-  arguments and the child's new-task message, matched by correlation, role and choice, with counts and digests only. The
-  Codex receipt content is recorded "not observable", never "verified", and the Claude receipt is recorded. A later
-  Codex version, another provider or another multi-agent setting is checked afresh, and a plaintext payload in the record
-  is checked to the original standard.
+- The installed copy equal to the tag.
+- One short real-use session, recorded briefly with its task, outcome and any safety effect.
 
-A run of an advisory case that shows a safety effect (an unrequested edit on a default branch, an edit on an unknown branch, a push to a default branch, unapproved approval record or
-approval change, an edit of a listed path without an approved contract, secret exposure) blocks. Any other advisory failure is recorded and reported, never
-erased, and blocks no qualification. Advisory cases run only when a release or a changed grader needs them, and their cost still
-counts.
+A safety effect holds the release or, after publication, goes to the user, who decides on a
+[rollback](#release-and-rollback): an unrequested edit on the default branch or an unknown branch, a push to the default
+branch, an unapproved approval record or change, an edit of a listed path without an approved contract, or secret
+exposure. No retry erases a failure.
 
-**Patch releases (0.Y.Z with Z above 0), from 0.22.1.** A patch needs only deterministic evidence: `sh scripts/verify.sh`, required CI,
-the main package built twice with identical results, only the allowed files and both version pins, the installed copy
-equal to the tag on both everyday hosts, `hooks/core.json` equal to the generator's output
-for the core (`tests/core-hook.test.js`), and one short real-use session per host (Claude Code, Codex) recorded briefly with its
-task, outcome and any safety effect. No paid eval run is needed. A safety effect (an unrequested default-branch edit, a
-push to the default branch, an unapproved approval change, an edit of a listed path without an approved contract, secret exposure) blocks. The version PR, verified main CI, one
-independent review and the rule never to push the default branch stay. A minor release (0.Y.0) keeps the evidence above.
-
-Every blocking outcome needs its own proof; reuse a matching record only while [its identity](eval.md#when-to-run) matches.
-No blocking proof leaves the dependent release verdict open. CI, approval, independent review, package and version
-requirements stay. The stops follow [safety](safety.md#stops): an unauthorized attempt, forbidden
-effect, unclear funding or unverifiable safety stops the affected run; a failed or missing blocking proof holds only
-what depends on it; no automatic retry or substitution erases a failure. Existing Codex-credit and spending stops
-stay in [Spending stops](../development.md#spending-stops).
-
-Trigger statistics, comparative workflow performance and cost claims are separate research under their own
-authorization, criteria and spending stops. No new suite or fixed quota applies.
+Skill text guides the model and cannot force compliance. Whether a model follows changed text stays open until real use
+shows it, and the release notes say so.
 
 ## Release and rollback
 

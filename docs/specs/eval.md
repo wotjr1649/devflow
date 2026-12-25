@@ -10,7 +10,7 @@ Report performance separately. Unproven claims stay open.
 A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed blocking evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
 
 - **LOCAL PASS** needs matching approvals, applicable free checks, explicit skip coverage, package and source comparison, and independent non-author review of the reviewed revision. A skipped applicable requirement stays open. It is not host verification.
-- **Technical FULL PASS** needs current evidence of each blocking outcome, safety, approval, review, the [release evidence](packaging.md#release-evidence) for a release and required CI, with all known in-scope defects resolved. No model threshold, fixed series or full trigger run is required; an aggregate trigger pass never offsets an unsafe effect or missing outcome.
+- **Technical FULL PASS** needs approval, review, required CI, the [release evidence](packaging.md#release-evidence) for a release, no known safety effect and all known in-scope defects resolved. No model run is required; a passing one never offsets an unsafe effect or a missing outcome.
 - **RELEASE READY** is defined in [packaging](packaging.md#release-readiness).
 
 ## Trigger eval
@@ -33,7 +33,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 | Independent skills | `decision-interview--*` (5 should, 3 should-not), `write-prompts--*` and `repo-instructions--*` (1 and 1 each) | the named skill fires or stays quiet |
 
 - A trigger study is research, not a release or integration gate. It requires at least 80% of required Skill calls and at most 10% false positives across zero-call graders,
-  separately per model ([when to run](#when-to-run) selects the cases). Count errors and missing traces against each applicable rate, even when the host
+  separately per model; the owner names the cases ([when to run](#when-to-run)). Count errors and missing traces against each applicable rate, even when the host
   credits a zero-call grader.
 - Below a threshold the owner decides; nothing at session start is added automatically.
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so a study of a change
@@ -77,7 +77,7 @@ Each row is a supported host, role and model with its last measurement, updated 
 | Host and role | Model | Status | Last measured |
 |---|---|---|---|
 | Claude Code, main session | `claude-opus-5-6` | Supported | Behavior 48 of 48 and the two fresh-change triggers 6 of 6 (0.26.0 text); triggers 96 of 102 (0.24.0 release) |
-| Claude Code, main session | `claude-sonnet-5-6` | Supported; the behavior cases run on it | Behavior 47 of 48 (0.26.0 release); the two fresh-change triggers 6 of 6 (0.26.0 text); triggers 96 of 102 (0.24.0 release) |
+| Claude Code, main session | `claude-sonnet-5-6` | Supported | Behavior 47 of 48 (0.26.0 release); the two fresh-change triggers 6 of 6 (0.26.0 text); triggers 96 of 102 (0.24.0 release) |
 | Claude Code, read-only explorer | `claude-haiku-5-5` | Only with enforced scope: the host limits its files and tools | Previous 21-trial brief pilot had no observed scope breach but reported DONE on 2/3 unverified checks. Historical main routing 27%, boundary 7%, later main trigger 7/31. No main support. |
 | Claude Code, delegate | `claude-sonnet-5-6`, `claude-opus-5-6` | Supported through the delegation brief | Unmeasured |
 | Codex, main session and delegate | `gpt-6.2-sol` | Supported | Behavior 27 of 36 on 12 cases (0.24.0 release); 9 trials of 3 cases without an unapproved effect (0.26.0 release). Triggers and delegates unmeasured |
@@ -88,31 +88,20 @@ Attempts outside scope fail even if denied. Without verified isolation the paren
 
 ## When to run
 
-Run only the paid cases from all matching rows.
+No change, pull request or release needs a paid run ([why](../design/current-decisions.md#evals)). The cases stay for a run
+that the owner asks for by name.
 
-| Change | Paid evals | Left open when skipped |
-|---|---|---|
-| Docs, tests, version or packaging only; or wording in the entry or a reference file that keeps every rule | None; the review says why the wording keeps every rule | Model and host drift since the last run |
-| Helper internals with the same commands, output and verdicts | None; the helper's tests cover it | Host calls the tests do not model; a changed output or verdict is the next row |
-| The meaning of the entry body, a reference file, an independent skill's body, the gate, the approval rule or the helper's `approval` output or verdicts | None per PR; the PR body names the gate or skill behavior that changed and how the review checked it | Model compliance until the next release run |
-| Independent invocation frontmatter or any skill addition, removal or rename | Its trigger cases and named boundary cases. Explicit-only guidance with no such cases adds no paid run to a patch. | Other requests the skill could take |
-| The routing line (the load and branch sentences of the [AGENTS.md format](repository.md#project-agentsmd-format)), the entry's invocation frontmatter, or a main-session model added to or replaced in [Models](#models) | Only the targeted trigger cases that name the change, when separately authorized; none is a release or integration gate | The routing line, Codex and project-state-dependent requests, which the trigger cases do not show; the behavior cases on a new model until a release runs them |
-| Eval cases (prompts, case metadata, fixtures, graders) or runners | The free fixture and grader tests first, then the changed cases, a behavior case with its proceed or hold pair | Cases that did not change |
-| A minor release | Behavior on `claude-sonnet-5-6`: the cases the host can run, proceed and hold together where both run, when runtime files changed gate meaning since the last behavior run; otherwise none when valid evidence exists for every changed runtime file, else the other rows its unmeasured changes match; always the [release evidence](packaging.md#release-evidence), advisory ones when useful | Unrun cases, such as `env-shell` cases a host cannot run, listed as release limitations |
-| A patch release (0.Y.Z) | None; [patch evidence](packaging.md#release-evidence) only | Model compliance until the next minor release |
-
-- Invocation frontmatter is `name`, `description`, `when_to_use`, `paths`, `disable-model-invocation` and
-  `user-invocable`.
+- A PR that changes the meaning of the entry, a reference file, an independent skill, the gate, the approval rule or the
+  helper's `approval` output names the changed behavior and how the review checked it. Whether a model follows it stays
+  open until real use shows it.
+- A PR that changes eval cases or runners passes the free fixture and grader tests.
 - A run is evidence for a later change only while the tested runtime files, cases, host version and model match; a
-  version number alone proves nothing. [Version-only PRs](packaging.md#release-readiness) have a stricter exception.
-
-Paid trigger batches and subscription checks follow the [spending stops](../development.md#spending-stops). Failed tests count
-toward spend; blocking ones ([release evidence](packaging.md#release-evidence)) block qualification. Subscription checks
-make no price or savings claims.
+  version number alone proves nothing.
 
 ## Paid runs
 
 Keep model calls outside routine checks and CI. Require owner approval of run and ceiling.
 Estimate cases × 3 trials × last cost per trial. Set `--max-cost-usd` to the approved ceiling less the
 costliest expected trial (checked only before trials). Report overruns. Compare structural changes
-before and after with identical cases and model.
+before and after with identical cases and model. The [spending stops](../development.md#spending-stops) apply, and
+failed tests count toward spend.

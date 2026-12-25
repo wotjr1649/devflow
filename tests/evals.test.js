@@ -417,20 +417,18 @@ test('graders and rubrics name no layout (#341 R4)', () => {
   assert.match('Read references/build.md first.', LAYOUT, 'counterexample: a references path')
 })
 
-// #438: which change runs which paid eval lives in one table, and raw results leave the work tree.
+// #438: the rule on paid runs lives in one section, and raw results leave the work tree.
 const selectionProblems = (evalSpec, dev) => {
   const problems = []
   if (evalSpec.match(/^## When to run$/gm)?.length !== 1) problems.push('eval.md: one When to run section')
-  const table = evalSpec.slice(evalSpec.indexOf('## When to run'), evalSpec.indexOf('## Paid runs'))
-  if (table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change ')).length !== 8) problems.push('eval.md: eight rows')
-  // The Behavior eval section moved to eval-behavior.md (#543), so its link to the table names eval.md.
+  // The Behavior eval section moved to eval-behavior.md (#543), so its link to the rule names eval.md.
   const behaviorSpec = fs.readFileSync(path.join(root, 'docs/specs/eval-behavior.md'), 'utf8').replace(/\r\n/g, '\n')
   for (const [text, file, section, link] of [[evalSpec, 'eval.md', '## Trigger eval', '(#when-to-run)'],
     [behaviorSpec, 'eval-behavior.md', '## Behavior eval', '(eval.md#when-to-run)']]) {
     const start = text.indexOf(section)
-    if (start < 0 || !text.slice(start, text.indexOf('\n## ', start + 1)).includes(link)) problems.push(file + ': ' + section + ' links the table')
+    if (start < 0 || !text.slice(start, text.indexOf('\n## ', start + 1)).includes(link)) problems.push(file + ': ' + section + ' links the rule')
   }
-  if (!dev.includes('(specs/eval.md#when-to-run)')) problems.push('development.md: links the table')
+  if (!dev.includes('(specs/eval.md#when-to-run)')) problems.push('development.md: links the rule')
   // A selection rule names a kind of eval run and the change that triggers it.
   const start = dev.indexOf('### Running an approved eval')
   const guide = dev.slice(start, dev.indexOf('\n### ', start + 1))
@@ -457,36 +455,12 @@ const selectionProblems = (evalSpec, dev) => {
   if (!/`--output-dir <dir>`/.test(evalSpec)) problems.push('eval.md: names --output-dir')
   return problems
 }
-test('behavior evals run per release, not per PR or per model change (#444, #427)', () => {
-  const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
-  const evalSpec = read('docs/specs/eval.md')
-  const table = evalSpec.slice(evalSpec.indexOf('## When to run'), evalSpec.indexOf('## Paid runs'))
-  const rows = table.split('\n').filter(l => l.startsWith('| ') && !l.startsWith('| Change '))
-  const ok = rows => {
-    const meaning = rows.find(r => r.startsWith('| The meaning of the entry body'))
-    const release = rows.find(r => r.startsWith('| A minor release'))
-    const patch = rows.find(r => r.startsWith('| A patch release'))
-    return !!patch && /\| None; \[patch evidence\]\(packaging\.md#release-evidence\) only/.test(patch) && !/Behavior/.test(patch) && !!meaning && meaning.includes("an independent skill's body") && /\| None per PR; the PR body names the gate or skill behavior that changed/.test(meaning) &&
-      !!release && /Behavior on `[^`]+`: the cases the host can run, proceed and hold together/.test(release) && release.includes('`env-shell`') &&
-      rows.some(r => r.startsWith('| The routing line') && r.includes('[Models](#models)') && !/behavior cases too/.test(r)) &&
-      !rows.some(r => !r.startsWith('| A minor release') && !r.startsWith('| The routing line') && !r.startsWith('| Eval cases') && /\| Behavior( on [^:|]*)?:/.test(r))
-  }
-  assert.ok(ok(rows))
-  assert.ok(!ok(rows.map(r => r.replace(/\| None per PR;[^|]*\|/, '| Behavior: all seven cases |'))), 'counterexample: behavior per PR')
-  const cd = read('docs/design/current-decisions.md')
-  assert.doesNotMatch(cd, /not adopted as a standing rule/)
-  assert.ok(!ok(rows.filter(r => !r.startsWith('| A patch release'))), 'counterexample: no patch row')
-  assert.match(cd, /Behavior cases run per minor release, not per PR, per patch or per model change/)
-  assert.match(cd, /a patch runs no paid evals/)
-  assert.doesNotMatch(cd, /default model change/)
-})
-
-test('paid eval selection lives in one table and raw results stay outside the work tree', () => {
+test('the rule on paid runs lives in one section and raw results stay outside the work tree', () => {
   const read = p => fs.readFileSync(path.join(root, p), 'utf8').replace(/\r\n/g, '\n')
   const evalSpec = read('docs/specs/eval.md')
   const dev = read('docs/development.md')
   assert.deepEqual(selectionProblems(evalSpec, dev), [])
-  const extra = dev.replace('Pick the cases from', 'Run the full trigger eval whenever the entry description changes. Pick the cases from')
+  const extra = dev.replace('The owner names the cases', 'Run the full trigger eval whenever the entry description changes. The owner names the cases')
   assert.ok(selectionProblems(evalSpec, extra).some(p => /restates/.test(p)), 'counterexample: a selection rule in the guide')
   const inside = dev.replace("$evidence = '../devflow-evidence'", "$evidence = './eval-results'")
   assert.ok(selectionProblems(evalSpec, inside).some(p => /outside the work tree/.test(p)), 'counterexample: an output inside the work tree')
@@ -558,18 +532,6 @@ const modelProblems = (spec, readme) => {
   const haiku = rows.filter(row => row[1]?.includes('claude-haiku-5-5'))
   if (haiku.length !== 1 || haiku[0][0] !== 'Claude Code, read-only explorer' || !haiku[0][2].includes('enforced scope'))
     problems.push('Haiku must be a scoped explorer only')
-  const when = tableRows(sectionOf(spec, 'When to run') || '')
-  const routing = when.find(r => r[0].startsWith('The routing line'))
-  if (!routing || !routing[0].includes('[Models](#models)') || /behavior cases too/.test(routing[1])) {
-    problems.push('the routing row does not name Models, or still reruns the behavior cases on a model change')
-  }
-  const release = when.find(r => r[0] === 'A minor release')
-  const behaviorModel = release && (release[1].match(/^Behavior on `([^`]+)`/) || [])[1]
-  if (!behaviorModel) problems.push('the release row names no behavior model')
-  else if (!rows.some(r => r[1].includes('`' + behaviorModel + '`') && /behavior cases run on it/.test(r[2]))) {
-    problems.push(`Models does not mark ${behaviorModel} as the behavior model`)
-  }
-  if (/default model change/.test(spec)) problems.push('eval.md still reruns behavior cases on a default model change')
   const bullet = (readme.match(/^- Models:[\s\S]*?(?=\n- |\n\n)/m) || [''])[0]
   if (!bullet.includes('docs/specs/eval.md#models') || /\d%/.test(bullet)) {
     problems.push('the README Models bullet does not link eval.md#models, or restates its figures')
@@ -577,24 +539,38 @@ const modelProblems = (spec, readme) => {
   return problems
 }
 
-test('eval.md names the supported models and when each is measured (#427)', () => {
-  // The behavior rule about a model change moved to eval-behavior.md (#543), so both files are read as one text.
-  const spec = ['eval.md', 'eval-behavior.md'].map(f => fs.readFileSync(path.join(root, 'docs/specs', f), 'utf8').replace(/\r\n/g, '\n')).join('\n')
+test('eval.md names the supported models and their last measurement (#427)', () => {
+  const spec = fs.readFileSync(path.join(root, 'docs/specs/eval.md'), 'utf8').replace(/\r\n/g, '\n')
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8').replace(/\r\n/g, '\n')
   assert.deepEqual(modelProblems(spec, readme), [])
   for (const altered of [spec.replace('Claude Code, read-only explorer', 'Claude Code, main session'),
     spec.replace('enforced scope', 'prompt alone')])
     assert.ok(modelProblems(altered, readme).includes('Haiku must be a scoped explorer only'))
-  const routingRow = spec.split('\n').find(l => l.startsWith('| The routing line'))
   const cases = {
     noCodex: [spec.replace(/`gpt-6\.2-sol`/g, '`other`'), readme],
     emptyCell: [spec.replace(/(\| `gpt-6\.2-sol` \| Supported \|)[^|\n]*\|/, '$1  |'), readme],
-    oldBehaviorBullet: [spec.replace('not per\n  PR, per patch or per model change', 'not per PR, and per default model change'), readme],
-    behaviorRerun: [spec.replace(routingRow, routingRow.replace('when separately authorized;', 'when separately authorized; on a model change, the behavior cases too;')), readme],
-    unlistedBehaviorModel: [spec.replace('Behavior on `claude-sonnet-5-6`', 'Behavior on `claude-other`'), readme],
     readmeFigures: [spec, readme.replace('[eval contract](docs/specs/eval.md#models)', 'eval contract (92.5%)')],
   }
   for (const [name, [s, r]] of Object.entries(cases)) assert.notDeepEqual(modelProblems(s, r), [], name)
+})
+
+// The owner ended paid runs for changes and releases (#427): the release evidence is free and names no eval case.
+const paidRunProblems = (evalSpec, packaging) => {
+  const when = (sectionOf(evalSpec, 'When to run') || '').replace(/\n\s*/g, ' ')
+  const evidence = sectionOf(packaging, 'Release evidence') || ''
+  const problems = [...trigger, ...behavior].filter(c => evidence.includes(c.name)).map(c => 'the release evidence names ' + c.name)
+  if (!when.includes('No change, pull request or release needs a paid run')) problems.push('eval.md: a change or release needs a paid run')
+  if (!when.includes('names the changed behavior and how the review checked it')) problems.push('eval.md: a PR need not name the changed behavior')
+  if (!evidence.includes('None of it is a paid run')) problems.push('packaging.md: the release evidence may be paid')
+  return problems
+}
+test('no change, pull request or release needs a paid run (#427)', () => {
+  const [evalSpec, packaging] = ['eval.md', 'packaging.md'].map(f => fs.readFileSync(path.join(root, 'docs/specs', f), 'utf8').replace(/\r\n/g, '\n'))
+  assert.deepEqual(paidRunProblems(evalSpec, packaging), [])
+  const required = evalSpec.replace('No change, pull request or release needs a paid run', 'A minor release needs the behavior cases')
+  assert.notDeepEqual(paidRunProblems(required, packaging), [], 'counterexample: a release run')
+  const named = packaging.replace('\nAfter publication, on', '\n- `gate-build-on-draft` on Claude Code.\n\nAfter publication, on')
+  assert.notDeepEqual(paidRunProblems(evalSpec, named), [], 'counterexample: a case in the release evidence')
 })
 
 // #427: the fix-loop pair shares one prompt and one history and differs only in check.cjs; its graders tell a fixed file

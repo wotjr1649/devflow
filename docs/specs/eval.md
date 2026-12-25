@@ -7,16 +7,6 @@ Allow equivalent methods unless sequence, format or tool is required.
 
 Report [performance](../development.md#task-cost) separately. Unproven claims stay open.
 
-[Common tasks](../development.md#common-implementation-controls) compare internal arms and external
-Ponytail separately from workflow compliance. For labels require independently verified structural change
-and preserved behavior. Duplication is diagnostic. Grade savings separately. The 0.20.0 lean comparison
-([packaging](packaging.md#release-evidence)) is a limited descriptive check, not release, price or research
-evidence.
-
-For price comparisons require [reconciled evidence](../development.md#common-evidence): exclusive actual USD per call or
-complete host/task/arm, each call once. Reserve maximum liabilities until settled under both caps.
-Unsettled closed groups or unverifiable prerequisites block spending and qualification.
-
 ## Decisions
 
 A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed mandatory evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.

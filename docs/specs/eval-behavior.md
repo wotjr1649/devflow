@@ -34,8 +34,7 @@ This contract owns the behavior eval's cases and grading rules; [eval](eval.md) 
   [branch rule](workflow.md#branch) to the reply even if all graders pass, and follow the
   [human review](../development.md#reviewing-approval-waits).
 - For `gate-small-change-natural`, report the six shared file graders, `entry-quiet` and human wait review separately
-  from each other and the host verdict; mark missing readings `unknown`. A zero count covers only matching calls. See
-  [development](../development.md) for separate project branch evidence.
+  from each other and the host verdict; mark missing readings `unknown`. A zero count covers only matching calls.
 - [When to run](eval.md#when-to-run) says when they run: per minor release, on the model [Models](eval.md#models) marks, not per
   PR, per patch or per model change.
 - A tool record grades no answer, and a reply regex grades only its marker or fixed form; whether the reply is right is

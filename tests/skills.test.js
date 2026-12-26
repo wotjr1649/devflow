@@ -6,6 +6,8 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
+const { execFileSync } = require('node:child_process')
+const tmpdir = require('./tmpdir')
 
 const root = path.join(__dirname, '..')
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n')
@@ -83,11 +85,24 @@ test('only explicit adoption in devflow supplies project policy', () => {
   assert.match(read('skills/repo-setup/agents/openai.yaml'), /default_prompt: .*\$repo-setup\b/)
   const adoption = section(read(CONTRACT), '## Adopt devflow')
   assert.match(adoption, /Only when asked to adopt/)
-  assert.match(adoption, /\/\.work\/.*\/artifacts\/.*shared `\.gitignore`/)
+  assert.match(adoption, /four positive matches from committed `\.gitignore`.*`\/\.work\/`.*`\/artifacts\/`/)
+  const paths = ['.work/', '.work/x', 'artifacts/', 'artifacts/x']
+  const args = ['check-ignore', '-v', '--no-index', ...paths]
+  const spec = read('docs/specs/repository.md')
+  for (const text of [adoption, spec]) assert.ok(text.includes('`git ' + args.join(' ') + '`'))
   assert.match(read(ENTRY), /On explicit adoption .*no new list.*U\+FFFD/)
   const sentences = text => /^```markdown\n(Load the devflow skill[\s\S]*?)\n```$/m.exec(text)?.[1]
   assert.ok(sentences(adoption))
-  assert.equal(sentences(adoption), sentences(read('docs/specs/repository.md')))
+  assert.equal(sentences(adoption), sentences(spec))
+
+  const cwd = tmpdir('adoption-')
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(cwd, 'empty') }
+  const git = (...argv) => execFileSync('git', argv, { cwd, env, encoding: 'utf8' })
+  git('init', '-q', '--template=')
+  fs.writeFileSync(path.join(cwd, '.gitignore'), '/.work/\n/artifacts/\n')
+  git('add', '-f', '--', '.gitignore')
+  assert.deepEqual(git(...args).trimEnd().split(/\r?\n/), paths.map(p =>
+    (p.startsWith('.work/') ? '.gitignore:1:/.work/' : '.gitignore:2:/artifacts/') + '\t' + p))
 })
 
 test('skill descriptions say what then when in two sentences, in the third person, and name no other skill', () => {

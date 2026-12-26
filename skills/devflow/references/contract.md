@@ -11,7 +11,7 @@ Ask with scope, risks and digest from `approval <folder>`. Only the user approve
 Each contract edit needs approval. Show the diff from the approved commit or say none exists. Users must confirm outside records.
 
 ## Build
-Put build order in the PR body. Ask before changing goals, criteria, scope or risks. Default-branch contracts without `open` are finished. Revise and reapprove for new work. Keep `intent.md` support.
+Put build order in the PR body. Ask before changing goals, criteria, scope or risks. For new work revise and reapprove finished contracts (default branch without `open`). Support `intent.md`.
 
 ## Adopt devflow
 Only when asked to adopt, propose missing AGENTS.md lines.
@@ -21,6 +21,6 @@ Load the devflow skill before changing docs/risk-paths.txt or a path it lists, f
 Check the branch (.git/HEAD) before editing, and never push to the default branch.
 ```
 
-In Git check `/.work/`, `/artifacts/` and children with `git check-ignore -v --no-index`. Propose missing shared `.gitignore` coverage. Report tracked files (`git ls-files`) and exceptions without edits.
+At Git root run `git check-ignore -v --no-index .work/ .work/x artifacts/ artifacts/x`. Require four positive matches from committed `.gitignore`. Propose missing `/.work/`, `/artifacts/`. Report local changes, exceptions and tracked files (`git ls-files`) without edits.
 
-Preserve text and endings. Skip links and junctions throughout. Show full new files and diffs with any setup. Get user approval once before edits via plan or required contract. Check safely and report results and gaps.
+Keep text and endings. Skip links and junctions. Show full new files and diffs including setup. Edit after one approval (plan or required contract). Verify safely and report.

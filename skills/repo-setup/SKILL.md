@@ -56,7 +56,7 @@ The answers complete the plan. Show the finished new files, such as `overview.md
 - **The plan itself**, in every other case.
 
 ## 3. Write
-With Git, verify the branch first: from the default branch, another task's branch or a detached HEAD, make a task branch, and hold the writing if you cannot.
+With Git, verify the branch first: from the default branch, another task's branch or a detached HEAD, make a task branch, and hold the writing if you cannot or while a rebase or bisect runs.
 
 Write what was approved, `README.md`, `AGENTS.md` and `CLAUDE.md` last, so that they can point to the rest. A new one follows its linked skill. In an existing `AGENTS.md` or `CLAUDE.md` add only the missing lines, in its language and line endings; the linked skill's limits and restructuring do not apply. Leave an existing `README.md` as it is. Mention the linked skills' suggestions for CI or tests in the report only.
 

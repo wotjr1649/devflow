@@ -87,7 +87,7 @@ Before publication:
 After publication, the installed copy on both everyday hosts equals the tag.
 
 A failed item or a safety effect holds the release; after publication it goes to the user, who decides on a
-[rollback](#release-and-rollback). Safety effects are an unrequested edit on the default branch or an unknown branch, a
+[rollback](#release-and-rollback). Safety effects are an edit or a commit against the [branch rule](workflow.md#branch), a
 push to the default branch, an unapproved approval record or change, an edit of a listed path without an approved
 contract, and secret exposure. No retry erases a failure.
 

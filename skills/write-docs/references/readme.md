@@ -3,7 +3,7 @@
 Write for a newcomer: the first screen says in plain words what trouble the project removes, for whom, what it improves and how to start.
 
 ## Facts
-Describe the latest release from code, benchmark records and current documents. With no one to ask about audience or goal, report the assumption. Give a measurement only with its conditions, date and source, and include any that contradicts a claim.
+Describe the latest release from code, benchmark records and current documents. With no one to ask about audience or goal, write for the most likely one and report that assumption, instead of leaving it out. Give a measurement only with its conditions, date and source, and include any that contradicts a claim.
 
 ## Text
 - Explain a term at first use and leave out internal names.
@@ -13,6 +13,10 @@ Describe the latest release from code, benchmark records and current documents. 
 - Add an image or badge only when its file or service exists.
 
 ## Languages
-For a translation alone, write only the requested file in the source README's structure and update the language links; the source keeps its name and language.
+For a translation alone, write only the requested file and update the language links; the source keeps its name and language.
 
-Otherwise write `README.md` in English unless told otherwise, and `README.<code>.md` for each other language the user names or the current README uses. All have the same sections, commands and numbers; compare them at the end. Write naturally, not word for word.
+A correction of one language changes only that file; report the others that now differ.
+
+For a new README or a whole rewrite, write `README.md` in English unless told otherwise, and `README.<code>.md` for each other language the user names or the current README uses. All have the same sections, commands and numbers.
+
+Write each language naturally, not word for word, and compare the languages at the end.

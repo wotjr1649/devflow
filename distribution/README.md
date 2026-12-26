@@ -16,9 +16,11 @@ On Windows, Codex needs PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`
 Code needs Git Bash or that PowerShell 7. Without it the rules are missing and no error appears. Then invoke the skill
 yourself (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex), which links the core rules.
 
-To check delivery, ask in a new session: “What is the first line of the devflow core you got at session start? Read no
-files.” The answer is `devflow core` and eight characters. Any other answer means it did not arrive: check the shell
-above, and in Codex `/hooks`.
+To check delivery, ask in a new session: “Quote the first line of the devflow core you got at session start. Read no
+files, and say none if there is none.” Compare it with the line in the
+[release notes](https://github.com/wotjr1649/devflow/releases) of your version, `devflow core` and eight characters. Another
+line means an old version is still loaded. With no line or an unclear answer, check the installed version, that the plugin is
+enabled, the shell above and, in Codex, its trust in `/hooks`.
 
 Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
 with `/hooks`, and trust it again after every update; until you do, the core rules do not arrive. Codex asks again when an

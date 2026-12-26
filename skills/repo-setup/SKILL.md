@@ -25,7 +25,7 @@ Change nothing. Read root files, manifests, CI, docs and top-level folders. Mark
 | `LICENSE` | Exists or the repository is nonpublic |
 
 ```markdown
-Load the devflow skill before changing paths in docs/risk-paths.txt (including the list itself if the base branch's CI requires approval for it or coverage is unclear), for multiple PRs or a requested contract, and to approve, review, merge, deploy or diagnose an incident.
+Load the devflow skill before changing docs/risk-paths.txt or a path it lists, for multiple PRs or a requested contract, and to approve, review, merge, deploy or diagnose an incident.
 Check the branch (.git/HEAD) before editing, and never push to the default branch.
 ```
 

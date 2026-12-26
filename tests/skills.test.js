@@ -169,7 +169,8 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
-  assert.ok(section(read(CORE), '## When to use devflow').includes('Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. Include the list itself if base CI requires approval for it. Ask if unclear. '))
+  assert.ok(section(read(CORE), '## When to use devflow').includes('Load devflow first for list changes (renames and spelling variants included). Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. '))
+  assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path\..*If unclear, hold and ask\./)
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word.\n\n" + SKILL_OCCASIONS))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
@@ -184,7 +185,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
 // Codex needs these lines until the hook is trusted.
 test('AGENTS.md keeps the list and branch rules', () => {
   const [, load, branch] = /^(Load the devflow skill[^\n]*)\n([^\n]*)/m.exec(read('docs/specs/repository.md'))
-  assert.match(load, /docs\/risk-paths\.txt \(including the list itself if the base branch's CI requires approval for it or coverage is unclear\)/)
+  assert.match(load, /before changing docs\/risk-paths\.txt or a path it lists,/)
   assert.match(branch, /^Check the branch \(\.git\/HEAD\) before editing, and never push to the default branch\.$/)
   const agents = read('AGENTS.md')
   assert.ok(agents.includes(load))

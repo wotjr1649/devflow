@@ -1,6 +1,6 @@
 ---
 name: devflow
-description: Guides contracts, reviews and merges. Use when a change touches a path in docs/risk-paths.txt or needs an approved contract, when continuing or approving one, asking for status or merge readiness, reviewing a diff or PR, deploying or diagnosing an incident, even read-only.
+description: Guides contracts, reviews and merges. Use when a change touches docs/risk-paths.txt or a listed path or needs an approved contract, when continuing or approving one, asking for status or merge readiness, reviewing a diff or PR, deploying or diagnosing an incident, even read-only.
 ---
 
 # devflow
@@ -20,7 +20,7 @@ Take the change the user names, else the folder in `docs/changes/` that the bran
 For status, report approval, branch diff and pull request, and change nothing. A handoff the user gives does its first action in this turn, within the gates.
 
 ## Gates
-- For list changes check that base CI fails without approval for the target branch and path. Include creation, deletion and both rename paths. Match as the gate does (NFC, uppercase, lowercase). If unclear, hold and ask.
+- Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path. Check creation, deletion and both rename paths. Match as the gate does (NFC, uppercase, lowercase). If unclear, hold and ask.
 - Before edits verify the branch yourself, in `.git/HEAD` if you have no shell, and apply the core's branch rule.
 - Tests the user rules out block no edit; report them unrun.
 - Code under a contract starts only when `approval <folder>` prints `build: ready`. Report a `refused:` line and stop.

@@ -1,7 +1,7 @@
 {
   "name": "devflow",
-  "version": "0.26.0",
-  "description": "Guides software changes in two levels: ordinary changes are edited and tested, and a change waits for one approved contract only when it touches a listed path, needs several pull requests or the user asks for one. Each pull request gets one independent review, with or without Git, and no work memory is stored. Includes a setup skill that you invoke to give a repository its shared root files, and independent skills for decision interviews, prompt and brief skeletons, repository instruction files (AGENTS.md, CLAUDE.md), and READMEs.",
+  "version": "0.27.0",
+  "description": "Guides software changes in two levels: ordinary changes are edited and tested, and a change waits for one approved contract only when it touches a listed path, needs several pull requests or the user asks for one. Each pull request gets one independent review, with or without Git, and no work memory is stored. Includes a setup skill that you invoke to give a repository its shared root files, and independent skills for decision interviews, prompt and brief skeletons, repository instruction files (AGENTS.md, CLAUDE.md), and repository documents (README, overview, decisions, specs).",
   "author": {
     "name": "wotjr1649",
     "url": "https://github.com/wotjr1649"
@@ -13,7 +13,7 @@
   "interface": {
     "displayName": "devflow",
     "shortDescription": "Approve listed changes, review every PR",
-    "longDescription": "Agree what is done when, edit and test. A change gets a one-page contract that you approve before code only when it touches a path you list, needs several pull requests or you ask for one, with the approval bound to its content; every pull request gets one independent review, with check evidence recorded in its body. Works with or without Git; GitHub Issues are optional links. Project monitoring and deployment tools provide incident signals and authorized rollout or rollback. Four independent skills support decisions, prompts, agent instructions and READMEs.",
+    "longDescription": "Agree what is done when, edit and test. A change gets a one-page contract that you approve before code only when it touches a path you list, needs several pull requests or you ask for one, with the approval bound to its content; every pull request gets one independent review, with check evidence recorded in its body. Works with or without Git; GitHub Issues are optional links. Project monitoring and deployment tools provide incident signals and authorized rollout or rollback. Four independent skills support decisions, prompts, agent instructions and repository documents.",
     "developerName": "wotjr1649",
     "category": "Productivity",
     "capabilities": [

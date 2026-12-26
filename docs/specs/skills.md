@@ -55,14 +55,17 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 
 | Unit | Limit |
 |---|---|
-| core `skills/devflow/core.md` | 600 |
-| `hooks/core.json` `additionalContext` | 600 |
-| entry `skills/devflow/SKILL.md` | 450 |
-| each of `references/contract.md`, `references/review.md`, `references/deploy.md` | 450 |
-| core, entry and the three references together | 2,300 |
+| core `skills/devflow/core.md` | 700 |
+| `hooks/core.json` `additionalContext` | 700 |
+| entry `skills/devflow/SKILL.md` | 500 |
+| `references/contract.md` | 450 |
+| each of `references/review.md`, `references/deploy.md` | 550 |
+| core, entry and the three references together | 2,600 |
 | descriptions of the skills a model can pick, together | 250 |
 | project AGENTS.md | 390, no dated or versioned text |
-| independent `skills/write-readme/SKILL.md` | 400 |
+| independent `skills/write-readme/SKILL.md` | 500 |
+| `skills/repo-setup/SKILL.md` | 2,000 |
+| `skills/repo-setup/references/rules-and-hooks.md` | 900 |
 | a spec, change document or independent `SKILL.md` | under 5,000 |
 
 Over a limit: remove duplication or a rule a script already covers. The core keeps its first-edit step, Safety

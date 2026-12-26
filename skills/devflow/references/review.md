@@ -19,4 +19,4 @@ If this session neither wrote the change nor briefed its author, review here wit
 - After the fixes, rerun the affected tests and report what changed since the review, without a second one. A fix that changes the approach goes to the user.
 
 ## Brief an implementer
-Give the goal, files, checks, branch, whether it may commit but never push or publish, and the core's first-edit step and Working rules word for word. It cannot ask the user, so it stops and returns the question. Parallel writers use separate worktrees.
+Give the goal, files, checks, this task's branch, whether it may commit but never push or publish, and the core's first-edit step and Working rules word for word. It cannot ask the user, so with a question or on another branch it stops and returns to you. Parallel writers use separate worktrees.

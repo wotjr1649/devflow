@@ -2,7 +2,10 @@
 
 Codex and Claude Code test a commit from the same clean worktree. This development path installs Codex from the local
 catalog and loads Claude Code directly with `--plugin-dir`. Reuse those test profiles for development checks.
-To verify distribution, install from the shared catalog in isolated profiles and check the loaded version and files.
+For release verification, keep the catalog and both host profiles in a release-specific test directory outside the
+development checkout. Scope `CODEX_HOME` or `CLAUDE_CONFIG_DIR` to that release's profile for installation and test
+sessions. Confirm the resolved profile before changing marketplace, plugin or hook trust state. When real use requires
+login, sign in to that profile. For distribution checks, install from the shared catalog and verify the loaded version and files.
 [Release verification](specs/packaging.md#release-and-rollback)
 This guide assumes PowerShell 7 and the root of the repository's main work tree. Real Windows backend tests are run only
 with PowerShell 7, and Windows PowerShell 5 is outside the verification scope.
@@ -48,7 +51,8 @@ Each command opens a test session for its host, so run one at a time. These scri
 `.work` and are not included in a clone. If the files are missing, use the direct launch from the first-time setup
 below.
 If scripts already exist, check that they point to this test's profile, source and run location, and preserve the
-user's changes.
+user's changes. Before installing, the Codex launcher should require one `devflow-local` entry whose root in
+`codex plugin marketplace list --json` resolves to `source`.
 
 | What to do | When to repeat |
 |---|---|
@@ -64,9 +68,9 @@ Keeping the same profile reuses the saved login and settings. Do not reset the l
 
 ## First-time setup
 
-Follow this procedure when the owner has instructed the creation and installation of that test environment. If an
-environment already exists, do not recreate it; go on to the commit update in the next section. Why a worktree without
-private files is used, and the distribution path, follow the [distribution contract](specs/packaging.md#distribution).
+Follow this procedure when the owner has instructed the creation and installation of the local development environment.
+If it already exists, continue with the commit update in the next section. Why a worktree without private files is used,
+and the distribution path, follow the [distribution contract](specs/packaging.md#distribution).
 
 Set the following variables in PowerShell from the main work tree. Use the full commit SHA approved in independent
 review for `devflowRef`, and choose an unused install source path.
@@ -156,10 +160,11 @@ source. Apply the same permission rule to the baseline and candidate. [Claude Co
    above using the new independently reviewed SHA and the same path.
 3. Run the staging gate from the feature worktree as in first-time setup. Continue after it verifies the new source.
 4. Before reusing a launch script, read it and resolve its configured source, test profile and run directory. Run
-   `codex plugin marketplace list` within the test `CODEX_HOME` scope above and compare the registered local path for
+   `codex plugin marketplace list --json` within the test `CODEX_HOME` scope above and compare the registered local path for
    `devflow-local` with `$devflowSource`. If a script or marketplace points to another source, or its source
-   cannot be confirmed, stop before installation. Continue when the source references used for this run point to the
-   verified path and any required configuration changes have been authorized.
+   cannot be confirmed, stop before installation. With authorization, remove a stale entry with
+   `codex plugin marketplace remove devflow-local` in the development profile and register the staged source using the
+   [setup commands](#installing-and-running-codex).
 5. For Codex, run `codex plugin add devflow@devflow-local` within the test `CODEX_HOME` scope above to refresh the cache.
    For Claude, pass the verified `"$devflowSource"` to `--plugin-dir`.
 6. After checking the installed content and loading source, test the normal and failure paths of the changed feature in
@@ -593,6 +598,8 @@ Public records do not include authentication information, local absolute paths o
 Keep approved change documents in the project's tracked document path. Open every worktree on a named branch except the
 detached `source`, and remove that one when its test ends. Confirm integration and preserve needed
 private evidence outside the checkout before removal, and follow the host's retention rules.
+Before removing a release catalog, verify that no profile you are keeping registers it. Keep release evidence
+independent of disposable profiles and catalogs.
 
 ## Integration and distribution
 

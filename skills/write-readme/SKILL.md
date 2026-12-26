@@ -8,7 +8,7 @@ description: Writes or restructures a repository's README from a fixed skeleton,
 Write for a newcomer: the first screen says in plain words what trouble the project removes, for whom, what it improves and how to start. Start from the [skeleton](assets/README.md), keep its order, and fill or delete every placeholder.
 
 ## Facts
-Describe the latest release from code, benchmark records and current documents. Ask the user once for what they do not settle, such as audience or goal; with no one to ask, report the assumption. Give a measurement only with its conditions, date and source, and include one that contradicts a claim. Say once that a goal is unmeasured.
+Describe the latest release from code, benchmark records and current documents. Ask the user once for what they do not settle, such as audience or goal; with no one to ask, report the assumption. Give a measurement only with its conditions, date and source, and include any that contradicts a claim.
 
 ## Text
 - Explain a term at first use and leave out internal names.
@@ -18,7 +18,9 @@ Describe the latest release from code, benchmark records and current documents. 
 - Add an image or badge only when its file or service exists.
 
 ## Languages
-Write `README.md` in English unless the user says otherwise, and `README.<code>.md` for each other language the user names or the current README uses. All have the same sections, commands and numbers, and translated headings. Write naturally, not word for word. For a translation alone, follow the source README's structure and change only its language links.
+For a translation alone, write only the requested file in the source README's structure and update the language links; the source keeps its name and language.
+
+Otherwise write `README.md` in English unless told otherwise, and `README.<code>.md` for each other language the user names or the current README uses. All have the same sections, commands and numbers. Write naturally, not word for word.
 
 ## Check
-Verify links, anchors and commands, compare the languages, and fix code or documents that point to a moved section. Report what moved or was removed and what could not be verified.
+Verify links, anchors and commands, compare the languages, and fix documents that point to a moved section. Report code that does, what moved or was removed, and what could not be verified.

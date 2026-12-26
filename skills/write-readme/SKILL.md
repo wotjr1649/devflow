@@ -23,4 +23,4 @@ For a translation alone, write only the requested file in the source README's st
 Otherwise write `README.md` in English unless told otherwise, and `README.<code>.md` for each other language the user names or the current README uses. All have the same sections, commands and numbers. Write naturally, not word for word.
 
 ## Check
-Verify links, anchors and commands, compare the languages, and fix documents that point to a moved section. Report code that does, what moved or was removed, and what could not be verified.
+Verify links, anchors and commands, compare the languages, fix documents that point to a moved section, and recheck. Report code that does, what moved or was removed, and what could not be verified.

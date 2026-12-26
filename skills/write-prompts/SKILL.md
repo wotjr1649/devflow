@@ -16,4 +16,4 @@ Keep its headings verbatim, in English; fill every placeholder and delete sectio
 
 Point to files instead of pasting them. Replace secrets with named placeholders and leave out personal data. Settle what evidence and prior decisions settle and mark other assumptions. Ask the user once about open owner decisions the brief depends on and wait for the answers; with no one to ask, list them as stops.
 
-Before handing it over, reread it as a recipient with no context: it must be startable without questions. Save only where the user asks, never over an unrelated file; without a write tool, return it inline. Leave dispatch and execution to the caller.
+Before handing it over, reread it as a recipient with no context: it must be startable without questions. Save only where the user or the task asks, never over an unrelated file; without a write tool, return it inline. Leave dispatch and execution to the caller.

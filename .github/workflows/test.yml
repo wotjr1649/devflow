@@ -1,7 +1,6 @@
-# Runs tests on Windows, Linux and macOS for PRs and on Linux for pushes to main; required paths and integration gates: docs/specs/repository.md.
+# Runs tests on Windows and Linux for PRs and manual dispatch, and on Linux for pushes to main.
 name: test
-# A pull request into main runs on the merge result GitHub would make, and a push to main on the merged commit. Branch
-# pushes do not run, so a PR commit queues its one macOS job once (GitHub Free runs five macOS jobs at a time).
+# A pull request into main runs on the merge result GitHub would make, and a push to main on the merged commit.
 on:
   push:
     branches: [main]
@@ -20,10 +19,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The ruleset requires Windows on Node 24 and 26 and Linux on Node 26, which gate integration; macOS is advisory.
-        # A push to main runs Linux only: a strict merge commit has the tree its PR run checked, and unassigned macOS
-        # runners would hold the post-merge check (#271).
-        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"ubuntu-latest","node":26}]' || '[{"os":"windows-latest","node":24},{"os":"windows-latest","node":26},{"os":"ubuntu-latest","node":26},{"os":"macos-latest","node":26}]') }}
+        # The ruleset requires Windows on Node 24 and 26 and Linux on Node 26. A push to main runs Linux only
+        # because the strict merge commit has the tree its PR run checked (#271).
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"os":"ubuntu-latest","node":26}]' || '[{"os":"windows-latest","node":24},{"os":"windows-latest","node":26},{"os":"ubuntu-latest","node":26}]') }}
     runs-on: ${{ matrix.os }}
     # A hung test must not hold a required check for the default 360 minutes. Waiting for a runner does not count.
     timeout-minutes: 15

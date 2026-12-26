@@ -12,8 +12,11 @@ Contents: [Project files](#project-files) · [Project AGENTS.md format](#project
   risk paths. Preserve existing rules. Skip Git files without Git. No config file is needed.
 - Keep [contracts](workflow.md#contract) in `docs/changes/<id>/`, lasting rules in `docs/specs/` and optional
   risk paths in `docs/risk-paths.txt`. For CI, copy both scripts and run the [gate](checks.md#gate) from the base.
-- Ignore private notes and worktrees in `/.work/` and evidence in `/artifacts/`. Verify shared `.gitignore`
-  coverage with `git check-ignore -v --no-index`. Check tracked files separately with `git ls-files`.
+- In the root `.gitignore`, use `/.work/` for private notes and worktrees and `/artifacts/` for evidence.
+  From the repository root run `git check-ignore -v --no-index .work/ .work/x artifacts/ artifacts/x`.
+  Exit 0 can mean a partial match, 1 means no matches and 128 means an error. Check all four sources and patterns.
+  Only positive rules in the committed `.gitignore` prove shared coverage. Report local edits, `!` exceptions
+  and tracked files (`git ls-files`) without changing them.
 - Text files use LF on every system (`* text=auto eol=lf`), because hook scripts and digests depend on it.
 
 ## Project AGENTS.md format

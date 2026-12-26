@@ -1,0 +1,6 @@
+interface:
+  display_name: "Write Docs"
+  short_description: "Write README, overview, decisions and specs from skeletons"
+  default_prompt: "Use $write-docs to write or restructure this repository's README, overview, decisions or a spec from its skeleton."
+policy:
+  allow_implicit_invocation: true

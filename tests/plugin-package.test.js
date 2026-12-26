@@ -17,14 +17,14 @@ const REQUIRED = ['hooks/hooks.json', 'hooks/core.json', '.codex-plugin/plugin.j
   'skills/devflow/assets/contract.md', 'skills/devflow/assets/REVIEW.md', HELPER, 'skills/devflow/scripts/devflow-gate.cjs']
 const WRITE_PROMPTS_ASSETS = ['implement-brief.md', 'review-brief.md', 'handoff.md', 'research-brief.md'].map(name => 'skills/write-prompts/assets/' + name)
 const REPO_INSTRUCTIONS_FILES = ['SKILL.md', 'agents/openai.yaml', 'assets/AGENTS.md', 'assets/CLAUDE.md'].map(name => 'skills/repo-instructions/' + name)
-const WRITE_README_FILES = ['SKILL.md', 'agents/openai.yaml', 'assets/README.md'].map(name => 'skills/write-readme/' + name)
+const WRITE_DOCS_FILES = ['SKILL.md', 'agents/openai.yaml', 'references/readme.md', 'assets/README.md', 'assets/overview.md', 'assets/decisions.md', 'assets/spec.md'].map(name => 'skills/write-docs/' + name)
 const REPO_SETUP_FILES = ['SKILL.md', 'agents/openai.yaml', 'references/rules-and-hooks.md'].map(name => 'skills/repo-setup/' + name)
 
 test('the plugin package is a reproducible root commit using only approved published paths', () => {
   const repo = tmpdir('package-')
   git(repo, 'init', '-q')
   const packageFiles = [...REQUIRED, 'LICENSES/upstream.txt', 'skills/write-prompts/SKILL.md',
-    'skills/write-prompts/agents/openai.yaml', ...WRITE_PROMPTS_ASSETS, ...REPO_INSTRUCTIONS_FILES, ...WRITE_README_FILES, ...REPO_SETUP_FILES]
+    'skills/write-prompts/agents/openai.yaml', ...WRITE_PROMPTS_ASSETS, ...REPO_INSTRUCTIONS_FILES, ...WRITE_DOCS_FILES, ...REPO_SETUP_FILES]
   // A path outside the allowlist stays out.
   const excluded = ['README.md', 'scripts/devflow-stage', 'scripts/verify.sh', 'tests/devflow.test.js', '.githooks/pre-push',
     '.github/workflows/test.yml', 'private.txt', 'hooks/private.json']

@@ -62,7 +62,7 @@ test('every eval case has tags and every grader has a type', () => {
 })
 
 // A should case named after an independent skill must fire that skill, not any skill (#325).
-const INDEPENDENT_SKILLS = ['decision-interview', 'repo-instructions', 'write-prompts', 'write-readme']
+const INDEPENDENT_SKILLS = ['decision-interview', 'repo-instructions', 'write-docs', 'write-prompts']
 const skillGraders = c => c.graders.filter(g => field(g.fm, 'type') === 'tool_used' && field(g.fm, 'tool') === 'Skill')
 const firesOwn = c => {
   const own = c.name.split('--')[0]

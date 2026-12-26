@@ -32,12 +32,15 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
   briefs; `references/deploy.md` merge, rollout, rollback and incidents. A reference links only its template.
 - `assets/contract.md` and `assets/REVIEW.md` are templates. Each opens with one header comment, and every placeholder is one
   `<...>` phrase. `scripts/` holds the [helper and the gate](checks.md).
-- `decision-interview`, `write-prompts`, `repo-instructions` and `write-readme` work without devflow and write only on the user's request.
-  Their skeletons are in `assets/`.
+- `decision-interview`, `write-prompts`, `repo-instructions` and `write-docs` work without devflow and write only on the user's request.
+  Their skeletons are in `assets/`. `write-docs` holds the documents that stay in a repository and describe it: README, overview,
+  decisions and specs. A document that belongs to a procedure, such as a contract, REVIEW.md or a brief, stays with the skill of
+  that procedure.
 - `repo-setup` is the entry for setting up a repository: it adds the missing [project files](repository.md#project-files) and root
   files after one approval, of the plan or of a contract where the change needs one. Only the user invokes it, because it
   writes project files. It hands AGENTS.md and CLAUDE.md to `repo-instructions`, with the two
-  [AGENTS.md sentences](repository.md#project-agentsmd-format) word for word, and README.md to `write-readme`. Its reference
+  [AGENTS.md sentences](repository.md#project-agentsmd-format) word for word, and README.md, the overview, the decisions and
+  new specs to `write-docs`. Its reference
   `rules-and-hooks.md` is read only when the repository shows a need for a path rule or a hook.
 - Skill files are ASCII with LF endings and cite no plugin spec, so a session needs nothing outside the skills.
 
@@ -63,7 +66,8 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 | core, entry and the three references together | 2,600 |
 | descriptions of the skills a model can pick, together | 250 |
 | project AGENTS.md | 390, no dated or versioned text |
-| independent `skills/write-readme/SKILL.md` | 500 |
+| independent `skills/write-docs/SKILL.md` | 500 |
+| `skills/write-docs/references/readme.md` | 400 |
 | `skills/repo-setup/SKILL.md` | 2,000 |
 | `skills/repo-setup/references/rules-and-hooks.md` | 900 |
 | a spec, change document or independent `SKILL.md` | under 5,000 |

@@ -10,9 +10,10 @@ const path = require('path')
 const root = path.join(__dirname, '..')
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n')
 const list = rel => fs.readdirSync(path.join(root, rel)).sort()
-const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts', 'write-readme']
+const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-docs', 'write-prompts']
 const WRITE_PROMPTS_ASSETS = ['handoff.md', 'implement-brief.md', 'research-brief.md', 'review-brief.md']
-const ASSETS = { 'repo-instructions': ['AGENTS.md', 'CLAUDE.md'], 'write-prompts': WRITE_PROMPTS_ASSETS, 'write-readme': ['README.md'] }
+const ASSETS = { 'repo-instructions': ['AGENTS.md', 'CLAUDE.md'], 'write-docs': ['README.md', 'decisions.md', 'overview.md', 'spec.md'], 'write-prompts': WRITE_PROMPTS_ASSETS }
+const REFERENCES = { 'write-docs': ['readme.md'] }
 const ENTRY = 'skills/devflow/SKILL.md'
 const CORE = 'skills/devflow/core.md'
 const SETUP = 'skills/repo-setup/SKILL.md'
@@ -64,8 +65,9 @@ test('independent skills ship as SKILL.md and agents/openai.yaml without mention
   for (const name of INDEPENDENT) {
     const entries = fs.readdirSync(path.join(root, 'skills', name), { recursive: true }).map(f => f.replace(/\\/g, '/'))
     const assets = ASSETS[name] ?? []
-    assert.deepEqual(entries.sort(), ['SKILL.md', ...(assets.length ? ['assets', ...assets.map(a => 'assets/' + a)] : []), 'agents', 'agents/openai.yaml'].sort(), name)
-    for (const rel of [`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`, ...assets.map(a => `skills/${name}/assets/${a}`)]) {
+    const references = REFERENCES[name] ?? []
+    assert.deepEqual(entries.sort(), ['SKILL.md', ...(references.length ? ['references', ...references.map(r => 'references/' + r)] : []), ...(assets.length ? ['assets', ...assets.map(a => 'assets/' + a)] : []), 'agents', 'agents/openai.yaml'].sort(), name)
+    for (const rel of [`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`, ...references.map(r => `skills/${name}/references/${r}`), ...assets.map(a => `skills/${name}/assets/${a}`)]) {
       const text = read(rel)
       assert.doesNotMatch(text, /devflow|\.\.\//i, rel)
       for (const other of INDEPENDENT.filter(n => n !== name)) assert.ok(!text.includes(other), `${rel} names ${other}`)
@@ -109,7 +111,7 @@ test('skill files are ASCII with LF endings and one final newline', () => {
 const LINKS = {
   [ENTRY]: ['core.md', 'references/contract.md', 'references/deploy.md', 'references/review.md'],
   [CORE]: [], [CONTRACT]: ['../assets/contract.md'], [REVIEW]: ['../assets/REVIEW.md'], [DEPLOY]: [],
-  [SETUP]: ['../repo-instructions/SKILL.md', '../write-readme/SKILL.md', 'https://github.com/wotjr1649/devflow', 'references/rules-and-hooks.md'],
+  [SETUP]: ['../repo-instructions/SKILL.md', '../write-docs/SKILL.md', 'https://github.com/wotjr1649/devflow', 'references/rules-and-hooks.md'],
   [SETUP_EXTRAS]: [],
   ...Object.fromEntries(TEMPLATES.map(rel => [rel, []])),
 }

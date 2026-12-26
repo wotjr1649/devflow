@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Set up a repository
 
-Repositories differ in language and structure, so set up only the root files they share. Assume no stack, never create, move or rename source folders, and leave out linters, project skills and CI.
+Set up the root files that repositories share, without assuming a stack. Leave source folders, linters, project skills and CI alone.
 
 Add only what is missing and keep existing text, so a second run proposes only what is still missing. A document, check command or license that already does an item's job under another name or place counts as that item; the other files have fixed paths. Create no empty document, placeholder or folder map: a file needs content found in the repository or given by the user.
 
@@ -31,23 +31,24 @@ Check the branch (.git/HEAD) before editing, and never push to the default branc
 
 The first line stays even when no risk list is written. Begin `decisions.md` with: "Lasting decisions with their reasons. A rule is written in the document that owns it, and a decision about one change in its contract under `docs/changes/`."
 
-Some repositories also need a rule for certain paths, or a hook. When step 1 shows a convention for some paths, a formatter or quick check run by hand, or generated files, read [rules and hooks](references/rules-and-hooks.md); otherwise leave both out.
+Read [rules and hooks](references/rules-and-hooks.md) only when step 1 shows a convention for some paths, a formatter or one-file check run by hand, or generated files; its proposals join the plan. Otherwise leave both out.
 
 ## 1. Look
 Change nothing. Read the root files, manifests, CI configuration, existing documents and top-level folders, and mark each item complete, missing or unclear.
 
 - A folder counts as ignored when a rule in a `.gitignore` covers everything in it: check `git check-ignore -v` with the folder (`.work/`) and with an invented file name in it, and read the rule. A rule for some files is not enough, and one from `.git/info/exclude` or a global file protects only this clone. Report a `!` exception, or files Git tracks there, and leave both to the user.
-- A new `.gitattributes` applies to files added later. Tracked files that `git ls-files --eol` shows with CRLF stay as they are; report them and do not convert them.
+- A new `.gitattributes` applies to files added later. Report tracked files that `git ls-files --eol` shows with CRLF and leave them as they are.
 - Without Git, skip the two Git files. If any part of a target's path below the root is a link or junction, report it and do not write there.
 
 ## 2. Agree on one plan
-Show the table with each item's state, then what you would write: new files in outline, changes to existing files as a diff. Read the two linked skills and their skeletons in full now, so that their open questions are asked here too. Ask everything at once:
+Whenever there is nothing to propose or nothing left to write, go to the report without asking for approval.
+
+Show the table with each item's state, then what you would write: new files in outline, changes to existing files as a diff. For a missing `README.md`, `AGENTS.md` or `CLAUDE.md`, read its linked skill and skeleton in full now, so that its open questions are asked here too. Ask everything at once:
 
 - **Purpose and rules**, only where the repository does not say. In an empty repository ask what it is for and which stack it will use.
-- **Risk paths.** A change to a listed path waits for a contract the user approves, so a long list slows ordinary work. Suggest the few existing paths where a mistake widens access, exposes or loses data, or ships unchecked, such as permissions, migrations, deployment and CI, each with a reason. The user picks; with none picked, write no file. One path from the root per line in UTF-8, as `.github/workflows`, without `./` or `/` in front or `/` at the end; it covers everything below it. `#` starts a comment anywhere in a line. A path with `#`, `*`, `?`, `[`, `]`, a backslash, a control or line separator character, or an empty, `.` or `..` part cannot be listed.
-- **Check command.** Prefer the command the repository has. Propose a `scripts/verify` script, in a script language already used there, only when the checks are spread over several commands. With no checks, say so and invent none.
+- **Risk paths.** A change to a listed path waits for a contract the user approves, so a long list slows ordinary work. Suggest the few existing paths where a mistake widens access, exposes or loses data, or ships unchecked, each with a reason: permissions, migrations, deployment, CI. The user picks; with none picked, write no file. One path from the root per line in UTF-8, as `.github/workflows`, without `./` or `/` in front or `/` at the end; it covers everything below it. `#` starts a comment anywhere in a line. A path with `#`, `*`, `?`, `[`, `]`, a backslash, a control or line separator character, a space at either end, or an empty, `.` or `..` part cannot be listed; say so instead of listing a changed name.
+- **Check command.** Prefer the command the repository has, and read what it writes. Propose a `scripts/verify` script, in a script language already used there, only when the checks are spread over several commands. With no checks, say so and invent none.
 - **License**, only for a public repository without one. Take the full text from `gh api licenses/<key>` or the license's own site, never from memory.
-- **Rules and hooks**, only those with evidence.
 
 The answers complete the plan. If one adds text the user has not seen, such as a license, show it. Then get one approval, of one of two kinds, and write none of the planned files before it. With no one to ask, report the plan and stop.
 
@@ -55,11 +56,11 @@ The answers complete the plan. If one adds text the user has not seen, such as a
 - **The plan itself**, in every other case.
 
 ## 3. Write
-With nothing to write, go to the report. With Git, verify the branch first: from the default branch, another task's branch or a detached HEAD, make a task branch, and hold the writing if you cannot.
+With Git, verify the branch first: from the default branch, another task's branch or a detached HEAD, make a task branch, and hold the writing if you cannot.
 
 Write what was approved, `README.md`, `AGENTS.md` and `CLAUDE.md` last, so that they can point to the rest. A new one follows its linked skill. In an existing `AGENTS.md` or `CLAUDE.md` add only the missing lines, in its language and line endings; the linked skill's limits and restructuring do not apply. Leave an existing `README.md` as it is. Mention the linked skills' suggestions for CI or tests in the report only.
 
-Then run the check command, unless it is costly or acts outside the repository, and check that every listed path and link exists. With Git, also check that each added rule ignores its folder and that `git status` shows no new change but the approved files and any contract folder. Fix what this setup broke and check again; report a failure that was there before. Show the diff of changed files and the full text of new ones, which `git diff` leaves out. Commit only if asked.
+Then run the check command, unless it is costly, acts outside the repository, or changes or may change files other than ignored build output; report it as not run then. Check that every listed path and link exists. With Git, also check that each added rule ignores its folder and that `git status` shows no new change but the approved files and any contract folder. Fix what this setup broke and check again; report a failure that was there before. Show the diff of changed files and the full text of new ones, which `git diff` leaves out. Commit only if asked.
 
 ## 4. Report
 Say what was added, what was already there and what was left, and why. Name stale or conflicting text you saw but did not change, and what could not be checked. Say that the risk list guides agents and blocks nothing by itself, and link [the adoption guide](https://github.com/wotjr1649/devflow#adopt-devflow-in-an-existing-project) for the optional CI check.

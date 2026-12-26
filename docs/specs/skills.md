@@ -35,7 +35,7 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 - `decision-interview`, `write-prompts`, `repo-instructions` and `write-readme` work without devflow and write only on the user's request.
   Their skeletons are in `assets/`.
 - `repo-setup` is the entry for setting up a repository: it adds the missing [project files](repository.md#project-files) and root
-  files after one approved plan, or an approved contract where the risk list asks for one. Only the user invokes it, because it
+  files after one approval, of the plan or of a contract where the change needs one. Only the user invokes it, because it
   writes project files. It hands AGENTS.md and CLAUDE.md to `repo-instructions`, with the two
   [AGENTS.md sentences](repository.md#project-agentsmd-format) word for word, and README.md to `write-readme`. Its reference
   `rules-and-hooks.md` is read only when the repository shows a need for a path rule or a hook.

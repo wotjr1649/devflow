@@ -1,6 +1,6 @@
 # Rules and hooks
 
-Most repositories need neither. Propose one only with evidence from the repository, name that evidence, and let the user pick each one.
+Propose one only with evidence from the repository, name that evidence, and let the user pick each one.
 
 ## A rule for some paths
 Evidence: a document, check or repeated correction shows a convention that binds only some paths. A rule for the whole repository goes in `AGENTS.md`; one that a linter or check already enforces needs no text.

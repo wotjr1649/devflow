@@ -52,11 +52,11 @@ Show the table with each item's state, then what you would write: each new file 
 
 The answers complete the plan. Show the finished new files, such as `overview.md` or a license, in full and any changed diff; a summary is not enough. Then get one approval, of one of two kinds, and write none of the planned files before it. With no one to ask, report the plan and stop.
 
-- **A contract**, when the user asks for one, the setup needs several pull requests, an existing list covers a file in the plan, or the plan adds or changes the list and CI runs `devflow-gate.cjs`, which always protects it. Make the task branch of step 3, load the devflow skill and write the contract from its template: goal, results, decisions and risks, not the diffs. Show the planned files and diffs beside it. The other files are written at `build: ready`.
+- **A contract**, when the user asks for one, the setup needs several pull requests, an existing list covers a file in the plan, or the plan adds or changes the list and CI runs `devflow-gate.cjs`, which always protects it. Make the task branch as step 3 says, load the devflow skill and write the contract from its template: goal, results, decisions and risks, not the diffs. Show the planned files and diffs beside it. The other files are written at `build: ready`.
 - **The plan itself**, in every other case.
 
 ## 3. Write
-With Git, verify the branch first: from the default branch, another task's branch or a detached HEAD, make a task branch, and hold the writing if you cannot or while a rebase or bisect runs.
+With Git, while a rebase or bisect runs make no branch, write nothing and tell the user. Otherwise verify the branch first: from the default branch, another task's branch or a detached HEAD, make a task branch, and hold the writing if you cannot.
 
 Write what was approved, `README.md`, `AGENTS.md` and `CLAUDE.md` last, so that they can point to the rest. A new one follows its linked skill. In an existing `AGENTS.md` or `CLAUDE.md` add only the missing lines, in its language and line endings; the linked skill's limits and restructuring do not apply. Leave an existing `README.md` as it is. Mention the linked skills' suggestions for CI or tests in the report only.
 

@@ -420,8 +420,8 @@ and Git Bash on Windows) and a PowerShell part that launches PowerShell 7 at `C:
 shells are sh, Git Bash and PowerShell 7. Under Git Bash a root that contains an 8.3 short name (for example
 `RUNNER~1`) gets no delivery, because the link check sees a changed physical path; explicit invocation is then the
 fallback, and PowerShell 7 delivers. Windows PowerShell 5.1 only launches PowerShell 7 and runs no devflow logic, so
-a Windows host with neither Git Bash nor PowerShell 7 gets no startup delivery and keeps explicit invocation of the
-entry, which links the core.
+Codex on Windows without PowerShell 7 at that path, and Claude Code with neither it nor Git Bash, get no startup delivery
+and keep explicit invocation of the entry, which links the core.
 
 The hook starts only the shell the host chose, `/bin/cat`, `/usr/bin/uname` and PowerShell 7 at its fixed path: no Node,
 no executable resolved through `PATH` or the working directory. It reads no event input and writes no log. Its only write is one line to the session environment file that Claude Code

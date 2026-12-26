@@ -15,6 +15,8 @@ const WRITE_PROMPTS_ASSETS = ['handoff.md', 'implement-brief.md', 'research-brie
 const ASSETS = { 'repo-instructions': ['AGENTS.md', 'CLAUDE.md'], 'write-prompts': WRITE_PROMPTS_ASSETS, 'write-readme': ['README.md'] }
 const ENTRY = 'skills/devflow/SKILL.md'
 const CORE = 'skills/devflow/core.md'
+const SETUP = 'skills/repo-setup/SKILL.md'
+const SETUP_EXTRAS = 'skills/repo-setup/references/rules-and-hooks.md'
 const CONTRACT = 'skills/devflow/references/contract.md'
 const REVIEW = 'skills/devflow/references/review.md'
 const DEPLOY = 'skills/devflow/references/deploy.md'
@@ -40,9 +42,9 @@ const section = (text, heading) => {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n')
 }
 
-test('the skills are the devflow entry and four independent skills, each named after its folder', () => {
+test('the skills are the devflow entry, repo-setup and four independent skills, each named after its folder', () => {
   const names = list('skills')
-  assert.deepEqual(names, ['devflow', ...INDEPENDENT].sort())
+  assert.deepEqual(names, ['devflow', 'repo-setup', ...INDEPENDENT].sort())
   for (const name of names) {
     const front = frontOf(read(`skills/${name}/SKILL.md`))
     assert.match(front, new RegExp(`^name: ${name}$`, 'm'), name)
@@ -72,6 +74,16 @@ test('independent skills ship as SKILL.md and agents/openai.yaml without mention
   }
 })
 
+// It writes project files, so only the user starts it, on both hosts.
+test('repo-setup runs only when the user invokes it, hands two files to their own skills and carries the sentences of the repository spec', () => {
+  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/repo-setup'), { recursive: true }).map(f => f.replace(/\\/g, '/')).sort(), ['SKILL.md', 'agents', 'agents/openai.yaml', 'references', 'references/rules-and-hooks.md'])
+  assert.match(frontOf(read(SETUP)), /^disable-model-invocation: true$/m)
+  assert.match(read('skills/repo-setup/agents/openai.yaml'), /^policy:\n  allow_implicit_invocation: false$/m)
+  const sentences = text => /^```markdown\n(Load the devflow skill[\s\S]*?)\n```$/m.exec(text)?.[1]
+  assert.ok(sentences(read(SETUP)))
+  assert.equal(sentences(read(SETUP)), sentences(read('docs/specs/repository.md')))
+})
+
 test('skill descriptions say what then when in two sentences, in the third person, and name no other skill', () => {
   const names = list('skills')
   for (const name of names) {
@@ -87,19 +99,21 @@ test('skill descriptions say what then when in two sentences, in the third perso
 })
 
 test('skill files are ASCII with LF endings and one final newline', () => {
-  for (const rel of [ENTRY, CORE, CONTRACT, REVIEW, DEPLOY, ...TEMPLATES, 'skills/decision-interview/SKILL.md']) {
+  for (const rel of [ENTRY, CORE, CONTRACT, REVIEW, DEPLOY, ...TEMPLATES, SETUP, SETUP_EXTRAS, 'skills/decision-interview/SKILL.md']) {
     const raw = fs.readFileSync(path.join(root, rel), 'utf8')
     assert.ok(!raw.includes('\r') && !/[^\x00-\x7f]/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'), rel)
   }
 })
 
-// docs/specs/skills.md, Skill layout: the entry links the core and the references, a reference only a template.
+// docs/specs/skills.md, Skill layout: the entry links the core and the references, a reference only a template, repo-setup the two skills it hands files to.
 const LINKS = {
   [ENTRY]: ['core.md', 'references/contract.md', 'references/deploy.md', 'references/review.md'],
   [CORE]: [], [CONTRACT]: ['../assets/contract.md'], [REVIEW]: ['../assets/REVIEW.md'], [DEPLOY]: [],
+  [SETUP]: ['../repo-instructions/SKILL.md', '../write-readme/SKILL.md', 'https://github.com/wotjr1649/devflow', 'references/rules-and-hooks.md'],
+  [SETUP_EXTRAS]: [],
   ...Object.fromEntries(TEMPLATES.map(rel => [rel, []])),
 }
-const SPEC_NAME = /\b(workflow|safety|checks|packaging|skills|repository|eval|host-facts|sources|overview)\.md\b/
+const SPEC_NAME = /\b(workflow|safety|checks|packaging|skills|repository|eval|host-facts|sources)\.md\b/
 test('skill files link only what the skills spec allows and cite no plugin spec', () => {
   for (const [rel, allowed] of Object.entries(LINKS)) {
     const text = read(rel)

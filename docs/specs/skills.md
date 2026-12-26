@@ -34,6 +34,11 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
   `<...>` phrase. `scripts/` holds the [helper and the gate](checks.md).
 - `decision-interview`, `write-prompts`, `repo-instructions` and `write-readme` work without devflow and write only on the user's request.
   Their skeletons are in `assets/`.
+- `repo-setup` is the entry for setting up a repository: it adds the missing [project files](repository.md#project-files) and root
+  files after one approval, of the plan or of a contract where the change needs one. Only the user invokes it, because it
+  writes project files. It hands AGENTS.md and CLAUDE.md to `repo-instructions`, with the two
+  [AGENTS.md sentences](repository.md#project-agentsmd-format) word for word, and README.md to `write-readme`. Its reference
+  `rules-and-hooks.md` is read only when the repository shows a need for a path rule or a hook.
 - Skill files are ASCII with LF endings and cite no plugin spec, so a session needs nothing outside the skills.
 
 ## Skill descriptions
@@ -55,7 +60,7 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 | entry `skills/devflow/SKILL.md` | 450 |
 | each of `references/contract.md`, `references/review.md`, `references/deploy.md` | 450 |
 | core, entry and the three references together | 2,300 |
-| all skill descriptions together | 250 |
+| descriptions of the skills a model can pick, together | 250 |
 | project AGENTS.md | 390, no dated or versioned text |
 | independent `skills/write-readme/SKILL.md` | 400 |
 | a spec, change document or independent `SKILL.md` | under 5,000 |

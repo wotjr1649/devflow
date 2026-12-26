@@ -13,6 +13,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 |---|---|
 | `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/{contract,review,deploy}.md`, `assets/{contract,REVIEW}.md`, the helper `scripts/devflow-check.cjs` and the gate `scripts/devflow-gate.cjs` |
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `repo-instructions` and `write-readme`, the last three with `assets/` |
+| `skills/repo-setup/` | the setup skill that only the user invokes |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
 | `hooks/` | `hooks.json`, the one `SessionStart` registration, and the generated `core.json` it prints |
 | `scripts/` | `verify.sh` (the one gate command), `build-core-hook.cjs`, `build-plugin-package.cjs` and other development tools |

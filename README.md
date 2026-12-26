@@ -76,7 +76,13 @@ their descriptions. Codex CLI lists skills by name only by default, so name the 
 
 ### Adopt Devflow in an existing project
 
-Install the plugin and open the checkout in a fresh session. A project needs no devflow configuration file; keep its
+Install the plugin, open the checkout in a fresh session and run `/devflow:repo-setup` in Claude Code or
+`$devflow:repo-setup` in Codex; it runs only when you invoke it. It checks the root files every repository shares, shows one
+plan with what is missing, and writes after you approve: README.md, AGENTS.md and CLAUDE.md, `.gitignore`, `.gitattributes`,
+`docs/risk-paths.txt` with paths you pick, `docs/specs/` with an overview and decisions, and a check command. It proposes rules
+for certain paths and hooks only where the repository shows a need. Existing text stays.
+
+A project needs no devflow configuration file; keep its
 instructions, check commands, CI and review gates. Use the [project ignore
 rules](docs/specs/repository.md#project-files) for private evidence and notes, and check the staged file list before
 committing. A project that wants CI to hold a listed path without approval also adds the

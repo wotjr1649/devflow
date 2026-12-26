@@ -172,6 +172,19 @@ does and achieves. It puts a comparison with what the reader does today and meas
 widely used READMEs do, and leaves out their star charts, sponsors and testimonials. The owner set its 400-token limit.
 It has no trigger case, since paid runs ended.
 
+`repo-setup` is not one of them: it is the one entry that sets up a repository (owner, 2026-12-26). A first version wrote only
+the risk list and the ignore rules, which one sentence to an agent does as well, so it now covers the root files the owner's
+repositories share and calls `repo-instructions` and `write-readme` instead of repeating them. It asks for approval once, for the
+whole plan. OpenAI's [harness engineering](https://openai.com/index/harness-engineering/) keeps knowledge in `docs/` behind a
+short AGENTS.md, since an agent cannot see what the repository does not hold. A [study](https://arxiv.org/abs/2602.11988) of
+context files found that they raise cost and that, where documents exist, an overview in them does not bring an agent to the
+relevant files sooner; without documents they can help. So purpose, rules and decisions go to `docs/specs/`, and it writes no
+folder map and no empty document. From Claude Code's interactive `/init` it takes the order of looking, proposing and then
+writing. It is not named `init`, because by default that command writes only the instruction files. It leaves out project
+skills and CI, which depend on the language and host, and OpenAI's plan and quality documents, which are progress records.
+Path rules and hooks are proposed only with evidence from the repository (owner, 2026-12-26). A path rule has its text in
+`docs/specs/`, because only Claude Code reads `.claude/rules/`.
+
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
 measured with this repository's trigger eval. Having the lifecycle invoke them by name ties both sides to each other's
 changes. Keeping `audit-prompts` separate kept two descriptions competing for the same requests.

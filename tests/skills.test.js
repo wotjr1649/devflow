@@ -133,6 +133,8 @@ test('the core has its three headings and no frontmatter, link, backtick or comm
   assert.doesNotMatch(raw, /`|\bgit\b|\.git\b|devflow-check|\bnode\b/i)
 })
 
+// Codex lists skills by name only, so the core says when each independent skill is used (docs/specs/skills.md, Who does what).
+const SKILL_OCCASIONS = 'Use write-prompts to write briefs or handoffs for other sessions, write-docs for README, overview, decision record or spec, repo-instructions for AGENTS.md or CLAUDE.md, and decision-interview for interviews or questions that depend on earlier answers; none for plain questions, typos or one-line code fixes.'
 const SAFETY = [
   '- During a rebase or bisect, do only its steps. Edit or commit on the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking; on a detached HEAD create it there, named for the task. If no command can even with host approval, or the branch is unknown, hold edits and commits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
   "- Never push to the default branch or discard or commit others' work.",
@@ -168,7 +170,7 @@ test('only the user approves, code starts at build: ready, and only a listed pat
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   assert.ok(section(read(CORE), '## When to use devflow').includes('A change needs a contract the owner approves before code only if it touches a path listed there, needs several pull requests, or the user asks for one. '))
-  assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word."))
+  assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word.\n\n" + SKILL_OCCASIONS))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)

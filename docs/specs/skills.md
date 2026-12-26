@@ -3,7 +3,8 @@
 This spec owns how text agents read is written, the skill layout and the token budgets. The rules themselves are in
 [workflow](workflow.md), the working rules in the [core](../../skills/devflow/core.md).
 
-Contents: [Text agents read](#text-agents-read) · [Skill layout](#skill-layout) · [Skill descriptions](#skill-descriptions) ·
+Contents: [Text agents read](#text-agents-read) · [Skill layout](#skill-layout) · [Who does what](#who-does-what) ·
+[Skill descriptions](#skill-descriptions) ·
 [Budgets](#budgets)
 
 ## Text agents read
@@ -32,24 +33,38 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
   briefs; `references/deploy.md` merge, rollout, rollback and incidents. A reference links only its template.
 - `assets/contract.md` and `assets/REVIEW.md` are templates. Each opens with one header comment, and every placeholder is one
   `<...>` phrase. `scripts/` holds the [helper and the gate](checks.md).
-- `decision-interview`, `write-prompts`, `repo-instructions` and `write-docs` work without devflow and write only on the user's request.
-  Their skeletons are in `assets/`. `write-docs` holds the documents that stay in a repository and describe it: README, overview,
-  decisions and specs. A document that belongs to a procedure, such as a contract, REVIEW.md or a brief, stays with the skill of
-  that procedure.
+- `decision-interview`, `write-prompts`, `repo-instructions` and `write-docs` work without devflow, and their text names neither
+  it nor each other. Their skeletons are in `assets/`. The core names them with their [occasion](#who-does-what).
 - `repo-setup` is the entry for setting up a repository: it adds the missing [project files](repository.md#project-files) and root
   files after one approval, of the plan or of a contract where the change needs one. Only the user invokes it, because it
   writes project files. It hands AGENTS.md and CLAUDE.md to `repo-instructions`, with the two
   [AGENTS.md sentences](repository.md#project-agentsmd-format) word for word, and README.md, the overview, the decisions and
-  new specs to `write-docs`. Its reference
-  `rules-and-hooks.md` is read only when the repository shows a need for a path rule or a hook.
+  new specs to `write-docs`. Its reference `rules-and-hooks.md` is read only when the repository shows a need for a path rule or a hook.
 - Skill files are ASCII with LF endings and cite no plugin spec, so a session needs nothing outside the skills.
+
+## Who does what
+
+An agent uses the skill that fits when the user asks for its work or when the task produces it. A plain question, a typo and a
+one-line code fix need none. A skill the user explicitly asks to use is used in any case; only naming it is no such request.
+
+| Skill | Its work | Not its work |
+|---|---|---|
+| `devflow` | contracts, approval, review, merge and deployment, with the templates of contract and REVIEW.md | an ordinary change, which follows the core |
+| `write-prompts` | writing a brief or handoff for another session | carrying out one that was received; briefing a reviewer or implementer during devflow work, which follows `references/review.md` |
+| `write-docs` | README, overview, decisions and specs, also a changed rule, value or command on one line | a contract, REVIEW.md, a brief, or a broken link |
+| `repo-instructions` | AGENTS.md and CLAUDE.md, also one changed rule | a broken link |
+| `decision-interview` | a requested interview; decisions of the user where one answer changes the next question | open questions that can all be asked at once, which follow the core; approval and permission |
+| `repo-setup` | the first setup of a repository, only when the user starts it | later changes of one document |
+
+A brief that the user asks for as a document uses `write-prompts` and also keeps the rules of `references/review.md`. An interview asks
+in each round all that can be answered now, and a contract draft waits for all answers.
 
 ## Skill descriptions
 
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. It names no other
   skill.
 - Claude Code picks a skill by its description. Codex lists names only by default, so there the core, the
-  [AGENTS.md sentences](repository.md#project-agentsmd-format) or the user select devflow.
+  [AGENTS.md sentences](repository.md#project-agentsmd-format) or the user select devflow, and the core or the user the independent skills.
 - After a description change, the [trigger eval](eval.md) can measure routing.
 
 ## Budgets

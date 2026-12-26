@@ -5,7 +5,7 @@ description: Writes a repository's README, overview, decision records and specs 
 
 # Write repository documents
 
-Each kind has one skeleton for every repository. Write only what the user asks for.
+Each kind has one skeleton for every repository. Write only what the task needs.
 
 | Document | Answers | File | Read first |
 |---|---|---|---|

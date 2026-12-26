@@ -152,10 +152,13 @@ outside effect is found, or a call or spawn can set tool limits.
 ## Independent skills
 
 **Choice and reason.** Decision interviews, prompt writing, repository instructions and repository documents are independent
-skills shipped with the plugin. The devflow skill names none of them. Their bodies mention neither devflow nor each
-other, so they work in any repository.
+skills shipped with the plugin. Their bodies mention neither devflow nor each other, so they work in any
+repository. The core names four of them with their [occasion](../specs/skills.md#who-does-what) (name-skills, owner, 2026-12-26). In a
+month of the owner's Claude sessions 7 of 110 that delegated work used `write-prompts`, and none of 54 that edited agent instructions
+used `repo-instructions`; not each needed the skill. The names are in the core and not in the devflow skill, because ordinary work never
+loads that skill. They cost 67 tokens per session, and moving the skills' text into devflow would cost far more.
 Claude Code selects them by description; Codex CLI lists skills by name only unless `omit_skill_descriptions = false`
-is set, so there a skill is chosen by its name or an explicit mention.
+is set, so there a skill is chosen by its name, the core or an explicit mention.
 
 `write-prompts` ships one skeleton per frequent prompt kind in `assets/` (#549) and no longer audits prompts. The audit
 procedure it carried since #325 (verdicts, SHA-256 and pass counting) is replaced by a self-check before handover, and
@@ -191,10 +194,9 @@ Path rules and hooks are proposed only with evidence from the repository (owner,
 `docs/specs/`, because only Claude Code reads `.claude/rules/`.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be
-measured with this repository's trigger eval. Having the lifecycle invoke them by name ties both sides to each other's
-changes. Keeping `audit-prompts` separate kept two descriptions competing for the same requests.
+measured with this repository's trigger eval. Naming them in the devflow skill's references would reach only work that already loaded it. Keeping `audit-prompts` separate kept two descriptions competing for the same requests.
 
-**Revisit when.** These skills are repeatedly invoked wrongly during lifecycle work, they need to ship outside devflow,
+**Revisit when.** These skills are repeatedly invoked wrongly or stay unused although the core names them, they need to ship outside devflow,
 or they need different triggers often enough to split them again.
 
 ## Verification and integration

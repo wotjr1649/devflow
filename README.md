@@ -55,7 +55,8 @@ reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manua
 |---|---|---|---|
 | Ordinary change | “Fix the typo in the report header.” | Agree on the expected header, edit and test | No contract for this unlisted fix in one pull request (PR) |
 | Contract change | “Draft a contract for CSV export.” | One page of scope and checks | Before implementation |
-| [First setup](#adopt-devflow-in-an-existing-project) | `$devflow:repo-setup` in Codex or `/devflow:repo-setup` in Claude Code | Missing items and proposed files | Once before writing, for the plan or the required contract. None if complete |
+| [First setup](#independent-skills) | `$devflow:repo-setup` in Codex or `/devflow:repo-setup` in Claude Code | Missing shared files and proposed edits | Once for the plan or required contract. None if complete |
+| [Adoption](#adopt-devflow-in-an-existing-project) | `$devflow:devflow` “Adopt devflow here.” | Instructions, ignores and optional risk paths | Once for any changes, even with setup |
 | Incident | “Diagnose the error spike on this deployed revision. Read-only.” | A cited diagnosis separating observations from possible causes | A recovery action needs its own permission |
 
 The [core](skills/devflow/core.md) applies in every session and has no switch. It handles ordinary edits, branch rules
@@ -84,22 +85,24 @@ After you approve it, `approve` records its digest in `approval.json`. Editing t
 
 ### Independent skills
 
-The core names four skills that work in any repository. `decision-interview` structures questions, `write-prompts`
+[repo-setup](skills/repo-setup/SKILL.md) works from its folder alone. Invoke `$repo-setup` (Codex) or `/repo-setup` (Claude Code).
+Use the [prefixed commands](#use) with the plugin. It checks the README, agent instructions, Git files, check command,
+license, overview and decisions. Path rules and hooks need evidence.
+
+The core names four other independent skills. `decision-interview` structures questions, `write-prompts`
 drafts briefs and handoffs, `repo-instructions` writes AGENTS.md and CLAUDE.md, and `write-docs` writes READMEs in the
 requested languages, overviews, decisions and specs. Claude Code also uses descriptions. Codex CLI lists names by
 default. Name the skill or set `omit_skill_descriptions = false` under `[features]` and restart Codex.
 
 ### Adopt Devflow in an existing project
 
-Install the plugin and invoke [first setup](#use) in a fresh session. It runs only on request and preserves existing
-text. It checks the README, agent instructions, `.gitignore`, `.gitattributes`, risk paths you pick, overview,
-decisions, license and check command. It suggests path rules and hooks only with evidence of a need.
+Ask `$devflow:devflow` (Codex) or `/devflow:devflow` (Claude Code) to adopt devflow. Setup is independent.
+Request both together for one plan.
 
-Keep your instructions, checks, CI and review gates. No devflow config file is needed. Follow the
-[ignore rules](docs/specs/repository.md#project-files) for private notes and evidence and check staged files before
-committing. To enforce approvals in CI, add the [gate](docs/specs/checks.md#gate).
-The two [AGENTS.md sentences](docs/specs/repository.md#project-agentsmd-format) select devflow and check the branch
-if startup delivery fails. Without either source, [invoke the skill explicitly](#install).
+Review the [two AGENTS.md sentences](docs/specs/repository.md#project-agentsmd-format) for sessions missing the core,
+[Git ignores](docs/specs/repository.md#project-files) for private notes and evidence, and any risk paths you pick.
+Keep your checks and review gates. Inspect staged files. No config file is needed. For CI enforcement, add
+the [gate](docs/specs/checks.md#gate).
 
 ## Update
 

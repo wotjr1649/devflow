@@ -1,6 +1,6 @@
 interface:
   display_name: "Repository Setup"
   short_description: "Set up the root files every repository shares"
-  default_prompt: "Use $devflow:repo-setup to set up this repository."
+  default_prompt: "Use $repo-setup to set up this repository."
 policy:
   allow_implicit_invocation: false

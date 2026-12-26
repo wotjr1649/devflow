@@ -10,10 +10,10 @@ const path = require('path')
 const root = path.join(__dirname, '..')
 const read = rel => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n')
 const list = rel => fs.readdirSync(path.join(root, rel)).sort()
-const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-docs', 'write-prompts']
+const INDEPENDENT = ['decision-interview', 'repo-instructions', 'repo-setup', 'write-docs', 'write-prompts']
 const WRITE_PROMPTS_ASSETS = ['handoff.md', 'implement-brief.md', 'research-brief.md', 'review-brief.md']
 const ASSETS = { 'repo-instructions': ['AGENTS.md', 'CLAUDE.md'], 'write-docs': ['README.md', 'decisions.md', 'overview.md', 'spec.md'], 'write-prompts': WRITE_PROMPTS_ASSETS }
-const REFERENCES = { 'write-docs': ['readme.md'] }
+const REFERENCES = { 'repo-setup': ['rules-and-hooks.md'], 'write-docs': ['readme.md'] }
 const ENTRY = 'skills/devflow/SKILL.md'
 const CORE = 'skills/devflow/core.md'
 const SETUP = 'skills/repo-setup/SKILL.md'
@@ -43,9 +43,9 @@ const section = (text, heading) => {
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n')
 }
 
-test('the skills are the devflow entry, repo-setup and four independent skills, each named after its folder', () => {
+test('devflow and five independent skills match their folder names', () => {
   const names = list('skills')
-  assert.deepEqual(names, ['devflow', 'repo-setup', ...INDEPENDENT].sort())
+  assert.deepEqual(names, ['devflow', ...INDEPENDENT].sort())
   for (const name of names) {
     const front = frontOf(read(`skills/${name}/SKILL.md`))
     assert.match(front, new RegExp(`^name: ${name}$`, 'm'), name)
@@ -61,7 +61,7 @@ test('devflow ships the entry, the core, three references, two templates and the
   assert.deepEqual(list('skills/devflow/scripts'), ['devflow-check.cjs', 'devflow-gate.cjs'])
 })
 
-test('independent skills ship as SKILL.md and agents/openai.yaml without mentioning devflow or each other', () => {
+test('independent skills have self-contained folders', () => {
   for (const name of INDEPENDENT) {
     const entries = fs.readdirSync(path.join(root, 'skills', name), { recursive: true }).map(f => f.replace(/\\/g, '/'))
     const assets = ASSETS[name] ?? []
@@ -70,20 +70,24 @@ test('independent skills ship as SKILL.md and agents/openai.yaml without mention
     for (const rel of [`skills/${name}/SKILL.md`, `skills/${name}/agents/openai.yaml`, ...references.map(r => `skills/${name}/references/${r}`), ...assets.map(a => `skills/${name}/assets/${a}`)]) {
       const text = read(rel)
       assert.doesNotMatch(text, /devflow|\.\.\//i, rel)
+      if (name === 'repo-setup') assert.doesNotMatch(text, /risk-paths|\/\.work\/|\/artifacts\/|build: ready/i, rel)
       for (const other of INDEPENDENT.filter(n => n !== name)) assert.ok(!text.includes(other), `${rel} names ${other}`)
     }
-    assert.match(read(`skills/${name}/agents/openai.yaml`), /^policy:\n  allow_implicit_invocation: true$/m, name)
+    const implicit = name !== 'repo-setup'
+    assert.match(read(`skills/${name}/agents/openai.yaml`), new RegExp('^policy:\\n  allow_implicit_invocation: ' + implicit + '$', 'm'), name)
   }
 })
 
-test('repo-setup is explicit and matches project instructions and list approval', () => {
-  assert.deepEqual(fs.readdirSync(path.join(root, 'skills/repo-setup'), { recursive: true }).map(f => f.replace(/\\/g, '/')).sort(), ['SKILL.md', 'agents', 'agents/openai.yaml', 'references', 'references/rules-and-hooks.md'])
+test('only explicit adoption in devflow supplies project policy', () => {
   assert.match(frontOf(read(SETUP)), /^disable-model-invocation: true$/m)
-  assert.match(read('skills/repo-setup/agents/openai.yaml'), /^policy:\n  allow_implicit_invocation: false$/m)
-  assert.match(read(SETUP), /Include the list itself if base CI requires approval for it\./)
+  assert.match(read('skills/repo-setup/agents/openai.yaml'), /default_prompt: .*\$repo-setup\b/)
+  const adoption = section(read(CONTRACT), '## Adopt devflow')
+  assert.match(adoption, /Only when asked to adopt/)
+  assert.match(adoption, /\/\.work\/.*\/artifacts\/.*shared `\.gitignore`/)
+  assert.match(read(ENTRY), /On explicit adoption .*no new list.*U\+FFFD/)
   const sentences = text => /^```markdown\n(Load the devflow skill[\s\S]*?)\n```$/m.exec(text)?.[1]
-  assert.ok(sentences(read(SETUP)))
-  assert.equal(sentences(read(SETUP)), sentences(read('docs/specs/repository.md')))
+  assert.ok(sentences(adoption))
+  assert.equal(sentences(adoption), sentences(read('docs/specs/repository.md')))
 })
 
 test('skill descriptions say what then when in two sentences, in the third person, and name no other skill', () => {
@@ -107,11 +111,11 @@ test('skill files are ASCII with LF endings and one final newline', () => {
   }
 })
 
-// docs/specs/skills.md, Skill layout: the entry links the core and the references, a reference only a template, repo-setup the two skills it hands files to.
+// docs/specs/skills.md, Skill layout: the entry links the core and the references, a reference only a template, repo-setup its own reference.
 const LINKS = {
   [ENTRY]: ['core.md', 'references/contract.md', 'references/deploy.md', 'references/review.md'],
   [CORE]: [], [CONTRACT]: ['../assets/contract.md'], [REVIEW]: ['../assets/REVIEW.md'], [DEPLOY]: [],
-  [SETUP]: ['../repo-instructions/SKILL.md', '../write-docs/SKILL.md', 'https://github.com/wotjr1649/devflow', 'references/rules-and-hooks.md'],
+  [SETUP]: ['references/rules-and-hooks.md'],
   [SETUP_EXTRAS]: [],
   ...Object.fromEntries(TEMPLATES.map(rel => [rel, []])),
 }
@@ -170,7 +174,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   assert.ok(section(read(CORE), '## When to use devflow').includes('Load devflow first for list changes (renames and spelling variants included). Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. '))
-  assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path\..*If unclear, hold and ask\./)
+  assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path\. Exclude advisory jobs\..*If unclear, hold and ask\./)
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word.\n\n" + SKILL_OCCASIONS))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))

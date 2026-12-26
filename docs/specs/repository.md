@@ -8,11 +8,12 @@ Contents: [Project files](#project-files) · [Project AGENTS.md format](#project
 
 ## Project files
 
-- An adopting project needs no configuration file. Contracts are in `docs/changes/<id>/` ([workflow](workflow.md#contract)),
-  lasting rules in `docs/specs/`, and an optional list of risk paths in `docs/risk-paths.txt` ([format](checks.md#gate)). A
-  project that wants CI to check the list copies the two scripts and runs the gate from its base.
-- Private notes and worktrees go in ignored `/.work/`, private evidence in ignored `/artifacts/`. Confirm the ignore rules with
-  `git check-ignore -v`; they do not cover tracked files.
+- On explicit adoption, `devflow` proposes [two sentences](#project-agentsmd-format), Git ignores and user-selected
+  risk paths. Preserve existing rules. Skip Git files without Git. No config file is needed.
+- Keep [contracts](workflow.md#contract) in `docs/changes/<id>/`, lasting rules in `docs/specs/` and optional
+  risk paths in `docs/risk-paths.txt`. For CI, copy both scripts and run the [gate](checks.md#gate) from the base.
+- Ignore private notes and worktrees in `/.work/` and evidence in `/artifacts/`. Verify shared `.gitignore`
+  coverage with `git check-ignore -v --no-index`. Check tracked files separately with `git ls-files`.
 - Text files use LF on every system (`* text=auto eol=lf`), because hook scripts and digests depend on it.
 
 ## Project AGENTS.md format

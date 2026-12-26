@@ -21,7 +21,7 @@ The format is the skeleton of `repo-instructions` for [AGENTS.md](../../skills/r
 [CLAUDE.md](../../skills/repo-instructions/assets/CLAUDE.md), with these two sentences under "Read what your task touches":
 
 ```markdown
-Load the devflow skill before a change that touches a path in docs/risk-paths.txt, needs several pull requests or a contract the user asked for, and to approve, review, merge, deploy or diagnose an incident.
+Load the devflow skill before changing paths in docs/risk-paths.txt (including the list itself if the base branch's CI requires approval for it or coverage is unclear), for multiple PRs or a requested contract, and to approve, review, merge, deploy or diagnose an incident.
 Check the branch (.git/HEAD) before editing, and never push to the default branch.
 ```
 

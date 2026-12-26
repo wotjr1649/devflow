@@ -20,7 +20,12 @@ Each contract has one owner: workflow (this file), [safety](safety.md), [checks]
 - **Contract.** The same, after the owner approves a contract.
 
 A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull
-requests, or the user asks for one. Its subject, its size and its file count do not decide it.
+requests, or the user asks for one. Subject, size and file count do not decide it.
+
+For the list itself, check the base branch's existing CI. Count it as listed if missing approval fails CI for that
+target branch and path, including creation, deletion or either side of a rename. Match as the gate does (NFC, uppercase,
+lowercase). A copied script or advisory job alone does not count. If unclear, hold that edit and ask. Other paths
+need no such lookup.
 
 - The agent and the reviewer may suggest a contract in a sentence, and the user decides. A listed path is lowered only by
   changing the list.

@@ -1,7 +1,7 @@
 These rules apply to every task and grant no authority.
 
 ## When to use devflow
-Before every edit or commit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. A change needs a contract the owner approves before code only if it touches a path listed there, needs several pull requests, or the user asks for one. Load the devflow skill for it, and to approve, review, merge, deploy or diagnose an incident, even read-only. Otherwise agree when it is done, edit and check. Report what cannot be undone; change real data only on the user's word.
+Before every edit or commit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. Include the list itself if base CI requires approval for it. Ask if unclear. Load the devflow skill for contracts, approval, review, merge, deployment or incident diagnosis, even read-only. Otherwise agree when done, edit and check. Report what cannot be undone; change real data only on the user's word.
 
 Use write-prompts to write briefs or handoffs for other sessions, write-docs for README, overview, decision record or spec, repo-instructions for AGENTS.md or CLAUDE.md, and decision-interview for interviews or questions that depend on earlier answers; none for plain questions, typos or one-line code fixes.
 
@@ -20,5 +20,5 @@ Use write-prompts to write briefs or handoffs for other sessions, write-docs for
 - Resolve technical facts from evidence and state low-risk technical assumptions. Code never settles business rules or authority; the user does. Ask open decisions together, recommended first with each outcome; reopen settled ones only on new evidence or request.
 - Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a hard bug or irreversible change. After two failed fixes of one problem, ask the user.
 - Never skip, weaken or offer to skip a gate, approval or required check.
-- Keep documents and reports to what is needed, without retelling the diff; reports name what failed or is unchecked.
+- Keep documents brief and start concise replies with results, approval status, risks, failures and unverified items without diff recaps.
 - When the request and its tests are done, stop; only mention other improvements.

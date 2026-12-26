@@ -51,54 +51,55 @@ reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manua
 
 ## Use
 
-Ask in plain words. The [devflow skill](skills/devflow/SKILL.md) finds the change from its folder, Git and the pull
-request on every request; nothing is stored between sessions. An ordinary change does not load it.
+| Task | Example request | First result | When you approve |
+|---|---|---|---|
+| Ordinary change | “Fix the typo in the report header.” | Agree on the expected header, edit and test | No contract for this unlisted fix in one pull request (PR) |
+| Contract change | “Draft a contract for CSV export.” | One page of scope and checks | Before implementation |
+| [First setup](#adopt-devflow-in-an-existing-project) | `$devflow:repo-setup` in Codex or `/devflow:repo-setup` in Claude Code | Missing items and proposed files | Once before writing, for the plan or the required contract. None if complete |
+| Incident | “Diagnose the error spike on this deployed revision. Read-only.” | A cited diagnosis separating observations from possible causes | A recovery action needs its own permission |
 
-The core ([`skills/devflow/core.md`](skills/devflow/core.md)) says when a change needs a contract and carries the branch
-safety lines and the working rules. It applies in every conversation and has no switch. Required approvals and checks stay
-in force.
-
-| Start here | Example request | First outcome |
-| --- | --- | --- |
-| Ordinary change | “Add a CSV export option to the report command.” | Agree what is done when, edit, run the affected tests; no documents or approval. |
-| Change with a contract | “Write a contract for the change to the public response format.” | A draft contract, then one request for your approval before code. |
-| Operational signal | “Diagnose the production incident behind the elevated error rate for this deployed revision. Read-only.” | A cited diagnosis that keeps observation apart from cause. |
+The [core](skills/devflow/core.md) applies in every session and has no switch. It handles ordinary edits, branch rules
+and checks. For a contract, review or merge, the [devflow skill](skills/devflow/SKILL.md) finds the change afresh from
+its folder, Git and the PR.
 
 ### Contract and approval
 
-A change needs a contract only when it touches a path in `docs/risk-paths.txt`, needs several pull requests, or you ask
-for one. List there the paths whose changes need your approval, such as permissions, migrations or deployment; without
-the list such a change starts without a contract, and only a pull request brings its review. The contract is
-`docs/changes/<id>/contract.md`, from the [template](skills/devflow/assets/contract.md). After you approve it, the agent
-runs the helper's `approve`, which writes `approval.json` bound to the file's digest, and `approval <folder>` reports a
-later edit as stale. The record shows what was approved, not by whom: anyone who can write the file can make a valid one.
-Where you must prove the approver, use your host's required reviews and branch protection. Folders with `intent.md` and `plan.md` from earlier versions stay valid. Check and review evidence
-goes to the pull request body, or without a pull request to the report. [Workflow contract](docs/specs/workflow.md)
+A contract is required only for a listed path, several PRs or a request for a contract. List paths such as permissions,
+migrations or deployment in `docs/risk-paths.txt`. The list itself also counts when the target branch's CI requires
+approval for it, even on first creation.
+
+For CSV export the agent drafts `docs/changes/csv-export/contract.md` from the [template](skills/devflow/assets/contract.md).
+After you approve it, `approve` records its digest in `approval.json`. Editing the contract makes the record stale.
+
+- **Content.** The [helper](docs/specs/checks.md#running-it) command `approval docs/changes/csv-export` reports
+  `build: ready` for a matching record. Anyone with write access can create one.
+  Use host reviews and branch protection to verify the approver.
+- **PR gate.** Put `Change: csv-export` on its own line. The [gate](docs/specs/checks.md#gate) can pass a PR
+  containing only that draft without checking approval. A finished contract cannot cover new work unchanged.
+- **Merge readiness.** Check the committed PR head, required checks and independent review. A local record alone
+  is insufficient. Record evidence in the PR body or, without a PR, in the report.
+- **Permission.** [Merging](skills/devflow/references/deploy.md#merge) still needs your explicit request.
+
+[Earlier contracts](docs/specs/workflow.md#contract) with `intent.md` and `plan.md` stay valid.
 
 ### Independent skills
 
-The four independent skills (`decision-interview`, `write-prompts`, which ships prompt and brief skeletons,
-`repo-instructions`, which ships AGENTS.md and CLAUDE.md skeletons, and `write-docs`, which ships skeletons for a README in
-each language you name, an overview, decisions and specs) work in any repository. The core tells
-an agent when to use each. Claude Code also selects them by their descriptions. Codex CLI lists skills by name only by default, so name the skill in the request or set
-`omit_skill_descriptions = false` under `[features]` in the Codex configuration and restart Codex.
+The core names four skills that work in any repository. `decision-interview` structures questions, `write-prompts`
+drafts briefs and handoffs, `repo-instructions` writes AGENTS.md and CLAUDE.md, and `write-docs` writes READMEs in the
+requested languages, overviews, decisions and specs. Claude Code also uses descriptions. Codex CLI lists names by
+default. Name the skill or set `omit_skill_descriptions = false` under `[features]` and restart Codex.
 
 ### Adopt Devflow in an existing project
 
-Install the plugin, open the checkout in a fresh session and run `/devflow:repo-setup` in Claude Code or
-`$devflow:repo-setup` in Codex; it runs only when you invoke it. It checks the root files every repository shares, shows one
-plan with what is missing, and writes after you approve: README.md, AGENTS.md and CLAUDE.md, `.gitignore`, `.gitattributes`,
-`docs/risk-paths.txt` with paths you pick, `docs/specs/` with an overview and decisions, and a check command. It proposes rules
-for certain paths and hooks only where the repository shows a need. Existing text stays.
+Install the plugin and invoke [first setup](#use) in a fresh session. It runs only on request and preserves existing
+text. It checks the README, agent instructions, `.gitignore`, `.gitattributes`, risk paths you pick, overview,
+decisions, license and check command. It suggests path rules and hooks only with evidence of a need.
 
-A project needs no devflow configuration file; keep its
-instructions, check commands, CI and review gates. Use the [project ignore
-rules](docs/specs/repository.md#project-files) for private evidence and notes, and check the staged file list before
-committing. A project that wants CI to hold a listed path without approval also adds the
-[gate](docs/specs/checks.md#gate). The delivered core already directs agents to load devflow for a change that needs a
-contract. Add the two sentences of the [project AGENTS.md format](docs/specs/repository.md#project-agentsmd-format) so
-that a host which skips delivery still selects devflow and checks the branch; without both, devflow runs only when
-invoked (`/devflow`).
+Keep your instructions, checks, CI and review gates. No devflow config file is needed. Follow the
+[ignore rules](docs/specs/repository.md#project-files) for private notes and evidence and check staged files before
+committing. To enforce approvals in CI, add the [gate](docs/specs/checks.md#gate).
+The two [AGENTS.md sentences](docs/specs/repository.md#project-agentsmd-format) select devflow and check the branch
+if startup delivery fails. Without either source, [invoke the skill explicitly](#install).
 
 ## Update
 

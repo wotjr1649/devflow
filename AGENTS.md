@@ -4,7 +4,7 @@
 The [owning spec](docs/specs/workflow.md#contract-owners) prevails, granting no external, host or security authority;
 fix it when wrong.
 
-Load the devflow skill before a change that touches a path in docs/risk-paths.txt, needs several pull requests or a contract the user asked for, and to approve, review, merge, deploy or diagnose an incident.
+Load the devflow skill before changing paths in docs/risk-paths.txt (including the list itself if the base branch's CI requires approval for it or coverage is unclear), for multiple PRs or a requested contract, and to approve, review, merge, deploy or diagnose an incident.
 Check the branch (.git/HEAD) before editing.
 
 ## Commands

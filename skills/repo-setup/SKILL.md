@@ -14,13 +14,13 @@ Add only what is missing and keep existing text, so a second run proposes only w
 
 | Item | Complete when | Written by |
 |---|---|---|
-| `README.md` | it exists | [write-readme](../write-readme/SKILL.md) |
+| `README.md` | it exists | [write-docs](../write-docs/SKILL.md) |
 | `AGENTS.md`, `CLAUDE.md` | `AGENTS.md` says what the two lines below say and names the check command; `CLAUDE.md` imports `@AGENTS.md` | [repo-instructions](../repo-instructions/SKILL.md) |
 | `.gitignore` | it ignores `/.work/` (private notes, worktrees) and `/artifacts/` (private evidence) | this skill |
 | `.gitattributes` | it sets line endings, by default `* text=auto eol=lf` | this skill |
 | `docs/risk-paths.txt` | it exists | this skill |
-| `docs/specs/overview.md` | purpose, scope, what is out of scope and rules that must hold are written down | this skill |
-| `docs/specs/decisions.md` | choices the code does not explain are written down, each with its reason and when to revisit it | this skill |
+| `docs/specs/overview.md` | purpose, scope, what is out of scope and rules that must hold are written down | write-docs |
+| `docs/specs/decisions.md` | choices the code does not explain are written down, each with its reason and when to revisit it | write-docs |
 | Check command | one known command runs the checks | this skill |
 | `LICENSE` | it exists, or the repository is not public | the user picks |
 
@@ -29,7 +29,7 @@ Load the devflow skill before a change that touches a path in docs/risk-paths.tx
 Check the branch (.git/HEAD) before editing, and never push to the default branch.
 ```
 
-The first line stays even when no risk list is written. Begin `decisions.md` with: "Lasting decisions with their reasons. A rule is written in the document that owns it, and a decision about one change in its contract under `docs/changes/`."
+The first line stays even when no risk list is written. Any other new document in `docs/specs/` also follows write-docs.
 
 Read [rules and hooks](references/rules-and-hooks.md) only when step 1 shows a convention for some paths, a formatter or one-file check run by hand, or generated files; its proposals join the plan. Otherwise leave both out.
 
@@ -43,9 +43,9 @@ Change nothing. Read the root files, manifests, CI configuration, existing docum
 ## 2. Agree on one plan
 Whenever there is nothing to propose or nothing left to write, go to the report without asking for approval.
 
-Show the table with each item's state, then what you would write: each new file in full, with a gap marked where an answer is needed, and changes to existing files as a diff. For a missing `README.md`, `AGENTS.md` or `CLAUDE.md`, read its linked skill and skeleton in full now, so that its open questions are asked here too. Ask everything at once:
+Show the table with each item's state, then what you would write: each new file in full, with a gap marked where an answer is needed, and changes to existing files as a diff. For a missing document, read the skill that writes it and its skeleton in full now, so that its open questions are asked here too. Ask everything at once:
 
-- **Purpose and rules**, only where the repository does not say. In an empty repository ask what it is for and which stack it will use.
+- **Purpose, rules and decisions**, only where the repository does not say; for a decision also its reason and when to revisit it. Leave a document out of the plan while an answer it needs to be complete is missing, and say so. In an empty repository ask what it is for and which stack it will use.
 - **Risk paths.** A change to a listed path waits for a contract the user approves, so a long list slows ordinary work. Suggest the few existing paths where a mistake widens access, exposes or loses data, or ships unchecked, each with a reason: permissions, migrations, deployment, CI. The user picks; with none picked, write no file. One path from the root per line in UTF-8, as `.github/workflows`, without `./` or `/` in front or `/` at the end; it covers everything below it. `#` starts a comment anywhere in a line. A path with `#`, `*`, `?`, `[`, `]`, a backslash, a control or line separator character, a space at either end, or an empty, `.` or `..` part cannot be listed; say so instead of listing a changed name.
 - **Check command.** Prefer the command the repository has, and read what it writes. Propose a `scripts/verify` script, in a script language already used there, only when the checks are spread over several commands. With no checks, say so and invent none.
 - **License**, only for a public repository without one. Take the full text from `gh api licenses/<key>` or the license's own site, never from memory.

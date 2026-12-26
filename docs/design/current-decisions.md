@@ -151,7 +151,7 @@ outside effect is found, or a call or spawn can set tool limits.
 
 ## Independent skills
 
-**Choice and reason.** Decision interviews, prompt writing, repository instructions and READMEs are independent
+**Choice and reason.** Decision interviews, prompt writing, repository instructions and repository documents are independent
 skills shipped with the plugin. The devflow skill names none of them. Their bodies mention neither devflow nor each
 other, so they work in any repository.
 Claude Code selects them by description; Codex CLI lists skills by name only unless `omit_skill_descriptions = false`
@@ -167,14 +167,19 @@ repository has one layout. It replaced an instruction-design skill whose audits 
 prompt-audit` now covers; measured studies found check commands useful and overviews and maps without measured
 benefit, so the skeleton keeps commands, traps and pointers only.
 
-`write-readme` ships one README skeleton, because the owner's repositories each had their own order and hid what a project
-does and achieves. It puts a comparison with what the reader does today and measured results before installation, as
-widely used READMEs do, and leaves out their star charts, sponsors and testimonials. The owner set its [limit](../specs/skills.md#budgets).
-It has no trigger case, since paid runs ended.
+`write-docs` ships one skeleton each for README, overview, decisions and specs (owner, 2026-12-26). It began as a skill for the
+README alone. The owner's repositories each had their own order for a README, kept decisions in one file or one file each, and had no
+common shape for specs, although every changed rule goes into one. The README skeleton puts a comparison with what the reader does
+today and measured results before installation, as widely used READMEs do, and leaves out their star charts, sponsors and testimonials.
+An existing document keeps its path and name and takes the skeleton only on request, because moving files breaks links; a repository
+with one file per decision keeps that form. Contracts, REVIEW.md, briefs and agent instructions already have skeletons and stay with the
+skills whose procedure uses them. Changelogs and development guides are left out: few of the repositories have one. It writes
+only what is asked, since no measurement shows that more documents help agents. The owner set its
+[limit](../specs/skills.md#budgets). It has no trigger case, since paid runs ended.
 
 `repo-setup` is not one of them: it is the one entry that sets up a repository (owner, 2026-12-26). A first version wrote only
 the risk list and the ignore rules, which one sentence to an agent does as well, so it now covers the root files the owner's
-repositories share and calls `repo-instructions` and `write-readme` instead of repeating them. It asks for approval once, for the
+repositories share and calls `repo-instructions` and `write-docs` instead of repeating them. It asks for approval once, for the
 whole plan. OpenAI's [harness engineering](https://openai.com/index/harness-engineering/) keeps knowledge in `docs/` behind a
 short AGENTS.md, since an agent cannot see what the repository does not hold. A [study](https://arxiv.org/abs/2602.11988) of
 context files found that they raise cost and that, where documents exist, an overview in them does not bring an agent to the

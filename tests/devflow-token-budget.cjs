@@ -19,10 +19,10 @@ const TOTAL_CAP = 2600
 const DESCRIPTIONS_CAP = 250
 const AGENTS_CAP = 390
 // Each counted alone, outside the total.
-const OTHER_CAPS = { 'write-readme/SKILL.md': 500, 'repo-setup/SKILL.md': 2000, 'repo-setup/references/rules-and-hooks.md': 900 }
+const OTHER_CAPS = { 'write-docs/SKILL.md': 500, 'write-docs/references/readme.md': 400, 'repo-setup/SKILL.md': 2000, 'repo-setup/references/rules-and-hooks.md': 900 }
 // Each spec, active change document and independent SKILL.md stays under this (#429).
 const DOCUMENT_LIMIT = 5000
-const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts', 'write-readme']
+const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-docs', 'write-prompts']
 const encoder = get_encoding('o200k_base')
 const count = text => encoder.encode(text.replace(/\r\n/g, '\n'), [], []).length
 const fail = message => { console.log(message); process.exitCode = 1 }
@@ -63,7 +63,7 @@ try {
   const budgets = read(path.join(root, 'docs', 'specs', 'skills.md'))
   for (const [label, cap] of [['core `skills/devflow/core.md`', CAPS[CORE]], ['`hooks/core.json` `additionalContext`', INJECTION_CAP],
     ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/contract.md`', CAPS[reference('contract')]], ['each of `references/review.md`, `references/deploy.md`', REVIEW_DEPLOY_CAP], ['core, entry and the three references', TOTAL_CAP],
-    ['descriptions of the skills a model can pick', DESCRIPTIONS_CAP], ['project AGENTS.md', AGENTS_CAP], ['independent `skills/write-readme/SKILL.md`', OTHER_CAPS['write-readme/SKILL.md']], ['`skills/repo-setup/SKILL.md`', OTHER_CAPS['repo-setup/SKILL.md']],
+    ['descriptions of the skills a model can pick', DESCRIPTIONS_CAP], ['project AGENTS.md', AGENTS_CAP], ['independent `skills/write-docs/SKILL.md`', OTHER_CAPS['write-docs/SKILL.md']], ['`skills/write-docs/references/readme.md`', OTHER_CAPS['write-docs/references/readme.md']], ['`skills/repo-setup/SKILL.md`', OTHER_CAPS['repo-setup/SKILL.md']],
     ['`skills/repo-setup/references/rules-and-hooks.md`', OTHER_CAPS['repo-setup/references/rules-and-hooks.md']], ['a spec, change document', DOCUMENT_LIMIT]]) {
     const row = budgets.split('\n').find(line => line.startsWith('| ' + label))
     if (!row || Number(row.split('|')[2].replace(/[^0-9]/g, '')) !== cap) fail(`docs/specs/skills.md: the budget row "${label}" is not ${cap}`)

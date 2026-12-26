@@ -69,8 +69,8 @@ goes to the pull request body, or without a pull request to the report. [Workflo
 ### Independent skills
 
 The four independent skills (`decision-interview`, `write-prompts`, which ships prompt and brief skeletons,
-`repo-instructions`, which ships AGENTS.md and CLAUDE.md skeletons, and `write-readme`, which ships a README skeleton and
-writes each language you name) work in any repository. Claude Code selects them by
+`repo-instructions`, which ships AGENTS.md and CLAUDE.md skeletons, and `write-docs`, which ships skeletons for a README in
+each language you name, an overview, decisions and specs) work in any repository. Claude Code selects them by
 their descriptions. Codex CLI lists skills by name only by default, so name the skill in the request or set
 `omit_skill_descriptions = false` under `[features]` in the Codex configuration and restart Codex.
 

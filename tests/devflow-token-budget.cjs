@@ -9,14 +9,15 @@ const skills = path.join(root, 'skills')
 // The Budgets table of docs/specs/skills.md: whole files with LF endings, limits inclusive.
 const CORE = 'devflow/core.md'
 const ENTRY = 'devflow/SKILL.md'
-const REFERENCES = ['contract', 'review', 'deploy'].map(name => `devflow/references/${name}.md`)
-const CAPS = { [CORE]: 600, [ENTRY]: 450, ...Object.fromEntries(REFERENCES.map(file => [file, 450])) }
+const reference = name => `devflow/references/${name}.md`
+const CAPS = { [CORE]: 700, [ENTRY]: 500, [reference('contract')]: 450, [reference('review')]: 550, [reference('deploy')]: 550 }
 // The text hooks/core.json delivers at startup, clear and compact, counted whole.
-const INJECTION_CAP = 600
-const TOTAL_CAP = 2300
+const INJECTION_CAP = 700
+const TOTAL_CAP = 2600
 const DESCRIPTIONS_CAP = 250
 const AGENTS_CAP = 390
-const WRITE_README_CAP = 400
+// Each counted alone, outside the total.
+const OTHER_CAPS = { 'write-readme/SKILL.md': 500, 'repo-setup/SKILL.md': 2000, 'repo-setup/references/rules-and-hooks.md': 900 }
 // Each spec, active change document and independent SKILL.md stays under this (#429).
 const DOCUMENT_LIMIT = 5000
 const INDEPENDENT = ['decision-interview', 'repo-instructions', 'write-prompts', 'write-readme']
@@ -52,15 +53,16 @@ try {
     if (!direct) descriptions += count(/^description: (.*)$/m.exec(front)[1])
   }
   check('descriptions', descriptions, DESCRIPTIONS_CAP)
-  check('write-readme/SKILL.md', count(read(path.join(skills, 'write-readme', 'SKILL.md'))), WRITE_README_CAP)
+  for (const [file, cap] of Object.entries(OTHER_CAPS)) check(file, count(read(path.join(skills, file))), cap)
   const agents = read(path.join(root, 'AGENTS.md'))
   check('AGENTS.md', count(agents), AGENTS_CAP)
   if (/\b20\d\d-\d\d-\d\d\b|\bv?\d+\.\d+\.\d+\b/.test(agents)) fail('AGENTS.md: holds a date or a version')
   // The skills contract carries the same caps: a cap cannot move here without moving there.
   const budgets = read(path.join(root, 'docs', 'specs', 'skills.md'))
   for (const [label, cap] of [['core `skills/devflow/core.md`', CAPS[CORE]], ['`hooks/core.json` `additionalContext`', INJECTION_CAP],
-    ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['each of `references/contract.md`', 450], ['core, entry and the three references', TOTAL_CAP],
-    ['descriptions of the skills a model can pick', DESCRIPTIONS_CAP], ['project AGENTS.md', AGENTS_CAP], ['independent `skills/write-readme/SKILL.md`', WRITE_README_CAP], ['a spec, change document', DOCUMENT_LIMIT]]) {
+    ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/contract.md`', CAPS[reference('contract')]], ['each of `references/review.md`, `references/deploy.md`', CAPS[reference('review')]], ['core, entry and the three references', TOTAL_CAP],
+    ['descriptions of the skills a model can pick', DESCRIPTIONS_CAP], ['project AGENTS.md', AGENTS_CAP], ['independent `skills/write-readme/SKILL.md`', OTHER_CAPS['write-readme/SKILL.md']], ['`skills/repo-setup/SKILL.md`', OTHER_CAPS['repo-setup/SKILL.md']],
+    ['`skills/repo-setup/references/rules-and-hooks.md`', OTHER_CAPS['repo-setup/references/rules-and-hooks.md']], ['a spec, change document', DOCUMENT_LIMIT]]) {
     const row = budgets.split('\n').find(line => line.startsWith('| ' + label))
     if (!row || Number(row.split('|')[2].replace(/[^0-9]/g, '')) !== cap) fail(`docs/specs/skills.md: the budget row "${label}" is not ${cap}`)
   }

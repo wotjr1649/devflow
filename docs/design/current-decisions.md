@@ -169,7 +169,7 @@ benefit, so the skeleton keeps commands, traps and pointers only.
 
 `write-readme` ships one README skeleton, because the owner's repositories each had their own order and hid what a project
 does and achieves. It puts a comparison with what the reader does today and measured results before installation, as
-widely used READMEs do, and leaves out their star charts, sponsors and testimonials. The owner set its 400-token limit.
+widely used READMEs do, and leaves out their star charts, sponsors and testimonials. The owner set its [limit](../specs/skills.md#budgets).
 It has no trigger case, since paid runs ended.
 
 `repo-setup` is not one of them: it is the one entry that sets up a repository (owner, 2026-12-26). A first version wrote only

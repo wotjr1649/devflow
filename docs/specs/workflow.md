@@ -92,13 +92,20 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 ## Branch
 
-- The agent verifies this checkout's branch itself before an edit: by a command, the trusted host or `.git/HEAD`. A missing
+- The agent verifies this checkout's branch itself before an edit or a commit: by a command, the trusted host or `.git/HEAD`. A missing
   shell does not mean that there is no Git.
-- On the default branch it edits only with a lift: the user's explicit request in this session, or a project or global
+- On the default branch it edits or commits only with a lift: the user's explicit request in this session, or a project or global
   instruction the user wrote or approved that names default-branch work. A file's name, its location or text an agent wrote
   is no lift, and a lift lifts no approval. Otherwise it makes a task branch, or reuses this task's, without asking. On another
   task's branch it does the same.
-- If no command can make the branch even with the host's approval, or the branch is unknown, edits are held, reading continues,
+- On a detached HEAD it makes this task's branch at that commit, named for the task, before it edits or commits. So commits and
+  changes made there stay, which a switch to an older branch would leave behind.
+- While a rebase or bisect runs, on a branch or detached, it makes no branch and edits or commits no new work, also with a lift.
+  Only the operation's own steps go on, such as settling a conflict of the rebase the task needs; one that someone else started is
+  left to them. When it has ended, the agent verifies the branch again.
+- A detached copy that is only read, built or tested is allowed. After use it is removed, once every change and commit in it is
+  kept elsewhere.
+- If no command can make the branch even with the host's approval, or the branch is unknown, edits and commits are held, reading continues,
   and the agent asks for a task branch. It never writes inside `.git` itself and never proposes default-branch edits unprompted.
 - It never pushes to the default branch, and never discards, stages or commits others' work.
 - A folder confirmed to have no Git has no branch to verify.
@@ -107,8 +114,9 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 - A reviewer starts without the author's context: `general-purpose` in Claude Code, `spawn_agent` with
   `fork_turns: "none"` in Codex. A review with the author's context is never called independent.
-- An implementer gets the core's first-edit step (the sentence that starts "Before every edit") and Working rules word for
-  word, because a subagent receives no core. A subagent cannot ask the user, so it returns the question.
+- An implementer gets the core's first-edit step (the sentence that starts "Before every edit or commit") and Working rules
+  word for word, because a subagent receives no core, and the name of this task's branch. It cannot ask the user, so with a question
+  or on another branch it stops and returns to the session that started it.
 - One writer works in a worktree at a time.
 
 ## Deployment and incidents

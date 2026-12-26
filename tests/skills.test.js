@@ -132,7 +132,7 @@ test('the core has its three headings and no frontmatter, link, backtick or comm
 })
 
 const SAFETY = [
-  '- Edit the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking. If no command can even with host approval, or the branch is unknown, hold edits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
+  '- During a rebase or bisect, do only its steps. Edit or commit on the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task\'s branch without asking; on a detached HEAD create it there, named for the task. If no command can even with host approval, or the branch is unknown, hold edits and commits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.',
   "- Never push to the default branch or discard or commit others' work.",
 ]
 const WORKING_RULES = [
@@ -149,12 +149,13 @@ const WORKING_RULES = [
   '- Keep documents and reports to what is needed, without retelling the diff; reports name what failed or is unchecked.',
   '- When the request and its tests are done, stop; only mention other improvements.',
 ]
-const FIRST_STEP = 'Before every edit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
+const FIRST_STEP = 'Before every edit or commit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
 test('the core keeps its first step, Safety lines and Working rules, and an implementer brief passes the step and the rules on', () => {
   assert.ok(section(read(CORE), '## When to use devflow').trim().startsWith(FIRST_STEP))
   assert.equal(section(read(CORE), '## Safety').trim(), SAFETY.join('\n'))
   assert.equal(section(read(CORE), '## Working rules').trim(), WORKING_RULES.join('\n'))
   assert.match(read(REVIEW), /may commit but never push or publish, and the core's first-edit step and Working rules word for word/)
+  assert.match(read(REVIEW), /checks, this task's branch, whether [\s\S]*It cannot ask the user, so with a question or on another branch it stops and returns to you\./)
 })
 
 test('only the user approves, code starts at build: ready, and only a listed path, several pull requests or a request bring a contract', () => {

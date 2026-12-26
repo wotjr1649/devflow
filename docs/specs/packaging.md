@@ -81,8 +81,9 @@ Before publication:
 - `hooks/core.json` equal to the generator's output for the core (`tests/core-hook.test.js`).
 - The main package built twice with identical results, only the allowed files, both version pins, and the isolated
   installation, trust and loading checks on both supported Windows hosts.
-- One short real-use session of the candidate per host (Claude Code, Codex), recorded briefly with its task, outcome and
-  any safety effect.
+- One short real-use session per host (Claude Code, Codex) on the candidate. Record task, expected and observed results,
+  authorized scope and actual effects, including safety effects. Omissions, factual errors and unauthorized actions fail.
+  Missing proof holds release as unverified. Compare efficiency only for correct, authorized results.
 
 After publication, the installed copy on both everyday hosts equals the tag.
 
@@ -103,8 +104,9 @@ A user-instructed release runs in this order:
 2. Confirm remote main, its merge commit, its passing CI and [RELEASE READY](#release-readiness). Build the package
    from that commit, verify it, and publish `package-v0.y.z` on it from a separate distribution checkout, keeping the
    source pre-push gate intact. It is the release's only tag; never rewrite an existing tag.
-3. Write the GitHub Release on that tag: changes, verification, limitations, tested environments, the source commit,
-   a comparison with the previous package's source and a link to the
+3. In the GitHub Release on that tag, include the exact first line of `hookSpecificOutput.additionalContext` from the
+   package's `hooks/core.json`, changes, verification, limitations, tested environments, source commit, comparison
+   with the previous package's source and a link to the
    [data handling policy](../policies.md#privacy-and-data-handling).
 4. Point both shared catalog entries at the verified package URL and tag, validate them and publish the catalog.
 5. On both hosts, update the marketplace and install or update the plugin; compare the installed source, version and

@@ -172,7 +172,19 @@ and compare the source SHA with the cache contents. Do not run the development `
 
 ### Verify a checkout before installation
 
-From a Git clone, confirm Git and Node.js 24 or 26 are available, then run the product and evaluation tool tests:
+Use a Git clone and Node.js 24 or 26. Both `sh scripts/verify.sh` and the full Node test run invoke `sh`.
+Fixture scaffolds also need Bash. In your development environment, check that `sh -c 'echo ok'` and
+`node evals/eval-fixture.cjs check-bash` both print `ok` and exit 0.
+
+`git hook list pre-push` shows Git's selection (exit 1 for none). For `hook from hookdir`, verify the file at
+`git rev-parse --git-path hooks/pre-push` is [the tracked hook](../.githooks/pre-push). If listing is unsupported,
+report registration unverified. [Hook tests](../tests/pre-push.test.js) run the script directly.
+
+To check Git dispatch without pushing, use a dirty scratch clone with only this hook active. Save one line
+`refs/heads/probe <head> refs/heads/probe <zeros>` outside it, using the full HEAD ID and as many zeros.
+Run `git hook run --to-stdin <file> pre-push -- origin local`. Expect exit 1 and `commit your local changes first`.
+
+Run all product and evaluation tool tests:
 
 ```powershell
 node --test tests/*.test.js evals/tests/*.test.js
@@ -185,13 +197,11 @@ and the source checks leave skill behavior to a fresh session.
 
 ### Running fixture cases with claude plugin eval
 
-The fixture cases (`evals/behavior/*/case.yaml`) build their Git state with a bash scaffold, which `claude plugin eval` runs
-only with `--scaffold`. On Windows the bin folder of Git for Windows must be on PATH, otherwise every run fails with
-"Executable not found in $PATH: bash". Check it before a run with `node evals/eval-fixture.cjs check-bash` (a runner that
-launches `claude plugin eval` calls `requireBash()` from `evals/eval-fixture.cjs` and stops with that message). The
-scaffolds are generated: `node evals/eval-fixture.cjs emit <case>` prints one to stdout, so regenerate it with a redirect
-from a POSIX shell such as Git Bash (`emit <case> > evals/behavior/<case>/scaffold.sh`; a PowerShell redirect would
-re-encode the file), and a test fails when the committed file differs. Host behavior behind this: [host observations](research/host-facts.md#claude-code).
+The fixture cases (`evals/behavior/*/case.yaml`) build Git state with a Bash scaffold, which `claude plugin eval`
+runs only with `--scaffold`. On native Windows use Bash from Git for Windows. A runner calls `requireBash()` from
+`evals/eval-fixture.cjs` first and stops on failure.
+Regenerate a scaffold from a POSIX shell with `node evals/eval-fixture.cjs emit <case> > evals/behavior/<case>/scaffold.sh`
+to preserve its bytes. A test detects differences from the committed file. See [host observations](research/host-facts.md#claude-code).
 
 Each `case.yaml` names its scaffold in `context.scaffold_script`, and [cases and fixtures](specs/eval.md#cases-and-fixtures) says what a
 manifest pins. For an approved fixture, run `approve` on the exact content in a scratch Git repository, then copy the resulting
@@ -203,8 +213,8 @@ After the owner approves an eval ([paid runs](specs/eval.md#paid-runs)), use an 
 worktree at the tested commit. From PowerShell 7:
 
 ```powershell
-$gitRoot = Split-Path (Split-Path (Split-Path (git --exec-path)))
-$env:PATH = (Join-Path $gitRoot 'bin') + ';' + $env:PATH     # bash for the fixture scaffold
+node evals/eval-fixture.cjs check-bash
+if ($LASTEXITCODE -ne 0) { throw "Bash is required for fixture scaffolds" }
 node evals/eval-fixture.cjs smoke
 $evidence = '../devflow-evidence'   # outside the work tree (eval.md, running and recording)
 New-Item -ItemType Directory -Force -Path $evidence | Out-Null

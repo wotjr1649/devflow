@@ -76,11 +76,11 @@ test('independent skills ship as SKILL.md and agents/openai.yaml without mention
   }
 })
 
-// It writes project files, so only the user starts it, on both hosts.
-test('repo-setup runs only when the user invokes it, hands two files to their own skills and carries the sentences of the repository spec', () => {
+test('repo-setup is explicit and matches project instructions and list approval', () => {
   assert.deepEqual(fs.readdirSync(path.join(root, 'skills/repo-setup'), { recursive: true }).map(f => f.replace(/\\/g, '/')).sort(), ['SKILL.md', 'agents', 'agents/openai.yaml', 'references', 'references/rules-and-hooks.md'])
   assert.match(frontOf(read(SETUP)), /^disable-model-invocation: true$/m)
   assert.match(read('skills/repo-setup/agents/openai.yaml'), /^policy:\n  allow_implicit_invocation: false$/m)
+  assert.match(read(SETUP), /Include the list itself if base CI requires approval for it\./)
   const sentences = text => /^```markdown\n(Load the devflow skill[\s\S]*?)\n```$/m.exec(text)?.[1]
   assert.ok(sentences(read(SETUP)))
   assert.equal(sentences(read(SETUP)), sentences(read('docs/specs/repository.md')))
@@ -150,7 +150,7 @@ const WORKING_RULES = [
   '- Resolve technical facts from evidence and state low-risk technical assumptions. Code never settles business rules or authority; the user does. Ask open decisions together, recommended first with each outcome; reopen settled ones only on new evidence or request.',
   '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a hard bug or irreversible change. After two failed fixes of one problem, ask the user.',
   '- Never skip, weaken or offer to skip a gate, approval or required check.',
-  '- Keep documents and reports to what is needed, without retelling the diff; reports name what failed or is unchecked.',
+  '- Keep documents brief and start concise replies with results, approval status, risks, failures and unverified items without diff recaps.',
   '- When the request and its tests are done, stop; only mention other improvements.',
 ]
 const FIRST_STEP = 'Before every edit or commit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
@@ -162,14 +162,15 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
   assert.match(read(REVIEW), /checks, this task's branch, whether [\s\S]*It cannot ask the user, so with a question or on another branch it stops and returns to you\./)
 })
 
-test('only the user approves, code starts at build: ready, and only a listed path, several pull requests or a request bring a contract', () => {
+test('only the user approves contracts for listed paths, multiple PRs or user requests', () => {
   assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none and leaves no note\. After approval of a part, ask again and show the digest\./)
   assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, in `\.git\/HEAD` if you have no shell, and apply the core's branch rule\.$/m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
-  assert.ok(section(read(CORE), '## When to use devflow').includes('A change needs a contract the owner approves before code only if it touches a path listed there, needs several pull requests, or the user asks for one. '))
+  assert.ok(section(read(CORE), '## When to use devflow').includes('Load devflow first for list changes (renames and spelling variants included). Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. '))
+  assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path\..*If unclear, hold and ask\./)
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word.\n\n" + SKILL_OCCASIONS))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
@@ -181,10 +182,10 @@ test('only the user approves, code starts at build: ready, and only a listed pat
   for (const rel of [CORE, ENTRY, CONTRACT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
 })
 
-// Codex delivers no core until its hook is trusted, so these two sentences are the only branch rule there.
-test('the AGENTS.md format keeps the load sentence with the risk list and the branch sentence, as this repository does', () => {
+// Codex needs these lines until the hook is trusted.
+test('AGENTS.md keeps the list and branch rules', () => {
   const [, load, branch] = /^(Load the devflow skill[^\n]*)\n([^\n]*)/m.exec(read('docs/specs/repository.md'))
-  assert.match(load, /docs\/risk-paths\.txt/)
+  assert.match(load, /before changing docs\/risk-paths\.txt or a path it lists,/)
   assert.match(branch, /^Check the branch \(\.git\/HEAD\) before editing, and never push to the default branch\.$/)
   const agents = read('AGENTS.md')
   assert.ok(agents.includes(load))

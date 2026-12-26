@@ -49,7 +49,7 @@ one-line code fix need none. A skill the user explicitly asks to use is used in 
 
 | Skill | Its work | Not its work |
 |---|---|---|
-| `devflow` | contracts, approval, review, merge and deployment, with the templates of contract and REVIEW.md | an ordinary change, which follows the core |
+| `devflow` | classifying edits to the risk list, contracts, approval, review, merge and deployment, including contract and REVIEW.md templates | ordinary implementation, which follows the core |
 | `write-prompts` | writing a brief or handoff for another session | carrying out one that was received; briefing a reviewer or implementer during devflow work, which follows `references/review.md` |
 | `write-docs` | README, overview, decisions and specs, also a changed rule, value or command on one line | a contract, REVIEW.md, a brief, or a broken link |
 | `repo-instructions` | AGENTS.md and CLAUDE.md, also one changed rule | a broken link |

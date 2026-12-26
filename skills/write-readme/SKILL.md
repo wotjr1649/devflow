@@ -5,15 +5,16 @@ description: Writes or restructures a repository's README from a fixed skeleton,
 
 # Write README
 
-Write for a reader new to the project: the first screen says what it is, whom it helps, what it improves and how to start. Start from the [skeleton](assets/README.md), keep its order, and fill or delete every placeholder.
+Write for a newcomer: the first screen says in plain words what trouble the project removes, for whom, what it improves and how to start. Start from the [skeleton](assets/README.md), keep its order, and fill or delete every placeholder.
 
 ## Facts
-Describe the latest release, with commands, features and numbers from code, benchmark records and current documents. Ask the user once for what they do not settle, such as audience or goal; with no one to ask, report the assumption. Give a measurement only with its conditions, date and source, and include one that contradicts a claim. Say once that a goal is unmeasured.
+Describe the latest release from code, benchmark records and current documents. Ask the user once for what they do not settle, such as audience or goal; with no one to ask, report the assumption. Give a measurement only with its conditions, date and source, and include one that contradicts a claim. Say once that a goal is unmeasured.
 
 ## Text
-- Lead with what the reader gets, not how it is built.
-- Keep paragraphs to three sentences and table cells to one value. Show at most three results a user would notice.
-- Move change history, full options, troubleshooting and anything else without a section into linked documents under `docs/`. Change only their links, and report stale text. Summarize limits on safety or data.
+- Explain a term at first use and leave out internal names.
+- Compare with what the reader uses today, not with an older version.
+- Keep paragraphs to three sentences and table cells to one value. Show at most three results and four limits, safety and data first.
+- Move everything else, such as history, options and troubleshooting, into linked documents under `docs/`. Change only its links, and report stale text.
 - Add an image or badge only when its file or service exists.
 
 ## Languages

@@ -1,23 +1,29 @@
 <!-- Skeleton: replace every <placeholder>, delete what does not apply, translate the headings, then delete this comment. -->
 # <name>
 
-**<One sentence: what it does, for whom, and the result they get.>**
+**<One sentence a newcomer understands: what they can now do, with which tools.>**
 
 [English](README.md) | [<language>](README.<code>.md)
 
-> **Status:** <latest release or development stage> | <supported platforms> | <the one limit that decides whether to install>
+<A screenshot or demo, if one exists.>
 
-<The reader's problem in one or two sentences, then what changes with this project.>
+> **Status:** <latest release or development stage> | <supported platforms>
 
-## Example
-<The shortest real input and what it returns, or a screenshot.>
+## Why
+<What costs the reader time, money or trust today, in one or two sentences. Then what changes.>
+
+| Today | With <name> |
+|---|---|
+| <a step of one concrete task that the results or design show it helps with> | <the same step> |
 
 ## Results
-| Measure | <without it, or the earlier version> | <with it> |
+<Where it helps and where it does not, in one sentence.>
+
+| Measure | <what the reader uses today> | With <name> |
 |---|---|---|
 | <measure> | <value> | <value> |
 
-<What is compared, the date, environment, sample size and a link to the method. With no measurement, replace the table with the goal and "not measured yet".>
+<Version, date, environment and sample size in one sentence, with a link to the method for the rest. Without such a comparison, replace the section with the goal and "not measured yet".>
 
 ## Install
 Needs <requirements>.
@@ -26,20 +32,31 @@ Needs <requirements>.
 <install command>
 ```
 
-<How to see that it works.>
+<How to see that it works, with the expected output.>
 
-## Use
-<Setup needed before the first use, if any.>
+## First use
+<Setup needed first, if any.>
 
-| To | Do | Result |
-|---|---|---|
-| <task> | `<command or request>` | <outcome> |
+```text
+<a request or command to paste unchanged>
+```
+
+<What the reader then sees.>
+
+| To | Do |
+|---|---|
+| <another common task> | `<command or request>` |
 
 ## How it works
-<Three to five steps or one small diagram.>
+```mermaid
+flowchart LR
+  <three to five steps in plain words>
+```
+
+<What the diagram does not show, in one or two sentences.>
 
 ## Limits
-- <what it does not do, or when not to use it>
+- <when not to use it, or what to know before installing>
 
 ## Documentation
 - <link to a document>: <what it answers>

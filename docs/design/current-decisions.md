@@ -168,8 +168,8 @@ prompt-audit` now covers; measured studies found check commands useful and overv
 benefit, so the skeleton keeps commands, traps and pointers only.
 
 `write-readme` ships one README skeleton, because the owner's repositories each had their own order and hid what a project
-does and achieves. It puts an example and measured results before installation, as widely used READMEs do, and leaves out
-their star charts, sponsors and testimonials. The owner set its 400-token limit. It has no trigger case, since paid runs
+does and achieves. It puts a comparison with what the reader does today and measured results before
+installation, as widely used READMEs do, and leaves out their star charts, sponsors and testimonials. The owner set its 400-token limit. It has no trigger case, since paid runs
 ended.
 
 **Alternatives.** A separate repository or global installation would need host configuration changes and could not be

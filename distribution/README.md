@@ -11,10 +11,18 @@ See the [Devflow source repository](https://github.com/wotjr1649/devflow) for us
 documentation, and [GitHub Releases](https://github.com/wotjr1649/devflow/releases) for versioned release notes.
 
 The plugin delivers its core rules at the start of every session through one `SessionStart` definition, on startup, clear
-and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. It needs only the host's shell
-(sh, or Git Bash on Windows) or PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`. A Windows host with neither
-gets no startup delivery and keeps explicit invocation (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex),
-which links the core rules. Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
+and compact, on Claude Code and Codex, with the same text on Windows, macOS and Linux. macOS and Linux need only sh.
+On Windows, Codex needs PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`, even when Git Bash is installed; Claude
+Code needs Git Bash or that PowerShell 7. Without it the rules are missing and no error appears. Then invoke the skill
+yourself (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex), which links the core rules.
+
+To check delivery, ask in a new session: “Quote the first line of the devflow core you got at session start. Read no
+files, and say none if there is none.” From 0.27.0 on, compare it with
+the line in the [release notes](https://github.com/wotjr1649/devflow/releases) of your version, `devflow core` and eight
+characters. If it differs, is missing or the answer is unclear, check the installed version, that the session started after
+the update, that the plugin is enabled, the shell above and, in Codex, its trust in `/hooks`.
+
+Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
 with `/hooks`, and trust it again after every update; until you do, the core rules do not arrive. Codex asks again when an
 update changes a bundled script, and its source from 0.164.0 hashes every plugin file (read, not reproduced). Remove any manual startup registration before upgrade.
 
@@ -23,6 +31,7 @@ so update instead of deleting the record. After updating, trust the plugin again
 In an open Claude Code, `/clear` alone keeps the old version: run `/reload-plugins` first, or restart it.
 
 The core also carries the working rules. They apply in every conversation and have no
-switch. Required approvals and checks stay in force.
+switch. Required approvals and checks stay in force. An approval record shows what was approved, not by whom: where you
+must prove the approver, use your host's required reviews and branch protection.
 
 The package commit identifies its source. License and source credits accompany the package.

@@ -32,7 +32,7 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
   briefs; `references/deploy.md` merge, rollout, rollback and incidents. A reference links only its template.
 - `assets/contract.md` and `assets/REVIEW.md` are templates. Each opens with one header comment, and every placeholder is one
   `<...>` phrase. `scripts/` holds the [helper and the gate](checks.md).
-- `decision-interview`, `write-prompts` and `repo-instructions` work without devflow and write only on the user's request.
+- `decision-interview`, `write-prompts`, `repo-instructions` and `write-readme` work without devflow and write only on the user's request.
   Their skeletons are in `assets/`.
 - Skill files are ASCII with LF endings and cite no plugin spec, so a session needs nothing outside the skills.
 
@@ -57,6 +57,7 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 | core, entry and the three references together | 2,300 |
 | all skill descriptions together | 250 |
 | project AGENTS.md | 390, no dated or versioned text |
+| independent `skills/write-readme/SKILL.md` | 400 |
 | a spec, change document or independent `SKILL.md` | under 5,000 |
 
 Over a limit: remove duplication or a rule a script already covers. The core keeps its first-edit step, Safety

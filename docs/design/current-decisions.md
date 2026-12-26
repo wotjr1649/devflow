@@ -151,13 +151,13 @@ outside effect is found, or a call or spawn can set tool limits.
 
 ## Independent skills
 
-**Choice and reason.** Decision interviews, prompt writing, repository instructions and repository documents are independent
-skills shipped with the plugin. Their bodies mention neither devflow nor each other, so they work in any
+**Choice and reason.** The plugin ships five independent skills for interviews, prompt writing, repository instructions,
+documents and setup. Their bodies mention neither devflow nor each other, so they work in any
 repository. The core names four of them with their [occasion](../specs/skills.md#who-does-what) (name-skills, owner, 2026-12-26). In a
 month of the owner's Claude sessions 7 of 110 that delegated work used `write-prompts`, and none of 54 that edited agent instructions
 used `repo-instructions`; not each needed the skill. The names are in the core and not in the devflow skill, because ordinary work never
 loads that skill. They cost 67 tokens per session, and moving the skills' text into devflow would cost far more.
-Claude Code selects them by description; Codex CLI lists skills by name only unless `omit_skill_descriptions = false`
+Claude Code selects those four by description. Codex CLI lists skills by name only unless `omit_skill_descriptions = false`
 is set, so there a skill is chosen by its name, the core or an explicit mention.
 
 `write-prompts` ships one skeleton per frequent prompt kind in `assets/` (#549) and no longer audits prompts. The audit
@@ -180,16 +180,16 @@ skills whose procedure uses them. Changelogs and development guides are left out
 only what is asked, since no measurement shows that more documents help agents. The owner set its
 [limit](../specs/skills.md#budgets). It has no trigger case, since paid runs ended.
 
-`repo-setup` is not one of them: it is the one entry that sets up a repository (owner, 2026-12-26). A first version wrote only
-the risk list and the ignore rules, which one sentence to an agent does as well, so it now covers the root files the owner's
-repositories share and calls `repo-instructions` and `write-docs` instead of repeating them. It asks for approval once, for the
-whole plan. OpenAI's [harness engineering](https://openai.com/index/harness-engineering/) keeps knowledge in `docs/` behind a
+`repo-setup` works alone and only on request (owner, 2026-12-26). This replaces combined setup and adoption.
+Projects can need root files without choosing a workflow. The [devflow skill](../specs/skills.md#who-does-what) owns
+adoption. The bundled core still selects the writing skills.
+OpenAI's [harness engineering](https://openai.com/index/harness-engineering/) keeps knowledge in `docs/` behind a
 short AGENTS.md, since an agent cannot see what the repository does not hold. A [study](https://arxiv.org/abs/2602.11988) of
 context files found that they raise cost and that, where documents exist, an overview in them does not bring an agent to the
-relevant files sooner; without documents they can help. So purpose, rules and decisions go to `docs/specs/`, and it writes no
-folder map and no empty document. From Claude Code's interactive `/init` it takes the order of looking, proposing and then
-writing. It is not named `init`, because by default that command writes only the instruction files. It leaves out project
-skills and CI, which depend on the language and host, and OpenAI's plan and quality documents, which are progress records.
+relevant files sooner; without documents they can help. Hence `docs/specs/` for purpose, rules and decisions, with no empty documents or
+folder map. Setup follows Claude Code's interactive `/init` order of inspecting, proposing and writing. It keeps a
+distinct name because `/init` defaults to instruction files. Project skills and CI depend on language and host.
+OpenAI's plan and quality documents track progress. Setup omits all four.
 Path rules and hooks are proposed only with evidence from the repository (owner, 2026-12-26). A path rule has its text in
 `docs/specs/`, because only Claude Code reads `.claude/rules/`.
 

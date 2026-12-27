@@ -35,7 +35,6 @@ const EDGES = new RegExp('^' + SPACE + '|' + SPACE + '$', 'g')
 function patchTargets(patch) {
   const targets = []
   for (const line of patch.split('\n').map(text => text.replace(EDGES, ''))) {
-    if (line.startsWith('*** Environment ID:')) deny('The patch names another environment, whose branch cannot be checked here.')
     const header = ['Add File', 'Delete File', 'Update File', 'Move to'].find(name => line.startsWith('*** ' + name + ': '))
     if (!header) continue
     if (header === 'Move to' && targets.length) targets.at(-1).removed = true
@@ -46,7 +45,7 @@ function patchTargets(patch) {
 
 function targetsOf({ tool_name: tool, tool_input: input, tool_target_is_remote: remote }) {
   if (tool === 'apply_patch') {
-    // Codex marks every patch in the one local environment with false; anything else is another machine or unknown.
+    // Codex marks a patch in the local environment with false, also when it names one; anything else is another machine or unknown.
     if (remote !== false) deny('The patch may change files on another machine, whose branch cannot be checked here.')
     if (typeof input?.command === 'string') return patchTargets(input.command)
   }
@@ -59,7 +58,10 @@ function absolute(name, cwd) {
   const root = path.parse(name).root
   if (!name || name.includes('\0') || (win && root && !/^(?:[A-Za-z]:[\\/]|[\\/]{2})/.test(root))) deny('Its path is ambiguous. Use an absolute path.')
   if (!path.isAbsolute(name) && !(typeof cwd === 'string' && path.isAbsolute(cwd))) deny('Its path is relative to an unknown folder. Use an absolute path.')
-  return path.resolve(cwd ?? '', name)
+  const file = path.resolve(cwd ?? '', name)
+  // Windows drops a dot or space that ends a name and reads a colon as a stream, so such a path reaches a file under another name.
+  if (win && /[. ](?:[\\/]|$)|:/.test(file.slice(path.parse(file).root.length))) deny('Its path is ambiguous. Use the plain name of the file.')
+  return file
 }
 
 const stat = file => fs.lstatSync(file, { throwIfNoEntry: false })
@@ -81,14 +83,14 @@ function physical(file) {
 }
 
 const has = (dir, ...names) => names.every(name => fs.existsSync(path.join(dir, name)))
-// Whether Git data governs the folder; a path inside Git's own data is never edited.
-function inGit({ real, folder }) {
+// The top of the checkout that holds the folder, if any; a path inside Git's own data is never edited. Git is asked from the top, because
+// git -C fails in a folder with a long path on Windows.
+function topOf({ real, folder }) {
   if (real.split(path.sep).some(part => fold(part) === '.git')) deny("It is part of Git's own data.")
-  let found = false
   for (let at = folder; ; at = path.dirname(at)) {
     if (has(at, 'HEAD', 'objects', 'refs')) deny("It is part of Git's own data.")
-    if (stat(path.join(at, '.git'))) found = true
-    if (found || path.dirname(at) === at) return found
+    if (stat(path.join(at, '.git'))) return at
+    if (path.dirname(at) === at) return
   }
 }
 
@@ -140,10 +142,11 @@ function ignored(folder, real) {
 
 const reasons = new Map()
 function check(place) {
-  if (!inGit(place)) return
-  if (!reasons.has(place.folder)) reasons.set(place.folder, checkout(place.folder))
-  const reason = reasons.get(place.folder)
-  if (reason && !ignored(place.folder, place.real)) deny(reason)
+  const top = topOf(place)
+  if (!top) return
+  if (!reasons.has(top)) reasons.set(top, checkout(top))
+  const reason = reasons.get(top)
+  if (reason && !ignored(top, place.real)) deny(reason)
 }
 
 let current

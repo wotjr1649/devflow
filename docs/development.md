@@ -471,7 +471,8 @@ Check tool traces for redundant reads. Count delivery, lookup and worker costs s
 
 `hooks/guard.cjs` is the handler of the [edit guard](specs/workflow.md#edit-guard). Its command serves both shell families like the one of core
 delivery, but runs Node.js from the `PATH` in the shell the host chose, also in Windows PowerShell 5.1. It moves to the plugin's `hooks`
-folder and drops `NODE_OPTIONS` first, so the working folder supplies neither Node.js nor Git. A denial and a missing Node.js are exit code
+folder and drops `NODE_OPTIONS` first, in PowerShell also the relative `PATH` entries, which PowerShell 7 resolves against the folder it
+started in, so the working folder supplies neither Node.js nor Git. A denial and a missing Node.js are exit code
 2 with a reason on stderr, which both hosts treat as a block without the failure setting; every other failure depends on `onFailure`.
 
 `tests/guard-hook.test.js` runs the handler with each host's input shape against real repositories, and the registered command through

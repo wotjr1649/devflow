@@ -216,14 +216,28 @@ describe('decisions', { concurrency: 8 }, () => {
     await denied(codex(main, '*** Delete File: to outside'))
   })
 
+  test('a folder too long for git -C is judged by its checkout (2, 5)', async () => {
+    const deep = path.join('d'.repeat(90), 'e'.repeat(90), 'f'.repeat(90), 'x.log')
+    const main = repo(), task = repo({ branch: 'task' })
+    commit(main, '.gitignore', '*.log\n')
+    for (const dir of [main, task]) fs.mkdirSync(path.dirname(path.join(dir, deep)), { recursive: true })
+    await passes(claude(path.join(task, deep)))
+    await passes(claude(path.join(main, deep)))
+    await denied(claude(path.join(main, deep + '.txt')))
+  })
+
   test('a remote, ambiguous or missing target and unreadable input are denied (5, 6)', async () => {
     const dir = repo({ branch: 'task' })
     const patch = codex(dir, '*** Add File: x', '+x')
     await passes(patch)
     for (const remote of [true, undefined]) await denied({ ...patch, tool_target_is_remote: remote }, /another machine/)
-    await denied(codex(dir, '*** Environment ID: other', '*** Add File: x'), /another environment/)
+    // With several environments Codex demands this line; false says that the chosen one is local.
+    await passes(codex(dir, '*** Environment ID: local', '*** Add File: x', '+x'))
     await denied({ ...patch, cwd: undefined }, /unknown folder/)
     if (win) for (const name of ['/x', 'C:x', '\\x']) await denied(claude(name), /ambiguous/)
+    // Windows drops a trailing dot or space and reads a colon as a stream, so these names reach another file or folder.
+    if (win) for (const name of ['a.txt.', 'a.txt ', 'a.txt::$DATA', path.join('.git.', 'x'), path.join('.git::$INDEX_ALLOCATION', 'x')]) await denied(claude(dir + path.sep + name), /ambiguous/)
+    if (win) await denied(codex(base, '*** Update File: ' + path.basename(dir) + './a.txt'), /ambiguous/)
     for (const input of [codex(dir), { ...claude(''), tool_input: {} }, claude('x', 'Other')]) await denied(input, /names no file/)
     for (const input of ['', '{', 'null']) await denied(input, /The guard failed/)
   })
@@ -306,7 +320,9 @@ describe('registration', { concurrency: 4 }, () => {
       const pathName = Object.keys(process.env).find(key => key.toUpperCase() === 'PATH')
       const at = (input, pluginRoot, env = {}) => start(file, [...args, text], { cwd: main, input: JSON.stringify(input), env: { CLAUDE_PLUGIN_ROOT: pluginRoot, ...env } })
       const edit = claude(path.join(main, 'a.txt'))
-      const no = await at(edit, root, { NODE_OPTIONS: '--require ./absent.cjs' })
+      // A program that ignores its input and succeeds: sort.exe prints the handler, the script only exits.
+      if (win) for (const each of ['node.exe', 'git.exe']) fs.copyFileSync(path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'sort.exe'), path.join(main, each))
+      const no = await at(edit, root, { NODE_OPTIONS: '--require ./absent.cjs', [pathName]: ['.', process.env[pathName]].join(path.delimiter) })
       assert.equal(no.status, 2, JSON.stringify(no))
       assert.match(no.stderr, /^devflow guard: .*default branch "main"/)
       assert.deepEqual(await at(claude(path.join(task, 'a.txt')), root), { status: 0, stdout: '', stderr: '' })

@@ -398,7 +398,7 @@ test('one registration covers exactly the edit tools and blocks on failure on bo
 const PROGRAMS = process.env.ProgramFiles ?? 'C:\\Program Files'
 const POWERSHELL = '-NoLogo -NoProfile -NonInteractive -Command'.split(' ')
 const shells = win
-  ? [['Git Bash', path.join(PROGRAMS, 'Git', 'bin', 'bash.exe'), ['-c'], entry.command],
+  ? [['Git Bash', path.join(tmpdir.useGitShell(), 'bin', 'bash.exe'), ['-c'], entry.command],
       ...[['PowerShell 7', path.join(PROGRAMS, 'PowerShell', '7', 'pwsh.exe')], ['Windows PowerShell 5.1', path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')]]
         .flatMap(([name, file]) => [[name + ' command', file, POWERSHELL, entry.command], [name + ' commandWindows', file, POWERSHELL, entry.commandWindows]])]
   : [['/bin/sh', '/bin/sh', ['-c'], entry.command]]
@@ -449,6 +449,11 @@ describe('registration', { concurrency: 4 }, () => {
       }
       await blocks(place('absent root'))
       if (text === entry.commandWindows) {
+        // PowerShell unescapes the working directory again when starting a native process.
+        const literal = place('plugin [x] ' + name), ambiguous = place('plugin `[x] ' + name)
+        for (const dir of [literal, ambiguous]) put(path.join(dir, 'hooks', 'guard.cjs'), fs.readFileSync(guard))
+        checkBlock(await at(claude(path.join(main, 'a.txt')), literal), onMain)
+        await blocks(ambiguous)
         const bin = path.join(task, 'bin')
         put(path.join(bin, 'node.cmd'), '@echo off\r\nif exist guard.cjs echo plugin wrapper 1>&2\r\nexit /b 2\r\n')
         await blocks(root, { [pathName]: [bin, path.dirname(process.execPath), system].join(';') }, /plugin wrapper/)

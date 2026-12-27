@@ -177,8 +177,10 @@ and compare the source SHA with the cache contents. Do not run the development `
 
 ### Verify a checkout before installation
 
-Use a Git clone and Node.js 24 or 26. Both `sh scripts/verify.sh` and the full Node test run invoke `sh`.
-Fixture scaffolds also need Bash. In your development environment, check that `sh -c 'echo ok'` and
+Use a Git clone, Node.js 24 or 26, sh and Bash. Windows tests use the installed Git for Windows shell wrappers
+in the test process only. If PowerShell cannot find sh, run the same gate with
+`& (Join-Path (git --exec-path) '../../../bin/sh.exe') scripts/verify.sh`.
+In the environment that runs authorized fixture evaluations, check that `sh -c 'echo ok'` and
 `node evals/eval-fixture.cjs check-bash` both print `ok` and exit 0.
 
 `git hook list pre-push` shows Git's selection (exit 1 for none). For `hook from hookdir`, verify the file at
@@ -470,8 +472,9 @@ Check tool traces for redundant reads. Count delivery, lookup and worker costs s
 ### Edit guard
 
 The [edit guard](specs/workflow.md#edit-guard) runs `hooks/guard.cjs` with Node.js from the host shell's `PATH`, including
-Windows PowerShell 5.1. It enters the plugin's `hooks` folder and clears `NODE_OPTIONS`. PowerShell also drops relative
-`PATH` entries because PowerShell 7 resolves them from its starting folder. This keeps local programs out of the lookup.
+Windows PowerShell 5.1. It enters the plugin's `hooks` folder, clears `NODE_OPTIONS` and drops relative `PATH` entries
+in PowerShell, which can resolve them from its starting folder. If PowerShell would [unescape the native working directory](https://github.com/PowerShell/PowerShell/blob/v7.6.11/src/System.Management.Automation/engine/NativeCommandProcessor.cs#L1562-L1571)
+to a different path, the launcher blocks. Use a plugin root without backtick escapes.
 
 `node --test tests/guard-hook.test.js` checks both hosts' inputs offline through the registered commands. A protected
 `main` edit and a task-branch edit with Node missing from the child's `PATH` both exit 2. Check the distinct stderr reasons.
@@ -551,20 +554,19 @@ Git's temporary checkout path limit. If necessary, enable Git long paths for the
 
 Record the host version, source commit, plugin identity and actual loaded root for each test. Use the host's installed
 path for a cached install or the verified plugin root for an in-place development load. From a Devflow Git checkout,
-compare the host manifest, the skills with their helper script, and any other changed runtime files with the test
-commit. The manifest's `version` and the file bytes must match.
+compare both manifests, skills and hooks with the test commit before starting a session. Matching versions or
+core headers alone cannot identify a stale guard.
 
 ```powershell
 $loadedRoot = '<loaded plugin root>'
-$manifest = '.codex-plugin/plugin.json' # Use .claude-plugin/plugin.json for Claude Code.
-$files = @($manifest)
-$files += git ls-tree -r --name-only $devflowRef -- skills
-if ($LASTEXITCODE -ne 0) { throw "Cannot enumerate the skills for $devflowRef" }
-foreach ($path in $files) {
-    $expected = git rev-parse --verify "$($devflowRef):$path"
-    if ($LASTEXITCODE -ne 0) { throw "Missing expected file $path" }
-    $actual = git hash-object --no-filters -- (Join-Path $loadedRoot $path)
-    if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) { throw "Loaded file differs from the test commit: $path" }
+$tree = @(git ls-tree -r --format='%(objectname) %(path)' $devflowRef -- .claude-plugin/plugin.json .codex-plugin/plugin.json skills hooks)
+if ($LASTEXITCODE -ne 0 -or !$tree.Count) { throw "Cannot enumerate runtime files at $devflowRef" }
+$files = $tree -replace '^[^ ]+ ', ''
+$paths = $files | ForEach-Object { Join-Path $loadedRoot $_ }
+$actual = @(git hash-object --no-filters -- $paths)
+if ($LASTEXITCODE -ne 0 -or $actual.Count -ne $tree.Count) { throw 'Cannot read all loaded files' }
+for ($i = 0; $i -lt $tree.Count; $i++) {
+    if ("$($actual[$i]) $($files[$i])" -cne $tree[$i]) { throw "Loaded file differs: $($files[$i])" }
 }
 ```
 

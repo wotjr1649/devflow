@@ -573,7 +573,7 @@ test('no change, pull request or release needs a paid run (#427)', () => {
   const cases = {
     rule: [evalSpec.replace('No change, pull request or release needs a paid run', 'A minor release needs a paid run'), packaging],
     addedToRule: [evalSpec.replace('\n## Paid runs\n', '\nA minor release also runs the behavior cases, three trials each.\n\n## Paid runs\n'), packaging],
-    decision: [evalSpec.replace('No model run is required;', 'The behavior cases are required;'), packaging],
+    decision: [evalSpec.replace('Paid evaluations are optional.', 'The behavior cases are required.'), packaging],
     evidence: [evalSpec, packaging.replace('\nAfter publication, the', '\n- The behavior cases on Claude Code.\n\nAfter publication, the')],
     readiness: [evalSpec, packaging.replace('A missing or failed part holds it.', 'It also needs `gate-build-on-draft` to pass.')],
   }

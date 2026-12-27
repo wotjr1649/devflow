@@ -115,7 +115,7 @@ const canFile = link(place('target.json'), path.join(linkedFile, 'hooks', 'core.
 const viaLink = place('via link')
 const canAbove = link(above, viaLink)
 
-const GIT = path.join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Git')
+const GIT = tmpdir.useGitShell()
 const POWERSHELL = '-NoLogo -NoProfile -NonInteractive -Command'.split(' ')
 const shells = []
 if (!win) shells.push({ name: '/bin/sh', file: '/bin/sh', args: ['-c'], text: command })
@@ -198,12 +198,17 @@ describe('shell delivery', { concurrency: 8 }, () => {
       const text = fs.readFileSync(envFile, 'utf8')
       assert.equal(text, 'export KEPT=1\nexec </dev/null\n', 'appended, the line of another hook kept')
       // The host runs the file before the command. Standard input is a pipe nobody closes, as in the hang.
-      const run = prefix => new Promise(resolve => {
-        const child = spawn(shell.file, [...shell.args, prefix + "cat; cat <<'EOF'\nb\nEOF"], { cwd: base, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
-        let stdout = ''
+      const run = prefix => new Promise((resolve, reject) => {
+        const child = spawn(shell.file, [...shell.args, prefix + "/bin/cat; /bin/cat <<'EOF'\nb\nEOF"], { cwd: base, windowsHide: true })
+        let stdout = '', stderr = ''
+        child.stderr.setEncoding('utf8').on('data', d => { stderr += d })
         child.stdout.setEncoding('utf8').on('data', d => { stdout += d })
         const timer = setTimeout(() => { stdout = 'waits'; child.stdin.end() }, 5000)
-        child.on('close', () => { clearTimeout(timer); resolve(stdout) })
+        child.on('error', reject).on('close', status => {
+          clearTimeout(timer)
+          if (status !== 0 || stderr) reject(new Error('stdin probe exited ' + status + ': ' + stderr))
+          else resolve(stdout)
+        })
       })
       assert.equal(await run(''), 'waits' + 'b\n', 'control: without the line the command waits')
       assert.equal(await run(text), 'b\n')

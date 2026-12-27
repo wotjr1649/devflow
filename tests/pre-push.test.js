@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const tmpdir = require('./tmpdir')
+tmpdir.useGitShell()
 const { spawnSync } = require('child_process')
 
 const gate = path.resolve(__dirname, '../.githooks/pre-push')
@@ -83,6 +84,20 @@ test('verify children do not inherit the pushing worktree Git environment (#53 f
     env: {...process.env, GIT_DIR: path.join(d, '.git'), GIT_COMMON_DIR: path.join(d, '.git'), GIT_INDEX_FILE: path.join(d, '.git/index')},
   })
   assert.equal(r.status, 0, r.stderr)
+})
+
+test('a failed status cannot certify a clean tree or start verification', () => {
+  const d = fs.realpathSync.native(tmpdir('devflow-prepush-status-'))
+  writeVerify(d, 'echo ran > marker')
+  git(d, 'init', '-q')
+  git(d, 'add', '.')
+  git(d, 'commit', '-q', '-m', 'fixture')
+  const head = git(d, 'rev-parse', 'HEAD')
+  git(d, 'config', 'status.showUntrackedFiles', 'invalid')
+  const r = spawnSync('sh', [gate], { cwd: d, encoding: 'utf8', input: `refs/heads/main ${head} refs/heads/main ${ZERO}\n` })
+  assert.equal(r.status, 1, r.stderr)
+  assert.match(r.stderr, /status/i)
+  assert.equal(fs.existsSync(path.join(d, 'marker')), false)
 })
 
 test('a missing scripts/verify.sh blocks a push', () => {

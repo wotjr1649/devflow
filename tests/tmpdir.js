@@ -15,4 +15,16 @@ process.on('exit', () => {
 
 const tmpdir = prefix => fs.mkdtempSync(path.join(root, prefix))
 tmpdir.root = root
+// Use the Git for Windows wrappers in this test process only. Their children get the matching Unix tools.
+tmpdir.useGitShell = () => {
+  if (process.platform !== 'win32') return
+  const exec = require('node:child_process').execFileSync('git', ['--exec-path'], { encoding: 'utf8', windowsHide: true })
+  const dir = path.resolve(exec.trim(), '../../..')
+  const bin = path.join(dir, 'bin')
+  for (const shell of ['sh.exe', 'bash.exe']) {
+    if (!fs.existsSync(path.join(bin, shell))) throw new Error('Git for Windows is missing ' + shell + ' in ' + bin)
+  }
+  process.env.PATH = bin + ';' + process.env.PATH
+  return dir
+}
 module.exports = tmpdir

@@ -1,7 +1,9 @@
 These rules apply to every task and grant no authority.
 
 ## When to use devflow
-Before every edit or commit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. Load devflow first for list changes (renames and spelling variants included). Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. Load the devflow skill for contracts, approval, review, merge, deployment or incident diagnosis, even read-only. Otherwise use settled criteria, edit and check. Report what cannot be undone; change real data only on the user's word.
+Before every edit or commit verify the checked-out branch. Before the first, read docs/risk-paths.txt if present (ignore case, stop on multiple matches). List open questions only the user can answer. If any, stop and ask, even for easily changed defaults.
+
+Load devflow first for list changes (renames and spelling variants included). Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. Load the devflow skill for contracts, approval, review, merge, deployment or incident diagnosis, even read-only. Otherwise use settled criteria, edit and check. Report what cannot be undone; change real data only on the user's word.
 
 Use write-prompts for briefs or handoffs to other sessions, write-docs for README, overview, decision record or spec, repo-instructions for AGENTS.md or CLAUDE.md, and decision-interview for interviews or dependent questions except approvals and permissions. Plain questions, typos and one-line code fixes need none.
 

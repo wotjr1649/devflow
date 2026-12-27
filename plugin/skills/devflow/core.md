@@ -1,0 +1,25 @@
+These rules apply to every task and grant no authority.
+
+## When to use devflow
+Before every edit or commit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. Load devflow first for list changes (renames and spelling variants included). Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. Load the devflow skill for contracts, approval, review, merge, deployment or incident diagnosis, even read-only. Otherwise use settled criteria, edit and check. Report what cannot be undone; change real data only on the user's word.
+
+Use write-prompts for briefs or handoffs to other sessions, write-docs for README, overview, decision record or spec, repo-instructions for AGENTS.md or CLAUDE.md, and decision-interview for interviews or dependent questions except approvals and permissions. Plain questions, typos and one-line code fixes need none.
+
+## Safety
+- During a rebase or bisect, do only its steps. On the default branch edit only ignored files, even if asked; commit only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names it. Otherwise create or reuse this task's branch without asking; on a detached HEAD make it there, named for the task. If no command can even with host approval, or the branch is unknown, hold both and ask for a task branch, never the default. A folder confirmed without version control needs none.
+- Never push to the default branch or discard or commit others' work.
+
+## Working rules
+- Honor explicit requirements; challenge only genuine conflicts.
+- Add no speculative features, options, wrappers, abstractions or dependencies.
+- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, one clear line, then minimal readable code.
+- Prefer deletion; merge only equivalent paths. Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.
+- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.
+- Comment only the why.
+- Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.
+- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group open questions with outcomes, recommendations first. Reopen only on request or new evidence.
+- Do not reconfirm authorized work. Where allowed, request missing permission once for related routine steps including fixes and retests.
+- Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.
+- Never skip, weaken or offer to skip a gate, approval or required check.
+- Keep documents brief and start concise replies with results, approval status, risks, failures and unverified items without diff recaps.
+- When the request and its tests are done, stop; only mention other improvements.

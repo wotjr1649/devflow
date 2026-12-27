@@ -270,6 +270,11 @@ review turn, scoped revision fences and continuation; the cues fired in every pr
 needed repeated race and parser fixes, and all of them served the removed work memory. Making measured scores a
 condition for integration or release can let maintaining the measurement replace the purpose of the work.
 
+**The one exception** is the [edit guard](../specs/workflow.md#edit-guard) (owner, 2026-12-27). #507 closed it as over-design, because
+remote protection already stops a push, and #518 let an explicit request edit the default branch. The owner now wants that rule held
+in every repository without a request lifting it. The guard parses no shell command: it covers the hosts' own edit tools, and a failure
+blocks instead of silently dropping the protection. Blocking every uncertain default was rejected, because a new branch would not always clear it.
+
 **Revisit when.** Review repeatedly misses weakened tests or unsafe public text, or the same defect reproduces in
 instructions and real use. Before adding a mechanism, confirm the cause of the failure and the effect to protect.
 

@@ -77,6 +77,11 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   stay below the cap ([hooks](https://code.claude.com/docs/en/hooks), checked 2026-12-24).
 - Observation (2026-12-25, 2.1.358, Windows, Git Bash): when a Bash command holds a heredoc, its standard input stays open, so a
   `cat > file` without input in the same command waits until the 120 second limit. Without a heredoc it ends at once.
+- A failed or timed-out `PreToolUse` command hook lets the tool call go on, unless the hook sets `onFailure: "block"`, from 2.1.295. Exit
+  code 2 blocks in every permission mode, also in subagents ([hooks](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails),
+  checked 2026-12-27). An open report says exit 0 with broken JSON still passes on 2.1.356
+  ([#119806](https://github.com/anthropics/claude-code/issues/119806), not reproduced). A repository's settings can turn off plugin hooks
+  (`disableAllHooks`), and no setting turns off one hook of a plugin.
 - Each Bash command first runs the file that a `SessionStart` hook filled through `CLAUDE_ENV_FILE`. PowerShell commands get
   its variables only when every line in it, across all hooks, is a plain assignment
   ([hooks](https://code.claude.com/docs/en/hooks#persist-environment-variables), checked 2026-12-25).
@@ -347,6 +352,11 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   a new review even when the definition stays the same ([hooks](https://developers.openai.com/codex/hooks), checked
   2026-12-22). From 0.164.0 the source binds that trust to a hash over the plugin's files (`plugin_fingerprint.rs`, read at
   `rust-v0.179.0`). Not reproduced on an installed plugin.
+- A `PreToolUse` error, timeout or malformed response can let the tool run ([hooks](https://learn.chatgpt.com/docs/hooks), checked 2026-12-27).
+  The source has `onFailure: "block"` from 0.173.0, undocumented (`protocol/src/hooks.rs`, `hooks/src/events/pre_tool_use.rs`), and runs the
+  `apply_patch` hook for a patch it intercepts in a shell command from 0.175.0. The patch text is `tool_input.command`;
+  `tool_target_is_remote` is false for the one local environment. With `onFailure: "block"` a plugin hook that lost its trust after an update
+  counts as failed and blocks (`hooks/src/engine/discovery.rs`; all read at `rust-v0.180.0`, not reproduced).
 - Codex limits each hook-output message the model sees to about 2,500 tokens unless the handler sets
   `additionalContextLimit`. It saves longer text to a file and gives the model a head-and-tail preview with the path, so the
   core must stay below the limit ([hooks](https://learn.chatgpt.com/docs/hooks), checked 2026-12-24).

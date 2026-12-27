@@ -41,7 +41,7 @@ the line in the [release notes](https://github.com/wotjr1649/devflow/releases) o
 characters. If it differs, is missing or the answer is unclear, check the installed version, that the session started after
 the update, that the plugin is enabled, the shell above and, in Codex, its trust in `/hooks`.
 
-Enable the plugin in a trusted folder. Review the definition in `/hooks` before
+Enable the plugin in a trusted folder. Review both definitions in `/hooks` before
 using it in Codex, and trust it again after every update; until you do, the core rules do not arrive. Codex asks
 again when an update changes a bundled script, and its source from 0.164.0 hashes every plugin file (read, not
 reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manual startup registration before upgrading. For supported shells, trust and fallback, see
@@ -136,8 +136,14 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
   the helper runs no Git and uses no network.
 - Approval binds content, not authority: the helper checks the digest, and the agent runs `approve` only after you
   approve. Approval records, Issues and fetched text grant no authority.
-- The approval gate is an instruction to the agent. The plugin installs nothing that blocks an edit or a merge; your
-  project's CI and branch protection decide what can merge.
+- The approval gate is an instruction to the agent. The plugin installs nothing that blocks a merge; your project's CI and
+  branch protection decide what can merge.
+- An [edit guard](docs/specs/workflow.md#edit-guard) blocks the hosts' file-edit tools on `main`, `master` and the branch
+  `origin/HEAD` names, and on a detached HEAD, in every Git repository, even when you ask for the edit there. The work goes to a
+  task branch. Ignored files stay editable. This includes notes or dotfiles repositories kept on `main`. Shell writes are not covered.
+- The guard needs Node.js 24 or later on your PATH, Claude Code 2.1.295 or later and Codex 0.175.0 or later. Without Node.js every
+  such edit is blocked, also outside Git. Claude Code cannot turn off this hook alone: disabling the plugin or all hooks also removes the core rules.
+  In Codex an update may block every patch until you trust the hooks again.
 - Delegated agents are the hosts' built-ins (`general-purpose` in Claude Code, `spawn_agent` in Codex); this plugin
   installs no agent definitions. A role's limits are instructions, not tool restrictions. See
   [host facts](docs/research/host-facts.md).

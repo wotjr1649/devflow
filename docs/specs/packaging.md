@@ -15,15 +15,15 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `repo-instructions` and `write-docs`, the last three with `assets/` |
 | `skills/repo-setup/` | the independent setup skill that only the user invokes |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
-| `hooks/` | `hooks.json`, the one `SessionStart` registration, and the generated `core.json` it prints |
+| `hooks/` | `hooks.json`, with one `SessionStart` and one `PreToolUse` registration, the generated `core.json` the first prints and the [guard](workflow.md#edit-guard) `guard.cjs` the second runs |
 | `scripts/` | `verify.sh` (the one gate command), `build-core-hook.cjs`, `build-plugin-package.cjs` and other development tools |
 | `tests/`, `evals/` | the test suite and eval cases |
 | `docs/specs/`, `docs/design/`, `docs/research/` | contracts, design decisions, sourced host facts |
 | `docs/changes/<id>/`, `docs/archive/YYYY-MM-DD-<id>/` | active and finished change documents |
 | `distribution/README.md` | the README shipped in the package |
 
-The only startup assets are `hooks/hooks.json` and `hooks/core.json`, which `scripts/build-core-hook.cjs` generates from
-`skills/devflow/core.md`. [Core delivery](workflow.md#session-start) prints it; explicit invocation of the entry links the
+The only hook assets are `hooks/hooks.json`, `hooks/guard.cjs` and `hooks/core.json`, which `scripts/build-core-hook.cjs` generates from
+`skills/devflow/core.md`. [Core delivery](workflow.md#session-start) prints the last; explicit invocation of the entry links the
 core and is the fallback.
 No agent definitions or session state tool. Private material stays in ignored `.work/` and `artifacts/`.
 
@@ -31,15 +31,15 @@ No agent definitions or session state tool. Private material stays in ignored `.
 
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` carry the same `name`, `version` and `description`;
   `tests/devflow-config.test.js` checks the versions match.
-- Both hosts discover the [single definition](../development.md#core-delivery) in `hooks/hooks.json`.
-  Do not also declare it in either manifest. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
+- Both hosts discover both [hook definitions](../development.md#core-delivery) in `hooks/hooks.json`.
+  Do not also declare them in either manifest. The Codex manifest names `skills` and its `interface`; its privacy and terms URLs point at
   an immutable commit of `docs/policies.md`, the last one that changed it (`tests/links.test.js` checks this).
 - Descriptions say what the plugin does and name no retired mechanism.
 
 ## Package
 
 `node scripts/build-plugin-package.cjs <full-reviewed-source-sha>` prints a reproducible parentless Git commit that
-names the source SHA. Its `plugin/` tree holds both manifests, the two startup assets, the tracked skills (helper, gate, templates and
+names the source SHA. Its `plugin/` tree holds both manifests, the three hook assets, the tracked skills (helper, gate, templates and
 `agents/openai.yaml` included), the distribution README, license files and the credits, whose source-document links
 point to the exact source commit. Tests, Git hooks, development tools and private files stay out. Building twice from
 one SHA gives one tree; the package test checks the allowlist.

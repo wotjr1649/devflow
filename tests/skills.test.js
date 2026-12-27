@@ -153,7 +153,7 @@ test('the core has its three headings and no frontmatter, link, backtick or comm
 })
 
 // Codex lists skills by name only, so the core says when each independent skill is used (docs/specs/skills.md, Who does what).
-const SKILL_OCCASIONS = 'Use write-prompts to write briefs or handoffs for other sessions, write-docs for README, overview, decision record or spec, repo-instructions for AGENTS.md or CLAUDE.md, and decision-interview for interviews or questions that depend on earlier answers; none for plain questions, typos or one-line code fixes.'
+const SKILL_OCCASIONS = 'Use write-prompts for briefs or handoffs to other sessions, write-docs for README, overview, decision record or spec, repo-instructions for AGENTS.md or CLAUDE.md, and decision-interview for interviews or dependent questions except approvals and permissions. Plain questions, typos and one-line code fixes need none.'
 const SAFETY = [
   '- During a rebase or bisect, do only its steps. On the default branch edit only ignored files, even if asked; commit only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names it. Otherwise create or reuse this task\'s branch without asking; on a detached HEAD make it there, named for the task. If no command can even with host approval, or the branch is unknown, hold both and ask for a task branch, never the default. A folder confirmed without version control needs none.',
   "- Never push to the default branch or discard or commit others' work.",
@@ -166,8 +166,9 @@ const WORKING_RULES = [
   '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.',
   '- Comment only the why.',
   '- Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.',
-  '- Resolve technical facts from evidence and state low-risk technical assumptions. Code never settles business rules or authority; the user does. Ask open decisions together, recommended first with each outcome; reopen settled ones only on new evidence or request.',
-  '- Start a bug fix with a failing test. Run the affected tests once after a change, the full tests once at the end, and one independent review per pull request. Rerun a passing test only after a code change or for a hard bug or irreversible change. After two failed fixes of one problem, ask the user.',
+  '- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group open questions with outcomes, recommendations first. Reopen only on request or new evidence.',
+  '- Do not reconfirm authorized work. Where allowed, request missing permission once for related routine steps including fixes and retests.',
+  '- Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.',
   '- Never skip, weaken or offer to skip a gate, approval or required check.',
   '- Keep documents brief and start concise replies with results, approval status, risks, failures and unverified items without diff recaps.',
   '- When the request and its tests are done, stop; only mention other improvements.',
@@ -183,6 +184,7 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
 
 test('only the user approves contracts for listed paths, multiple PRs or user requests', () => {
   assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none and leaves no note\. After approval of a part, ask again and show the digest\./)
+  assert.match(read(CONTRACT), /^Reapprove contract edits\./m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, in `\.git\/HEAD` if you have no shell, and apply the core's branch rule\.$/m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)

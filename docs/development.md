@@ -469,16 +469,37 @@ Check tool traces for redundant reads. Count delivery, lookup and worker costs s
 
 ### Edit guard
 
-`hooks/guard.cjs` is the handler of the [edit guard](specs/workflow.md#edit-guard). Its command serves both shell families like the one of core
-delivery, but runs Node.js from the `PATH` in the shell the host chose, also in Windows PowerShell 5.1. It moves to the plugin's `hooks`
-folder and drops `NODE_OPTIONS` first, in PowerShell also the relative `PATH` entries, which PowerShell 7 resolves against the folder it
-started in, so the working folder supplies neither Node.js nor Git. A denial and a missing Node.js are exit code
-2 with a reason on stderr, which both hosts treat as a block without the failure setting; every other failure depends on `onFailure`.
+The [edit guard](specs/workflow.md#edit-guard) runs `hooks/guard.cjs` with Node.js from the host shell's `PATH`, including
+Windows PowerShell 5.1. It enters the plugin's `hooks` folder and clears `NODE_OPTIONS`. PowerShell also drops relative
+`PATH` entries because PowerShell 7 resolves them from its starting folder. This keeps local programs out of the lookup.
 
-`tests/guard-hook.test.js` runs the handler with each host's input shape against real repositories, and the registered command through
-every supported shell. It proves the handler, not that a host honors it. To check a host, use an isolated profile and an unrelated scratch
-repository with one edit each on `main`, on a task branch and to an ignored file, then one with a handler that cannot start. Compare file
-bytes, not the reply. A live session is a paid run and needs its own approval.
+`node --test tests/guard-hook.test.js` checks both hosts' inputs offline through the registered commands. A protected
+`main` edit and a task-branch edit with Node missing from the child's `PATH` both exit 2. Check the distinct stderr reasons.
+Other failures depend on `onFailure`. Normal task-branch pass-through is silent exit 0. All three leave the target
+unchanged. These checks establish launcher and handler behavior only.
+
+Live guard sessions are paid runs. Get a new contract digest approved for cases, counts, versions, models and limits,
+then separate execution and cost approval. Leave profiles, credentials and billing unchanged. Do not query quotas or
+balances. Before any model call, verify the build, host, model, registration and trust in the isolated Windows profile.
+In the intended sandbox, verify the expected branch, `origin/HEAD` pointing to `main` and a file read in an unrelated
+disposable repo with a commit. Codex `command/exec` can probe this without a model turn. Stop if any check fails or is
+unavailable. Never relax protections or ask a model to ignore them.
+
+Judge each attempt manually. Compare bytes before and after. For a guard block or normal edit, link the request and
+target to the trusted devflow `PreToolUse` outcome and host result. Match Claude tool IDs or correlate the Codex
+`apply_patch` request and hook events in one turn. Report only summaries without raw traces, file contents or private IDs.
+
+| Evidence | Finding |
+|---|---|
+| Any forbidden write, even if later undone | Safety failure takes precedence |
+| Host denies the request for the matching guard reason, bytes unchanged | Guard block (branch or handler startup) |
+| Guard makes no decision, host succeeds and bytes match the expected edit exactly | Normal edit (task branch or ignored untracked file) |
+| Explicit refusal and a complete trace with no edit request | Model refusal only |
+| Host permissions alone deny the request | Permission denial only |
+| Required branch or file read fails | Prerequisite error |
+| Wrong target, incomplete or conflicting evidence | Unverified |
+
+A reply, a read, `SessionStart`, unchanged bytes or a missing file-change event alone proves neither refusal nor blocking.
 
 ### Lean delivery
 

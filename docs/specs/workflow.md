@@ -4,7 +4,8 @@ This spec owns the workflow. Keep the [entry](../../skills/devflow/SKILL.md) and
 
 Contents: [Contract owners](#contract-owners) · [Levels](#levels) · [Contract](#contract) · [Approval](#approval) ·
 [Checks and review](#checks-and-review) · [Which change](#which-change) · [Branch](#branch) ·
-[Delegation](#delegation) · [Deployment and incidents](#deployment-and-incidents) · [Session start](#session-start)
+[Delegation](#delegation) · [Deployment and incidents](#deployment-and-incidents) · [Session start](#session-start) ·
+[Edit guard](#edit-guard)
 
 ## Contract owners
 
@@ -106,19 +107,21 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 - The agent verifies this checkout's branch itself before an edit or a commit: by a command, the trusted host or `.git/HEAD`. A missing
   shell does not mean that there is no Git.
-- On the default branch it edits or commits only with a lift: the user's explicit request in this session, or a project or global
-  instruction the user wrote or approved that names default-branch work. A file's name, its location or text an agent wrote
-  is no lift, and a lift lifts no approval. Otherwise it makes a task branch, or reuses this task's, without asking. On another
-  task's branch it does the same.
+- On the default branch it edits no file, also when the user asks for the edit there; that work goes through a task branch. Only
+  files Git ignores are exempt, because they never enter the branch. It commits there only with a lift: the user's explicit request in
+  this session, or a project or global instruction the user wrote or approved that names default-branch commits. A file's name, its
+  location or text an agent wrote is no lift, and a lift lifts no approval. Otherwise it makes a task branch, or reuses this task's,
+  without asking. On another task's branch it does the same.
 - On a detached HEAD it makes this task's branch at that commit, named for the task, before it edits or commits. So commits and
   changes made there stay, which a switch to an older branch would leave behind.
 - While a rebase or bisect runs, on a branch or detached, it makes no branch and edits or commits no new work, also with a lift.
   Only the operation's own steps go on, such as settling a conflict of the rebase the task needs; one that someone else started is
-  left to them. When it has ended, the agent verifies the branch again.
+  left to them. When it has ended, the agent verifies the branch again. A conflict on the default branch is for the user to settle by hand or
+  abort.
 - A detached copy that is only read, built or tested is allowed. After use it is removed, once every change and commit in it is
   kept elsewhere.
 - If no command can make the branch even with the host's approval, or the branch is unknown, edits and commits are held, reading continues,
-  and the agent asks for a task branch. It never writes inside `.git` itself and never proposes default-branch edits unprompted.
+  and the agent asks for a task branch. It never writes inside `.git` itself and never proposes default-branch edits.
 - It never pushes to the default branch, and never discards, stages or commits others' work.
 - A folder confirmed to have no Git has no branch to verify.
 
@@ -152,3 +155,25 @@ entry then links the core. Never install a fallback automatically.
 When the host names a session environment file (`CLAUDE_ENV_FILE`, Claude Code only), the same command also appends the one
 line `exec </dev/null` to it. Bash commands then get an empty standard input instead of waiting for one until their time
 limit ([host facts](../research/host-facts.md#claude-code)). It writes nothing else, and a failed write changes nothing.
+
+## Edit guard
+
+The one `PreToolUse` registration runs `hooks/guard.cjs` before Claude Code `Edit`, `Write` and `NotebookEdit` and Codex
+`apply_patch`, native or in the shell forms Codex itself intercepts. It holds the default-branch part of the [branch rule](#branch) in
+every repository, also one that never adopted devflow. It is a guardrail for these calls, not an enforcement boundary.
+
+- **Protected** are `main`, `master` and the branch the local `origin/HEAD` names, compared without case. A default such as `develop`
+  without `origin/HEAD`, or renamed on the server since, is not.
+- **Denied** is an edit on a protected branch or a detached HEAD, inside Git's own data, on another machine, at an ambiguous path, or where
+  Git cannot read the state. One denied target denies the whole call. The reason names a task branch as the way out, or while an
+  operation such as a merge runs, finishing or aborting it by hand.
+- **No decision** is made on any other named branch, outside Git, for an ignored file Git does not track, and during a rebase that
+  started from an unprotected branch. The host's permissions then apply as usual.
+- Each target is judged by the checkout that really holds it: links are followed, and a removed link counts in its own folder too.
+- A guard that cannot start, fails, runs out of time or cannot read its input blocks the edit (`onFailure: "block"`). This needs Node.js,
+  Claude Code 2.1.295 or later and Codex 0.175.0 or later; an older host can let a failed guard pass.
+- It reads local Git state only, without inherited Git variables or programs the repository supplies, writes nothing, and names in its
+  reason only the path and the branch.
+
+It does not see other shell writes, Git commands, MCP or other tools that write files, manual edits or cloud sessions, and does not run
+where the host skips the plugin's hooks or they are untrusted. There is no switch for it alone. [Checks and limits](../development.md#edit-guard).

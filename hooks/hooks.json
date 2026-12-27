@@ -12,6 +12,20 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^(Edit|Write|NotebookEdit|apply_patch)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo --% >/dev/null ; : ' | Out-Null\n<#'\nr=${CLAUDE_PLUGIN_ROOT-}\nunset CDPATH NODE_OPTIONS\ncase $r in /*|[A-Za-z]:*) cd -- \"$r/hooks\" && command -v node >/dev/null && exec node guard.cjs ;; esac\necho 'devflow guard: no file was changed. Node.js 24 or later is not on the PATH, or the plugin folder was not found, so the edit is blocked. Ask the user to fix it.' >&2\nexit 2\n#>\n$ErrorActionPreference='Stop'\n$env:NODE_OPTIONS=$null\ntry{Set-Location -LiteralPath ($env:CLAUDE_PLUGIN_ROOT+'/hooks');$n=(Get-Command node -CommandType Application|Select-Object -First 1).Path}catch{[Console]::Error.WriteLine('devflow guard: no file was changed. Node.js 24 or later is not on the PATH, or the plugin folder was not found, so the edit is blocked. Ask the user to fix it.');exit 2}\n& $n guard.cjs\nexit $LASTEXITCODE",
+            "commandWindows": "$ErrorActionPreference='Stop'\n$env:NODE_OPTIONS=$null\ntry{Set-Location -LiteralPath ($env:CLAUDE_PLUGIN_ROOT+'/hooks');$n=(Get-Command node -CommandType Application|Select-Object -First 1).Path}catch{[Console]::Error.WriteLine('devflow guard: no file was changed. Node.js 24 or later is not on the PATH, or the plugin folder was not found, so the edit is blocked. Ask the user to fix it.');exit 2}\n& $n guard.cjs\nexit $LASTEXITCODE",
+            "timeout": 30,
+            "onFailure": "block"
+          }
+        ]
+      }
     ]
   }
 }

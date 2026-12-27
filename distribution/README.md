@@ -4,7 +4,7 @@ Devflow is a development workflow plugin for AI agents. An ordinary change is ed
 approval of a one-page contract only when it touches a path you list, needs several pull requests or you ask for one.
 Each pull request gets one independent review. It works with or without Git. GitHub Issues are optional.
 
-Install Node.js 24 or later on your PATH for the helper's approval check. Install and update
+Install Node.js 24 or later on your PATH for the helper's approval check and the edit guard. Install and update
 `devflow@wotjr1649` through the [shared marketplace](https://github.com/wotjr1649/marketplace).
 Use a host that supports the marketplace's `git-subdir` source. See the release notes for the verified host versions.
 See the [Devflow source repository](https://github.com/wotjr1649/devflow) for usage, development and verification
@@ -22,7 +22,13 @@ the line in the [release notes](https://github.com/wotjr1649/devflow/releases) o
 characters. If it differs, is missing or the answer is unclear, check the installed version, that the session started after
 the update, that the plugin is enabled, the shell above and, in Codex, its trust in `/hooks`.
 
-Enable the plugin in a trusted folder. Review the bundled `SessionStart` definition in Codex
+An edit guard, one `PreToolUse` definition, blocks the hosts' file-edit tools on `main`, `master` and the branch `origin/HEAD` names,
+and on a detached HEAD, in every Git repository, even when you ask for the edit there; use a task branch. Ignored files stay editable, and
+shell writes are not covered. It needs Claude Code 2.1.295 or later and Codex 0.175.0 or later. Without Node.js every such edit is blocked,
+also outside Git. Claude Code cannot turn off this hook alone: disabling the plugin or all hooks also removes the core rules. In Codex an update
+may block every patch until you trust the hooks again.
+
+Enable the plugin in a trusted folder. Review the bundled `SessionStart` and `PreToolUse` definitions in Codex
 with `/hooks`, and trust it again after every update; until you do, the core rules do not arrive. Codex asks again when an
 update changes a bundled script, and its source from 0.164.0 hashes every plugin file (read, not reproduced). Remove any manual startup registration before upgrade.
 

@@ -50,7 +50,7 @@ const split = () => {
 }
 
 test('one SessionStart group with the matcher, timeout and a command both shell families parse (AC5, AC6)', () => {
-  assert.deepEqual(Object.keys(config.hooks), ['SessionStart'])
+  assert.deepEqual(Object.keys(config.hooks), ['SessionStart', 'PreToolUse'])
   assert.equal(config.hooks.SessionStart.length, 1)
   assert.equal(group.hooks.length, 1)
   assert.equal(type, 'command')

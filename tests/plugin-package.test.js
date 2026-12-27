@@ -12,7 +12,7 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' 
 const build = (cwd, source) => execFileSync(process.execPath, [buildScript, source], { cwd, encoding: 'utf8' }).trim()
 const HELPER = 'skills/devflow/scripts/devflow-check.cjs'
 // The smallest source the build accepts: every required file.
-const REQUIRED = ['hooks/hooks.json', 'hooks/core.json', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
+const REQUIRED = ['hooks/hooks.json', 'hooks/core.json', 'hooks/guard.cjs', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json', 'distribution/README.md', '.gitattributes', 'LICENSE',
   'NOTICE', 'SOURCES.md', 'skills/devflow/SKILL.md', 'skills/devflow/core.md', ...['contract', 'review', 'deploy'].map(name => `skills/devflow/references/${name}.md`),
   'skills/devflow/assets/contract.md', 'skills/devflow/assets/REVIEW.md', HELPER, 'skills/devflow/scripts/devflow-gate.cjs']
 const WRITE_PROMPTS_ASSETS = ['implement-brief.md', 'review-brief.md', 'handoff.md', 'research-brief.md'].map(name => 'skills/write-prompts/assets/' + name)

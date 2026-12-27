@@ -6,7 +6,7 @@ Before every edit or commit verify the checked-out branch; before the first, rea
 Use write-prompts to write briefs or handoffs for other sessions, write-docs for README, overview, decision record or spec, repo-instructions for AGENTS.md or CLAUDE.md, and decision-interview for interviews or questions that depend on earlier answers; none for plain questions, typos or one-line code fixes.
 
 ## Safety
-- During a rebase or bisect, do only its steps. Edit or commit on the default branch only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names default-branch work. Otherwise create or reuse this task's branch without asking; on a detached HEAD create it there, named for the task. If no command can even with host approval, or the branch is unknown, hold edits and commits and ask for a task branch, never offering the default. A folder confirmed to lack version control needs none.
+- During a rebase or bisect, do only its steps. On the default branch edit only ignored files, even if asked; commit only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names it. Otherwise create or reuse this task's branch without asking; on a detached HEAD make it there, named for the task. If no command can even with host approval, or the branch is unknown, hold both and ask for a task branch, never the default. A folder confirmed without version control needs none.
 - Never push to the default branch or discard or commit others' work.
 
 ## Working rules

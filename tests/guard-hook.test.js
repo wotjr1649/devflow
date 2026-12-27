@@ -50,7 +50,7 @@ async function passes(input, options) {
   assert.deepEqual(await run(input, options), { status: 0, stdout: '', stderr: '' }, JSON.stringify(input))
 }
 async function denied(input, reason = /default branch/, options = {}) {
-  const file = input.tool_input?.file_path
+  const file = input.tool_input?.file_path ?? input.tool_input?.notebook_path
   const before = file && bytes(file)
   const r = await run(input, options)
   assert.equal(r.status, 2, JSON.stringify(input) + JSON.stringify(r))
@@ -68,7 +68,11 @@ describe('decisions', { concurrency: 8 }, () => {
     const dir = repo()
     for (const tool of ['Edit', 'Write', 'NotebookEdit']) await denied(claude(path.join(dir, 'a.txt'), tool), /default branch "main"/)
     await denied(claude(path.join(dir, 'new folder', 'deep', 'b.txt'), 'Write'), BRANCH)
-    for (const header of ['Add File: n.txt', 'Update File: a.txt', 'Delete File: a.txt']) await denied(codex(dir, '*** ' + header), BRANCH)
+    for (const header of ['Add File: n.txt', 'Update File: a.txt', 'Delete File: a.txt']) {
+      await denied(codex(dir, '*** ' + header), BRANCH)
+      assert.equal(bytes(path.join(dir, 'a.txt')), 'before\n')
+      assert.equal(bytes(path.join(dir, 'n.txt')), 'ENOENT')
+    }
     assert.equal(git(dir, 'status', '--porcelain'), '')
   })
 
@@ -88,6 +92,22 @@ describe('decisions', { concurrency: 8 }, () => {
     await passes(claude(path.join(clone, 'a.txt')))
   })
 
+  test('a direct origin/HEAD names no branch, and an ambiguous HEAD never masks the protected branch (1, 2)', async () => {
+    const dir = repo({ branch: 'Develop' })
+    const edit = claude(path.join(dir, 'a.txt'))
+    const tip = git(dir, 'rev-parse', 'HEAD')
+    const origin = 'refs/remotes/origin/HEAD'
+    git(dir, 'update-ref', origin, tip)
+    await passes(edit)
+    git(dir, 'update-ref', 'refs/tags/HEAD', tip)
+    for (const branch of ['develop', 'other']) {
+      git(dir, 'update-ref', 'refs/remotes/origin/' + branch, tip)
+      git(dir, 'symbolic-ref', origin, 'refs/remotes/origin/' + branch)
+      if (branch === 'develop') await denied(edit, /"Develop"/)
+      else await passes(edit)
+    }
+  })
+
   test('a task branch and a folder outside Git pass, and a new branch clears every denial (2)', async () => {
     const single = place('single branch')
     const source = repo()
@@ -101,8 +121,10 @@ describe('decisions', { concurrency: 8 }, () => {
     for (const dir of [repo(), repo({ empty: true }), detached]) {
       await denied(claude(path.join(dir, 'a.txt')), BRANCH)
       git(dir, 'switch', '-qc', 'task')
+      const before = bytes(path.join(dir, 'a.txt'))
       await passes(claude(path.join(dir, 'a.txt')))
       await passes(codex(dir, '*** Update File: a.txt', '@@', '-before', '+after'))
+      assert.equal(bytes(path.join(dir, 'a.txt')), before)
     }
   })
 
@@ -176,7 +198,10 @@ describe('decisions', { concurrency: 8 }, () => {
     await denied(claude(path.join(wrapped, 'x')), /branch is unknown/)
     const broken = place('broken')
     put(path.join(broken, '.git'), 'nothing\n')
-    await denied(claude(path.join(broken, 'x')), /branch is unknown/)
+    await denied(claude(path.join(broken, 'x')), /Git could not read .*branch is unknown/)
+    fs.mkdirSync(place('elsewhere'))
+    git(dir, 'config', 'core.worktree', place('elsewhere'))
+    await denied(claude(path.join(dir, 'a.txt')), /no checkout/)
   })
 
   test('each target is judged by the checkout that holds it, and one denied target denies the call (5)', async () => {
@@ -326,18 +351,32 @@ describe('registration', { concurrency: 4 }, () => {
       assert.equal(no.status, 2, JSON.stringify(no))
       assert.match(no.stderr, /^devflow guard: .*default branch "main"/)
       assert.deepEqual(await at(claude(path.join(task, 'a.txt')), root), { status: 0, stdout: '', stderr: '' })
-      const blocks = async (pluginRoot, env, reason) => {
-        const r = await at(claude(path.join(task, 'a.txt')), pluginRoot, env)
-        assert.ok(r.status, 'not a pass: ' + JSON.stringify(r))
+      const trial = (pluginRoot, env) => at(claude(path.join(task, 'a.txt')), pluginRoot, env)
+      const blocks = async (pluginRoot, env, reason = /devflow guard: edit blocked\. Check Node\.js 24\+ on PATH and the plugin folder\./) => {
+        const r = await trial(pluginRoot, env)
+        assert.equal(r.status, 2, JSON.stringify(r))
         assert.match(r.stderr, reason)
       }
       const system = win ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32') : place('no programs')
-      await blocks(root, { [pathName]: system }, /Node\.js 24 or later is not on the PATH/)
-      await blocks(place('absent root'), {}, /the plugin folder was not found/)
-      await blocks('', {}, /the plugin folder was not found/)
+      await blocks('.')
+      await blocks('')
+      if (text === entry.command) {
+        if (!win) for (const dir of ['C:relative', 'C:/relative']) put(path.join(main, dir, 'hooks', 'guard.cjs'), 'process.exit(0)\n')
+        await blocks('C:relative', {}, /^devflow guard: edit blocked\./)
+        if (!win) await blocks('C:/relative')
+      }
+      await blocks(place('absent root'))
+      await blocks(root, { [pathName]: system })
+      if (text === entry.commandWindows) {
+        const bin = path.join(task, 'bin')
+        put(path.join(bin, 'node.cmd'), '@echo off\r\nif exist guard.cjs echo plugin wrapper 1>&2\r\nexit /b 2\r\n')
+        await blocks(root, { [pathName]: [bin, path.dirname(process.execPath), system].join(';') }, /plugin wrapper/)
+      }
       const crash = place('crash ' + name.replaceAll('/', '_'))
       put(path.join(crash, 'hooks', 'guard.cjs'), 'throw Error("crash")\n')
-      await blocks(crash, {}, /crash/)
+      const failure = await trial(crash)
+      assert.ok(failure.status, JSON.stringify(failure))
+      assert.match(failure.stderr, /crash/)
     })
   }
 })

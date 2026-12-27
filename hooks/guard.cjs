@@ -20,7 +20,7 @@ function git(dir, args, statuses = [0]) {
   const r = spawnSync('git', ['-C', dir, '-c', 'core.fsmonitor=false', ...args],
     { cwd: __dirname, env, encoding: 'utf8', timeout: 5000, maxBuffer: 1 << 28, windowsHide: true })
   if (r.error?.code === 'ENOENT') deny('Git was not found, so its branch is unknown. Install Git, then retry.')
-  if (r.error || !statuses.includes(r.status)) {
+  if (r.error || !statuses.includes(r.status) || (r.status === 128 && !r.stdout)) {
     deny(/dubious ownership/.test(r.stderr ?? '')
       ? 'Git refuses this repository because another user owns it, so its branch is unknown. Ask the user.'
       : 'Git could not read the state of its repository, so its branch is unknown. Ask the user.')
@@ -112,9 +112,16 @@ const symbolic = (folder, ref) => {
 
 // Why an edit in this checkout is refused, or undefined.
 function checkout(folder) {
-  if (git(folder, ['rev-parse', '--is-inside-work-tree']).out !== 'true') deny('Git has no checkout there, so its branch is unknown. Ask the user.')
-  const head = symbolic(folder, 'HEAD')
-  const remote = symbolic(folder, 'refs/remotes/origin/HEAD')?.replace(/^refs\/remotes\/[^/]+\//, '')
+  // A missing ref can stop rev-parse early (128), and an ambiguous one can drop a line.
+  // Ask about the checkout first and separate the two refs with a known false.
+  const origin = 'refs/remotes/origin/HEAD'
+  const probe = git(folder, ['rev-parse', '--is-inside-work-tree', '--symbolic-full-name', 'HEAD', '--is-inside-git-dir', origin], [0, 128])
+  const [inside, local, marker, target] = probe.out.split('\n')
+  if (inside !== 'true') deny('Git has no checkout there, so its branch is unknown. Ask the user.')
+  const known = marker === 'false' && local.startsWith('refs/heads/')
+  const head = known ? local : symbolic(folder, 'HEAD')
+  const resolved = known && probe.status === 0 && target?.startsWith('refs/remotes/origin/') && target !== origin
+  const remote = (resolved ? target : symbolic(folder, origin))?.replace(/^refs\/remotes\/[^/]+\//, '')
   const isProtected = name => ['main', 'master', remote].some(each => each && fold(each) === fold(name))
   const branch = head?.replace(/^refs\/heads\//, '')
   if (branch && !isProtected(branch)) return

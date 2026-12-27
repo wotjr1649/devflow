@@ -152,6 +152,10 @@ describe('decisions', { concurrency: 8 }, () => {
     fs.rmSync(path.join(dir, 'T.log'))
     for (const name of ['x.log', '[x]*.log', '.work/deep/note.md']) await passes(both(path.join(dir, name), 'Write'))
     for (const name of ['T.log', 't.log', '.gitignore', 'note.md']) await denied(both(path.join(dir, name), 'Write'))
+    const patch = (...names) => codex(dir, ...names.flatMap(name => ['*** Add File: ' + name, '+x']))
+    const files = ['x.log', 'nested/y.log', 't.log', 'note.md'].map(name => path.join(dir, name))
+    await passes(patch('x.log', 'nested/y.log'), { files })
+    for (const name of ['t.log', 'note.md']) assert.ok((await denied(patch('x.log', name), BRANCH, { files })).includes(JSON.stringify(name)))
     git(dir, 'checkout', '-q', '--detach')
     await passes(both(path.join(dir, 'x.log'), 'Write'))
     const unborn = repo({ empty: true })
@@ -199,6 +203,33 @@ describe('decisions', { concurrency: 8 }, () => {
     await passes(both(path.join(task, 'a.txt')))
   })
 
+  async function checkOperationRefs(dir) {
+    const edit = both(path.join(dir, 'a.txt'))
+    git(dir, 'update-ref', 'refs/tags/CHERRY_PICK_HEAD', 'HEAD')
+    git(dir, 'update-ref', 'refs/heads/REVERT_HEAD', 'HEAD')
+    await denied(edit, BRANCH)
+    git(dir, 'update-ref', 'REVERT_HEAD', 'HEAD')
+    assert.match(await denied(edit, HAND), /a revert is/)
+    git(dir, 'update-ref', '-d', 'REVERT_HEAD')
+  }
+  test('a tag or branch named like an operation ref is not a Git operation (4)', () => checkOperationRefs(repo()))
+
+  test('three ordinary files named HEAD, objects and refs are not a bare repository (2, 4)', async () => {
+    const dir = place('ordinary files')
+    for (const name of ['HEAD', 'objects', 'refs']) put(path.join(dir, name))
+    const edit = both(put(path.join(dir, 'a.txt')))
+    for (const ref of ['ref: refs/heads/main\n', 'a'.repeat(40) + '\n']) {
+      put(path.join(dir, 'HEAD'), ref)
+      await denied(edit, /part of Git's own data/)
+    }
+    put(path.join(dir, 'HEAD'))
+    await passes(edit)
+    const objects = path.join(dir, 'objects')
+    fs.unlinkSync(objects)
+    fs.mkdirSync(objects)
+    await denied(edit, /part of Git's own data/)
+  })
+
   test("Git's own data and a state Git cannot read are denied (4)", async () => {
     const dir = repo({ branch: 'task' })
     const own = /part of Git's own data/
@@ -219,6 +250,17 @@ describe('decisions', { concurrency: 8 }, () => {
     fs.mkdirSync(place('elsewhere'))
     git(dir, 'config', 'core.worktree', place('elsewhere'))
     await denied(both(path.join(dir, 'a.txt')), /no checkout/)
+  })
+
+  test('patch headers in update context are file content, yet a real second target still blocks (5)', async () => {
+    const task = repo({ branch: 'task' }), main = repo()
+    const other = path.join(main, 'a.txt')
+    const context = ['Add File', 'Delete File', 'Update File', 'Move to'].map(kind => '*** ' + kind + ': ' + other)
+    const file = put(path.join(task, 'a.txt'), [...context, 'before', ''].join('\n'))
+    const files = [file, other]
+    const update = ['\u0085*** Update File: a.txt\u00a0', '@@', ...context.map(line => ' ' + line), '-before', '+after']
+    await passes(codex(task, ...update), { files })
+    await denied(codex(task, ...update, '*** Delete File: ' + other), BRANCH, { files })
   })
 
   test('each target is judged by the checkout that holds it, and one denied target denies the call (5)', async () => {
@@ -312,18 +354,21 @@ describe('decisions', { concurrency: 8 }, () => {
     let dir
     try { dir = repo({ init: ['--ref-format=reftable'] }) } catch { return t.skip('this Git has no reftable') }
     await denied(both(path.join(dir, 'a.txt')))
+    await checkOperationRefs(dir)
     git(dir, 'switch', '-qc', 'task')
     await passes(both(path.join(dir, 'a.txt')))
   })
 
   test('a missing, failing or hanging Git blocks an edit in a repository and none outside (6)', async () => {
     const dir = repo({ branch: 'task' })
-    const outside = claude(place('no git', 'a.txt'))
+    const outside = both(place('no git', 'a.txt'))
     const name = Object.keys(process.env).find(key => key.toUpperCase() === 'PATH')
     const empty = place('empty path')
     fs.mkdirSync(empty)
     await denied(claude(path.join(dir, 'a.txt')), /Git was not found/, { env: { [name]: empty } })
     await passes(outside, { env: { [name]: empty } })
+    const mixed = codex(base, '*** Add File: no git/a.txt', '+x', '*** Update File: ' + path.join(dir, 'a.txt'), '@@', '-before', '+after')
+    await denied(mixed, /Git was not found/, { env: { [name]: empty }, files: [place('no git', 'a.txt'), path.join(dir, 'a.txt')] })
     // Node under the name git: it fails on Git's arguments, or first waits when the preload says so.
     const fake = place('fake git')
     fs.mkdirSync(fake)

@@ -12,7 +12,8 @@ const ENTRY = 'devflow/SKILL.md'
 const reference = name => `devflow/references/${name}.md`
 // One row of the table holds both.
 const REVIEW_DEPLOY_CAP = 550
-const CAPS = { [CORE]: 700, [ENTRY]: 500, [reference('contract')]: 450, [reference('review')]: REVIEW_DEPLOY_CAP, [reference('deploy')]: REVIEW_DEPLOY_CAP }
+const CAPS = { [CORE]: 700, [ENTRY]: 500, [reference('contract')]: 450, [reference('adopt')]: 200,
+  [reference('review')]: REVIEW_DEPLOY_CAP, [reference('deploy')]: REVIEW_DEPLOY_CAP }
 // The text hooks/core.json delivers at startup, clear and compact, counted whole.
 const INJECTION_CAP = 700
 const TOTAL_CAP = 2600
@@ -62,7 +63,8 @@ try {
   // The skills contract carries the same caps: a cap cannot move here without moving there.
   const budgets = read(path.join(root, 'docs', 'specs', 'skills.md'))
   for (const [label, cap] of [['core `skills/devflow/core.md`', CAPS[CORE]], ['`hooks/core.json` `additionalContext`', INJECTION_CAP],
-    ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/contract.md`', CAPS[reference('contract')]], ['each of `references/review.md`, `references/deploy.md`', REVIEW_DEPLOY_CAP], ['core, entry and the three references', TOTAL_CAP],
+    ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/contract.md`', CAPS[reference('contract')]], ['`references/adopt.md`', CAPS[reference('adopt')]],
+    ['each of `references/review.md`, `references/deploy.md`', REVIEW_DEPLOY_CAP], ['core, entry and the four references', TOTAL_CAP],
     ['descriptions of the skills a model can pick', DESCRIPTIONS_CAP], ['project AGENTS.md', AGENTS_CAP], ['independent `skills/write-docs/SKILL.md`', OTHER_CAPS['write-docs/SKILL.md']], ['`skills/write-docs/references/readme.md`', OTHER_CAPS['write-docs/references/readme.md']], ['`skills/repo-setup/SKILL.md`', OTHER_CAPS['repo-setup/SKILL.md']],
     ['`skills/repo-setup/references/rules-and-hooks.md`', OTHER_CAPS['repo-setup/references/rules-and-hooks.md']], ['a spec, change document', DOCUMENT_LIMIT]]) {
     const row = budgets.split('\n').find(line => line.startsWith('| ' + label))

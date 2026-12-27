@@ -29,8 +29,10 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
   `## When to use devflow`, `## Safety` and `## Working rules`.
 - `skills/devflow/SKILL.md` is the entry. It finds the change, routes to a reference, and keeps the approval gate, the branch
   check and the rules for shared work. It links the core for a host that delivered none.
-- `references/contract.md` covers adoption, contracts and approval; `references/review.md` the one review, its fixes and
-  briefs; `references/deploy.md` merge, rollout, rollback and incidents. A reference links only its template.
+- `references/contract.md` covers contracts and approval. Read `references/adopt.md` only for explicit adoption.
+  Read both when adoption needs a contract. Risk-list rules stay in the entry.
+- `references/review.md` covers the one review, its fixes and briefs. `references/deploy.md` covers merge, rollout,
+  rollback and incidents. A reference links only its own template, if any.
 - `assets/contract.md` and `assets/REVIEW.md` are templates. Each opens with one header comment, and every placeholder is one
   `<...>` phrase. `scripts/` holds the [helper and the gate](checks.md).
 - Each independent skill works from its own folder and names neither devflow nor its peers. The core names
@@ -76,8 +78,9 @@ in each round all that can be answered now, and a contract draft waits for all a
 | `hooks/core.json` `additionalContext` | 700 |
 | entry `skills/devflow/SKILL.md` | 500 |
 | `references/contract.md` | 450 |
+| `references/adopt.md` | 200 |
 | each of `references/review.md`, `references/deploy.md` | 550 |
-| core, entry and the three references together | 2,600 |
+| core, entry and the four references together | 2,600 |
 | descriptions of the skills a model can pick, together | 250 |
 | project AGENTS.md | 390, no dated or versioned text |
 | independent `skills/write-docs/SKILL.md` | 500 |

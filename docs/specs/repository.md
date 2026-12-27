@@ -45,8 +45,9 @@ cannot rewrite the rules that judge it.
 - The hook refuses a push of a commit other than `HEAD`, a dirty working tree, and files flagged assume-unchanged or
   skip-worktree. It runs with Git's local environment variables unset, because the checks create other repositories. A clone
   enables it with `git config core.hooksPath .githooks`.
-- CI (`.github/workflows/test.yml`) runs for every pull request on Windows with Node 24 and 26, Linux 26 and macOS 26, on the
-  merge result, and on Linux for every push to main. A job stops after 15 minutes. The Linux job also checks the token budget and Issue-closing keywords.
+- CI (`.github/workflows/test.yml`) runs on Windows with Node 24 and 26 and on Ubuntu with Node 26 for pull requests and
+  manual dispatch. Pull requests run on the merge result. Pushes to main run the Ubuntu job on the merged commit.
+  A job stops after 15 minutes. The Ubuntu job also checks the token budget and, for pull requests, Issue-closing keywords.
 
 ## Merge gate
 
@@ -74,5 +75,4 @@ resolved conversations and a merge commit, zero required approvals, and strict p
 | `test (ubuntu-latest, 26)` |
 | `change-approval` |
 
-Changing it needs a separate user instruction. The macOS job is advisory: its result is recorded and holds nothing. If the server
-protection differs from this, do not merge.
+Changing it needs a separate user instruction. If server protection differs from this, do not merge.

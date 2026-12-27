@@ -42,6 +42,9 @@ need no such lookup.
 - `docs/changes/<id>/contract.md` holds goal, done criteria, out of scope, the owner's answers, risks and undo, in about
   40 lines, from the [template](../../skills/devflow/assets/contract.md). Only a technical choice that the owner would not
   want to make stands as proposed. It has no relative link, build order or progress, and only publishable text.
+- Before asking for approval, make each observable done criterion clear from the draft and permitted sources: the situation,
+  expected result and check. Report material gaps. On request, review a draft read-only in a fresh context. Report if
+  independence cannot be established. Draft feedback grants no implementation permission.
 - While a decision that only the user can make is open, a draft stays unchanged, even where it has an obvious gap. The agent
   names the gap in its reply.
 - Build order goes in the pull request body, and changed rules go into the owning spec in the same pull request.
@@ -84,9 +87,12 @@ need no such lookup.
 - Outside review comments and failed checks count as findings. Each finding is fixed or refuted with evidence, and anything
   else the reviewer names stays unfixed, in one line each. A required check must still pass.
 - Two failed fixes for one finding stop the work and return to the user.
-- The evidence record is the pull request body, or else the report: each check with its command and result, the reviewer, the
-  reviewed commit, the head, what happened to each finding, the risk and how to undo it. The body of a contract change carries
-  one `Change: <id>` line. Issues are optional and linked as `Refs #<n>`.
+- The independent review of a contract change matches each observable done criterion to its check and result. Reuse evidence
+  and mark gaps unverified even when CI passes. Check the affected failure or preservation case when changed error handling
+  may hide failure or a fix may break behavior the contract preserves.
+- Record the checks and their commands and results, the criterion mapping for a contract, the reviewer, reviewed commit, head,
+  outcomes of findings, risk and undo in the pull request body or, without a pull request, the report. The body of a contract
+  change carries one `Change: <id>` line. Issues are optional and linked as `Refs #<n>`.
 - There is no work memory: no progress, next action or session record is stored. The documents, the working tree, Git and the
   pull request are enough to continue.
 

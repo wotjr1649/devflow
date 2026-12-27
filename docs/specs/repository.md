@@ -10,6 +10,10 @@ Contents: [Project files](#project-files) · [Project AGENTS.md format](#project
 
 - On explicit adoption, `devflow` proposes [two sentences](#project-agentsmd-format), Git ignores and user-selected
   risk paths. Preserve existing rules. Skip Git files without Git. No config file is needed.
+  Report current-session core delivery, the documented project check and its source, risk-list presence, and whether the
+  approval check is required on the target branch. Use read-only evidence. Distinguish a confirmed requirement, confirmed
+  absence and unavailable evidence. A copied job, advisory job or job for another branch alone establishes no requirement.
+  Report when there is no Git.
 - Keep [contracts](workflow.md#contract) in `docs/changes/<id>/`, lasting rules in `docs/specs/` and optional
   risk paths in `docs/risk-paths.txt`. For CI, copy both scripts and run the [gate](checks.md#gate) from the base.
 - In the root `.gitignore`, use `/.work/` for private notes and worktrees and `/artifacts/` for evidence.

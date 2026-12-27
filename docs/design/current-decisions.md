@@ -56,7 +56,7 @@ host offers a shared, durable work record both hosts read.
 
 ## One gate, one contract
 
-**Choice and reason.** One entry skill with three references replaces the six stage skills, one contract of about 40
+**Choice and reason.** One entry skill with task-specific references replaces the six stage skills, one contract of about 40
 lines replaces intent, spec and plan, and only a change that touches a listed path, needs several pull requests or that
 the user asks one for needs it (owner, 2026-12-24, slim-contract). Everything else is edited and tested, and each pull
 request is reviewed once. The first version of this rule (2026-12-23) also named subjects, such as permissions,

@@ -11,7 +11,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 
 | Path | Holds |
 |---|---|
-| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/{contract,review,deploy}.md`, `assets/{contract,REVIEW}.md`, the helper `scripts/devflow-check.cjs` and the gate `scripts/devflow-gate.cjs` |
+| `skills/devflow/` | the always-on core `core.md`, the entry `SKILL.md`, `references/{contract,adopt,review,deploy}.md`, `assets/{contract,REVIEW}.md`, the helper `scripts/devflow-check.cjs` and the gate `scripts/devflow-gate.cjs` |
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `repo-instructions` and `write-docs`, the last three with `assets/` |
 | `skills/repo-setup/` | the independent setup skill that only the user invokes |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |

@@ -21,6 +21,7 @@ const CORE = 'skills/devflow/core.md'
 const SETUP = 'skills/repo-setup/SKILL.md'
 const SETUP_EXTRAS = 'skills/repo-setup/references/rules-and-hooks.md'
 const CONTRACT = 'skills/devflow/references/contract.md'
+const ADOPT = 'skills/devflow/references/adopt.md'
 const REVIEW = 'skills/devflow/references/review.md'
 const DEPLOY = 'skills/devflow/references/deploy.md'
 const TEMPLATES = ['skills/devflow/assets/contract.md', 'skills/devflow/assets/REVIEW.md']
@@ -56,9 +57,9 @@ test('devflow and five independent skills match their folder names', () => {
   assert.doesNotMatch(frontOf(read(ENTRY)), /disable-model-invocation/, 'the entry stays model-invocable')
 })
 
-test('devflow ships the entry, the core, three references, two templates and the two scripts', () => {
+test('devflow ships the entry, the core, four references, two templates and the two scripts', () => {
   assert.deepEqual(list('skills/devflow'), ['SKILL.md', 'assets', 'core.md', 'references', 'scripts'])
-  assert.deepEqual(list('skills/devflow/references'), ['contract.md', 'deploy.md', 'review.md'])
+  assert.deepEqual(list('skills/devflow/references'), ['adopt.md', 'contract.md', 'deploy.md', 'review.md'])
   assert.deepEqual(list('skills/devflow/assets'), ['REVIEW.md', 'contract.md'])
   assert.deepEqual(list('skills/devflow/scripts'), ['devflow-check.cjs', 'devflow-gate.cjs'])
 })
@@ -83,14 +84,17 @@ test('independent skills have self-contained folders', () => {
 test('only explicit adoption in devflow supplies project policy', () => {
   assert.match(frontOf(read(SETUP)), /^disable-model-invocation: true$/m)
   assert.match(read('skills/repo-setup/agents/openai.yaml'), /default_prompt: .*\$repo-setup\b/)
-  const adoption = section(read(CONTRACT), '## Adopt devflow')
-  assert.match(adoption, /Only when asked to adopt/)
+  assert.match(read(ENTRY), /\[Contract\]\(references\/contract\.md\) for contracts\./)
+  assert.match(read(ENTRY), /\[Adoption\]\(references\/adopt\.md\) only on request\./)
+  assert.doesNotMatch(read(CONTRACT), /Adopt devflow|git check-ignore/)
+  const adoption = section(read(ADOPT), '# Adopt devflow')
+  assert.match(adoption, /Only when asked to adopt, justify suggested existing paths/)
   assert.match(adoption, /four positive matches from committed `\.gitignore`.*`\/\.work\/`.*`\/artifacts\/`/)
   const paths = ['.work/', '.work/x', 'artifacts/', 'artifacts/x']
   const args = ['check-ignore', '-v', '--no-index', ...paths]
   const spec = read('docs/specs/repository.md')
   for (const text of [adoption, spec]) assert.ok(text.includes('`git ' + args.join(' ') + '`'))
-  assert.match(read(ENTRY), /On explicit adoption .*no new list.*U\+FFFD/)
+  assert.match(section(read(ENTRY), '## Risk paths'), /List only user choices .*no new list.*U\+FFFD/)
   const sentences = text => /^```markdown\n(Load the devflow skill[\s\S]*?)\n```$/m.exec(text)?.[1]
   assert.ok(sentences(adoption))
   assert.equal(sentences(adoption), sentences(spec))
@@ -120,7 +124,7 @@ test('skill descriptions say what then when in two sentences, in the third perso
 })
 
 test('skill files are ASCII with LF endings and one final newline', () => {
-  for (const rel of [ENTRY, CORE, CONTRACT, REVIEW, DEPLOY, ...TEMPLATES, SETUP, SETUP_EXTRAS, 'skills/decision-interview/SKILL.md']) {
+  for (const rel of [ENTRY, CORE, CONTRACT, ADOPT, REVIEW, DEPLOY, ...TEMPLATES, SETUP, SETUP_EXTRAS, 'skills/decision-interview/SKILL.md']) {
     const raw = fs.readFileSync(path.join(root, rel), 'utf8')
     assert.ok(!raw.includes('\r') && !/[^\x00-\x7f]/.test(raw) && raw.endsWith('\n') && !raw.endsWith('\n\n'), rel)
   }
@@ -128,8 +132,8 @@ test('skill files are ASCII with LF endings and one final newline', () => {
 
 // docs/specs/skills.md, Skill layout: the entry links the core and the references, a reference only a template, repo-setup its own reference.
 const LINKS = {
-  [ENTRY]: ['core.md', 'references/contract.md', 'references/deploy.md', 'references/review.md'],
-  [CORE]: [], [CONTRACT]: ['../assets/contract.md'], [REVIEW]: ['../assets/REVIEW.md'], [DEPLOY]: [],
+  [ENTRY]: ['core.md', 'references/adopt.md', 'references/contract.md', 'references/deploy.md', 'references/review.md'],
+  [CORE]: [], [CONTRACT]: ['../assets/contract.md'], [ADOPT]: [], [REVIEW]: ['../assets/REVIEW.md'], [DEPLOY]: [],
   [SETUP]: ['references/rules-and-hooks.md'],
   [SETUP_EXTRAS]: [],
   ...Object.fromEntries(TEMPLATES.map(rel => [rel, []])),
@@ -200,7 +204,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   // Quoted, and never searched for (docs/specs/checks.md, Running it).
   assert.ok(read(ENTRY).includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
   // No audit of a contract's text (slim-contract).
-  for (const rel of [CORE, ENTRY, CONTRACT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
+  for (const rel of [CORE, ENTRY, CONTRACT, ADOPT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
 })
 
 test('a missing check holds dependent work and an existing grant covers only its target and conditions', () => {

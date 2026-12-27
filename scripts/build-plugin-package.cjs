@@ -11,7 +11,7 @@ const codex = '.codex-plugin/plugin.json'
 const claude = '.claude-plugin/plugin.json'
 const readme = 'distribution/README.md'
 const required = [codex, claude, readme, 'hooks/hooks.json', 'hooks/core.json', 'hooks/guard.cjs', '.gitattributes', 'LICENSE', 'NOTICE', 'SOURCES.md',
-  'skills/devflow/SKILL.md', 'skills/devflow/core.md', ...['contract', 'review', 'deploy'].map(name => `skills/devflow/references/${name}.md`),
+  'skills/devflow/SKILL.md', 'skills/devflow/core.md', ...['contract', 'adopt', 'review', 'deploy'].map(name => `skills/devflow/references/${name}.md`),
   'skills/devflow/assets/contract.md', 'skills/devflow/assets/REVIEW.md', 'skills/devflow/scripts/devflow-check.cjs', 'skills/devflow/scripts/devflow-gate.cjs']
 
 function build(source) {

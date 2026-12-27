@@ -8,8 +8,10 @@ If this session neither wrote the change nor briefed its author, review here wit
 - the request or the contract, the base's project rules and any `REVIEW.md` ([template](../assets/REVIEW.md));
 - read-only work without publishing or delegation, what to report, and no expected result.
 
+On request, review drafts in fresh context with the draft and permitted sources. Report material gaps and unverified independence.
+
 ## Review the change
-- Read the whole diff from the merge base, plus uncommitted work. Look for missed criteria, broken edge cases and callers, removed or weakened checks, and unrequested edits.
+- Read the whole diff from the merge base, plus uncommitted work. Check criteria, callers, edge cases, removed or weakened checks and scope. Map observable contract criteria to checks/results for the PR body/report. Reuse evidence. Mark gaps unverified despite green CI. Check affected failure or preservation cases.
 - Say whether a listed path changed without a contract, the named contract covers the diff, and a workflow, manifest or instruction edit changes what is checked, shipped or allowed.
 - Report only what breaks the request, the contract, a check, or the base's project rules or `REVIEW.md`, exposes data, widens access, or would plausibly affect a user; no style.
 - A finding needs a file and line, and a verified input, state and outcome; mark others uncertain.

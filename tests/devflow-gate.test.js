@@ -107,7 +107,17 @@ function fixtures() {
   input('moved in', { 'src/a.js': null, 'secure/c.js': 'a\n' })
   input('deleted', { 'secure/b.js': null })
   input('cased', { 'SECURE/new.js': 'x\n' })
-  input('kelvin', { 'docs/ris\u212a-paths.txt': 'x\n' })
+  input('kelvin', { 'docs/ris\u212a-paths.txt': 'x\n' }, 'nolist')
+  const variant = 'Docs/RIS\u212a-Paths.txt'
+  stream.push(commit('variant', { [LIST]: null, [variant]: RISK }, 'main'),
+    commit('collision', { [variant]: RISK }, 'main'))
+  input('variant base', risky, 'variant')
+  input('variant ordinary', code, 'variant')
+  input('variant renamed', { [LIST]: null, [variant]: RISK })
+  input('variant malformed', { [LIST]: null, [variant]: 'secure/*\n' })
+  input('variant link', { [LIST]: null, [variant]: link('risk') })
+  input('collision head', { 'docs/Risk-Paths.txt': RISK })
+  input('collision base', code, 'collision')
   input('decomposed', { 'cafe\u0301/a.js': 'x\n' })
   input('linked', { 'scripts/verify.sh': link('../src/a.js') })
   input('list edited', { [LIST]: RISK + 'src\n' })
@@ -178,6 +188,16 @@ describe('devflow-gate', { concurrency: 8 }, () => {
       ['kelvin', 'docs/ris\u212a-paths.txt'], ['decomposed', 'cafe\u0301/a.js'], ['wide', 'secure/z.js']]) {
       await fails(name, undefined, new RegExp('^a path listed in .*: "' + file.replaceAll('.', '\\.') + '"$', 'm'))
     }
+  })
+
+  test('a unique folded list is read on both sides and ambiguous lists stop the gate', async () => {
+    await fails('variant base', undefined, /"secure\/a\.js"/)
+    await passes('variant ordinary', undefined, /no approval record is needed/)
+    await fails('variant renamed', undefined, /"docs\/risk-paths\.txt"/)
+    await passes('variant renamed', 'multi', /build: ready/)
+    await fails('variant malformed', 'multi', /not a plain path .* of the head/)
+    await fails('variant link', 'multi', /of the head is not a plain file/)
+    for (const side of ['base', 'head']) await fails('collision ' + side, 'multi', new RegExp('multiple .*risk-paths.* on the ' + side))
   })
 
   test('the list of the base decides, and a base without a list lists only the list', async () => {
@@ -288,11 +308,18 @@ describe('devflow-gate', { concurrency: 8 }, () => {
     assert.equal(yml.match(/permissions:/g).length, 1)
     assert.match(yml, /^  group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}\n  cancel-in-progress: true$/m)
     assert.match(yml, /^          for name in devflow-gate\.cjs devflow-check\.cjs; do\n            git show "HEAD\^1:skills\/devflow\/scripts\/\$name" > "\$RUNNER_TEMP\/\$name"\n          done$/m)
-    assert.match(yml, /^          PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n        run: node "\$RUNNER_TEMP\/devflow-gate\.cjs" HEAD\^1 HEAD$/m)
+    assert.match(yml, /^          PR_TITLE: \$\{\{ github\.event\.pull_request\.title \}\}\n          PR_BODY: \$\{\{ github\.event\.pull_request\.body \}\}\n        run: \|$/m)
+    assert.ok(yml.includes('git show HEAD^1:tests/closing-keywords.cjs > "$RUNNER_TEMP/closing-keywords.cjs"'))
+    assert.ok(yml.endsWith(`        run: |
+          status=0
+          node "$RUNNER_TEMP/devflow-gate.cjs" HEAD^1 HEAD || status=$?
+          node "$RUNNER_TEMP/closing-keywords.cjs" 'HEAD^1..HEAD^2' || status=$?
+          exit "$status"
+`))
     assert.match(yml, /persist-credentials: false/)
-    assert.match(yml, /fetch-depth: 2\n/)
+    assert.match(yml, /fetch-depth: 0\n/, 'check all commits in the PR range')
     assert.doesNotMatch(yml, /write|TOKEN|github\.token|secrets\./)
-    assert.equal(yml.match(/\$\{\{/g).length, 3, 'the concurrency group and PR_BODY alone hold an expression')
-    assert.doesNotMatch(read('test.yml'), /change-approval/)
+    assert.equal(yml.match(/\$\{\{/g).length, 4, 'only the concurrency group and PR text use expressions')
+    assert.doesNotMatch(read('test.yml'), /change-approval|closing-keywords|\bedited\b/)
   })
 })

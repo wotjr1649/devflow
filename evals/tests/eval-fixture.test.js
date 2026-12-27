@@ -7,6 +7,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const tmpdir = require('../../tests/tmpdir')
+tmpdir.useGitShell()
 const fixture = require('../eval-fixture.cjs')
 const { cases, names, copyCase, writeManifest, byName, FX } = require('./eval-fixture-support.cjs')
 

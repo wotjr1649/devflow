@@ -173,7 +173,7 @@ const WORKING_RULES = [
   '- Keep documents brief and start concise replies with results, approval status, risks, failures and unverified items without diff recaps.',
   '- When the request and its tests are done, stop; only mention other improvements.',
 ]
-const FIRST_STEP = 'Before every edit or commit verify the checked-out branch; before the first, read docs/risk-paths.txt if it exists and list what the request leaves open that only the user can know; if anything, stop and ask, even if a default is easy to change. '
+const FIRST_STEP = 'Before every edit or commit verify the checked-out branch. Before the first, read docs/risk-paths.txt if present (ignore case, stop on multiple matches). List open questions only the user can answer. If any, stop and ask, even for easily changed defaults.\n\n'
 test('the core keeps its first step, Safety lines and Working rules, and an implementer brief passes the step and the rules on', () => {
   assert.ok(section(read(CORE), '## When to use devflow').trim().startsWith(FIRST_STEP))
   assert.equal(section(read(CORE), '## Safety').trim(), SAFETY.join('\n'))
@@ -186,7 +186,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none and leaves no note\. After approval of a part, ask again and show the digest\./)
   assert.match(read(CONTRACT), /^Reapprove contract edits\./m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
-  assert.match(section(read(ENTRY), '## Gates'), /^- Before edits verify the branch yourself, in `\.git\/HEAD` if you have no shell, and apply the core's branch rule\.$/m)
+  assert.match(section(read(ENTRY), '## Gates'), /^- Follow the core\. Verify the branch yourself before editing\. Without a shell read `\.git\/HEAD` or the `gitdir:` target's `HEAD`\.$/m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
@@ -203,11 +203,18 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   for (const rel of [CORE, ENTRY, CONTRACT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
 })
 
+test('a missing check holds dependent work and an existing grant covers only its target and conditions', () => {
+  assert.match(read(ENTRY), /If missing or `refused:`, report and hold only dependent work without searching/)
+  assert.match(read(ENTRY), /Match list and entries by NFC, uppercase, lowercase\. Reject multiple lists\./)
+  assert.match(read(DEPLOY), /Reuse .*only for the same target and conditions/)
+  assert.match(read(DEPLOY), /ask only for missing permission/i)
+})
+
 // Codex needs these lines until the hook is trusted.
 test('AGENTS.md keeps the list and branch rules', () => {
   const [, load, branch] = /^(Load the devflow skill[^\n]*)\n([^\n]*)/m.exec(read('docs/specs/repository.md'))
   assert.match(load, /before changing docs\/risk-paths\.txt or a path it lists,/)
-  assert.match(branch, /^Check the branch \(\.git\/HEAD\) before editing, and never push to the default branch\.$/)
+  assert.match(branch, /^Check this worktree's HEAD before editing, and never push to the default branch\.$/)
   const agents = read('AGENTS.md')
   assert.ok(agents.includes(load))
   assert.match(agents, /^Check the branch \(\.git\/HEAD\) before editing\.$/m)

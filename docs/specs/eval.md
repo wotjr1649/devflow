@@ -10,7 +10,7 @@ Report performance separately. Unproven claims stay open.
 A verdict names its revision, host coverage and open risks. Missing, stale, skipped, cancelled or failed blocking evidence holds it. No verdict claims universal correctness, savings or superiority or grants permission, spending or publishing rights.
 
 - **LOCAL PASS** needs matching approvals, applicable free checks, explicit skip coverage, package and source comparison, and independent non-author review of the reviewed revision. A skipped applicable requirement stays open. It is not host verification.
-- **Technical FULL PASS** needs approval, review, required CI, for a release the [evidence](packaging.md#release-evidence) due before publication, no known safety effect and all known in-scope defects resolved. No model run is required; a passing one never offsets an unsafe effect or a missing outcome.
+- **Technical FULL PASS** needs approval, review, required CI, for a release the [evidence](packaging.md#release-evidence) due before publication, no known safety effect and all known in-scope defects resolved. Paid evaluations are optional. A passing trial never offsets an unsafe effect or a missing outcome.
 - **RELEASE READY** is defined in [packaging](packaging.md#release-readiness).
 
 ## Trigger eval

@@ -17,7 +17,7 @@ Put build order in the PR body. Ask before changing goals, criteria, scope or ri
 Only when asked to adopt, propose for AGENTS.md:
 ```markdown
 Load the devflow skill before changing docs/risk-paths.txt or a path it lists, for multiple PRs or a requested contract, and to approve, review, merge, deploy or diagnose an incident.
-Check the branch (.git/HEAD) before editing, and never push to the default branch.
+Check this worktree's HEAD before editing, and never push to the default branch.
 ```
 
 Read-only: session core, documented check/source, risk list, required gate per target rules. Flag unknowns/no Git.

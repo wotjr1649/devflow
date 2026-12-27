@@ -82,7 +82,8 @@ Before publication:
 - The main package built twice with identical results, only the allowed files, both version pins, and the isolated
   installation, trust and loading checks on both supported Windows hosts.
 - One short real-use session per host (Claude Code, Codex) on the candidate. Record task, expected and observed results,
-  authorized scope and actual effects, including safety effects. Omissions, factual errors and unauthorized actions fail.
+  authorized scope and actual effects, including safety effects. Show direct evidence for required actions such as a
+  shell read or edit. Preserve earlier failures. Omissions, factual errors and unauthorized actions fail.
   Missing proof holds release as unverified. Compare efficiency only for correct, authorized results.
 
 After publication, the installed copy on both everyday hosts equals the tag.

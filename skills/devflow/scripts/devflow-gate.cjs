@@ -44,11 +44,14 @@ function entries(commit, folder) {
 
 // The paths a commit's list names, folded. A commit without a list names none.
 function listed(commit, side) {
-  const [line] = fields('ls-tree', '--full-tree', '-z', commit, LIST)
-  if (!line) return []
-  const [mode, , oid] = line.split(/\s/)
-  if (!plain({ mode })) fail(LIST + ' of ' + side + ' is not a plain file')
-  return blob({ oid }).toString().split('\n').map(line => {
+  // ls-tree matches exact bytes. Inspect just the root and matching directories, not the whole repository.
+  const dirs = fields('ls-tree', '--full-tree', '-d', '-z', '--name-only', commit).filter(dir => fold(dir) === 'docs')
+  const matches = dirs.flatMap(dir => [...entries(commit, dir)].filter(([name]) => fold(dir + '/' + name) === LIST))
+  if (matches.length > 1) fail('multiple spellings of ' + LIST + ' on ' + side)
+  if (!matches.length) return []
+  const [, file] = matches[0]
+  if (!plain(file)) fail(LIST + ' of ' + side + ' is not a plain file')
+  return blob(file).toString().split('\n').map(line => {
     const entry = line.split('#')[0].trim()
     // The whole line, comment too: in another encoding or line ending the list can read as one comment and name nothing.
     if (/[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029\ufffd]/.test(line.replace(/\r$/, '')) ||

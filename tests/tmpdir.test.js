@@ -17,6 +17,18 @@ test('a test process removes its temporary folders when it exits, git repositori
   assert.equal(fs.existsSync(r.stdout), false, 'the per-process folder is gone')
 })
 
+if (process.platform === 'win32') test('Windows fixtures can run both shells with only the Git wrapper on PATH', () => {
+  const exec = spawnSync('git', ['--exec-path'], { encoding: 'utf8' })
+  assert.equal(exec.status, 0, exec.stderr)
+  const cmd = path.resolve(exec.stdout.trim(), '../../../cmd')
+  const env = { ...process.env }
+  env[Object.keys(env).find(k => k.toUpperCase() === 'PATH')] = cmd + ';' + path.join(process.env.SystemRoot, 'System32')
+  const script = `require('./tmpdir').useGitShell()
+    for (const shell of ['sh', 'bash']) require('node:child_process').execFileSync(shell, ['-c', 'cat </dev/null'])`
+  const r = spawnSync(process.execPath, ['-e', script], { cwd: __dirname, env, encoding: 'utf8', timeout: 15000 })
+  assert.equal(r.status, 0, r.stderr)
+})
+
 test('no test file makes folders in the OS temp folder directly', () => {
   for (const dir of [__dirname, path.join(__dirname, '..', 'evals', 'tests')]) {
     for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.js') && !['tmpdir.js', 'tmpdir.test.js'].includes(n))) {

@@ -1,6 +1,8 @@
 #!/bin/sh
 # The one gate command (docs/specs/repository.md): .githooks/pre-push and CI both run it, so they cannot drift apart.
-cd "$(dirname "$0")/.." || exit 1
+unset CDPATH
+here=$(dirname "$0") || exit 1
+cd "$here/.." || exit 1
 # The evaluation tools' tests also run when what they check changed, and whenever git cannot tell that it did not.
 tools='evals skills/devflow/scripts/devflow-check.cjs tests/tmpdir.js'
 why=

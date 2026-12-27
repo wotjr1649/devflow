@@ -83,8 +83,9 @@ and was not already archived on the base. It always fails on:
 - a touched folder that is not `docs/changes/<slug>/` or `docs/archive/YYYY-MM-DD-<slug>/` in that spelling;
 - a list of the base or of the head that is not a plain file or holds a line that is not a plain path.
 
-**The list.** `docs/risk-paths.txt` holds one path from the root per line, which covers that file or folder and everything
-below, compared without case or Unicode form. `#` starts a comment. JavaScript `trim()` strips edge whitespace, including
+**The list.** Compare the name `docs/risk-paths.txt` and its entries by applying NFC, uppercase, then lowercase.
+Read the unique matching list in each commit. Multiple matches in either commit fail. Each root-relative path covers
+itself and its descendants. Use one path per line. `#` starts a comment. JavaScript `trim()` strips edge whitespace, including
 U+FEFF. Empty entries are ignored. Lines including comments must be UTF-8 without U+FFFD, U+2028, U+2029 or controls
 except tabs and the CR of CRLF. A plain path has no `*`, `?`, `[`, `]`, backslash or tab, and no empty, `.` or `..` part. The list
 itself is always listed, and a base without a list lists nothing else. The base's list decides; the head's is only checked.

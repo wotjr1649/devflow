@@ -1,6 +1,6 @@
 # Deploy
 
-Merging, deploying and rolling back each need the user's grant for that target.
+Each merge, deployment or rollback needs the user's grant. Reuse it only for the same target and conditions.
 
 ## Merge
 A pull request is ready when
@@ -10,7 +10,7 @@ A pull request is ready when
 - the body names the reviewed and head commits, each check with its result, what happened to each finding, the risk and how to undo it, and any `Change: <id>`;
 - the last pull request deletes `open`, or moves an older folder unchanged to `docs/archive/<YYYY-MM-DD>-<id>/`, and changed rules are in the documents that own them.
 
-Ask the user with the changed listed paths, workflow, manifest or instruction edits, commits after the review, findings still open, and a contract that stays open after the merge.
+Report changed listed paths, workflow, manifest or instruction edits, post-review commits, open findings and contracts staying open. For requested merges ask only for missing permission.
 
 Right before merging, read the base, head and checks again; stop if one changed. Merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm the default branch and its CI. If another open pull request must stay untouched, `git rev-list --count <head> --not <base>` must stay the same with that pull request's head added last.
 

@@ -19,8 +19,11 @@ flags=$(git ls-files -v) || exit 1
 if printf '%s\n' "$flags" | grep -q '^[a-zS] '; then
   echo "pre-push: tracked files carry assume-unchanged or skip-worktree flags, so status cannot prove the tree is clean; clear them before pushing" >&2
   exit 1
+else
+  [ "$?" = 1 ] || exit 1   # grep failed
 fi
-if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+status=$(git status --porcelain --untracked-files=all) || exit 1
+if [ -n "$status" ]; then
   echo "pre-push: commit your local changes first; the gate checks the working tree" >&2
   exit 1
 fi

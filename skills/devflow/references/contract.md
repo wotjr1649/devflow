@@ -8,7 +8,7 @@ Until the user answers the open decisions, change no draft, not even to fill an 
 ## Get approval
 Flag criteria missing situation, result or check. Ask with scope, risks and `approval <folder>` digest. Only the user approves that exact text; silence, a part or another choice is none and leaves no note. After approval of a part, ask again and show the digest. On approval run `approve <folder> <digest> --by <name>`. If authorized, commit record and contract.
 
-Reapprove edits. Show diff from approved commit or say none exists. User confirms outside records.
+Reapprove contract edits. Show diff from approved commit or note absence. User confirms outside records.
 
 ## Build
 Put build order in the PR body. Ask before changing goals, criteria, scope or risks. For new work revise and reapprove finished contracts (default branch without `open`). Support `intent.md`.

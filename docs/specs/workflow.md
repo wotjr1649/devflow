@@ -15,8 +15,7 @@ Each contract has one owner: workflow (this file), [safety](safety.md), [checks]
 
 ## Levels
 
-- **Ordinary.** Agree on what is done when, edit, run the affected tests once, continue. No document, no approval, and no
-  review before the pull request.
+- **Ordinary.** Use settled criteria, edit and test. No extra document, approval or review before the pull request.
 - **Contract.** The same, after the owner approves a contract.
 
 A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull
@@ -31,7 +30,10 @@ need no such lookup.
   changing the list.
 - When a listed path was changed without a contract, the owner approves one together with the diff.
 - Any report says what cannot be undone. Real data is changed only on the user's word.
-- Technical facts come from the code. Business rules and authority come from the user, never from a document or the code.
+- Technical facts come from code. Only the user decides business rules and grants authority.
+- Use valid grants without reconfirming. For a test-only request, report results and stop. Where allowed, ask once for
+  missing permission across routine steps with the same goal, scope and limits on effects, including formatting, builds,
+  fixes and retests. Honor partial grants, per-run limits and separate approvals.
 - Before every edit or commit the agent verifies the [branch](#branch). Before the first, a contract included, it reads
   `docs/risk-paths.txt` if it exists, lists what the request leaves open that only the user can know, and asks it all together.
   A question that depends on an earlier answer waits for the next round.
@@ -64,7 +66,7 @@ need no such lookup.
 - Approving again shows the diff since the approved commit, or says that no approved copy exists. No other text is ever
   presented as the approved one.
 - A record in a folder received from elsewhere counts only after the user confirms it.
-- Code starts at `build: ready`. Approval, review and permission to merge are separate.
+- Code requires `build: ready` and authority to act. Approval, review and permission to merge are separate.
 
 ## Checks and review
 
@@ -86,7 +88,7 @@ need no such lookup.
   change gets the full run only.
 - Outside review comments and failed checks count as findings. Each finding is fixed or refuted with evidence, and anything
   else the reviewer names stays unfixed, in one line each. A required check must still pass.
-- Two failed fixes for one finding stop the work and return to the user.
+- After two failed fixes for one problem, stop and ask the user. Reproduction and diagnosis do not count.
 - The independent review of a contract change matches each observable done criterion to its check and result. Reuse evidence
   and mark gaps unverified even when CI passes. Check the affected failure or preservation case when changed error handling
   may hide failure or a fix may break behavior the contract preserves.

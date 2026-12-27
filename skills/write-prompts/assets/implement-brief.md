@@ -20,8 +20,8 @@ Model: <model and effort for the delegate>
 ## Stops
 - Stop and report before: <open owner decisions or approvals; delete if none>
 - If a test looks wrong, stop and report it instead of working around it.
-- Do not stop to confirm routine steps within scope.
-- After <two> failed attempts at one problem, report BLOCKED with what you tried, or NEEDS_CONTEXT with the question, to
+- Continue authorized routine work without reconfirming. Report missing permissions to the caller.
+- After two failed fixes for one problem, report BLOCKED with what you tried, or NEEDS_CONTEXT with the question, to
   the caller instead of delegating further.
 
 ## Report

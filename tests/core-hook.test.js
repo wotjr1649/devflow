@@ -44,6 +44,8 @@ const group = config.hooks.SessionStart[0]
 const { type, command, commandWindows, timeout } = group.hooks[0]
 const PWSH = 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
 const PREAMBLE = "echo --% >/dev/null ; : ' | Out-Null\n<#'\n"
+const PWSH_LAUNCH = '& $p -NoLogo -NoProfile -NonInteractive -Command'
+const INLINE_BODY = '$deliver={'
 const split = () => {
   const at = command.indexOf('\n#>\n')
   return { sh: command.slice(PREAMBLE.length, at), ps: command.slice(at + 4) }
@@ -63,8 +65,7 @@ test('one SessionStart group with the matcher, timeout and a command both shell 
   const { sh, ps } = split()
   assert.ok(sh.endsWith('\nexit 0'), 'the sh part ends in exit 0')
   assert.ok(!sh.includes('#>'), 'nothing in the sh part closes the PowerShell comment')
-  assert.equal(commandWindows, ps, 'commandWindows is the PowerShell part')
-  assert.ok(!command.includes('\r') && !/[^\x00-\x7f]/.test(command))
+  for (const text of [command, commandWindows]) assert.ok(!text.includes('\r') && !/[^\x00-\x7f]/.test(text))
 })
 
 test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixed PowerShell 7, reads no input and uses no PATH lookup (AC6)', () => {
@@ -86,6 +87,12 @@ test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixe
   assert.doesNotMatch(outer, /GetFullPath|ReparsePoint|ReadAllText|Console/)
   assert.match(ps, /-NoLogo -NoProfile -NonInteractive -Command '/)
   assert.match(ps, /GetAttributes.*ReparsePoint.*\[Console\]::Out\.Write\(/)
+  const originalBody = ps.match(/-Command '((?:''|[^'])*)'\}\nexit 0$/)[1].replaceAll("''", "'")
+  const windowsBody = commandWindows.match(/\$deliver=\{([^\n]+)\}\n/)[1]
+  assert.equal(windowsBody, originalBody, 'the Windows branches use the original delivery body')
+  assert.deepEqual(commandWindows.match(/[A-Za-z]:\\[^']+\.exe/g), [PWSH])
+  assert.deepEqual(commandWindows.match(/& \$\w+/g), ['& $deliver', '& $p'])
+  assert.ok(commandWindows.includes(PWSH_LAUNCH + ' ($deliver.ToString())'))
 })
 
 const SAMPLE = '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"sample\\nline"}}'
@@ -126,30 +133,60 @@ else {
     for (const [which, text] of [['command', command], ['commandWindows', commandWindows]])
       shells.push({ name: name + ' ' + which, file, args: POWERSHELL, text, ps: true, skip: fs.existsSync(file) ? false : name + ' is not installed' })
 }
-const exec = (shell, rootValue, { cwd = base, env = {}, text = shell.text } = {}) => new Promise(resolve => {
+const exec = (shell, rootValue, { cwd = base, env = {}, text = shell.text } = {}) => new Promise((resolve, reject) => {
   const vars = { ...process.env, ...env }
   delete vars.CLAUDE_PLUGIN_ROOT
   // The tests may run inside a session whose environment file is live.
   if (!('CLAUDE_ENV_FILE' in env)) delete vars.CLAUDE_ENV_FILE
   if (rootValue !== undefined) vars.CLAUDE_PLUGIN_ROOT = rootValue
   const child = spawn(shell.file, [...shell.args, text], { cwd, env: vars, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
-  let stdout = '', stderr = ''
-  child.stdout.setEncoding('utf8').on('data', d => { stdout += d })
+  const output = []
+  let stderr = ''
+  child.stdout.on('data', bytes => output.push(bytes))
   child.stderr.setEncoding('utf8').on('data', d => { stderr += d })
+  child.on('error', reject)
   const timer = setTimeout(() => child.kill(), 60000)
-  child.on('close', (status, signal) => { clearTimeout(timer); resolve({ status, signal, stdout, stderr }) })
+  child.on('close', (status, signal) => {
+    clearTimeout(timer)
+    const bytes = Buffer.concat(output)
+    resolve({ status, signal, stdout: bytes.toString('utf8'), bytes, stderr, pid: child.pid })
+  })
 })
 const silent = async (shell, rootValue, options, label) => {
   const r = await exec(shell, rootValue, options)
   assert.equal(r.status, 0, label + ' ' + JSON.stringify(r))
-  assert.equal(r.stdout, '', label)
+  assert.deepEqual([r.signal, r.stdout, r.stderr], [null, '', ''], label)
 }
 const prints = async (shell, rootValue, expected = SAMPLE, label = '') => {
   const r = await exec(shell, rootValue)
   assert.equal(r.status, 0, label + ' ' + JSON.stringify(r))
-  assert.equal(r.stdout, expected, label)
-  assert.equal(r.stderr, '', label)
+  assert.deepEqual(r.bytes, Buffer.from(expected), label)
+  assert.deepEqual([r.signal, r.stderr], [null, ''], label)
 }
+
+test('Windows command uses the current PowerShell 7 process or one child of Windows PowerShell 5.1', { skip: !win }, async t => {
+  // Mark the only native launch site and the start of the delivery body in a test copy.
+  const record = label => `[IO.File]::AppendAllText($env:DEVFLOW_HOOK_PROBE,'${label}:'+$PID+[Environment]::NewLine);`
+  assert.ok(commandWindows.includes(INLINE_BODY), 'the Windows command exposes one shared delivery body')
+  const traced = commandWindows.replace(INLINE_BODY, INLINE_BODY + record('body'))
+    .replace(PWSH_LAUNCH, record('launch') + PWSH_LAUNCH)
+  for (const shell of shells.filter(shell => shell.text === commandWindows)) {
+    const currentProcess = shell.file === PWSH
+    await t.test(shell.name, { skip: shell.skip || !fs.existsSync(PWSH) }, async () => {
+      const probe = place(shell.name + ' process trace.txt')
+      const r = await exec(shell, good, { text: traced, env: { DEVFLOW_HOOK_PROBE: probe } })
+      assert.deepEqual([r.status, r.signal, r.stdout, r.stderr], [0, null, SAMPLE, ''])
+      const events = fs.readFileSync(probe, 'utf8').trim().split(/\r?\n/)
+      if (currentProcess) assert.deepEqual(events, ['body:' + r.pid])
+      else {
+        assert.equal(events.length, 2)
+        assert.equal(events[0], 'launch:' + r.pid)
+        assert.match(events[1], /^body:[1-9]\d*$/)
+        assert.notEqual(events[1], 'body:' + r.pid)
+      }
+    })
+  }
+})
 
 // Shell starts are slow on Windows and share nothing but read-only fixtures, so these cases run side by side, a few at a time.
 describe('shell delivery', { concurrency: 8 }, () => {
@@ -160,9 +197,6 @@ describe('shell delivery', { concurrency: 8 }, () => {
       await prints(shell, root, deliveryFile(), 'the repository root')
       if (win) await prints(shell, good.replaceAll('\\', '/'), SAMPLE, 'forward slashes')
     })
-    // commandWindows is the PowerShell part of command byte for byte (asserted above), so the command case of the same shell
-    // covers every way it prints nothing; here it only has to deliver.
-    if (shell.text === commandWindows) continue
     test(shell.name + ': a missing, relative, working-directory or network-form root prints nothing, exit 0 (AC5)', { skip: shell.skip }, async () => {
       await silent(shell, undefined, {}, 'unset')
       await silent(shell, '', {}, 'empty')

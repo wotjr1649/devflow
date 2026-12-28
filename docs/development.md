@@ -7,8 +7,8 @@ development checkout. Scope `CODEX_HOME` or `CLAUDE_CONFIG_DIR` to that release'
 sessions. Confirm the resolved profile before changing marketplace, plugin or hook trust state. When real use requires
 login, sign in to that profile. For distribution checks, install from the shared catalog and verify the loaded version and files.
 [Release verification](specs/packaging.md#release-and-rollback)
-This guide assumes PowerShell 7 and the root of the repository's main work tree. Real Windows backend tests are run only
-with PowerShell 7, and Windows PowerShell 5 is outside the verification scope.
+This guide assumes PowerShell 7 and the root of the repository's main work tree. Real Windows backend tests use
+PowerShell 7. The offline hook tests also cover the Windows PowerShell 5.1 launcher.
 
 Contents: [Locations and labels](#locations-and-labels) ·
 [Opening a prepared environment](#opening-a-prepared-environment) · [First-time setup](#first-time-setup) ·
@@ -430,15 +430,14 @@ you trust it again. Never bypass trust. No project
 configuration is needed for startup delivery. Both hosts allow up to 10 seconds for this hook to tolerate slow Windows
 process startup. Treat cancellation or timeout as missing delivery.
 
-The hook prints `hooks/core.json`, which `node scripts/build-core-hook.cjs` generates from `skills/devflow/core.md`; a
-test fails when the committed file differs. One command text serves both shell families: a POSIX sh part (Linux, macOS
-and Git Bash on Windows) and a PowerShell part that launches PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`.
-`commandWindows` carries the PowerShell part for Codex, and Claude Code runs it when it has no Git Bash. Supported
-shells are sh, Git Bash and PowerShell 7. Under Git Bash a root that contains an 8.3 short name (for example
-`RUNNER~1`) gets no delivery, because the link check sees a changed physical path; explicit invocation is then the
-fallback, and PowerShell 7 delivers. Windows PowerShell 5.1 only launches PowerShell 7 and runs no devflow logic, so
-Codex on Windows without PowerShell 7 at that path, and Claude Code with neither it nor Git Bash, get no startup delivery
-and keep explicit invocation of the entry, which links the core.
+The hook prints `hooks/core.json`, which `node scripts/build-core-hook.cjs` generates from `skills/devflow/core.md`.
+A test fails when the committed file differs. The common command runs in POSIX sh on Linux and macOS and in Git Bash
+on Windows. When Claude Code uses PowerShell, that command starts PowerShell 7 at
+`C:\Program Files\PowerShell\7\pwsh.exe`. Codex on Windows selects `commandWindows`, which runs the delivery body
+in the current PowerShell 7 process. Windows PowerShell 5.1 starts one PowerShell 7 child at the same fixed path.
+Both Windows command paths require that executable to exist. When it is missing, the hook exits successfully without
+delivering the core. Under Git Bash a root that contains an 8.3 short name (for example `RUNNER~1`) gets no delivery
+because the link check sees a changed physical path. The entry remains available for explicit invocation in either case.
 
 The `SessionStart` hook starts only the shell the host chose, `/bin/cat`, `/usr/bin/uname` and PowerShell 7 at its fixed path: no Node,
 no executable resolved through `PATH` or the working directory. It reads no event input and writes no log. Its only write is one line to the session environment file that Claude Code

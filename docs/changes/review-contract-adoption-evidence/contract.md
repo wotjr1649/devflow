@@ -41,20 +41,30 @@ Choose the correct skill and reference from the user's task, including read-only
     hints, each in a fresh session. Verify native startup, skill and reference use separately from the tool traces.
     Target both reads on every positive and neither on controls. Count misses, extra reads and false positives
     per host. Never infer routing from an answer or omit failed attempts.
+12. Keep SessionStart, the core payload and PreToolUse unchanged. Add one UserPromptSubmit registration in
+    hooks/hooks.json. With normal delivery emit nothing at submission. Only when hooks/core.json is absent
+    in a valid installation with the fallback files, return a short fixed routing instruction. Read no event
+    input, save nothing, run no network calls and never block a prompt. Test both branches and invalid paths.
+13. Repeat item 11 with and without the payload file, with no project routing instructions or forced skill.
+    Trace both hook events separately. On every positive require devflow, then core.md exactly once if
+    undelivered and never if delivered, then Deploy once. Require no reads on controls. Compare identical
+    requests, count misses by stage, report costs and gaps, and restore temporary trust. Keep existing caps.
 
 ## Out of scope
-New files, scripts, dependencies, hook registrations, CI changes, extra workflow gates or reviews, persistent work
+New files, scripts, dependencies, other hook registrations, CI changes, extra gates or reviews, persistent work
 tracking, daily host changes, publication, live operations and broad behavior suites. Model calls need separate
 approval of the cases and limits. Use existing authentication only.
 
 ## Decisions
 The owner requested all P1 through P3 improvements with unchanged token limits, core-only startup, task-specific
 references and one independent review per PR. Reuse this contract and existing instructions, template and specs.
-For routing, edit the existing core, entry, relevant specs and tests, regenerate the core payload, and reuse this
-contract and approval record. Keep the same cases and scoring across revisions. Do not change simulated prompts.
+For missing delivery, the owner allows the submission hook because a skill cannot guide selection before it opens.
+Keep the original requests and scoring. Update the existing registration file, documentation, tests, contract
+and approval record. Do not change simulated prompts or host defaults.
 
 ## Risks and undo
-Overbroad triggers can force unrelated reads. Check both lookalike requests and missed decisions. Revert the
-scoped guidance, generated payload and test changes together if needed.
+The hook adds a local check per submission. A missing file can cause repeated guidance or unrelated reads.
+Disabled or untrusted hooks and a present file that failed to reach the model are outside this detection path.
+Check time, output, omissions and false positives. Revert the registration, documentation and tests together.
 After integration, reversing the guidance needs an updated contract and fresh approval. Never restore an old grant.
 Reversing the guidance cannot undo decisions already acted on.

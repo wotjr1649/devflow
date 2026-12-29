@@ -69,7 +69,8 @@ in each round all that can be answered now, and a contract draft waits for all a
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. It names no other
   skill.
 - Only users invoke `repo-setup`. For the rest Claude Code uses descriptions. Codex lists names by default and relies
-  on the core, the user or, for devflow, the [AGENTS.md sentences](repository.md#project-agentsmd-format).
+  on the core or the user. For devflow, the [submission hook](workflow.md#session-start) and the
+  [AGENTS.md sentences](repository.md#project-agentsmd-format) can also guide selection.
 - After a description change, the [trigger eval](eval.md) can measure routing.
 
 ## Budgets

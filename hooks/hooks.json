@@ -26,6 +26,18 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo --% >/dev/null ; : ' | Out-Null\n<#'\nr=${CLAUDE_PLUGIN_ROOT-}\nb=$(printf '\\134')\nset -f\nIFS=/\ndir=\ncase $r in\n  //*|/\"$b\"*|\"$b$b\"*) exit 0 ;;\n  /*) case $r in *\"$b\"*) exit 0 ;; esac ;;\n  [A-Za-z]:/*|[A-Za-z]:\"$b\"*)\n    case $(/usr/bin/uname -s 2>/dev/null) in MSYS*|MINGW*) ;; *) exit 0 ;; esac\n    IFS=/$b\n    dir=${r%\"${r#??}\"}\n    r=${r#??} ;;\n  *) exit 0 ;;\nesac\nfor part in $r hooks; do\n  case $part in '') continue ;; .|..) exit 0 ;; esac\n  dir=$dir/$part\n  [ ! -L \"$dir\" ] && [ -d \"$dir\" ] || exit 0\ndone\n[ ! -L \"$dir/core.json\" ] && [ ! -e \"$dir/core.json\" ] || exit 0\ndir=${dir%/hooks}\nfor part in skills devflow; do\n  dir=$dir/$part\n  [ ! -L \"$dir\" ] && [ -d \"$dir\" ] || exit 0\ndone\n[ ! -L \"$dir/references\" ] || exit 0\nfor f in SKILL.md core.md references/deploy.md; do\n  [ ! -L \"$dir/$f\" ] && [ -f \"$dir/$f\" ] || exit 0\ndone\nprintf '%s' 'For merge decisions, rollout, service health, symptoms or recovery, load the devflow skill, read its core once if absent, then read Deploy, even on supplied facts. Skip concepts and wording alone.'\nexit 0\n#>\n$ErrorActionPreference='Stop'\ntry{\n  $r=$env:CLAUDE_PLUGIN_ROOT\n  if($r -notmatch '^[A-Za-z]:[\\\\/]'){exit 0}\n  $r=[IO.Path]::GetFullPath($r)\n  $h=[IO.Path]::Combine($r,'hooks')\n  $a=[IO.Path]::GetPathRoot($h)\n  foreach($q in $h.Substring(3).Split([char]92)){\n    $a=[IO.Path]::Combine($a,$q)\n    if([IO.File]::GetAttributes($a) -band [IO.FileAttributes]::ReparsePoint){exit 0}\n  }\n  if([IO.Directory]::GetFileSystemEntries($h,'core.json').Length){exit 0}\n  foreach($q in 'skills','skills/devflow','skills/devflow/references'){\n    if([IO.File]::GetAttributes([IO.Path]::Combine($r,$q)) -band [IO.FileAttributes]::ReparsePoint){exit 0}\n  }\n  foreach($q in 'SKILL.md','core.md','references/deploy.md'){\n    $f=[IO.Path]::Combine($r,'skills/devflow',$q)\n    if([IO.File]::GetAttributes($f) -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Directory)){exit 0}\n  }\n  [Console]::Out.Write('For merge decisions, rollout, service health, symptoms or recovery, load the devflow skill, read its core once if absent, then read Deploy, even on supplied facts. Skip concepts and wording alone.')\n}catch{}\nexit 0",
+            "commandWindows": "$ErrorActionPreference='Stop'\ntry{\n  $r=$env:CLAUDE_PLUGIN_ROOT\n  if($r -notmatch '^[A-Za-z]:[\\\\/]'){exit 0}\n  $r=[IO.Path]::GetFullPath($r)\n  $h=[IO.Path]::Combine($r,'hooks')\n  $a=[IO.Path]::GetPathRoot($h)\n  foreach($q in $h.Substring(3).Split([char]92)){\n    $a=[IO.Path]::Combine($a,$q)\n    if([IO.File]::GetAttributes($a) -band [IO.FileAttributes]::ReparsePoint){exit 0}\n  }\n  if([IO.Directory]::GetFileSystemEntries($h,'core.json').Length){exit 0}\n  foreach($q in 'skills','skills/devflow','skills/devflow/references'){\n    if([IO.File]::GetAttributes([IO.Path]::Combine($r,$q)) -band [IO.FileAttributes]::ReparsePoint){exit 0}\n  }\n  foreach($q in 'SKILL.md','core.md','references/deploy.md'){\n    $f=[IO.Path]::Combine($r,'skills/devflow',$q)\n    if([IO.File]::GetAttributes($f) -band ([IO.FileAttributes]::ReparsePoint -bor [IO.FileAttributes]::Directory)){exit 0}\n  }\n  [Console]::Out.Write('For merge decisions, rollout, service health, symptoms or recovery, load the devflow skill, read its core once if absent, then read Deploy, even on supplied facts. Skip concepts and wording alone.')\n}catch{}\nexit 0",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }

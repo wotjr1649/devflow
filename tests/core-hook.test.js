@@ -52,7 +52,7 @@ const split = () => {
 }
 
 test('one SessionStart group with the matcher, timeout and a command both shell families parse (AC5, AC6)', () => {
-  assert.deepEqual(Object.keys(config.hooks), ['SessionStart', 'PreToolUse'])
+  assert.deepEqual(Object.keys(config.hooks), ['SessionStart', 'PreToolUse', 'UserPromptSubmit'])
   assert.equal(config.hooks.SessionStart.length, 1)
   assert.equal(group.hooks.length, 1)
   assert.equal(type, 'command')
@@ -93,6 +93,28 @@ test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixe
   assert.deepEqual(commandWindows.match(/[A-Za-z]:\\[^']+\.exe/g), [PWSH])
   assert.deepEqual(commandWindows.match(/& \$\w+/g), ['& $deliver', '& $p'])
   assert.ok(commandWindows.includes(PWSH_LAUNCH + ' ($deliver.ToString())'))
+})
+
+const submit = config.hooks.UserPromptSubmit?.[0]?.hooks?.[0]
+const route = 'For merge decisions, rollout, service health, symptoms or recovery, load the devflow skill, read its core once if absent, then read Deploy, even on supplied facts. Skip concepts and wording alone.'
+
+test('one prompt hook reuses the operational scope without inspecting a prompt or blocking it', () => {
+  assert.ok(submit, 'missing UserPromptSubmit registration')
+  const { command, commandWindows, ...options } = submit
+  assert.deepEqual(config.hooks.UserPromptSubmit, [{ hooks: [submit] }])
+  assert.deepEqual(options, { type: 'command', timeout: 10 })
+  assert.ok(command.startsWith(PREAMBLE) && command.endsWith('\n#>\n' + commandWindows))
+  // A physical-path check after cd would already have followed a link to its target.
+  const sh = command.slice(PREAMBLE.length, command.indexOf('\n#>\n'))
+  assert.doesNotMatch(sh, /\bcd\b/)
+  for (const [test, name] of [['d', '$dir'], ['e', '$dir/core.json'], ['f', '$dir/$f']]) {
+    assert.ok(sh.includes('[ ! -L "' + name + '" ] && [ ' + (test === 'e' ? '! ' : '') + '-' + test + ' "' + name + '" ]'), name)
+  }
+  assert.ok(coreText().includes(route.split('skill,')[0] + 'skill then read Deploy, even on supplied facts.'))
+  for (const text of [command, commandWindows]) {
+    assert.doesNotMatch(text.replaceAll(route, ''), /\$input|\[Console\]::In|ReadLine|\bread\b|\b(?:node|git|curl|cmd|bash|python)\b|exit [1-9]|CLAUDE_ENV_FILE|Set-Content|WriteAll|AppendAll/i)
+    assert.doesNotMatch(text, /[^\x00-\x7f]|\r/)
+  }
 })
 
 const SAMPLE = '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"sample\\nline"}}'
@@ -184,6 +206,44 @@ test('Windows command uses the current PowerShell 7 process or one child of Wind
         assert.match(events[1], /^body:[1-9]\d*$/)
         assert.notEqual(events[1], 'body:' + r.pid)
       }
+    })
+  }
+})
+
+// A missing payload alone leaves enough of the plugin to load the entry and its fallback.
+const fallback = place('no startup payload')
+const fallbackFiles = dir => {
+  const skill = path.join(dir, 'skills/devflow')
+  fs.mkdirSync(path.join(skill, 'references'), { recursive: true })
+  for (const file of ['SKILL.md', 'core.md', 'references/deploy.md']) fs.writeFileSync(path.join(skill, file), 'fixture')
+}
+fs.mkdirSync(path.join(fallback, 'hooks'), { recursive: true })
+for (const dir of [fallback, good, dirFile]) fallbackFiles(dir)
+const linkedSkill = place('linked skill')
+fs.mkdirSync(path.join(linkedSkill, 'hooks'), { recursive: true })
+const skillLink = link(path.join(fallback, 'skills'), path.join(linkedSkill, 'skills'))
+const linkedFallback = place('linked fallback')
+const fallbackLink = link(fallback, linkedFallback)
+const broken = place('incomplete fallback')
+fs.mkdirSync(path.join(broken, 'hooks'), { recursive: true })
+fallbackFiles(broken)
+fs.unlinkSync(path.join(broken, 'skills/devflow/core.md'))
+
+describe('prompt routing', { concurrency: 6 }, () => {
+  for (const shell of shells) {
+    test(shell.name + ': only a missing payload gets the fixed route', { skip: shell.skip }, async () => {
+      assert.ok(submit)
+      const text = shell.text === commandWindows ? submit.commandWindows : submit.command
+      const envFile = place('untouched ' + shell.name.replaceAll('/', '_'))
+      const options = { text, env: { CLAUDE_ENV_FILE: envFile } }
+      const r = await exec(shell, fallback, options)
+      assert.deepEqual([r.status, r.signal, r.stdout, r.stderr], [0, null, route, ''])
+      for (const dir of [root, good, undefined, 'relative', '//server/share', noFile, broken, dirFile]) {
+        await silent(shell, dir, options, dir ?? 'unset root')
+      }
+      if (skillLink) await silent(shell, linkedSkill, options, 'linked skill folder')
+      if (fallbackLink) await silent(shell, linkedFallback, options, 'linked fallback')
+      assert.ok(!fs.existsSync(envFile))
     })
   }
 })

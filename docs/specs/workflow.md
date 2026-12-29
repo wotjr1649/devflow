@@ -216,10 +216,14 @@ At skill entry, reuse the complete rules under the startup header `devflow core`
 or the complete text already read from this plugin in the current context. Proceed directly to the applicable
 reference. Do not reopen the file to check its presence or hash. A header alone, a quoted example or a truncated
 body cannot supply the rules. If the complete rules are absent, read the linked core once and reuse that text.
-When delivery is missing, the [AGENTS.md sentences](repository.md#project-agentsmd-format) or an explicit request
-can still select devflow. Never install a fallback automatically.
 
-When the host names a session environment file (`CLAUDE_ENV_FILE`, Claude Code only), the same command also appends the one
+On each submission, one `UserPromptSubmit` hook checks the plugin files without reading its input. Only when
+`hooks/core.json` is absent and the entry, core and Deploy files remain, it returns a fixed reminder to apply
+the operational route. The reminder supplies no core rules or authority. It cannot detect a failed delivery
+of a present file. Disabled or untrusted hooks cannot help. The [AGENTS.md sentences](repository.md#project-agentsmd-format)
+or an explicit request can still select devflow. Never install a fallback automatically.
+
+When Claude Code names a session environment file (`CLAUDE_ENV_FILE`), the `SessionStart` command also appends the one
 line `exec </dev/null` to it. Bash commands then get an empty standard input instead of waiting for one until their time
 limit ([host facts](../research/host-facts.md#claude-code)). It writes nothing else, and a failed write changes nothing.
 

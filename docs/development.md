@@ -446,8 +446,15 @@ names ([session start](specs/workflow.md#session-start)). The host-supplied
 absolute in a form the running platform resolves, is no network form, has no symlink or junction in any component and
 holds a regular `hooks/core.json`. A drive-letter root counts as absolute only under Git Bash and PowerShell.
 
-Verify each package and host version in a dedicated isolated profile with one pinned package, one approved bundled
-definition and synthetic requests without upstream traffic. Before activation inventory every effective source:
+The [Codex](https://developers.openai.com/codex/hooks/) and [Claude Code](https://code.claude.com/docs/en/hooks#userpromptsubmit)
+`UserPromptSubmit` event runs before processing a prompt. The bundled command ignores stdin and checks paths
+under the host's plugin root. It writes no files, makes no network requests and never blocks the prompt.
+A normal installation returns no text. If only `hooks/core.json` is missing, expect a short selection rule
+on each submission. Invalid roots, linked components or missing fallback files leave the hook silent.
+A present file does not prove startup delivery. Verify the two events separately.
+
+Verify each package and host version in a dedicated isolated profile with one pinned package, one approved
+definition per event and synthetic requests without upstream traffic. Before activation inventory every effective source:
 manual settings, project layers and the plugin. A duplicate, mismatch, unknown layer or missing trust holds that
 installation; never delete or trust anything silently.
 

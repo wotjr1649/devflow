@@ -148,6 +148,15 @@ test('skill files link only what the skills spec allows and cite no plugin spec'
   }
 })
 
+test('the entry reuses the delivered core before routing and keeps one fallback', () => {
+  const delivered = JSON.parse(read('hooks/core.json')).hookSpecificOutput.additionalContext
+  const marker = delivered.split('\n')[0].replace(/ [0-9a-f]{8}$/, '')
+  const entry = read(ENTRY)
+  const first = entry.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart().split('\n\n')[0]
+  assert.equal(first, "Reuse this plugin's complete `" + marker + "` rules already in context without rereading. Otherwise read [core](core.md) once.")
+  assert.equal(linkTargets(entry).filter(link => link === 'core.md').length, 1)
+})
+
 test('the core has its three headings and no frontmatter, link, backtick or command', () => {
   const raw = read(CORE)
   assert.ok(!raw.startsWith('---'), 'no frontmatter')

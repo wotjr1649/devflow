@@ -2,7 +2,7 @@
 
 ## Goal
 A maintainer can tell when each stage starts and ends, what evidence carries forward and what to do if it is missing.
-Keep ordinary work short and use the existing contract, PR or report only where it applies.
+Keep ordinary work short. Use the current session's complete core instructions across stages without rereading the file.
 
 ## Done when
 1. In the workflow spec, distinguish setup and adoption, requirements, risk and approval, design, implementation,
@@ -27,18 +27,28 @@ Keep ordinary work short and use the existing contract, PR or report only where 
    trigger, action, exit condition, next step, observable check, automation checking a stage outcome, evidence source,
    counterexample, hold condition and recovery. Cite evidence and report shortfalls. This rates documented coverage
    and existing checks. Leave actual model compliance and live outcomes unverified without direct evidence.
+8. At entry on either host, reuse complete core instructions delivered at startup or already read from this plugin.
+   Read the linked core once if absent or incomplete. A header alone is insufficient. Avoid work memory, host-specific
+   branches and extra startup content. Preserve the current core, hook bytes, reference routing, caps and gates.
+9. First reproduce the ambiguous entry with an existing test file. Check both delivery and fallback wording against
+   the generated header, run affected tests, the existing token check and repository gate, and review the follow-up.
+10. With separate run approval, check merge readiness and incident diagnosis in fresh read-only Claude Code and Codex
+    sessions with and without the full core. For each, verify the candidate entry and deploy reference, count core reads
+    (zero with delivery, one without), and report failures, limits and missing evidence. Distinguish native startup
+    from replay of the registered hook output. A passing hook alone cannot establish model behavior.
 
 ## Out of scope
 New files, scripts, dependencies, hook registrations, CI changes, extra workflow gates or reviews, persistent work
-tracking, host changes, publication, live operations and behavior trials. Any optional paid evaluation is separate
-and needs named cases and an approved spending ceiling.
+tracking, daily host changes, publication, live operations and broad behavior suites. Model calls need separate
+approval of the cases and limits. Use existing authentication only.
 
 ## Decisions
 The owner requested all P1 through P3 improvements with unchanged token limits, core-only startup, task-specific
 references and one independent review per PR. Reuse this contract and existing instructions, template and specs.
-Regenerate only the existing core payload if core wording changes.
+For the core follow-up, edit the existing entry, specs and tests only. Reuse this contract and approval record.
 
 ## Risks and undo
-Compression can hide exceptions or turn optional design work into a gate. Check the existing exceptions and held cases.
+Compression can hide exceptions. Check both unnecessary reads and skipped fallback. Revert the scoped changes
+if either path regresses.
 After integration, reversing the guidance needs an updated contract and fresh approval. Never restore an old grant.
 Reversing the guidance cannot undo decisions already acted on.

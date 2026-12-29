@@ -204,9 +204,14 @@ Use the existing PR or report to connect that result to the fix.
 
 The only `SessionStart` registration delivers the [core](../../skills/devflow/core.md): its command prints the generated
 `hooks/core.json` on startup, clear and compact (resume and fork get nothing), on both hosts and all operating systems.
-Subagents get no startup context. Supported shells: [core delivery](../development.md#core-delivery). Where a host skips
-delivery, the [AGENTS.md sentences](repository.md#project-agentsmd-format) still select devflow, or the user invokes it; the
-entry then links the core. Never install a fallback automatically.
+Subagents get no startup context. See [supported shells](../development.md#core-delivery).
+
+At skill entry, reuse the complete rules under the startup header `devflow core` followed by eight hash characters,
+or the complete text already read from this plugin in the current context. Proceed directly to the applicable
+reference. Do not reopen the file to check its presence or hash. A header alone, a quoted example or a truncated
+body cannot supply the rules. If the complete rules are absent, read the linked core once and reuse that text.
+When delivery is missing, the [AGENTS.md sentences](repository.md#project-agentsmd-format) or an explicit request
+can still select devflow. Never install a fallback automatically.
 
 When the host names a session environment file (`CLAUDE_ENV_FILE`, Claude Code only), the same command also appends the one
 line `exec </dev/null` to it. Bash commands then get an empty standard input instead of waiting for one until their time

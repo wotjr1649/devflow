@@ -32,8 +32,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo --% >/dev/null ; : ' | Out-Null\n<#'\nprintf '%s' 'Skip calculations, wording or concepts alone. To assess merges, rollout, service health, symptoms or recovery, load the devflow skill even on supplied facts. Read core once if absent, then Deploy separately.'\nexit 0\n#>\n[Console]::Write('Skip calculations, wording or concepts alone. To assess merges, rollout, service health, symptoms or recovery, load the devflow skill even on supplied facts. Read core once if absent, then Deploy separately.')",
-            "commandWindows": "[Console]::Write('Skip calculations, wording or concepts alone. To assess merges, rollout, service health, symptoms or recovery, load the devflow skill even on supplied facts. Read core once if absent, then Deploy separately.')",
+            "command": "echo --% >/dev/null ; : ' | Out-Null\n<#'\nprintf '%s' 'Skip calculations, wording or concepts alone. For advice on supplied facts read only skill files. For merges, rollout, service health, symptoms or recovery load devflow. Read missing core once then Deploy separately.'\nexit 0\n#>\n[Console]::Write('Skip calculations, wording or concepts alone. For advice on supplied facts read only skill files. For merges, rollout, service health, symptoms or recovery load devflow. Read missing core once then Deploy separately.')",
+            "commandWindows": "[Console]::Write('Skip calculations, wording or concepts alone. For advice on supplied facts read only skill files. For merges, rollout, service health, symptoms or recovery load devflow. Read missing core once then Deploy separately.')",
             "timeout": 10
           }
         ]

@@ -96,7 +96,7 @@ test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixe
 })
 
 const submit = config.hooks.UserPromptSubmit?.[0]?.hooks?.[0]
-const route = 'Skip calculations, wording or concepts alone. To assess merges, rollout, service health, symptoms or recovery, load the devflow skill even on supplied facts. Read core once if absent, then Deploy separately.'
+const route = 'Skip calculations, wording or concepts alone. For advice on supplied facts read only skill files. For merges, rollout, service health, symptoms or recovery load devflow. Read missing core once then Deploy separately.'
 
 test('one prompt hook reuses the operational scope without inspecting a prompt or blocking it', () => {
   assert.ok(submit, 'missing UserPromptSubmit registration')
@@ -107,8 +107,8 @@ test('one prompt hook reuses the operational scope without inspecting a prompt o
   assert.match(route, /^[a-zA-Z ,.]+$/)
   assert.equal(commandWindows, "[Console]::Write('" + route + "')")
   assert.equal(command, PREAMBLE + "printf '%s' '" + route + "'\nexit 0\n#>\n" + commandWindows)
-  const scope = route.slice(route.indexOf('To assess'), route.indexOf(' the devflow skill'))
-  assert.ok(coreText().includes(scope + ' devflow and read Deploy even on supplied facts.'))
+  const scope = route.slice(route.indexOf('For advice'), route.indexOf('. Read missing core'))
+  assert.ok(coreText().includes(scope + ' and read Deploy.'))
   assert.ok(coreText().includes('Calculations, concepts, typos and one-line fixes alone need none.'))
 })
 

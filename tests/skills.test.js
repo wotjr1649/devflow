@@ -180,7 +180,7 @@ test('entry limits fact-only advice to individual absolute reads from the active
 
 test('the core routes operational decisions even on supplied facts, exempting calculation alone', () => {
   const when = section(read(CORE), '## When to use devflow')
-  assert.match(when, /^To assess merges, rollout, service health, symptoms or recovery, load devflow and read Deploy even on supplied facts\.$/m)
+  assert.match(when, /^For advice on supplied facts read only skill files\. For merges, rollout, service health, symptoms or recovery load devflow and read Deploy\.$/m)
   assert.doesNotMatch(when, /Plain questions/)
   assert.ok(when.indexOf('load devflow') < when.indexOf('Calculations, concepts, typos and one-line fixes alone need none.'))
 })
@@ -241,7 +241,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   assert.ok(section(read(CORE), '## When to use devflow').includes('Load devflow before list edits (including renames and spelling variants), contracts, approval or review. Only listed paths, multiple PRs or user requests require owner-approved contracts before code. Cite commands/results or gaps per agreed outcome.'))
   assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path\. Exclude advisory jobs\..*If unclear, hold and ask\./)
-  assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report what cannot be undone; change real data only on the user's word.\n\n" + SKILL_OCCASIONS))
+  assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report irreversible effects. Only users authorize real data changes.\n\n" + SKILL_OCCASIONS))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)

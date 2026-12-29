@@ -185,8 +185,8 @@ supply no project evidence and grant no repository lookup, external access or ac
 
 Decide from the requested result. Calculation, explanation or wording alone needs no operational route even
 when the input describes an outage. A request to interpret the numbers, diagnose a symptom or decide whether
-to proceed still needs that route. For advice from supplied facts alone, read the required instructions and
-answer with any evidence gaps. Run no other commands. Requests to verify an actual state or take action
+to proceed still needs that route. For advice from supplied facts alone, read only skill files from the first tool call.
+Report evidence gaps. Run no other commands. Requests to verify an actual state or take action
 retain their checks and permission requirements.
 
 - Merging, deploying and rolling back each need the user's grant for that target. Diagnosis and rollback proceed without

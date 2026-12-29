@@ -50,7 +50,10 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   For advice from supplied facts, count extra commands as failures. Require separate ordered reads with
   one literal absolute path per call under the tested skill and matching file contents. Require the previous
   result before the next call. A second path in a command, overlapping reads or the wrong reference fails
-  the strict grade. Missing path evidence stays unverified even with matching text. Report supplemental evidence separately.
+  the strict grade. Compare the literal file argument with the full path under the installed skill.
+  A matching cache name, filename or body alone cannot prove the path. Record relative paths, home or variable
+  expansion, computed arguments, multiple paths and wrong roots separately. Never resolve them into a pass.
+  Keep missing path evidence unverified and report supplemental evidence separately.
   Record grouped reads, omissions, extra reads and false positives per host. Answer text alone cannot establish a read.
 
 ## Behavior eval

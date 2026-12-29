@@ -461,6 +461,11 @@ Keep the host build, working directory, trust checks, input and shell fixed. Reu
 one package and condition only when it reduces overhead and each trial still gets a new ephemeral thread.
 Recheck effective hooks, skills and delivery per trial. Stop on drift. Record server lifetime and report
 cold and warm timings separately so that a launch policy change cannot count as a plugin speedup.
+Check the first model input and the callable tool inventory before changing reminder transport. Reject
+missing first-turn guidance or a new callable tool. For each skill read check the argument before expanding
+variables or resolving paths. Compare against the verified installation, allowing native separators and
+platform case rules. Retain the path classification, file identity, result digest and event order privately.
+Exclude raw commands, local paths and prompt contents from diagnostic output.
 
 Verify each package and host version in a dedicated isolated profile with one pinned package, one approved
 definition per event and synthetic requests without upstream traffic. Before activation inventory every effective source:

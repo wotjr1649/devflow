@@ -224,8 +224,8 @@ body cannot supply the rules. The submission reminder never counts as the core. 
 
 On every submission, one `UserPromptSubmit` hook prints a [bounded reminder](skills.md#budgets) for the operational
 route. The model checks the current context for complete core rules, even when the startup file exists.
-Finish each read before the next, including core before Deploy. Name one literal absolute path under this
-skill per call, including shell commands. Omit local paths from read evidence. The reminder grants no authority.
+Finish each read before the next, including core before Deploy. Prefix one link per call with the active
+skill's literal absolute directory, even in shell commands. Omit local paths from read evidence. The reminder grants no authority.
 The command uses shell built-ins only, reads no input, environment or files, stores nothing and never blocks a prompt.
 Disabled or untrusted hooks cannot help. The [AGENTS.md sentences](repository.md#project-agentsmd-format)
 or an explicit request can still select devflow. Never install a fallback automatically.

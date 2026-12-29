@@ -169,14 +169,30 @@ test('the entry distinguishes the submission reminder from a complete core befor
   assert.equal(linkTargets(entry).filter(link => link === 'core.md').length, 1)
 })
 
-test('each skill read finishes before the next and names just one absolute path', () => {
+test('each read waits and copies the active skill directory verbatim for one link', () => {
   const entry = read(ENTRY)
-  const rule = 'Await each read. One literal absolute path under this skill per call. For fact-only advice run nothing else.'
+  const rule = "Await each read. Prefix one link with this skill's absolute directory verbatim. For fact-only advice run nothing else."
   assert.ok(entry.includes(rule))
   assert.ok(entry.indexOf('](core.md)') < entry.indexOf(rule))
   assert.ok(entry.indexOf(rule) < entry.indexOf('references/'))
   assert.ok(entry.includes('[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request.'))
   assert.ok(entry.includes('Status checks approval, branch diff and PR read-only.'))
+})
+
+test('prefixing the entry directory once identifies each shipped file without path resolution', () => {
+  const directory = path.dirname(path.join(root, ENTRY))
+  const links = linkTargets(read(ENTRY))
+  assert.deepEqual(links.slice(0, 2), ['core.md', 'references/deploy.md'])
+  for (const link of links) {
+    assert.match(link, /^(?:references\/)?[a-z]+\.md$/)
+    const file = directory + path.sep + link.split('/').join(path.sep)
+    assert.ok(path.isAbsolute(file))
+    assert.ok(fs.statSync(file).isFile())
+    assert.equal(file, path.resolve(directory, link))
+  }
+  const grading = read('docs/specs/eval.md').replace(/\s+/g, ' ')
+  assert.ok(grading.includes('Compare the literal file argument with the full path under the installed skill.'))
+  assert.ok(grading.includes('A matching cache name, filename or body alone cannot prove the path.'))
 })
 
 test('the core routes operational decisions even on supplied facts, exempting calculation alone', () => {

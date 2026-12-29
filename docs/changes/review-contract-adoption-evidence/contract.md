@@ -41,12 +41,10 @@ Choose the correct skill and reference from the user's task, including read-only
     hints, each in a fresh session. Verify native startup, skill and reference use separately from the tool traces.
     Target both reads on every positive and neither on controls. Count misses, extra reads and false positives
     per host. Never infer routing from an answer or omit failed attempts.
-12. Preserve all three hook registrations and execution paths. Change only the fixed UserPromptSubmit
-    wording and the generated core payload in hooks. Retain a fixed
-    reminder of at most 41 o200k_base tokens on each submission. Use shell
-    built-ins only. Read no input, files or environment values, spawn no process, store nothing, use no network
-    and never block. Check hook code against the base after masking the literal reminder, verify generated
-    core-only delivery and compare native hook durations where available. Report variation.
+12. Keep one registration per event. Preserve SessionStart, core-only delivery, the edit guard and Claude
+    behavior. Keep the same fixed synchronous UserPromptSubmit reminder within 41 o200k_base tokens.
+    Change only how Codex supplies it under item 21. No prompt inspection, file lookup, persistent state,
+    network access, child processes or blocking decisions by the reminder. Compare outputs, hooks and timings.
 13. Repeat item 11 in three conditions per host. Check normal delivery, missing hooks/core.json and an
     isolated control that reads the intact payload but discards startup output. Keep the same requests and
     host defaults without project guidance. Check each startup and submission separately. Require only the
@@ -69,7 +67,7 @@ Choose the correct skill and reference from the user's task, including read-only
     11, 13 and 15. With separate approval run each once per host and condition. Target 60/60 diagnostic
     activations, no false positives, extra commands or missing path evidence. Preserve the strict grade
     including location and order, and report supplemental evidence separately. Compare paired gains,
-    losses and net effects against the 240 results at c8077b52. State assumptions and limits of inference.
+    losses and net effects against the 240 results at dbb1d888. State assumptions and limits of inference.
 18. Select Deploy for integration decisions even when review history supplies the evidence. Keep Review
     for actual reviews and findings. Finish each required read before starting the next. Name exactly one
     literal absolute file path under this skill per call, including in shell commands. Preserve the current
@@ -80,6 +78,15 @@ Choose the correct skill and reference from the user's task, including read-only
     use isolated local responses without a model to isolate startup and measurement overhead. Check outputs,
     orders and counts. Remove demonstrated redundant work where controlled here. Keep trust, isolation and
     synchronous delivery. Report unresolved causes, regressions and timing uncertainty.
+20. Copy the active skill's absolute directory literally into each file argument. Require exactly one
+    explicit path and the matching body per read. Distinguish abbreviations, computed paths, extraneous
+    paths and other roots without retaining raw commands. Preserve strict misses even with matching content.
+    Test the rule and both outcomes in existing checks. Track M09 separately. Target 240/240 strict.
+21. First test a local Codex stdio MCP hook with a fixed empty input and static output, using only existing
+    files and runtimes. Require successful first submission and unchanged model-visible tools and permissions.
+    If unavailable, late or exposed, reject it before live trials and optimize the synchronous shell instead.
+    Keep the faster verified equivalent, retaining the baseline if no alternative helps. Check cold and warm
+    native delivery, direct shell overhead and tail latency. Report host costs separately from code effects.
 
 ## Out of scope
 New files, scripts, dependencies, other hook registrations, CI changes, extra gates or reviews, persistent work
@@ -96,11 +103,13 @@ steps. Use only existing documentation, tests and approval records. Keep prompts
 Align the selection rule across the reminder, core and description. Bound fact-only advice at skill entry
 so that reading guidance does not imply inspecting a project. Retain the original validation evidence.
 Resolve the requested decision before choosing a reference and make completed reads the ordering boundary.
-Keep the hooks unchanged unless a wording change is needed. Alternate measurements to reduce time drift.
+The owner permits the local MCP evaluation and the synchronous shell fallback. Only the selected candidate
+gets live trials. Alternate measurements to reduce time drift.
 Isolate measurement overhead without relaxing evidence or host checks.
 
 ## Risks and undo
-The host still starts a shell. Repeated guidance costs context and may trigger unrelated or redundant reads.
+A new server may miss the first turn or expose a tool. The shell fallback still incurs startup cost.
+Repeated guidance costs context and may trigger unrelated or redundant reads.
 A disabled or untrusted submission hook cannot help. This design relies on model compliance. It cannot certify
 transport. Narrow wording can miss mixed requests or suppress necessary checks. Absolute paths can be missing
 from traces. Timing differences across runs may reflect the host. Reusing a process for timing must never

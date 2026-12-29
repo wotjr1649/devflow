@@ -31,9 +31,10 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
   check and the rules for shared work. The first instruction identifies the delivered core and its
   [fallback](workflow.md#session-start). The description names service symptoms so that requests to narrow
   a cause can select the entry even without an incident label. It distinguishes this work from arithmetic alone.
-  Resolve the core before opening any reference.
-  Select only the references
-  needed at the [current stage](workflow.md#stage-boundaries). A transition can call for a different reference.
+  Wait for the core read to finish if needed. Read each file separately using one absolute path within
+  this skill. Select only the references needed at the [current stage](workflow.md#stage-boundaries).
+  A transition can call for a different reference.
+  Merge decisions use Deploy even if the evidence concerns review. Reviewing the change itself uses Review.
 - `references/contract.md` covers contracts and approval. Read `references/adopt.md` only for explicit adoption.
   Read both when adoption needs a contract. Risk-list rules stay in the entry.
 - `references/review.md` covers the one review, its fixes and briefs. `references/deploy.md` covers merge, rollout,

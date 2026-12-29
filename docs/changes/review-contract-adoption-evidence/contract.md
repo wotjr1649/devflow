@@ -69,7 +69,17 @@ Choose the correct skill and reference from the user's task, including read-only
     11, 13 and 15. With separate approval run each once per host and condition. Target 60/60 diagnostic
     activations, no false positives, extra commands or missing path evidence. Preserve the strict grade
     including location and order, and report supplemental evidence separately. Compare paired gains,
-    losses and net effects against the original 240 results. State assumptions and limits of inference.
+    losses and net effects against the 240 results at c8077b52. State assumptions and limits of inference.
+18. Select Deploy for integration decisions even when review history supplies the evidence. Keep Review
+    for actual reviews and findings. Finish each required read before starting the next. Name exactly one
+    literal absolute file path under this skill per call, including in shell commands. Preserve the current
+    activation, advice, fallback and authority boundaries. Cover these rules in the existing tests and specs.
+    Track misrouting, overlapping reads and ambiguous paths separately, including the three prior failures.
+19. Separate Codex host and shell latency from plugin work. Compare the startup and submission timings
+    with the baseline and alternate the two versions under matched conditions. With separate approval
+    use isolated local responses without a model to isolate startup and measurement overhead. Check outputs,
+    orders and counts. Remove demonstrated redundant work where controlled here. Keep trust, isolation and
+    synchronous delivery. Report unresolved causes, regressions and timing uncertainty.
 
 ## Out of scope
 New files, scripts, dependencies, other hook registrations, CI changes, extra gates or reviews, persistent work
@@ -85,11 +95,15 @@ Change the existing skill description and entry instructions because the two omi
 steps. Use only existing documentation, tests and approval records. Keep prompts and hook performance intact.
 Align the selection rule across the reminder, core and description. Bound fact-only advice at skill entry
 so that reading guidance does not imply inspecting a project. Retain the original validation evidence.
+Resolve the requested decision before choosing a reference and make completed reads the ordering boundary.
+Keep the hooks unchanged unless a wording change is needed. Alternate measurements to reduce time drift.
+Isolate measurement overhead without relaxing evidence or host checks.
 
 ## Risks and undo
 The host still starts a shell. Repeated guidance costs context and may trigger unrelated or redundant reads.
 A disabled or untrusted submission hook cannot help. This design relies on model compliance. It cannot certify
 transport. Narrow wording can miss mixed requests or suppress necessary checks. Absolute paths can be missing
-from traces. Revert the wording, generated payload, documentation and tests together if needed.
+from traces. Timing differences across runs may reflect the host. Reusing a process for timing must never
+reuse conversation state. Revert the wording, generated payload, documentation and tests together if needed.
 After integration, reversing the guidance needs an updated contract and fresh approval. Never restore an old grant.
 Reversing the guidance cannot undo decisions already acted on.

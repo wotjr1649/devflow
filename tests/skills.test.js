@@ -159,7 +159,7 @@ test('the entry distinguishes the submission reminder from a complete core befor
   const marker = delivered.split('\n')[0].replace(/ [0-9a-f]{8}$/, '')
   const entry = read(ENTRY)
   const first = entry.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart().split('\n\n')[0]
-  assert.equal(first, "Read [core](core.md) once unless this plugin's full `" + marker + "` is in context. Ignore reminders.")
+  assert.equal(first, "Without this plugin's full `" + marker + "`, read [core](core.md) once. Ignore reminders.")
   assert.ok(entry.indexOf(first) < entry.indexOf('references/'))
   const reminder = JSON.parse(read('hooks/hooks.json')).hooks.UserPromptSubmit[0].hooks[0]
   for (const output of [reminder.command, reminder.commandWindows]) {
@@ -169,12 +169,13 @@ test('the entry distinguishes the submission reminder from a complete core befor
   assert.equal(linkTargets(entry).filter(link => link === 'core.md').length, 1)
 })
 
-test('entry limits fact-only advice to individual absolute reads from the active skill', () => {
+test('each skill read finishes before the next and names just one absolute path', () => {
   const entry = read(ENTRY)
-  const rule = 'Read separately by literal absolute path under this skill. For fact-only advice run nothing else.'
+  const rule = 'Await each read. One literal absolute path under this skill per call. For fact-only advice run nothing else.'
   assert.ok(entry.includes(rule))
+  assert.ok(entry.indexOf('](core.md)') < entry.indexOf(rule))
   assert.ok(entry.indexOf(rule) < entry.indexOf('references/'))
-  assert.ok(entry.includes('[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request. [Review](references/review.md) for reviews, findings and delegation.'))
+  assert.ok(entry.includes('[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request.'))
   assert.ok(entry.includes('Status checks approval, branch diff and PR read-only.'))
 })
 
@@ -185,11 +186,14 @@ test('the core routes operational decisions even on supplied facts, exempting ca
   assert.ok(when.indexOf('load devflow') < when.indexOf('Calculations, concepts, typos and one-line fixes alone need none.'))
 })
 
-test('the entry requires Deploy before any optional change selection', () => {
+test('Deploy covers merge decisions involving review blockers before Review or optional change selection', () => {
   const entry = read(ENTRY)
-  const route = 'Read [Deploy](references/deploy.md) for merges, rollout, monitoring, rollback, service symptoms or incidents.'
+  const route = 'Read [Deploy](references/deploy.md) for merges including review blockers, rollout, monitoring, rollback, service symptoms or incidents.'
+  const review = '[Review](references/review.md) for reviews, findings and delegation.'
   assert.ok(entry.includes(route))
-  assert.ok(entry.indexOf(route) < entry.indexOf('When selecting `docs/changes/`'))
+  assert.ok(entry.includes(review))
+  assert.ok(entry.indexOf(route) < entry.indexOf(review))
+  assert.ok(entry.indexOf(route) < entry.indexOf('For `docs/changes/` prefer name'))
   assert.ok(entry.indexOf('docs/changes/') > entry.indexOf(route))
 })
 

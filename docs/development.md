@@ -452,6 +452,15 @@ regardless of delivery. It uses only the host shell, with no event input, file a
 Verify the startup output and submission reminder separately. Neither proves the model followed the reminder.
 Check actual skill and reference reads. To isolate hook cost, alternate the old and new commands under the same
 shell and installation root, check output on every run and compare medians. Report host times separately.
+Pair the startup and submission events by thread and turn. Compare both with an empty shell launch under
+the same conditions. A historical increase in both times alone cannot identify the cause.
+
+For approved Codex timing checks, alternate the two packages in one measurement window using local responses
+without model traffic. Measure the first thread in a new app server separately from subsequent fresh threads.
+Keep the host build, working directory, trust checks, input and shell fixed. Reuse a verified server within
+one package and condition only when it reduces overhead and each trial still gets a new ephemeral thread.
+Recheck effective hooks, skills and delivery per trial. Stop on drift. Record server lifetime and report
+cold and warm timings separately so that a launch policy change cannot count as a plugin speedup.
 
 Verify each package and host version in a dedicated isolated profile with one pinned package, one approved
 definition per event and synthetic requests without upstream traffic. Before activation inventory every effective source:

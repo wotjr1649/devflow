@@ -3,14 +3,14 @@ name: devflow
 description: Guides decisions beyond arithmetic. Use when investigating alerts, error spikes or latency even read-only, reviewing, merging, deploying, monitoring, handling contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.
 ---
 
-Read [core](core.md) once unless this plugin's full `devflow core` is in context. Ignore reminders.
+Without this plugin's full `devflow core`, read [core](core.md) once. Ignore reminders.
 
-Read separately by literal absolute path under this skill. For fact-only advice run nothing else.
+Await each read. One literal absolute path under this skill per call. For fact-only advice run nothing else.
 
-[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request. [Review](references/review.md) for reviews, findings and delegation.
-Read [Deploy](references/deploy.md) for merges, rollout, monitoring, rollback, service symptoms or incidents.
+Read [Deploy](references/deploy.md) for merges including review blockers, rollout, monitoring, rollback, service symptoms or incidents.
+[Review](references/review.md) for reviews, findings and delegation. [Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request.
 
-When selecting `docs/changes/` prefer name then branch diff/suffix or PR `Change:` then sole unfinished. Ask if ambiguous.
+For `docs/changes/` prefer name then branch diff/suffix or PR `Change:` then sole unfinished. Ask if ambiguous.
 
 Status checks approval, branch diff and PR read-only. Start handoffs now within gates.
 

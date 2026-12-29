@@ -183,11 +183,10 @@ for advice from supplied facts alone. Investigating alerts, rising error rates o
 without a declared incident or a reproduction. Select a change only if the task needs one, after routing. Skill instructions
 supply no project evidence and grant no repository lookup, external access or action.
 
-Decide from the requested result. Calculation, explanation or wording alone needs no operational route even
-when the input describes an outage. A request to interpret the numbers, diagnose a symptom or decide whether
-to proceed still needs that route. For advice from supplied facts alone, read only skill files from the first tool call.
-Report evidence gaps. Run no other commands. Requests to verify an actual state or take action
-retain their checks and permission requirements.
+Route by outcome. Merge readiness uses Deploy even when review history or blockers are the evidence.
+Use Review to perform a review or handle findings. Calculation, explanation or wording alone needs no operational
+route even for outage data. Interpreting results or diagnosing symptoms does. For advice on supplied facts, read only skill files
+from the first call and report gaps. Keep required checks and permissions for verification and action.
 
 - Merging, deploying and rolling back each need the user's grant for that target. Diagnosis and rollback proceed without
   contract approval.
@@ -225,9 +224,9 @@ body cannot supply the rules. The submission reminder never counts as the core. 
 
 On every submission, one `UserPromptSubmit` hook prints a [bounded reminder](skills.md#budgets) for the operational
 route. The model checks the current context for complete core rules, even when the startup file exists.
-Read Deploy separately after resolving the core. Read each required file by its literal absolute path under
-the current skill directory. Keep local paths out of reports of read evidence. The reminder grants no authority. The command uses shell
-built-ins only, reads no input, environment or files, stores nothing and never blocks a prompt.
+Finish each read before the next, including core before Deploy. Name one literal absolute path under this
+skill per call, including shell commands. Omit local paths from read evidence. The reminder grants no authority.
+The command uses shell built-ins only, reads no input, environment or files, stores nothing and never blocks a prompt.
 Disabled or untrusted hooks cannot help. The [AGENTS.md sentences](repository.md#project-agentsmd-format)
 or an explicit request can still select devflow. Never install a fallback automatically.
 

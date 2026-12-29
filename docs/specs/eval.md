@@ -48,8 +48,9 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   selection. Distinguish a missed invocation from a skipped fallback after entry. Include indirect requests
   to investigate symptoms without reproduction and calculation-only controls with the same operational facts.
   For advice from supplied facts, count extra commands as failures. Require separate ordered reads with
-  absolute paths under the tested skill and matching file contents. Count missing path evidence as unverified
-  in the strict result even if the filename and text match. Report supplemental evidence separately.
+  one literal absolute path per call under the tested skill and matching file contents. Require the previous
+  result before the next call. A second path in a command, overlapping reads or the wrong reference fails
+  the strict grade. Missing path evidence stays unverified even with matching text. Report supplemental evidence separately.
   Record grouped reads, omissions, extra reads and false positives per host. Answer text alone cannot establish a read.
 
 ## Behavior eval

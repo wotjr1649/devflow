@@ -27,7 +27,7 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 - `skills/devflow/core.md` is the always-on core and the single source of the session-start text
   ([delivery](workflow.md#session-start)). It has no frontmatter, link, backtick or command, and three headings:
   `## When to use devflow`, `## Safety` and `## Working rules`.
-- `skills/devflow/SKILL.md` is the entry. It finds the change, routes to a reference, and keeps the approval gate, the branch
+- `skills/devflow/SKILL.md` is the entry. It routes to a reference, finds the change if needed, and keeps the approval gate, the branch
   check and the rules for shared work. The first instruction identifies the delivered core and its
   [fallback](workflow.md#session-start). Select only the references
   needed at the [current stage](workflow.md#stage-boundaries). A transition can call for a different reference.
@@ -48,7 +48,9 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 ## Who does what
 
 Except for `repo-setup`, use the matching skill when the user requests its work or the task produces it.
-Plain questions, typos and one-line code fixes need none. Always honor an explicit invocation. A mention alone is insufficient.
+Always honor explicit invocations. A mention alone is insufficient. General explanations, translation, copyediting,
+typos and one-line code fixes alone need none. A question can still ask for an operational judgment.
+For a specific merge decision or a service symptom, follow the [deployment and incident route](workflow.md#deployment-and-incidents).
 
 | Skill | Its work | Not its work |
 |---|---|---|

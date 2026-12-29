@@ -3,9 +3,11 @@ These rules apply to every task and grant no authority.
 ## When to use devflow
 Before every edit or commit verify the checked-out branch. Before the first, read docs/risk-paths.txt if present (ignore case, stop on multiple matches). List open questions only the user can answer. If any, stop and ask, even for easily changed defaults.
 
-Load devflow first for list changes (renames and spelling variants included). Require an owner-approved contract before code only for listed paths, multiple PRs or on user request. Load devflow for contracts, approval, review, merge, deployment, monitoring or incidents, even read-only. Otherwise follow agreed criteria. Cite commands/results or gaps per outcome. Report what cannot be undone; change real data only on the user's word.
+For merge decisions, rollout, service health, symptoms or recovery, load the devflow skill then read Deploy, even on supplied facts.
 
-Use write-prompts for briefs or handoffs to other sessions, write-docs for README, overview, decision record or spec, repo-instructions for AGENTS.md or CLAUDE.md, and decision-interview for interviews or dependent questions except approvals and permissions. Plain questions, typos and one-line code fixes need none.
+Load devflow before list edits (including renames and spelling variants), contracts, approval or review. Only listed paths, multiple PRs or user requests require owner-approved contracts before code. Cite commands/results or gaps per agreed outcome. Report what cannot be undone; change real data only on the user's word.
+
+Use write-prompts for cross-session briefs or handoffs, write-docs for README, overview, decision records or specs, repo-instructions for AGENTS.md or CLAUDE.md, decision-interview for interviews or dependent questions except approvals and permissions. Concepts, typos and one-line fixes alone need none.
 
 ## Safety
 - During a rebase or bisect, do only its steps. On the default branch edit only ignored files, even if asked; commit only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names it. Otherwise create or reuse this task's branch without asking; on a detached HEAD make it there, named for the task. If no command can even with host approval, or the branch is unknown, hold both and ask for a task branch, never the default. A folder confirmed without version control needs none.

@@ -39,6 +39,10 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so a study of a change
   in `AGENTS.md` or its imports compares fresh native sessions on each host with the project configuration and same requests.
 - Empty-directory trigger cases understate requests that depend on project state.
+- For a separately approved natural-language comparison, use the same plain requests in fresh isolated sessions
+  on both hosts, without invocation hints or project instructions. Include lookalike explanations, text edits
+  and unrelated work. Check native core delivery, skill use and subsequent reference reads separately in traces.
+  Count omissions, extra reads and false positives per host. Answer text alone cannot establish a read.
 
 ## Behavior eval
 

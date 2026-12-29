@@ -5,14 +5,14 @@ description: Guides changes. Use when adopting devflow, changing docs/risk-paths
 
 Reuse this plugin's complete `devflow core` rules already in context without rereading. Otherwise read [core](core.md) once.
 
-Select `docs/changes/` by name, else branch diff/suffix or PR `Change:`, else sole unfinished. Ask if ambiguous.
-
 - [Contract](references/contract.md) for contracts.
 - [Adoption](references/adopt.md) only on request.
-- [Review](references/review.md) for reviews, findings and delegation briefs.
-- [Deploy](references/deploy.md) for merge readiness through rollout, monitoring, rollback or incidents.
+- [Review](references/review.md) for reviews, findings and delegation.
+- Read [Deploy](references/deploy.md) before merge decisions, rollout, monitoring, rollback or incident diagnosis.
 
-Status covers approval, branch diff and PR read-only. Start user handoffs now within gates.
+When selecting `docs/changes/` use name, else branch diff/suffix or PR `Change:`, else sole unfinished. Ask if ambiguous.
+
+Status checks approval, branch diff and PR read-only. Start handoffs now within gates.
 
 ## Gates
 - Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path. Exclude advisory jobs. Check adds, deletes and both rename paths. Match list and entries by NFC, uppercase, lowercase. Reject multiple lists. If unclear, hold and ask.

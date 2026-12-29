@@ -177,6 +177,12 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 ## Deployment and incidents
 
+Before judging a specific merge, rollout, service health, cause or recovery, load the devflow skill and read
+[Deploy](../../skills/devflow/references/deploy.md). Apply this to symptoms even after recovery and to requests
+for advice from supplied facts alone. Select a change only if the task needs one, after routing. Skill instructions
+supply no project evidence and grant no repository lookup, external access or action. Explaining a term or rewriting
+a question alone does not call for this route.
+
 - Merging, deploying and rolling back each need the user's grant for that target. Diagnosis and rollback proceed without
   contract approval.
 

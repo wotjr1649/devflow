@@ -83,8 +83,12 @@ need no such lookup.
   what is checked, shipped or allowed.
 - A finding is what breaks the request, the contract, a check, or the base's project rules or `REVIEW.md`, what exposes data or
   widens access, or what a user would plausibly meet. Style is none.
-- After fixes the affected tests run again, and the report says what changed since the review. There is no second review. A fix
-  that changes the approach goes to the user.
+- After fixes, rerun affected tests and report what changed since the review. There is no second review. Ask the user
+  if a fix would change the approach.
+- In the pull request body, give the base and head SHAs at review and at verification. For a working tree review,
+  show which commit matches the reviewed diff and how. For each later PR commit, link its SHA to the findings fixed
+  and the affected test commands and results, or show that a default branch merge preserved the PR diff. Compare
+  the diffs before and after that merge from their respective merge bases. Mark gaps unverified even if CI passes.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.
 - Outside review comments and failed checks count as findings. Each finding is fixed or refuted with evidence, and anything

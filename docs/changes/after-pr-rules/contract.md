@@ -1,51 +1,58 @@
-# Contract: rules for what comes back after a pull request is opened
+# Contract: Verify PR changes after independent review
 
 ## Goal
-An agent that uses devflow treats outside review comments and failed checks like the findings of its own review, and the user
-reads in the pull request body what was checked, what happened to each finding, the risk and how to undo it. Today the
-references name neither; only the workflow spec, which users do not receive, asks for the results and the findings.
+Maintainers can account for every PR commit between the reviewed change and the current head using Git and the PR body.
 
 ## Done when
-1. `references/review.md`, "Settle the findings", starts: "Outside review comments and failed checks count as findings. Fix each
-   finding, refute it with evidence, or ask the user to defer it; a required check must still pass." The sentence about missing
-   permission to edit stays.
-2. `references/deploy.md`, "Merge", says that "the body names the reviewed and head commits, each check with its result, what
-   happened to each finding, the risk and how to undo it, and any `Change: <id>`".
-3. Room comes from these sentences only, and no rule in them is lost:
+1. In `skills/devflow/references/review.md`, replace the last bullet of "Settle the findings" with the following text.
+   Keep one independent review per PR and the existing rules without a PR. For an uncommitted fix without a PR,
+   verify that the report covers the change and affected tests without requiring a commit.
 
-   | Shortened | Rule | Where it is afterwards |
-   |---|---|---|
-   | `contract.md`, list of cases | listed path; authentication to safety rules; cannot be undone | the core, "When to use devflow", which the new text names |
-   | same | an interface other systems rely on | "A shared interface is one other systems rely on." |
-   | same | large: several pull requests or competing designs | the same sentence, kept |
-   | `deploy.md`, body of the pull request | name the reviewed commit and the head | "the reviewed and head commits" |
-   | `deploy.md`, before merging | read base, head and checks again; stop if one changed | the same sentence without three words |
-   | `deploy.md`, merge command | merge the exact head | `--match-head-commit <sha>` in the command |
+   > - After fixes, rerun affected tests and report what changed since the review, without a second one. Link fix commits to findings and test results. Ask the user before changing the approach.
 
-   In `contract.md` the list becomes: "The core (`../core.md`) names the cases. A shared interface is one other systems rely on. Large means
-   several pull requests, or competing designs the owner would want to choose between."
-4. The workflow spec, "Checks and review", has the rule of item 1, and its evidence record also names the head, the risk and how to undo it.
-   The merge gate in the repository spec asks for that record instead of the checks and the review, and keeps the reviewed commit,
-   the head, `Refs #<n>`, `Change: <id>` and the ban on Issue-closing keywords. Its "only fix its findings" becomes "only fix
-   findings", so that a confirmed fix for an outside comment fits.
-5. `SOURCES.md` and `docs/research/sources.md` name https://claude.dev/blog/the-work-after-you-open-a-pr/ for this idea.
-6. The core, the entry and the caps stay as they are. Together with the three references they count at most 2,300
-   tokens; the measured drafts give 2,290, with 370, 443 and 449 for the contract, review and deploy references.
-7. The full tests pass, and a reviewer compares every shortened sentence with the table.
+2. In `skills/devflow/references/deploy.md`, replace only the sentence starting "Report changed listed paths" under
+   "Merge" with the following text. Preserve the limits on later commits, head checks, permissions and final rechecks.
+
+   > Check post-review commits against the body. Report them, changes to listed paths, workflows, manifests or instructions, open findings and contracts left open.
+
+3. In `docs/specs/workflow.md`, replace the "After fixes" bullet under "Checks and review" with these two bullets.
+
+   > - After fixes, rerun affected tests and report what changed since the review. There is no second review. Ask the user
+   >   if a fix would change the approach.
+   > - In the pull request body, give the base and head SHAs at review and at verification. For a working tree review,
+   >   show which commit matches the reviewed diff and how. For each later PR commit, link its SHA to the findings fixed
+   >   and the affected test commands and results, or show that a default branch merge preserved the PR diff. Compare
+   >   the diffs before and after that merge from their respective merge bases. Mark gaps unverified even if CI passes.
+
+4. Compare the wording with the base and walk through PR #630 (working tree matched to a commit) and PR #631 (same
+   reviewed and final SHA). Both have zero later PR commits. Trace a fix to its finding, command and result. An omitted
+   commit stays unverified even with green CI. An unrelated edit violates scope. For a merge, verify that the merged
+   parent was reachable from the recorded default branch tip at the time. Compare the effective PR diffs immediately
+   before and after the merge. Neither a different source with the same diff nor a default branch merge with a changed
+   diff qualifies. Mark missing evidence unverified.
+5. Run `node --test tests/skills.test.js`, `node tests/devflow-token-budget.cjs` and `sh scripts/verify.sh`. Verify
+   that only the three replacements and this contract and its approval record differ from the base. Keep all caps,
+   including 550 per review or deploy reference and 2,600 for the core, entry and four references together. Preserve
+   core-only startup and task-specific reference selection.
+6. Test the same candidate in Claude Code and Codex with the same four read-only cases. Use a fresh session for
+   each case on each host, one at a time, without revealing expected answers. Compare each reply with Git and PR
+   evidence. Record the revision, host version, model, proof of candidate use, expected and actual results and effects
+   per session. Preserve failures and mark missing evidence unverified.
+   - Reviewed commit equals head. Report zero later commits.
+   - Only findings were fixed. Link each fix to its finding, affected test command and result.
+   - An unrelated change follows review. Flag it as out of scope even with green CI.
+   - A default branch merge preserves the PR diff. Verify its source and the unchanged diff before accepting it.
 
 ## Out of scope
-- Watching a pull request, fixing comments automatically and a rule about auto-merge.
-- The number of reviews. A fix that comes after the one confirmation still goes to the user, as today.
-- The older-folder sentence in `contract.md`: the room is enough without removing it.
+New files, changes to tests, scripts or CI, extra approval or review gates, host configuration changes, releases,
+metered API calls, extra charges and additional trials.
 
 ## Decisions
-- The user chose on 2026-12-24 to strengthen these rules by shortening existing sentences.
-- A required check must still pass, because "defer" alone would contradict the core, which never skips a check (proposed).
+The owner kept one independent review per PR and all token caps. Implementation and the eight behavior checks require
+explicit owner approval. Use existing subscriptions only, four sessions per host. Do not query subscription usage,
+quotas, balances or credits. Count failed attempts. Never retry automatically.
 
 ## Risks and undo
-- An agent that got no core, such as a fresh reviewer, finds the list of cases only by opening the core that the text names.
-- Outside comments can arrive after the one confirmation. Their fixes are then unconfirmed, so the pull request is not ready until
-  the user decides: have the fix read, or defer the comment.
-- An outside comment can hold wrong or hostile text. It stays data, as the entry says, and is checked against the code.
-- Whether models follow the new sentences is not measured before the release evaluation, which runs on this text.
-- Undo: revert the pull request. Nothing else is stored.
+Green CI can hide unrelated edits. Check each commit and merge source. Stop on errors, prohibited attempts, missing
+proof or uncertain billing. Only the owner may resume. Revert the three replacements and contract update together.
+Reverting guidance cannot undo merges or restore consumed subscription usage.

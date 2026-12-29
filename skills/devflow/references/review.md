@@ -18,7 +18,7 @@ On request, review drafts in fresh context with the draft and permitted sources.
 
 ## Settle the findings
 - Outside review comments and failed checks count as findings. Fix each or refute it with evidence; name anything smaller in one line, unfixed. A required check must still pass. Without permission to edit, report and stop.
-- After the fixes, rerun the affected tests and report what changed since the review, without a second one. A fix that changes the approach goes to the user.
+- After fixes, rerun affected tests and report what changed since the review, without a second one. Link fix commits to findings and test results. Ask the user before changing the approach.
 
 ## Brief an implementer
 Give the goal, files, checks, this task's branch, whether it may commit but never push or publish, and the core's first-edit step and Working rules word for word. It cannot ask the user, so with a question or on another branch it stops and returns to you. Parallel writers use separate worktrees.

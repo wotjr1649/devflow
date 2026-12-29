@@ -41,14 +41,19 @@ Choose the correct skill and reference from the user's task, including read-only
     hints, each in a fresh session. Verify native startup, skill and reference use separately from the tool traces.
     Target both reads on every positive and neither on controls. Count misses, extra reads and false positives
     per host. Never infer routing from an answer or omit failed attempts.
-12. Keep SessionStart, the core payload and PreToolUse unchanged. Add one UserPromptSubmit registration in
-    hooks/hooks.json. With normal delivery emit nothing at submission. Only when hooks/core.json is absent
-    in a valid installation with the fallback files, return a short fixed routing instruction. Read no event
-    input, save nothing, run no network calls and never block a prompt. Test both branches and invalid paths.
-13. Repeat item 11 with and without the payload file, with no project routing instructions or forced skill.
-    Trace both hook events separately. On every positive require devflow, then core.md exactly once if
-    undelivered and never if delivered, then Deploy once. Require no reads on controls. Compare identical
-    requests, count misses by stage, report costs and gaps, and restore temporary trust. Keep existing caps.
+12. Keep SessionStart, the core payload and PreToolUse unchanged. Simplify the existing UserPromptSubmit
+    command on both hosts to one fixed reminder of at most 41 o200k_base tokens on each submission. Use shell
+    built-ins only. Read no input, files or environment values, spawn no process, store nothing, use no network
+    and never block. Test the command and its cost. Compare paired shell timings with the prior command and
+    measure native hook durations where available. Report results even if a host shows no speedup.
+13. Repeat item 11 in three conditions per host. Check normal delivery, missing hooks/core.json and an
+    isolated control that reads the intact payload but discards startup output. Keep the same requests and
+    host defaults without project guidance. Check each startup and submission separately. Require only the
+    core at successful startup and only the fixed reminder at submission in all three conditions.
+14. For each operational request, require devflow, one read of core.md only if the full rules are absent
+    from context, then one read of Deploy. Require no reads for controls. Report grouped reads separately,
+    count missed stages, duplicates, errors, false positives and costs, then restore temporary trust.
+    Keep all existing caps. Verify the repository gate and one independent review.
 
 ## Out of scope
 New files, scripts, dependencies, other hook registrations, CI changes, extra gates or reviews, persistent work
@@ -58,13 +63,13 @@ approval of the cases and limits. Use existing authentication only.
 ## Decisions
 The owner requested all P1 through P3 improvements with unchanged token limits, core-only startup, task-specific
 references and one independent review per PR. Reuse this contract and existing instructions, template and specs.
-For missing delivery, the owner allows the submission hook because a skill cannot guide selection before it opens.
-Keep the original requests and scoring. Update the existing registration file, documentation, tests, contract
-and approval record. Do not change simulated prompts or host defaults.
+A file on disk cannot prove that its content reached the model. The owner accepts a bounded reminder on
+normal requests as well. The model checks the current context. The hook needs no receipt or stored state.
+Change only the existing submission command, documentation, tests and approval record. Keep prompts unchanged.
 
 ## Risks and undo
-The hook adds a local check per submission. A missing file can cause repeated guidance or unrelated reads.
-Disabled or untrusted hooks and a present file that failed to reach the model are outside this detection path.
-Check time, output, omissions and false positives. Revert the registration, documentation and tests together.
+The host still starts a shell. Repeated guidance costs context and may trigger unrelated or redundant reads.
+A disabled or untrusted submission hook cannot help. This design relies on model compliance. It cannot certify
+transport. Revert the submission change, documentation and tests together if needed.
 After integration, reversing the guidance needs an updated contract and fresh approval. Never restore an old grant.
 Reversing the guidance cannot undo decisions already acted on.

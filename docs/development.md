@@ -447,11 +447,11 @@ absolute in a form the running platform resolves, is no network form, has no sym
 holds a regular `hooks/core.json`. A drive-letter root counts as absolute only under Git Bash and PowerShell.
 
 The [Codex](https://developers.openai.com/codex/hooks/) and [Claude Code](https://code.claude.com/docs/en/hooks#userpromptsubmit)
-`UserPromptSubmit` event runs before processing a prompt. The bundled command ignores stdin and checks paths
-under the host's plugin root. It writes no files, makes no network requests and never blocks the prompt.
-A normal installation returns no text. If only `hooks/core.json` is missing, expect a short selection rule
-on each submission. Invalid roots, linked components or missing fallback files leave the hook silent.
-A present file does not prove startup delivery. Verify the two events separately.
+`UserPromptSubmit` event runs before processing a prompt. The bundled command prints the same short reminder
+regardless of delivery. It uses only the host shell, with no event input, file access or network calls.
+Verify the startup output and submission reminder separately. Neither proves the model followed the reminder.
+Check actual skill and reference reads. To isolate hook cost, alternate the old and new commands under the same
+shell and installation root, check output on every run and compare medians. Report host times separately.
 
 Verify each package and host version in a dedicated isolated profile with one pinned package, one approved
 definition per event and synthetic requests without upstream traffic. Before activation inventory every effective source:

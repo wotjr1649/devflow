@@ -42,9 +42,10 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - For a separately approved natural-language comparison, use the same plain requests in fresh isolated sessions
   on both hosts, without invocation hints or project instructions. Include lookalike explanations, text edits
   and unrelated work. Check native core delivery, skill use and subsequent reference reads separately in traces.
-  To test missing delivery, omit only `hooks/core.json` from the second install. Check for silent startup
-  and one routing reminder at submission there, and the full startup core and silent submission in the first.
-  Score the fallback only after skill selection. Count omissions, extra reads and false positives per host.
+  Compare normal delivery with two isolated controls. Omit only `hooks/core.json` in one. In the other keep
+  the payload intact and discard only the startup command's output after reading it. Verify the core at startup
+  only in the first arm and the same reminder at submission in all three. Score the fallback only after skill
+  selection. Record read order, grouped reads, omissions, extra reads and false positives per host.
   Answer text alone cannot establish a read.
 
 ## Behavior eval

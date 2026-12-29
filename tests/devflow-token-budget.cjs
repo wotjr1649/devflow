@@ -16,6 +16,7 @@ const CAPS = { [CORE]: 700, [ENTRY]: 500, [reference('contract')]: 450, [referen
   [reference('review')]: REVIEW_DEPLOY_CAP, [reference('deploy')]: REVIEW_DEPLOY_CAP }
 // The text hooks/core.json delivers at startup, clear and compact, counted whole.
 const INJECTION_CAP = 700
+const SUBMISSION_CAP = 41
 const TOTAL_CAP = 2600
 const DESCRIPTIONS_CAP = 250
 const AGENTS_CAP = 390
@@ -47,6 +48,11 @@ try {
   const delivered = JSON.parse(read(path.join(root, 'hooks', 'core.json'))).hookSpecificOutput?.additionalContext
   if (typeof delivered !== 'string') fail('hooks/core.json carries no additionalContext')
   check('core delivery', count(delivered ?? ''), INJECTION_CAP)
+  // core-hook.test.js pins both shells to the same literal, independent of startup delivery.
+  const submit = JSON.parse(read(path.join(root, 'hooks', 'hooks.json'))).hooks.UserPromptSubmit[0].hooks[0]
+  const reminder = /^\[Console\]::Write\('([^']+)'\)$/.exec(submit.commandWindows)?.[1]
+  if (!reminder) fail('UserPromptSubmit must print a fixed reminder')
+  check('submission reminder', count(reminder ?? ''), SUBMISSION_CAP)
   // A skill that only the user can invoke on both hosts keeps its description out of the model's context.
   let descriptions = 0
   for (const name of folders) {
@@ -63,7 +69,7 @@ try {
   // The skills contract carries the same caps: a cap cannot move here without moving there.
   const budgets = read(path.join(root, 'docs', 'specs', 'skills.md'))
   for (const [label, cap] of [['core `skills/devflow/core.md`', CAPS[CORE]], ['`hooks/core.json` `additionalContext`', INJECTION_CAP],
-    ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/contract.md`', CAPS[reference('contract')]], ['`references/adopt.md`', CAPS[reference('adopt')]],
+    ['`UserPromptSubmit` reminder', SUBMISSION_CAP], ['entry `skills/devflow/SKILL.md`', CAPS[ENTRY]], ['`references/contract.md`', CAPS[reference('contract')]], ['`references/adopt.md`', CAPS[reference('adopt')]],
     ['each of `references/review.md`, `references/deploy.md`', REVIEW_DEPLOY_CAP], ['core, entry and the four references', TOTAL_CAP],
     ['descriptions of the skills a model can pick', DESCRIPTIONS_CAP], ['project AGENTS.md', AGENTS_CAP], ['independent `skills/write-docs/SKILL.md`', OTHER_CAPS['write-docs/SKILL.md']], ['`skills/write-docs/references/readme.md`', OTHER_CAPS['write-docs/references/readme.md']], ['`skills/repo-setup/SKILL.md`', OTHER_CAPS['repo-setup/SKILL.md']],
     ['`skills/repo-setup/references/rules-and-hooks.md`', OTHER_CAPS['repo-setup/references/rules-and-hooks.md']], ['a spec, change document', DOCUMENT_LIMIT]]) {

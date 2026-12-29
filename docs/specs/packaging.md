@@ -23,8 +23,8 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | `distribution/README.md` | the README shipped in the package |
 
 The only hook assets are `hooks/hooks.json`, `hooks/guard.cjs` and `hooks/core.json`, which `scripts/build-core-hook.cjs` generates from
-`skills/devflow/core.md`. [Core delivery](workflow.md#session-start) prints the last. The submission hook can guide skill selection
-if that file is absent. The entry links the core.
+`skills/devflow/core.md`. [Core delivery](workflow.md#session-start) prints the last. The submission hook prints a fixed reminder
+regardless of file presence. The entry links the core.
 No agent definitions or session state tool. Private material stays in ignored `.work/` and `artifacts/`.
 
 ## Manifests

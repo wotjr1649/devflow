@@ -217,10 +217,11 @@ or the complete text already read from this plugin in the current context. Proce
 reference. Do not reopen the file to check its presence or hash. A header alone, a quoted example or a truncated
 body cannot supply the rules. If the complete rules are absent, read the linked core once and reuse that text.
 
-On each submission, one `UserPromptSubmit` hook checks the plugin files without reading its input. Only when
-`hooks/core.json` is absent and the entry, core and Deploy files remain, it returns a fixed reminder to apply
-the operational route. The reminder supplies no core rules or authority. It cannot detect a failed delivery
-of a present file. Disabled or untrusted hooks cannot help. The [AGENTS.md sentences](repository.md#project-agentsmd-format)
+On every submission, one `UserPromptSubmit` hook prints a [bounded reminder](skills.md#budgets) for the operational
+route. The model checks the current context for complete core rules, even when the startup file exists.
+Read Deploy separately after resolving the core. The reminder grants no authority. The command uses shell
+built-ins only, reads no input, environment or files, stores nothing and never blocks a prompt.
+Disabled or untrusted hooks cannot help. The [AGENTS.md sentences](repository.md#project-agentsmd-format)
 or an explicit request can still select devflow. Never install a fallback automatically.
 
 When Claude Code names a session environment file (`CLAUDE_ENV_FILE`), the `SessionStart` command also appends the one

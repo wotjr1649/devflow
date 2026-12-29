@@ -116,8 +116,9 @@ when the workflow stays quiet. Project routing still selects changes that need a
 cost separately. The [trigger thresholds](../specs/eval.md#trigger-eval) per model apply only to authorized research.
 
 Skill instructions can only restore the core after the model selects the skill. The default Codex list omits
-descriptions. A prompt hook checks for the missing startup file and supplies a fixed selection rule in that case.
-This costs a local check per prompt and keeps the normal submission silent. It needs no prompt text or session state.
+descriptions. A file on disk or a completed startup command cannot establish that its output reached the model.
+The submission hook gives the model the same short reminder each turn. The model can check its own context.
+This costs tokens on normal turns and a shell launch. It avoids file checks, prompt access and stored receipts.
 
 **Alternatives.** Loading the workflow everywhere would spend context on unrelated requests.
 Tracking every prompt would introduce persistent state and extra execution.

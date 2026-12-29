@@ -75,12 +75,13 @@ in each round all that can be answered now, and a contract draft waits for all a
 
 ## Budgets
 
-`tests/devflow-token-budget.cjs` counts whole files with LF endings using `o200k_base`, limits inclusive.
+`tests/devflow-token-budget.cjs` counts files with LF endings and each hook's text separately using `o200k_base`, limits inclusive.
 
 | Unit | Limit |
 |---|---|
 | core `skills/devflow/core.md` | 700 |
 | `hooks/core.json` `additionalContext` | 700 |
+| `UserPromptSubmit` reminder | 41 |
 | entry `skills/devflow/SKILL.md` | 500 |
 | `references/contract.md` | 450 |
 | `references/adopt.md` | 200 |

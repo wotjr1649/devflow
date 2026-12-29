@@ -35,9 +35,9 @@ On Windows, Codex needs PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`
 Code needs Git Bash or that PowerShell 7. Without it the rules are missing and no error appears. Then invoke the skill
 yourself (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex), which links the core rules.
 
-At each prompt, `UserPromptSubmit` checks for the startup file without reading the prompt. If the file is missing
-but the skill and its guides are present, a short reminder helps select devflow for merge and service decisions.
-If hooks are off or the file exists but delivery failed, use the explicit invocation above.
+Each prompt gets a short reminder for merge and service decisions. The model reuses the complete core in
+context or reads it once if missing, even if the startup file is present. The submission hook reads no prompt
+or files. If hooks are off or the model skips the skill, use the explicit invocation above.
 
 To check delivery, ask in a new session: “Quote the first line of the devflow core you got at session start. Read no
 files, and say none if there is none.” From 0.27.0 on, compare it with

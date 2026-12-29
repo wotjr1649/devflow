@@ -15,9 +15,9 @@ Report changed listed paths, workflow, manifest or instruction edits, post-revie
 Right before merging, reread the base, head and checks. Stop if any changed. Merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm the default branch and its CI. To preserve another open PR, verify `git rev-list --count <head> --not <base>` is unchanged after appending that PR's head.
 
 ## Deploy and roll back
-- Before a rollout, have the artifact, health baseline, signals, window, stop criteria and a working rollback target; otherwise hold it.
-- Stop rollout on regression. Declare health only after the full window.
-- Before a rollback, verify the target and the grant. Afterwards confirm the restored version and its health.
+- Before rollout, verify the artifact, target environment, health baseline, signals, window, stop criteria and viable rollback target and procedure. Hold on any gap.
+- Stop rollout on regression. Cite full-window evidence before declaring health.
+- Before rollback, verify the target and grant. Afterwards verify the restored version and health.
 
 ## Incident
-An incident or a rollback waits for no approval check. Diagnosis is read-only. Tie the signal to a revision, compare it with a healthy case, and keep observation apart from suspected cause; a recovery proves no cause. If it does not reproduce, say so and name the next check. The fix is a change like any other: recheck the original symptom and keep a test for it.
+Diagnosis and rollback proceed without contract approval. Diagnose read-only. Link the signal to a revision or artifact, compare with a healthy case and reproduce minimally when possible. Cite evidence for observations and label hypotheses. Recovery proves no cause. If evidence is missing or the symptom does not reproduce, report the gap and the next check to distinguish causes. Use the normal change rules. Recheck the original symptom and keep a regression test.

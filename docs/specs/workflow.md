@@ -138,13 +138,15 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 ## Deployment and incidents
 
-- Merging, deploying and rolling back each need the user's grant for that target. A rollback or an incident waits for no
-  approval check.
-- A rollout needs the artifact, a health baseline, signals, a window, stop criteria and a working rollback target. Health is
-  claimed only after the whole window. A regression stops the rollout. A rollback verifies its target and grant first, and
-  the restored version and health afterwards.
-- Diagnosis is read-only. It ties the signal to a revision, compares it with a healthy case and keeps observation apart from
-  cause. A recovery proves no cause. The fix is a change like any other and rechecks the original symptom.
+- Merging, deploying and rolling back each need the user's grant for that target. Diagnosis and rollback proceed without
+  contract approval.
+- Before rollout, verify the artifact, target environment, health baseline, signals, window, stop criteria and viable
+  rollback target and procedure. Hold on any gap. Stop on regression and cite evidence covering the full window before
+  declaring health. A rollback verifies its target and grant first, and the restored version and health afterwards.
+- Diagnosis is read-only. Tie the signal to a revision or artifact, compare with a healthy case and reproduce minimally
+  when possible. Cite evidence for observations and label hypotheses. Recovery proves no cause. If evidence is missing
+  or the symptom does not reproduce, report the gap and the next check to distinguish causes. The fix is a change like
+  any other: recheck the original symptom and keep a regression test.
 
 ## Session start
 

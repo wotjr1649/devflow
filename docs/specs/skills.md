@@ -30,7 +30,8 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 - `skills/devflow/SKILL.md` is the entry. It routes to a reference, finds the change if needed, and keeps the approval gate, the branch
   check and the rules for shared work. The first instruction identifies the delivered core and its
   [fallback](workflow.md#session-start). The description names service symptoms so that requests to narrow
-  a cause can select the entry even without an incident label. Resolve the core before opening any reference.
+  a cause can select the entry even without an incident label. It distinguishes this work from arithmetic alone.
+  Resolve the core before opening any reference.
   Select only the references
   needed at the [current stage](workflow.md#stage-boundaries). A transition can call for a different reference.
 - `references/contract.md` covers contracts and approval. Read `references/adopt.md` only for explicit adoption.
@@ -50,8 +51,8 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 ## Who does what
 
 Except for `repo-setup`, use the matching skill when the user requests its work or the task produces it.
-Always honor explicit invocations. A mention alone is insufficient. General explanations, translation, copyediting,
-typos and one-line code fixes alone need none. A question can still ask for an operational judgment.
+Always honor explicit invocations. A mention alone is insufficient. Calculation, general explanations, translation,
+copyediting, typos and one-line code fixes alone need none. A question can still ask for an operational judgment.
 For a specific merge decision or a service symptom, follow the [deployment and incident route](workflow.md#deployment-and-incidents).
 
 | Skill | Its work | Not its work |

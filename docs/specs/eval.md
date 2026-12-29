@@ -46,9 +46,11 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   the payload intact and discard only the startup command's output after reading it. Verify the core at startup
   only in the first arm and the same reminder at submission in all three. Score the fallback only after skill
   selection. Distinguish a missed invocation from a skipped fallback after entry. Include indirect requests
-  to investigate symptoms without reproduction. Record read order, grouped reads, omissions, extra reads
-  and false positives per host.
-  Answer text alone cannot establish a read.
+  to investigate symptoms without reproduction and calculation-only controls with the same operational facts.
+  For advice from supplied facts, count extra commands as failures. Require separate ordered reads with
+  absolute paths under the tested skill and matching file contents. Count missing path evidence as unverified
+  in the strict result even if the filename and text match. Report supplemental evidence separately.
+  Record grouped reads, omissions, extra reads and false positives per host. Answer text alone cannot establish a read.
 
 ## Behavior eval
 

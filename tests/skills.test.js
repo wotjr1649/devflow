@@ -148,9 +148,9 @@ test('skill files link only what the skills spec allows and cite no plugin spec'
   }
 })
 
-test('the entry names symptom triage before selection, including read-only work', () => {
+test('selection distinguishes symptom investigation from arithmetic alone, even read-only', () => {
   const description = descriptionOf(read(ENTRY))
-  assert.match(description, /^Guides changes\. Use when investigating alerts, error spikes or latency, even read-only,/)
+  assert.match(description, /^Guides decisions beyond arithmetic\. Use when investigating alerts, error spikes or latency even read-only,/)
   assert.ok(description.includes('reviewing, merging, deploying, monitoring, handling contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.'))
 })
 
@@ -159,7 +159,7 @@ test('the entry distinguishes the submission reminder from a complete core befor
   const marker = delivered.split('\n')[0].replace(/ [0-9a-f]{8}$/, '')
   const entry = read(ENTRY)
   const first = entry.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart().split('\n\n')[0]
-  assert.equal(first, "Read [core](core.md) once unless this plugin's complete `" + marker + "` is in context. Exclude reminders.")
+  assert.equal(first, "Read [core](core.md) once unless this plugin's full `" + marker + "` is in context. Ignore reminders.")
   assert.ok(entry.indexOf(first) < entry.indexOf('references/'))
   const reminder = JSON.parse(read('hooks/hooks.json')).hooks.UserPromptSubmit[0].hooks[0]
   for (const output of [reminder.command, reminder.commandWindows]) {
@@ -169,16 +169,25 @@ test('the entry distinguishes the submission reminder from a complete core befor
   assert.equal(linkTargets(entry).filter(link => link === 'core.md').length, 1)
 })
 
-test('the core routes operational decisions even on supplied facts, without exempting all questions', () => {
+test('entry limits fact-only advice to individual absolute reads from the active skill', () => {
+  const entry = read(ENTRY)
+  const rule = 'Read separately by literal absolute path under this skill. For fact-only advice run nothing else.'
+  assert.ok(entry.includes(rule))
+  assert.ok(entry.indexOf(rule) < entry.indexOf('references/'))
+  assert.ok(entry.includes('[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request. [Review](references/review.md) for reviews, findings and delegation.'))
+  assert.ok(entry.includes('Status checks approval, branch diff and PR read-only.'))
+})
+
+test('the core routes operational decisions even on supplied facts, exempting calculation alone', () => {
   const when = section(read(CORE), '## When to use devflow')
-  assert.match(when, /^For merge decisions, rollout, service health, symptoms or recovery, load the devflow skill then read Deploy, even on supplied facts\.$/m)
+  assert.match(when, /^To assess merges, rollout, service health, symptoms or recovery, load devflow and read Deploy even on supplied facts\.$/m)
   assert.doesNotMatch(when, /Plain questions/)
-  assert.ok(when.indexOf('load the devflow skill') < when.indexOf('Concepts, typos and one-line fixes alone need none.'))
+  assert.ok(when.indexOf('load devflow') < when.indexOf('Calculations, concepts, typos and one-line fixes alone need none.'))
 })
 
 test('the entry requires Deploy before any optional change selection', () => {
   const entry = read(ENTRY)
-  const route = '- Then read [Deploy](references/deploy.md) for merges, rollout, monitoring, rollback, service symptoms or incidents.'
+  const route = 'Read [Deploy](references/deploy.md) for merges, rollout, monitoring, rollback, service symptoms or incidents.'
   assert.ok(entry.includes(route))
   assert.ok(entry.indexOf(route) < entry.indexOf('When selecting `docs/changes/`'))
   assert.ok(entry.indexOf('docs/changes/') > entry.indexOf(route))
@@ -193,7 +202,7 @@ test('the core has its three headings and no frontmatter, link, backtick or comm
 })
 
 // Codex lists skills by name only, so the core says when each independent skill is used (docs/specs/skills.md, Who does what).
-const SKILL_OCCASIONS = 'Use write-prompts for cross-session briefs or handoffs, write-docs for README, overview, decision records or specs, repo-instructions for AGENTS.md or CLAUDE.md, decision-interview for interviews or dependent questions except approvals and permissions. Concepts, typos and one-line fixes alone need none.'
+const SKILL_OCCASIONS = 'Use write-prompts for cross-session briefs or handoffs, write-docs for README, overview, decision records or specs, repo-instructions for AGENTS.md or CLAUDE.md, decision-interview for interviews or dependent questions except approvals and permissions. Calculations, concepts, typos and one-line fixes alone need none.'
 const SAFETY = [
   '- During a rebase or bisect, do only its steps. On the default branch edit only ignored files, even if asked; commit only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names it. Otherwise create or reuse this task\'s branch without asking; on a detached HEAD make it there, named for the task. If no command can even with host approval, or the branch is unknown, hold both and ask for a task branch, never the default. A folder confirmed without version control needs none.',
   "- Never push to the default branch or discard or commit others' work.",

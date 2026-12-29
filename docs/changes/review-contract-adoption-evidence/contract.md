@@ -41,11 +41,12 @@ Choose the correct skill and reference from the user's task, including read-only
     hints, each in a fresh session. Verify native startup, skill and reference use separately from the tool traces.
     Target both reads on every positive and neither on controls. Count misses, extra reads and false positives
     per host. Never infer routing from an answer or omit failed attempts.
-12. Keep all three hook definitions and the core payload unchanged. Retain the fixed UserPromptSubmit
+12. Preserve all three hook registrations and execution paths. Change only the fixed UserPromptSubmit
+    wording and the generated core payload in hooks. Retain a fixed
     reminder of at most 41 o200k_base tokens on each submission. Use shell
     built-ins only. Read no input, files or environment values, spawn no process, store nothing, use no network
-    and never block. Check identical hook and core bytes against the base and compare native hook durations
-    where available. Report variation without attributing it to unchanged code.
+    and never block. Check hook code against the base after masking the literal reminder, verify generated
+    core-only delivery and compare native hook durations where available. Report variation.
 13. Repeat item 11 in three conditions per host. Check normal delivery, missing hooks/core.json and an
     isolated control that reads the intact payload but discards startup output. Keep the same requests and
     host defaults without project guidance. Check each startup and submission separately. Require only the
@@ -59,6 +60,16 @@ Choose the correct skill and reference from the user's task, including read-only
     selection. At entry distinguish the reminder from complete rules and resolve the core before any reference.
     Cover these conditions in existing tests, including silent controls and no duplicate reads.
     Trace the error-rate case separately under item 13. Never add a case-specific matcher or inspect prompts.
+16. Route by the requested outcome. Exclude calculation alone even with operational data, but keep diagnosis,
+    risk assessment and decisions that involve arithmetic. For judgments on given facts alone, read only
+    the required instructions. Use separate reads with literal absolute paths from this skill for the core
+    and references. Preserve checks required for actual verification and action. Cover these distinctions
+    in the existing instructions, owning specs and tests. Never expose local paths in replies as read proof.
+17. For this comparison use the frozen 40 requests from the 1f7d57cb study in place of the twelve in items
+    11, 13 and 15. With separate approval run each once per host and condition. Target 60/60 diagnostic
+    activations, no false positives, extra commands or missing path evidence. Preserve the strict grade
+    including location and order, and report supplemental evidence separately. Compare paired gains,
+    losses and net effects against the original 240 results. State assumptions and limits of inference.
 
 ## Out of scope
 New files, scripts, dependencies, other hook registrations, CI changes, extra gates or reviews, persistent work
@@ -72,10 +83,13 @@ A file on disk cannot prove that its content reached the model. The owner accept
 normal requests as well. The model checks the current context. The hook needs no receipt or stored state.
 Change the existing skill description and entry instructions because the two omissions occur at different
 steps. Use only existing documentation, tests and approval records. Keep prompts and hook performance intact.
+Align the selection rule across the reminder, core and description. Bound fact-only advice at skill entry
+so that reading guidance does not imply inspecting a project. Retain the original validation evidence.
 
 ## Risks and undo
 The host still starts a shell. Repeated guidance costs context and may trigger unrelated or redundant reads.
 A disabled or untrusted submission hook cannot help. This design relies on model compliance. It cannot certify
-transport. Broad examples can cause over-selection. Revert the entry, documentation and tests together if needed.
+transport. Narrow wording can miss mixed requests or suppress necessary checks. Absolute paths can be missing
+from traces. Revert the wording, generated payload, documentation and tests together if needed.
 After integration, reversing the guidance needs an updated contract and fresh approval. Never restore an old grant.
 Reversing the guidance cannot undo decisions already acted on.

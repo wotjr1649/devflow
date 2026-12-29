@@ -96,7 +96,7 @@ test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixe
 })
 
 const submit = config.hooks.UserPromptSubmit?.[0]?.hooks?.[0]
-const route = 'For merge decisions, rollout, service health, symptoms or recovery, load the devflow skill even on supplied facts. Read its core once if absent, then read Deploy separately. Skip concepts and wording alone.'
+const route = 'Skip calculations, wording or concepts alone. To assess merges, rollout, service health, symptoms or recovery, load the devflow skill even on supplied facts. Read core once if absent, then Deploy separately.'
 
 test('one prompt hook reuses the operational scope without inspecting a prompt or blocking it', () => {
   assert.ok(submit, 'missing UserPromptSubmit registration')
@@ -107,7 +107,9 @@ test('one prompt hook reuses the operational scope without inspecting a prompt o
   assert.match(route, /^[a-zA-Z ,.]+$/)
   assert.equal(commandWindows, "[Console]::Write('" + route + "')")
   assert.equal(command, PREAMBLE + "printf '%s' '" + route + "'\nexit 0\n#>\n" + commandWindows)
-  assert.ok(coreText().includes(route.split(' even on supplied facts.')[0] + ' then read Deploy, even on supplied facts.'))
+  const scope = route.slice(route.indexOf('To assess'), route.indexOf(' the devflow skill'))
+  assert.ok(coreText().includes(scope + ' devflow and read Deploy even on supplied facts.'))
+  assert.ok(coreText().includes('Calculations, concepts, typos and one-line fixes alone need none.'))
 })
 
 const SAMPLE = '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"sample\\nline"}}'

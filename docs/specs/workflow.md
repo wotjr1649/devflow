@@ -179,7 +179,8 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 Before judging a specific merge, rollout, service health, cause or recovery, load the devflow skill and read
 [Deploy](../../skills/devflow/references/deploy.md). Apply this to symptoms even after recovery and to requests
-for advice from supplied facts alone. Select a change only if the task needs one, after routing. Skill instructions
+for advice from supplied facts alone. Investigating alerts, rising error rates or slow responses is diagnosis even
+without a declared incident or a reproduction. Select a change only if the task needs one, after routing. Skill instructions
 supply no project evidence and grant no repository lookup, external access or action. Explaining a term or rewriting
 a question alone does not call for this route.
 
@@ -215,7 +216,7 @@ Subagents get no startup context. See [supported shells](../development.md#core-
 At skill entry, reuse the complete rules under the startup header `devflow core` followed by eight hash characters,
 or the complete text already read from this plugin in the current context. Proceed directly to the applicable
 reference. Do not reopen the file to check its presence or hash. A header alone, a quoted example or a truncated
-body cannot supply the rules. If the complete rules are absent, read the linked core once and reuse that text.
+body cannot supply the rules. The submission reminder never counts as the core. If the complete rules are absent, read the linked core once and reuse that text.
 
 On every submission, one `UserPromptSubmit` hook prints a [bounded reminder](skills.md#budgets) for the operational
 route. The model checks the current context for complete core rules, even when the startup file exists.

@@ -41,11 +41,11 @@ Choose the correct skill and reference from the user's task, including read-only
     hints, each in a fresh session. Verify native startup, skill and reference use separately from the tool traces.
     Target both reads on every positive and neither on controls. Count misses, extra reads and false positives
     per host. Never infer routing from an answer or omit failed attempts.
-12. Keep SessionStart, the core payload and PreToolUse unchanged. Simplify the existing UserPromptSubmit
-    command on both hosts to one fixed reminder of at most 41 o200k_base tokens on each submission. Use shell
+12. Keep all three hook definitions and the core payload unchanged. Retain the fixed UserPromptSubmit
+    reminder of at most 41 o200k_base tokens on each submission. Use shell
     built-ins only. Read no input, files or environment values, spawn no process, store nothing, use no network
-    and never block. Test the command and its cost. Compare paired shell timings with the prior command and
-    measure native hook durations where available. Report results even if a host shows no speedup.
+    and never block. Check identical hook and core bytes against the base and compare native hook durations
+    where available. Report variation without attributing it to unchanged code.
 13. Repeat item 11 in three conditions per host. Check normal delivery, missing hooks/core.json and an
     isolated control that reads the intact payload but discards startup output. Keep the same requests and
     host defaults without project guidance. Check each startup and submission separately. Require only the
@@ -54,6 +54,11 @@ Choose the correct skill and reference from the user's task, including read-only
     from context, then one read of Deploy. Require no reads for controls. Report grouped reads separately,
     count missed stages, duplicates, errors, false positives and costs, then restore temporary trust.
     Keep all existing caps. Verify the repository gate and one independent review.
+15. Route requests to investigate service symptoms such as rising errors, alerts or latency even without
+    an incident label, reproduction or permission to inspect the project. Describe the task before skill
+    selection. At entry distinguish the reminder from complete rules and resolve the core before any reference.
+    Cover these conditions in existing tests, including silent controls and no duplicate reads.
+    Trace the error-rate case separately under item 13. Never add a case-specific matcher or inspect prompts.
 
 ## Out of scope
 New files, scripts, dependencies, other hook registrations, CI changes, extra gates or reviews, persistent work
@@ -65,11 +70,12 @@ The owner requested all P1 through P3 improvements with unchanged token limits, 
 references and one independent review per PR. Reuse this contract and existing instructions, template and specs.
 A file on disk cannot prove that its content reached the model. The owner accepts a bounded reminder on
 normal requests as well. The model checks the current context. The hook needs no receipt or stored state.
-Change only the existing submission command, documentation, tests and approval record. Keep prompts unchanged.
+Change the existing skill description and entry instructions because the two omissions occur at different
+steps. Use only existing documentation, tests and approval records. Keep prompts and hook performance intact.
 
 ## Risks and undo
 The host still starts a shell. Repeated guidance costs context and may trigger unrelated or redundant reads.
 A disabled or untrusted submission hook cannot help. This design relies on model compliance. It cannot certify
-transport. Revert the submission change, documentation and tests together if needed.
+transport. Broad examples can cause over-selection. Revert the entry, documentation and tests together if needed.
 After integration, reversing the guidance needs an updated contract and fresh approval. Never restore an old grant.
 Reversing the guidance cannot undo decisions already acted on.

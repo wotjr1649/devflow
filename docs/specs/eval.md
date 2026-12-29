@@ -45,7 +45,9 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   Compare normal delivery with two isolated controls. Omit only `hooks/core.json` in one. In the other keep
   the payload intact and discard only the startup command's output after reading it. Verify the core at startup
   only in the first arm and the same reminder at submission in all three. Score the fallback only after skill
-  selection. Record read order, grouped reads, omissions, extra reads and false positives per host.
+  selection. Distinguish a missed invocation from a skipped fallback after entry. Include indirect requests
+  to investigate symptoms without reproduction. Record read order, grouped reads, omissions, extra reads
+  and false positives per host.
   Answer text alone cannot establish a read.
 
 ## Behavior eval

@@ -148,12 +148,24 @@ test('skill files link only what the skills spec allows and cite no plugin spec'
   }
 })
 
-test('the entry reuses the delivered core before routing and keeps one fallback', () => {
+test('the entry names symptom triage before selection, including read-only work', () => {
+  const description = descriptionOf(read(ENTRY))
+  assert.match(description, /^Guides changes\. Use when investigating alerts, error spikes or latency, even read-only,/)
+  assert.ok(description.includes('reviewing, merging, deploying, monitoring, handling contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.'))
+})
+
+test('the entry distinguishes the submission reminder from a complete core before any reference', () => {
   const delivered = JSON.parse(read('hooks/core.json')).hookSpecificOutput.additionalContext
   const marker = delivered.split('\n')[0].replace(/ [0-9a-f]{8}$/, '')
   const entry = read(ENTRY)
   const first = entry.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart().split('\n\n')[0]
-  assert.equal(first, "Reuse this plugin's complete `" + marker + "` rules already in context without rereading. Otherwise read [core](core.md) once.")
+  assert.equal(first, "Read [core](core.md) once unless this plugin's complete `" + marker + "` is in context. Exclude reminders.")
+  assert.ok(entry.indexOf(first) < entry.indexOf('references/'))
+  const reminder = JSON.parse(read('hooks/hooks.json')).hooks.UserPromptSubmit[0].hooks[0]
+  for (const output of [reminder.command, reminder.commandWindows]) {
+    assert.ok(!output.includes(marker))
+    assert.ok(!output.includes(delivered.split('\n')[1]))
+  }
   assert.equal(linkTargets(entry).filter(link => link === 'core.md').length, 1)
 })
 
@@ -166,7 +178,7 @@ test('the core routes operational decisions even on supplied facts, without exem
 
 test('the entry requires Deploy before any optional change selection', () => {
   const entry = read(ENTRY)
-  const route = '- Read [Deploy](references/deploy.md) before merge decisions, rollout, monitoring, rollback or incident diagnosis.'
+  const route = '- Then read [Deploy](references/deploy.md) for merges, rollout, monitoring, rollback, service symptoms or incidents.'
   assert.ok(entry.includes(route))
   assert.ok(entry.indexOf(route) < entry.indexOf('When selecting `docs/changes/`'))
   assert.ok(entry.indexOf('docs/changes/') > entry.indexOf(route))

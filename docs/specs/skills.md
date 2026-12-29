@@ -29,7 +29,9 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
   `## When to use devflow`, `## Safety` and `## Working rules`.
 - `skills/devflow/SKILL.md` is the entry. It routes to a reference, finds the change if needed, and keeps the approval gate, the branch
   check and the rules for shared work. The first instruction identifies the delivered core and its
-  [fallback](workflow.md#session-start). Select only the references
+  [fallback](workflow.md#session-start). The description names service symptoms so that requests to narrow
+  a cause can select the entry even without an incident label. Resolve the core before opening any reference.
+  Select only the references
   needed at the [current stage](workflow.md#stage-boundaries). A transition can call for a different reference.
 - `references/contract.md` covers contracts and approval. Read `references/adopt.md` only for explicit adoption.
   Read both when adoption needs a contract. Risk-list rules stay in the entry.

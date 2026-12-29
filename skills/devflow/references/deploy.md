@@ -10,7 +10,7 @@ A PR is ready when
 - the body lists reviewed and head commits, each check and result, each finding and outcome, risk, undo steps and any `Change: <id>`;
 - the last PR deletes `open`, or moves an older folder unchanged to `docs/archive/<YYYY-MM-DD>-<id>/`, and changed rules are in the documents that own them.
 
-Report changed listed paths, workflow, manifest or instruction edits, post-review commits, open findings and contracts staying open. For requested merges ask only for missing permission.
+Check post-review commits against the body. Report them, changes to listed paths, workflows, manifests or instructions, open findings and contracts left open. For requested merges ask only for missing permission.
 
 Right before merging, reread the base, head and checks. Stop if any changed. Merge with `gh pr merge <n> --merge --match-head-commit <sha>`, then confirm the default branch and its CI. To preserve another open PR, verify `git rev-list --count <head> --not <base>` is unchanged after appending that PR's head.
 

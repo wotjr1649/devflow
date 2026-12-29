@@ -2,7 +2,7 @@
 
 This spec owns the workflow. Keep the [entry](../../skills/devflow/SKILL.md) and its references aligned with it.
 
-Contents: [Contract owners](#contract-owners) · [Levels](#levels) · [Contract](#contract) · [Approval](#approval) ·
+Contents: [Contract owners](#contract-owners) · [Stage boundaries](#stage-boundaries) · [Levels](#levels) · [Contract](#contract) · [Approval](#approval) ·
 [Checks and review](#checks-and-review) · [Which change](#which-change) · [Branch](#branch) ·
 [Delegation](#delegation) · [Deployment and incidents](#deployment-and-incidents) · [Session start](#session-start) ·
 [Edit guard](#edit-guard)
@@ -13,6 +13,32 @@ Each contract has one owner: workflow (this file), [safety](safety.md), [checks]
 [skills](skills.md) (text agents read and its budgets), [repository](repository.md) (project files and the merge gate),
 [packaging](packaging.md) (layout, manifests, distribution, release) and [eval](eval.md) with
 [eval-behavior](eval-behavior.md). The owner wins over other files; fix a wrong owner rather than working around it.
+
+## Stage boundaries
+
+Follow the [core](../../skills/devflow/core.md) delivered at startup. Select only the applicable stages and their
+[references](skills.md#skill-layout) as work changes. This table adds no approvals, documents or progress tracking.
+An unmet condition holds the dependent step. Continue permitted work and report what remains unverified.
+
+| Stage and input | Evidence for the next step | If the evidence falls short |
+|---|---|---|
+| Setup or adoption on request | Compare resulting files with the approved plan or contract when edits were needed. For adoption, verify [project checks](repository.md#project-files) and report enforcement. Continue with the request. | A copied CI job alone proves nothing. Check target branch rules or report enforcement unknown. Hold unapproved edits. |
+| Requirements from the request | Match each request to an observable result and a way to check it. Compare assumptions with code and the owner's answers before classifying the change. | A similar default cannot settle an open decision. Ask before drafting or editing. |
+| Risk and approval | Compare affected paths with the list and check PR count and user instructions. Take ordinary work to design. For contracts, include design decisions before seeking [approval](#approval). | A partial answer or stale record cannot start implementation. Resolve gaps and obtain approval of the exact text. |
+| Design from settled outcomes | Check the simplest approach against callers, dependencies, compatibility and undo where relevant. Explain material choices in contract decisions and risks, or briefly in the ordinary reply. State low-risk technical assumptions. Carry the scoped design into implementation. | A convenient dependency may change scope. Revisit the design and seek a decision on changed scope before coding. |
+| Implementation from an authorized design | Verify branch and any required `build: ready`. Compare the diff, including callers and fixtures, with scope. Send changed behavior to testing. | A correct local result with a broken caller is incomplete. Repair the affected path and retest. |
+| Testing against the request | Cite check commands and results or gaps for each observable outcome, including in a PR-free reply. Run affected and final checks under [the test rules](#checks-and-review). Proceed to review where required, otherwise report. | A passing suite can miss an outcome. Use a focused check if permitted. Report missing proof and hold any dependent verdict. |
+| Independent review of a PR or PR-free contract | Compare the full change to the request and contract. Resolve findings with evidence. Hand off to integration or the final report. | An author's own review cannot qualify. Use a fresh reviewer or disclose the gap and hold completion. |
+| Integration of a reviewed PR | Check the [merge conditions](../../skills/devflow/references/deploy.md#merge), then confirm the merged revision and CI before any rollout. | A green head with an unexplained commit lacks coverage. Reconcile the commit or hold the merge. |
+| Deployment of a verified artifact | Check target, grant, rollback readiness and observation plan. Record the target and deployed version as monitoring begins. | A successful build for another environment is insufficient. Hold and verify the intended target. |
+| Monitoring during the agreed window | Compare signals with baseline. Cite evidence covering the window to report health or take a regression to diagnosis. | One healthy sample cannot cover a longer window. Report the missing interval and withhold a health verdict. |
+| Incident diagnosis and recovery | Compare the signal with a healthy case. After authorized recovery verify version and health. Pass the original symptom and evidence to follow-up. | Recovery alone cannot establish cause. Label hypotheses and name a check that distinguishes them. |
+| Follow-up on a fix or recurrence | Compare available prior findings, changes and results. Connect symptom, fix and regression check in the existing PR or report. Close only supported outcomes. | If the symptom returns despite a passing check, identify what it missed or report the gap. Reopen diagnosis and use normal change rules for repairs. |
+
+Requirements define the outcome. Design chooses how to meet it. Both fit in one contract because the owner
+approves the scope and risks together. A failing test can precede a bug fix and affected checks run during coding,
+so implementation and testing interleave. Only results establish verification. Monitoring can start during rollout
+because a regression must stop it. Seeing a signal authorizes neither recovery nor a code change.
 
 ## Levels
 
@@ -46,7 +72,9 @@ need no such lookup.
   40 lines, from the [template](../../skills/devflow/assets/contract.md). Only a technical choice that the owner would not
   want to make stands as proposed. It has no relative link, build order or progress, and only publishable text.
 - Before asking for approval, make each observable done criterion clear from the draft and permitted sources: the situation,
-  expected result and check. Report material gaps. On request, review a draft read-only in a fresh context. Report if
+  expected result and check. Explain consequential technical choices and dependencies in Decisions, and compatibility,
+  failure signals and recovery in Risks and undo as applicable. Report material gaps.
+  On request, review a draft read-only in a fresh context. Report if
   independence cannot be established. Draft feedback grants no implementation permission.
 - While a decision that only the user can make is open, a draft stays unchanged, even where it has an obvious gap. The agent
   names the gap in its reply.
@@ -88,16 +116,23 @@ need no such lookup.
 - In the pull request body, give the base and head SHAs at review and at verification. For a working tree review,
   show which commit matches the reviewed diff and how. For each later PR commit, link its SHA to the findings fixed
   and the affected test commands and results, or show that a default branch merge preserved the PR diff. Compare
-  the diffs before and after that merge from their respective merge bases. Mark gaps unverified even if CI passes.
+  the full PR diffs immediately before and after the merge using the recorded PR base and head from each point in time.
+  Compare from the respective merge bases using the same options
+  for both (for example `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames <base>...<head>`).
+  Matching added and removed lines alone cannot establish identical diffs. A difference in context holds the merge
+  without establishing a behavior change. Verify that the first parent is the preceding PR head. Every other
+  parent must be reachable from the default branch tip recorded for that time in the PR evidence. The current tip
+  alone cannot establish this. Hold on missing proof, unexpected ancestry or changed diff. Mark gaps unverified even
+  if CI passes.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.
 - Outside review comments and failed checks count as findings. Each finding is fixed or refuted with evidence, and anything
   else the reviewer names stays unfixed, in one line each. A required check must still pass.
 - After two failed fixes for one problem, stop and ask the user. Reproduction and diagnosis do not count.
-- The independent review of a contract change matches each observable done criterion to its check and result. Reuse evidence
-  and mark gaps unverified even when CI passes. Check the affected failure or preservation case when changed error handling
-  may hide failure or a fix may break behavior the contract preserves.
-- Record the checks and their commands and results, the criterion mapping for a contract, the reviewer, reviewed commit, head,
+- In every independent review, match each observable requested outcome and any contract criteria to checks and results.
+  Reuse evidence and mark gaps unverified even when CI passes. Check the affected failure or preservation case when
+  changed error handling may hide failure or a fix may break behavior the contract preserves.
+- Record the checks and their commands and results, the outcome mapping, the reviewer, reviewed commit, head,
   outcomes of findings, risk and undo in the pull request body or, without a pull request, the report. The body of a contract
   change carries one `Change: <id>` line. Issues are optional and linked as `Refs #<n>`.
 - There is no work memory: no progress, next action or session record is stored. The documents, the working tree, Git and the
@@ -144,13 +179,26 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 - Merging, deploying and rolling back each need the user's grant for that target. Diagnosis and rollback proceed without
   contract approval.
+
+### Rollout and monitoring
+
 - Before rollout, verify the artifact, target environment, health baseline, signals, window, stop criteria and viable
-  rollback target and procedure. Hold on any gap. Stop on regression and cite evidence covering the full window before
-  declaring health. A rollback verifies its target and grant first, and the restored version and health afterwards.
+  rollback target and procedure. Hold on any gap.
+- During rollout, compare the target's signals with baseline. Stop on regression. Report the version, environment,
+  observed interval and results. Missing samples leave health unverified until evidence covers the agreed window.
+
+### Diagnosis and recovery
+
+- A rollback verifies its target and grant first, and the restored version and health afterwards.
 - Diagnosis is read-only. Tie the signal to a revision or artifact, compare with a healthy case and reproduce minimally
   when possible. Cite evidence for observations and label hypotheses. Recovery proves no cause. If evidence is missing
-  or the symptom does not reproduce, report the gap and the next check to distinguish causes. The fix is a change like
-  any other: recheck the original symptom and keep a regression test.
+  or the symptom does not reproduce, report the gap and the next check to distinguish causes.
+
+### Follow-up
+
+For a recurring signal or review finding, compare known earlier fixes and their checks. Identify which case escaped or
+report missing evidence. Repairs follow normal change rules. Recheck the original symptom and keep a regression test.
+Use the existing PR or report to connect that result to the fix.
 
 ## Session start
 

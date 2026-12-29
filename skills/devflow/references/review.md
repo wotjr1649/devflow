@@ -1,23 +1,23 @@
 # Review
 
-Each pull request gets one independent review. Without a pull request, only a contract change gets one, before you report it done.
+Every PR gets one independent review. Without a PR, only contract changes need one before completion.
 
-## Start the reviewer
-If this session neither wrote the change nor briefed its author, review here with the inputs below. Otherwise start a fresh agent: `general-purpose` in Claude Code, `spawn_agent` with `fork_turns: "none"` in Codex. A fork or any review with the author's context is not independent. The brief names:
-- the repository, the base and the head;
-- the request or the contract, the base's project rules and any `REVIEW.md` ([template](../assets/REVIEW.md));
-- read-only work without publishing or delegation, what to report, and no expected result.
+## Reviewer
+Review here unless you wrote the change or briefed its author. Otherwise use a fresh `general-purpose` agent in Claude Code or `spawn_agent` with `fork_turns: "none"` in Codex. Exclude forks and author context. The brief includes
+- repository, base and head,
+- request or contract, the base's project rules and any `REVIEW.md` ([template](../assets/REVIEW.md)),
+- read-only scope, no publishing or delegation, report requirements and no expected verdict.
 
-On request, review drafts in fresh context with the draft and permitted sources. Report material gaps and unverified independence.
+On request, review drafts in fresh context with permitted sources only. Report material gaps and unverified independence.
 
-## Review the change
-- Read the whole diff from the merge base, plus uncommitted work. Check criteria, callers, edge cases, removed or weakened checks and scope. Map observable contract criteria to checks/results for the PR body/report. Reuse evidence. Mark gaps unverified despite green CI. Check affected failure or preservation cases.
-- Say whether a listed path changed without a contract, the named contract covers the diff, and a workflow, manifest or instruction edit changes what is checked, shipped or allowed.
-- Report only what breaks the request, the contract, a check, or the base's project rules or `REVIEW.md`, exposes data, widens access, or would plausibly affect a user; no style.
-- A finding needs a file and line, and a verified input, state and outcome; mark others uncertain.
+## Scope
+- Read the whole diff from the merge base, plus uncommitted work. Check scope, callers, edge cases, removed or weakened checks and failure or preservation cases. Map observable requests and contract criteria to checks/results in the PR body/report. Reuse evidence. Mark gaps unverified despite green CI.
+- Report missing contracts for listed paths, whether the named contract covers the diff and how workflow, manifest or instruction edits affect checks, distribution or permissions.
+- Report only violations of the request, contract, checks, base rules or `REVIEW.md`, data exposure, wider access or plausible user impact. Omit style.
+- Cite file, line, verified input, state and outcome for findings. Mark others uncertain.
 
-## Settle the findings
-- Outside review comments and failed checks count as findings. Fix each or refute it with evidence; name anything smaller in one line, unfixed. A required check must still pass. Without permission to edit, report and stop.
+## Findings
+- External review comments and failed checks are findings. Compare recurrences with known fixes. Fix or refute each with evidence. List lesser items unfixed, one per line. Required checks must pass. Without edit permission, report and stop.
 - After fixes, rerun affected tests and report what changed since the review, without a second one. Link fix commits to findings and test results. Ask the user before changing the approach.
 
 ## Brief an implementer

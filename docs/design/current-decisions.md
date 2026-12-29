@@ -301,8 +301,9 @@ adopts it.
   model calls ([incidents](../specs/workflow.md#deployment-and-incidents)).
 - Approval prompts as gates and auto mode: devflow grants, asks for or denies no permission; both are host settings the
   user or an administrator owns, and integration is gated by server protection and an explicit request.
-- Rollback rehearsal: project-owned. Devflow only requires the rollback to be named; the project supplies deployment and
-  rollback procedures.
+- The project supplies and rehearses its deployment and rollback procedures. Before rollout, devflow requires
+  a viable rollback target and procedure. Recovery still needs its own grant and verification of the restored
+  version and health ([rollout and monitoring](../specs/workflow.md#rollout-and-monitoring)).
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
 - Held-out evals: not adopted, since each run is paid.

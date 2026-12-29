@@ -12,3 +12,5 @@ Reapprove contract edits. Show diff from approved commit or note absence. User c
 
 ## Build
 Put build order in the PR body. Ask before changing goals, criteria, scope or risks. For new work revise and reapprove finished contracts (default branch without `open`). Support `intent.md`.
+
+Without a PR, get one independent review before reporting implementation complete.

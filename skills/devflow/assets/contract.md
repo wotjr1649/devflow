@@ -11,7 +11,7 @@
 <What this change leaves alone.>
 
 ## Decisions
-<Each answer the owner gave, with its reason. Only a technical choice the owner would not want to make may stand as proposed.>
+<Record each owner answer and its reason. Propose only technical choices the owner leaves to you. For consequential choices, explain why this approach fits and which dependencies matter.>
 
 ## Risks and undo
-<What could go wrong, how it would be noticed, how to undo it, and which effects cannot be undone.>
+<What might break, including compatibility or data risks, how to detect and undo it, and which effects are irreversible.>

@@ -28,11 +28,12 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
   ([delivery](workflow.md#session-start)). It has no frontmatter, link, backtick or command, and three headings:
   `## When to use devflow`, `## Safety` and `## Working rules`.
 - `skills/devflow/SKILL.md` is the entry. It finds the change, routes to a reference, and keeps the approval gate, the branch
-  check and the rules for shared work. It links the core for a host that delivered none.
+  check and the rules for shared work. It links the core for a host that delivered none. Select only the references
+  needed at the [current stage](workflow.md#stage-boundaries). A transition can call for a different reference.
 - `references/contract.md` covers contracts and approval. Read `references/adopt.md` only for explicit adoption.
   Read both when adoption needs a contract. Risk-list rules stay in the entry.
 - `references/review.md` covers the one review, its fixes and briefs. `references/deploy.md` covers merge, rollout,
-  rollback and incidents. A reference links only its own template, if any.
+  observation, rollback, incidents and follow-up. A reference links only its own template, if any.
 - `assets/contract.md` and `assets/REVIEW.md` are templates. Each opens with one header comment, and every placeholder is one
   `<...>` phrase. `scripts/` holds the [helper and the gate](checks.md).
 - Each independent skill works from its own folder and names neither devflow nor its peers. The core names
@@ -50,7 +51,7 @@ Plain questions, typos and one-line code fixes need none. Always honor an explic
 
 | Skill | Its work | Not its work |
 |---|---|---|
-| `devflow` | requested adoption, classifying edits to the risk list, contracts, approval, review, merge and deployment, including contract and REVIEW.md templates | ordinary implementation, which follows the core |
+| `devflow` | requested adoption, classifying edits to the risk list, contracts, approval, review, merge, rollout, monitoring and incident response, including contract and REVIEW.md templates | ordinary implementation, which follows the core |
 | `write-prompts` | writing a brief or handoff for another session | carrying out one that was received; briefing a reviewer or implementer during devflow work, which follows `references/review.md` |
 | `write-docs` | README, overview, decisions and specs, also a changed rule, value or command on one line | a contract, REVIEW.md, a brief, or a broken link |
 | `repo-instructions` | AGENTS.md and CLAUDE.md, also one changed rule | a broken link |

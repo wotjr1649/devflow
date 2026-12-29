@@ -1,16 +1,16 @@
 ---
 name: devflow
-description: Guides contracts and reviews. Use when adopting devflow, changing docs/risk-paths.txt or listed paths, starting, continuing or approving contracts, checking status or merge readiness, reviewing a diff or PR, deploying or diagnosing incidents, even read-only.
+description: Guides contracts and reviews. Use when adopting devflow, changing docs/risk-paths.txt or listed paths, handling contracts, approvals, status, diff or PR reviews, merge readiness, deployment, monitoring or incidents, even read-only.
 ---
 
-Read [core](core.md) first if absent.
+Read [core](core.md) if absent.
 
 Use the named change, else `docs/changes/` by branch diff, suffix or PR `Change:`, else the sole unfinished one. Ask if ambiguous.
 
 - [Contract](references/contract.md) for contracts.
 - [Adoption](references/adopt.md) only on request.
 - [Review](references/review.md) for reviews, findings and reviewer or implementer briefs.
-- [Deploy](references/deploy.md) for merge readiness, merging, rollout, rollback or incidents.
+- [Deploy](references/deploy.md) for merge readiness, merging, rollout, monitoring, rollback or incidents.
 
 Status covers approval, branch diff and PR read-only. Start user handoffs this turn within gates.
 

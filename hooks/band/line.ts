@@ -50,7 +50,7 @@ function resetTime(kind: string, resetsAt: string | null): string {
 }
 
 /** The stage, or in its place what holds the work up. */
-function devflowParts({ devflow, branch, isDefault }: Repo): Part[] {
+function devflowParts({ devflow, branch, isDefault, isDetached }: Repo): Part[] {
   if (devflow === null) return []
   const problem = (text: string, tone: Tone = 'warning'): Part[] => [{ label: ICON.problem, text, tone }]
   if (devflow === 'unknown') return problem('devflow state unknown')
@@ -62,7 +62,7 @@ function devflowParts({ devflow, branch, isDefault }: Repo): Part[] {
   // A contract may wait for approval; work may not start before it.
   const isDraft = change?.approval === 'missing' && work === 'none'
   if (change && change.approval !== 'approved' && !isDraft) return problem(PROBLEM[change.approval].text, PROBLEM[change.approval].tone)
-  if (!branch || isDefault || (!change && work === 'none')) return []
+  if (!branch || isDefault || isDetached || (!change && work === 'none')) return []
   return [{ text: isDraft ? DRAFT : WORK[work], tone: work === 'pushed' ? 'good' : 'plain' }]
 }
 

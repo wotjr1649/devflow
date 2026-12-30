@@ -7,7 +7,8 @@ the model does not see it, and no gate, approval or review relies on it.
 
 - **Stage.** On a task branch of a project with `docs/risk-paths.txt` or `docs/changes/`: `📝 Draft`, `👍 Approved`,
   `🔨 In progress`, `📦 Committed`, `🚀 Pushed`. `In progress` means that files differ from the default branch and something is not committed,
-  not that the model is editing now. A change without a contract shows the last three. The default branch and an unchanged branch show none.
+  not that the model is editing now. A change without a contract shows the last three. The default branch, a detached HEAD and an unchanged
+  branch show none.
   The stage is worked out from Git and the [helper](checks.md) at each refresh and never stored.
 - **Problem.** `🚨` takes the place of the stage: edits on the default branch, a contract not approved once work began, changed after
   approval or with an invalid record, listed paths without a contract, several contracts, or a state that cannot be read. A helper that
@@ -21,10 +22,12 @@ the model does not see it, and no gate, approval or review relies on it.
 - **Switch.** The plugin option `band`, on by default and listed in `/config`, turns off the band alone. It hides no status line, setting or other plugin's row.
 - **Limits on itself.** It writes no file and uses no network. Model responses pass on unchanged even when counting them fails. Only in a
   devflow project does it start a process, at most once a second: the plugin's own `hooks/band/state.cjs`. That runs Git like the
-  [edit guard](workflow.md#edit-guard), without inherited Git variables or programs the repository configures (fsmonitor, clean filters), and the
-  plugin's own helper, never a project's copy.
+  [edit guard](workflow.md#edit-guard), without inherited Git variables or programs the repository names (fsmonitor, clean filters, Git LFS
+  extensions, hooks), and the plugin's own helper, never a project's copy. It leaves the index as it is and follows no `.git` file to
+  a network share.
 
 It is a hint. `Pushed` relies on the local `origin/<branch>`, a merge shows only after a fetch, and changes made outside the session show at
-the next message. A Git LFS file whose filter only the repository configures can read as edited. A narrow window can wrap the line, and
+the next message. A Git LFS file can read as edited where the repository configures the
+filter or an extension. The state is unknown without `origin/<default branch>` and in a reftable repository. A narrow window can wrap the line, and
 another plugin's band adds its own. The contract is not named, so one whose name differs from the branch shows only by its state.
 [Checks](../development.md#session-band).

@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, '..')
 const STATE = path.join(root, 'hooks/band/state.cjs')
 const { main: approvalHelper } = require('../skills/devflow/scripts/devflow-check.cjs')
 const text = import('../hooks/band/line.ts')
+const repo = import('../hooks/band/repo.ts')
 
 const run = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false',
   '-c', 'core.hooksPath=.git/hooks', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
@@ -79,6 +80,49 @@ test('a finished contract counts for no new work, one marked open does', () => {
   assert.deepEqual(state('fix/login').changes, [{ id: 'login', approval: 'missing' }])
 })
 
+test('later work under an open contract is not without one, whatever its branch is called', () => {
+  const { write, git, commit, state, approve } = project()
+  write('docs/changes/login/contract.md', '# Contract\n')
+  approve('login')
+  write('docs/changes/login/open', '')
+  commit()
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-qc', 'fix/login-part2')
+  assert.deepEqual(state('fix/login-part2').changes, [])
+  write('src/a.js', '1\n')
+  assert.deepEqual(state('fix/login-part2').changes, [], 'work that needs no contract')
+  write('hooks/a.js', '1\n')
+  assert.deepEqual(state('fix/login-part2'), { changes: [{ id: 'login', approval: 'approved' }], isEdited: true, risks: 1, work: 'editing' })
+})
+
+test('only the branch of the same name counts as pushed', () => {
+  const { write, git, commit, state } = project()
+  git('switch', '-qc', 'fix')
+  write('src/a.js', '1\n')
+  commit()
+  git('push', '-q', 'origin', 'fix:fix/other')
+  assert.equal(state('fix').work, 'committed')
+})
+
+test('a missing, failing or refusing helper never reads as approved', () => {
+  const { dir, work, write, git } = project()
+  git('switch', '-qc', 'fix/login')
+  write('docs/changes/login/contract.md', '# Contract\n')
+  const file = path.join(dir, 'plugin/hooks/band/state.cjs')
+  const helper = path.join(dir, 'plugin/skills/devflow/scripts/devflow-check.cjs')
+  for (const folder of [file, helper]) fs.mkdirSync(path.dirname(folder), { recursive: true })
+  fs.copyFileSync(STATE, file)
+  const ask = main => {
+    if (main) fs.writeFileSync(helper, 'exports.main = ' + main)
+    const r = spawnSync(process.execPath, [file, work, 'fix/login', 'main'], { encoding: 'utf8' })
+    return r.status === 0 ? JSON.parse(r.stdout).changes[0].approval : 'failed'
+  }
+  assert.equal(ask(), 'failed')
+  assert.equal(ask("() => { throw new Error('x') }"), 'failed')
+  assert.equal(ask("() => ({ code: 2, out: 'refused: x\\n' })"), 'unknown')
+  assert.equal(ask("() => ({ code: 2, out: 'approval: approved x\\nbuild: hold\\n' })"), 'unknown')
+})
+
 test('the state is not guessed when Git cannot tell', () => {
   const { git, state } = project()
   git('update-ref', '-d', 'refs/remotes/origin/main')
@@ -104,6 +148,46 @@ test('no inherited Git variable redirects the state and no program of the reposi
   assert.equal(git('-c', 'core.fsmonitor=false', 'status', '--porcelain').trim(), '?? src/', 'nothing was written')
 })
 
+test('the index keeps its bytes, so no hook of the repository runs', () => {
+  const { dir, work, write, git, state } = project()
+  git('switch', '-qc', 'fix/login')
+  const ran = path.join(dir, 'ran')
+  write('.git/hooks/post-index-change', `#!/bin/sh\n: > '${ran.replace(/\\/g, '/')}'\n`)
+  fs.chmodSync(path.join(work, '.git/hooks/post-index-change'), 0o755)
+  // Another time with the same content is what makes Git refresh the index.
+  fs.utimesSync(path.join(work, 'README.md'), 1e9, 1e9)
+  const index = () => fs.readFileSync(path.join(work, '.git/index'), 'hex')
+  const before = index()
+  assert.deepEqual(state('fix/login'), { changes: [], isEdited: false, risks: 0, work: 'none' })
+  assert.equal(index(), before)
+  assert.equal(fs.existsSync(ran), false)
+  // The fixture works: Git writes the index and runs the hook when nothing stops it.
+  git('diff', '--stat')
+  assert.notEqual(index(), before)
+  assert.equal(fs.existsSync(ran), true)
+})
+
+test("a user's filter runs, but not where the repository names commands for Git LFS to run", () => {
+  const { dir, write, git, commit, state } = project()
+  const ran = path.join(dir, 'ran')
+  fs.mkdirSync(path.join(dir, 'home'))
+  fs.writeFileSync(path.join(dir, 'home/.gitconfig'), `[filter "big"]\n\tclean = "touch '${ran.replace(/\\/g, '/')}'; cat"\n\trequired = true\n`)
+  const home = { HOME: path.join(dir, 'home'), USERPROFILE: path.join(dir, 'home'), XDG_CONFIG_HOME: path.join(dir, 'home') }
+  write('.gitattributes', '*.a filter=big\n')
+  write('x.a', '1\n')
+  commit()
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-qc', 'fix/login')
+  write('x.a', '2\n')
+  assert.equal(state('fix/login', home).work, 'editing')
+  assert.equal(fs.existsSync(ran), true)
+  fs.rmSync(ran)
+  // Git LFS reads the name in any letter case.
+  git('config', 'lfs.Extension.x.clean', 'cat')
+  assert.equal(state('fix/login', home).work, 'editing')
+  assert.equal(fs.existsSync(ran), false)
+})
+
 test('no filter the repository configures runs, also with = in its name or in a submodule', () => {
   const { dir, work, write, git, commit, state } = project()
   const mark = name => `touch '${path.join(dir, name).replace(/\\/g, '/')}'; cat`
@@ -123,7 +207,8 @@ test('no filter the repository configures runs, also with = in its name or in a 
   filter(work, 't=w=o', 'ran-two')
   filter(path.join(work, 'sub'), 'sub', 'ran-sub')
   git('config', 'filter.one.required', 'true')
-  for (const file of ['x.a', 'x.b', 'sub/x.a']) write(file, '22\n')
+  // The same size, whatever line endings the checkout has: Git calls a file of another size changed without a filter.
+  for (const file of ['x.a', 'x.b', 'sub/x.a']) write(file, fs.readFileSync(path.join(work, file), 'utf8').replace('1', '2'))
   const ran = () => fs.readdirSync(dir).filter(name => name.startsWith('ran-')).sort()
   assert.deepEqual(state('fix/login'), { changes: [], isEdited: true, risks: 0, work: 'editing' })
   assert.deepEqual(ran(), [])
@@ -132,7 +217,65 @@ test('no filter the repository configures runs, also with = in its name or in a 
   assert.deepEqual(ran(), ['ran-one', 'ran-sub', 'ran-two'])
 })
 
-const REPO = { folder: 'app', branch: 'fix/login', isDefault: false, devflow: null }
+// Reads a real folder as the engine would.
+function engine(root) {
+  const asked = []
+  const ran = []
+  const $ = {
+    plugin: { root: '/plugin' },
+    session: { root: async () => root },
+    fs: {
+      read: async file => { asked.push(file); return fs.readFileSync(file, 'utf8') },
+      stat: async file => ({ kind: fs.statSync(file).isDirectory() ? 'dir' : 'file' }),
+      exists: async file => fs.existsSync(file),
+    },
+    process: { run: async argv => { ran.push(argv.slice(2)); return { exitCode: 0, stdout: '{"changes":[],"isEdited":true,"risks":0,"work":"editing"}' } } },
+  }
+  return { $, asked, ran }
+}
+
+test('a linked worktree has its own branch, a detached HEAD no stage', async () => {
+  const [{ readRepo }, { line, textOf }] = await Promise.all([repo, text])
+  const { dir, work, git } = project()
+  git('worktree', 'add', '-q', '-b', 'fix/other', path.join(dir, 'tree'))
+  const tree = engine(path.join(dir, 'tree'))
+  const found = await readRepo(tree.$)
+  assert.deepEqual([found.folder, found.branch, found.isDefault, found.isDetached], ['tree', 'fix/other', false, false])
+  assert.deepEqual(tree.ran.map(args => args.slice(1)), [['fix/other', 'main']])
+
+  git('switch', '-q', '--detach')
+  const detached = await readRepo(engine(work).$)
+  const head = git('rev-parse', 'HEAD').slice(0, 7)
+  assert.equal(textOf(line(detached, USAGE, 0, null, 200)), `📁 work │ 🌿 HEAD ${head} │ ${CTX} │ ${NONE}`)
+})
+
+test('a repository whose branch only Git can read is said to be unknown', async () => {
+  const [{ readRepo }, { line, textOf }] = await Promise.all([repo, text])
+  const { work, write } = project()
+  // What Git leaves there in a reftable repository.
+  write('.git/HEAD', 'ref: refs/heads/.invalid\n')
+  const { $, ran } = engine(work)
+  assert.equal(textOf(line(await readRepo($), USAGE, 0, null, 200)), `📁 work │ 🚨 devflow state unknown │ ${CTX} │ ${NONE}`)
+  assert.deepEqual(ran, [])
+})
+
+test('a .git file that points to a network share is not followed', async () => {
+  const { readRepo } = await repo
+  const dir = tmpdir('band-')
+  fs.mkdirSync(path.join(dir, 'own'))
+  fs.mkdirSync(path.join(dir, 'docs/changes'), { recursive: true })
+  for (const share of ['//host/share', '\\\\host\\share', '\\??\\UNC\\host\\share']) {
+    for (const [target, common] of [[share, ''], [path.join(dir, 'own'), share]]) {
+      fs.writeFileSync(path.join(dir, '.git'), `gitdir: ${target}\n`)
+      fs.writeFileSync(path.join(dir, 'own/commondir'), common)
+      const { $, asked, ran } = engine(dir)
+      assert.equal((await readRepo($)).branch, null)
+      assert.deepEqual([asked.filter(file => /host/.test(file)), ran], [[], []])
+    }
+  }
+})
+
+const REPO = { folder: 'app', branch: 'fix/login', isDefault: false, isDetached: false, devflow: null }
 const MAIN = { ...REPO, branch: 'main', isDefault: true }
 const USAGE = { tokens: 410_000, window: 1_000_000, percent: 41, limits: [], cost: null }
 const MODEL = { name: 'Opus 5.6', effort: 'high' }

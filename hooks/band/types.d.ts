@@ -10,6 +10,8 @@ export type Repo = {
   folder: string
   branch: string | null
   isDefault: boolean
+  /** No branch is checked out; `branch` then names the commit. */
+  isDetached: boolean
   /** null: the project does not use devflow. `unknown`: its changes could not be read. */
   devflow: Devflow | 'unknown' | null
 }

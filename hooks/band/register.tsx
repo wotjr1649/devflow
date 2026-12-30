@@ -51,7 +51,7 @@ async function seeCache($: EngineInterface, cache: SessionPromptCache | undefine
 let isScheduled = false
 let isRunning = false
 
-// One refresh at a time, at most one a second however many tools run.
+// One refresh at a time, and none within a second of the last, however many tools run.
 function schedule($: EngineInterface, ms = 1000) {
   if (isScheduled) return
   isScheduled = true
@@ -64,7 +64,9 @@ function schedule($: EngineInterface, ms = 1000) {
       await update($, repo, () => found)
       await seeModel($, await $.session.model())
     } finally {
-      isRunning = false
+      $.clock.after(1000, async () => {
+        isRunning = false
+      })
     }
   })
 }
@@ -151,7 +153,7 @@ export const register: Register = (on, options) => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) schedule($, 1)
     // Some agents' responses reach no hook; their end still tells the sum.
-    if (!counted.delete(e.turnId) && e.usage) await spend($, e.usage)
+    if (!counted.delete(e.turnId) && e.usage) await spend($, e.usage).catch(() => undefined)
     return next(e)
   })
 

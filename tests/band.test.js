@@ -127,6 +127,9 @@ test('a merged branch is told from a new one, only after a fetch', () => {
   // Nor does one started where the merged branch ended. The merged one stays merged once its remote branch is gone.
   git('switch', '-qc', 'fix/next', 'fix/login')
   assert.equal(at('fix/next'), 'none')
+  // Its own remote branch proves no work either.
+  git('push', '-q', 'origin', 'fix/next')
+  assert.equal(at('fix/next'), 'none')
   git('-c', 'core.logAllRefUpdates=false', 'switch', '-qc', 'fix/no-log')
   assert.equal(at('fix/no-log'), 'none')
   git('push', '-q', 'origin', ':fix/login')

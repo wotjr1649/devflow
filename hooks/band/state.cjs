@@ -93,7 +93,7 @@ function state(top, branch, base) {
   }
   const changes = active.map(([folder, id]) => ({ id, approval: approval(folder, top) }))
   const isUntouched = active.length > 0 && files.every(file => active.some(([folder]) => file.startsWith(folder + '/')))
-  const work = !files.length ? (branch && isMerged(top, base) && (isPushed() || hasMoved(top, branch)) ? 'merged' : 'none') : isUntouched ? 'none' : dirty.length ? 'editing' : isPushed() ? 'pushed' : 'committed'
+  const work = !files.length ? (branch && isMerged(top, base) && hasMoved(top, branch) ? 'merged' : 'none') : isUntouched ? 'none' : dirty.length ? 'editing' : isPushed() ? 'pushed' : 'committed'
   return { changes, isEdited: files.length > 0, risks, work }
 }
 

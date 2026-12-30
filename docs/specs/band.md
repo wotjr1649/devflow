@@ -39,7 +39,7 @@ the model does not see it, and no gate, approval or review relies on it.
 
 It is a hint. `In review` follows a push, seen in the local `origin/<branch>`, so it can show before a pull request exists and tells nothing of its
 reviews or checks. `Done` proves neither a passed review nor a deployment. It needs a merge commit and a fetch: a squash merge
-never shows it, a fast-forward shows none. Changes made outside the session show at the next message. A Git LFS file can read as edited where the repository configures the
+never shows it, a fast-forward shows none, and neither does a branch first checked out here after its merge. Changes made outside the session show at the next message. A Git LFS file can read as edited where the repository configures the
 filter or an extension. The state is unknown without `origin/<default branch>` and in a reftable repository. A narrow window can wrap the line, and
 another plugin's band adds its own. The contract is not named, so one whose name differs from the branch shows only by its state.
 [Checks](../development.md#session-band).

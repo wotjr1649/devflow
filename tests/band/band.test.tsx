@@ -60,7 +60,7 @@ test('the terminal and the desktop app draw the same line, the folder, branch, I
     await ui.unmount()
   }
   const figures = '🧠410K/1M│📅12%│💰~$1.24'
-  expect(drawn).toEqual(['📁app│🌿fix/login│🔨 In progress│🆔9c9de81a│' + figures + '│🤖Opus 5.6 high', '🔨 In progress│' + figures])
+  expect(drawn).toEqual(['📁app│🌿fix/login│🔨 In progress│' + figures + '│🤖Opus 5.6 high│🆔9c9de81a', '🔨 In progress│' + figures])
   // One process, started in the plugin and never in the project, with nothing of the project on its command line but data.
   expect(ran.length).toBe(1)
   const [{ argv, cwd, env }] = ran as [(typeof ran)[number]]
@@ -79,8 +79,8 @@ test('a narrow terminal draws two rows, and what the change needs beside its sta
   const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 80 }, surface: 'terminal' })
   const [, ...rows] = await ui.findAll({ type: 'Box' })
   const texts = rows.map(row => row.text)
-  expect(texts).toContain('📁app│🌿fix/login│📝 Planning· needs approval│🆔9c9de81a')
-  expect(texts).toContain('🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
+  expect(texts).toContain('📁app│🌿fix/login│📝 Planning· needs approval')
+  expect(texts).toContain('🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high│🆔9c9de81a')
   await ui.unmount()
 })
 
@@ -121,7 +121,7 @@ test('a project without devflow starts no process', async ($, on) => {
   await $.session.start(WORLD)
   await clock.advance(10)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('📁app│🌿fix/login│🆔9c9de81a│🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('📁app│🌿fix/login│🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high│🆔9c9de81a')
   expect(ran).toEqual([])
   await ui.unmount()
 })

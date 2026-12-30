@@ -23,8 +23,8 @@ state. In a terminal they can also copy the session's ID to address it from anot
 4. The terminal shows `🆔` with the first eight characters of the session ID. Pressing it copies the whole ID and says whether that worked.
    It follows `/clear` and resume. The desktop app shows no ID. Check: drawing tests, and the owner sends a message from one
    terminal session to another with a copied ID.
-5. In the terminal the line stays one row when it fits. Otherwise it takes two: folder, branch, stage and ID, then the figures and the
-   model. Only a row still too wide drops the folder or the model. Check: tests at each width.
+5. In the terminal the ID comes last, after the model. The line stays one row when it fits. Otherwise it takes two: folder, branch and
+   stage, then the figures, the model and the ID. Only a row still too wide drops the folder or the model, never the ID. Check: tests at each width.
 6. `🪙` is left out while it is zero. All other figures, their colours from 70% and 85%, the reset time, `🧊`, the `band` option and the desktop
    line's other parts stay as they are. Check: the existing tests.
 7. The band still writes no file, uses no network, adds nothing to the model's context and passes responses on unchanged, also when its
@@ -48,6 +48,7 @@ the release and host updates.
   has not begun from reading as in progress.
 - `Committed`, `Pushed` and `Merged` name Git states and `Draft` reads like a draft pull request, so all four go. Requirements and
   design share `Planning` because one contract holds both. A push stands for `In review`, as the band cannot see a pull request.
+- The owner saw the band in a terminal and moved the ID to the end of the line (2026-12-31).
 - Technical: a merged branch is on the default branch but not on that branch's own line of commits, which tells it from a new one.
 - Technical: the terminal ignores text size, so width is won by a second row. The ID is offered because the band cannot read the
   session's name, which stays the usual address. No dependency is added.

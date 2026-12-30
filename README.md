@@ -58,7 +58,7 @@ Claude Code shows one line above the prompt with the stage of your change and wh
 narrow. The desktop app names the folder, branch and model itself, so its line leaves them out. Codex has none.
 
 ```text
-📁 app │ 🌿 fix/login │ 🔨 In progress │ 🆔 9c9de81a │ 🧠 410K/1M │ 🕔 24% │ 📅 12% │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high
+📁 app │ 🌿 fix/login │ 🔨 In progress │ 🧠 410K/1M │ 🕔 24% │ 📅 12% │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high │ 🆔 9c9de81a
 ```
 
 The stages are `📝 Planning`, `👍 Approved`, `🔨 In progress`, `🔍 In review` (pushed) and `✅ Done` (merged). What the change needs next

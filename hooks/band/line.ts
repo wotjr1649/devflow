@@ -97,7 +97,7 @@ const shorten = (text: string, most: number) => (text.length > most ? text.slice
 const fits = (parts: readonly Part[], columns: number) => cells(textOf(parts)) <= columns
 
 /**
- * One row, or in a terminal too narrow for it two: the change, then the figures. The desktop app names the folder, branch,
+ * One row, or in a terminal too narrow for it two: the change, then the rest. The desktop app names the folder, branch,
  * model and effort itself and wraps a line by itself. `id`: the session's.
  */
 export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null, columns: number, cold: Cold = null, isDesktop = false, id: string | null = null): Part[][] {
@@ -107,7 +107,6 @@ export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null
     if (repo.branch) change.push({ label: ICON.branch, text: shorten(repo.branch, 40), tone: 'plain' })
   }
   change.push(...stageParts(repo))
-  if (id && !isDesktop) change.push({ label: ICON.id, text: id.slice(0, 8), tone: 'dim', copies: id })
 
   const size = usage.tokens === null ? '–' : `${count(usage.tokens)}/${count(usage.window)}`
   const figures: Part[] = [{ label: ICON.context, text: size, tone: toneOf(usage.percent ?? 0) }]
@@ -121,6 +120,7 @@ export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null
   // The host's estimate at list price, not a bill.
   if (usage.cost !== null) figures.push({ label: ICON.cost, text: '~$' + usage.cost.toFixed(2), tone: 'dim' })
   if (model && !isDesktop) figures.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim', canDrop: true })
+  if (id && !isDesktop) figures.push({ label: ICON.id, text: id.slice(0, 8), tone: 'dim', copies: id })
 
   const all = [...change, ...figures]
   if (isDesktop || fits(all, columns)) return [all]

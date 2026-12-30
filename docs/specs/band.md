@@ -21,15 +21,15 @@ the model does not see it, and no gate, approval or review relies on it.
 - **Need.** Beside the stage, in yellow, the first of these that must happen before the change goes on: `needs branch` (edits on the
   default branch), `needs contract` (listed paths without one), `needs one contract` (several), `needs approval` (none or an invalid record,
   though work began), `needs new approval` (changed after approval). It never replaces the stage.
-- **Session ID.** The terminal shows `🆔` with its first eight characters. Pressing it copies the whole ID, to address the session from
+- **Session ID.** The terminal ends the line with `🆔` and its first eight characters. Pressing it copies the whole ID, to address the session from
   another one, and says whether that worked. The session's name, which the band cannot read, is the usual address.
 - **Figures.** The context 🧠, each plan limit the account has 🕔 📅 with its reset time 🔄 from 70%, and the tokens 🪙 since the
   band loaded or `/clear`, without cache reads and only once there are any. The cost 💰 is the host's estimate at list price, marked `~`: not a bill, and no charge
   inside a subscription. It shows from zero on. Context and limits change colour at 70% and 85%. `🧊` appears once the prompt cache has
   expired, with the tokens to be cached again. The terminal adds the name of the project folder 📁, the
   branch 🌿 and the model 🤖, which the desktop app shows itself.
-- **Width.** A terminal too narrow for one row gets two: folder, branch, stage and ID, then the figures and the model. Only a row
-  still too wide drops the folder or the model.
+- **Width.** A terminal too narrow for one row gets two: folder, branch and stage, then the figures, the model and the ID. Only a row
+  still too wide drops the folder or the model, never the ID.
 - **Switch.** The plugin option `band`, on by default and listed in `/config`, turns off the band alone. It hides no status line, setting or other plugin's row.
 - **Limits on itself.** It writes no file, uses no network and touches the clipboard only when the ID is pressed. Model responses pass on unchanged even when counting them fails. Only in a
   devflow project does it start a process, at most once a second: the plugin's own `hooks/band/state.cjs`. That runs Git like the

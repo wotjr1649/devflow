@@ -416,7 +416,7 @@ const devflow = (approval, work, more = {}) =>
 test('the plain line, before and after the first response', async () => {
   const { textOf } = await text
   assert.equal(textOf(await wide(REPO, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200, null, false, ID)),
-    `📁 app │ 🌿 fix/login │ 🆔 9c9de81a │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high`)
+    `📁 app │ 🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high │ 🆔 9c9de81a`)
   // The cost shows from zero on, the tokens once there are any; a host that keeps no cost shows none.
   const none = { tokens: null, window: 0, percent: null, limits: [], cost: 0 }
   assert.equal(textOf(await wide(REPO, none, 0, null, 200)), '📁 app │ 🌿 fix/login │ 🧠 – │ 💰 ~$0.00')
@@ -504,17 +504,18 @@ test('a line too wide takes two rows, and only a row still too wide drops the fo
   const { cells, rows, textOf } = await text
   const usage = { ...USAGE, limits: [{ kind: 'five_hour', percent: 35, resetsAt: null }], cost: 12.4 }
   const at = columns => rows({ ...REPO, devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000, false, ID).map(textOf)
-  const change = '🌿 fix/login │ 📝 Planning · needs approval │ 🆔 9c9de81a'
+  const change = '🌿 fix/login │ 📝 Planning · needs approval'
   const figures = `${CTX} │ 🧊 230K to cache again │ 🕔 35% │ 🪙 908K │ 💰 ~$12.40`
-  const both = ['📁 app │ ' + change, figures + ' │ 🤖 Opus 5.6 high']
+  const short = figures + ' │ 🆔 9c9de81a'
+  const both = ['📁 app │ ' + change, figures + ' │ 🤖 Opus 5.6 high │ 🆔 9c9de81a']
   const all = both.join(' │ ')
   assert.deepEqual(at(cells(all)), [all])
   assert.deepEqual(at(cells(all) - 1), both)
   assert.ok(cells(both[1]) > cells(both[0]))
   assert.deepEqual(at(cells(both[1])), both)
-  assert.deepEqual(at(cells(both[1]) - 1), [both[0], figures])
-  assert.deepEqual(at(cells(both[0]) - 1), [change, figures])
-  assert.deepEqual(at(1), [change, figures], 'the rest stays')
+  assert.deepEqual(at(cells(both[1]) - 1), [both[0], short])
+  assert.deepEqual(at(cells(both[0]) - 1), [change, short])
+  assert.deepEqual(at(1), [change, short], 'the rest stays')
   // Every sign the line uses takes two cells.
   assert.deepEqual(['📝', '👍', '🔨', '🔍', '✅', '❔', '🆔', '🪙'].map(cells), Array(8).fill(2))
 })

@@ -30,7 +30,7 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 - `skills/devflow/SKILL.md` is the entry. It routes to a reference, finds the change if needed, and keeps the approval gate, the branch
   check and the rules for shared work. The first instruction identifies the delivered core and its
   [fallback](workflow.md#session-start). The description names service symptoms so that requests to narrow
-  a cause can select the entry even without an incident label. It distinguishes this work from arithmetic alone.
+  a cause can select the entry even without an incident label. It names the exclusions of the core and reminder.
   Wait for each result, starting with the core if needed. Use the directory of the loaded entry file
   verbatim as the absolute prefix of one linked path per call. Select only the references needed at the
   [current stage](workflow.md#stage-boundaries).

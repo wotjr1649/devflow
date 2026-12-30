@@ -96,7 +96,7 @@ test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixe
 })
 
 const submit = config.hooks.UserPromptSubmit?.[0]?.hooks?.[0]
-const route = 'Advice on supplied facts reads only skill files. Load devflow for merges, rollout, service health, symptoms or recovery unless asked only for wording, calculation or concepts. Read missing core once then Deploy separately.'
+const route = 'Advice on supplied facts reads only skill files. Load devflow for merges, rollout or service health, symptoms or recovery unless asked only for wording, extraction, calculation or concepts. Read missing core then Deploy.'
 
 test('one prompt hook reuses the operational scope without inspecting a prompt or blocking it', () => {
   assert.ok(submit, 'missing UserPromptSubmit registration')
@@ -107,13 +107,14 @@ test('one prompt hook reuses the operational scope without inspecting a prompt o
   assert.match(route, /^[a-zA-Z ,.]+$/)
   assert.equal(commandWindows, "[Console]::Write('" + route + "')")
   assert.equal(command, PREAMBLE + "printf '%s' '" + route + "'\nexit 0\n#>\n" + commandWindows)
-  // The core repeats both sentences: the limit, which covers advice only, and the trigger with its exception.
+  // The core repeats both sentences: the limit, which covers advice only, and the trigger with its exception. It also
+  // names the Deploy step there, which the reminder puts last. Codex reread a delivered core when the core lacked it.
   // The exception asks what was requested, so a request it names stays exempt whatever the background facts are. Other
   // requests beside such facts are not exempt. It stays inside the trigger's sentence: a separate exemption would also
   // cancel list edits, contracts and reviews. "wording" is narrower than "text", which would cover drafting a rollback plan.
   const scope = route.slice(0, route.indexOf(' Read missing core'))
   assert.match(scope, /^Advice on supplied facts [^.]+\. Load devflow for [^.]+ unless asked only for [^.]+\.$/)
-  assert.ok(coreText().includes(scope))
+  assert.ok(coreText().includes(scope.replace('Load devflow for ', 'Load devflow and read Deploy for ')))
   assert.doesNotMatch(coreText(), /To judge|skip devflow/i)
 })
 

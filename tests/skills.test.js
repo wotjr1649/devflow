@@ -94,7 +94,7 @@ test('only explicit adoption in devflow supplies project policy', () => {
   const args = ['check-ignore', '-v', '--no-index', ...paths]
   const spec = read('docs/specs/repository.md')
   for (const text of [adoption, spec]) assert.ok(text.includes('`git ' + args.join(' ') + '`'))
-  assert.match(section(read(ENTRY), '## Risk paths'), /List only user choices .*no new list.*U\+FFFD/)
+  assert.match(section(read(ENTRY), '## Risk paths'), /List only user choices .*no list.*U\+FFFD/)
   const sentences = text => /^```markdown\n(Load the devflow skill[\s\S]*?)\n```$/m.exec(text)?.[1]
   assert.ok(sentences(adoption))
   assert.equal(sentences(adoption), sentences(spec))
@@ -148,10 +148,14 @@ test('skill files link only what the skills spec allows and cite no plugin spec'
   }
 })
 
-test('selection distinguishes symptom investigation from arithmetic alone, even read-only', () => {
+test('selection distinguishes symptom investigation from text work, calculation and concepts alone, even read-only', () => {
   const description = descriptionOf(read(ENTRY))
-  assert.match(description, /^Guides decisions beyond arithmetic\. Use when investigating alerts, error spikes or latency even read-only,/)
-  assert.ok(description.includes('reviewing, merging, deploying, monitoring, handling contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.'))
+  // Every condition shows the reminder and this description, so both and the core name the same exclusions.
+  const exclusions = 'wording, extraction, calculation or concepts'
+  assert.ok(description.startsWith(`Guides decisions beyond ${exclusions}. `))
+  for (const file of [CORE, 'hooks/hooks.json']) assert.ok(read(file).includes(`unless asked only for ${exclusions}.`), file)
+  assert.match(description, /\. Use when investigating alerts, error spikes or latency even read-only,/)
+  assert.ok(description.includes('reviewing code changes, merging, deploying, monitoring, handling change contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.'))
 })
 
 test('the entry distinguishes the submission reminder from a complete core before any reference', () => {
@@ -176,7 +180,7 @@ test('each read waits and copies the active skill directory verbatim for one lin
   assert.ok(entry.indexOf('](core.md)') < entry.indexOf(rule))
   assert.ok(entry.indexOf(rule) < entry.indexOf('references/'))
   assert.ok(entry.includes('[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request.'))
-  assert.ok(entry.includes('Status checks approval, branch diff and PR read-only.'))
+  assert.ok(entry.includes('Status checks approval, branch diff and PR read-only. Start user handoffs now within gates.'))
 })
 
 test('prefixing the entry directory once identifies each shipped file without path resolution', () => {
@@ -195,17 +199,17 @@ test('prefixing the entry directory once identifies each shipped file without pa
   assert.ok(grading.includes('A matching cache name, filename or body alone cannot prove the path.'))
 })
 
-test('the core routes an operation or symptom unless only wording, calculation or concepts are asked for', () => {
+test('the core routes an operation or symptom unless only wording, extraction, calculation or concepts are asked for', () => {
   const when = section(read(CORE), '## When to use devflow')
-  assert.match(when, /^Advice on supplied facts reads only skill files\. Load devflow for merges, rollout, service health, symptoms or recovery unless asked only for wording, calculation or concepts\.$/m)
+  assert.match(when, /^Advice on supplied facts reads only skill files\. Load devflow and read Deploy for merges, rollout or service health, symptoms or recovery unless asked only for wording, extraction, calculation or concepts\.$/m)
   // No other sentence of the core names devflow, says skip or says something needs none, so a second exemption in those words fails.
   const exempting = read(CORE).replace(/^#.*$/gm, '').split(/(?<=\.)\s+/).filter(s => /\bdevflow\b|\bskip\b|\bneeds? no/i.test(s))
   assert.deepEqual(exempting.map(s => s.trim().split(' ').slice(0, 4).join(' ')),
-    ['Load devflow for merges,', 'Load devflow before list', 'Typos and one-line code',
+    ['Load devflow and read', 'Load devflow before list', 'Typos and one-line code',
       'A folder confirmed without', '- Never skip, weaken']) // The last two are Safety and Working rules, not exemptions.
   // The exception stays in the operational sentence: these still load devflow when the request is only text work.
   assert.match(when, /^Load devflow before list edits [^.]*, contracts, approval or review\. /m)
-  // The entry owns the Deploy step, so the core need not repeat it.
+  // The entry names the same Deploy step for a session that loads it without the core.
   assert.match(read(ENTRY), /^Read \[Deploy\]\(references\/deploy\.md\) for merges /m)
   assert.doesNotMatch(when, /Plain questions/)
   // Translating a README still needs write-docs, so the line on the other skills exempts no text work.
@@ -235,7 +239,7 @@ test('the core has its three headings and no frontmatter, link, backtick or comm
 // Codex lists skills by name only, so the core says when each independent skill is used (docs/specs/skills.md, Who does what).
 const SKILL_OCCASIONS = 'Use write-prompts for cross-session briefs or handoffs, write-docs for README, overview, decision records or specs, repo-instructions for AGENTS.md or CLAUDE.md, decision-interview for interviews or dependent questions except approvals and permissions. Typos and one-line code fixes need none.'
 const SAFETY = [
-  '- During a rebase or bisect, do only its steps. On the default branch edit only ignored files, even if asked; commit only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names it. Otherwise create or reuse this task\'s branch without asking; on a detached HEAD make it there, named for the task. If no command can even with host approval, or the branch is unknown, hold both and ask for a task branch, never the default. A folder confirmed without version control needs none.',
+  '- During a rebase or bisect do only its steps. On the default branch edit only ignored files even if asked; commit only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names it. Otherwise create or reuse this task\'s branch without asking; on a detached HEAD make it there, named for the task. If no command can even with host approval, or the branch is unknown, hold both and ask for a task branch, never the default. A folder confirmed without version control needs none.',
   "- Never push to the default branch or discard or commit others' work.",
 ]
 const WORKING_RULES = [
@@ -247,13 +251,13 @@ const WORKING_RULES = [
   '- Comment only the why.',
   '- Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.',
   '- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group open questions with outcomes, recommendations first. Reopen only on request or new evidence.',
-  '- Do not reconfirm authorized work. Where allowed, request missing permission once for related routine steps including fixes and retests.',
+  '- Do not reconfirm authorized work. Where allowed request missing permission once for related routine steps including fixes and retests.',
   '- Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.',
   '- Never skip, weaken or offer to skip a gate, approval or required check.',
   '- Keep documents brief and start concise replies with results, approval status, risks, failures and unverified items without diff recaps.',
-  '- When the request and its tests are done, stop; only mention other improvements.',
+  '- Stop when the request and its tests are done; only mention other improvements.',
 ]
-const FIRST_STEP = 'Before every edit or commit verify the checked-out branch. Before the first, read docs/risk-paths.txt if present (ignore case, stop on multiple matches). List open questions only the user can answer. If any, stop and ask, even for easily changed defaults.\n\n'
+const FIRST_STEP = 'Before every edit or commit verify the checked-out branch. Before the first, read docs/risk-paths.txt if present (ignore case, stop on multiple matches). List open questions only the user can answer. If any, stop and ask even for easily changed defaults.\n\n'
 test('the core keeps its first step, Safety lines and Working rules, and an implementer brief passes the step and the rules on', () => {
   assert.ok(section(read(CORE), '## When to use devflow').trim().startsWith(FIRST_STEP))
   assert.equal(section(read(CORE), '## Safety').trim(), SAFETY.join('\n'))
@@ -265,17 +269,21 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
 test('only the user approves contracts for listed paths, multiple PRs or user requests', () => {
   assert.match(read(CONTRACT), /Only the user approves that exact text; silence, a part or another choice is none and leaves no note\. After approval of a part, ask again and show the digest\./)
   assert.match(read(CONTRACT), /^Reapprove contract edits\./m)
-  assert.match(section(read(ENTRY), '## Gates'), /^- Code under a contract starts only when `approval <folder>` prints `build: ready`\./m)
-  assert.match(section(read(ENTRY), '## Gates'), /^- Follow the core\. Verify the branch yourself before editing\. Without a shell read `\.git\/HEAD` or the `gitdir:` target's `HEAD`\.$/m)
+  assert.match(section(read(ENTRY), '## Gates'), /^- Contract code starts only when `approval <folder>` prints `build: ready`\./m)
+  assert.match(section(read(ENTRY), '## Gates'), /^- Verify the branch yourself before editing\. Without a shell read `\.git\/HEAD` or the `gitdir:` target's `HEAD`\.$/m)
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   assert.ok(section(read(CORE), '## When to use devflow').includes('Load devflow before list edits (also renames and spelling variants), contracts, approval or review. Only listed paths, multiple PRs or user requests require owner-approved contracts before code. Cite commands/results or gaps per agreed outcome.'))
-  assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path\. Exclude advisory jobs\..*If unclear, hold and ask\./)
+  assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if listed or if base CI rejects missing approval for the target branch and path\. Skip advisory jobs\..*If unclear hold and ask\./)
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report irreversible effects. Only users authorize real data changes.\n\n" + SKILL_OCCASIONS))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)
+  // A review in this session has the same inputs and limits as one by a fresh agent.
+  assert.match(flat(REVIEW), /Review here unless .* Either review needs - repository, base and head, .*- read-only scope, no publishing or delegation/)
+  // A PR stacked on this head contains its commits, so its count always drops to zero.
+  assert.match(flat(DEPLOY), /For each other open PR except stacked ones verify `git rev-list --count <head> --not <base>` is unchanged/)
   assert.match(read(REVIEW), /the base's project rules and any `REVIEW\.md` [\s\S]*^- Read the whole diff from the merge base, plus uncommitted work\./m)
   // Quoted, and never searched for (docs/specs/checks.md, Running it).
   assert.ok(read(ENTRY).includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))

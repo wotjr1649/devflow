@@ -96,8 +96,9 @@ Choose the correct skill and reference from the user's task, including read-only
     they fail on the c542e43c wording. Regenerate the startup payload with the existing generator. Then run the
     affected tests, token budget, repository gate and one independent review.
 24. With separate approval, run the seven known pairs N06, S01, S04, S10, S12, S16 and S20 once per host and
-    condition, 84 calls in total. Require no missed judgment and no false positive before item 25. Otherwise stop
-    and report to the owner. These cases are public to the author and support no general claim.
+    condition, 84 calls in total. Require no missed judgment and no false positive outside S01 before item 25.
+    Count S01 in every total and report it as a known failure. Otherwise stop and report to the owner. These cases
+    are public to the author and support no general claim.
 25. With separate approval, run 40 new pairs once per host and condition, 480 calls in total. Freeze the pairs,
     order, grading and candidate before the first call. An author who has not seen the new wording writes them.
     Cover both request orders and include judgments combined with calculation or extraction. Target a one-sided
@@ -134,6 +135,18 @@ did. The next candidate makes the trigger depend on whether only a calculation, 
 the limit on advice first again, as c542e43c did. The exclusion covers the operational trigger alone, so list edits,
 contracts, approval and review still load devflow. The limit on advice keeps applying from the first call. The candidate
 repeats items 23 and 24, and its tests must also fail on the 5aced2ff wording. Each model run needs separate approval.
+At 3c116629 73 of the 84 calls passed, with eight false positives (S01 six, N06 two) and no missed judgment. Item 25 did
+not start and that result stays failed. The S01 control asks for a unit conversion, then reports an unresolved symptom.
+It was a false positive in all 17 cells run across three candidates. After seeing these results the owner exempted S01
+from the gate of item 24 only. Grading, totals and item 25 keep no exception. Codex reread a delivered core in three of
+eight loads. The next candidate names the Deploy step in the core again, as c542e43c did, where none of 42 loads reread
+it. The cause is unproven. That candidate repeats items 23 and 24, and its tests must also fail on the 3c116629 wording.
+Independent review of that wording found that the core never reaches the off and lost conditions at startup, so naming
+Deploy there cannot affect their two N06 false positives. The candidate therefore also aligns the reminder and skill
+description, which every condition shows. The reminder, core and description name the same exclusions: wording,
+extraction, calculation and concepts. Wording covers translation, rewording and titles. The reminder and core tie health
+and symptoms to a service, and the description limits reviews to code changes and contracts to change contracts. Their
+effect on N06 is unproven, and a narrower description may miss reviews that the 84 calls do not cover.
 
 ## Risks and undo
 A new server may miss the first turn or expose a tool. The shell fallback still incurs startup cost.

@@ -115,6 +115,11 @@ or the owner needs to approve documents of one folder separately.
 when the workflow stays quiet. Project routing still selects changes that need a contract. Measure the startup
 cost separately. The [trigger thresholds](../specs/eval.md#trigger-eval) per model apply only to authorized research.
 
+Skill instructions can only restore the core after the model selects the skill. The default Codex list omits
+descriptions. A file on disk or a completed startup command cannot establish that its output reached the model.
+The submission hook gives the model the same short reminder each turn. The model can check its own context.
+This costs tokens on normal turns and a shell launch. It avoids file checks, prompt access and stored receipts.
+
 **Alternatives.** Loading the workflow everywhere would spend context on unrelated requests.
 Tracking every prompt would introduce persistent state and extra execution.
 
@@ -301,8 +306,9 @@ adopts it.
   model calls ([incidents](../specs/workflow.md#deployment-and-incidents)).
 - Approval prompts as gates and auto mode: devflow grants, asks for or denies no permission; both are host settings the
   user or an administrator owns, and integration is gated by server protection and an explicit request.
-- Rollback rehearsal: project-owned. Devflow only requires the rollback to be named; the project supplies deployment and
-  rollback procedures.
+- The project supplies and rehearses its deployment and rollback procedures. Before rollout, devflow requires
+  a viable rollback target and procedure. Recovery still needs its own grant and verification of the restored
+  version and health ([rollout and monitoring](../specs/workflow.md#rollout-and-monitoring)).
 - An `@claude` fix loop on pull requests: not adopted. Findings are fixed under the two-failure rule, and
   automation on PR comments is a project or administrator setting.
 - Held-out evals: not adopted, since each run is paid.

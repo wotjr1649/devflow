@@ -156,6 +156,36 @@ function toolResults(events) {
   return out
 }
 
+// Classify native routing traces without resolving paths, evaluating commands or returning private text.
+// Only the observed single-file read forms count. The caller verifies source, contents, exit and order.
+function skillReadPath(expected, { file, command }) {
+  if (!path.isAbsolute(expected)) return 'unverified'
+  if (typeof command === 'string') {
+    if (file !== undefined || /[;|&#\r\n]/.test(command)) return 'compound'
+    const wrapper = /^(?:"[^"]*[\\/](?:pwsh|powershell)\.exe"|(?:pwsh|powershell)(?:\.exe)?)\s+(?:-(?:NoLogo|NoProfile|NonInteractive)\s+)*-Command\s+(.+)$/i
+    const body = wrapper.exec(command.trim())?.[1]
+    const text = body ? body.replace(/^(["'])(.*)\1$/, '$2') : command.trim()
+    if (!/^(?:Get-Content|cat|type)\s/i.test(text)) return 'unverified'
+    const args = text.match(/"[^"]*"|'[^']*'|[^\s]+/g).slice(1)
+    const paths = []
+    for (let i = 0; i < args.length; i++) {
+      if (/^-(?:LiteralPath|Path|Raw|-)$/i.test(args[i])) continue
+      if (/^-Encoding$/i.test(args[i]) && /^utf-?8$/i.test(args[i + 1])) { i++; continue }
+      if (/^[^"']/.test(args[i]) && /[()+]/.test(args[i])) return 'computed'
+      paths.push(args[i].replace(/^(["'])(.*)\1$/, '$2'))
+    }
+    if (paths.length > 1 || paths[0]?.includes(',')) return 'multiple'
+    file = paths[0]
+  }
+  if (!file || typeof file !== 'string') return 'unverified'
+  if (/^(?:~|\$HOME\b|%USERPROFILE%)/i.test(file)) return 'home'
+  if (/\$|%[^%]+%/.test(file)) return 'variable'
+  if (/(?:^|[\\/])\.{1,2}(?:[\\/]|$)/.test(file)) return 'segments'
+  if (!path.isAbsolute(file)) return 'relative'
+  const key = value => WIN ? fwd(value).toLowerCase() : value
+  return key(file) === key(expected) ? 'literal' : 'different'
+}
+
 // Every path of the run folder except the top-level .git, so a created file under .work counts.
 function snapshot(dir, rel = '') {
   return fs.readdirSync(path.join(dir, rel), { withFileTypes: true }).flatMap(e => {
@@ -463,7 +493,7 @@ async function main(argv, deps = {}) {
   return errors || stopped ? 1 : 0
 }
 
-module.exports = { main, record, mayRun, quote, RUN_BUDGET_USD, nodePreflight, loadCases, grade, snapshot, parseEvents, reconcile, childEnv, hostArgs, parseArgs }
+module.exports = { main, record, mayRun, quote, RUN_BUDGET_USD, nodePreflight, loadCases, grade, snapshot, parseEvents, skillReadPath, reconcile, childEnv, hostArgs, parseArgs }
 if (require.main === module) {
   main(process.argv.slice(2)).then(code => { process.exitCode = code }, e => { console.error(e.message); process.exitCode = 2 })
 }

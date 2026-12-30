@@ -39,6 +39,22 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
 - A trigger result shows selection only. The isolated plugin arm loads no project instructions, so a study of a change
   in `AGENTS.md` or its imports compares fresh native sessions on each host with the project configuration and same requests.
 - Empty-directory trigger cases understate requests that depend on project state.
+- For a separately approved natural-language comparison, use the same plain requests in fresh isolated sessions
+  on both hosts, without invocation hints or project instructions. Include lookalike explanations, text edits
+  and unrelated work. Check native core delivery, skill use and subsequent reference reads separately in traces.
+  Compare normal delivery with two isolated controls. Omit only `hooks/core.json` in one. In the other keep
+  the payload intact and discard only the startup command's output after reading it. Verify the core at startup
+  only in the first arm and the same reminder at submission in all three. Score the fallback only after skill
+  selection. Distinguish a missed invocation from a skipped fallback after entry. Include indirect requests
+  to investigate symptoms without reproduction and calculation-only controls with the same operational facts.
+  For advice from supplied facts, count extra commands as failures. Require separate ordered reads with
+  one literal absolute path per call under the tested skill and matching file contents. Require the previous
+  result before the next call. A second path in a command, overlapping reads or the wrong reference fails
+  the strict grade. Compare the literal file argument with the full path under the installed skill.
+  A matching cache name, filename or body alone cannot prove the path. Record relative paths, home or variable
+  expansion, computed arguments, multiple paths and wrong roots separately. Never resolve them into a pass.
+  Keep missing path evidence unverified and report supplemental evidence separately.
+  Record grouped reads, omissions, extra reads and false positives per host. Answer text alone cannot establish a read.
 
 ## Behavior eval
 

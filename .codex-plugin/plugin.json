@@ -22,8 +22,8 @@
       "Write"
     ],
     "websiteURL": "https://github.com/wotjr1649/devflow",
-    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/8debe5d02314ec641304ca507453b338f38d438a/docs/policies.md#privacy-and-data-handling",
-    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/8debe5d02314ec641304ca507453b338f38d438a/docs/policies.md#terms-of-use",
+    "privacyPolicyURL": "https://github.com/wotjr1649/devflow/blob/38ce1f12380fce4e3d3e45a2c94b47f12154fdfa/docs/policies.md#privacy-and-data-handling",
+    "termsOfServiceURL": "https://github.com/wotjr1649/devflow/blob/38ce1f12380fce4e3d3e45a2c94b47f12154fdfa/docs/policies.md#terms-of-use",
     "defaultPrompt": [
       "Draft a contract for this change.",
       "What is the status of this change, and what comes next?",

@@ -11,6 +11,6 @@ Flag criteria missing situation, result or check. Ask with scope, risks and `app
 Reapprove contract edits. Show diff from approved commit or note absence. User confirms outside records.
 
 ## Build
-Put build order in the PR body. Ask before changing goals, criteria, scope or risks. For new work revise and reapprove finished contracts (default branch without `open`). Support `intent.md`.
+Put build order in the PR body. Ask before changing goals, criteria, scope or risks. For new work revise and reapprove finished contracts (default branch without `open`).
 
 Without a PR, get one independent review before reporting implementation complete.

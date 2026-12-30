@@ -16,11 +16,10 @@ Use write-prompts for cross-session briefs or handoffs, write-docs for README, o
 ## Working rules
 - Honor explicit requirements; challenge only genuine conflicts.
 - Add no speculative features, options, wrappers, abstractions or dependencies.
-- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, one clear line, then minimal readable code.
+- Choose the smallest design that fully meets the criteria. Reuse project code, the standard library or platform and installed dependencies before writing new code.
 - Prefer deletion; merge only equivalent paths. Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.
 - Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.
-- Comment only the why.
-- Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.
+- Handle every case the request names. Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.
 - Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group open questions with outcomes, recommendations first. Reopen only on request or new evidence.
 - Do not reconfirm authorized work. Where allowed request missing permission once for related routine steps including fixes and retests.
 - Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.

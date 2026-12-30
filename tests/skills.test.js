@@ -155,7 +155,7 @@ test('selection distinguishes symptom investigation from text work, calculation 
   assert.ok(description.startsWith(`Guides decisions beyond ${exclusions}. `))
   assert.ok(read(CORE).includes(`unless asked only for ${exclusions}.`))
   assert.match(description, /\. Use when investigating alerts, error spikes or latency even read-only,/)
-  assert.ok(description.includes('reviewing code changes, merging, deploying, monitoring, handling change contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.'))
+  assert.ok(description.includes('reviewing changes, merging, deploying, monitoring, handling change contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.'))
 })
 
 test('the entry asks for the core only when its complete text is absent, before any reference', () => {
@@ -244,11 +244,10 @@ const SAFETY = [
 const WORKING_RULES = [
   '- Honor explicit requirements; challenge only genuine conflicts.',
   '- Add no speculative features, options, wrappers, abstractions or dependencies.',
-  '- Choose the smallest design that meets the criteria: the first option that fully works among project code, the standard library or platform, installed dependencies, one clear line, then minimal readable code.',
+  '- Choose the smallest design that fully meets the criteria. Reuse project code, the standard library or platform and installed dependencies before writing new code.',
   '- Prefer deletion; merge only equivalent paths. Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.',
   '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.',
-  '- Comment only the why.',
-  '- Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.',
+  '- Handle every case the request names. Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.',
   '- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group open questions with outcomes, recommendations first. Reopen only on request or new evidence.',
   '- Do not reconfirm authorized work. Where allowed request missing permission once for related routine steps including fixes and retests.',
   '- Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.',
@@ -263,6 +262,11 @@ test('the core keeps its first step, Safety lines and Working rules, and an impl
   assert.equal(section(read(CORE), '## Working rules').trim(), WORKING_RULES.join('\n'))
   assert.match(read(REVIEW), /may commit but never push or publish, and the core's first-edit step and Working rules word for word/)
   assert.match(read(REVIEW), /checks, this task's branch, whether [\s\S]*It cannot ask the user, so with a question or on another branch it stops and returns to you\./)
+})
+
+// The helper and the gate still accept older folders (docs/specs/workflow.md, Contract).
+test('no devflow instruction names the older folder format or its archive', () => {
+  for (const rel of [CORE, ENTRY, CONTRACT, ADOPT, REVIEW, DEPLOY, ...TEMPLATES]) assert.doesNotMatch(read(rel), /intent\.md|legacy folder|docs\/archive/, rel)
 })
 
 test('only the user approves contracts for listed paths, multiple PRs or user requests', () => {

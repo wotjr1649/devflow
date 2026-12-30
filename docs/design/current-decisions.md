@@ -117,14 +117,16 @@ cost separately. The [trigger thresholds](../specs/eval.md#trigger-eval) per mod
 
 Skill instructions can only restore the core after the model selects the skill. The default Codex list omits
 descriptions. A file on disk or a completed startup command cannot establish that its output reached the model.
-The submission hook gives the model the same short reminder each turn. The model can check its own context.
-This costs tokens on normal turns and a shell launch. It avoids file checks, prompt access and stored receipts.
+The model checks its own context, and no hook runs on prompts. 0.32.0 printed a fixed 41-token reminder on every prompt.
+With the core delivered, twelve requests on earlier wording selected alike with and without it on both hosts. A benefit
+showed only when the core was missing, and an untrusted plugin runs neither hook. It cost context and a shell launch on every turn.
 
 **Alternatives.** Loading the workflow everywhere would spend context on unrelated requests.
-Tracking every prompt would introduce persistent state and extra execution.
+Tracking every prompt would introduce persistent state and extra execution. A reminder on every prompt adds cost to
+requests that need no devflow.
 
-**Revisit when.** A recorded trigger eval falls below a threshold, or a host changes how it lists or drops skill
-descriptions.
+**Revisit when.** A recorded trigger eval falls below a threshold, a host changes how it lists or drops skill
+descriptions, or real use shows missed merge or service requests with the core delivered.
 
 ## Execution and delegation
 

@@ -220,14 +220,12 @@ Subagents get no startup context. See [supported shells](../development.md#core-
 At skill entry, reuse the complete rules under the startup header `devflow core` followed by eight hash characters,
 or the complete text already read from this plugin in the current context. Proceed directly to the applicable
 reference. Do not reopen the file to check its presence or hash. A header alone, a quoted example or a truncated
-body cannot supply the rules. The submission reminder never counts as the core. If the complete rules are absent, read the linked core once and reuse that text.
+body cannot supply the rules. If the complete rules are absent, read the linked core once and reuse that text.
 
-On every submission, one `UserPromptSubmit` hook prints a [bounded reminder](skills.md#budgets) for the operational
-route. The model checks the current context for complete core rules, even when the startup file exists.
+No hook runs on prompts. The model checks the current context for complete core rules, even when the startup file exists.
 Finish each read before the next, including core before Deploy. Prefix one link per call with the active
-skill's literal absolute directory, even in shell commands. Omit local paths from read evidence. The reminder grants no authority.
-The command uses shell built-ins only, reads no input, environment or files, stores nothing and never blocks a prompt.
-Disabled or untrusted hooks cannot help. The [AGENTS.md sentences](repository.md#project-agentsmd-format)
+skill's literal absolute directory, even in shell commands. Omit local paths from read evidence.
+Without a delivered core the model may not select devflow. The [AGENTS.md sentences](repository.md#project-agentsmd-format)
 or an explicit request can still select devflow. Never install a fallback automatically.
 
 When Claude Code names a session environment file (`CLAUDE_ENV_FILE`), the `SessionStart` command also appends the one

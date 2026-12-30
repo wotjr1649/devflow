@@ -44,7 +44,7 @@ carries a Skill grader that must fire, a should-not case a zero-call grader. Ind
   and unrelated work. Check native core delivery, skill use and subsequent reference reads separately in traces.
   Compare normal delivery with two isolated controls. Omit only `hooks/core.json` in one. In the other keep
   the payload intact and discard only the startup command's output after reading it. Verify the core at startup
-  only in the first arm and the same reminder at submission in all three. Score the fallback only after skill
+  only in the first arm. Score the fallback only after skill
   selection. Distinguish a missed invocation from a skipped fallback after entry. Include indirect requests
   to investigate symptoms without reproduction and calculation-only controls with the same operational facts.
   For advice from supplied facts, count extra commands as failures. Require separate ordered reads with

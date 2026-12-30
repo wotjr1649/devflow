@@ -16,9 +16,8 @@ On Windows, Codex needs PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`
 Code needs Git Bash or that PowerShell 7. Without it the rules are missing and no error appears. Then invoke the skill
 yourself (`/devflow:devflow` in Claude Code, `$devflow:devflow` in Codex), which links the core rules.
 
-Each prompt gets a short reminder for merge and service decisions. The model reuses the complete core in
-context or reads it once if missing, even if the startup file is present. The submission hook reads no prompt
-or files. If hooks are off or the model skips the skill, use the explicit invocation above.
+The skill reuses the complete core in context or reads it once if missing. Without the core at session start the model
+may not select the skill for a merge or service question, so use the explicit invocation above.
 
 To check delivery, ask in a new session: “Quote the first line of the devflow core you got at session start. Read no
 files, and say none if there is none.” From 0.27.0 on, compare it with
@@ -32,7 +31,7 @@ shell writes are not covered. It needs Claude Code 2.1.295 or later and Codex 0.
 also outside Git. Claude Code cannot turn off this hook alone: disabling the plugin or all hooks also removes the core rules. In Codex an update
 may block every patch until you trust the hooks again.
 
-Enable the plugin in a trusted folder. Review `SessionStart`, `UserPromptSubmit` and `PreToolUse` in Codex
+Enable the plugin in a trusted folder. Review `SessionStart` and `PreToolUse` in Codex
 with `/hooks`, and trust it again after every update; until you do, the core rules do not arrive. Codex asks again when an
 update changes a bundled script, and its source from 0.164.0 hashes every plugin file (read, not reproduced). Remove any manual startup registration before upgrade.
 

@@ -150,26 +150,21 @@ test('skill files link only what the skills spec allows and cite no plugin spec'
 
 test('selection distinguishes symptom investigation from text work, calculation and concepts alone, even read-only', () => {
   const description = descriptionOf(read(ENTRY))
-  // Every condition shows the reminder and this description, so both and the core name the same exclusions.
+  // The core and this description name the same exclusions: the description also reaches a session without the core.
   const exclusions = 'wording, extraction, calculation or concepts'
   assert.ok(description.startsWith(`Guides decisions beyond ${exclusions}. `))
-  for (const file of [CORE, 'hooks/hooks.json']) assert.ok(read(file).includes(`unless asked only for ${exclusions}.`), file)
+  assert.ok(read(CORE).includes(`unless asked only for ${exclusions}.`))
   assert.match(description, /\. Use when investigating alerts, error spikes or latency even read-only,/)
   assert.ok(description.includes('reviewing code changes, merging, deploying, monitoring, handling change contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.'))
 })
 
-test('the entry distinguishes the submission reminder from a complete core before any reference', () => {
+test('the entry asks for the core only when its complete text is absent, before any reference', () => {
   const delivered = JSON.parse(read('hooks/core.json')).hookSpecificOutput.additionalContext
   const marker = delivered.split('\n')[0].replace(/ [0-9a-f]{8}$/, '')
   const entry = read(ENTRY)
   const first = entry.replace(/^---\n[\s\S]*?\n---\n/, '').trimStart().split('\n\n')[0]
-  assert.equal(first, "Without this plugin's full `" + marker + "`, read [core](core.md) once. Ignore reminders.")
+  assert.equal(first, "Without this plugin's full `" + marker + "`, read [core](core.md) once.")
   assert.ok(entry.indexOf(first) < entry.indexOf('references/'))
-  const reminder = JSON.parse(read('hooks/hooks.json')).hooks.UserPromptSubmit[0].hooks[0]
-  for (const output of [reminder.command, reminder.commandWindows]) {
-    assert.ok(!output.includes(marker))
-    assert.ok(!output.includes(delivered.split('\n')[1]))
-  }
   assert.equal(linkTargets(entry).filter(link => link === 'core.md').length, 1)
 })
 
@@ -202,6 +197,10 @@ test('prefixing the entry directory once identifies each shipped file without pa
 test('the core routes an operation or symptom unless only wording, extraction, calculation or concepts are asked for', () => {
   const when = section(read(CORE), '## When to use devflow')
   assert.match(when, /^Advice on supplied facts reads only skill files\. Load devflow and read Deploy for merges, rollout or service health, symptoms or recovery unless asked only for wording, extraction, calculation or concepts\.$/m)
+  // The exception asks what was requested, so a request it names stays exempt whatever the background facts are. Other
+  // requests beside such facts are not exempt. It stays inside the trigger's sentence: a separate exemption would also
+  // cancel list edits, contracts and reviews. "wording" is narrower than "text", which would cover drafting a rollback plan.
+  assert.doesNotMatch(read(CORE), /To judge|skip devflow/i)
   // No other sentence of the core names devflow, says skip or says something needs none, so a second exemption in those words fails.
   const exempting = read(CORE).replace(/^#.*$/gm, '').split(/(?<=\.)\s+/).filter(s => /\bdevflow\b|\bskip\b|\bneeds? no/i.test(s))
   assert.deepEqual(exempting.map(s => s.trim().split(' ').slice(0, 4).join(' ')),

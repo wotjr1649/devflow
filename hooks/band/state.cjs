@@ -67,13 +67,14 @@ function state(top, branch, base) {
   const folders = new Map(files.map(file => CHANGE.exec(file)).filter(Boolean).map(([, folder, id]) => [folder, id]))
   const suffix = branch.split('/').pop()
   if (SLUG.test(suffix)) folders.set('docs/changes/' + suffix, suffix)
-  // A finished contract approves nothing new: a folder counts with a changed contract or while marked `open`.
-  const isActive = folder => fs.existsSync(path.join(top, folder, files.includes(folder + '/contract.md') ? 'contract.md' : 'open'))
+  // A finished contract approves nothing new: a folder counts with a changed contract or while marked `open`. An older one, with
+  // intent.md and plan.md, counts until it is archived.
+  const isActive = folder => [files.includes(folder + '/contract.md') ? 'contract.md' : 'open', 'intent.md', 'plan.md'].some(name => fs.existsSync(path.join(top, folder, name)))
   let active = [...folders].filter(([folder]) => isActive(folder))
   // A later pull request of an `open` contract may change nothing in its folder and have a branch of any name.
   const root = path.join(top, 'docs/changes')
   if (!active.length && risks && fs.existsSync(root)) {
-    active = fs.readdirSync(root).filter(id => SLUG.test(id) && fs.existsSync(path.join(root, id, 'open'))).map(id => ['docs/changes/' + id, id])
+    active = fs.readdirSync(root).filter(id => SLUG.test(id)).map(id => ['docs/changes/' + id, id]).filter(([folder]) => isActive(folder))
   }
   const changes = active.map(([folder, id]) => ({ id, approval: approval(folder, top) }))
   return { changes, isEdited: files.length > 0, risks, work }

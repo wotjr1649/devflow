@@ -80,6 +80,29 @@ test('a finished contract counts for no new work, one marked open does', () => {
   assert.deepEqual(state('fix/login').changes, [{ id: 'login', approval: 'missing' }])
 })
 
+test('an earlier contract, with intent.md and plan.md, counts too', () => {
+  const { write, git, state, approve } = project()
+  git('switch', '-qc', 'fix/login')
+  write('docs/changes/login/intent.md', '# Intent\n')
+  write('docs/changes/login/plan.md', '# Plan\n')
+  assert.deepEqual(state('fix/login').changes, [{ id: 'login', approval: 'missing' }])
+  approve('login')
+  write('hooks/a.js', '1\n')
+  assert.deepEqual(state('fix/login'), { changes: [{ id: 'login', approval: 'approved' }], isEdited: true, risks: 1, work: 'editing' })
+})
+
+test('a staged change counts though the file reads as before', () => {
+  const { write, git, commit, state } = project()
+  write('hooks/a.js', '1\n')
+  commit()
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-qc', 'fix/login')
+  write('hooks/a.js', '2\n')
+  git('add', '-A')
+  write('hooks/a.js', '1\n')
+  assert.deepEqual(state('fix/login'), { changes: [], isEdited: true, risks: 1, work: 'editing' })
+})
+
 test('later work under an open contract is not without one, whatever its branch is called', () => {
   const { write, git, commit, state, approve } = project()
   write('docs/changes/login/contract.md', '# Contract\n')

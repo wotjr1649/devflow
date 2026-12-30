@@ -126,8 +126,14 @@ The owner permits the local MCP evaluation and the synchronous shell fallback. O
 gets live trials. Alternate measurements to reduce time drift.
 Isolate measurement overhead without relaxing evidence or host checks.
 At c542e43c 364 of 382 new-case calls passed the strict grade, with 16 false positives and no missed judgment.
-The owner stopped that run. Calculation was already excluded in all three texts, so the change makes the trigger name
+The owner stopped that run. Calculation was already excluded in all three texts, so 5aced2ff made the trigger name
 the requested act instead of adding a longer list. Core drops its repeated Deploy step because the entry owns it.
+At 5aced2ff 71 of the 84 calls in item 24 passed, with 10 false positives and no missed judgment, so item 25 did not
+start. In all ten the request preceded the facts. Codex also reread a delivered core four times, which c542e43c never
+did. The next candidate makes the trigger depend on whether only a calculation, text or concept was asked for, and puts
+the limit on advice first again, as c542e43c did. The exclusion covers the operational trigger alone, so list edits,
+contracts, approval and review still load devflow. The limit on advice keeps applying from the first call. The candidate
+repeats items 23 and 24, and its tests must also fail on the 5aced2ff wording. Each model run needs separate approval.
 
 ## Risks and undo
 A new server may miss the first turn or expose a tool. The shell fallback still incurs startup cost.

@@ -195,15 +195,22 @@ test('prefixing the entry directory once identifies each shipped file without pa
   assert.ok(grading.includes('A matching cache name, filename or body alone cannot prove the path.'))
 })
 
-test('the core routes handling an operation or symptom, and exempts calculation and text from devflow only', () => {
+test('the core routes an operation or symptom unless only wording, calculation or concepts are asked for', () => {
   const when = section(read(CORE), '## When to use devflow')
-  assert.match(when, /^Load devflow to handle merges, rollout, service health, symptoms or recovery, not calculations, text or concepts\. For advice on supplied facts read only skill files\.$/m)
+  assert.match(when, /^Advice on supplied facts reads only skill files\. Load devflow for merges, rollout, service health, symptoms or recovery unless asked only for wording, calculation or concepts\.$/m)
+  // No other sentence of the core names devflow, says skip or says something needs none, so a second exemption in those words fails.
+  const exempting = read(CORE).replace(/^#.*$/gm, '').split(/(?<=\.)\s+/).filter(s => /\bdevflow\b|\bskip\b|\bneeds? no/i.test(s))
+  assert.deepEqual(exempting.map(s => s.trim().split(' ').slice(0, 4).join(' ')),
+    ['Load devflow for merges,', 'Load devflow before list', 'Typos and one-line code',
+      'A folder confirmed without', '- Never skip, weaken']) // The last two are Safety and Working rules, not exemptions.
+  // The exception stays in the operational sentence: these still load devflow when the request is only text work.
+  assert.match(when, /^Load devflow before list edits [^.]*, contracts, approval or review\. /m)
   // The entry owns the Deploy step, so the core need not repeat it.
   assert.match(read(ENTRY), /^Read \[Deploy\]\(references\/deploy\.md\) for merges /m)
   assert.doesNotMatch(when, /Plain questions/)
   // Translating a README still needs write-docs, so the line on the other skills exempts no text work.
   assert.match(when, /permissions\. Typos and one-line code fixes need none\.$/m)
-  assert.doesNotMatch(when, /wording/i)
+  assert.doesNotMatch(when.split('\n').find(line => line.startsWith('Use write-prompts ')), /wording/i)
 })
 
 test('Deploy covers merge decisions involving review blockers before Review or optional change selection', () => {

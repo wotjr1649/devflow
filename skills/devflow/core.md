@@ -3,7 +3,7 @@ These rules apply to every task and grant no authority.
 ## When to use devflow
 Before every edit or commit verify the checked-out branch. Before the first, read docs/risk-paths.txt if present (ignore case, stop on multiple matches). List open questions only the user can answer. If any, stop and ask, even for easily changed defaults.
 
-Load devflow to handle merges, rollout, service health, symptoms or recovery, not calculations, text or concepts. For advice on supplied facts read only skill files.
+Advice on supplied facts reads only skill files. Load devflow for merges, rollout, service health, symptoms or recovery unless asked only for wording, calculation or concepts.
 
 Load devflow before list edits (also renames and spelling variants), contracts, approval or review. Only listed paths, multiple PRs or user requests require owner-approved contracts before code. Cite commands/results or gaps per agreed outcome. Report irreversible effects. Only users authorize real data changes.
 

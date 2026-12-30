@@ -1,9 +1,9 @@
-// The session band (docs/specs/band.md): one line above the prompt, in Claude Code only.
+// The session band (docs/specs/band.md): one line above the prompt, two where a terminal is narrow, in Claude Code only.
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, ModelUsage, Register, SessionCost, SessionPromptCache, SessionRateLimit } from 'claude-code'
+import type { EngineInterface, ModelUsage, Register, RenderSurface, SessionCost, SessionPromptCache, SessionRateLimit } from 'claude-code'
 
 import type { Model, Usage } from './types'
-import { SEPARATOR, line, modelName } from './line'
+import { SEPARATOR, modelName, rows } from './line'
 import type { Tone } from './line'
 import { readRepo } from './repo'
 
@@ -13,8 +13,9 @@ const usage = atom({ plugin: 'devflow', key: 'usage' } as const, NO_USAGE, { sha
 const model = atom({ plugin: 'devflow', key: 'model' } as const, null, { shape: 'model-1' })
 const spent = atom({ plugin: 'devflow', key: 'spent' } as const, 0, { shape: 'spent-1' })
 const cold = atom({ plugin: 'devflow', key: 'cold' } as const, null, { shape: 'cold-1' })
+const id = atom({ plugin: 'devflow', key: 'id' } as const, null, { shape: 'id-1' })
 
-const COLOR = { plain: undefined, dim: undefined, good: 'success', warning: 'warning', error: 'error' } as const satisfies Record<Tone, unknown>
+const COLOR = { plain: undefined, dim: undefined, warning: 'warning', error: 'error' } as const satisfies Record<Tone, unknown>
 const CHANGES_FILES = new Set(['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit'])
 
 const usageOf = (from: { context: { tokens?: number; window: number; percent?: number }; rateLimits: readonly SessionRateLimit[]; cost?: SessionCost }): Usage => ({
@@ -87,7 +88,13 @@ async function seeEffort($: EngineInterface, e: { agent_id?: string; effort?: { 
   await update($, model, was => (was?.name === now.name && was.effort === now.effort ? was : now))
 }
 
-async function start($: EngineInterface) {
+async function copy($: EngineInterface, text: string, surface: RenderSurface) {
+  const { isCopied } = await $.ui.copy({ text, surface })
+  $.ui.toast(isCopied ? 'Session ID copied' : 'Session ID not copied')
+}
+
+async function start($: EngineInterface, sessionId: string) {
+  await update($, id, () => sessionId)
   const figures = await $.session.usage()
   await update($, usage, () => usageOf(figures))
   await seeCache($, figures.promptCache)
@@ -98,14 +105,14 @@ export const register: Register = (on, options) => {
   if (options.band === false) return
 
   on('session.start', async ($, e, next) => {
-    await start($)
+    await start($, await $.session.id())
     return next(e)
   })
 
   // These reset what the session holds without a session.start.
   on('classic.SessionStart', { source: ['clear', 'resume', 'fork'] }, async ($, e, next) => {
     if (e.source === 'clear') await update($, spent, () => 0)
-    await start($)
+    await start($, e.session_id)
     // Before its first response a resumed session has no cache figures, only this.
     const expired = e.prompt_cache_likely_expired ? (e.context_tokens ?? null) : null
     await update($, cold, () => expired)
@@ -161,22 +168,31 @@ export const register: Register = (on, options) => {
     const found = await read($, repo)
     if (e.props.hasSurvey || !found) return next(e)
     const figures = [await read($, usage), await read($, spent), await read($, model)] as const
-    const parts = line(found, ...figures, e.props.bodyColumns, await read($, cold), e.surface === 'desktop')
+    const drawn = rows(found, ...figures, e.props.bodyColumns, await read($, cold), e.surface === 'desktop', await read($, id))
 
-    const { Box, Text } = $.ui.resolve(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
     return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
-        {parts.map((part, index) => (
-          <Box flexDirection="row" alignItems="center" columnGap={1}>
-            {index > 0 && <Text dimColor>{SEPARATOR}</Text>}
-            {part.label !== undefined && (
-              <Text color={COLOR[part.tone]} dimColor={part.tone === 'dim'}>
-                {part.label}
-              </Text>
-            )}
-            <Text color={COLOR[part.tone]} dimColor={part.tone === 'dim'}>
-              {part.text}
-            </Text>
+      <Box flexDirection="column">
+        {drawn.map(parts => (
+          <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
+            {parts.map(({ label, text, tone, needs, copies }, index) => (
+              <Box flexDirection="row" alignItems="center" columnGap={1}>
+                {index > 0 && <Text dimColor>{SEPARATOR}</Text>}
+                {label !== undefined && (
+                  <Text color={COLOR[tone]} dimColor={tone === 'dim'}>
+                    {label}
+                  </Text>
+                )}
+                {copies === undefined ? (
+                  <Text color={COLOR[tone]} dimColor={tone === 'dim'}>
+                    {text}
+                  </Text>
+                ) : (
+                  <Button key="session-id" plain dimColor label={text} onPress={press => copy($, copies, press.surface)} />
+                )}
+                {needs !== undefined && <Text color={COLOR.warning}>· {needs}</Text>}
+              </Box>
+            ))}
           </Box>
         ))}
       </Box>

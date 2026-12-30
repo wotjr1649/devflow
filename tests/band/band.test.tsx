@@ -8,7 +8,7 @@ const BAND = {
   plugin: 'devflow',
   component: 'AbovePrompt',
   requestId: 'above-prompt',
-  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 120, scroll: { offset: 0, bodyRows: 10 }, view: {} },
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 140, scroll: { offset: 0, bodyRows: 10 }, view: {} },
 } as const
 
 const EDITING = { changes: [{ id: 'login', approval: 'approved' }], isEdited: true, risks: 1, work: 'editing' }
@@ -19,7 +19,7 @@ const GIT = {
 const DEVFLOW = { ...GIT, 'D:/w/app/docs/risk-paths.txt': 'hooks\n' }
 
 // A project on `fix/login`, as the engine would answer for it.
-function world(on: On, files: Record<string, string>, state = { exitCode: 0, stdout: JSON.stringify(EDITING) }) {
+function world(on: On, files: Record<string, string>, state: { exitCode: number; stdout: string } | null = { exitCode: 0, stdout: JSON.stringify(EDITING) }) {
   const ran: { argv: readonly string[]; cwd?: string; env?: Record<string, string> }[] = []
   const session: { promptCache?: SessionPromptCache } = {}
   // The engine hands paths on in the platform's own spelling.
@@ -27,6 +27,7 @@ function world(on: On, files: Record<string, string>, state = { exitCode: 0, std
   const clock = mock.clock(on)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.root', () => ({ value: 'D:\\w\\app' }))
+  on('session.id', () => ({ value: '9c9de81a-6124-4ab0-bdc2-39d2a9d252dc' }))
   on('session.model', () => ({ value: 'claude-opus-5-6' }))
   on('settings.read', () => ({ value: { modelSettings: { 'claude-opus-5-6': { effortLevel: 'high' }, 'claude-sonnet-5-6': { effortLevel: 'low' } } } }))
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000, tokens: 410_000, percent: 41 }, rateLimits: [{ kind: 'seven_day', percentUsed: 12 }], cost: { usd: 1.239 }, ...session } }))
@@ -42,12 +43,13 @@ function world(on: On, files: Record<string, string>, state = { exitCode: 0, std
   })
   on('process.run', (_, e) => {
     ran.push({ argv: e.argv, cwd: e.init?.cwd, env: e.init?.env })
+    if (!state) return { deny: 'ENOENT' }
     return { value: { ...state, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
   return { clock, ran, session }
 }
 
-test('the terminal and the desktop app draw the same line, the folder, branch and model in the terminal alone', async ($, on) => {
+test('the terminal and the desktop app draw the same line, the folder, branch, ID and model in the terminal alone', async ($, on) => {
   const { clock, ran } = world(on, DEVFLOW)
   await $.session.start({ cwd: 'D:\\w\\app', surface: 'desktop', isInteractive: true })
   await clock.advance(10)
@@ -57,8 +59,8 @@ test('the terminal and the desktop app draw the same line, the folder, branch an
     drawn.push((await ui.find({ type: 'Box' }))?.text ?? '')
     await ui.unmount()
   }
-  const both = '🔨 In progress│🧠410K/1M│📅12%│🪙0│💰~$1.24'
-  expect(drawn).toEqual(['📁app│🌿fix/login│' + both + '│🤖Opus 5.6 high', both])
+  const figures = '🧠410K/1M│📅12%│💰~$1.24'
+  expect(drawn).toEqual(['📁app│🌿fix/login│🔨 In progress│🆔9c9de81a│' + figures + '│🤖Opus 5.6 high', '🔨 In progress│' + figures])
   // One process, started in the plugin and never in the project, with nothing of the project on its command line but data.
   expect(ran.length).toBe(1)
   const [{ argv, cwd, env }] = ran as [(typeof ran)[number]]
@@ -69,12 +71,57 @@ test('the terminal and the desktop app draw the same line, the folder, branch an
   expect(env).toEqual({ NODE_OPTIONS: '', NoDefaultCurrentDirectoryInExePath: '1' })
 })
 
+test('a narrow terminal draws two rows, and what the change needs beside its stage', async ($, on) => {
+  const state = { ...EDITING, changes: [{ id: 'login', approval: 'missing' }] }
+  const { clock } = world(on, DEVFLOW, { exitCode: 0, stdout: JSON.stringify(state) })
+  await $.session.start(WORLD)
+  await clock.advance(10)
+  const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 80 }, surface: 'terminal' })
+  const [, ...rows] = await ui.findAll({ type: 'Box' })
+  const texts = rows.map(row => row.text)
+  expect(texts).toContain('📁app│🌿fix/login│📝 Planning· needs approval│🆔9c9de81a')
+  expect(texts).toContain('🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
+  await ui.unmount()
+})
+
+test('pressing the ID copies all of it, says how that went, and follows the session', async ($, on) => {
+  const { clock } = world(on, GIT)
+  const copied: string[] = []
+  const said: (string | undefined)[] = []
+  let isCopied = true
+  on('ui.copy', (_, e) => {
+    copied.push(e.text)
+    return { value: isCopied ? { isCopied } : { isCopied, reason: 'no-clipboard' } }
+  })
+  on('ui.toast', (_, e) => {
+    said.push(e.text)
+    return { value: undefined }
+  })
+  on('classic.SessionStart', () => ({}))
+  await $.session.start(WORLD)
+  await clock.advance(10)
+  const press = async () => {
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    await ui.press({ key: 'session-id' })
+    await ui.unmount()
+  }
+  await press()
+  isCopied = false
+  await press()
+  for (const source of ['clear', 'resume', 'fork'] as const) {
+    await $.classic.SessionStart({ session_id: source + '-6124-4ab0', transcript_path: '', cwd: 'D:\\w\\app', source })
+    await press()
+  }
+  expect(copied).toEqual(['9c9de81a-6124-4ab0-bdc2-39d2a9d252dc', '9c9de81a-6124-4ab0-bdc2-39d2a9d252dc', 'clear-6124-4ab0', 'resume-6124-4ab0', 'fork-6124-4ab0'])
+  expect(said.slice(0, 2)).toEqual(['Session ID copied', 'Session ID not copied'])
+})
+
 test('a project without devflow starts no process', async ($, on) => {
   const { clock, ran } = world(on, GIT)
   await $.session.start(WORLD)
   await clock.advance(10)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('📁app│🌿fix/login│🧠410K/1M│📅12%│🪙0│💰~$1.24│🤖Opus 5.6 high')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('📁app│🌿fix/login│🆔9c9de81a│🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
   expect(ran).toEqual([])
   await ui.unmount()
 })
@@ -84,7 +131,16 @@ test('a state that cannot be read is said, never guessed', async ($, on) => {
   await $.session.start(WORLD)
   await clock.advance(10)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('🚨devflow state unknown│🧠410K/1M│📅12%│🪙0│💰~$1.24')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('❔ Stage unknown│🧠410K/1M│📅12%│💰~$1.24')
+  await ui.unmount()
+})
+
+test('a state whose program does not start is said to be unknown', async ($, on) => {
+  const { clock } = world(on, DEVFLOW, null)
+  await $.session.start(WORLD)
+  await clock.advance(10)
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await ui.find({ type: 'Box' }))?.text).toContain('❔ Stage unknown')
   await ui.unmount()
 })
 
@@ -137,7 +193,7 @@ test('tokens count with each response, once, and start over at /clear', async ($
     await ui.unmount()
     return found
   }
-  expect(await shown()).toContain('🪙0│')
+  expect(await shown()).not.toContain('🪙')
   const chunks: unknown[] = []
   for await (const chunk of $.turn.step({ turnId: 'a', index: 0, model: 'm', messageCount: 1 })) chunks.push(chunk)
   expect(chunks).toEqual([{ kind: 'text', index: 0, text: 'hi' }])
@@ -151,7 +207,7 @@ test('tokens count with each response, once, and start over at /clear', async ($
   await $.turn.complete({ ...turn, turnId: 'c' })
   expect(await shown()).toContain('🪙14K')
   await $.classic.SessionStart({ session_id: 'id-2', transcript_path: '', cwd: 'D:\\w\\app', source: 'clear' })
-  expect(await shown()).toContain('🪙0│')
+  expect(await shown()).not.toContain('🪙')
 })
 
 test('a response passes on unchanged when counting it fails', async ($, on) => {
@@ -173,9 +229,9 @@ test('a response passes on unchanged when counting it fails', async ($, on) => {
   for (; !step.done; step = await stream.next()) chunks.push(step.value)
   expect(chunks).toEqual([{ kind: 'text', index: 0, text: 'hi' }])
   expect(step.value).toEqual(response)
-  // The count did fail: it stays at zero.
+  // The count did fail: there is none to show.
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('🧠410K/1M│📅12%│🪙0│💰~$1.24')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('🧠410K/1M│📅12%│💰~$1.24')
   await ui.unmount()
 })
 
@@ -202,9 +258,9 @@ test('an expired cache tells what the next request writes again, until it did', 
   // A request in between moves the expiry.
   await respond()
   await clock.advance(HOUR - 1000)
-  expect(await shown()).toBe('🧠230K/1M│🪙0│💰~$3.00')
+  expect(await shown()).toBe('🧠230K/1M│💰~$3.00')
   await clock.advance(1000)
-  expect(await shown()).toBe('🧠230K/1M│🧊230K to cache again│🪙0│💰~$3.00')
+  expect(await shown()).toBe('🧠230K/1M│🧊230K to cache again│💰~$3.00')
   // A figure that says nothing of the cache leaves the warning.
   await $.session.measure({ context, rateLimits: [], changed: ['rateLimits'] })
   expect(await shown()).toContain('🧊')

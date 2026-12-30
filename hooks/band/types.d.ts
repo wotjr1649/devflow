@@ -1,8 +1,11 @@
 /** What devflow's helper said of a change folder; `unknown` when it could not be asked. */
 export type Approval = 'approved' | 'missing' | 'stale' | 'invalid' | 'unknown'
 export type Change = { id: string; approval: Approval }
-/** How far the work outside the change folders is, read from Git each time. `none`: nothing changed there. */
-export type Work = 'none' | 'editing' | 'committed' | 'pushed'
+/**
+ * How far the work is, read from Git each time. `none`: nothing changed, or only the folders of the changes at hand.
+ * `merged`: nothing changed since a merge into the default branch.
+ */
+export type Work = 'none' | 'editing' | 'committed' | 'pushed' | 'merged'
 /** `isEdited`: the folder differs from the default branch. `risks`: changed paths the project's risk list covers. */
 export type Devflow = { changes: Change[]; isEdited: boolean; risks: number; work: Work }
 export type Repo = {
@@ -35,6 +38,7 @@ declare module 'claude-code' {
       model: Shaped<Model | null>
       spent: Shaped<Spent>
       cold: Shaped<Cold>
+      id: Shaped<string | null>
     }
   }
 }

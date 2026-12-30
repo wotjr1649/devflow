@@ -8,7 +8,7 @@ All conditions apply.
 - Review covers the head. Later commits only fix findings or merge the default branch. For merges verify the first parent was the prior PR head and all others were reachable from the default tip recorded then. Full PR diffs from each merge base must match.
 - Contracts need `build: ready` in a temporary copy of the committed head.
 - The body records review and verification base/head SHAs, each check command and result, each finding and outcome, risk, undo steps and any `Change: <id>`.
-- The last PR removes any `open` or archives a legacy folder unchanged at `docs/archive/<YYYY-MM-DD>-<id>/`. Update rules in their owning documents.
+- The last PR removes any `open`. Update rules in their owning documents.
 
 Match each later commit to the body. Mark gaps unverified despite green CI. Report those commits, changes to listed paths, workflows, manifests or instructions, open findings and open contracts. For requested merges ask only for missing permission.
 

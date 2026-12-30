@@ -53,9 +53,11 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 ## Who does what
 
 Except for `repo-setup`, use the matching skill when the user requests its work or the task produces it.
-Always honor explicit invocations. A mention alone is insufficient. Calculation, general explanations, translation,
-copyediting, typos and one-line code fixes alone need none. A question can still ask for an operational judgment.
-For a specific merge decision or a service symptom, follow the [deployment and incident route](workflow.md#deployment-and-incidents).
+Always honor explicit invocations. A mention or background fact alone is insufficient. Typos and one-line code fixes need none.
+Calculation, general explanations, extraction, translation, copyediting and titles alone need no `devflow`, even when the
+facts describe a merge or an outage. Text work on a document in the table still uses the skill that owns it. A question can
+still ask for an operational judgment, alone or with such work. Never match cases, identifiers or keywords. To judge,
+diagnose or carry out a specific merge, rollout or recovery, or to assess a service symptom, follow the [deployment and incident route](workflow.md#deployment-and-incidents).
 
 | Skill | Its work | Not its work |
 |---|---|---|

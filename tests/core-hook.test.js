@@ -96,7 +96,7 @@ test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixe
 })
 
 const submit = config.hooks.UserPromptSubmit?.[0]?.hooks?.[0]
-const route = 'Skip calculations, wording or concepts alone. For advice on supplied facts read only skill files. For merges, rollout, service health, symptoms or recovery load devflow. Read missing core once then Deploy separately.'
+const route = 'Load devflow to handle merges, rollout, service health, symptoms or recovery, not calculations, text or concepts. For advice on supplied facts read only skill files. Read missing core once then Deploy separately.'
 
 test('one prompt hook reuses the operational scope without inspecting a prompt or blocking it', () => {
   assert.ok(submit, 'missing UserPromptSubmit registration')
@@ -107,9 +107,12 @@ test('one prompt hook reuses the operational scope without inspecting a prompt o
   assert.match(route, /^[a-zA-Z ,.]+$/)
   assert.equal(commandWindows, "[Console]::Write('" + route + "')")
   assert.equal(command, PREAMBLE + "printf '%s' '" + route + "'\nexit 0\n#>\n" + commandWindows)
-  const scope = route.slice(route.indexOf('For advice'), route.indexOf('. Read missing core'))
-  assert.ok(coreText().includes(scope + ' and read Deploy.'))
-  assert.ok(coreText().includes('Calculations, concepts, typos and one-line fixes alone need none.'))
+  // The core repeats both sentences: the trigger with its exclusions, and the limit, which covers advice only.
+  // "handle" covers carrying out a merge or rollback as well as judging one. A topic alone also fires on background facts.
+  const scope = route.slice(0, route.indexOf(' Read missing core'))
+  assert.match(scope, /^Load devflow to handle [^.]+, not [^.]+\. For advice on supplied facts [^.]+\.$/)
+  assert.ok(coreText().includes(scope))
+  assert.doesNotMatch(coreText(), /For merges|To judge/)
 })
 
 const SAMPLE = '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"sample\\nline"}}'

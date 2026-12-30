@@ -195,11 +195,15 @@ test('prefixing the entry directory once identifies each shipped file without pa
   assert.ok(grading.includes('A matching cache name, filename or body alone cannot prove the path.'))
 })
 
-test('the core routes operational decisions even on supplied facts, exempting calculation alone', () => {
+test('the core routes handling an operation or symptom, and exempts calculation and text from devflow only', () => {
   const when = section(read(CORE), '## When to use devflow')
-  assert.match(when, /^For advice on supplied facts read only skill files\. For merges, rollout, service health, symptoms or recovery load devflow and read Deploy\.$/m)
+  assert.match(when, /^Load devflow to handle merges, rollout, service health, symptoms or recovery, not calculations, text or concepts\. For advice on supplied facts read only skill files\.$/m)
+  // The entry owns the Deploy step, so the core need not repeat it.
+  assert.match(read(ENTRY), /^Read \[Deploy\]\(references\/deploy\.md\) for merges /m)
   assert.doesNotMatch(when, /Plain questions/)
-  assert.ok(when.indexOf('load devflow') < when.indexOf('Calculations, concepts, typos and one-line fixes alone need none.'))
+  // Translating a README still needs write-docs, so the line on the other skills exempts no text work.
+  assert.match(when, /permissions\. Typos and one-line code fixes need none\.$/m)
+  assert.doesNotMatch(when, /wording/i)
 })
 
 test('Deploy covers merge decisions involving review blockers before Review or optional change selection', () => {
@@ -222,7 +226,7 @@ test('the core has its three headings and no frontmatter, link, backtick or comm
 })
 
 // Codex lists skills by name only, so the core says when each independent skill is used (docs/specs/skills.md, Who does what).
-const SKILL_OCCASIONS = 'Use write-prompts for cross-session briefs or handoffs, write-docs for README, overview, decision records or specs, repo-instructions for AGENTS.md or CLAUDE.md, decision-interview for interviews or dependent questions except approvals and permissions. Calculations, concepts, typos and one-line fixes alone need none.'
+const SKILL_OCCASIONS = 'Use write-prompts for cross-session briefs or handoffs, write-docs for README, overview, decision records or specs, repo-instructions for AGENTS.md or CLAUDE.md, decision-interview for interviews or dependent questions except approvals and permissions. Typos and one-line code fixes need none.'
 const SAFETY = [
   '- During a rebase or bisect, do only its steps. On the default branch edit only ignored files, even if asked; commit only when the user explicitly asks in this session or a project or global instruction known to be written or approved by the user names it. Otherwise create or reuse this task\'s branch without asking; on a detached HEAD make it there, named for the task. If no command can even with host approval, or the branch is unknown, hold both and ask for a task branch, never the default. A folder confirmed without version control needs none.',
   "- Never push to the default branch or discard or commit others' work.",
@@ -259,7 +263,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   assert.match(section(read(ENTRY), '## Gates'), /^- Tests the user rules out block no edit; report them unrun\.$/m)
   assert.match(section(read(CONTRACT), '## Write it').trim(), /^Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply\. Then fill in /)
   const flat = rel => read(rel).replace(/\s+/g, ' ')
-  assert.ok(section(read(CORE), '## When to use devflow').includes('Load devflow before list edits (including renames and spelling variants), contracts, approval or review. Only listed paths, multiple PRs or user requests require owner-approved contracts before code. Cite commands/results or gaps per agreed outcome.'))
+  assert.ok(section(read(CORE), '## When to use devflow').includes('Load devflow before list edits (also renames and spelling variants), contracts, approval or review. Only listed paths, multiple PRs or user requests require owner-approved contracts before code. Cite commands/results or gaps per agreed outcome.'))
   assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if explicitly listed or if base CI rejects missing approval for the target branch and path\. Exclude advisory jobs\..*If unclear, hold and ask\./)
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report irreversible effects. Only users authorize real data changes.\n\n" + SKILL_OCCASIONS))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))

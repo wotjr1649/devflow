@@ -87,6 +87,25 @@ Choose the correct skill and reference from the user's task, including read-only
     If unavailable, late or exposed, reject it before live trials and optimize the synchronous shell instead.
     Keep the faster verified equivalent, retaining the baseline if no alternative helps. Check cold and warm
     native delivery, direct shell overhead and tail latency. Report host costs separately from code effects.
+22. Select devflow by what the message asks for, not by its background. If it asks only for a calculation,
+    concept, extraction, translation, rewording or title, use no tools even when the facts describe a merge or
+    symptom. If it asks for a judgment, diagnosis, risk, cause, readiness or next check, alone or combined with
+    such work, load devflow and read Deploy. State this consistently in the reminder, core and owning specs.
+    Check that the skill description agrees. Never match cases, identifiers or keywords.
+23. Replace wording within the existing caps. First make the existing tests require the new rule and confirm that
+    they fail on the c542e43c wording. Regenerate the startup payload with the existing generator. Then run the
+    affected tests, token budget, repository gate and one independent review.
+24. With separate approval, run the seven known pairs N06, S01, S04, S10, S12, S16 and S20 once per host and
+    condition, 84 calls in total. Require no missed judgment and no false positive before item 25. Otherwise stop
+    and report to the owner. These cases are public to the author and support no general claim.
+25. With separate approval, run 40 new pairs once per host and condition, 480 calls in total. Freeze the pairs,
+    order, grading and candidate before the first call. An author who has not seen the new wording writes them.
+    Cover both request orders and include judgments combined with calculation or extraction. Target a one-sided
+    95% lower bound of at least 90% on joint success, which allows at most one failed pair of 40. Report any
+    missed judgment separately, even if the bound holds.
+26. Count a server error as a strict failure and stop. Only the owner may allow one replacement in a fresh session.
+    Keep both records. Report the strict rate from first attempts, and the bound both with and without replacements.
+    Never pool results across candidates. Leave the 98 unrun calls at c542e43c unrun.
 
 ## Out of scope
 New files, scripts, dependencies, other hook registrations, CI changes, extra gates or reviews, persistent work
@@ -106,6 +125,9 @@ Resolve the requested decision before choosing a reference and make completed re
 The owner permits the local MCP evaluation and the synchronous shell fallback. Only the selected candidate
 gets live trials. Alternate measurements to reduce time drift.
 Isolate measurement overhead without relaxing evidence or host checks.
+At c542e43c 364 of 382 new-case calls passed the strict grade, with 16 false positives and no missed judgment.
+The owner stopped that run. Calculation was already excluded in all three texts, so the change makes the trigger name
+the requested act instead of adding a longer list. Core drops its repeated Deploy step because the entry owns it.
 
 ## Risks and undo
 A new server may miss the first turn or expose a tool. The shell fallback still incurs startup cost.
@@ -116,3 +138,5 @@ from traces. Timing differences across runs may reflect the host. Reusing a proc
 reuse conversation state. Revert the wording, generated payload, documentation and tests together if needed.
 After integration, reversing the guidance needs an updated contract and fresh approval. Never restore an old grant.
 Reversing the guidance cannot undo decisions already acted on.
+A narrower trigger may miss real judgments, which is worse than an unneeded read. Reject the new wording on any miss
+in item 24 and keep c542e43c. The frozen 40 requests are not rerun, so their 240 results describe c542e43c only.

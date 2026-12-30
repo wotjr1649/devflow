@@ -177,16 +177,16 @@ changes nothing. A handoff the user gives does its first action in the same turn
 
 ## Deployment and incidents
 
-Before judging a specific merge, rollout, service health, cause or recovery, load the devflow skill and read
+Before handling a specific merge, rollout, service health, cause or recovery, load the devflow skill and read
 [Deploy](../../skills/devflow/references/deploy.md). Apply this to symptoms even after recovery and to requests
 for advice from supplied facts alone. Investigating alerts, rising error rates or slow responses is diagnosis even
 without a declared incident or a reproduction. Select a change only if the task needs one, after routing. Skill instructions
 supply no project evidence and grant no repository lookup, external access or action.
 
-Route by outcome. Merge readiness uses Deploy even when review history or blockers are the evidence.
-Use Review to perform a review or handle findings. Calculation, explanation or wording alone needs no operational
-route even for outage data. Interpreting results or diagnosing symptoms does. For advice on supplied facts, read only skill files
-from the first call and report gaps. Keep required checks and permissions for verification and action.
+Route by the request, not its background. Merge readiness uses Deploy even when review history or blockers are the evidence.
+Use Review for reviews and findings. [Text work or calculation](skills.md#who-does-what) alone needs no devflow.
+Judging risk, cause, readiness or next checks for operations does. For advice on supplied facts,
+read only skill files from the first call and report gaps. Keep required checks and permissions for verification and action.
 
 - Merging, deploying and rolling back each need the user's grant for that target. Diagnosis and rollback proceed without
   contract approval.

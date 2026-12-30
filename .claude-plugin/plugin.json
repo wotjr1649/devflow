@@ -8,5 +8,15 @@
   },
   "homepage": "https://github.com/wotjr1649/devflow",
   "repository": "https://github.com/wotjr1649/devflow",
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "hooks": "./hooks/claude-band.json",
+  "types": "./hooks/band/types.d.ts",
+  "userConfig": {
+    "band": {
+      "type": "boolean",
+      "title": "Session band",
+      "description": "Show one line above the prompt with the change's stage, context, plan limits, tokens and estimated cost.",
+      "default": true
+    }
+  }
 }

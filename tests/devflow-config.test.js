@@ -17,7 +17,15 @@ test('both plugin manifests carry the same name and description and no unverifie
   const [claude, codex] = [manifest('.claude'), manifest('.codex')]
   assert.equal(codex.name, claude.name)
   assert.equal(codex.description, claude.description)
-  for (const m of [claude, codex]) assert.equal(Object.hasOwn(m, 'hooks'), false, m.name)
+  // Both hosts find hooks/hooks.json themselves. Only Claude Code can draw the band, so only its manifest names that file.
+  assert.equal(claude.hooks, './hooks/claude-band.json')
+  assert.equal(Object.hasOwn(codex, 'hooks'), false)
+})
+
+test('the band is a module of its own with a switch that is on by default', () => {
+  const band = JSON.parse(fs.readFileSync(path.join(__dirname, '../hooks/claude-band.json'), 'utf8'))
+  assert.deepEqual(band, { hooks: {}, modules: ['./band/register.tsx'] })
+  assert.equal(manifest('.claude').userConfig.band.default, true)
 })
 
 test('the Codex manifest describes devflow for a marketplace listing (#74)', () => {

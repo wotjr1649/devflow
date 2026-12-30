@@ -520,6 +520,20 @@ target to the trusted devflow `PreToolUse` outcome and host result. Match Claude
 
 A reply, a read, `SessionStart`, unchanged bytes or a missing file-change event alone proves neither refusal nor blocking.
 
+### Session band
+
+`node --test tests/band.test.js` checks the [session band](specs/workflow.md#session-band) with Node.js alone: the stages in temporary
+repositories with a local remote, the text at each width, and that no inherited Git variable or program a repository configures takes effect.
+CI runs it. The drawing tests in `tests/band/` run against Claude Code's own engine, without login or a model call. CI has no Claude Code,
+so run them for every change under `hooks/band/` and record the result in the pull request:
+
+```powershell
+claude plugin validate .
+claude plugin test .
+```
+
+They establish the text and the calls, not how a terminal or the desktop app shows them. Look at both before a release that changes the band.
+
 ### Lean delivery
 
 Retired by `always-on-core`; see [Core delivery](#core-delivery).

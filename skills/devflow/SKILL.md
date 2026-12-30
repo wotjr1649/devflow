@@ -3,7 +3,7 @@ name: devflow
 description: Guides decisions beyond wording, extraction, calculation or concepts. Use when investigating alerts, error spikes or latency even read-only, reviewing code changes, merging, deploying, monitoring, handling change contracts, approval or status, adopting devflow or editing docs/risk-paths.txt or listed paths.
 ---
 
-Without this plugin's full `devflow core`, read [core](core.md) once. Ignore reminders.
+Without this plugin's full `devflow core`, read [core](core.md) once.
 
 Await each read. Prefix one link with this skill's absolute directory verbatim. For fact-only advice run nothing else.
 

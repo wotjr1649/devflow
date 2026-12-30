@@ -26,18 +26,6 @@
           }
         ]
       }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "echo --% >/dev/null ; : ' | Out-Null\n<#'\nprintf '%s' 'Advice on supplied facts reads only skill files. Load devflow for merges, rollout or service health, symptoms or recovery unless asked only for wording, extraction, calculation or concepts. Read missing core then Deploy.'\nexit 0\n#>\n[Console]::Write('Advice on supplied facts reads only skill files. Load devflow for merges, rollout or service health, symptoms or recovery unless asked only for wording, extraction, calculation or concepts. Read missing core then Deploy.')",
-            "commandWindows": "[Console]::Write('Advice on supplied facts reads only skill files. Load devflow for merges, rollout or service health, symptoms or recovery unless asked only for wording, extraction, calculation or concepts. Read missing core then Deploy.')",
-            "timeout": 10
-          }
-        ]
-      }
     ]
   }
 }

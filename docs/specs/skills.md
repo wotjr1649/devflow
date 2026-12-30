@@ -30,7 +30,7 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 - `skills/devflow/SKILL.md` is the entry. It routes to a reference, finds the change if needed, and keeps the approval gate, the branch
   check and the rules for shared work. The first instruction identifies the delivered core and its
   [fallback](workflow.md#session-start). The description names service symptoms so that requests to narrow
-  a cause can select the entry even without an incident label. It names the exclusions of the core and reminder.
+  a cause can select the entry even without an incident label. It names the exclusions of the core.
   Wait for each result, starting with the core if needed. Use the directory of the loaded entry file
   verbatim as the absolute prefix of one linked path per call. Select only the references needed at the
   [current stage](workflow.md#stage-boundaries).
@@ -77,19 +77,18 @@ in each round all that can be answered now, and a contract draft waits for all a
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. It names no other
   skill.
 - Only users invoke `repo-setup`. For the rest Claude Code uses descriptions. Codex lists names by default and relies
-  on the core or the user. For devflow, the [submission hook](workflow.md#session-start) and the
-  [AGENTS.md sentences](repository.md#project-agentsmd-format) can also guide selection.
+  on the core or the user. For devflow, the [AGENTS.md sentences](repository.md#project-agentsmd-format)
+  can also guide selection.
 - After a description change, the [trigger eval](eval.md) can measure routing.
 
 ## Budgets
 
-`tests/devflow-token-budget.cjs` counts files with LF endings and each hook's text separately using `o200k_base`, limits inclusive.
+`tests/devflow-token-budget.cjs` counts files with LF endings and the delivered text separately using `o200k_base`, limits inclusive.
 
 | Unit | Limit |
 |---|---|
 | core `skills/devflow/core.md` | 700 |
 | `hooks/core.json` `additionalContext` | 700 |
-| `UserPromptSubmit` reminder | 41 |
 | entry `skills/devflow/SKILL.md` | 500 |
 | `references/contract.md` | 450 |
 | `references/adopt.md` | 200 |

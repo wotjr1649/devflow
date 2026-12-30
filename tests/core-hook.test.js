@@ -52,7 +52,7 @@ const split = () => {
 }
 
 test('one SessionStart group with the matcher, timeout and a command both shell families parse (AC5, AC6)', () => {
-  assert.deepEqual(Object.keys(config.hooks), ['SessionStart', 'PreToolUse', 'UserPromptSubmit'])
+  assert.deepEqual(Object.keys(config.hooks), ['SessionStart', 'PreToolUse'])
   assert.equal(config.hooks.SessionStart.length, 1)
   assert.equal(group.hooks.length, 1)
   assert.equal(type, 'command')
@@ -93,29 +93,6 @@ test('the hook starts only the host shell, /bin/cat, /usr/bin/uname and the fixe
   assert.deepEqual(commandWindows.match(/[A-Za-z]:\\[^']+\.exe/g), [PWSH])
   assert.deepEqual(commandWindows.match(/& \$\w+/g), ['& $deliver', '& $p'])
   assert.ok(commandWindows.includes(PWSH_LAUNCH + ' ($deliver.ToString())'))
-})
-
-const submit = config.hooks.UserPromptSubmit?.[0]?.hooks?.[0]
-const route = 'Advice on supplied facts reads only skill files. Load devflow for merges, rollout or service health, symptoms or recovery unless asked only for wording, extraction, calculation or concepts. Read missing core then Deploy.'
-
-test('one prompt hook reuses the operational scope without inspecting a prompt or blocking it', () => {
-  assert.ok(submit, 'missing UserPromptSubmit registration')
-  const { command, commandWindows, ...options } = submit
-  assert.deepEqual(config.hooks.UserPromptSubmit, [{ hooks: [submit] }])
-  assert.deepEqual(options, { type: 'command', timeout: 10 })
-  // Pin both built-in outputs. There must be no input, path lookup, process launch or state.
-  assert.match(route, /^[a-zA-Z ,.]+$/)
-  assert.equal(commandWindows, "[Console]::Write('" + route + "')")
-  assert.equal(command, PREAMBLE + "printf '%s' '" + route + "'\nexit 0\n#>\n" + commandWindows)
-  // The core repeats both sentences: the limit, which covers advice only, and the trigger with its exception. It also
-  // names the Deploy step there, which the reminder puts last. Codex reread a delivered core when the core lacked it.
-  // The exception asks what was requested, so a request it names stays exempt whatever the background facts are. Other
-  // requests beside such facts are not exempt. It stays inside the trigger's sentence: a separate exemption would also
-  // cancel list edits, contracts and reviews. "wording" is narrower than "text", which would cover drafting a rollback plan.
-  const scope = route.slice(0, route.indexOf(' Read missing core'))
-  assert.match(scope, /^Advice on supplied facts [^.]+\. Load devflow for [^.]+ unless asked only for [^.]+\.$/)
-  assert.ok(coreText().includes(scope.replace('Load devflow for ', 'Load devflow and read Deploy for ')))
-  assert.doesNotMatch(coreText(), /To judge|skip devflow/i)
 })
 
 const SAMPLE = '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"sample\\nline"}}'
@@ -207,29 +184,6 @@ test('Windows command uses the current PowerShell 7 process or one child of Wind
         assert.match(events[1], /^body:[1-9]\d*$/)
         assert.notEqual(events[1], 'body:' + r.pid)
       }
-    })
-  }
-})
-
-describe('prompt routing', { concurrency: 6 }, () => {
-  for (const shell of shells) {
-    test(shell.name + ': route independently of startup output or the installation path', { skip: shell.skip }, async () => {
-      assert.ok(submit)
-      const text = shell.text === commandWindows ? submit.commandWindows : submit.command
-      const envFile = place('untouched ' + shell.name.replaceAll('/', '_'))
-      const options = { text, env: { CLAUDE_ENV_FILE: envFile } }
-      // A file can survive a lost startup response. A submission gets no delivery receipt.
-      const lost = shell.ps
-        ? shell.text.replace('[Console]::Out.Write([IO.File]::ReadAllText($f))', '$null=[IO.File]::ReadAllText($f)')
-        : shell.text.replace('exec /bin/cat -- core.json', 'exec /bin/cat -- core.json >/dev/null')
-      assert.notEqual(lost, shell.text)
-      await silent(shell, root, { text: lost }, 'discarded startup output')
-      assert.equal(deliveryFile(), render(coreText()))
-      for (const dir of [root, good, undefined, 'relative', '//server/share', noFile, dirFile, linkedRoot, linkedFile]) {
-        const r = await exec(shell, dir, options)
-        assert.deepEqual([r.status, r.signal, r.stdout, r.stderr], [0, null, route, ''], dir ?? 'unset root')
-      }
-      assert.ok(!fs.existsSync(envFile))
     })
   }
 })

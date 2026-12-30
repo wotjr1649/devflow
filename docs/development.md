@@ -446,14 +446,10 @@ names ([session start](specs/workflow.md#session-start)). The host-supplied
 absolute in a form the running platform resolves, is no network form, has no symlink or junction in any component and
 holds a regular `hooks/core.json`. A drive-letter root counts as absolute only under Git Bash and PowerShell.
 
-The [Codex](https://developers.openai.com/codex/hooks/) and [Claude Code](https://code.claude.com/docs/en/hooks#userpromptsubmit)
-`UserPromptSubmit` event runs before processing a prompt. The bundled command prints the same short reminder
-regardless of delivery. It uses only the host shell, with no event input, file access or network calls.
-Verify the startup output and submission reminder separately. Neither proves the model followed the reminder.
-Check actual skill and reference reads. To isolate hook cost, alternate the old and new commands under the same
-shell and installation root, check output on every run and compare medians. Report host times separately.
-Pair the startup and submission events by thread and turn. Compare both with an empty shell launch under
-the same conditions. A historical increase in both times alone cannot identify the cause.
+Startup output alone does not prove that the model followed the core. Check actual skill and reference reads.
+To isolate hook cost, alternate the old and new commands under the same shell and installation root, check output
+on every run and compare medians. Report host times separately. Compare startup with an empty shell launch under
+the same conditions. A historical increase alone cannot identify the cause.
 
 For approved Codex timing checks, alternate the two packages in one measurement window using local responses
 without model traffic. Measure the first thread in a new app server separately from subsequent fresh threads.
@@ -461,8 +457,8 @@ Keep the host build, working directory, trust checks, input and shell fixed. Reu
 one package and condition only when it reduces overhead and each trial still gets a new ephemeral thread.
 Recheck effective hooks, skills and delivery per trial. Stop on drift. Record server lifetime and report
 cold and warm timings separately so that a launch policy change cannot count as a plugin speedup.
-Check the first model input and the callable tool inventory before changing reminder transport. Reject
-missing first-turn guidance or a new callable tool. For each skill read check the argument before expanding
+Check the first model input and the callable tool inventory before changing core delivery. Reject
+a missing core or a new callable tool. For each skill read check the argument before expanding
 variables or resolving paths. Compare against the verified installation, allowing native separators and
 platform case rules. Retain the path classification, file identity, result digest and event order privately.
 Exclude raw commands, local paths and prompt contents from diagnostic output.

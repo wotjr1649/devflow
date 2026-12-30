@@ -24,10 +24,10 @@ the model does not see it, and no gate, approval or review relies on it.
 - **Figures.** The context 🧠, each plan limit the account has 🕔 📅 with its reset time 🔄 from 70%, and the tokens 🪙 since the
   band loaded or `/clear`, without cache reads and only once there are any. The cost 💰 is the host's estimate at list price, marked `~`: not a bill, and no charge
   inside a subscription. It shows from zero on. Context and limits change colour at 70% and 85%. `🧊` appears once the prompt cache has
-  expired, with the tokens to be cached again. The terminal adds the name of the project folder 📁, the
-  branch 🌿 and the model 🤖, which the desktop app shows itself.
-- **Width.** A terminal too narrow for one row gets two: folder, branch and stage, then the figures and the model. Only a row
-  still too wide drops the folder or the model.
+  expired, with the tokens to be cached again. The terminal adds the branch 🌿
+  and the model 🤖, which the desktop app shows itself.
+- **Width.** A terminal too narrow for one row gets two: branch and stage, then the figures and the model. Only a second row
+  still too wide drops the model.
 - **Switch.** The plugin option `band`, on by default and listed in `/config`, turns off the band alone. It hides no status line, setting or other plugin's row.
 - **Limits on itself.** It writes no file and uses no network. Model responses pass on unchanged even when counting them fails. Only in a
   devflow project does it start a process, at most once a second: the plugin's own `hooks/band/state.cjs`. That runs Git like the

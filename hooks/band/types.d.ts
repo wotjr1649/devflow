@@ -9,8 +9,6 @@ export type Work = 'none' | 'editing' | 'committed' | 'pushed' | 'merged'
 /** `isEdited`: the folder differs from the default branch. `risks`: changed paths the project's risk list covers. */
 export type Devflow = { changes: Change[]; isEdited: boolean; risks: number; work: Work }
 export type Repo = {
-  /** Its name alone. */
-  folder: string
   branch: string | null
   isDefault: boolean
   /** No branch is checked out; `branch` then names the commit. */

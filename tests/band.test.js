@@ -367,13 +367,13 @@ test('a linked worktree has its own branch, a detached HEAD no stage', async () 
   git('worktree', 'add', '-q', '-b', 'fix/other', path.join(dir, 'tree'))
   const tree = engine(path.join(dir, 'tree'))
   const found = await readRepo(tree.$)
-  assert.deepEqual([found.folder, found.branch, found.isDefault, found.isDetached], ['tree', 'fix/other', false, false])
+  assert.deepEqual([found.branch, found.isDefault, found.isDetached], ['fix/other', false, false])
   assert.deepEqual(tree.ran.map(args => args.slice(1)), [['fix/other', 'main']])
 
   git('switch', '-q', '--detach')
   const detached = await readRepo(engine(work).$)
   const head = git('rev-parse', 'HEAD').slice(0, 7)
-  assert.equal(textOf(rows(detached, USAGE, 0, null, 200).flat()), `📁 work │ 🌿 HEAD ${head} │ ${CTX}`)
+  assert.equal(textOf(rows(detached, USAGE, 0, null, 200).flat()), `🌿 HEAD ${head} │ ${CTX}`)
 })
 
 test('a repository whose branch only Git can read is said to be unknown', async () => {
@@ -382,7 +382,7 @@ test('a repository whose branch only Git can read is said to be unknown', async 
   // What Git leaves there in a reftable repository.
   write('.git/HEAD', 'ref: refs/heads/.invalid\n')
   const { $, ran } = engine(work)
-  assert.equal(textOf(rows(await readRepo($), USAGE, 0, null, 200).flat()), `📁 work │ ❔ Stage unknown │ ${CTX}`)
+  assert.equal(textOf(rows(await readRepo($), USAGE, 0, null, 200).flat()), `❔ Stage unknown │ ${CTX}`)
   assert.deepEqual(ran, [])
 })
 
@@ -402,7 +402,7 @@ test('a .git file that points to a network share is not followed', async () => {
   }
 })
 
-const REPO = { folder: 'app', branch: 'fix/login', isDefault: false, isDetached: false, devflow: null }
+const REPO = { branch: 'fix/login', isDefault: false, isDetached: false, devflow: null }
 const MAIN = { ...REPO, branch: 'main', isDefault: true }
 const USAGE = { tokens: 410_000, window: 1_000_000, percent: 41, limits: [], cost: null }
 const MODEL = { name: 'Opus 5.6', effort: 'high' }
@@ -415,11 +415,11 @@ const devflow = (approval, work, more = {}) =>
 test('the plain line, before and after the first response', async () => {
   const { textOf } = await text
   assert.equal(textOf(await wide(REPO, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200)),
-    `📁 app │ 🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high`)
+    `🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high`)
   // The cost shows from zero on, the tokens once there are any; a host that keeps no cost shows none.
   const none = { tokens: null, window: 0, percent: null, limits: [], cost: 0 }
-  assert.equal(textOf(await wide(REPO, none, 0, null, 200)), '📁 app │ 🌿 fix/login │ 🧠 – │ 💰 ~$0.00')
-  assert.equal(textOf(await wide({ ...REPO, branch: null }, USAGE, 0, null, 200)), `📁 app │ ${CTX}`)
+  assert.equal(textOf(await wide(REPO, none, 0, null, 200)), '🌿 fix/login │ 🧠 – │ 💰 ~$0.00')
+  assert.equal(textOf(await wide({ ...REPO, branch: null }, USAGE, 0, null, 200)), `${CTX}`)
 })
 
 test('the desktop line leaves out what the app shows itself, but not what the change needs', async () => {
@@ -437,7 +437,7 @@ test('the desktop line leaves out what the app shows itself, but not what the ch
 
 const stageAt = async (state, repo = REPO) => {
   const all = (await text).textOf(await wide({ ...repo, devflow: state }, USAGE, 0, null, 200))
-  return all.replace(/^📁 app │ 🌿 \S+ │ /, '').replace(CTX, '').replace(/ │ $/, '')
+  return all.replace(/^🌿 \S+ │ /, '').replace(CTX, '').replace(/ │ $/, '')
 }
 
 test('the stage follows the work', async () => {
@@ -475,7 +475,7 @@ test('what the change needs stands beside the stage, one thing at a time, and on
   assert.equal(await stageAt(devflow(null, 'editing', { risks: 1 }), MAIN), '📝 Planning · needs branch')
   assert.equal(await stageAt(devflow('missing', 'none', { isEdited: true }), MAIN), '📝 Planning · needs branch')
   const parts = await wide({ ...MAIN, devflow: devflow(null, 'editing') }, USAGE, 0, null, 200)
-  assert.deepEqual(parts.map(part => [part.tone, part.needs]), [['plain', undefined], ['plain', undefined], ['plain', 'needs branch'], ['dim', undefined]])
+  assert.deepEqual(parts.map(part => [part.tone, part.needs]), [['plain', undefined], ['plain', 'needs branch'], ['dim', undefined]])
 })
 
 test('a stage that cannot be told is said to be unknown', async () => {
@@ -496,23 +496,22 @@ test('a limit shows only when the account has it, its reset and colour from 70%'
 
 test('an expired cache is named with what is cached again', async () => {
   const { textOf } = await text
-  assert.equal(textOf(await wide(REPO, USAGE, 0, null, 200, 230_000)), `📁 app │ 🌿 fix/login │ ${CTX} │ 🧊 230K to cache again`)
+  assert.equal(textOf(await wide(REPO, USAGE, 0, null, 200, 230_000)), `🌿 fix/login │ ${CTX} │ 🧊 230K to cache again`)
 })
 
-test('a line too wide takes two rows, and only a row still too wide drops the folder or the model', async () => {
+test('a line too wide takes two rows, and only a second row still too wide drops the model', async () => {
   const { cells, rows, textOf } = await text
   const usage = { ...USAGE, limits: [{ kind: 'five_hour', percent: 35, resetsAt: null }], cost: 12.4 }
   const at = columns => rows({ ...REPO, devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000).map(textOf)
   const change = '🌿 fix/login │ 📝 Planning · needs approval'
   const figures = `${CTX} │ 🧊 230K to cache again │ 🕔 35% │ 🪙 908K │ 💰 ~$12.40`
-  const both = ['📁 app │ ' + change, figures + ' │ 🤖 Opus 5.6 high']
+  const both = [change, figures + ' │ 🤖 Opus 5.6 high']
   const all = both.join(' │ ')
   assert.deepEqual(at(cells(all)), [all])
   assert.deepEqual(at(cells(all) - 1), both)
   assert.ok(cells(both[1]) > cells(both[0]))
   assert.deepEqual(at(cells(both[1])), both)
-  assert.deepEqual(at(cells(both[1]) - 1), [both[0], figures])
-  assert.deepEqual(at(cells(both[0]) - 1), [change, figures])
+  assert.deepEqual(at(cells(both[1]) - 1), [change, figures])
   assert.deepEqual(at(1), [change, figures], 'the rest stays')
   // Every sign the line uses takes two cells.
   assert.deepEqual(['📝', '👍', '🔨', '🔍', '✅', '❔', '🪙'].map(cells), Array(7).fill(2))

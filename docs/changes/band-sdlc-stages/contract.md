@@ -21,8 +21,8 @@ state. A narrow line loses nothing.
    Check: a test for each.
 3. When Git or the approval helper cannot tell, the band shows `❔ Stage unknown`, never a guess. Check: a test for each cause.
 4. The band shows no session ID or name, and reads and copies none. Check: tests of the line and of the calls the band makes.
-5. In the terminal the line stays one row when it fits. Otherwise it takes two: folder, branch and stage, then the figures and the
-   model. Only a row still too wide drops the folder or the model. Check: tests at each width.
+5. The band does not name the project folder. In the terminal the line stays one row when it fits. Otherwise it takes two: branch and
+   stage, then the figures and the model. Only a second row still too wide drops the model. Check: tests at each width.
 6. `🪙` is left out while it is zero. All other figures, their colours from 70% and 85%, the reset time, `🧊`, the `band` option and the desktop
    line's other parts stay as they are. Check: the existing tests.
 7. The band still writes no file, uses no network, adds nothing to the model's context and passes responses on unchanged, also when its
@@ -47,6 +47,7 @@ the release and host updates.
   design share `Planning` because one contract holds both. A push stands for `In review`, as the band cannot see a pull request.
 - The owner took the session ID out again after a trial (2026-12-31): copying it worked, but Claude Code addresses another session by its
   name, not its ID. Typing `@` in the prompt already completes the names of the live sessions, and `/rename` fixes one.
+- The owner took the folder's name out of the terminal line too (2026-12-31).
 - Technical: a merged branch is on the default branch but not on that branch's own line of commits, which tells it from a new one.
 - Technical: the terminal ignores text size, so width is won by a second row. No dependency is added.
 

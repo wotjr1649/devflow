@@ -55,10 +55,10 @@ reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manua
 ### Session band in Claude Code
 
 Claude Code shows one line above the prompt with the stage of your change and what the session uses, in two rows where a terminal is
-narrow. The desktop app names the folder, branch and model itself, so its line leaves them out. Codex has none.
+narrow. The desktop app names the branch and model itself, so its line leaves them out. Codex has none.
 
 ```text
-📁 app │ 🌿 fix/login │ 🔨 In progress │ 🧠 410K/1M │ 🕔 24% │ 📅 12% │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high
+🌿 fix/login │ 🔨 In progress │ 🧠 410K/1M │ 🕔 24% │ 📅 12% │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high
 ```
 
 The stages are `📝 Planning`, `👍 Approved`, `🔨 In progress`, `🔍 In review` (pushed) and `✅ Done` (merged). What the change needs next

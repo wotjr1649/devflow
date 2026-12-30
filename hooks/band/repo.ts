@@ -56,7 +56,7 @@ async function readDevflow($: EngineInterface, top: string, branch: string | nul
 export async function readRepo($: EngineInterface): Promise<Repo> {
   const root = slashes(await $.session.root())
   const found = await findGit($, root)
-  if (!found) return { folder: root.split('/').pop() || root, branch: null, isDefault: false, isDetached: false, devflow: null }
+  if (!found) return { branch: null, isDefault: false, isDetached: false, devflow: null }
 
   const { top, dir, common } = found
   const head = ((await readText($, dir + '/HEAD')) ?? '').trim()
@@ -64,7 +64,6 @@ export async function readRepo($: EngineInterface): Promise<Repo> {
   const remote = (await readText($, common + '/refs/remotes/origin/HEAD'))?.trim()
   const base = /^ref: refs\/remotes\/origin\/(.+)$/.exec(remote ?? '')?.[1] ?? null
   return {
-    folder: top.split('/').pop() || top,
     branch: branch === REFTABLE ? null : branch ?? (head ? 'HEAD ' + head.slice(0, 7) : null),
     isDefault: base ? branch === base : branch === 'main' || branch === 'master',
     isDetached: !branch,

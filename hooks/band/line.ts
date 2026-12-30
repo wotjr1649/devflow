@@ -2,18 +2,15 @@
 import type { Cold, Model, Repo, Spent, Usage, Work } from './types'
 
 export type Tone = 'plain' | 'dim' | 'warning' | 'error'
-/**
- * `needs`: what must happen before the change goes on.
- * `canDrop`: it leaves a row that is too wide; a part without it stays.
- */
-export type Part = { label?: string; text: string; tone: Tone; needs?: string; canDrop?: true }
+/** `needs`: what must happen before the change goes on. */
+export type Part = { label?: string; text: string; tone: Tone; needs?: string }
 
 const HIGH = 70
 const NEAR_FULL = 85
 export const SEPARATOR = '│'
 
 // Only emoji every terminal draws two cells wide: none that needs a variation selector, as the warning sign does.
-const ICON = { folder: '📁', branch: '🌿', context: '🧠', tokens: '🪙', cost: '💰', cold: '🧊', model: '🤖', reset: '🔄' }
+const ICON = { branch: '🌿', context: '🧠', tokens: '🪙', cost: '💰', cold: '🧊', model: '🤖', reset: '🔄' }
 const PLANNING = '📝 Planning'
 const UNKNOWN = '❔ Stage unknown'
 /** The stages of a change that has the approval it needs. `none`: it has not begun. */
@@ -97,15 +94,12 @@ const shorten = (text: string, most: number) => (text.length > most ? text.slice
 const fits = (parts: readonly Part[], columns: number) => cells(textOf(parts)) <= columns
 
 /**
- * One row, or in a terminal too narrow for it two: the change, then the figures. The desktop app names the folder, branch,
- * model and effort itself and wraps a line by itself.
+ * One row, or in a terminal too narrow for it two: the change, then the figures. The desktop app names the branch, model
+ * and effort itself and wraps a line by itself.
  */
 export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null, columns: number, cold: Cold = null, isDesktop = false): Part[][] {
   const change: Part[] = []
-  if (!isDesktop) {
-    change.push({ label: ICON.folder, text: repo.folder, tone: 'plain', canDrop: true })
-    if (repo.branch) change.push({ label: ICON.branch, text: shorten(repo.branch, 40), tone: 'plain' })
-  }
+  if (repo.branch && !isDesktop) change.push({ label: ICON.branch, text: shorten(repo.branch, 40), tone: 'plain' })
   change.push(...stageParts(repo))
 
   const size = usage.tokens === null ? '–' : `${count(usage.tokens)}/${count(usage.window)}`
@@ -119,9 +113,11 @@ export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null
   if (spent > 0) figures.push({ label: ICON.tokens, text: count(spent), tone: 'dim' })
   // The host's estimate at list price, not a bill.
   if (usage.cost !== null) figures.push({ label: ICON.cost, text: '~$' + usage.cost.toFixed(2), tone: 'dim' })
-  if (model && !isDesktop) figures.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim', canDrop: true })
+  if (model && !isDesktop) figures.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim' })
 
   const all = [...change, ...figures]
   if (isDesktop || fits(all, columns)) return [all]
-  return [change, figures].map(row => (fits(row, columns) ? row : row.filter(part => !part.canDrop))).filter(row => row.length)
+  // Only the model may go.
+  const second = fits(figures, columns) ? figures : figures.filter(part => part.label !== ICON.model)
+  return change.length ? [change, second] : [second]
 }

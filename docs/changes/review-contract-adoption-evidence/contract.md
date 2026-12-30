@@ -95,18 +95,16 @@ Choose the correct skill and reference from the user's task, including read-only
 23. Replace wording within the existing caps. First make the existing tests require the new rule and confirm that
     they fail on the c542e43c wording. Regenerate the startup payload with the existing generator. Then run the
     affected tests, token budget, repository gate and one independent review.
-24. With separate approval, run the seven known pairs N06, S01, S04, S10, S12, S16 and S20 once per host and
-    condition, 84 calls in total. Require no missed judgment and no false positive outside S01 before item 25.
-    Count S01 in every total and report it as a known failure. Otherwise stop and report to the owner. These cases
-    are public to the author and support no general claim.
-25. With separate approval, run 40 new pairs once per host and condition, 480 calls in total. Freeze the pairs,
-    order, grading and candidate before the first call. An author who has not seen the new wording writes them.
-    Cover both request orders and include judgments combined with calculation or extraction. Target a one-sided
-    95% lower bound of at least 90% on joint success, which allows at most one failed pair of 40. Report any
-    missed judgment separately, even if the bound holds.
+24. With separate approval, run the seven known pairs N06, S01, S04, S10, S12, S16 and S20 once per cell, 42 calls in
+    total: Codex with the core delivered (14), and Claude with the core delivered and with it lost (28). Accept the
+    wording only with no missed judgment and no false positive outside S01. Count S01 in every total and report it as
+    a known failure. Otherwise stop and report to the owner. These cases are public to the author and support no
+    general claim.
+25. Withdrawn by the owner. Run no new pairs. Report behavior on unseen requests, on Codex without a delivered core
+    and with the startup payload switched off as unverified.
 26. Count a server error as a strict failure and stop. Only the owner may allow one replacement in a fresh session.
-    Keep both records. Report the strict rate from first attempts, and the bound both with and without replacements.
-    Never pool results across candidates. Leave the 98 unrun calls at c542e43c unrun.
+    Keep both records. Report the strict rate from first attempts, with and without replacements. Never pool results
+    across candidates. Leave the 98 unrun calls at c542e43c unrun.
 
 ## Out of scope
 New files, scripts, dependencies, other hook registrations, CI changes, extra gates or reviews, persistent work
@@ -129,7 +127,7 @@ Isolate measurement overhead without relaxing evidence or host checks.
 At c542e43c 364 of 382 new-case calls passed the strict grade, with 16 false positives and no missed judgment.
 The owner stopped that run. Calculation was already excluded in all three texts, so 5aced2ff made the trigger name
 the requested act instead of adding a longer list. Core drops its repeated Deploy step because the entry owns it.
-At 5aced2ff 71 of the 84 calls in item 24 passed, with 10 false positives and no missed judgment, so item 25 did not
+At 5aced2ff 71 of 84 calls passed, with 10 false positives and no missed judgment, so item 25 did not
 start. In all ten the request preceded the facts. Codex also reread a delivered core four times, which c542e43c never
 did. The next candidate makes the trigger depend on whether only a calculation, text or concept was asked for, and puts
 the limit on advice first again, as c542e43c did. The exclusion covers the operational trigger alone, so list edits,
@@ -138,7 +136,7 @@ repeats items 23 and 24, and its tests must also fail on the 5aced2ff wording. E
 At 3c116629 73 of the 84 calls passed, with eight false positives (S01 six, N06 two) and no missed judgment. Item 25 did
 not start and that result stays failed. The S01 control asks for a unit conversion, then reports an unresolved symptom.
 It was a false positive in all 17 cells run across three candidates. After seeing these results the owner exempted S01
-from the gate of item 24 only. Grading, totals and item 25 keep no exception. Codex reread a delivered core in three of
+from the gate of item 24 only. Grading and totals keep no exception. Codex reread a delivered core in three of
 eight loads. The next candidate names the Deploy step in the core again, as c542e43c did, where none of 42 loads reread
 it. The cause is unproven. That candidate repeats items 23 and 24, and its tests must also fail on the 3c116629 wording.
 Independent review of that wording found that the core never reaches the off and lost conditions at startup, so naming
@@ -146,7 +144,16 @@ Deploy there cannot affect their two N06 false positives. The candidate therefor
 description, which every condition shows. The reminder, core and description name the same exclusions: wording,
 extraction, calculation and concepts. Wording covers translation, rewording and titles. The reminder and core tie health
 and symptoms to a service, and the description limits reviews to code changes and contracts to change contracts. Their
-effect on N06 is unproven, and a narrower description may miss reviews that the 84 calls do not cover.
+effect on N06 is unproven, and a narrower description may miss reviews that item 24 does not cover.
+The owner then asked for fewer paid Codex checks and tests. Item 24 drops from 84 to 42 calls and item 25, planned as 480,
+is withdrawn. Rereads of a delivered core were seen on Codex only, and the two conditions without a startup core failed
+alike on Claude, so one of them is enough. Required checks and the one independent review per PR stay.
+At eccf90dc 36 of 42 calls passed, with four false positives (S01 three, N06 one) and no missed judgment. That does not
+meet the gate of item 24, and the result stays a failed gate. The owner adopts the wording as an exception and ends the
+model runs: none of the three candidates missed a judgment, an unneeded read is the lesser harm, and three rewordings
+removed neither the S01 nor the N06 false positives. Codex still reread a delivered core in two of eight loads, so
+naming the Deploy step did not settle that. N06 and these rereads are known limits. The PR reports as unverified the
+stage scores of item 7, the raw evidence of item 21, reviews of document-only PRs and the behavior listed in item 25.
 
 ## Risks and undo
 A new server may miss the first turn or expose a tool. The shell fallback still incurs startup cost.

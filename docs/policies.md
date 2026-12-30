@@ -8,7 +8,8 @@ Devflow reads the project instructions, change documents, specs, working tree, G
 requested task needs. It stores no work memory: no progress file, session record or status comment. Its helper reads the
 change documents it checks and writes only the approval record in that change folder; it runs no other program and uses no
 network. In Claude Code its session-start hook adds one fixed line, `exec </dev/null`, to the host's environment file for that
-session, so that shell commands do not wait for input. Before a file edit, its guard hook reads the edit call the host passes and the
+session, so that shell commands do not wait for input. On each prompt, another hook prints one fixed reminder to the host. It does not
+read the prompt, environment or files, uses no network and stores nothing. Before a file edit, its guard hook reads the edit call the host passes and the
 local Git state of each target, in every repository. It runs only Git, uses no network and stores nothing; when it blocks an edit it tells
 the host the path, the branch and the reason. Records can contain project paths, task details, and test evidence. Keep
 private evidence in the project’s approved local storage.

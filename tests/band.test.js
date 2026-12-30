@@ -407,7 +407,6 @@ const MAIN = { ...REPO, branch: 'main', isDefault: true }
 const USAGE = { tokens: 410_000, window: 1_000_000, percent: 41, limits: [], cost: null }
 const MODEL = { name: 'Opus 5.6', effort: 'high' }
 const CTX = '🧠 410K/1M'
-const ID = '9c9de81a-6124-4ab0-bdc2-39d2a9d252dc'
 // The line where nothing has to go.
 const wide = async (...args) => (await text).rows(...args).flat()
 const devflow = (approval, work, more = {}) =>
@@ -415,18 +414,18 @@ const devflow = (approval, work, more = {}) =>
 
 test('the plain line, before and after the first response', async () => {
   const { textOf } = await text
-  assert.equal(textOf(await wide(REPO, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200, null, false, ID)),
-    `📁 app │ 🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high │ 🆔 9c9de81a`)
+  assert.equal(textOf(await wide(REPO, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200)),
+    `📁 app │ 🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high`)
   // The cost shows from zero on, the tokens once there are any; a host that keeps no cost shows none.
   const none = { tokens: null, window: 0, percent: null, limits: [], cost: 0 }
   assert.equal(textOf(await wide(REPO, none, 0, null, 200)), '📁 app │ 🌿 fix/login │ 🧠 – │ 💰 ~$0.00')
   assert.equal(textOf(await wide({ ...REPO, branch: null }, USAGE, 0, null, 200)), `📁 app │ ${CTX}`)
 })
 
-test('the desktop line leaves out what the app shows itself and the ID, but not what the change needs', async () => {
+test('the desktop line leaves out what the app shows itself, but not what the change needs', async () => {
   const { rows, textOf } = await text
   const at = (repo, state) => {
-    const drawn = rows({ ...repo, devflow: state }, USAGE, 908_000, MODEL, 10, null, true, ID)
+    const drawn = rows({ ...repo, devflow: state }, USAGE, 908_000, MODEL, 10, null, true)
     assert.equal(drawn.length, 1, 'the app wraps a line itself')
     return textOf(drawn[0])
   }
@@ -503,21 +502,20 @@ test('an expired cache is named with what is cached again', async () => {
 test('a line too wide takes two rows, and only a row still too wide drops the folder or the model', async () => {
   const { cells, rows, textOf } = await text
   const usage = { ...USAGE, limits: [{ kind: 'five_hour', percent: 35, resetsAt: null }], cost: 12.4 }
-  const at = columns => rows({ ...REPO, devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000, false, ID).map(textOf)
+  const at = columns => rows({ ...REPO, devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000).map(textOf)
   const change = '🌿 fix/login │ 📝 Planning · needs approval'
   const figures = `${CTX} │ 🧊 230K to cache again │ 🕔 35% │ 🪙 908K │ 💰 ~$12.40`
-  const short = figures + ' │ 🆔 9c9de81a'
-  const both = ['📁 app │ ' + change, figures + ' │ 🤖 Opus 5.6 high │ 🆔 9c9de81a']
+  const both = ['📁 app │ ' + change, figures + ' │ 🤖 Opus 5.6 high']
   const all = both.join(' │ ')
   assert.deepEqual(at(cells(all)), [all])
   assert.deepEqual(at(cells(all) - 1), both)
   assert.ok(cells(both[1]) > cells(both[0]))
   assert.deepEqual(at(cells(both[1])), both)
-  assert.deepEqual(at(cells(both[1]) - 1), [both[0], short])
-  assert.deepEqual(at(cells(both[0]) - 1), [change, short])
-  assert.deepEqual(at(1), [change, short], 'the rest stays')
+  assert.deepEqual(at(cells(both[1]) - 1), [both[0], figures])
+  assert.deepEqual(at(cells(both[0]) - 1), [change, figures])
+  assert.deepEqual(at(1), [change, figures], 'the rest stays')
   // Every sign the line uses takes two cells.
-  assert.deepEqual(['📝', '👍', '🔨', '🔍', '✅', '❔', '🆔', '🪙'].map(cells), Array(8).fill(2))
+  assert.deepEqual(['📝', '👍', '🔨', '🔍', '✅', '❔', '🪙'].map(cells), Array(7).fill(2))
 })
 
 test('counts and model names read short', async () => {
@@ -530,5 +528,5 @@ test('the band asks the host for nothing that writes a file, sends anything or r
   const calls = fs.readdirSync(path.join(root, 'hooks/band')).filter(name => /^(?!types).*\.tsx?$/.test(name))
     .flatMap(name => fs.readFileSync(path.join(root, 'hooks/band', name), 'utf8').match(/\$\.[a-z]+\.[a-zA-Z]+/g) ?? [])
   assert.deepEqual([...new Set(calls)].sort(), ['$.clock.after', '$.clock.now', '$.fs.exists', '$.fs.read', '$.fs.stat', '$.plugin.root',
-    '$.process.run', '$.session.id', '$.session.model', '$.session.root', '$.session.usage', '$.settings.read', '$.ui.copy', '$.ui.resolve', '$.ui.toast'])
+    '$.process.run', '$.session.model', '$.session.root', '$.session.usage', '$.settings.read', '$.ui.resolve'])
 })

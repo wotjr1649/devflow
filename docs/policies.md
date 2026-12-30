@@ -11,9 +11,9 @@ network. In Claude Code its session-start hook adds one fixed line, `exec </dev/
 session, so that shell commands do not wait for input. Before a file edit, its guard hook reads the edit call the host passes and the
 local Git state of each target, in every repository. It runs only Git, uses no network and stores nothing; when it blocks an edit it tells
 the host the path, the branch and the reason. In Claude Code its session band reads the project's Git state, change documents and risk-path
-list, and from the host the session's ID, the model, its saved effort, context use, token counts, estimated cost, prompt cache times and the plan limits the host already
+list, and from the host the model, its saved effort, context use, token counts, estimated cost, prompt cache times and the plan limits the host already
 holds. It shows them above the prompt, keeps them only in that session's state, writes no file, uses no network and adds nothing to
-the model's context. It puts the session's ID on the clipboard only when the user presses it. The plugin option `band` turns it off. Records can contain project paths, task details, and test evidence. Keep
+the model's context. The plugin option `band` turns it off. Records can contain project paths, task details, and test evidence. Keep
 private evidence in the project’s approved local storage.
 
 Devflow uses the configured GitHub CLI identity to read pull requests; it writes Issues, PRs or comments only when the

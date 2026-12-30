@@ -33,7 +33,7 @@ may block every patch until you trust the hooks again.
 
 In Claude Code 2.1.304 or later a session band above the prompt shows the stage of your change (`Planning`, `Approved`,
 `In progress`, `In review` once pushed, `Done` once merged), what it needs next, the context, the plan limits your account has, the session's tokens and its estimated cost. A narrow terminal gets two
-rows. In a terminal, press `🆔` to copy the session's ID. The band reads local Git state and figures Claude Code already holds, writes no file and uses no network. To turn off the band alone, set **Session band** to
+rows. The band reads local Git state and figures Claude Code already holds, writes no file and uses no network. To turn off the band alone, set **Session band** to
 false in `/config` in a terminal session. Codex has no band.
 
 Enable the plugin in a trusted folder. Review `SessionStart` and `PreToolUse` in Codex

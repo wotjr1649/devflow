@@ -288,7 +288,8 @@ need a second plugin for the figures. The stage is computed at each refresh, so 
 nothing. The stage is a word alone. Dots were built and taken out: they changed between three and five, moved back after a push and looked
 finished before review and merge. Its names are those issue trackers use for a state (owner, 2026-12-31), not Git's: `In progress`, `In review` and
 `Done` are GitHub's own issue statuses. A testing stage was left out, because Git holds no trace of it and test commands differ between
-languages. Warnings took the stage's place at first and hid it, so what a change needs now stands beside it. A process of its own runs Git, since a mod can add environment variables but not remove inherited ones.
+languages. Warnings took the stage's place at first and hid it, so what a change needs now stands beside it.
+The session's ID was tried and taken out: Claude Code addresses another session by its name, which `@` in the prompt completes. A process of its own runs Git, since a mod can add environment variables but not remove inherited ones.
 
 **Revisit when.** Review repeatedly misses weakened tests or unsafe public text, or the same defect reproduces in
 instructions and real use. Before adding a mechanism, confirm the cause of the failure and the effect to protect.

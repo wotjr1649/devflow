@@ -3,17 +3,17 @@ import type { Cold, Model, Repo, Spent, Usage, Work } from './types'
 
 export type Tone = 'plain' | 'dim' | 'warning' | 'error'
 /**
- * `needs`: what must happen before the change goes on. `copies`: what pressing the part copies.
+ * `needs`: what must happen before the change goes on.
  * `canDrop`: it leaves a row that is too wide; a part without it stays.
  */
-export type Part = { label?: string; text: string; tone: Tone; needs?: string; copies?: string; canDrop?: true }
+export type Part = { label?: string; text: string; tone: Tone; needs?: string; canDrop?: true }
 
 const HIGH = 70
 const NEAR_FULL = 85
 export const SEPARATOR = '│'
 
 // Only emoji every terminal draws two cells wide: none that needs a variation selector, as the warning sign does.
-const ICON = { folder: '📁', branch: '🌿', id: '🆔', context: '🧠', tokens: '🪙', cost: '💰', cold: '🧊', model: '🤖', reset: '🔄' }
+const ICON = { folder: '📁', branch: '🌿', context: '🧠', tokens: '🪙', cost: '💰', cold: '🧊', model: '🤖', reset: '🔄' }
 const PLANNING = '📝 Planning'
 const UNKNOWN = '❔ Stage unknown'
 /** The stages of a change that has the approval it needs. `none`: it has not begun. */
@@ -30,7 +30,7 @@ const LIMIT: Record<string, string> = { five_hour: '🕔', seven_day: '📅', sp
 export function cells(text: string): number {
   let sum = 0
   for (const char of text) {
-    sum += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]|[\u2705\u2754\u{1f194}\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u.test(char) ? 2 : 1
+    sum += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]|[\u2705\u2754\u{1f300}-\u{1faff}\u{20000}-\u{3fffd}]/u.test(char) ? 2 : 1
   }
   return sum
 }
@@ -97,10 +97,10 @@ const shorten = (text: string, most: number) => (text.length > most ? text.slice
 const fits = (parts: readonly Part[], columns: number) => cells(textOf(parts)) <= columns
 
 /**
- * One row, or in a terminal too narrow for it two: the change, then the rest. The desktop app names the folder, branch,
- * model and effort itself and wraps a line by itself. `id`: the session's.
+ * One row, or in a terminal too narrow for it two: the change, then the figures. The desktop app names the folder, branch,
+ * model and effort itself and wraps a line by itself.
  */
-export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null, columns: number, cold: Cold = null, isDesktop = false, id: string | null = null): Part[][] {
+export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null, columns: number, cold: Cold = null, isDesktop = false): Part[][] {
   const change: Part[] = []
   if (!isDesktop) {
     change.push({ label: ICON.folder, text: repo.folder, tone: 'plain', canDrop: true })
@@ -120,7 +120,6 @@ export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null
   // The host's estimate at list price, not a bill.
   if (usage.cost !== null) figures.push({ label: ICON.cost, text: '~$' + usage.cost.toFixed(2), tone: 'dim' })
   if (model && !isDesktop) figures.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim', canDrop: true })
-  if (id && !isDesktop) figures.push({ label: ICON.id, text: id.slice(0, 8), tone: 'dim', copies: id })
 
   const all = [...change, ...figures]
   if (isDesktop || fits(all, columns)) return [all]

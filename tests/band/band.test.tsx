@@ -27,7 +27,6 @@ function world(on: On, files: Record<string, string>, state: { exitCode: number;
   const clock = mock.clock(on)
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.root', () => ({ value: 'D:\\w\\app' }))
-  on('session.id', () => ({ value: '9c9de81a-6124-4ab0-bdc2-39d2a9d252dc' }))
   on('session.model', () => ({ value: 'claude-opus-5-6' }))
   on('settings.read', () => ({ value: { modelSettings: { 'claude-opus-5-6': { effortLevel: 'high' }, 'claude-sonnet-5-6': { effortLevel: 'low' } } } }))
   on('session.usage', () => ({ value: { startedAt: 0, context: { window: 1_000_000, tokens: 410_000, percent: 41 }, rateLimits: [{ kind: 'seven_day', percentUsed: 12 }], cost: { usd: 1.239 }, ...session } }))
@@ -49,7 +48,7 @@ function world(on: On, files: Record<string, string>, state: { exitCode: number;
   return { clock, ran, session }
 }
 
-test('the terminal and the desktop app draw the same line, the folder, branch, ID and model in the terminal alone', async ($, on) => {
+test('the terminal and the desktop app draw the same line, the folder, branch and model in the terminal alone', async ($, on) => {
   const { clock, ran } = world(on, DEVFLOW)
   await $.session.start({ cwd: 'D:\\w\\app', surface: 'desktop', isInteractive: true })
   await clock.advance(10)
@@ -60,7 +59,7 @@ test('the terminal and the desktop app draw the same line, the folder, branch, I
     await ui.unmount()
   }
   const figures = '🧠410K/1M│📅12%│💰~$1.24'
-  expect(drawn).toEqual(['📁app│🌿fix/login│🔨 In progress│' + figures + '│🤖Opus 5.6 high│🆔9c9de81a', '🔨 In progress│' + figures])
+  expect(drawn).toEqual(['📁app│🌿fix/login│🔨 In progress│' + figures + '│🤖Opus 5.6 high', '🔨 In progress│' + figures])
   // One process, started in the plugin and never in the project, with nothing of the project on its command line but data.
   expect(ran.length).toBe(1)
   const [{ argv, cwd, env }] = ran as [(typeof ran)[number]]
@@ -80,40 +79,8 @@ test('a narrow terminal draws two rows, and what the change needs beside its sta
   const [, ...rows] = await ui.findAll({ type: 'Box' })
   const texts = rows.map(row => row.text)
   expect(texts).toContain('📁app│🌿fix/login│📝 Planning· needs approval')
-  expect(texts).toContain('🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high│🆔9c9de81a')
+  expect(texts).toContain('🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
   await ui.unmount()
-})
-
-test('pressing the ID copies all of it, says how that went, and follows the session', async ($, on) => {
-  const { clock } = world(on, GIT)
-  const copied: string[] = []
-  const said: (string | undefined)[] = []
-  let isCopied = true
-  on('ui.copy', (_, e) => {
-    copied.push(e.text)
-    return { value: isCopied ? { isCopied } : { isCopied, reason: 'no-clipboard' } }
-  })
-  on('ui.toast', (_, e) => {
-    said.push(e.text)
-    return { value: undefined }
-  })
-  on('classic.SessionStart', () => ({}))
-  await $.session.start(WORLD)
-  await clock.advance(10)
-  const press = async () => {
-    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-    await ui.press({ key: 'session-id' })
-    await ui.unmount()
-  }
-  await press()
-  isCopied = false
-  await press()
-  for (const source of ['clear', 'resume', 'fork'] as const) {
-    await $.classic.SessionStart({ session_id: source + '-6124-4ab0', transcript_path: '', cwd: 'D:\\w\\app', source })
-    await press()
-  }
-  expect(copied).toEqual(['9c9de81a-6124-4ab0-bdc2-39d2a9d252dc', '9c9de81a-6124-4ab0-bdc2-39d2a9d252dc', 'clear-6124-4ab0', 'resume-6124-4ab0', 'fork-6124-4ab0'])
-  expect(said.slice(0, 2)).toEqual(['Session ID copied', 'Session ID not copied'])
 })
 
 test('a project without devflow starts no process', async ($, on) => {
@@ -121,7 +88,7 @@ test('a project without devflow starts no process', async ($, on) => {
   await $.session.start(WORLD)
   await clock.advance(10)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('📁app│🌿fix/login│🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high│🆔9c9de81a')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('📁app│🌿fix/login│🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
   expect(ran).toEqual([])
   await ui.unmount()
 })

@@ -38,7 +38,6 @@ declare module 'claude-code' {
       model: Shaped<Model | null>
       spent: Shaped<Spent>
       cold: Shaped<Cold>
-      id: Shaped<string | null>
     }
   }
 }

@@ -58,11 +58,11 @@ Claude Code shows one line above the prompt with the stage of your change and wh
 narrow. The desktop app names the folder, branch and model itself, so its line leaves them out. Codex has none.
 
 ```text
-📁 app │ 🌿 fix/login │ 🔨 In progress │ 🧠 410K/1M │ 🕔 24% │ 📅 12% │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high │ 🆔 9c9de81a
+📁 app │ 🌿 fix/login │ 🔨 In progress │ 🧠 410K/1M │ 🕔 24% │ 📅 12% │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high
 ```
 
 The stages are `📝 Planning`, `👍 Approved`, `🔨 In progress`, `🔍 In review` (pushed) and `✅ Done` (merged). What the change needs next
-stands beside them, such as `📝 Planning · needs approval`. In a terminal, press `🆔` to copy the session's ID. The cost is Claude Code's estimate at list price, not a bill. The
+stands beside them, such as `📝 Planning · needs approval`. The cost is Claude Code's estimate at list price, not a bill. The
 [band spec](docs/specs/band.md) lists every part. The band needs Claude Code 2.1.304 or later (from its documentation; run on 2.1.358 only). To turn off the band alone, set
 **Session band** to false in `/config` in a terminal session. The core rules and the edit guard stay on.
 

@@ -1,5 +1,5 @@
 'use strict'
-// How far a devflow project's change is (docs/specs/workflow.md, Session band). `node state.cjs <top> <branch> <base>` prints it
+// How far a devflow project's change is (docs/specs/band.md). `node state.cjs <top> <branch> <base>` prints it
 // as JSON, or exits 1 where Git cannot tell. It only reads.
 const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')

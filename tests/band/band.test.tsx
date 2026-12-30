@@ -47,7 +47,7 @@ function world(on: On, files: Record<string, string>, state = { exitCode: 0, std
   return { clock, ran, session }
 }
 
-test('the terminal and the desktop app draw the same line, the folder and model in the terminal alone', async ($, on) => {
+test('the terminal and the desktop app draw the same line, the folder, branch and model in the terminal alone', async ($, on) => {
   const { clock, ran } = world(on, DEVFLOW)
   await $.session.start({ cwd: 'D:\\w\\app', surface: 'desktop', isInteractive: true })
   await clock.advance(10)
@@ -57,8 +57,8 @@ test('the terminal and the desktop app draw the same line, the folder and model 
     drawn.push((await ui.find({ type: 'Box' }))?.text ?? '')
     await ui.unmount()
   }
-  const both = '🌿fix/login│🔨 In progress│🧠410K/1M│📅12%│🪙0│💰~$1.24'
-  expect(drawn).toEqual(['📁app│' + both + '│🤖Opus 5.6 high', both])
+  const both = '🔨 In progress│🧠410K/1M│📅12%│🪙0│💰~$1.24'
+  expect(drawn).toEqual(['📁app│🌿fix/login│' + both + '│🤖Opus 5.6 high', both])
   // One process, started in the plugin and never in the project, with nothing of the project on its command line but data.
   expect(ran.length).toBe(1)
   const [{ argv, cwd, env }] = ran as [(typeof ran)[number]]
@@ -84,7 +84,7 @@ test('a state that cannot be read is said, never guessed', async ($, on) => {
   await $.session.start(WORLD)
   await clock.advance(10)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('🌿fix/login│🚨devflow state unknown│🧠410K/1M│📅12%│🪙0│💰~$1.24')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('🚨devflow state unknown│🧠410K/1M│📅12%│🪙0│💰~$1.24')
   await ui.unmount()
 })
 
@@ -142,7 +142,7 @@ test('tokens count with each response, once, and start over at /clear', async ($
   for await (const chunk of $.turn.step({ turnId: 'a', index: 0, model: 'm', messageCount: 1 })) chunks.push(chunk)
   expect(chunks).toEqual([{ kind: 'text', index: 0, text: 'hi' }])
   // During the turn already, and not again when it ends.
-  expect(await shown()).toBe('🌿fix/login│🧠410K/1M│📅12%│🪙7K│💰~$1.24')
+  expect(await shown()).toBe('🧠410K/1M│📅12%│🪙7K│💰~$1.24')
   const turn = { answer: '', durationMs: 1, isAborted: false, reason: 'answer' } as const
   await $.turn.complete({ ...turn, turnId: 'a', usage: cost })
   expect(await shown()).toContain('🪙7K')
@@ -175,7 +175,7 @@ test('a response passes on unchanged when counting it fails', async ($, on) => {
   expect(step.value).toEqual(response)
   // The count did fail: it stays at zero.
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('🌿fix/login│🧠410K/1M│📅12%│🪙0│💰~$1.24')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('🧠410K/1M│📅12%│🪙0│💰~$1.24')
   await ui.unmount()
 })
 
@@ -202,9 +202,9 @@ test('an expired cache tells what the next request writes again, until it did', 
   // A request in between moves the expiry.
   await respond()
   await clock.advance(HOUR - 1000)
-  expect(await shown()).toBe('🌿fix/login│🧠230K/1M│🪙0│💰~$3.00')
+  expect(await shown()).toBe('🧠230K/1M│🪙0│💰~$3.00')
   await clock.advance(1000)
-  expect(await shown()).toBe('🌿fix/login│🧠230K/1M│🧊230K to cache again│🪙0│💰~$3.00')
+  expect(await shown()).toBe('🧠230K/1M│🧊230K to cache again│🪙0│💰~$3.00')
   // A figure that says nothing of the cache leaves the warning.
   await $.session.measure({ context, rateLimits: [], changed: ['rateLimits'] })
   expect(await shown()).toContain('🧊')

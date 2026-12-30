@@ -1,5 +1,5 @@
 'use strict'
-// The session band's logic (docs/specs/workflow.md, Session band). tests/band/ draws it with `claude plugin test`.
+// The session band's logic (docs/specs/band.md). tests/band/ draws it with `claude plugin test`.
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const { execFileSync, spawnSync } = require('node:child_process')
@@ -132,7 +132,7 @@ test('no filter the repository configures runs, also with = in its name or in a 
   assert.deepEqual(ran(), ['ran-one', 'ran-sub', 'ran-two'])
 })
 
-const REPO = { folder: null, branch: 'fix/login', isDefault: false, devflow: null }
+const REPO = { folder: 'app', branch: 'fix/login', isDefault: false, devflow: null }
 const MAIN = { ...REPO, branch: 'main', isDefault: true }
 const USAGE = { tokens: 410_000, window: 1_000_000, percent: 41, limits: [], cost: null }
 const MODEL = { name: 'Opus 5.6', effort: 'high' }
@@ -143,17 +143,26 @@ const devflow = (approval, work, more = {}) =>
 
 test('the plain line, before and after the first response', async () => {
   const { line, textOf } = await text
-  assert.equal(textOf(line({ ...REPO, folder: 'app' }, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200)),
+  assert.equal(textOf(line(REPO, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200)),
     `📁 app │ 🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high`)
   // Tokens and cost show from zero on; a host that keeps no cost shows none.
   const none = { tokens: null, window: 0, percent: null, limits: [], cost: 0 }
-  assert.equal(textOf(line(REPO, none, 0, null, 200)), '🌿 fix/login │ 🧠 – │ 🪙 0 │ 💰 ~$0.00')
-  assert.equal(textOf(line({ ...REPO, folder: 'app', branch: null }, USAGE, 0, null, 200)), `📁 app │ ${CTX} │ ${NONE}`)
+  assert.equal(textOf(line(REPO, none, 0, null, 200)), '📁 app │ 🌿 fix/login │ 🧠 – │ 🪙 0 │ 💰 ~$0.00')
+  assert.equal(textOf(line({ ...REPO, branch: null }, USAGE, 0, null, 200)), `📁 app │ ${CTX} │ ${NONE}`)
+})
+
+test('the desktop line leaves out what the app shows itself, but no warning', async () => {
+  const { line, textOf } = await text
+  const at = (repo, state) => textOf(line({ ...repo, devflow: state }, USAGE, 908_000, MODEL, 200, null, true))
+  assert.equal(at(REPO, devflow('approved', 'editing')), `🔨 In progress │ ${CTX} │ 🪙 908K`)
+  assert.equal(at(REPO, null), `${CTX} │ 🪙 908K`)
+  assert.equal(at(MAIN, devflow(null, 'none')), `${CTX} │ 🪙 908K`)
+  assert.equal(at(MAIN, devflow(null, 'editing')), `🚨 editing main │ ${CTX} │ 🪙 908K`)
 })
 
 test('the stage follows the work', async () => {
   const { line } = await text
-  const at = (state, repo = REPO) => line({ ...repo, devflow: state }, USAGE, 0, null, 200)[1].text
+  const at = (state, repo = REPO) => line({ ...repo, devflow: state }, USAGE, 0, null, 200)[2].text
   assert.equal(at(devflow('missing', 'none')), '📝 Draft')
   assert.equal(at(devflow('approved', 'none')), '👍 Approved')
   const after = ['🔨 In progress', '📦 Committed', '🚀 Pushed']
@@ -166,7 +175,7 @@ test('the stage follows the work', async () => {
 test('a problem takes the place of the stage and only it is coloured', async () => {
   const { line, textOf } = await text
   const at = (state, repo = REPO) => textOf(line({ ...repo, devflow: state }, USAGE, 0, null, 200)).split(' │ ' + CTX)[0]
-  const here = '🌿 fix/login │ 🚨 '
+  const here = '📁 app │ 🌿 fix/login │ 🚨 '
   assert.equal(at(devflow('missing', 'editing')), here + 'not approved')
   assert.equal(at(devflow('stale', 'pushed')), here + 'changed after approval')
   assert.equal(at(devflow('invalid', 'none')), here + 'approval record invalid')
@@ -175,16 +184,16 @@ test('a problem takes the place of the stage and only it is coloured', async () 
   assert.equal(at(devflow(null, 'editing', { risks: 1 })), here + 'no contract for 1 listed path')
   assert.equal(at(devflow('approved', 'editing', { changes: ['a', 'b'].map(id => ({ id, approval: 'approved' })) })), here + '2 contracts')
   assert.equal(at('unknown'), here + 'devflow state unknown')
-  assert.equal(at(devflow(null, 'editing'), MAIN), '🚨 editing main')
-  assert.equal(at(devflow(null, 'none'), MAIN), '🌿 main')
-  assert.equal(at(null, MAIN), '🌿 main')
-  assert.deepEqual(line({ ...MAIN, devflow: devflow(null, 'editing') }, USAGE, 0, null, 200).map(part => part.tone), ['warning', 'dim', 'dim'])
+  assert.equal(at(devflow(null, 'editing'), MAIN), '📁 app │ 🚨 editing main')
+  assert.equal(at(devflow(null, 'none'), MAIN), '📁 app │ 🌿 main')
+  assert.equal(at(null, MAIN), '📁 app │ 🌿 main')
+  assert.deepEqual(line({ ...MAIN, devflow: devflow(null, 'editing') }, USAGE, 0, null, 200).map(part => part.tone), ['plain', 'warning', 'dim', 'dim'])
 })
 
 test('a limit shows only when the account has it, its reset and colour from 70%', async () => {
   const { line, textOf } = await text
   const resetsAt = new Date(2026, 11, 30, 14, 30).toISOString()
-  const parts = (...limits) => line({ ...REPO, branch: null }, { ...USAGE, limits }, 0, null, 200)
+  const parts = (...limits) => line(REPO, { ...USAGE, limits }, 0, null, 200, null, true)
   assert.equal(textOf(parts({ kind: 'seven_day', percent: 12.4, resetsAt })), `${CTX} │ 📅 12% │ ${NONE}`)
   assert.equal(textOf(parts({ kind: 'five_hour', percent: 70, resetsAt }, { kind: 'seven_day', percent: 90, resetsAt })),
     `${CTX} │ 🕔 70% 🔄 14:30 │ 📅 90% 🔄 12/30 14:30 │ ${NONE}`)
@@ -193,13 +202,13 @@ test('a limit shows only when the account has it, its reset and colour from 70%'
 
 test('an expired cache is named with what is cached again', async () => {
   const { line, textOf } = await text
-  assert.equal(textOf(line(REPO, USAGE, 0, null, 200, 230_000)), `🌿 fix/login │ ${CTX} │ 🧊 230K to cache again │ ${NONE}`)
+  assert.equal(textOf(line(REPO, USAGE, 0, null, 200, 230_000)), `📁 app │ 🌿 fix/login │ ${CTX} │ 🧊 230K to cache again │ ${NONE}`)
 })
 
 test('a narrow line drops the model, then the folder', async () => {
   const { cells, line, textOf } = await text
   const usage = { ...USAGE, limits: [{ kind: 'five_hour', percent: 35, resetsAt: null }], cost: 12.4 }
-  const at = columns => textOf(line({ ...REPO, folder: 'app', devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000))
+  const at = columns => textOf(line({ ...REPO, devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000))
   const rest = `🌿 fix/login │ 🚨 not approved │ ${CTX} │ 🧊 230K to cache again │ 🕔 35% │ 🪙 908K │ 💰 ~$12.40`
   const all = at(200)
   assert.equal(all, `📁 app │ ${rest} │ 🤖 Opus 5.6 high`)

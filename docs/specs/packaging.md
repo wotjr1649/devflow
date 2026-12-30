@@ -15,7 +15,7 @@ Contents: [Layout](#layout) · [Manifests](#manifests) · [Package](#package) ·
 | `skills/<independent>/` | `decision-interview`, `write-prompts`, `repo-instructions` and `write-docs`, the last three with `assets/` |
 | `skills/repo-setup/` | the independent setup skill that only the user invokes |
 | `.claude-plugin/`, `.codex-plugin/` | host manifests; `marketplace.json` and `.agents/plugins/` hold the local development catalogs |
-| `hooks/` | `hooks.json`, with one registration each for `SessionStart` and `PreToolUse`, generated `core.json` and the [guard](workflow.md#edit-guard) `guard.cjs`; for Claude Code alone `claude-band.json` and `band/`, the [session band](workflow.md#session-band) |
+| `hooks/` | `hooks.json`, with one registration each for `SessionStart` and `PreToolUse`, generated `core.json` and the [guard](workflow.md#edit-guard) `guard.cjs`; for Claude Code alone `claude-band.json` and `band/`, the [session band](band.md) |
 | `scripts/` | `verify.sh` (the one gate command), `build-core-hook.cjs`, `build-plugin-package.cjs` and other development tools |
 | `tests/`, `evals/` | the test suite and eval cases |
 | `docs/specs/`, `docs/design/`, `docs/research/` | contracts, design decisions, sourced host facts |
@@ -32,7 +32,7 @@ No agent definitions or session state tool. Private material stays in ignored `.
   `tests/devflow-config.test.js` checks the versions match.
 - Both hosts discover the two [hook definitions](../development.md#core-delivery) in `hooks/hooks.json`.
   Do not also declare them in either manifest. The Claude manifest names one file more, `hooks/claude-band.json`, with the types and the
-  `band` option of the [session band](workflow.md#session-band). The Codex manifest names no hooks, only `skills` and its `interface`; its privacy and terms URLs point at
+  `band` option of the [session band](band.md). The Codex manifest names no hooks, only `skills` and its `interface`; its privacy and terms URLs point at
   an immutable commit of `docs/policies.md`, the last one that changed it (`tests/links.test.js` checks this).
 - Descriptions say what the plugin does and name no retired mechanism.
 

@@ -1,4 +1,4 @@
-// The session band (docs/specs/workflow.md, Session band): one line above the prompt, in Claude Code only.
+// The session band (docs/specs/band.md): one line above the prompt, in Claude Code only.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, ModelUsage, Register, SessionCost, SessionPromptCache, SessionRateLimit } from 'claude-code'
 
@@ -158,10 +158,8 @@ export const register: Register = (on, options) => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const found = await read($, repo)
     if (e.props.hasSurvey || !found) return next(e)
-    // The desktop app names the folder, model and effort under its prompt box.
-    const isDesktop = e.surface === 'desktop'
-    const shown = isDesktop ? { ...found, folder: null } : found
-    const parts = line(shown, await read($, usage), await read($, spent), isDesktop ? null : await read($, model), e.props.bodyColumns, await read($, cold))
+    const figures = [await read($, usage), await read($, spent), await read($, model)] as const
+    const parts = line(found, ...figures, e.props.bodyColumns, await read($, cold), e.surface === 'desktop')
 
     const { Box, Text } = $.ui.resolve(e)
     return (

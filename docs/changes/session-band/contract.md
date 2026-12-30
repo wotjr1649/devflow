@@ -12,11 +12,11 @@ much context, plan limit, tokens and money the session uses. It arrives with the
 2. A problem replaces the stage or marks the branch, in English, after `🚨`: edits on the default branch, a contract that is not
    approved once work began, changed after approval or has an invalid record, listed paths without a contract, several contracts,
    and a state that cannot be read. A missing or failing helper never reads as approved. Check: a test for each.
-3. The band also shows the branch 🌿, context use 🧠 and each plan limit the account has 🕔 📅 in figures, coloured from 70% and 85%, the
-   reset time from 70%, the session's tokens 🪙 without cache reads and its cost as `💰 ~$1.24`, `~` for the host's estimate, both
-   from zero on, and `🧊` with the tokens to be cached again only once the prompt cache has expired. The terminal and the desktop app show the same
-   line; the terminal alone adds the name of the project folder 📁, without its path, and the model 🤖, which the desktop app shows
-   itself. Dots, the contract name and bars appear in neither. Check: tests of the text and drawing.
+3. The band also shows context use 🧠 and each plan limit the account has 🕔 📅 in figures, coloured from 70% and 85%, the reset time
+   from 70%, the session's tokens 🪙 without cache reads and its cost as `💰 ~$1.24`, `~` for the host's estimate, both from zero on, and
+   `🧊` with the tokens to be cached again only once the prompt cache has expired. The terminal alone adds the name of the project folder
+   📁, without its path, the branch 🌿 and the model 🤖, which the desktop app shows itself. A warning of edits on the default branch
+   shows in both. Dots, the contract name and bars appear in neither. Check: tests of the text and drawing.
 4. When the line is too wide it drops the model, then the folder. Branch, stage, figures with tokens and cost, and warnings stay.
    Check: a test at each step.
 5. A plugin option, on by default, turns off the band alone; core delivery and the edit guard keep working. The band never hides or
@@ -41,12 +41,15 @@ status line script and settings, the version change, the release and host update
 - The owner chose the items, emoji labels and English stage names. After seeing the first build the owner took out the dots, the contract
   name, the folder and the bars, and had `Editing` renamed, which read as Claude editing at that moment (2026-12-30). Dots changed
   between three and five, moved back after a push and looked finished before review and merge.
-- After seeing the second build the owner asked for tokens and cost at all times and for the folder name in the terminal again (2026-12-30).
+- After seeing the second build the owner asked for tokens and cost at all times and for the folder name in the terminal again, and
+  then took the branch out of the desktop line, which the app shows already (2026-12-30).
 - Warnings are in English, as all tracked text here. The owner's trial version had them in Korean.
 - Technical: a separate `hooks/claude-band.json`, named only in the Claude manifest, loads a module in `hooks/band/`. ponytail 5.3.3
   ships its band to both hosts this way. A trial copy of this repository with that layout passed `claude plugin validate`.
 - Technical: CI tests the logic with Node alone. Drawing tests need `claude plugin test`, so they run locally and the pull request
   records them. No dependency is added.
+- Technical: the band's specification is a file of its own, `docs/specs/band.md`. `docs/specs/workflow.md` has no room for it under the
+  5,000 token limit and only names it.
 - The stage is computed and never stored, which keeps the rule against work memory. Token totals live only in the host's session state.
 
 ## Risks and undo

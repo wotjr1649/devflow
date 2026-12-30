@@ -6,8 +6,8 @@ export type Work = 'none' | 'editing' | 'committed' | 'pushed'
 /** `isEdited`: the folder differs from the default branch. `risks`: changed paths the project's risk list covers. */
 export type Devflow = { changes: Change[]; isEdited: boolean; risks: number; work: Work }
 export type Repo = {
-  /** Its name alone; null where the surface shows it. */
-  folder: string | null
+  /** Its name alone. */
+  folder: string
   branch: string | null
   isDefault: boolean
   /** null: the project does not use devflow. `unknown`: its changes could not be read. */

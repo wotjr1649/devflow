@@ -83,14 +83,16 @@ const toneOf = (percent: number): Tone => (percent >= NEAR_FULL ? 'error' : perc
 
 const shorten = (text: string, most: number) => (text.length > most ? text.slice(0, most - 1) + '…' : text)
 
-export function line(repo: Repo, usage: Usage, spent: Spent, model: Model | null, columns: number, cold: Cold = null): Part[] {
+/** `isDesktop`: the desktop app names the folder, branch, model and effort itself. */
+export function line(repo: Repo, usage: Usage, spent: Spent, model: Model | null, columns: number, cold: Cold = null, isDesktop = false): Part[] {
   const parts: Part[] = []
-  if (repo.folder !== null) parts.push({ label: ICON.folder, text: repo.folder, tone: 'plain', drop: 2 })
+  if (!isDesktop) parts.push({ label: ICON.folder, text: repo.folder, tone: 'plain', drop: 2 })
   if (repo.branch) {
-    const branch = shorten(repo.branch, 40)
+    const text = shorten(repo.branch, 40)
     // Only devflow keeps edits off the default branch; elsewhere working there is ordinary.
     const isWrongPlace = repo.isDefault && repo.devflow !== null && repo.devflow !== 'unknown' && repo.devflow.isEdited
-    parts.push(isWrongPlace ? { label: ICON.problem, text: `editing ${branch}`, tone: 'warning' } : { label: ICON.branch, text: branch, tone: 'plain' })
+    if (isWrongPlace) parts.push({ label: ICON.problem, text: 'editing ' + text, tone: 'warning' })
+    else if (!isDesktop) parts.push({ label: ICON.branch, text, tone: 'plain' })
   }
   parts.push(...devflowParts(repo))
   const size = usage.tokens === null ? '–' : `${count(usage.tokens)}/${count(usage.window)}`
@@ -104,7 +106,7 @@ export function line(repo: Repo, usage: Usage, spent: Spent, model: Model | null
   parts.push({ label: ICON.tokens, text: count(spent), tone: 'dim' })
   // The host's estimate at list price, not a bill.
   if (usage.cost !== null) parts.push({ label: ICON.cost, text: '~$' + usage.cost.toFixed(2), tone: 'dim' })
-  if (model) parts.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim', drop: 1 })
+  if (model && !isDesktop) parts.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim', drop: 1 })
 
   for (const step of [1, 2]) {
     if (cells(textOf(parts)) <= columns) break

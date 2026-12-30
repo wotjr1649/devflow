@@ -52,6 +52,19 @@ reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manua
 
 [Version-specific release and CI evidence](https://github.com/wotjr1649/devflow/releases)
 
+### Session band in Claude Code
+
+Claude Code shows one line above the prompt with the stage of your change and what the session uses. The desktop app names the
+folder, branch and model itself, so its line leaves them out. Codex has none.
+
+```text
+📁 app │ 🌿 fix/login │ 🔨 In progress │ 🧠 410K/1M │ 🕔 24% │ 📅 12% │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high
+```
+
+`🚨` marks a problem such as `not approved`. The cost is Claude Code's estimate at list price, not a bill. The
+[band spec](docs/specs/band.md) lists every part. The band needs Claude Code 2.1.304 or later (from its documentation; run on 2.1.358 only). To turn off the band alone, set
+**Session band** to false in `/config` in a terminal session. The core rules and the edit guard stay on.
+
 ## Use
 
 | Task | Example request | First result | When you approve |
@@ -147,6 +160,8 @@ release channel ([distribution](docs/specs/packaging.md#distribution)).
 - The guard needs Node.js 24 or later on your PATH, Claude Code 2.1.295 or later and Codex 0.175.0 or later. Without Node.js every
   such edit is blocked, also outside Git. Claude Code cannot turn off this hook alone: disabling the plugin or all hooks also removes the core rules.
   In Codex an update may block every patch until you trust the hooks again.
+- The [session band](docs/specs/band.md) is a hint: it proves no review or merge, and shows a merge only after a fetch. It
+  reads the figures Claude Code already holds, writes no file and uses no network.
 - Delegated agents are the hosts' built-ins (`general-purpose` in Claude Code, `spawn_agent` in Codex); this plugin
   installs no agent definitions. A role's limits are instructions, not tool restrictions. See
   [host facts](docs/research/host-facts.md).
@@ -163,7 +178,7 @@ Installing and updating a host remain owner actions.
 
 - [Current design decisions](docs/design/current-decisions.md)
 - [Workflow](docs/specs/workflow.md) · [safety](docs/specs/safety.md) · [checks](docs/specs/checks.md) ·
-  [skills](docs/specs/skills.md) · [repository](docs/specs/repository.md) · [packaging](docs/specs/packaging.md) ·
+  [skills](docs/specs/skills.md) · [repository](docs/specs/repository.md) · [packaging](docs/specs/packaging.md) · [session band](docs/specs/band.md) ·
   [local development and checkout verification](docs/development.md)
 - [Data handling and terms of use](docs/policies.md)
 

@@ -282,6 +282,12 @@ remote protection already stops a push, and #518 let an explicit request edit th
 in every repository without a request lifting it. The guard parses no shell command: it covers the hosts' own edit tools, and a failure
 blocks instead of silently dropping the protection. Blocking every uncertain default was rejected, because a new branch would not always clear it.
 
+**The session band** ([spec](../specs/band.md)) shows the user the state of a change without asking the model (owner,
+2026-12-30). It ships with the plugin, whole and on by default, because Claude Code draws one row per plugin: a band with only the stage would
+need a second plugin for the figures. The stage is computed at each refresh, so no work memory returns. It is display only and decides
+nothing. The stage is a word alone. Dots were built and taken out: they changed between three and five, moved back after a push and looked
+finished before review and merge. A process of its own runs Git, since a mod can add environment variables but not remove inherited ones.
+
 **Revisit when.** Review repeatedly misses weakened tests or unsafe public text, or the same defect reproduces in
 instructions and real use. Before adding a mechanism, confirm the cause of the failure and the effect to protect.
 

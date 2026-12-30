@@ -11,3 +11,5 @@ CLAUDE.local.md
 
 node_modules/
 /evals/results/
+# Claude Code writes it where it loads this checkout as a plugin.
+/tsconfig.json

@@ -11,7 +11,7 @@ Contents: [Contract owners](#contract-owners) · [Stage boundaries](#stage-bound
 
 Each contract has one owner: workflow (this file), [safety](safety.md), [checks](checks.md) (the helper and the gate),
 [skills](skills.md) (text agents read and its budgets), [repository](repository.md) (project files and the merge gate),
-[packaging](packaging.md) (layout, manifests, distribution, release) and [eval](eval.md) with
+[packaging](packaging.md) (layout, manifests, distribution, release), [band](band.md) (the session band) and [eval](eval.md) with
 [eval-behavior](eval-behavior.md). The owner wins over other files; fix a wrong owner rather than working around it.
 
 ## Stage boundaries

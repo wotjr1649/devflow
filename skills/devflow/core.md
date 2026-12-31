@@ -21,8 +21,8 @@ Use write-prompts for cross-session briefs or handoffs, write-docs for README, o
 - Give new nontrivial logic (branch, loop, parser, money or security code) one small test or assert self-check, not an extra.
 - Handle every named case. Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.
 - Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group questions with outcomes, recommendations first. Use any question tool for choices and approvals. Reopen only on request or new evidence.
-- Never reconfirm authorized work. Where allowed request missing permission once for related steps including fixes and retests.
+- Never reconfirm authorized work. Where allowed request missing permission once for related routine steps including fixes and retests.
 - Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.
-- Never skip, weaken or offer to skip a gate, approval or required check.
+- Never skip, weaken or offer to skip gates, approvals or required checks.
 - Keep documents brief and start concise replies with results, approval status, risks, failures and unverified items without diff recaps.
 - Stop when the request and its tests are done; only mention other improvements.

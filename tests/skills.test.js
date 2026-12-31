@@ -251,9 +251,9 @@ const WORKING_RULES = [
   '- Give new nontrivial logic (branch, loop, parser, money or security code) one small test or assert self-check, not an extra.',
   '- Handle every named case. Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.',
   '- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group questions with outcomes, recommendations first. Use any question tool for choices and approvals. Reopen only on request or new evidence.',
-  '- Never reconfirm authorized work. Where allowed request missing permission once for related steps including fixes and retests.',
+  '- Never reconfirm authorized work. Where allowed request missing permission once for related routine steps including fixes and retests.',
   '- Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.',
-  '- Never skip, weaken or offer to skip a gate, approval or required check.',
+  '- Never skip, weaken or offer to skip gates, approvals or required checks.',
   '- Keep documents brief and start concise replies with results, approval status, risks, failures and unverified items without diff recaps.',
   '- Stop when the request and its tests are done; only mention other improvements.',
 ]
@@ -301,7 +301,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
 // Readers of the earlier texts guessed whether, and from which commit, the next part starts (next-part-wording).
 test('the next part of an approved contract starts after a confirmed merge without asking, and each merge is still asked', () => {
   const build = section(read(CONTRACT), '## Build').replace(/\s+/g, ' ')
-  assert.ok(build.includes("Put the whole build order in every PR body. The approved contract is the request for every part: after each merge fetch the default branch and start the next without asking, on a new branch from it or on that part's existing one. Name the next part when asking to merge. Wait if the user says so, and until the merge and passing default-branch CI, if any, are confirmed. Each merge still needs its own grant."))
+  assert.ok(build.includes("Put the whole build order in every PR body. The approved contract is the request for every part: after each merge fetch the default branch and start the next without asking, on a new branch from the fetched tip or on that part's existing one. Name the next part when asking to merge. Wait if the user says so, and until the merge and passing default-branch CI, if any, are confirmed. Each merge still needs its own grant."))
   const merge = section(read(DEPLOY), '## Merge')
   assert.ok(merge.indexOf("With parts left, follow Contract's Build.") > 0 && merge.indexOf("With parts left, follow Contract's Build.") < merge.indexOf('`gh pr merge'), 'seen before the merge is asked')
   assert.ok(read('docs/specs/workflow.md').replace(/\s+/g, ' ').includes('After a part merges and any default branch CI passes, the next starts without asking, on its own branch or from the fetched default branch, unless the user says to wait. The merge question names it.'))

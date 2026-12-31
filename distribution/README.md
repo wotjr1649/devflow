@@ -48,4 +48,8 @@ The core also carries the working rules. They apply in every conversation and ha
 switch. Required approvals and checks stay in force. An approval record shows what was approved, not by whom: where you
 must prove the approver, use your host's required reviews and branch protection.
 
+To enforce approvals in CI, run the gate script on every pull request, taken from the base commit, and list the workflow file and
+both scripts in `docs/risk-paths.txt`, or one pull request can switch the gate off for the next. The gate cannot judge the pull request
+that adds it. The [source README](https://github.com/wotjr1649/devflow#adopt-devflow-in-an-existing-project) has the steps.
+
 The package commit identifies its source. License and source credits accompany the package.

@@ -35,10 +35,8 @@ An unmet condition holds the dependent step. Continue permitted work and report 
 | Incident diagnosis and recovery | Compare the signal with a healthy case. After authorized recovery verify version and health. Pass the original symptom and evidence to follow-up. | Recovery alone cannot establish cause. Label hypotheses and name a check that distinguishes them. |
 | Follow-up on a fix or recurrence | Compare available prior findings, changes and results. Connect symptom, fix and regression check in the existing PR or report. Close only supported outcomes. | If the symptom returns despite a passing check, identify what it missed or report the gap. Reopen diagnosis and use normal change rules for repairs. |
 
-Requirements define the outcome. Design chooses how to meet it. Both fit in one contract because the owner
-approves the scope and risks together. A failing test can precede a bug fix and affected checks run during coding,
-so implementation and testing interleave. Only results establish verification. Monitoring can start during rollout
-because a regression must stop it. Seeing a signal authorizes neither recovery nor a code change.
+Requirements and design fit in one contract because the owner approves the scope and risks together. Implementation
+and testing interleave. Only results establish verification. Monitoring starts during rollout because a regression must stop it. Seeing a signal authorizes neither recovery nor a code change.
 
 ## Levels
 
@@ -112,32 +110,33 @@ need no such lookup.
 - A finding is what breaks the request, the contract, a check, or the base's project rules or `REVIEW.md`, what exposes data or
   widens access, or what a user would plausibly meet. Style is none.
 - After fixes, rerun affected tests and report what changed since the review. There is no second review. Only a fix to code that
-  starts a program or allows or blocks an action is checked once, with what it affects, by the same reviewer, else a fresh one.
-  Fixes from that check are tested and named as unchecked. Ask the user if a fix would change the approach.
+  starts a program or allows or blocks an action, and a default branch merge Git did not make alone, is checked once, with what it
+  affects, by the same reviewer, else a fresh one, never its author. Fixes from that check are tested and named as unchecked. Ask the
+  user if a fix would change the approach.
 - In the pull request body, give the base and head SHAs at review and at verification. For a working tree review,
   show which commit matches the reviewed diff and how. For each later PR commit, link its SHA to the findings fixed
-  and the affected test commands and results, or show that a default branch merge preserved the PR diff. Compare
-  the full PR diffs immediately before and after the merge using the recorded PR base and head from each point in time.
-  Compare from the respective merge bases using the same options
-  for both (for example `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames <base>...<head>`).
-  Matching added and removed lines alone cannot establish identical diffs. A difference in context holds the merge
-  without establishing a behavior change. Verify that the first parent is the preceding PR head. Every other
-  parent must be reachable from the default branch tip recorded for that time in the PR evidence. The current tip
-  alone cannot establish this. Hold on missing proof, unexpected ancestry or changed diff. Mark gaps unverified even
-  if CI passes.
+  and the affected test commands and results. For a default branch merge show instead, and hold on missing proof:
+  - It has exactly two parents: the preceding PR head, then one reachable from the default branch tip recorded for that time
+    in the PR evidence, not just from the current tip.
+  - The full PR diffs right before and after it match, from the merge bases of the recorded base and head with the same
+    options (for example `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames <base>...<head>`).
+    Matching added and removed lines are not enough.
+  - If they differ, as whenever both sides changed one file, the merge passes if Git made it alone:
+    `git show --remerge-diff --no-ext-diff --no-textconv <merge>` prints nothing and no merge driver is configured, since one can
+    drop a change unseen. Otherwise, or with a Git before 2.35, it gets the one check above.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.
 - Outside review comments and failed checks count as findings. Each finding is fixed or refuted with evidence, and anything
   else the reviewer names stays unfixed, in one line each. A required check must still pass.
 - After two failed fixes for one problem, stop and ask the user. Reproduction and diagnosis do not count.
-- In every independent review, match each observable requested outcome and any contract criteria to checks and results.
+- In every independent review, match each requested outcome and contract criterion to checks and results.
   Reuse evidence and mark gaps unverified even when CI passes. Check the affected failure or preservation case when
   changed error handling may hide failure or a fix may break behavior the contract preserves.
 - Record the checks and their commands and results, the outcome mapping, the reviewer, reviewed commit, head,
   outcomes of findings, risk and undo in the pull request body or, without a pull request, the report. The body of a contract
   change carries one `Change: <id>` line. Issues are optional and linked as `Refs #<n>`.
-- There is no work memory: no progress, next action or session record is stored. The documents, the working tree, Git and the
-  pull request are enough to continue.
+- No progress, next action or session record is stored. The documents, working tree, Git and pull request are enough to
+  continue.
 
 ## Which change
 
@@ -196,15 +195,15 @@ read only skill files from the first call and report gaps. Keep required checks 
 
 - Before rollout, verify the artifact, target environment, health baseline, signals, window, stop criteria and viable
   rollback target and procedure. Hold on any gap.
-- During rollout, compare the target's signals with baseline. Stop on regression. Report the version, environment,
-  observed interval and results. Missing samples leave health unverified until evidence covers the agreed window.
+- During rollout, compare the target's signals with baseline and stop on regression. Report version, environment,
+  observed interval and results. Health stays unverified until evidence covers the agreed window.
 
 ### Diagnosis and recovery
 
 - A rollback verifies its target and grant first, and the restored version and health afterwards.
 - Diagnosis is read-only. Tie the signal to a revision or artifact, compare with a healthy case and reproduce minimally
-  when possible. Cite evidence for observations and label hypotheses. Recovery proves no cause. If evidence is missing
-  or the symptom does not reproduce, report the gap and the next check to distinguish causes.
+  when possible. Cite evidence for observations and label hypotheses. Recovery proves no cause. Without evidence or a
+  reproduction, report the gap and the next check to distinguish causes.
 
 ### Follow-up
 

@@ -283,8 +283,8 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   // One look at a fix, only where a wrong one runs a program or lets something through.
-  assert.match(flat(REVIEW), /report what changed since the review, without a second one\. The same reviewer, else a fresh one, checks once only fixes to code that starts programs or allows or blocks actions, with what they affect\. Report later fixes unchecked\./)
-  assert.match(flat('docs/specs/workflow.md'), /There is no second review\. Only a fix to code that starts a program or allows or blocks an action is checked once, with what it affects, by the same reviewer, else a fresh one\. Fixes from that check are tested and named as unchecked\./)
+  assert.match(flat(REVIEW), /report what changed since the review, without a second one\. The same reviewer, else a fresh one, checks once only fixes to code that starts programs or allows or blocks actions and default-branch merges Git did not make alone, with what they affect\. Report later fixes unchecked\./)
+  assert.match(flat('docs/specs/workflow.md'), /There is no second review\. Only a fix to code that starts a program or allows or blocks an action, and a default branch merge Git did not make alone, is checked once, with what it affects, by the same reviewer, else a fresh one, never its author\. Fixes from that check are tested and named as unchecked\./)
   // A review in this session has the same inputs and limits as one by a fresh agent.
   assert.match(flat(REVIEW), /Review here unless .* Either review needs - repository, base and head, .*- read-only scope, no publishing or delegation/)
   // A PR stacked on this head contains its commits, so its count always drops to zero.
@@ -294,6 +294,21 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   assert.ok(read(ENTRY).includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
   // No audit of a contract's text (slim-contract).
   for (const rel of [CORE, ENTRY, CONTRACT, ADOPT, REVIEW, DEPLOY, 'docs/specs/workflow.md', 'docs/specs/safety.md']) assert.doesNotMatch(read(rel), /\baudit/i, rel)
+})
+
+// Two sides that changed one file always change the full diff, so a merge Git made alone passes and any other gets one check (merge-main-check).
+test('a merge into the pull request and a risky fix have a way through the merge conditions, and the project picks the merge method', () => {
+  const flat = rel => read(rel).replace(/\s+/g, ' ')
+  const merge = section(read(DEPLOY), '## Merge').replace(/\s+/g, ' ')
+  assert.match(merge, /Later commits only fix findings or merge the default branch with two parents: the prior PR head, then one reachable from the default tip recorded then\./)
+  assert.match(merge, /Full PR diffs from each merge base match, or without merge drivers `git show --remerge-diff <merge>` prints nothing\./)
+  assert.match(merge, /Merges failing both and fixes to code that starts programs or allows or blocks actions had one check by a reviewer not their author\. Its fixes are tested and named unchecked\./)
+  assert.match(merge, /`gh pr merge <n> --match-head-commit <sha>` with the project's method, else `--merge`,/)
+  const spec = flat('docs/specs/workflow.md')
+  assert.match(spec, /exactly two parents: the preceding PR head, then one reachable from the default branch tip recorded for that time in the PR evidence, not just from the current tip\./)
+  assert.match(spec, /the merge passes if Git made it alone: `git show --remerge-diff --no-ext-diff --no-textconv <merge>` prints nothing and no merge driver is configured/)
+  assert.match(spec, /Otherwise, or with a Git before 2\.35, it gets the one check above\./)
+  assert.match(flat('docs/specs/repository.md'), /- Merge commits only, to keep reviewed commits\./)
 })
 
 test('a missing check holds dependent work and an existing grant covers only its target and conditions', () => {

@@ -227,6 +227,12 @@ protection, which both hosts share. The deploy reference guards other open pull 
 placed before `--not` passes wrongly. It exempts no pull request stacked on the candidate with the same base: a candidate
 cut from the middle of another pull request would merge that one's commits.
 
+A merge of the default branch into a pull request passes when the full diff stays the same or when Git made it alone, and otherwise a
+reviewer checks that merge once (owner, 2026-12-31, merge-main-check). Until then only the same diff passed, and the rule named no way on. A
+file both sides changed always alters the diff: 12 of 34 such merges here did, and Git had made 10 of them alone.
+`git show --remerge-diff` repeats the merge and shows what a person changed. It runs configured merge drivers too, so with one an empty result
+proves nothing. The deploy reference uses the project's merge method, since merge commits are this repository's own rule.
+
 The `change-approval` job holds a pull request that touches a path in `docs/risk-paths.txt` or a change folder without
 naming an approved, unfinished change, unless only that change's documents move. Before, the author alone decided whether a change needed an approval, and a finished,
 unrelated change could be named (2026-12-23, simplify-workflow). The base's scripts and list judge. It is its

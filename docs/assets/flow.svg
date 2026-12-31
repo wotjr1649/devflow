@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="390" viewBox="0 0 910 390" role="img" aria-label="Everyday changes go straight from agreeing on what counts as done, to building on a task branch, to one review per pull request by another AI agent, to a merge you decide on. Only changes to paths you list, work that needs several pull requests, and changes you request a contract for take a detour, where you approve a contract before building. If the contract has parts left after a merge, the next part starts.">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker>
+    <linearGradient id="both"><stop offset="0.5" stop-color="#38bdf8"/><stop offset="0.5" stop-color="#fbbf24"/></linearGradient>
+  </defs>
+  <rect width="910" height="390" rx="20" fill="#0f172a"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M110 236H800" stroke="#38bdf8" stroke-width="7"/>
+    <path d="M110 236C110 130 150 88 225 88S340 130 340 196" stroke="#fbbf24" stroke-width="7"/>
+    <path d="M800 196C800 120 370 120 364 198" stroke="#94a3b8" stroke-width="3" stroke-dasharray="2 9" marker-end="url(#arrow)"/>
+  </g>
+  <circle cx="225" cy="88" r="33" fill="#1e293b" stroke="#fbbf24" stroke-width="3.5"/>
+  <g transform="translate(207 70) scale(1.5)" fill="none" stroke="#fbbf24" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 14l2 2 4-4"/></g>
+  <circle cx="110" cy="236" r="33" fill="#1e293b" stroke="url(#both)" stroke-width="3.5"/>
+  <g transform="translate(92 218) scale(1.5)" fill="none" stroke="#e2e8f0" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M8.5 10.5l2.3 2.3 4.7-4.6"/></g>
+  <circle cx="340" cy="236" r="33" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5"/>
+  <g transform="translate(322 218) scale(1.5)" fill="none" stroke="#38bdf8" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></g>
+  <circle cx="570" cy="236" r="33" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5"/>
+  <g transform="translate(552 218) scale(1.5)" fill="none" stroke="#38bdf8" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.8 10.6l2 2 3.6-3.7"/></g>
+  <circle cx="800" cy="236" r="33" fill="#1e293b" stroke="#fbbf24" stroke-width="3.5"/>
+  <g transform="translate(782 218) scale(1.5)" fill="none" stroke="#fbbf24" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8v8M6 8c0 3 4 4 9.5 4"/></g>
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif">
+  <text x="284" y="57" font-size="20" fill="#fde68a" font-weight="700" text-anchor="start">You approve a contract</text>
+  <text x="284" y="82" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="start">Only for paths you list, several pull requests, or when you ask for one</text>
+  <text x="585" y="133" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">If the contract has parts left, the next part starts</text>
+  <text x="110" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">Agree</text>
+  <text x="110" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">Settle what counts as done</text>
+  <rect x="32" y="344" width="156" height="27" rx="13.5" fill="none" stroke="url(#both)" stroke-width="1.5"/>
+  <text x="110" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">You + AI agent</text>
+  <text x="340" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">Build</text>
+  <text x="340" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">Edit and test on a task branch</text>
+  <rect x="262" y="344" width="156" height="27" rx="13.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="340" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">AI agent</text>
+  <text x="570" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">Review</text>
+  <text x="570" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">Once per pull request</text>
+  <rect x="492" y="344" width="156" height="27" rx="13.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="570" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">Another AI agent</text>
+  <text x="800" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">Merge</text>
+  <text x="800" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">Only when you ask</text>
+  <rect x="722" y="344" width="156" height="27" rx="13.5" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="800" y="363" font-size="14.5" fill="#fde68a" font-weight="400" text-anchor="middle">You decide</text>
+  </g>
+</svg>

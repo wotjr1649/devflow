@@ -53,6 +53,6 @@ must prove the approver, use your host's required reviews and branch protection.
 
 To enforce approvals in CI, run the gate script on every pull request, taken from the base commit, and list the workflow file and
 both scripts in `docs/risk-paths.txt`, or one pull request can switch the gate off for the next. The gate cannot judge the pull request
-that adds it. The [source README](https://github.com/wotjr1649/devflow#adopt-devflow-in-an-existing-project) has the steps.
+that adds it. The [guide](https://github.com/wotjr1649/devflow/blob/main/docs/guide.md#adopt-devflow-in-an-existing-project) has the steps.
 
 The package commit identifies its source. License and source credits accompany the package.

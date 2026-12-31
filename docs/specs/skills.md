@@ -20,7 +20,7 @@ Applies to AGENTS.md, SKILL.md, references and briefs. It follows
 5. Point to a document with the situation that calls for it, never with an always-read list.
 6. Mark what holds for one host only.
 7. State rules in effect now. Measurements and history go to Git and the pull request.
-8. Committed text is English. Issues, pull request bodies and reports follow the project's language rule.
+8. Committed text is English, except a translated `README.<code>.md` and its images. Issues, pull request bodies and reports follow the project's language rule.
 
 ## Skill layout
 

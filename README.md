@@ -70,8 +70,8 @@ plugin 63 of 78) differed no more than chance can explain.
 
 The [comparison](https://github.com/wotjr1649/devflow/releases/tag/package-v0.24.0) of December 2026 ran 13 tasks three times each with Claude Sonnet 5.6 and Opus 5.6 on Windows. devflow's
 author wrote the tasks, chose the first two rows after seeing the results, and had shaped the rules with the three tasks behind
-"15 of 18", so it is no general rate. The [last row and the defects](docs/changes/trim-dated-wording/contract.md#decisions) were counted
-later and led to a new rule. No comparison has been run since.
+"15 of 18", so it is no general rate. The [last row and the defects](docs/changes/trim-dated-wording/contract.md#decisions) are
+recorded separately and led to a new rule. No comparison has been run since.
 
 ## Install
 

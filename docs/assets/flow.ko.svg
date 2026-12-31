@@ -12,7 +12,7 @@
   <text x="212" y="94" font-size="16" fill="#cbd5e1">사용자만 답할 수 있는 것은 묻습니다.</text>
   <rect x="84" y="136" width="316" height="112" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
   <text x="242" y="165" font-size="20" font-weight="700" fill="#fde68a">계약</text>
-  <text x="242" y="189" font-size="16" fill="#cbd5e1">코드 작성 전에 한 쪽을 승인합니다.</text>
+  <text x="242" y="189" font-size="16" fill="#cbd5e1">코드 작성 전에 내용을 승인합니다.</text>
   <text x="242" y="210" font-size="16" fill="#cbd5e1">지정한 경로, 여러 PR,</text>
   <text x="242" y="231" font-size="16" fill="#cbd5e1">직접 요청했을 때만 필요합니다.</text>
   <rect x="24" y="276" width="376" height="68" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>

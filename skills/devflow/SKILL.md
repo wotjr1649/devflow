@@ -12,7 +12,7 @@ Read [Deploy](references/deploy.md) for merges including review blockers, rollou
 
 For `docs/changes/` prefer name then branch diff/suffix or PR `Change:` then sole unfinished, else ask.
 
-Status checks approval, branch diff and PR read-only. User handoffs are requests, not grants: start now within gates.
+Status checks approval, branch diff and PR read-only. Start the user's handoff now within gates; it grants nothing.
 
 ## Gates
 - Count the list itself if listed or if base CI rejects missing approval for the target branch and path. Skip advisory jobs. Check adds, deletes and both rename paths. Match list and entries by NFC, uppercase, lowercase. Reject multiple lists. If unclear hold and ask.

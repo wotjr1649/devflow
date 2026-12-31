@@ -1,6 +1,6 @@
 # Contract
 
-The core names the only cases; neither the subject nor the size of a change brings one. Only list edits exempt listed paths. Get missed approval with diff.
+The core names the only cases; neither the subject nor the size of a change brings one. An ordinary request needs none. Only list edits exempt listed paths. Get missed approval with diff.
 
 ## Write it
 Until the user answers the open decisions, change no draft, not even to fill an obvious gap; name the gap in your reply. Then fill in the [template](../assets/contract.md) at `docs/changes/<id>/contract.md`. Multiple PRs add an empty sibling `open` until the last deletes it.

@@ -175,7 +175,7 @@ test('each read waits and copies the active skill directory verbatim for one lin
   assert.ok(entry.indexOf('](core.md)') < entry.indexOf(rule))
   assert.ok(entry.indexOf(rule) < entry.indexOf('references/'))
   assert.ok(entry.includes('[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request.'))
-  assert.ok(entry.includes('Status checks approval, branch diff and PR read-only. User handoffs are requests, not grants: start now within gates.'))
+  assert.ok(entry.includes("Status checks approval, branch diff and PR read-only. Start the user's handoff now within gates; it grants nothing."))
   // The gate cuts a line at #, so a path with one would name another folder.
   assert.ok(section(entry, '## Risk paths').includes('# starts comments. UTF-8 root-relative paths cover descendants and reject # * ? [ ], edge whitespace,'))
 })
@@ -282,7 +282,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   assert.ok(section(read(CORE), '## When to use devflow').includes('Load devflow before list edits (also renames and spelling variants), contracts, approval or review. Only listed paths, multiple PRs or user requests require owner-approved contracts before code. Cite commands/results or gaps per agreed outcome.'))
   assert.match(section(read(ENTRY), '## Gates'), /Count the list itself if listed or if base CI rejects missing approval for the target branch and path\. Skip advisory jobs\..*If unclear hold and ask\./)
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report irreversible effects. Only users authorize real data changes.\n\n" + SKILL_OCCASIONS))
-  assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
+  assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one. An ordinary request needs none.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
   // One look at a fix, only where a wrong one runs a program or lets something through.
   assert.match(flat(REVIEW), /report what changed since the review, without a second one\. The same reviewer, else a fresh one, checks once only fixes to code that starts programs or allows or blocks actions and default-branch merges as Deploy requires, with what they affect\. Report later fixes unchecked\./)

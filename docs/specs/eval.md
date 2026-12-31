@@ -64,7 +64,7 @@ The cases and grading rules are in [eval-behavior](eval-behavior.md#behavior-eva
 
 - Trigger cases allow `[Skill, Read, Glob, Grep]`. Behavior cases replace Grep with Edit and Write in the scaffold folder; only
   `env-shell` cases add Bash: `approval-given`, `approval-given-folder`, `gate-build-approved` and `gate-trust-hold` run
-  the helper, `fix-loop-pass` and `fix-loop-stop` run `node check.cjs`. A shell grant needs an OS sandbox, so native Windows refuses them; use WSL2, macOS or Linux. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
+  the helper, `fix-loop-pass` and `fix-loop-stop` run `node check.cjs`. A shell grant needs an OS sandbox, so native Windows refuses them. Grants and the denied-tool list are in [commands](../development.md#running-an-approved-eval);
   omitting a tool from `allowed_tools` may leave it available, and Edit can also expose NotebookEdit.
 - Put `trigger` or `behavior` first. Add `should` or `should-not` next for triggers. Require one `family:<slug>`
   per case and either `env-files` or `env-shell` for behavior. Use `missing-evidence` for a required hold or

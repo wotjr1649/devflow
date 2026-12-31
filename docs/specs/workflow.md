@@ -88,7 +88,7 @@ need no such lookup.
 - Only the user approves, in the conversation, by an option or words for that exact text. Silence, another choice or the
   approval of a part or of something else is none and leaves no note. The agent then runs `approve` with the digest it showed.
   The record proves content, not who approved it.
-- The question shows the scope, the risks and the digest, also when it is asked again after a part was approved.
+- The question shows the scope, the risks and the digest, also when asked again after a part was approved.
 - Approving again shows the diff since the approved commit, or says that no approved copy exists. No other text is ever
   presented as the approved one.
 - A record in a folder received from elsewhere counts only after the user confirms it.
@@ -118,10 +118,10 @@ need no such lookup.
   - It has exactly two parents: the preceding PR head, then one reachable from the default branch tip recorded for that time
     in the PR evidence, not just from the current tip.
   - The full PR diffs right before and after it match, from the merge bases of the recorded base and head, by
-    `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames --ignore-submodules=none <base>...<head>`.
+    `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames --no-relative --ignore-submodules=none <base>...<head>`.
     Matching added and removed lines are not enough.
   - If they differ, as whenever both sides changed one file, the merge passes if Git made it alone:
-    `git show --format= --remerge-diff --no-ext-diff --no-textconv --ignore-submodules=none <merge>` prints no output or error and no merge driver is configured, since one can
+    `git show --format= --remerge-diff --no-ext-diff --no-textconv --no-relative --ignore-submodules=none <merge>` prints no output or error and no merge driver is configured, since one can
     drop a change unseen. Otherwise, or with a Git before 2.35, it gets the one check above.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.

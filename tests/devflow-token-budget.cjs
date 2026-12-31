@@ -16,7 +16,7 @@ const CAPS = { [CORE]: 700, [ENTRY]: 500, [reference('contract')]: 450, [referen
   [reference('review')]: REVIEW_DEPLOY_CAP, [reference('deploy')]: REVIEW_DEPLOY_CAP }
 // The text hooks/core.json delivers at startup, clear and compact, counted whole.
 const INJECTION_CAP = 700
-const TOTAL_CAP = 2600
+const TOTAL_CAP = 3000
 const DESCRIPTIONS_CAP = 250
 const AGENTS_CAP = 390
 // Each counted alone, outside the total.

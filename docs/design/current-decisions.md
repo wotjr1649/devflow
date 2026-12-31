@@ -233,7 +233,8 @@ file both sides changed always alters the diff: 12 of 34 such merges here did, a
 `git show --format= --remerge-diff` repeats the merge and shows only what a person changed. It runs configured merge drivers too, so with one an empty result
 proves nothing. Neither does an error: where Git cannot write its temporary objects, as in a [Codex sandbox](../research/host-facts.md#codex), it prints one
 and, from Git 2.47, exits 0 without repeating the merge, so the reviewer's check applies (merge-check-errors). Both comparisons pass
-`--ignore-submodules=none`, since a repository can hide a submodule's changes from Git, and the agent asks for that check alone (merge-check-scope). The deploy reference uses the project's merge method, since merge commits are this repository's own rule.
+`--ignore-submodules=none`, since a repository can hide a submodule's changes from Git, and `--no-relative`, since with `diff.relative` Git shows only
+the folder it runs in (question-tool). The agent asks for that check alone (merge-check-scope). The deploy reference uses the project's merge method, since merge commits are this repository's own rule.
 
 The `change-approval` job holds a pull request that touches a path in `docs/risk-paths.txt` or a change folder without
 naming an approved, unfinished change, unless only that change's documents move. Before, the author alone decided whether a change needed an approval, and a finished,
@@ -289,6 +290,15 @@ in chasing bypass forms and does not replace OS isolation. Earlier versions used
 review turn, scoped revision fences and continuation; the cues fired in every project, the review turn and the fence
 needed repeated race and parser fixes, and all of them served the removed work memory. Making measured scores a
 condition for integration or release can let maintaining the measurement replace the purpose of the work.
+
+**Questions** go in the host's question tool where the session has one (owner, 2026-12-31, [spec](../specs/skills.md#who-does-what)). Only
+`decision-interview` had named one, and it leaves approvals out. In one session 9 of 22 questions came as plain text, three of them contract
+approvals, although the session's instructions asked for the tool. So the words make the tool likelier, not certain. The core names no
+tool, since each host has its own and Codex by default offers `request_user_input` only in Plan mode.
+
+**The skill total**, the core, the entry and the four references together, may be 3,000 tokens instead of 2,600 (owner, 2026-12-31). The room
+made on 2026-12-26, so that shortening a rule would not change its meaning, was gone in five days. The limits per file add up to 2,950,
+so they hold the texts short now. The core's limit stays, because every session pays for it.
 
 **The one exception** is the [edit guard](../specs/workflow.md#edit-guard) (owner, 2026-12-27). #507 closed it as over-design, because
 remote protection already stops a push, and #518 let an explicit request edit the default branch. The owner now wants that rule held

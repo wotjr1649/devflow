@@ -190,6 +190,8 @@ benefit, so the skeleton keeps commands, traps and pointers only.
 README alone. The owner's repositories each had their own order for a README, kept decisions in one file or one file each, and had no
 common shape for specs, although every changed rule goes into one. The README skeleton puts a comparison with what the reader does
 today and measured results before installation, as widely used READMEs do, and leaves out their star charts, sponsors and testimonials.
+How it works follows first use, but comes first when the process itself is what the project offers, as in devflow's own README (owner,
+2027-01-01): there the flow explains the rest, while readers of a library or tool look for installation and use.
 An existing document keeps its path and name and takes the skeleton only on request, because moving files breaks links; a repository
 with one file per decision keeps that form. Contracts, REVIEW.md, briefs and agent instructions already have skeletons and stay with the
 skills whose procedure uses them. Changelogs and development guides are left out: few of the repositories have one. It writes

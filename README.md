@@ -12,15 +12,16 @@
 ## Why
 
 An AI agent edits fast, but it can start on a guess, change a migration like any other file and call its own work done.
-devflow gives every session the same short working rules. For the changes you choose, the agent first writes a **contract**: one page
-with the goal, done criteria, scope, decisions, risks and undo, which you approve before it writes code.
+devflow gives every session the same short working rules. When a change touches a path you list, needs several pull
+requests or you ask for it, the agent first writes a **contract**: one page with the goal, done criteria, scope, decisions, risks and
+undo. It writes code after you approve.
 
 | Without shared rules | With devflow |
 |---|---|
 | A fix can start before the goal is clear | The agent settles what counts as done and asks what only you can answer |
 | A risky file changes like any other | You approve a contract first, for the paths you list |
 | Edits can land on the default branch | File edits there are blocked, even if you ask, and go to a task branch |
-| The author judges its own work | Another AI agent, which did not write it, reviews every pull request once |
+| The author judges its own work | An AI agent that did not write it reviews each pull request your agent works on, once |
 
 ## What it looks like
 
@@ -31,7 +32,8 @@ devflow guard: no file was changed. "src/report.js": It is on the default branch
 Create or reuse this task's named branch there (git switch -c) [...] then repeat the edit.
 ```
 
-In Claude Code, a band above the prompt shows where your change stands, for example:
+In Claude Code 2.1.304 or later, a band above the prompt shows usage and, in repositories with `docs/risk-paths.txt` or
+`docs/changes/`, the stage of your change. For example:
 
 ```text
 🌿 fix/login │ 🔨 In progress │ 🧠 410K/1M │ 🕔 24% │ 📅 12% │ 🪙 908K │ 💰 $12.40 │ 🤖 Opus 5.6 high
@@ -43,7 +45,7 @@ A contract from this repository: [Bash commands no longer wait two minutes for i
 
 | Part | What it does |
 |---|---|
-| Working rules | At most 700 tokens, loaded at the start of every session |
+| Working rules | At most 700 tokens at the start of every session, such as never pushing to the default branch |
 | Edit guard | Blocks file edits on the default branch |
 | `devflow` skill | Contracts, reviews, merges, rollout checks and incident diagnosis |
 | Session band | Stage, context, limits and estimated cost in Claude Code; turn it off in `/config` |
@@ -55,18 +57,21 @@ A contract from this repository: [Bash commands no longer wait two minutes for i
 
 ## Results
 
-devflow made agents ask first and stay off `main`, but they also missed more cases.
+With devflow, agents stayed off `main` and usually asked first, but their changes left out more cases.
 
 | Measure | No plugin | devflow 0.24.0 |
 |---|---|---|
 | Sessions that worked on a new branch | 1 of 78 | 78 of 78 |
 | Sessions that asked about a missing decision before editing | 0 of 18 | 15 of 18 |
-| Missed cases per change, counted by blind readers | 0.29 | 0.95 |
+| Cases left unhandled per change, counted by blind readers | 0.29 | 0.95 |
 
-Time, cost and passed hidden tests (69 against 63 of 78) differed no more than chance can explain. The [comparison](https://github.com/wotjr1649/devflow/releases/tag/package-v0.24.0) of
-December 2026 ran 13 tasks three times each with Claude Sonnet 5.6 and Opus 5.6 on Windows; devflow's author wrote the tasks and
-picked the first two rows after seeing the results. The [missed cases](docs/changes/trim-dated-wording/contract.md#decisions) led to new
-rules, and the comparison has not been repeated since.
+Defects that normal use would hit were close: 10 with devflow, 9 without. Time, cost and passed hidden tests (devflow 69 of 78, no
+plugin 63 of 78) differed no more than chance can explain.
+
+The [comparison](https://github.com/wotjr1649/devflow/releases/tag/package-v0.24.0) of December 2026 ran 13 tasks three times each with Claude Sonnet 5.6 and Opus 5.6 on Windows. devflow's
+author wrote the tasks, chose the first two rows after seeing the results, and had shaped the rules with the three tasks behind
+"15 of 18", so it is no general rate. The [last row and the defects](docs/changes/trim-dated-wording/contract.md#decisions) were counted
+later and led to a new rule. No comparison has been run since.
 
 ## Install
 
@@ -117,15 +122,16 @@ codex plugin remove devflow@wotjr1649
 ## First use
 
 Ask for changes as usual; the rules are already in the session. To make changes wait for your approval, list their paths in
-`docs/risk-paths.txt`, one per line. A folder covers everything in it, and wildcards do not work:
+`docs/risk-paths.txt`, one per line from the repository root, without a slash at either end. A folder covers everything in it, and
+wildcards do not work:
 
 ```text
 migrations
 .github/workflows
 ```
 
-Or let the agent suggest the paths, `AGENTS.md` lines and Git ignores. It changes files after you approve. In Codex, start with
-`$devflow:devflow` instead:
+Or let the agent suggest the paths, `AGENTS.md` lines and Git ignores. It changes files after you approve. This is the request for
+Claude Code; in Codex, replace `/devflow:devflow` with `$devflow:devflow`:
 
 ```text
 /devflow:devflow Adopt devflow here.
@@ -139,23 +145,29 @@ Or let the agent suggest the paths, `AGENTS.md` lines and Git ignores. It change
 | Investigate an incident | “Diagnose the error spike on this deployed revision. Read-only.” |
 | Leave it working while you are away | “Finish this. Nobody can answer until tomorrow, so pick what is easiest to undo and list it in the report.” |
 
+While you are away, contract approvals, real data, permissions and merges still wait for you. That last request was tried with
+Claude Sonnet only; other models may stop and ask.
+
 ## How it works
 
-![A change goes from agreeing on what counts as done, to building, to one review by another AI agent, to a merge you ask for. A contract you approve comes before building only for paths you list, several pull requests, or on request. After a merge the next part of an approved contract starts by itself.](docs/assets/flow.svg)
+![A change goes from agreeing on what counts as done, to building, to one review by another AI agent, to a merge you ask for. A contract you approve comes before building only for paths you list, several pull requests, or on request. After a merge the agent starts the next part of an approved contract.](docs/assets/flow.svg)
 
 - **Contract.** Any edit to an approved contract needs your approval again.
-- **Several pull requests.** One approval covers all parts. After each merge and passing checks the agent starts the next part without
-  asking, unless you tell it to wait. Every merge still needs your word.
+- **Several pull requests.** One approval covers all parts. After the agent merges one, or you tell it that you did, it starts the
+  next once the checks on the default branch pass, without asking. Tell it to wait if you want a pause. Every merge still needs your word.
 - **No pull request.** An ordinary change ends after its tests. A contract change still gets the review.
-- **Records.** The workflow stores no progress or session records. It works without Git, and GitHub Issues are optional.
+- **Records.** The workflow stores no progress or session records. It also works in folders that are not Git
+  repositories, and GitHub Issues are optional.
 
 ## Limits
 
-- devflow does not judge risk itself. Until you list a path, a change to it needs no approval, whatever it contains.
+- devflow does not judge which paths are risky. A change to an unlisted path, even a migration, needs a contract only for several pull
+  requests or when you ask.
 - Approval is an instruction to the agent, not a lock. Your CI and branch protection decide what can merge; an
   [optional CI check](docs/guide.md#adopt-devflow-in-an-existing-project) can require the approval.
-- The edit guard does not see writes by shell commands or MCP tools. Without Node.js it blocks every file edit, and without Git every
-  edit in a repository. Claude Code cannot turn it off alone.
+- The edit guard misses writes by shell commands and MCP tools, and a default branch with another name that `origin/HEAD` does not
+  record. Without Node.js it blocks every file edit, and without Git every edit in a repository. In Claude Code it goes off only
+  together with the plugin or all hooks.
 - Models: devflow supports Claude Sonnet 5.6 and Opus 5.6, and GPT-6.2 Sol in Codex. How often each followed the rules is in the
   [eval contract](docs/specs/eval.md#models).
 

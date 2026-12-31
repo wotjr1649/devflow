@@ -446,6 +446,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   `windows.sandbox` (unelevated, elevated, mxc).
 - In `workspace-write` a writable root's `.git`, and the Git directory a `.git` file points to, stay read-only
   ([approvals and security](https://developers.openai.com/codex/agent-approvals-security), checked 2026-12-22).
+- Observation (2026-12-31, codex-cli 0.180.0, Git 2.55.0, Windows, `windows.sandbox = "unelevated"`): in `read-only` and `workspace-write` alike,
+  `git show --remerge-diff` of a merge settled by hand printed only `error: unable to create temporary object directory`, on stderr, and exited 0.
+  `git merge-tree` failed with 128. Outside the sandbox the first printed the change.
 
 **Delivery features** (2026-12-04 documentation, [rules](https://learn.chatgpt.com/docs/agent-configuration/rules),
 [code review](https://learn.chatgpt.com/docs/code-review))

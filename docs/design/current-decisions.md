@@ -231,7 +231,8 @@ A merge of the default branch into a pull request passes when the full diff stay
 reviewer checks that merge once (owner, 2026-12-31, merge-main-check). Until then only the same diff passed, and the rule named no way on. A
 file both sides changed always alters the diff: 12 of 34 such merges here did, and Git had made 10 of them alone.
 `git show --format= --remerge-diff` repeats the merge and shows only what a person changed. It runs configured merge drivers too, so with one an empty result
-proves nothing. The deploy reference uses the project's merge method, since merge commits are this repository's own rule.
+proves nothing. Neither does an error: where Git cannot write its temporary objects, as in a [Codex sandbox](../research/host-facts.md#codex), it prints one
+and exits 0 without repeating the merge, so the reviewer's check applies (merge-check-errors). The deploy reference uses the project's merge method, since merge commits are this repository's own rule.
 
 The `change-approval` job holds a pull request that touches a path in `docs/risk-paths.txt` or a change folder without
 naming an approved, unfinished change, unless only that change's documents move. Before, the author alone decided whether a change needed an approval, and a finished,

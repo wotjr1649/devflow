@@ -175,7 +175,7 @@ test('each read waits and copies the active skill directory verbatim for one lin
   assert.ok(entry.indexOf('](core.md)') < entry.indexOf(rule))
   assert.ok(entry.indexOf(rule) < entry.indexOf('references/'))
   assert.ok(entry.includes('[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request.'))
-  assert.ok(entry.includes('Status checks approval, branch diff and PR read-only. Start user handoffs now within gates.'))
+  assert.ok(entry.includes('Status checks approval, branch diff and PR read-only. User handoffs are requests, not grants: start now within gates.'))
 })
 
 test('prefixing the entry directory once identifies each shipped file without path resolution', () => {
@@ -288,7 +288,7 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   // A review in this session has the same inputs and limits as one by a fresh agent.
   assert.match(flat(REVIEW), /Review here unless .* Either review needs - repository, base and head, .*- read-only scope, no publishing or delegation/)
   // A PR stacked on this head contains its commits, so its count always drops to zero.
-  assert.match(flat(DEPLOY), /For each other open PR except stacked ones verify `git rev-list --count <head> --not <base>` is unchanged/)
+  assert.match(flat(DEPLOY), /For each other open PR not stacked on this one, `git rev-list --count <head> --not <base> <its head>` must equal the count without it\./)
   assert.match(read(REVIEW), /the base's project rules and any `REVIEW\.md` [\s\S]*^- Read the whole diff from the merge base, plus uncommitted work\./m)
   // Quoted, and never searched for (docs/specs/checks.md, Running it).
   assert.ok(read(ENTRY).includes('node "<devflow skill directory>/scripts/devflow-check.cjs" <command>'))
@@ -301,7 +301,7 @@ test('a merge into the pull request and a risky fix have a way through the merge
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   const merge = section(read(DEPLOY), '## Merge').replace(/\s+/g, ' ')
   assert.match(merge, /Later commits only fix findings or merge the default branch with two parents: the prior PR head, then one reachable from the default tip recorded then\./)
-  assert.match(merge, /- A reviewer not their author checked once fixes to code that starts programs or allows or blocks actions, and those merges unless full PR diffs from each merge base with `--no-relative --ignore-submodules=none` match or without merge or diff drivers `git show [^`]+ --no-relative --ignore-submodules=none <merge>` prints no output or error\. Ask only for that, not a full review\. Later fixes are tested and named unchecked\./)
+  assert.match(merge, /- A reviewer who is not the author checked once each merge of the default branch, documents included, and each fix to code that starts programs or allows or blocks actions\. A merge needs no check if full PR diffs from each merge base with `--no-ext-diff --no-textconv --no-relative --ignore-submodules=none` match, or if no merge or diff driver is configured and `git show [^`]+ --no-relative --ignore-submodules=none <merge>` prints no output or error\. Ask only for that check, not a full review\. Later fixes are tested and named unchecked\./)
   assert.match(merge, /`gh pr merge <n> --match-head-commit <sha>` with the project's method, else `--merge`,/)
   const spec = flat('docs/specs/workflow.md')
   assert.match(spec, /exactly two parents: the preceding PR head, then one reachable from the default branch tip recorded for that time in the PR evidence, not just from the current tip\./)

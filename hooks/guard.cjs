@@ -1,6 +1,6 @@
 'use strict'
 // The default-branch guard (docs/specs/workflow.md, Edit guard): a PreToolUse handler for the file-edit tools of Claude Code and Codex.
-// Exit 0 without output makes no decision; exit 2 with a reason on stderr blocks the call on both hosts.
+// Exit 0 without output makes no decision; exit 2 with a reason on stderr blocks the call on both hosts. The same reason goes out as JSON.
 const fs = require('node:fs')
 const path = require('node:path')
 
@@ -222,6 +222,13 @@ try {
 } catch (error) {
   // Every other error blocks too: a guard that cannot decide must not look like a pass.
   const reason = error instanceof Denied ? error.message : 'The guard failed (' + (error?.code ?? error?.name) + '), so the edit is blocked.'
-  fs.writeSync(2, 'devflow guard: no file was changed. ' + (current === undefined ? '' : JSON.stringify(current) + ': ') + reason + '\n')
+  const message = 'devflow guard: no file was changed. ' + (current === undefined ? '' : JSON.stringify(current) + ': ') + reason
   process.exitCode = 2
+  fs.writeSync(2, message + '\n')
+  // Claude Code puts the whole hook command before stderr, but shows this reason instead. Codex reads only stderr on exit 2.
+  // ASCII, because PowerShell may re-encode it. The block stands without it.
+  const output = { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: message }
+  try {
+    fs.writeSync(1, JSON.stringify({ hookSpecificOutput: output }).replace(/[^\x20-\x7e]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) + '\n')
+  } catch {}
 }

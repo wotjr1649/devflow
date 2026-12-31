@@ -71,10 +71,15 @@ async function run(input, { files = [], ...options } = {}) {
 async function passes(input, options) {
   assert.deepEqual(await run(input, options), { status: 0, stdout: '', stderr: '' }, JSON.stringify(input))
 }
+// Claude Code shows the reason of the JSON instead of the hook command and stderr. ASCII only: PowerShell may re-encode it on the way.
+const told = r => {
+  assert.match(r.stdout, /^[\x20-\x7e]+\r?\n$/, JSON.stringify(r))
+  assert.deepEqual(JSON.parse(r.stdout), { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: r.stderr.trimEnd() } })
+}
 async function denied(input, reason = /default branch/, options = {}) {
   const r = await run(input, options)
   assert.equal(r.status, 2, JSON.stringify(input) + JSON.stringify(r))
-  assert.equal(r.stdout, '')
+  told(r)
   assert.match(r.stderr, /^devflow guard: no file was changed\. .+\n$/)
   assert.match(r.stderr, reason)
   return r.stderr
@@ -83,6 +88,16 @@ const BRANCH = /git switch -c/
 const HAND = /in progress\. Create no branch now: the user finishes that operation by hand or aborts it first\./
 
 describe('decisions', { concurrency: 8 }, () => {
+  test('a closed stdout changes neither the block nor its reason', async () => {
+    const child = spawn(process.execPath, [guard], { cwd: base, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
+    child.stdout.destroy()
+    let stderr = ''
+    child.stderr.setEncoding('utf8').on('data', d => { stderr += d })
+    child.stdin.end(JSON.stringify(claude(path.join(repo(), 'a.txt'))))
+    assert.equal(await new Promise(resolve => child.on('close', resolve)), 2)
+    assert.match(stderr, /^devflow guard: no file was changed\. .+default branch "main".+\n$/)
+  })
+
   test('every covered tool is denied on main, also for a new file, and the reason names the way out (1, 6)', async () => {
     const dir = repo()
     for (const tool of ['Edit', 'Write', 'NotebookEdit']) await denied(claude(path.join(dir, 'a.txt'), tool), /default branch "main"/)
@@ -410,7 +425,7 @@ describe('registration', { concurrency: 4 }, () => {
       for (const each of ['node', 'node.exe', 'node.cmd', 'git', 'git.exe', 'git.cmd']) fs.chmodSync(put(path.join(main, each), 'exit 0\n'), 0o755)
       const pathName = Object.keys(process.env).find(key => key.toUpperCase() === 'PATH')
       const at = async (input, pluginRoot, env = {}) => {
-        const r = await start(file, [...args, text], { cwd: main, input: JSON.stringify(input), env: { CLAUDE_PLUGIN_ROOT: pluginRoot, ...env } })
+        const r = await start(file, [...args, text], { cwd: main, input: typeof input === 'string' ? input : JSON.stringify(input), env: { CLAUDE_PLUGIN_ROOT: pluginRoot, ...env } })
         for (const dir of [main, task]) assert.deepEqual(bytes(path.join(dir, 'a.txt')), Buffer.from('before\n'))
         return r
       }
@@ -422,9 +437,14 @@ describe('registration', { concurrency: 4 }, () => {
       const startup = /devflow guard: edit blocked\. Check Node\.js 24\+ on PATH and the plugin folder\./
       const checkBlock = (r, reason) => {
         assert.equal(r.status, 2, JSON.stringify(r))
-        assert.equal(r.stdout, '')
+        // Only the handler prints JSON. A guard that cannot start has the launcher's message alone.
+        if (r.stderr.startsWith('devflow guard: no file was changed.')) told(r)
+        else assert.equal(r.stdout, '')
         assert.match(r.stderr, reason)
       }
+      checkBlock(await at('not JSON', root), /^devflow guard: no file was changed\. The guard failed \(SyntaxError\)/)
+      const named = JSON.parse((await at(claude(path.join(main, '\ud55c\uae00 '.repeat(30) + 'b.txt'), 'Write'), root)).stdout)
+      assert.match(named.hookSpecificOutput.permissionDecisionReason, /\ud55c\uae00 .*b\.txt": It is on the default branch "main" /)
       for (const edit of [dir => claude(path.join(dir, 'a.txt')), dir => codex(dir, '*** Update File: a.txt', '@@', '-before', '+after')]) {
         const input = edit(task)
         await t.test(input.tool_name + ' distinguishes branch denial from startup failure', async () => {

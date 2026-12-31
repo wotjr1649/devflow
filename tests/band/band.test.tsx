@@ -85,6 +85,22 @@ test('a narrow terminal draws two rows, and what the change needs beside its sta
   await ui.unmount()
 })
 
+test('a narrow desktop window draws the stage, then the figures, and no row begins with a separator', async ($, on) => {
+  const { clock } = world(on, DEVFLOW)
+  await $.session.start({ ...WORLD, surface: 'desktop' })
+  await clock.advance(10)
+  const at = async (bodyColumns: number) => {
+    const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns }, surface: 'desktop' })
+    const [, ...boxes] = await ui.findAll({ type: 'Box' })
+    const texts = boxes.filter(box => box.props.flexWrap === 'wrap').map(box => box.text)
+    await ui.unmount()
+    return texts
+  }
+  expect(await at(48)).toEqual(['🔨 In progress│🧠410K/1M│📅12%│💰$1.24'])
+  expect(await at(40)).toEqual(['🔨 In progress', '🧠410K/1M│📅12%│💰$1.24'])
+  expect(await at(20)).toEqual(['🔨 In progress', '🧠410K/1M│📅12%', '💰$1.24'])
+})
+
 test('a project without devflow starts no process', async ($, on) => {
   const { clock, ran } = world(on, GIT)
   await $.session.start(WORLD)

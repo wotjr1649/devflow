@@ -1,4 +1,4 @@
-// The session band (docs/specs/band.md): one line above the prompt, two where a terminal is narrow, in Claude Code only.
+// The session band (docs/specs/band.md): one line above the prompt, more where it is narrow, in Claude Code only.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, ModelUsage, Register, SessionCost, SessionPromptCache, SessionRateLimit } from 'claude-code'
 

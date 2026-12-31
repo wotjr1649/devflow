@@ -93,9 +93,20 @@ const shorten = (text: string, most: number) => (text.length > most ? text.slice
 
 const fits = (parts: readonly Part[], columns: number) => cells(textOf(parts)) <= columns
 
+/** As few rows as hold the parts, broken between two of them only. */
+function fold(parts: readonly Part[], columns: number): Part[][] {
+  const folded: Part[][] = []
+  for (const part of parts) {
+    const row = folded.at(-1)
+    if (row && fits([...row, part], columns)) row.push(part)
+    else folded.push([part])
+  }
+  return folded
+}
+
 /**
- * One row, or in a terminal too narrow for it two: the change, then the figures. The desktop app names the branch, model
- * and effort itself and wraps a line by itself.
+ * One row, or where it is too wide two: the change, then the figures. Either goes on in a further row only where it is
+ * still too wide. The desktop app names the branch, model and effort itself.
  */
 export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null, columns: number, cold: Cold = null, isDesktop = false): Part[][] {
   const change: Part[] = []
@@ -116,8 +127,8 @@ export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null
   if (model && !isDesktop) figures.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim' })
 
   const all = [...change, ...figures]
-  if (isDesktop || fits(all, columns)) return [all]
-  // Only the model may go.
+  if (fits(all, columns)) return [all]
+  // Only the model may go, which the desktop app's figures never hold.
   const second = fits(figures, columns) ? figures : figures.filter(part => part.label !== ICON.model)
-  return change.length ? [change, second] : [second]
+  return [...fold(change, columns), ...fold(second, columns)]
 }

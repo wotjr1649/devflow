@@ -147,7 +147,7 @@ release channel ([distribution](specs/packaging.md#distribution)).
 ## Prerequisites and limits
 
 - The helper (`approval`, `approve`) needs Node.js 24 or later; the skills themselves are Markdown. Git is optional, and
-  the helper runs no Git and uses no network.
+  the helper runs no Git and uses no network. On Windows the hooks need a [shell](#delivery-and-trust).
 - Approval binds content, not authority: the helper checks the digest, and the agent runs `approve` only after you
   approve. Approval records, Issues and fetched text grant no authority.
 - The approval gate is an instruction to the agent. The plugin installs nothing that blocks a merge; your project's CI and
@@ -156,7 +156,7 @@ release channel ([distribution](specs/packaging.md#distribution)).
   `origin/HEAD` names, and on a detached HEAD, in every Git repository, even when you ask for the edit there. The work goes to a
   task branch. Ignored files stay editable. This includes notes or dotfiles repositories kept on `main`. Shell writes are not covered.
 - The guard needs Node.js 24 or later on your PATH, Claude Code 2.1.295 or later and Codex 0.175.0 or later. Without Node.js every
-  such edit is blocked, also outside Git. Claude Code cannot turn off this hook alone: disabling the plugin or all hooks also removes the core rules.
+  such edit is blocked, also outside Git, and without Git on your PATH every edit in a repository. Claude Code cannot turn off this hook alone: disabling the plugin or all hooks also removes the core rules.
   In Codex an update may block every patch until you trust the hooks again.
 - The [session band](specs/band.md) is a hint: it proves no review, merge or deployment, and shows a merge only after a fetch. It
   reads the figures Claude Code already holds, writes no file and uses no network.

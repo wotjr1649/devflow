@@ -12,7 +12,7 @@ Check the branch (.git/HEAD) before editing.
 
 ## Rules
 - Fix failures without weakening checks. Change tests only for changed requirements or expectations.
-- English commits and tracked text. Korean Issues, PR bodies and owner reports. Preserve simulated prompts.
+- English commits and tracked text, except translated READMEs and their images. Korean Issues, PR bodies and owner reports. Preserve simulated prompts.
 - Never push to main. Merge-commit PRs require passing checks and independent review per `docs/specs/repository.md`.
 - Include summary, review evidence, `Refs #<n>` and applicable `Change: <id>` in PR bodies. No Issue-closing keywords in PRs or commits.
 - Only on explicit request: tags, releases, repository settings, Git hook setup, host installation, updates or configuration (`~/.claude`, `~/.codex`, `~/.agents`).

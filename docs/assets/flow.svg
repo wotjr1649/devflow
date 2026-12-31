@@ -1,43 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 370" role="img" aria-label="How a change moves: agree, build, review and merge, with a contract you approve before code for risky changes">
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640" role="img" aria-label="A change goes from agreeing on what counts as done, to building, to one review by another AI agent, to a merge you ask for. A contract you approve comes before building only for paths you list, several pull requests, or on request. After a merge the next part of an approved contract starts by itself.">
   <defs>
+    <linearGradient id="both" x1="0" y1="0" x2="1" y2="0"><stop offset="0.5" stop-color="#38bdf8"/><stop offset="0.5" stop-color="#fbbf24"/></linearGradient>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker>
     <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fbbf24"/></marker>
   </defs>
-  <rect width="960" height="370" rx="20" fill="#0f172a"/>
+  <rect width="480" height="640" rx="20" fill="#0f172a"/>
   <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif" text-anchor="middle">
-  <rect x="30" y="200" width="195" height="100" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-  <text x="127.5" y="234" font-size="20" font-weight="700" fill="#e0f2fe">Agree</text>
-  <text x="127.5" y="261" font-size="14" fill="#cbd5e1">What counts as done</text>
-  <text x="127.5" y="281" font-size="14" fill="#cbd5e1">is settled first</text>
-  <rect x="265" y="200" width="195" height="100" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-  <text x="362.5" y="234" font-size="20" font-weight="700" fill="#e0f2fe">Build</text>
-  <text x="362.5" y="261" font-size="14" fill="#cbd5e1">Edit and test</text>
-  <text x="362.5" y="281" font-size="14" fill="#cbd5e1">on a task branch</text>
-  <rect x="500" y="200" width="195" height="100" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
-  <text x="597.5" y="234" font-size="20" font-weight="700" fill="#e0f2fe">Review</text>
-  <text x="597.5" y="261" font-size="14" fill="#cbd5e1">One independent review</text>
-  <text x="597.5" y="281" font-size="14" fill="#cbd5e1">per pull request</text>
-  <rect x="735" y="200" width="195" height="100" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
-  <text x="832.5" y="234" font-size="20" font-weight="700" fill="#fde68a">Merge</text>
-  <text x="832.5" y="261" font-size="14" fill="#cbd5e1">Only when</text>
-  <text x="832.5" y="281" font-size="14" fill="#cbd5e1">you ask for it</text>
-  <rect x="265" y="30" width="195" height="100" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
-  <text x="362.5" y="64" font-size="20" font-weight="700" fill="#fde68a">Contract</text>
-  <text x="362.5" y="91" font-size="14" fill="#cbd5e1">One page you approve</text>
-  <text x="362.5" y="111" font-size="14" fill="#cbd5e1">before any code</text>
-  <text x="475" y="64" font-size="14" fill="#fde68a" text-anchor="start">Only for paths you list,</text>
-  <text x="475" y="86" font-size="14" fill="#fde68a" text-anchor="start">work that needs several pull requests,</text>
-  <text x="475" y="108" font-size="14" fill="#fde68a" text-anchor="start">or when you ask for one</text>
-  <rect x="30" y="327" width="14" height="14" rx="3" fill="#38bdf8"/>
-  <text x="52" y="339" font-size="14" fill="#cbd5e1" text-anchor="start">The agent does it</text>
-  <rect x="265" y="327" width="14" height="14" rx="3" fill="#fbbf24"/>
-  <text x="287" y="339" font-size="14" fill="#cbd5e1" text-anchor="start">You decide</text>
+  <rect x="24" y="20" width="376" height="88" rx="12" fill="#1e293b" stroke="url(#both)" stroke-width="2.5"/>
+  <text x="212" y="49" font-size="20" font-weight="700" fill="#f8fafc">Agree</text>
+  <text x="212" y="73" font-size="16" fill="#cbd5e1">What counts as done is settled first.</text>
+  <text x="212" y="94" font-size="16" fill="#cbd5e1">The agent asks what only you can answer.</text>
+  <rect x="84" y="136" width="316" height="112" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
+  <text x="242" y="165" font-size="20" font-weight="700" fill="#fde68a">Contract</text>
+  <text x="242" y="189" font-size="16" fill="#cbd5e1">You approve one page before any code.</text>
+  <text x="242" y="210" font-size="16" fill="#cbd5e1">Only for paths you list, several</text>
+  <text x="242" y="231" font-size="16" fill="#cbd5e1">pull requests, or on request.</text>
+  <rect x="24" y="276" width="376" height="68" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+  <text x="212" y="305" font-size="20" font-weight="700" fill="#e0f2fe">Build</text>
+  <text x="212" y="329" font-size="16" fill="#cbd5e1">Edit and test on a task branch.</text>
+  <rect x="24" y="372" width="376" height="88" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+  <text x="212" y="401" font-size="20" font-weight="700" fill="#e0f2fe">Review</text>
+  <text x="212" y="425" font-size="16" fill="#cbd5e1">Once per pull request, by an AI agent</text>
+  <text x="212" y="446" font-size="16" fill="#cbd5e1">that did not write the change.</text>
+  <rect x="24" y="488" width="376" height="88" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
+  <text x="212" y="517" font-size="20" font-weight="700" fill="#fde68a">Merge</text>
+  <text x="212" y="541" font-size="16" fill="#cbd5e1">Only when you ask for it. Then the next</text>
+  <text x="212" y="562" font-size="16" fill="#cbd5e1">part of an approved contract starts.</text>
+  <rect x="24" y="600" width="15" height="15" rx="3" fill="#38bdf8"/>
+  <text x="47" y="613" font-size="16" fill="#cbd5e1" text-anchor="start">The agent does it</text>
+  <rect x="212" y="600" width="15" height="15" rx="3" fill="#fbbf24"/>
+  <text x="235" y="613" font-size="16" fill="#cbd5e1" text-anchor="start">You decide</text>
   </g>
   <g fill="none" stroke-width="2.5">
-    <path d="M697 250H732" stroke="#94a3b8" marker-end="url(#a)"/>
-    <path d="M227 250H262" stroke="#94a3b8" marker-end="url(#a)"/>
-    <path d="M462 250H497" stroke="#94a3b8" marker-end="url(#a)"/>
-    <path d="M127 198V92Q127 80 139 80H262" stroke="#fbbf24" stroke-dasharray="6 5" marker-end="url(#b)"/>
-    <path d="M362 132V197" stroke="#fbbf24" stroke-dasharray="6 5" marker-end="url(#b)"/>
+    <path d="M54 109V273" stroke="#94a3b8" marker-end="url(#a)"/>
+    <path d="M212 345V369" stroke="#94a3b8" marker-end="url(#a)"/>
+    <path d="M212 461V485" stroke="#94a3b8" marker-end="url(#a)"/>
+    <path d="M401 532H428Q440 532 440 520V322Q440 310 428 310H404" stroke="#94a3b8" stroke-dasharray="6 5" marker-end="url(#a)"/>
+    <path d="M242 109V133" stroke="#fbbf24" stroke-dasharray="6 5" marker-end="url(#b)"/>
+    <path d="M242 249V273" stroke="#fbbf24" stroke-dasharray="6 5" marker-end="url(#b)"/>
   </g>
 </svg>

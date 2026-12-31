@@ -225,7 +225,7 @@ try {
   const message = 'devflow guard: no file was changed. ' + (current === undefined ? '' : JSON.stringify(current) + ': ') + reason
   process.exitCode = 2
   fs.writeSync(2, message + '\n')
-  // Claude Code puts the whole hook command before stderr, but shows this reason instead. Codex reads only stderr on exit 2.
+  // Claude Code puts the whole hook command before stderr and documents to use this reason instead of stderr. Codex reads only stderr on exit 2.
   // ASCII, because PowerShell may re-encode it. The block stands without it.
   const output = { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: message }
   try {

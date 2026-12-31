@@ -71,7 +71,7 @@ async function run(input, { files = [], ...options } = {}) {
 async function passes(input, options) {
   assert.deepEqual(await run(input, options), { status: 0, stdout: '', stderr: '' }, JSON.stringify(input))
 }
-// Claude Code shows the reason of the JSON instead of the hook command and stderr. ASCII only: PowerShell may re-encode it on the way.
+// Claude Code documents to use the reason of the JSON instead of stderr. ASCII only: PowerShell may re-encode it on the way.
 const told = r => {
   assert.match(r.stdout, /^[\x20-\x7e]+\r?\n$/, JSON.stringify(r))
   assert.deepEqual(JSON.parse(r.stdout), { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: r.stderr.trimEnd() } })

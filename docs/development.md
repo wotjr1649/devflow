@@ -495,7 +495,7 @@ to a different path, the launcher blocks. Use a plugin root without backtick esc
 
 `node --test tests/guard-hook.test.js` checks both hosts' inputs offline through the registered commands. A protected
 `main` edit and a task-branch edit with Node missing from the child's `PATH` both exit 2. Check the distinct stderr reasons.
-Only the handler repeats its reason as JSON on stdout, which Claude Code shows instead of the hook command and stderr.
+Only the handler repeats its reason as JSON on stdout, which Claude Code documents to use instead of stderr.
 Other failures depend on `onFailure`. Normal task-branch pass-through is silent exit 0. All three leave the target
 unchanged. These checks establish launcher and handler behavior only.
 

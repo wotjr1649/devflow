@@ -489,7 +489,8 @@ Check tool traces for redundant reads. Count delivery, lookup and worker costs s
 
 The [edit guard](specs/workflow.md#edit-guard) runs `hooks/guard.cjs` with Node.js from the host shell's `PATH`, including
 Windows PowerShell 5.1. It enters the plugin's `hooks` folder, clears `NODE_OPTIONS` and drops relative `PATH` entries
-in PowerShell, which can resolve them from its starting folder. If PowerShell would [unescape the native working directory](https://github.com/PowerShell/PowerShell/blob/v7.6.11/src/System.Management.Automation/engine/NativeCommandProcessor.cs#L1562-L1571)
+in PowerShell, which can resolve them from its starting folder. There it looks for `node` with an extension of `PATHEXT` in each
+`PATH` folder itself: `Get-Command`, and also `-like`, take about 0.1 seconds more on their first use in PowerShell 7. If PowerShell would [unescape the native working directory](https://github.com/PowerShell/PowerShell/blob/v7.6.11/src/System.Management.Automation/engine/NativeCommandProcessor.cs#L1562-L1571)
 to a different path, the launcher blocks. Use a plugin root without backtick escapes.
 
 `node --test tests/guard-hook.test.js` checks both hosts' inputs offline through the registered commands. A protected

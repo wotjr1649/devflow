@@ -466,3 +466,51 @@ describe('registration', { concurrency: 4 }, () => {
     })
   }
 })
+
+describe('PowerShell starts the first Node.js on PATH', { concurrency: 4, skip: !win && 'Windows only' }, () => {
+  for (const [name, file, args, text] of shells.filter(([, , [flag]]) => flag !== '-c')) {
+    test(name, { skip: !fs.existsSync(file) && name + ' is not installed' }, async () => {
+      const task = repo({ branch: 'task' }), system = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32')
+      const bin = (folder, ...names) => {
+        const dir = path.join(task, folder)
+        fs.mkdirSync(dir)
+        // sort.exe prints the handler it is given. The scripts name themselves.
+        for (const each of names) each.endsWith('.exe') ? fs.copyFileSync(path.join(system, 'sort.exe'), path.join(dir, each)) : put(path.join(dir, each), '@echo ' + each + '\r\n@exit /b 3\r\n')
+        return dir
+      }
+      const script = bin('script', 'node.cmd'), program = bin('program', 'node.exe'), several = bin('several', 'node.cmd', 'node.bat', 'node.exe')
+      const spaced = bin('with space', 'node.cmd'), bare = bin('bare', 'node'), folder = bin('folder')
+      fs.mkdirSync(path.join(folder, 'node.exe'))
+      const plugin = path.join(task, 'plugin')
+      put(path.join(plugin, 'hooks', 'guard.cjs'), fs.readFileSync(guard))
+      // Without a folder in front, this extension leads from the root of the drive to a script.
+      const fromRoot = '.\\..' + path.join(script, 'node.cmd').slice(2) + ';.CMD'
+      const environment = Object.fromEntries(Object.keys(process.env).filter(key => /^(path|pathext)$/i.test(key)).map(key => [key, undefined]))
+      const started = async (entries, extensions = '.COM;.EXE;.BAT;.CMD', last = [system]) => {
+        const r = await start(file, [...args, text], { cwd: program, input: JSON.stringify(claude(path.join(task, 'a.txt'))),
+          env: { ...environment, CLAUDE_PLUGIN_ROOT: plugin, PATH: [...entries, ...last].join(';'), PATHEXT: extensions } })
+        if (r.status === 2) return /edit blocked\. Check Node\.js/.test(r.stderr) ? 'blocked' : r.stderr
+        return r.status === 3 ? r.stdout.trim() : r.status === 0 && /require\('node:/.test(r.stdout) ? 'node.exe' : JSON.stringify(r)
+      }
+      const cases = {
+        'a script before a program': [[script, program], 'node.cmd'],
+        'a program before a script': [[program, script], 'node.exe'],
+        'several in one folder': [[several], 'node.exe'],
+        'several, in the order of PATHEXT': [[several], 'node.bat', '.BAT;.EXE;.CMD'],
+        'an empty extension': [[bare, script], 'node.cmd', '.EXE;;.CMD;'],
+        'a missing folder': [[path.join(task, 'absent'), script], 'node.cmd'],
+        'a folder of that name': [[folder, script], 'node.cmd'],
+        'characters no path has': [['C:\\a|b', 'C:\\<x>', script], 'node.cmd'],
+        'relative entries': [['.', 'program', '', script], 'node.cmd'],
+        'a quoted entry': [['"' + spaced + '"'], 'node.cmd'],
+        'a file without an extension': [[bare, script], 'node.cmd'],
+        'a quoted entry with a semicolon': [['"' + spaced + ';x"', program], 'node.exe'],
+        'only relative entries': [['.', 'program'], 'blocked', fromRoot, []],
+        'an empty PATH': [[], 'blocked', fromRoot, []],
+        'none': [[folder], 'blocked']
+      }
+      const found = await Promise.all(Object.values(cases).map(([entries, , ...rest]) => started(entries, ...rest)))
+      assert.deepEqual(Object.fromEntries(Object.keys(cases).map((key, i) => [key, found[i]])), Object.fromEntries(Object.entries(cases).map(([key, [, want]]) => [key, want])))
+    })
+  }
+})

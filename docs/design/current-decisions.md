@@ -64,7 +64,11 @@ migrations and shared interfaces, and large changes, with an audit of the contra
 156 private sessions against 0.23.0 it brought contracts into ordinary features. Those nine task and model pairs cost
 twice as much, 18 of 27 results were accepted instead of 23, and a blind reading found more needless code and tests. The
 other 17 pairs cost the same, with 50 of 51 accepted instead of 46. The audits did find defects, 48 that a reader called
-real, but the accepted results did not improve; the second reading found none. The pull request gate asks for approval
+real, but the accepted results did not improve; the second reading found none. One kind of fix is looked at again since 2026-12-31 (owner,
+recheck-risky-fixes): in PR 642 a command that could run a program named in a repository's Git settings most likely came in with the
+fix of a finding. So a reviewer checks a fix to code that starts a program or allows or blocks an action, once and only that fix. This
+repository also waits for Codex's automatic review before a merge, because Codex alone found three problems in PRs 640 and 642 and three
+pull requests were merged before it had finished. The pull request gate asks for approval
 by listed path, so the decision does not rest on the author. Rules a script, CI or the model already covers are not
 written down.
 
@@ -74,7 +78,8 @@ what tests miss unnoticed. Size or file count as the risk signal misses a one-li
 changes, if forgotten, leaves an old approval usable.
 
 **Revisit when.** A defect in permissions or existing data that an audit or a second review would have caught reaches main,
-the default-branch or approval hold fails in real use, or ordinary changes keep getting contracts.
+the default-branch or approval hold fails in real use, ordinary changes keep getting contracts, or the checks of risky fixes find nothing over
+several releases.
 
 ## Folder approval
 

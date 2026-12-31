@@ -111,8 +111,9 @@ need no such lookup.
   what is checked, shipped or allowed.
 - A finding is what breaks the request, the contract, a check, or the base's project rules or `REVIEW.md`, what exposes data or
   widens access, or what a user would plausibly meet. Style is none.
-- After fixes, rerun affected tests and report what changed since the review. There is no second review. Ask the user
-  if a fix would change the approach.
+- After fixes, rerun affected tests and report what changed since the review. There is no second review. Only a fix to code that
+  starts a program or allows or blocks an action is checked once, with what it affects, by the same reviewer, else a fresh one.
+  Fixes from that check are tested and named as unchecked. Ask the user if a fix would change the approach.
 - In the pull request body, give the base and head SHAs at review and at verification. For a working tree review,
   show which commit matches the reviewed diff and how. For each later PR commit, link its SHA to the findings fixed
   and the affected test commands and results, or show that a default branch merge preserved the PR diff. Compare

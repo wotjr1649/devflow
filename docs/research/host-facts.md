@@ -82,6 +82,9 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   checked 2026-12-27). An open report says exit 0 with broken JSON still passes on 2.1.356
   ([#119806](https://github.com/anthropics/claude-code/issues/119806), not reproduced). A repository's settings can turn off plugin hooks
   (`disableAllHooks`), and no setting turns off one hook of a plugin.
+- The message of a block by exit code 2 is the hook's stderr, after the whole hook command in brackets (observed 2026-12-31, 2.1.358). If the hook
+  also prints JSON that denies the call, its reason is used instead, and invalid JSON leaves the block and stderr
+  ([hooks](https://code.claude.com/docs/en/hooks#exit-code-2), checked 2026-12-31). What the screen then shows is not observed yet.
 - Each Bash command first runs the file that a `SessionStart` hook filled through `CLAUDE_ENV_FILE`. PowerShell commands get
   its variables only when every line in it, across all hooks, is a plain assignment
   ([hooks](https://code.claude.com/docs/en/hooks#persist-environment-variables), checked 2026-12-25).
@@ -357,6 +360,7 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   `apply_patch` hook for a patch it intercepts in a shell command from 0.175.0. The patch text is `tool_input.command`;
   `tool_target_is_remote` is false for the one local environment. With `onFailure: "block"` a plugin hook that lost its trust after an update
   counts as failed and blocks (`hooks/src/engine/discovery.rs`; all read at `rust-v0.180.0`, not reproduced).
+  On exit code 2 it reads the reason from stderr alone and ignores stdout (`hooks/src/events/pre_tool_use.rs`, same tag).
 - Codex limits each hook-output message the model sees to about 2,500 tokens unless the handler sets
   `additionalContextLimit`. It saves longer text to a file and gives the model a head-and-tail preview with the path, so the
   core must stay below the limit ([hooks](https://learn.chatgpt.com/docs/hooks), checked 2026-12-24).

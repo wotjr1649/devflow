@@ -240,10 +240,10 @@ every repository, also one that never adopted devflow. It is a guardrail for the
 - **Protected** are `main`, `master` and the branch the local `origin/HEAD` names, compared without case. A default such as `develop`
   without `origin/HEAD`, or renamed on the server since, is not.
 - **Denied** is an edit on a protected branch or a detached HEAD, inside Git's own data, on another machine, at an ambiguous path, or where
-  Git cannot read the state. One denied target denies the whole call. The reason names a task branch as the way out, or while an
+  Git cannot read the state. One denied target denies the whole call. The reason, on stderr and as JSON, names a task branch as the way out, or while an
   operation such as a merge runs, finishing or aborting it by hand.
 - **No decision** is made on any other named branch, outside Git, for an ignored file Git does not track, and during a rebase that
-  started from an unprotected branch. The host's permissions then apply as usual.
+  started from an unprotected branch. Host permissions then apply.
 - Each target is judged by the checkout that really holds it: links are followed, and a removed link counts in its own folder too.
 - A guard that cannot start, fails, runs out of time or cannot read its input blocks the edit (`onFailure: "block"`). This needs Node.js,
   Claude Code 2.1.295 or later and Codex 0.175.0 or later; an older host can let a failed guard pass.

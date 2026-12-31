@@ -9,7 +9,7 @@ Map the open decisions as a tree: each decision branches into the decisions that
 
 Each round, ask every decision whose prerequisites are settled. Number the questions and give each your recommended answer with its reason, worded so "yes" accepts it. When words leave a look, format or behavior unclear, show the smallest example of each option with the question. Ask each round with AskUserQuestion, request_user_input or request_user_input_async when available, then wait for the answers. Silence, a cancelled prompt or a timeout answers nothing: report the decision as open and wait instead of asking again.
 
-When the user asks for only one question, reply with the deciding question alone, on one line ending in "?".
+When the user asks for only one question, ask the deciding question alone, with one of those tools when available. When none is, or when the user asks for one line, reply with the question alone on one line ending in "?".
 
 Look up facts yourself; ask the user only for decisions. Approvals and permission grants are not interview questions.
 

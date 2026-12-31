@@ -72,6 +72,10 @@ diagnose or carry out a specific merge, rollout or recovery, or to assess a serv
 A brief that the user asks for as a document uses `write-prompts` and also keeps the rules of `references/review.md`. An interview asks
 in each round all that can be answered now, and a contract draft waits for all answers.
 
+What the user chooses or approves, a merge included, is asked in the host's question tool if the session has one, else in the
+reply. The core says so for every question and `references/contract.md` for approval. `decision-interview` asks a single requested
+question the same way, but replies with one line when the user asks for one line.
+
 ## Skill descriptions
 
 - Third person: what the skill does, then when to use it, in at most two sentences with concrete triggers. It names no other
@@ -93,7 +97,7 @@ in each round all that can be answered now, and a contract draft waits for all a
 | `references/contract.md` | 450 |
 | `references/adopt.md` | 200 |
 | each of `references/review.md`, `references/deploy.md` | 550 |
-| core, entry and the four references together | 2,600 |
+| core, entry and the four references together | 3,000 |
 | descriptions of the skills a model can pick, together | 250 |
 | project AGENTS.md | 390, no dated or versioned text |
 | independent `skills/write-docs/SKILL.md` | 500 |

@@ -248,7 +248,7 @@ const WORKING_RULES = [
   '- Prefer deletion; merge only equivalent paths. Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.',
   '- Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.',
   '- Handle every case the request names. Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.',
-  '- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group open questions with outcomes, recommendations first. Reopen only on request or new evidence.',
+  '- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group questions with outcomes, recommendations first. Use any question tool for choices and approvals. Reopen only on request or new evidence.',
   '- Do not reconfirm authorized work. Where allowed request missing permission once for related routine steps including fixes and retests.',
   '- Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.',
   '- Never skip, weaken or offer to skip a gate, approval or required check.',
@@ -301,11 +301,11 @@ test('a merge into the pull request and a risky fix have a way through the merge
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   const merge = section(read(DEPLOY), '## Merge').replace(/\s+/g, ' ')
   assert.match(merge, /Later commits only fix findings or merge the default branch with two parents: the prior PR head, then one reachable from the default tip recorded then\./)
-  assert.match(merge, /- A reviewer not their author checked once fixes to code that starts programs or allows or blocks actions, and those merges unless full PR diffs from each merge base with `--ignore-submodules=none` match or without merge or diff drivers `git show [^`]+ --ignore-submodules=none <merge>` prints no output or error\. Ask only for that, not a full review\. Later fixes are tested and named unchecked\./)
+  assert.match(merge, /- A reviewer not their author checked once fixes to code that starts programs or allows or blocks actions, and those merges unless full PR diffs from each merge base with `--no-relative --ignore-submodules=none` match or without merge or diff drivers `git show [^`]+ --no-relative --ignore-submodules=none <merge>` prints no output or error\. Ask only for that, not a full review\. Later fixes are tested and named unchecked\./)
   assert.match(merge, /`gh pr merge <n> --match-head-commit <sha>` with the project's method, else `--merge`,/)
   const spec = flat('docs/specs/workflow.md')
   assert.match(spec, /exactly two parents: the preceding PR head, then one reachable from the default branch tip recorded for that time in the PR evidence, not just from the current tip\./)
-  assert.match(spec, /the merge passes if Git made it alone: `git show --format= --remerge-diff --no-ext-diff --no-textconv --ignore-submodules=none <merge>` prints no output or error and no merge driver is configured/)
+  assert.match(spec, /the merge passes if Git made it alone: `git show --format= --remerge-diff --no-ext-diff --no-textconv --no-relative --ignore-submodules=none <merge>` prints no output or error and no merge driver is configured/)
   assert.match(spec, /Otherwise, or with a Git before 2\.35, it gets the one check above\./)
   assert.match(flat('docs/specs/repository.md'), /- Merge commits only, to keep reviewed commits\./)
 })
@@ -344,6 +344,14 @@ test('the documented command is silent only for a merge Git made alone, not for 
   }
 })
 
+// Both ways past the reviewer as each text writes them: the comparison of the full diffs and the repeated merge.
+const mergeChecks = () => [DEPLOY, 'docs/specs/workflow.md'].map(rel => {
+  const text = read(rel)
+  const diff = rel === DEPLOY ? ['diff', ...(/full PR diffs from each merge base with `(--[^`]+)` match/.exec(text)?.[1].split(' ') ?? [])]
+    : /`git (diff [^`]*) <base>\.\.\.<head>`/.exec(text)[1].split(' ')
+  return { rel, diff, show: /`git (show [^`]*--remerge-diff[^`]*) <merge>`/.exec(text)[1].split(' ') }
+})
+
 // A repository can tell Git to ignore a submodule. Both ways past the reviewer have to show its pointer anyway (merge-check-scope).
 test('a submodule pointer changed by hand in the merge shows in both ways past the reviewer, even where Git ignores that submodule', () => {
   const cwd = tmpdir('submodule-')
@@ -369,18 +377,53 @@ test('a submodule pointer changed by hand in the merge shows in both ways past t
   point('3')
   git('commit', '-q', '--amend', '--no-edit')
   const edited = git('rev-parse', 'HEAD').trim()
-  const diffs = {
-    [DEPLOY]: ['diff', ...(/full PR diffs from each merge base with `(--[^`]+)` match/.exec(read(DEPLOY))?.[1].split(' ') ?? [])],
-    'docs/specs/workflow.md': /`git (diff [^`]*) <base>\.\.\.<head>`/.exec(read('docs/specs/workflow.md'))[1].split(' '),
-  }
-  for (const [rel, args] of Object.entries(diffs)) {
-    const full = (base, head) => git(...args, `${base}...${head}`)
+  for (const { rel, diff, show } of mergeChecks()) {
+    const full = (base, head) => git(...diff, `${base}...${head}`)
     assert.equal(full(tip, alone), full(...before), rel)
     assert.notEqual(full(tip, edited), full(...before), rel)
-    const show = /`git (show [^`]*--remerge-diff[^`]*) <merge>`/.exec(read(rel))[1].split(' ')
     assert.equal(git(...show, alone), '', rel)
     assert.match(git(...show, edited), /^\+Subproject commit 3{40}$/m, rel)
   }
+})
+
+// With diff.relative Git shows only the folder it runs in. Both ways have to cover the whole repository (question-tool).
+test('a file changed by hand in the merge shows in both ways past the reviewer from any folder, even with diff.relative', () => {
+  const cwd = tmpdir('relative-')
+  const sub = path.join(cwd, 'sub')
+  fs.mkdirSync(sub)
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(cwd, 'empty') }
+  const run = (at, ...argv) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...argv], { cwd: at, env, encoding: 'utf8' })
+  const git = (...argv) => run(cwd, ...argv)
+  const save = (name, text) => { fs.writeFileSync(path.join(cwd, name), text + '\n'); git('add', name); git('commit', '-qm', name) }
+  git('init', '-q', '--template=', '-b', 'main')
+  git('config', 'diff.relative', 'true')
+  save('top', 'base')
+  git('switch', '-qc', 'pr')
+  save('sub/f', 'pr')
+  const before = ['main', 'pr'].map(ref => git('rev-parse', ref).trim())
+  git('switch', '-q', 'main')
+  save('other', 'main')
+  const tip = git('rev-parse', 'HEAD').trim()
+  git('switch', '-q', 'pr')
+  git('merge', '-q', '--no-edit', 'main')
+  const alone = git('rev-parse', 'HEAD').trim()
+  fs.appendFileSync(path.join(cwd, 'top'), 'by hand\n')
+  git('commit', '-qa', '--amend', '--no-edit')
+  const edited = git('rev-parse', 'HEAD').trim()
+  for (const { rel, diff, show } of mergeChecks()) {
+    const full = (base, head) => run(sub, ...diff, `${base}...${head}`)
+    assert.equal(full(tip, alone), full(...before), rel)
+    assert.notEqual(full(tip, edited), full(...before), rel)
+    assert.equal(run(sub, ...show, alone), '', rel)
+    assert.match(run(sub, ...show, edited), /^\+by hand$/m, rel)
+  }
+})
+
+// The core's Working rules carry the same rule for every question (docs/specs/skills.md, Who does what).
+test('approval and a single question go in the question tool if there is one, and one line stays possible on request', () => {
+  assert.match(section(read(CONTRACT), '## Get approval'), /^Flag criteria [^.]*\. Ask, in a question tool if available, with scope, risks and `approval <folder>` digest\./m)
+  assert.match(read('skills/decision-interview/SKILL.md'), /^When the user asks for only one question, ask the deciding question alone, with one of those tools when available\. When none is, or when the user asks for one line, reply with the question alone on one line ending in "\?"\.$/m)
+  assert.match(read('docs/specs/skills.md').replace(/\s+/g, ' '), /What the user chooses or approves, a merge included, is asked in the host's question tool if the session has one, else in the reply\./)
 })
 
 test('a missing check holds dependent work and an existing grant covers only its target and conditions', () => {

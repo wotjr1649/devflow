@@ -20,7 +20,7 @@ Use write-prompts for cross-session briefs or handoffs, write-docs for README, o
 - Prefer deletion; merge only equivalent paths. Make the minimal complete diff: every affected caller, test, fixture, config and export. Fix root causes once in shared code.
 - Give new nontrivial logic (a branch, loop, parser, money or security code) one small test or assert self-check; it is not an extra.
 - Handle every case the request names. Preserve edge cases, conventions, interfaces, validation, error handling, security, accessibility and data.
-- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group open questions with outcomes, recommendations first. Reopen only on request or new evidence.
+- Verify facts. State low-risk technical assumptions. Only users decide business rules and authority. Group questions with outcomes, recommendations first. Use any question tool for choices and approvals. Reopen only on request or new evidence.
 - Do not reconfirm authorized work. Where allowed request missing permission once for related routine steps including fixes and retests.
 - Start bug fixes with a failing test. Run affected tests once per change, all tests once at the end and one independent review per PR. Repeat passing tests only for changed code, hard bugs or irreversible changes. Ask after two failed fixes per problem.
 - Never skip, weaken or offer to skip a gate, approval or required check.

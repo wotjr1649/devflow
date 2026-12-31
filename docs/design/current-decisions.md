@@ -67,7 +67,8 @@ twice as much, 18 of 27 results were accepted instead of 23, and a blind reading
 other 17 pairs cost the same, with 50 of 51 accepted instead of 46. The audits did find defects, 48 that a reader called
 real, but the accepted results did not improve; the second reading found none. The approval of a change with several pull
 requests covers all of them, so after a confirmed merge the next part starts without a question, and only the merge is asked each time
-(owner, 2026-12-31, next-part-wording). One kind of fix is looked at again since 2026-12-31 (owner,
+(owner, 2026-12-31, next-part-wording). The core names that step too, because a new session that only heard of the merge read no
+reference and asked what to do (owner, 2026-12-31, reported-merge). One kind of fix is looked at again since 2026-12-31 (owner,
 recheck-risky-fixes): in PR 642 a command that could run a program named in a repository's Git settings most likely came in with the
 fix of a finding. So a reviewer checks a fix to code that starts a program or allows or blocks an action, once and only that fix. This
 repository also waits for Codex's automatic review before a merge, because Codex alone found three problems in PRs 640 and 642 and three

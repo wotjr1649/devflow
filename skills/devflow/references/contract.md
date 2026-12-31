@@ -11,6 +11,6 @@ Flag criteria missing situation, result or check. Ask, in a question tool if ava
 Reapprove contract edits. Show diff from approved commit or note absence. User confirms outside records.
 
 ## Build
-Put the whole build order in every PR body. The approved contract is the request for every part: after each merge start the next without asking, on a new branch from the fetched default branch or on that part's existing one. Name the next part when asking to merge. Wait if the user says so, and until the merge and passing default-branch CI, if any, are confirmed. Each merge still needs its own grant. Ask before changing goals, criteria, scope or risks. For new work reapprove revised finished contracts (default branch without `open`).
+Put the whole build order in every PR body. The approved contract is the request for every part: after each merge fetch the default branch and start the next without asking, on a new branch from it or on that part's existing one. Name the next part when asking to merge. Wait if the user says so, and until the merge and passing default-branch CI, if any, are confirmed. Each merge still needs its own grant. Ask before changing goals, criteria, scope or risks. For new work reapprove revised finished contracts (default branch without `open`).
 
 Without a PR, one independent review precedes completion.

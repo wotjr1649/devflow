@@ -9,12 +9,30 @@
 
 <p align="center"><strong>English</strong> · <a href="README.ko.md">한국어</a></p>
 
+## How it works
+
+Everyday changes follow the blue line. A change takes the yellow detour only when it touches a path you list, needs several pull
+requests or you ask for it: the agent first writes a **contract**, one page with the goal, done criteria, scope, decisions, risks and
+undo, and writes code after you approve.
+
+<p align="center">
+  <picture>
+    <source media="(max-width: 600px)" srcset="docs/assets/flow-narrow.svg">
+    <img src="docs/assets/flow.svg" alt="Everyday changes go straight from agreeing on what counts as done, to building, to one review by another AI, to a merge you decide on. Only changes to paths you list, work that needs several pull requests, or your request take a detour, where you approve a contract before building. If the contract has parts left after a merge, building starts again with the next one." width="860">
+  </picture>
+</p>
+
+- **Contract.** Any edit to an approved contract needs your approval again.
+- **Several pull requests.** One approval covers all parts. After the agent merges one, or you tell it that you did, it starts the
+  next once the checks on the default branch pass, without asking. Tell it to wait if you want a pause. Every merge still needs your word.
+- **No pull request.** An ordinary change ends after its tests. A contract change still gets the review.
+- **Records.** The workflow stores no progress or session records. It also works in folders that are not Git
+  repositories, and GitHub Issues are optional.
+
 ## Why
 
 An AI agent edits fast, but it can start on a guess, change a migration like any other file and call its own work done.
-devflow gives every session the same short working rules. When a change touches a path you list, needs several pull
-requests or you ask for it, the agent first writes a **contract**: one page with the goal, done criteria, scope, decisions, risks and
-undo. It writes code after you approve.
+devflow gives every session the same short working rules.
 
 | Without shared rules | With devflow |
 |---|---|
@@ -147,17 +165,6 @@ Claude Code; in Codex, replace `/devflow:devflow` with `$devflow:devflow`:
 
 While you are away, contract approvals, real data, permissions and merges still wait for you. That last request was tried with
 Claude Sonnet only; other models may stop and ask.
-
-## How it works
-
-![A change goes from agreeing on what counts as done, to building, to one review by another AI agent, to a merge you ask for. A contract you approve comes before building only for paths you list, several pull requests, or on request. After a merge the agent starts the next part of an approved contract.](docs/assets/flow.svg)
-
-- **Contract.** Any edit to an approved contract needs your approval again.
-- **Several pull requests.** One approval covers all parts. After the agent merges one, or you tell it that you did, it starts the
-  next once the checks on the default branch pass, without asking. Tell it to wait if you want a pause. Every merge still needs your word.
-- **No pull request.** An ordinary change ends after its tests. A contract change still gets the review.
-- **Records.** The workflow stores no progress or session records. It also works in folders that are not Git
-  repositories, and GitHub Issues are optional.
 
 ## Limits
 

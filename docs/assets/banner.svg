@@ -1,20 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" role="img" aria-label="devflow">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0f172a"/>
-      <stop offset="1" stop-color="#1e293b"/>
-    </linearGradient>
-  </defs>
-  <rect width="960" height="240" rx="20" fill="url(#bg)"/>
-  <g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M110 120H270" stroke="#38bdf8"/>
-    <path d="M110 120C150 120 145 66 190 66S230 120 270 120" stroke="#fbbf24"/>
-  </g>
-  <circle cx="110" cy="120" r="15" fill="#38bdf8"/>
-  <circle cx="190" cy="66" r="15" fill="#fbbf24"/>
-  <circle cx="276" cy="120" r="27" fill="#34d399"/>
-  <path d="M264 121l9 9 16-18" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif">
-    <text x="350" y="146" font-size="104" font-weight="700" fill="#f8fafc">devflow</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="220" viewBox="0 0 960 220" role="img" aria-label="devflow">
+<rect width="960" height="220" rx="20" fill="#0f172a"/>
+<g transform="translate(203.35999999999996 50) scale(1.12)">
+<g fill="none" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+<path d="M60 40H30A30 30 0 0 0 30 100H60" stroke="#fbbf24"/>
+<path d="M60 6V100" stroke="#38bdf8"/>
+<g transform="translate(90 0)" stroke="#f8fafc">
+<g transform="translate(0 0)">
+<path d="M1 70H60A30 30 0 1 0 51.2 91.2"/>
+</g>
+<g transform="translate(80 0)">
+<path d="M0 40L27 100L54 40"/>
+</g>
+<g transform="translate(154 0)">
+<path d="M42 6H38A20 20 0 0 0 18 26V100M0 42H40"/>
+</g>
+<g transform="translate(218 0)">
+<path d="M0 5V100"/>
+</g>
+<g transform="translate(244 0)">
+<circle cx="30" cy="70" r="30"/>
+</g>
+<g transform="translate(324 0)">
+<path d="M0 40L20 100L40 46L60 100L80 40"/>
+</g>
+</g>
+</g>
+</g>
 </svg>

@@ -1,42 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640" role="img" aria-label="변경은 완료 기준 합의, 구현, 다른 AI 에이전트의 리뷰 한 번, 사용자가 요청한 병합 순서로 진행됩니다. 지정한 경로를 바꾸거나 PR이 여러 개 필요하거나 계약을 요청한 경우에만 구현 전에 계약을 승인합니다. 병합한 뒤에는 승인된 계약의 다음 부분을 이어서 시작합니다.">
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="390" viewBox="0 0 910 390" role="img" aria-label="일상적인 변경은 완료 기준 합의, 구현, 다른 AI의 리뷰 한 번, 사용자가 결정하는 병합으로 곧장 이어집니다. 지정한 경로를 바꾸거나 PR이 여러 개 필요하거나 직접 요청한 변경만 우회로로 가서 구현 전에 사용자가 계약을 승인합니다. 병합한 뒤 계약에 남은 부분이 있으면 다음 부분의 구현을 시작합니다.">
   <defs>
-    <linearGradient id="both" x1="0" y1="0" x2="1" y2="0"><stop offset="0.5" stop-color="#38bdf8"/><stop offset="0.5" stop-color="#fbbf24"/></linearGradient>
-    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker>
-    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#fbbf24"/></marker>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker>
+    <linearGradient id="both"><stop offset="0.5" stop-color="#38bdf8"/><stop offset="0.5" stop-color="#fbbf24"/></linearGradient>
   </defs>
-  <rect width="480" height="640" rx="20" fill="#0f172a"/>
-  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif" text-anchor="middle">
-  <rect x="24" y="20" width="376" height="88" rx="12" fill="#1e293b" stroke="url(#both)" stroke-width="2.5"/>
-  <text x="212" y="49" font-size="20" font-weight="700" fill="#f8fafc">합의</text>
-  <text x="212" y="73" font-size="16" fill="#cbd5e1">무엇이 되면 완료인지 먼저 정합니다.</text>
-  <text x="212" y="94" font-size="16" fill="#cbd5e1">사용자만 답할 수 있는 것은 묻습니다.</text>
-  <rect x="84" y="136" width="316" height="112" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
-  <text x="242" y="165" font-size="20" font-weight="700" fill="#fde68a">계약</text>
-  <text x="242" y="189" font-size="16" fill="#cbd5e1">코드 작성 전에 내용을 승인합니다.</text>
-  <text x="242" y="210" font-size="16" fill="#cbd5e1">지정한 경로, 여러 PR,</text>
-  <text x="242" y="231" font-size="16" fill="#cbd5e1">직접 요청했을 때만 필요합니다.</text>
-  <rect x="24" y="276" width="376" height="68" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
-  <text x="212" y="305" font-size="20" font-weight="700" fill="#e0f2fe">구현</text>
-  <text x="212" y="329" font-size="16" fill="#cbd5e1">작업 브랜치에서 수정하고 테스트합니다.</text>
-  <rect x="24" y="372" width="376" height="88" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
-  <text x="212" y="401" font-size="20" font-weight="700" fill="#e0f2fe">리뷰</text>
-  <text x="212" y="425" font-size="16" fill="#cbd5e1">PR마다 한 번, 변경을 작성하지 않은</text>
-  <text x="212" y="446" font-size="16" fill="#cbd5e1">다른 AI 에이전트가 검토합니다.</text>
-  <rect x="24" y="488" width="376" height="88" rx="12" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>
-  <text x="212" y="517" font-size="20" font-weight="700" fill="#fde68a">병합</text>
-  <text x="212" y="541" font-size="16" fill="#cbd5e1">사용자가 요청할 때만 병합합니다. 그 뒤</text>
-  <text x="212" y="562" font-size="16" fill="#cbd5e1">승인된 계약의 다음 부분을 시작합니다.</text>
-  <rect x="24" y="600" width="15" height="15" rx="3" fill="#38bdf8"/>
-  <text x="47" y="613" font-size="16" fill="#cbd5e1" text-anchor="start">에이전트가 진행</text>
-  <rect x="212" y="600" width="15" height="15" rx="3" fill="#fbbf24"/>
-  <text x="235" y="613" font-size="16" fill="#cbd5e1" text-anchor="start">사용자가 결정</text>
+  <rect width="910" height="390" rx="20" fill="#0f172a"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M110 236H800" stroke="#38bdf8" stroke-width="7"/>
+    <path d="M110 236C110 130 150 88 225 88S340 130 340 196" stroke="#fbbf24" stroke-width="7"/>
+    <path d="M800 196C800 120 370 120 364 198" stroke="#94a3b8" stroke-width="3" stroke-dasharray="2 9" marker-end="url(#arrow)"/>
   </g>
-  <g fill="none" stroke-width="2.5">
-    <path d="M54 109V273" stroke="#94a3b8" marker-end="url(#a)"/>
-    <path d="M212 345V369" stroke="#94a3b8" marker-end="url(#a)"/>
-    <path d="M212 461V485" stroke="#94a3b8" marker-end="url(#a)"/>
-    <path d="M401 532H428Q440 532 440 520V322Q440 310 428 310H404" stroke="#94a3b8" stroke-dasharray="6 5" marker-end="url(#a)"/>
-    <path d="M242 109V133" stroke="#fbbf24" stroke-dasharray="6 5" marker-end="url(#b)"/>
-    <path d="M242 249V273" stroke="#fbbf24" stroke-dasharray="6 5" marker-end="url(#b)"/>
+  <circle cx="225" cy="88" r="33" fill="#1e293b" stroke="#fbbf24" stroke-width="3.5"/>
+  <g transform="translate(207 70) scale(1.5)" fill="none" stroke="#fbbf24" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 14l2 2 4-4"/></g>
+  <circle cx="110" cy="236" r="33" fill="#1e293b" stroke="url(#both)" stroke-width="3.5"/>
+  <g transform="translate(92 218) scale(1.5)" fill="none" stroke="#e2e8f0" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M8.5 10.5l2.3 2.3 4.7-4.6"/></g>
+  <circle cx="340" cy="236" r="33" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5"/>
+  <g transform="translate(322 218) scale(1.5)" fill="none" stroke="#38bdf8" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></g>
+  <circle cx="570" cy="236" r="33" fill="#1e293b" stroke="#38bdf8" stroke-width="3.5"/>
+  <g transform="translate(552 218) scale(1.5)" fill="none" stroke="#38bdf8" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.8 10.6l2 2 3.6-3.7"/></g>
+  <circle cx="800" cy="236" r="33" fill="#1e293b" stroke="#fbbf24" stroke-width="3.5"/>
+  <g transform="translate(782 218) scale(1.5)" fill="none" stroke="#fbbf24" stroke-width="1.73" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5.5" r="2.5"/><circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8v8M6 8c0 3 4 4 9.5 4"/></g>
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif">
+  <text x="284" y="57" font-size="20" fill="#fde68a" font-weight="700" text-anchor="start">사용자가 계약 승인</text>
+  <text x="284" y="82" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="start">지정한 경로, 여러 PR, 직접 요청일 때만</text>
+  <text x="585" y="133" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">계약에 남은 부분이 있으면 다음 구현을 시작</text>
+  <text x="110" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">합의</text>
+  <text x="110" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">완료 기준을 정합니다</text>
+  <rect x="58" y="344" width="104" height="27" rx="13.5" fill="none" stroke="url(#both)" stroke-width="1.5"/>
+  <text x="110" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">사용자 + AI</text>
+  <text x="340" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">구현</text>
+  <text x="340" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">브랜치에서 수정하고 테스트</text>
+  <rect x="288" y="344" width="104" height="27" rx="13.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="340" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">AI</text>
+  <text x="570" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">리뷰</text>
+  <text x="570" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">작성하지 않은 AI가 검토</text>
+  <rect x="518" y="344" width="104" height="27" rx="13.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="570" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">다른 AI</text>
+  <text x="800" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">병합</text>
+  <text x="800" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">사용자가 요청할 때만</text>
+  <rect x="748" y="344" width="104" height="27" rx="13.5" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="800" y="363" font-size="14.5" fill="#fde68a" font-weight="400" text-anchor="middle">사용자 결정</text>
   </g>
 </svg>

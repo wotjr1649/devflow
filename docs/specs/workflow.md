@@ -110,7 +110,7 @@ need no such lookup.
 - A finding is what breaks the request, the contract, a check, or the base's project rules or `REVIEW.md`, what exposes data or
   widens access, or what a user would plausibly meet. Style is none.
 - After fixes, rerun affected tests and report what changed since the review. There is no second review. Only a fix to code that
-  starts a program or allows or blocks an action, and a default branch merge Git did not make alone, is checked once, with what it
+  starts a program or allows or blocks an action, and a default branch merge that passes neither test below, is checked once, with what it
   affects, by the same reviewer, else a fresh one, never its author. Fixes from that check are tested and named as unchecked. Ask the
   user if a fix would change the approach.
 - In the pull request body, give the base and head SHAs at review and at verification. For a working tree review,
@@ -122,7 +122,7 @@ need no such lookup.
     options (for example `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames <base>...<head>`).
     Matching added and removed lines are not enough.
   - If they differ, as whenever both sides changed one file, the merge passes if Git made it alone:
-    `git show --remerge-diff --no-ext-diff --no-textconv <merge>` prints nothing and no merge driver is configured, since one can
+    `git show --format= --remerge-diff --no-ext-diff --no-textconv <merge>` prints nothing and no merge driver is configured, since one can
     drop a change unseen. Otherwise, or with a Git before 2.35, it gets the one check above.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.
@@ -135,8 +135,7 @@ need no such lookup.
 - Record the checks and their commands and results, the outcome mapping, the reviewer, reviewed commit, head,
   outcomes of findings, risk and undo in the pull request body or, without a pull request, the report. The body of a contract
   change carries one `Change: <id>` line. Issues are optional and linked as `Refs #<n>`.
-- No progress, next action or session record is stored. The documents, working tree, Git and pull request are enough to
-  continue.
+- No progress, next action or session record is stored. The documents, working tree, Git and pull request suffice.
 
 ## Which change
 

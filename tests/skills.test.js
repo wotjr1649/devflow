@@ -310,7 +310,7 @@ test('a merge into the pull request and a risky fix have a way through the merge
   assert.match(flat('docs/specs/repository.md'), /- Merge commits only, to keep reviewed commits\./)
 })
 
-// Without a place for its temporary objects, as in a Codex sandbox, Git leaves an error alone and exits 0 (merge-check-errors).
+// Without a place for its temporary objects, as in a Codex sandbox, Git leaves an error alone and, from 2.47, exits 0 (merge-check-errors).
 test('the documented command is silent only for a merge Git made alone, not for one edited by hand or one it could not repeat', () => {
   const cwd = tmpdir('remerge-')
   const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(cwd, 'empty') }
@@ -338,8 +338,9 @@ test('the documented command is silent only for a merge Git made alone, not for 
     assert.deepEqual(show(alone), { status: 0, stdout: '', stderr: '' }, rel)
     assert.match(show(edited).stdout, /by hand/, rel)
     const unable = show(edited, { GIT_OBJECT_DIRECTORY: noObjects, GIT_ALTERNATE_OBJECT_DIRECTORIES: path.join(cwd, '.git/objects') })
-    assert.deepEqual([unable.status, unable.stdout], [0, ''], rel)
-    assert.match(unable.stderr, /^error: /, rel)
+    assert.equal(unable.stdout, '', rel)
+    assert.match(unable.stderr, /^(?:error|fatal): unable to create temporary object directory/, rel)
+    assert.equal(unable.status, unable.stderr.startsWith('error') ? 0 : 128, rel)
   }
 })
 

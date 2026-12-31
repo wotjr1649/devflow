@@ -15,11 +15,13 @@ the model does not see it, and no gate, approval or review relies on it.
   | `🔍 In review` | Work has begun, and everything is committed and on the branch's own remote ref; a new edit brings back `In progress` |
   | `✅ Done` | The branch was worked on, then merged into the default branch, and nothing changed since |
 
-  A branch without changes or a contract, the default branch without edits and a detached HEAD show none. `❔ Stage unknown` stands for a
+  A branch without changes or a contract, a protected branch without edits and a detached HEAD show none. `❔ Stage unknown` stands for a
   state Git or the helper cannot tell: one that is missing or fails never reads as approved.
   The stage is worked out from Git and the [helper](checks.md) at each refresh and never stored.
-- **Need.** Beside the stage, in yellow, the first of these that must happen before the change goes on: `needs branch` (edits on the
-  default branch), `needs contract` (listed paths without one), `needs one contract` (several), `needs approval` (none or an invalid record,
+  Protected are the branches of the [edit guard](workflow.md#edit-guard): `main`, `master` and the one `origin/HEAD` names, compared without case.
+  Such a branch is measured against the remote branch of exactly its name, any other against the default branch.
+- **Need.** Beside the stage, in yellow, the first of these that must happen before the change goes on: `needs branch` (edits on a
+  protected branch), `needs contract` (listed paths without one), `needs one contract` (several), `needs approval` (none or an invalid record,
   though work began), `needs new approval` (changed after approval). It never replaces the stage.
 - **Figures.** The context 🧠, each plan limit the account has 🕔 📅 with its reset time 🔄 from 70%, and the tokens 🪙 since the
   band loaded or `/clear`, without cache reads and only once there are any. The cost 💰 is the host's estimate at list price, not a bill, and no charge
@@ -40,5 +42,6 @@ the model does not see it, and no gate, approval or review relies on it.
 It is a hint. `In review` follows a push, seen in the local `origin/<branch>`, so it can show before a pull request exists and tells nothing of its
 reviews or checks. `Done` proves neither a passed review nor a deployment. It needs a merge commit and a fetch: a squash merge
 never shows it, a fast-forward shows none, and neither does a branch first checked out here after its merge or without its reflog. Changes made outside the session show at the next message. A Git LFS file can read as edited where the repository configures the
-filter or an extension. The state is unknown without `origin/<default branch>` and in a reftable repository. Another plugin's band adds its own row. The contract is not named, so one whose name differs from the branch shows only by its state.
+filter or an extension. The state is unknown without `origin/<default branch>`, on a protected branch without a remote branch of its name (an old local `master` after a
+rename) and in a reftable repository. Another plugin's band adds its own row. The contract is not named, so one whose name differs from the branch shows only by its state.
 [Checks](../development.md#session-band).

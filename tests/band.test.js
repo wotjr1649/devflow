@@ -401,6 +401,52 @@ test('a linked worktree has its own branch, a detached HEAD no stage', async () 
   assert.equal(textOf(rows(detached, USAGE, 0, null, 200).flat()), `🌿 HEAD ${head} │ ${CTX}`)
 })
 
+test('the band asks for a branch where the guard protects one, measured against that branch on the remote', async () => {
+  const [{ readRepo }, { rows, textOf }] = await Promise.all([repo, text])
+  const { dir, work, write, git, commit } = project()
+  const { $ } = engine(work)
+  $.process.run = async argv => {
+    const r = spawnSync(process.execPath, [STATE, ...argv.slice(2)], { encoding: 'utf8' })
+    return { exitCode: r.status, stdout: r.stdout }
+  }
+  const shown = async () => textOf(rows(await readRepo($), USAGE, 0, null, 200).flat()).replace(` │ ${CTX}`, '').replace(CTX, '')
+  const edited = async () => { write('b.txt', '1\n'); const all = await shown(); fs.rmSync(path.join(work, 'b.txt')); return all }
+  const NEEDS = '🔨 In progress · needs branch'
+  // The default is develop, and main holds a commit that develop lacks.
+  git('switch', '-qc', 'develop')
+  git('push', '-q', 'origin', 'develop')
+  git('remote', 'set-head', 'origin', 'develop')
+  git('switch', '-q', 'main')
+  write('release.txt', '1\n')
+  commit()
+  git('push', '-q', 'origin', 'main')
+  assert.deepEqual([await shown(), await edited()], ['🌿 main', '🌿 main │ ' + NEEDS])
+  git('switch', '-q', 'develop')
+  assert.deepEqual([await shown(), await edited()], ['🌿 develop', '🌿 develop │ ' + NEEDS])
+  git('switch', '-qc', 'fix/login')
+  assert.deepEqual([await shown(), await edited()], ['🌿 fix/login', '🌿 fix/login │ 🔨 In progress'])
+  // No branch of that name on the remote: nothing to measure against.
+  git('switch', '-qc', 'master')
+  assert.deepEqual([await shown(), await edited()], ['🌿 master │ ❔ Stage unknown', '🌿 master │ ❔ Stage unknown'])
+  // Without origin/HEAD, master is measured against itself, not main.
+  git('push', '-q', 'origin', 'master')
+  git('remote', 'set-head', 'origin', '-d')
+  assert.deepEqual([await shown(), await edited()], ['🌿 master', '🌿 master │ ' + NEEDS])
+
+  // Another letter case is the same branch for the guard. The remote is asked for the name as it is written here.
+  run(dir, 'init', '-q', '--bare', '-b', 'Main', 'cased.git')
+  git('remote', 'set-url', 'origin', path.join(dir, 'cased.git'))
+  git('switch', '-q', '--orphan', 'cased')
+  git('for-each-ref', '--format=%(refname:short)', 'refs/heads').split('\n').filter(name => name && name !== 'cased').forEach(name => git('branch', '-qD', name))
+  git('for-each-ref', '--format=%(refname)', 'refs/remotes').split('\n').filter(Boolean).forEach(name => git('update-ref', '-d', name))
+  git('switch', '-q', '--orphan', 'Main')
+  write('docs/risk-paths.txt', '# listed\n')
+  commit()
+  git('push', '-q', 'origin', 'Main')
+  git('pack-refs', '--all')
+  assert.deepEqual([await shown(), await edited()], ['🌿 Main', '🌿 Main │ ' + NEEDS])
+})
+
 test('a repository whose branch only Git can read is said to be unknown', async () => {
   const [{ readRepo }, { rows, textOf }] = await Promise.all([repo, text])
   const { work, write } = project()

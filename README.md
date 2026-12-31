@@ -146,8 +146,10 @@ codex plugin add devflow@wotjr1649
 
 Update every host that works on the same repository together: an older version can read a newer approval record as invalid.
 After updating, trust the plugin again in Codex's `/hooks`, then start a new session, since a resumed one keeps the old
-core rules, and check the installed version. In an open Claude Code, `/clear` alone keeps the old version: run
-`/reload-plugins` first, or restart it. The publisher updates both catalog entries after verifying the release tag.
+core rules, and check the installed version. If Codex asks to review hooks when it starts, review and trust them. After
+`Continue without trusting (hooks won't run)`, or closing that question, the edit guard's hook can still block every patch
+until you trust it, with a message that names neither devflow nor a branch. In an open Claude Code, `/clear` alone keeps
+the old version: run `/reload-plugins` first, or restart it. The publisher updates both catalog entries after verifying the release tag.
 Claude Code also needs a new manifest version to replace its cached copy.
 [Release and rollback](docs/specs/packaging.md#release-and-rollback)
 If Codex registers a local checkout of the shared catalog, use the

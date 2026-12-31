@@ -97,7 +97,7 @@ need no such lookup.
 
 ## Checks and review
 
-- The affected tests run once after a change. The agent runs the full tests once at the pull request, or without one when the
+- The affected tests run once after a change. The full tests run once at the pull request, or without one when the
   work ends. CI and a push hook run by their own rules. A passing test runs again only after the code changed.
 - Tests that the user rules out hold up no edit and are reported as unrun. The approval, the branch rule, a required check and
   the review stay.
@@ -208,12 +208,12 @@ read only skill files from the first call and report gaps. Keep required checks 
 
 For a recurring signal or review finding, compare known earlier fixes and their checks. Identify which case escaped or
 report missing evidence. Repairs follow normal change rules. Recheck the original symptom and keep a regression test.
-Use the existing PR or report to connect that result to the fix.
+Connect the result to the fix in the existing PR or report.
 
 ## Session start
 
 The only `SessionStart` registration delivers the [core](../../skills/devflow/core.md): its command prints the generated
-`hooks/core.json` on startup, clear and compact (resume and fork get nothing), on both hosts and all operating systems.
+`hooks/core.json` on startup, clear and compact, not resume or fork, on both hosts and all operating systems.
 Subagents get no startup context. See [supported shells](../development.md#core-delivery).
 
 At skill entry, reuse the complete rules under the startup header `devflow core` followed by eight hash characters,
@@ -229,13 +229,13 @@ or an explicit request can still select devflow. Never install a fallback automa
 
 When Claude Code names a session environment file (`CLAUDE_ENV_FILE`), the `SessionStart` command also appends the one
 line `exec </dev/null` to it. Bash commands then get an empty standard input instead of waiting for one until their time
-limit ([host facts](../research/host-facts.md#claude-code)). It writes nothing else, and a failed write changes nothing.
+limit ([host facts](../research/host-facts.md#claude-code)). It writes nothing else; a failed write changes nothing.
 
 ## Edit guard
 
 The one `PreToolUse` registration runs `hooks/guard.cjs` before Claude Code `Edit`, `Write` and `NotebookEdit` and Codex
-`apply_patch`, native or in the shell forms Codex itself intercepts. It holds the default-branch part of the [branch rule](#branch) in
-every repository, also one that never adopted devflow. It is a guardrail for these calls, not an enforcement boundary.
+`apply_patch`, also in the shell forms Codex intercepts. It holds the default-branch part of the [branch rule](#branch) in
+every repository, also one that never adopted devflow. It is a guardrail, not an enforcement boundary.
 
 - **Protected** are `main`, `master` and the branch the local `origin/HEAD` names, compared without case. A default such as `develop`
   without `origin/HEAD`, or renamed on the server since, is not.
@@ -244,11 +244,11 @@ every repository, also one that never adopted devflow. It is a guardrail for the
   operation such as a merge runs, finishing or aborting it by hand.
 - **No decision** is made on any other named branch, outside Git, for an ignored file Git does not track, and during a rebase that
   started from an unprotected branch. Host permissions then apply.
-- Each target is judged by the checkout that really holds it: links are followed, and a removed link counts in its own folder too.
+- Each target is judged by the checkout that really holds it: links are followed; a removed one counts in its own folder too.
 - A guard that cannot start, fails, runs out of time or cannot read its input blocks the edit (`onFailure: "block"`). This needs Node.js,
   Claude Code 2.1.295 or later and Codex 0.175.0 or later; an older host can let a failed guard pass.
 - It reads local Git state only, without inherited Git variables or programs the repository supplies, writes nothing, and names in its
   reason only the path and the branch.
 
 It does not see other shell writes, Git commands, MCP or other tools that write files, manual edits or cloud sessions, and does not run
-where the host skips the plugin's hooks or they are untrusted. There is no switch for it alone. [Checks and limits](../development.md#edit-guard).
+where the host skips the plugin's hooks or never trusted them. In Codex, plugin files changed since may block every patch. There is no switch for it alone. [Checks and limits](../development.md#edit-guard).

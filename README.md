@@ -1,6 +1,6 @@
 <h1 align="center"><img src="docs/assets/banner.svg" alt="devflow" width="720"></h1>
 
-<p align="center"><strong>Let AI agents handle everyday changes, and keep the risky ones waiting for your approval.</strong><br>A development workflow plugin for Claude Code and Codex on Windows, macOS and Linux.</p>
+<p align="center"><strong>Let AI agents handle everyday changes, and approve changes to the risky paths you list before any code is written.</strong><br>A development workflow plugin for Claude Code and Codex on Windows, macOS and Linux.</p>
 
 <p align="center">
   <a href="https://github.com/wotjr1649/devflow/releases/latest"><img src="https://img.shields.io/github/v/release/wotjr1649/devflow" alt="Latest release"></a>
@@ -18,20 +18,33 @@ devflow gives every session the same short working rules and asks for paperwork 
 |---|---|
 | A fix can start before the goal is clear | The agent settles what counts as done, then edits and tests |
 | A risky file changes like any other | You approve a one-page contract before code, for the paths you list |
-| Edits can land on `main` | File edits there are blocked and move to a task branch |
+| Edits can land on the default branch | File edits there are blocked and move to a task branch |
 | The author judges its own work | Every pull request gets one independent review |
 
-## How it works
+## Results
 
-![A change goes from agreeing on what counts as done, to building, to one review, to a merge you ask for. A contract you approve comes before building only for paths you list, work that needs several pull requests, or on request.](docs/assets/flow.svg)
+Not yet compared with working without devflow. The project measures only how reliably main sessions follow the rules:
 
-devflow works with or without Git, GitHub Issues are optional, and the workflow stores no progress or session records.
+| Model | Behavior checks passed | Text tested |
+|---|---|---|
+| Claude Opus 5.6 | 48 of 48 | 0.26.0 |
+| Claude Sonnet 5.6 | 47 of 48 | 0.26.0 |
+| GPT-6.2 Sol (Codex) | 27 of 36 | 0.24.0 |
+
+These are the last recorded full runs, so later versions may behave differently. The [evaluation results](docs/specs/eval.md#models)
+add the other checks and what is unmeasured.
 
 ## Install
 
-You need [Node.js](https://nodejs.org) 24 or later on your PATH. On Windows, Claude Code also needs Git Bash or PowerShell 7, and
-Codex needs [PowerShell 7](docs/guide.md#delivery-and-trust). The plugin runs hooks in every session, and one of them blocks file
-edits on `main` in **every** Git repository you open ([limits](#limits)).
+You need:
+
+- [Node.js](https://nodejs.org) 24 or later on your PATH
+- Claude Code 2.1.295 or later, or Codex 0.175.0 or later
+- On Windows, PowerShell 7 at `C:\Program Files\PowerShell\7\pwsh.exe`; for Claude Code, Git Bash also works. Without it the rules
+  are missing and no error appears
+
+The plugin runs hooks in every session. One of them blocks file edits on `main`, `master`, the branch `origin/HEAD` names and a
+detached HEAD, in **every** Git repository you open ([limits](#limits)).
 
 Claude Code:
 
@@ -53,7 +66,8 @@ To check it, start a new session and ask:
 Quote the first line of the devflow core you got at session start. Read no files, and say none if there is none.
 ```
 
-The answer is `devflow core` and eight characters. If not, see [delivery and trust](docs/guide.md#delivery-and-trust).
+The answer is `devflow core` and eight characters, the same line as in the [release notes](https://github.com/wotjr1649/devflow/releases)
+of your version. If not, see [delivery and trust](docs/guide.md#delivery-and-trust).
 
 ## First use
 
@@ -73,15 +87,18 @@ The agent proposes agent instructions, Git ignores and the risky paths you may w
 | Check a pull request | “Review PR readiness without making changes.” |
 | Investigate an incident | “Diagnose the error spike on this deployed revision. Read-only.” |
 
-## Results
+## How it works
 
-Not yet compared with working without devflow. The project measures only how reliably each supported model follows the rules, and
-records the misses too, in the [evaluation results](docs/specs/eval.md#models).
+![A change goes from agreeing on what counts as done, to building, to one review, to a merge you ask for. A contract you approve comes before building only for paths you list, work that needs several pull requests, or on request.](docs/assets/flow.svg)
+
+An ordinary change without a pull request ends after the build and its tests. devflow works with or without Git, and GitHub Issues
+are optional. The workflow stores no progress or session records; the independent skills write records only on request.
 
 ## Limits
 
-- Approval is an instruction to the agent, not a lock. Your CI and branch protection decide what can merge.
-- The edit guard also covers notes or dotfiles repositories kept on `main`, and does not see shell writes. Without Node.js it
+- Approval is an instruction to the agent, not a lock. Your CI and branch protection decide what can merge. Until you list paths in
+  `docs/risk-paths.txt`, no path needs approval.
+- The edit guard also covers notes or dotfiles repositories kept on a default branch, and does not see shell writes. Without Node.js it
   blocks every file edit, and it cannot be turned off alone.
 - In Codex, trust the hooks again after every update. Until you do, the rules do not arrive and patches may be blocked.
 - Models: use Sonnet or Opus for Claude Code main sessions. The [eval contract](docs/specs/eval.md#models) lists every supported model.

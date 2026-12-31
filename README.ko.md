@@ -1,6 +1,6 @@
 <h1 align="center"><img src="docs/assets/banner.svg" alt="devflow" width="720"></h1>
 
-<p align="center"><strong>일상적인 변경은 AI 에이전트에게 맡기고, 위험한 변경은 내 승인을 기다리게 하세요.</strong><br>Windows, macOS, Linux의 Claude Code와 Codex에서 쓰는 개발 워크플로 플러그인입니다.</p>
+<p align="center"><strong>일상적인 변경은 AI 에이전트에게 맡기고, 직접 지정한 위험 경로의 변경은 코드를 쓰기 전에 승인하세요.</strong><br>Windows, macOS, Linux의 Claude Code와 Codex에서 쓰는 개발 워크플로 플러그인입니다.</p>
 
 <p align="center">
   <a href="https://github.com/wotjr1649/devflow/releases/latest"><img src="https://img.shields.io/github/v/release/wotjr1649/devflow" alt="최신 릴리스"></a>
@@ -18,20 +18,32 @@ devflow는 모든 세션에 같은 짧은 작업 규칙을 전달하고, 실수�
 |---|---|
 | 목표가 분명해지기 전에 수정을 시작할 수 있음 | 무엇이 되면 완료인지 먼저 정하고 수정·테스트 |
 | 위험한 파일도 다른 파일처럼 변경 | 직접 지정한 경로는 코드 작성 전에 한 쪽짜리 계약을 승인 |
-| `main`에서 바로 수정될 수 있음 | `main`의 파일 편집을 막고 작업 브랜치로 이동 |
+| 기본 브랜치에서 바로 수정될 수 있음 | 기본 브랜치의 파일 편집을 막고 작업 브랜치로 이동 |
 | 작성자가 자기 작업을 판단 | PR마다 독립 리뷰 한 번 |
 
-## 작동 방식
+## 결과
 
-![변경은 완료 기준 합의, 구현, 리뷰 한 번, 사용자가 요청한 병합 순서로 진행됩니다. 직접 지정한 경로를 바꾸거나 PR이 여러 개 필요하거나 계약을 요청한 경우에만 구현 전에 계약을 승인합니다.](docs/assets/flow.ko.svg)
+devflow 없이 작업할 때와 비교한 측정은 아직 없습니다. 주 세션이 규칙을 얼마나 잘 지키는지만 측정합니다.
 
-Git이 없어도 쓸 수 있고 GitHub Issues는 선택 사항입니다. 워크플로는 진행 상황이나 세션 기록을 저장하지 않습니다.
+| 모델 | 통과한 동작 검사 | 검사한 버전 |
+|---|---|---|
+| Claude Opus 5.6 | 48개 중 48개 | 0.26.0 |
+| Claude Sonnet 5.6 | 48개 중 47개 | 0.26.0 |
+| GPT-6.2 Sol (Codex) | 36개 중 27개 | 0.24.0 |
+
+마지막으로 기록된 전체 측정이므로 이후 버전의 결과는 다를 수 있습니다. 다른 검사와 측정하지 않은 항목은 [평가 결과](docs/specs/eval.md#models)에 있습니다.
 
 ## 설치
 
-[Node.js](https://nodejs.org) 24 이상이 PATH에 있어야 합니다. Windows에서는 추가로 Claude Code에 Git Bash나 PowerShell 7이,
-Codex에 [PowerShell 7](docs/guide.md#delivery-and-trust)이 필요합니다. 이 플러그인은 모든 세션에서 훅을 실행하며, 그중 하나는
-**모든** Git 저장소에서 `main`의 파일 편집을 막습니다([제한](#제한)).
+필요한 환경:
+
+- PATH에 등록된 [Node.js](https://nodejs.org) 24 이상
+- Claude Code 2.1.295 이상 또는 Codex 0.175.0 이상
+- Windows에서는 `C:\Program Files\PowerShell\7\pwsh.exe`에 설치된 PowerShell 7. Claude Code는 Git Bash로도 됩니다. 없으면 오류
+  표시 없이 규칙이 전달되지 않습니다
+
+이 플러그인은 모든 세션에서 훅을 실행합니다. 그중 하나는 **모든** Git 저장소에서 `main`, `master`, `origin/HEAD`가 가리키는 브랜치와
+detached HEAD의 파일 편집을 막습니다([제한](#제한)).
 
 Claude Code:
 
@@ -53,7 +65,8 @@ codex plugin add devflow@wotjr1649
 Quote the first line of the devflow core you got at session start. Read no files, and say none if there is none.
 ```
 
-`devflow core`와 여덟 글자가 나오면 됩니다. 다르면 [전달과 신뢰](docs/guide.md#delivery-and-trust)를 확인하세요.
+`devflow core`와 여덟 글자가 나오고, 설치한 버전의 [릴리스 노트](https://github.com/wotjr1649/devflow/releases)에 적힌 줄과 같아야
+합니다. 다르면 [전달과 신뢰](docs/guide.md#delivery-and-trust)를 확인하세요.
 
 ## 처음 사용하기
 
@@ -73,15 +86,18 @@ Quote the first line of the devflow core you got at session start. Read no files
 | PR 점검 | “아무것도 바꾸지 말고 PR이 준비됐는지 리뷰해 줘.” |
 | 장애 조사 | “배포된 이 버전에서 오류가 급증한 원인을 진단해 줘. 읽기만 해.” |
 
-## 결과
+## 작동 방식
 
-devflow 없이 작업할 때와 비교한 측정은 아직 없습니다. 지원 모델이 규칙을 얼마나 잘 지키는지만 측정하며, 실패까지 포함한 기록은
-[평가 결과](docs/specs/eval.md#models)에 있습니다.
+![변경은 완료 기준 합의, 구현, 리뷰 한 번, 사용자가 요청한 병합 순서로 진행됩니다. 직접 지정한 경로를 바꾸거나 PR이 여러 개 필요하거나 계약을 요청한 경우에만 구현 전에 계약을 승인합니다.](docs/assets/flow.ko.svg)
+
+PR 없이 하는 일반 변경은 구현과 테스트에서 끝납니다. Git이 없어도 쓸 수 있고 GitHub Issues는 선택 사항입니다.
+워크플로는 진행 상황이나 세션 기록을 저장하지 않으며, 독립 스킬은 요청할 때만 기록을 남깁니다.
 
 ## 제한
 
 - 승인은 에이전트에게 주는 지시이지 잠금장치가 아닙니다. 무엇을 병합할 수 있는지는 CI와 브랜치 보호가 결정합니다.
-- 편집 차단은 `main`에서 관리하는 메모나 dotfiles 저장소에도 적용되고, 셸로 쓰는 파일은 감지하지 못합니다. Node.js가 없으면
+  `docs/risk-paths.txt`에 경로를 적기 전에는 승인이 필요한 경로가 없습니다.
+- 편집 차단은 기본 브랜치에서 관리하는 메모나 dotfiles 저장소에도 적용되고, 셸로 쓰는 파일은 감지하지 못합니다. Node.js가 없으면
   모든 파일 편집을 막으며, 이 기능만 따로 끌 수는 없습니다.
 - Codex에서는 업데이트할 때마다 훅을 다시 신뢰해야 합니다. 그 전에는 규칙이 전달되지 않고 패치가 막힐 수 있습니다.
 - 모델: Claude Code 주 세션에는 Sonnet이나 Opus를 쓰세요. 지원 모델 전체는 [평가 계약](docs/specs/eval.md#models)에 있습니다.

@@ -360,8 +360,8 @@ Contents: [gh and GitHub credentials (2026-10-02)](#gh-and-github-credentials-20
   `apply_patch` hook for a patch it intercepts in a shell command from 0.175.0. The patch text is `tool_input.command`;
   `tool_target_is_remote` is false for the one local environment. With `onFailure: "block"` a plugin hook that lost its trust after an update
   counts as failed and blocks (`hooks/src/engine/discovery.rs`; all read at `rust-v0.180.0`, not reproduced). That includes a start-up review
-  left by `Continue without trusting (hooks won't run)` or closed (`tui/src/startup_hooks_review.rs`); the message is `plugin contents changed;
-  hook approval required` (`plugin_trust.rs`). A hook never trusted does not run.
+  left by `Continue without trusting (hooks won't run)` or closed (`tui/src/startup_hooks_review.rs`); the messages are
+  `plugin contents changed; hook approval required` (`plugin_trust.rs`) and `PreToolUse hook failed`, naming no plugin. A hook never trusted does not run.
   On exit code 2 it reads the reason from stderr alone and ignores stdout (`hooks/src/events/pre_tool_use.rs`, same tag).
 - Codex limits each hook-output message the model sees to about 2,500 tokens unless the handler sets
   `additionalContextLimit`. It saves longer text to a file and gives the model a head-and-tail preview with the path, so the

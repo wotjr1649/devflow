@@ -428,7 +428,9 @@ test('the band asks for a branch where the guard protects one, measured against 
   // No branch of that name on the remote: nothing to measure against.
   git('switch', '-qc', 'master')
   assert.deepEqual([await shown(), await edited()], ['🌿 master │ ❔ Stage unknown', '🌿 master │ ❔ Stage unknown'])
-  // Without origin/HEAD, master is measured against itself, not main.
+  // Without origin/HEAD, master is measured against itself, not main, which lacks this commit.
+  write('old.txt', '1\n')
+  commit()
   git('push', '-q', 'origin', 'master')
   git('remote', 'set-head', 'origin', '-d')
   assert.deepEqual([await shown(), await edited()], ['🌿 master', '🌿 master │ ' + NEEDS])

@@ -97,7 +97,7 @@ need no such lookup.
 
 ## Checks and review
 
-- The affected tests run once after a change. The full tests run once at the pull request, or without one when the
+- The affected tests run once after a change. The agent runs the full tests once at the pull request, or without one when the
   work ends. CI and a push hook run by their own rules. A passing test runs again only after the code changed.
 - Tests that the user rules out hold up no edit and are reported as unrun. The approval, the branch rule, a required check and
   the review stay.
@@ -208,7 +208,6 @@ read only skill files from the first call and report gaps. Keep required checks 
 
 For a recurring signal or review finding, compare known earlier fixes and their checks. Identify which case escaped or
 report missing evidence. Repairs follow normal change rules. Recheck the original symptom and keep a regression test.
-Connect the result to the fix in the existing PR or report.
 
 ## Session start
 
@@ -251,4 +250,5 @@ every repository, also one that never adopted devflow. It is a guardrail, not an
   reason only the path and the branch.
 
 It does not see other shell writes, Git commands, MCP or other tools that write files, manual edits or cloud sessions, and does not run
-where the host skips the plugin's hooks or never trusted them. In Codex, plugin files changed since may block every patch. There is no switch for it alone. [Checks and limits](../development.md#edit-guard).
+where the host skips the plugin's hooks or never trusted them. In Codex, hooks trusted before the
+plugin's files changed may block every patch until trusted again. There is no switch for it alone. [Checks and limits](../development.md#edit-guard).

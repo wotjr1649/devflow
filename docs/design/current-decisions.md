@@ -56,9 +56,10 @@ host offers a shared, durable work record both hosts read.
 
 ## One gate, one contract
 
-**Choice and reason.** One entry skill with task-specific references replaces the six stage skills, one contract of about 40
-lines replaces intent, spec and plan, and only a change that touches a listed path, needs several pull requests or that
-the user asks one for needs it (owner, 2026-12-24, slim-contract). Everything else is edited and tested, and each pull
+**Choice and reason.** One entry skill with task-specific references replaces the six stage skills, one contract of about 500
+words replaces intent, spec and plan, and only a change that touches a listed path, needs several pull requests or that
+the user asks one for needs it (owner, 2026-12-24, slim-contract). The guide was 40 lines until 2026-12-31. Long lines kept to it
+while one contract reached 1,703 words in 47 lines, and an approval protects only as far as the text is read. Everything else is edited and tested, and each pull
 request is reviewed once. The first version of this rule (2026-12-23) also named subjects, such as permissions,
 migrations and shared interfaces, and large changes, with an audit of the contract and a second reading of the fixes. In
 156 private sessions against 0.23.0 it brought contracts into ordinary features. Those nine task and model pairs cost

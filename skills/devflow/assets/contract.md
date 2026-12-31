@@ -1,4 +1,4 @@
-<!-- devflow template: save as docs/changes/<id>/contract.md, replace every <placeholder>, then delete this comment. Keep it to about 40 lines, without relative links, build order or progress. -->
+<!-- devflow template: save as docs/changes/<id>/contract.md, replace every <placeholder>, then delete this comment. Keep it to about 500 words or say why in the PR body, without relative links, build order or progress. -->
 # Contract: <title>
 
 ## Goal

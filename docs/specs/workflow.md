@@ -67,7 +67,7 @@ need no such lookup.
 ## Contract
 
 - `docs/changes/<id>/contract.md` holds goal, done criteria, out of scope, the owner's answers, risks and undo, in about
-  40 lines, from the [template](../../skills/devflow/assets/contract.md). Only a technical choice that the owner would not
+  500 words, from the [template](../../skills/devflow/assets/contract.md). Only a technical choice that the owner would not
   want to make stands as proposed. It has no relative link, build order or progress, and only publishable text.
 - Before asking for approval, make each observable done criterion clear from the draft and permitted sources: the situation,
   expected result and check. Explain consequential technical choices and dependencies in Decisions, and compatibility,

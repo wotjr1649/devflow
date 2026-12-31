@@ -301,10 +301,10 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
 // Readers of the earlier texts guessed whether, and from which commit, the next part starts (next-part-wording).
 test('the next part of an approved contract starts after a confirmed merge without asking, and each merge is still asked', () => {
   const build = section(read(CONTRACT), '## Build').replace(/\s+/g, ' ')
-  assert.ok(build.includes("Put the whole build order in every PR body. The approved contract is the request for every part: after each merge start the next without asking, on a new branch from the fetched default branch or on that part's existing one. Name the next part when asking to merge. Wait if the user says so, and until the merge and passing default-branch CI are confirmed. Each merge still needs its own grant."))
+  assert.ok(build.includes("Put the whole build order in every PR body. The approved contract is the request for every part: after each merge start the next without asking, on a new branch from the fetched default branch or on that part's existing one. Name the next part when asking to merge. Wait if the user says so, and until the merge and passing default-branch CI, if any, are confirmed. Each merge still needs its own grant."))
   const merge = section(read(DEPLOY), '## Merge')
   assert.ok(merge.indexOf("With parts left, follow Contract's Build.") > 0 && merge.indexOf("With parts left, follow Contract's Build.") < merge.indexOf('`gh pr merge'), 'seen before the merge is asked')
-  assert.ok(read('docs/specs/workflow.md').replace(/\s+/g, ' ').includes('Once a part is merged and default branch CI passes, the next starts without asking unless the user says to wait.'))
+  assert.ok(read('docs/specs/workflow.md').replace(/\s+/g, ' ').includes('After a part merges and any default branch CI passes, the next starts without asking, on its own branch or from the fetched default branch, unless the user says to wait. The merge question names it.'))
 })
 
 // Two sides that changed one file always change the full diff, so a merge Git made alone passes and any other gets one check (merge-main-check).

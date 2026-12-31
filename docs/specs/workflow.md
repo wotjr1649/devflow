@@ -35,7 +35,6 @@ An unmet condition holds the dependent step. Continue permitted work and report 
 | Incident diagnosis and recovery | Compare the signal with a healthy case. After authorized recovery verify version and health. Pass the original symptom and evidence to follow-up. | Recovery alone cannot establish cause. Label hypotheses and name a check that distinguishes them. |
 | Follow-up on a fix or recurrence | Compare available prior findings, changes and results. Connect symptom, fix and regression check in the existing PR or report. Close only supported outcomes. | If the symptom returns despite a passing check, identify what it missed or report the gap. Reopen diagnosis and use normal change rules for repairs. |
 
-Requirements and design fit in one contract because the owner approves the scope and risks together.
 Only results establish verification. Monitoring starts during rollout because a regression must stop it. Seeing a signal authorizes neither recovery nor a code change.
 
 ## Levels
@@ -75,8 +74,8 @@ need no such lookup.
   On request, review a draft read-only in a fresh context and report unproven independence. Draft feedback grants no implementation permission.
 - While a decision that only the user can make is open, a draft stays unchanged, even where it has an obvious gap. The agent
   names the gap in its reply.
-- Every pull request body holds the whole build order. Once a part is merged and default branch CI passes, the next starts without
-  asking unless the user says to wait. Changed rules go into the owning spec in the same pull request.
+- Every pull request body holds the whole build order. After a part merges and any default branch CI passes, the next
+  starts without asking, on its own branch or from the fetched default branch, unless the user says to wait. The merge question names it. Changed rules go into the owning spec in the same pull request.
 - A contract stays where it is and is finished once it is on the default branch. A change that needs several pull requests
   keeps an empty file `open` beside its contract, and the last one deletes it. New work on a finished change needs a changed
   contract and a new approval.

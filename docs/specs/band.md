@@ -22,7 +22,7 @@ the model does not see it, and no gate, approval or review relies on it.
   default branch), `needs contract` (listed paths without one), `needs one contract` (several), `needs approval` (none or an invalid record,
   though work began), `needs new approval` (changed after approval). It never replaces the stage.
 - **Figures.** The context 🧠, each plan limit the account has 🕔 📅 with its reset time 🔄 from 70%, and the tokens 🪙 since the
-  band loaded or `/clear`, without cache reads and only once there are any. The cost 💰 is the host's estimate at list price, marked `~`: not a bill, and no charge
+  band loaded or `/clear`, without cache reads and only once there are any. The cost 💰 is the host's estimate at list price, not a bill, and no charge
   inside a subscription. It shows from zero on. Context and limits change colour at 70% and 85%. `🧊` appears once the prompt cache has
   expired, with the tokens to be cached again. The terminal adds the branch 🌿
   and the model 🤖, which the desktop app shows itself.

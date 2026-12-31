@@ -112,7 +112,7 @@ export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null
   }
   if (spent > 0) figures.push({ label: ICON.tokens, text: count(spent), tone: 'dim' })
   // The host's estimate at list price, not a bill.
-  if (usage.cost !== null) figures.push({ label: ICON.cost, text: '~$' + usage.cost.toFixed(2), tone: 'dim' })
+  if (usage.cost !== null) figures.push({ label: ICON.cost, text: '$' + usage.cost.toFixed(2), tone: 'dim' })
   if (model && !isDesktop) figures.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim' })
 
   const all = [...change, ...figures]

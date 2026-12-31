@@ -58,7 +58,7 @@ test('the terminal and the desktop app draw the same line, the branch and model 
     drawn.push((await ui.find({ type: 'Box' }))?.text ?? '')
     await ui.unmount()
   }
-  const figures = '🧠410K/1M│📅12%│💰~$1.24'
+  const figures = '🧠410K/1M│📅12%│💰$1.24'
   expect(drawn).toEqual(['🌿fix/login│🔨 In progress│' + figures + '│🤖Opus 5.6 high', '🔨 In progress│' + figures])
   // One process, started in the plugin and never in the project, with nothing of the project on its command line but data.
   expect(ran.length).toBe(1)
@@ -79,7 +79,7 @@ test('a narrow terminal draws two rows, and what the change needs beside its sta
   const [, ...rows] = await ui.findAll({ type: 'Box' })
   const texts = rows.map(row => row.text)
   expect(texts).toContain('🌿fix/login│📝 Planning· needs approval')
-  expect(texts).toContain('🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
+  expect(texts).toContain('🧠410K/1M│📅12%│💰$1.24│🤖Opus 5.6 high')
   const yellow = (await ui.findAll({ type: 'Text' })).filter(part => part.props.color === 'warning')
   expect(yellow.map(part => part.text)).toEqual(['· needs approval'])
   await ui.unmount()
@@ -90,7 +90,7 @@ test('a project without devflow starts no process', async ($, on) => {
   await $.session.start(WORLD)
   await clock.advance(10)
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('🌿fix/login│🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('🌿fix/login│🧠410K/1M│📅12%│💰$1.24│🤖Opus 5.6 high')
   expect(ran).toEqual([])
   await ui.unmount()
 })
@@ -100,7 +100,7 @@ test('a state that cannot be read is said, never guessed', async ($, on) => {
   await $.session.start(WORLD)
   await clock.advance(10)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('❔ Stage unknown│🧠410K/1M│📅12%│💰~$1.24')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('❔ Stage unknown│🧠410K/1M│📅12%│💰$1.24')
   await ui.unmount()
 })
 
@@ -167,7 +167,7 @@ test('tokens count with each response, once, and start over at /clear', async ($
   for await (const chunk of $.turn.step({ turnId: 'a', index: 0, model: 'm', messageCount: 1 })) chunks.push(chunk)
   expect(chunks).toEqual([{ kind: 'text', index: 0, text: 'hi' }])
   // During the turn already, and not again when it ends.
-  expect(await shown()).toBe('🧠410K/1M│📅12%│🪙7K│💰~$1.24')
+  expect(await shown()).toBe('🧠410K/1M│📅12%│🪙7K│💰$1.24')
   const turn = { answer: '', durationMs: 1, isAborted: false, reason: 'answer' } as const
   await $.turn.complete({ ...turn, turnId: 'a', usage: cost })
   expect(await shown()).toContain('🪙7K')
@@ -200,7 +200,7 @@ test('a response passes on unchanged when counting it fails', async ($, on) => {
   expect(step.value).toEqual(response)
   // The count did fail: there is none to show.
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await ui.find({ type: 'Box' }))?.text).toBe('🧠410K/1M│📅12%│💰~$1.24')
+  expect((await ui.find({ type: 'Box' }))?.text).toBe('🧠410K/1M│📅12%│💰$1.24')
   await ui.unmount()
 })
 
@@ -227,9 +227,9 @@ test('an expired cache tells what the next request writes again, until it did', 
   // A request in between moves the expiry.
   await respond()
   await clock.advance(HOUR - 1000)
-  expect(await shown()).toBe('🧠230K/1M│💰~$3.00')
+  expect(await shown()).toBe('🧠230K/1M│💰$3.00')
   await clock.advance(1000)
-  expect(await shown()).toBe('🧠230K/1M│🧊230K to cache again│💰~$3.00')
+  expect(await shown()).toBe('🧠230K/1M│🧊230K to cache again│💰$3.00')
   // A figure that says nothing of the cache leaves the warning.
   await $.session.measure({ context, rateLimits: [], changed: ['rateLimits'] })
   expect(await shown()).toContain('🧊')

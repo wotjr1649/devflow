@@ -440,10 +440,10 @@ const devflow = (approval, work, more = {}) =>
 test('the plain line, before and after the first response', async () => {
   const { textOf } = await text
   assert.equal(textOf(await wide(REPO, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200)),
-    `🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high`)
+    `🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 $12.40 │ 🤖 Opus 5.6 high`)
   // The cost shows from zero on, the tokens once there are any; a host that keeps no cost shows none.
   const none = { tokens: null, window: 0, percent: null, limits: [], cost: 0 }
-  assert.equal(textOf(await wide(REPO, none, 0, null, 200)), '🌿 fix/login │ 🧠 – │ 💰 ~$0.00')
+  assert.equal(textOf(await wide(REPO, none, 0, null, 200)), '🌿 fix/login │ 🧠 – │ 💰 $0.00')
   assert.equal(textOf(await wide({ ...REPO, branch: null }, USAGE, 0, null, 200)), `${CTX}`)
 })
 
@@ -529,7 +529,7 @@ test('a line too wide takes two rows, and only a second row still too wide drops
   const usage = { ...USAGE, limits: [{ kind: 'five_hour', percent: 35, resetsAt: null }], cost: 12.4 }
   const at = columns => rows({ ...REPO, devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000).map(textOf)
   const change = '🌿 fix/login │ 📝 Planning · needs approval'
-  const figures = `${CTX} │ 🧊 230K to cache again │ 🕔 35% │ 🪙 908K │ 💰 ~$12.40`
+  const figures = `${CTX} │ 🧊 230K to cache again │ 🕔 35% │ 🪙 908K │ 💰 $12.40`
   const both = [change, figures + ' │ 🤖 Opus 5.6 high']
   const all = both.join(' │ ')
   assert.deepEqual(at(cells(all)), [all])

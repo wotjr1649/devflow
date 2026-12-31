@@ -13,7 +13,7 @@ All apply.
 
 Match later commits to the body and report them, changes to listed paths, workflows, manifests or instructions, open findings and contracts. Mark gaps unverified despite green CI. Ask only for missing permission.
 
-For each other open PR not stacked on this one, `git rev-list --count <head> --not <base> <its head>` must equal the count without it. Recheck base, head and checks immediately before merging. Stop on changes. Use `gh pr merge <n> --match-head-commit <sha>` with the project's method, else `--merge`, then confirm default branch and CI.
+For each other open PR not stacked on this one, `git rev-list --count <head> --not <base> <its head>` must equal the count without it. With parts left, follow Contract's Build. Recheck base, head and checks immediately before merging. Stop on changes. Use `gh pr merge <n> --match-head-commit <sha>` with the project's method, else `--merge`, then confirm default branch and CI.
 
 ## Rollout
 Verify artifact, target environment, health baseline, signals, window, stop criteria and viable rollback target and procedure. Hold on gaps. Compare signals with baseline and stop on regression. Declare health only with target, version and full-window results.

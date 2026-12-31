@@ -72,6 +72,7 @@ stands beside them, such as `📝 Planning · needs approval`. The cost is Claud
 |---|---|---|---|
 | Ordinary change | “Fix the typo in the report header.” | Agree on the expected header, edit and test | No contract for this unlisted fix in one pull request (PR) |
 | Contract change | “Draft a contract for CSV export.” | One page of scope and checks | Before implementation |
+| Work while you are away | “Finish this. Nobody can answer until tomorrow, so pick what is easiest to undo and list it in the report.” | The work and a list of its choices (tried with Claude Sonnet) | Approval of contracts, as for listed paths or several PRs, real data, permissions and merges still wait for you |
 | [First setup](#independent-skills) | `$devflow:repo-setup` in Codex or `/devflow:repo-setup` in Claude Code | Missing shared files and proposed edits | Once for the plan or required contract. None if complete |
 | [Adoption](#adopt-devflow-in-an-existing-project) | `$devflow:devflow` “Adopt devflow here.” | Instructions, ignores and optional risk paths | Once for any changes, even with setup |
 | Incident | “Diagnose the error spike on this deployed revision. Read-only.” | A cited diagnosis separating observations from possible causes | A recovery action needs its own permission |

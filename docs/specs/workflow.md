@@ -25,8 +25,8 @@ An unmet condition holds the dependent step. Continue permitted work and report 
 | Setup or adoption on request | Compare resulting files with the approved plan or contract when edits were needed. For adoption, verify [project checks](repository.md#project-files) and report enforcement. Continue with the request. | A copied CI job alone proves nothing. Check target branch rules or report enforcement unknown. Hold unapproved edits. |
 | Requirements from the request | Match each request to an observable result and a way to check it. Compare assumptions with code and the owner's answers before classifying the change. | A similar default cannot settle an open decision. Ask before drafting or editing. |
 | Risk and approval | Compare affected paths with the list and check PR count and user instructions. Take ordinary work to design. For contracts, include design decisions before seeking [approval](#approval). | A partial answer or stale record cannot start implementation. Resolve gaps and obtain approval of the exact text. |
-| Design from settled outcomes | Check the simplest approach against callers, dependencies, compatibility and undo where relevant. Explain material choices in contract decisions and risks, or briefly in the ordinary reply. State low-risk technical assumptions. Carry the scoped design into implementation. | A convenient dependency may change scope. Revisit the design and seek a decision on changed scope before coding. |
-| Implementation from an authorized design | Verify branch and any required `build: ready`. Compare the diff, including callers and fixtures, with scope. Send changed behavior to testing. | A correct local result with a broken caller is incomplete. Repair the affected path and retest. |
+| Design from settled outcomes | Check the simplest approach against callers, dependencies, compatibility and undo where relevant. Explain material choices in contract decisions and risks, or briefly in the ordinary reply. State low-risk technical assumptions. Carry the scoped design into implementation. | Revisit the design and seek a decision on changed scope before coding. |
+| Implementation from an authorized design | Verify branch and any required `build: ready`. Compare the diff, including callers and fixtures, with scope. Send changed behavior to testing. | Repair a broken caller and retest. |
 | Testing against the request | Cite check commands and results or gaps for each observable outcome, including in a PR-free reply. Run affected and final checks under [the test rules](#checks-and-review). Proceed to review where required, otherwise report. | A passing suite can miss an outcome. Use a focused check if permitted. Report missing proof and hold any dependent verdict. |
 | Independent review of a PR or PR-free contract | Compare the full change to the request and contract. Resolve findings with evidence. Hand off to integration or the final report. | An author's own review cannot qualify. Use a fresh reviewer or disclose the gap and hold completion. |
 | Integration of a reviewed PR | Check the [merge conditions](../../skills/devflow/references/deploy.md#merge), then confirm the merged revision and CI before any rollout. | A green head with an unexplained commit lacks coverage. Reconcile the commit or hold the merge. |
@@ -35,8 +35,7 @@ An unmet condition holds the dependent step. Continue permitted work and report 
 | Incident diagnosis and recovery | Compare the signal with a healthy case. After authorized recovery verify version and health. Pass the original symptom and evidence to follow-up. | Recovery alone cannot establish cause. Label hypotheses and name a check that distinguishes them. |
 | Follow-up on a fix or recurrence | Compare available prior findings, changes and results. Connect symptom, fix and regression check in the existing PR or report. Close only supported outcomes. | If the symptom returns despite a passing check, identify what it missed or report the gap. Reopen diagnosis and use normal change rules for repairs. |
 
-Requirements and design fit in one contract because the owner approves the scope and risks together. Implementation
-and testing interleave. Only results establish verification. Monitoring starts during rollout because a regression must stop it. Seeing a signal authorizes neither recovery nor a code change.
+Only results establish verification. Monitoring starts during rollout because a regression must stop it. Seeing a signal authorizes neither recovery nor a code change.
 
 ## Levels
 
@@ -67,7 +66,7 @@ need no such lookup.
 ## Contract
 
 - `docs/changes/<id>/contract.md` holds goal, done criteria, out of scope, the owner's answers, risks and undo, in about
-  40 lines, from the [template](../../skills/devflow/assets/contract.md). Only a technical choice that the owner would not
+  500 words, from the [template](../../skills/devflow/assets/contract.md). Only a technical choice that the owner would not
   want to make stands as proposed. It has no relative link, build order or progress, and only publishable text.
 - Before asking for approval, make each observable done criterion clear from the draft and permitted sources: the situation,
   expected result and check. Explain consequential technical choices and dependencies in Decisions, and compatibility,
@@ -75,7 +74,8 @@ need no such lookup.
   On request, review a draft read-only in a fresh context and report unproven independence. Draft feedback grants no implementation permission.
 - While a decision that only the user can make is open, a draft stays unchanged, even where it has an obvious gap. The agent
   names the gap in its reply.
-- Build order goes in the pull request body, and changed rules go into the owning spec in the same pull request.
+- Every pull request body holds the whole build order. After a part merges and any default branch CI passes, the next
+  starts without asking, on its own branch or from the fetched default branch, unless the user says to wait. The merge question names it. Changed rules go into the owning spec in the same pull request.
 - A contract stays where it is and is finished once it is on the default branch. A change that needs several pull requests
   keeps an empty file `open` beside its contract, and the last one deletes it. New work on a finished change needs a changed
   contract and a new approval.

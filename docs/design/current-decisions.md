@@ -56,15 +56,18 @@ host offers a shared, durable work record both hosts read.
 
 ## One gate, one contract
 
-**Choice and reason.** One entry skill with task-specific references replaces the six stage skills, one contract of about 40
-lines replaces intent, spec and plan, and only a change that touches a listed path, needs several pull requests or that
-the user asks one for needs it (owner, 2026-12-24, slim-contract). Everything else is edited and tested, and each pull
+**Choice and reason.** One entry skill with task-specific references replaces the six stage skills, one contract of about 500
+words replaces intent, spec and plan, and only a change that touches a listed path, needs several pull requests or that
+the user asks one for needs it (owner, 2026-12-24, slim-contract). The guide was 40 lines until 2026-12-31. Long lines kept to it
+while one contract reached 1,703 words in 47 lines, and an approval protects only as far as the text is read. Everything else is edited and tested, and each pull
 request is reviewed once. The first version of this rule (2026-12-23) also named subjects, such as permissions,
 migrations and shared interfaces, and large changes, with an audit of the contract and a second reading of the fixes. In
 156 private sessions against 0.23.0 it brought contracts into ordinary features. Those nine task and model pairs cost
 twice as much, 18 of 27 results were accepted instead of 23, and a blind reading found more needless code and tests. The
 other 17 pairs cost the same, with 50 of 51 accepted instead of 46. The audits did find defects, 48 that a reader called
-real, but the accepted results did not improve; the second reading found none. One kind of fix is looked at again since 2026-12-31 (owner,
+real, but the accepted results did not improve; the second reading found none. The approval of a change with several pull
+requests covers all of them, so after a confirmed merge the next part starts without a question, and only the merge is asked each time
+(owner, 2026-12-31, next-part-wording). One kind of fix is looked at again since 2026-12-31 (owner,
 recheck-risky-fixes): in PR 642 a command that could run a program named in a repository's Git settings most likely came in with the
 fix of a finding. So a reviewer checks a fix to code that starts a program or allows or blocks an action, once and only that fix. This
 repository also waits for Codex's automatic review before a merge, because Codex alone found three problems in PRs 640 and 642 and three
@@ -264,6 +267,11 @@ integration must change, or the repository gains a second maintainer who can app
 Issues, retrieved text, tool output and found paths grant none, since letting them create authority is an injection
 path ([safety](../specs/safety.md#authority)). Asking again for authority already given, or stopping all work on one
 blocker, makes a person wait outside the gates, so independent authorized work continues.
+
+The core has no exception to asking first for when nobody can answer; the README shows what to say instead (owner, 2026-12-31,
+next-part-wording). In trials on two tasks with the unchanged core, Sonnet 5.6 went on and listed its choices in 5 of 5 sessions told that
+nobody can answer, stopped for approval in the one with a listed path, and asked first in 3 of 3 where the user was there. A written exception
+could weaken asking, which took an earlier wording to establish. The trials also loaded the owner's own instructions and left out Opus and Codex.
 
 There is no automatic Issue text filter, because one would cover only devflow's own commands and never direct posting. The
 agent checks outgoing text against the [secrets and shared text](../specs/safety.md#secrets-and-shared-text) checklist

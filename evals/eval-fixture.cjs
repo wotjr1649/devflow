@@ -271,5 +271,5 @@ function main(argv) {
   return 2
 }
 
-module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, git, gitEnv, linkProblems, approvalProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, manifestOf, hasFixture }
+module.exports = { caseYamlOf, wiringProblems, scaffoldPath, bashProblem, requireBash, gitEnv, linkProblems, approvalProblems, create, verify, pin, smoke, emitScaffold, hashes, walk, manifestOf, hasFixture }
 if (require.main === module) process.exitCode = main(process.argv.slice(2))

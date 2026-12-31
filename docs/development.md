@@ -555,7 +555,8 @@ TEMP and TMP at the OS default: tests create fixtures under the system temporary
 made 11 repository-scanning tests fail in two reviews. Size the checks to the change with the table under
 [checks that fit the change](#checks-that-fit-the-change): a docs-only change runs the link and skill tests, not the
 full suite or an eval. A fix after a finding gets no second review; the report
-names it. Only a fix to code that starts a program or allows or blocks an action is [checked once](specs/workflow.md#checks-and-review).
+names it. Only a fix to code that starts a program or allows or blocks an action, and a merge of main that neither keeps the PR diff
+nor was made by Git alone, is [checked once](specs/workflow.md#checks-and-review).
 
 ### Windows shell and read output
 

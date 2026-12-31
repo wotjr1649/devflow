@@ -15,7 +15,8 @@ Contents: [Project files](#project-files) · [Project AGENTS.md format](#project
   absence and unavailable evidence. A copied job, advisory job or job for another branch alone establishes no requirement.
   Report when there is no Git.
 - Keep [contracts](workflow.md#contract) in `docs/changes/<id>/`, lasting rules in `docs/specs/` and optional
-  risk paths in `docs/risk-paths.txt`. For CI, copy both scripts and run the [gate](checks.md#gate) from the base.
+  risk paths in `docs/risk-paths.txt`. For CI, copy both scripts, run the [gate](checks.md#gate) from the base
+  and list the workflow file and both scripts as risk paths, since the gate does not protect itself.
 - In the root `.gitignore`, use `/.work/` for private notes and worktrees and `/artifacts/` for evidence.
   From the repository root run `git check-ignore -v --no-index .work/ .work/x artifacts/ artifacts/x`.
   Exit 0 can mean a partial match, 1 means no matches and 128 means an error. Check all four sources and patterns.

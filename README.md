@@ -118,8 +118,20 @@ Request both together for one plan.
 
 Review the [two AGENTS.md sentences](docs/specs/repository.md#project-agentsmd-format) for sessions missing the core,
 [Git ignores](docs/specs/repository.md#project-files) for private notes and evidence, and any risk paths you pick.
-Keep your checks and review gates. Inspect staged files. No config file is needed. For CI enforcement, add
-the [gate](docs/specs/checks.md#gate).
+Keep your checks and review gates. Inspect staged files. No config file is needed.
+
+To enforce approvals in CI, run the [gate](docs/specs/checks.md#gate) on every pull request into the default branch, as
+[this repository's job](.github/workflows/change-approval.yml) does:
+
+- Copy `devflow-gate.cjs` and `devflow-check.cjs` from `skills/devflow/scripts/` into one folder of your repository.
+- Check out the pull request's merge commit with full history (`fetch-depth: 0`). Take both scripts from the base commit
+  `HEAD^1`, not from the pull request, and run `node <copy>/devflow-gate.cjs HEAD^1 HEAD` with the body in `PR_BODY`.
+- Start the job on `opened`, `synchronize`, `reopened` and `edited`, so an edited body is judged again.
+- List the workflow file and both scripts in `docs/risk-paths.txt`. Otherwise one pull request can switch the gate off
+  without approval, and the next ones pass.
+
+The gate cannot judge the pull request that adds it, because the base has no scripts yet, so the job fails there. Review and
+merge that one yourself, then make the job a required check. A pull request that edits the workflow file can still avoid the job, so review such edits.
 
 ## Update
 

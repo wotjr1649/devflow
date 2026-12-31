@@ -10,6 +10,8 @@ Describe the latest release from code, benchmark records and current documents. 
 - Compare with what the reader uses today, not with an older version.
 - Keep paragraphs to three sentences and table cells to one value. Show at most three results and four limits, safety and data first.
 - Move everything else, such as history, options and troubleshooting, into linked documents under `docs/`. Change only its links, and report stale text.
+- Put How it works first only when the process itself is what the project offers, such as a workflow. Libraries and tools show install and use first.
+- Take an output excerpt from a real run and mark what was cut.
 - Add an image or badge only when its file or service exists.
 
 ## Languages

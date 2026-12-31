@@ -1,4 +1,4 @@
-<!-- Skeleton: replace every <placeholder>, delete what does not apply, translate the headings, then delete this comment. -->
+<!-- Skeleton: replace every <placeholder>, delete what does not apply, translate the headings, then delete this comment. When the process itself is what the project offers, move How it works to the top, before Why. -->
 # <name>
 
 **<One sentence a newcomer understands: what trouble goes away and what they can now do, with which tools.>**
@@ -14,7 +14,12 @@
 |---|---|
 | <a step of one concrete task that the results or design show it helps with> | <the same step> |
 
-<A screenshot or demo, if one exists.>
+<A screenshot, demo or output excerpt from a real run, if one exists.>
+
+## What you get
+| Part | What it does |
+|---|---|
+| <a command, skill or component the reader will meet> | <what it does, and when it runs> |
 
 ## Results
 <Where it helps and where it does not, in one sentence.>
@@ -33,6 +38,8 @@ Needs <requirements>. <What to know before running this, such as data it changes
 ```
 
 <How to see that it works, with the expected output.>
+
+<How to switch it off or remove it, and what stays behind.>
 
 ## First use
 <Setup needed first, if any.>
@@ -60,6 +67,7 @@ flowchart LR
 
 ## Documentation
 - <link to a document>: <what it answers>
+- <link for reporting a problem>
 
 ## License
 <license, with a link>

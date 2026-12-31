@@ -6,10 +6,11 @@ export type Change = { id: string; approval: Approval }
  * `merged`: nothing changed since a merge into the default branch.
  */
 export type Work = 'none' | 'editing' | 'committed' | 'pushed' | 'merged'
-/** `isEdited`: the folder differs from the default branch. `risks`: changed paths the project's risk list covers. */
+/** `isEdited`: the folder differs from the default branch or, on a protected one, from its own remote branch. `risks`: changed paths the project's risk list covers. */
 export type Devflow = { changes: Change[]; isEdited: boolean; risks: number; work: Work }
 export type Repo = {
   branch: string | null
+  /** The edit guard protects the branch: `main`, `master` or the one `origin/HEAD` names. */
   isDefault: boolean
   /** No branch is checked out; `branch` then names the commit. */
   isDetached: boolean

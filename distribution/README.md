@@ -42,6 +42,9 @@ update changes a bundled script, and its source from 0.164.0 hashes every plugin
 
 Update every host that works on the same repository together: an older version can read a newer approval record as invalid,
 so update instead of deleting the record. After updating, trust the plugin again in Codex, then start a new session; a resumed one keeps the old core rules.
+If Codex asks to review hooks when it starts, review and trust them. After `Continue without trusting (hooks won't run)`,
+or closing that question, the edit guard's hook can still block every patch until you trust it, with a message that names
+neither devflow nor a branch.
 In an open Claude Code, `/clear` alone keeps the old version: run `/reload-plugins` first, or restart it.
 
 The core also carries the working rules. They apply in every conversation and have no

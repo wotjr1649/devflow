@@ -3,6 +3,8 @@ import type { EngineInterface } from 'claude-code'
 import type { Devflow, Repo } from './types'
 
 const slashes = (path: string) => path.replace(/\\/g, '/').replace(/(.)\/+$/, '$1')
+// The comparison of ../guard.cjs.
+const fold = (name: string) => name.normalize('NFC').toLowerCase()
 const isAbsolute = (path: string) => /^(?:[A-Za-z]:)?\//.test(path)
 
 /** Where one of Git's link files points. Nowhere for a network share or device path: reading it could reach another machine. */
@@ -63,10 +65,12 @@ export async function readRepo($: EngineInterface): Promise<Repo> {
   const branch = /^ref: refs\/heads\/(.+)$/.exec(head)?.[1] ?? null
   const remote = (await readText($, common + '/refs/remotes/origin/HEAD'))?.trim()
   const base = /^ref: refs\/remotes\/origin\/(.+)$/.exec(remote ?? '')?.[1] ?? null
+  // The branches the edit guard protects, each measured against its own remote branch: a default may lack commits another one holds.
+  const isDefault = !!branch && [base, 'main', 'master'].some(name => name !== null && fold(name) === fold(branch))
   return {
     branch: branch === REFTABLE ? null : branch ?? (head ? 'HEAD ' + head.slice(0, 7) : null),
-    isDefault: base ? branch === base : branch === 'main' || branch === 'master',
+    isDefault,
     isDetached: !branch,
-    devflow: await readDevflow($, top, branch, base ?? 'main'),
+    devflow: await readDevflow($, top, branch, (isDefault ? branch : base) ?? 'main'),
   }
 }

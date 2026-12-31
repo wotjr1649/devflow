@@ -339,8 +339,8 @@ test('the documented command is silent only for a merge Git made alone, not for 
     assert.match(show(edited).stdout, /by hand/, rel)
     const unable = show(edited, { GIT_OBJECT_DIRECTORY: noObjects, GIT_ALTERNATE_OBJECT_DIRECTORIES: path.join(cwd, '.git/objects') })
     assert.equal(unable.stdout, '', rel)
-    assert.match(unable.stderr, /^(?:error|fatal): unable to create temporary object directory/, rel)
-    assert.equal(unable.status, unable.stderr.startsWith('error') ? 0 : 128, rel)
+    assert.match(unable.stderr, /^(?:error|fatal): unable to create temporary object directory$/m, rel)
+    assert.equal(unable.status, /^fatal: /m.test(unable.stderr) ? 128 : 0, rel)
   }
 })
 

@@ -301,11 +301,11 @@ test('a merge into the pull request and a risky fix have a way through the merge
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   const merge = section(read(DEPLOY), '## Merge').replace(/\s+/g, ' ')
   assert.match(merge, /Later commits only fix findings or merge the default branch with two parents: the prior PR head, then one reachable from the default tip recorded then\./)
-  assert.match(merge, /- A reviewer not their author checked once fixes to code that starts programs or allows or blocks actions, and those merges unless full PR diffs from each merge base match or without merge or diff drivers `git show [^`]+` prints no output or error\. Later fixes are tested and named unchecked\./)
+  assert.match(merge, /- A reviewer not their author checked once fixes to code that starts programs or allows or blocks actions, and those merges unless full PR diffs from each merge base with `--ignore-submodules=none` match or without merge or diff drivers `git show [^`]+ --ignore-submodules=none <merge>` prints no output or error\. Ask only for that, not a full review\. Later fixes are tested and named unchecked\./)
   assert.match(merge, /`gh pr merge <n> --match-head-commit <sha>` with the project's method, else `--merge`,/)
   const spec = flat('docs/specs/workflow.md')
   assert.match(spec, /exactly two parents: the preceding PR head, then one reachable from the default branch tip recorded for that time in the PR evidence, not just from the current tip\./)
-  assert.match(spec, /the merge passes if Git made it alone: `git show --format= --remerge-diff --no-ext-diff --no-textconv <merge>` prints no output or error and no merge driver is configured/)
+  assert.match(spec, /the merge passes if Git made it alone: `git show --format= --remerge-diff --no-ext-diff --no-textconv --ignore-submodules=none <merge>` prints no output or error and no merge driver is configured/)
   assert.match(spec, /Otherwise, or with a Git before 2\.35, it gets the one check above\./)
   assert.match(flat('docs/specs/repository.md'), /- Merge commits only, to keep reviewed commits\./)
 })
@@ -341,6 +341,45 @@ test('the documented command is silent only for a merge Git made alone, not for 
     assert.equal(unable.stdout, '', rel)
     assert.match(unable.stderr, /^(?:error|fatal): unable to create temporary object directory$/m, rel)
     assert.equal(unable.status, /^fatal: /m.test(unable.stderr) ? 128 : 0, rel)
+  }
+})
+
+// A repository can tell Git to ignore a submodule. Both ways past the reviewer have to show its pointer anyway (merge-check-scope).
+test('a submodule pointer changed by hand in the merge shows in both ways past the reviewer, even where Git ignores that submodule', () => {
+  const cwd = tmpdir('submodule-')
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(cwd, 'empty') }
+  const git = (...argv) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...argv], { cwd, env, encoding: 'utf8' })
+  const point = digit => git('update-index', '--add', '--cacheinfo', `160000,${digit.repeat(40)},s`)
+  const save = name => { fs.writeFileSync(path.join(cwd, name), name + '\n'); git('add', name); git('commit', '-qm', name) }
+  git('init', '-q', '--template=', '-b', 'main')
+  fs.writeFileSync(path.join(cwd, '.gitmodules'), '[submodule "s"]\n\tpath = s\n\turl = ../s\n\tignore = all\n')
+  git('add', '.gitmodules')
+  point('1')
+  save('base')
+  git('switch', '-qc', 'pr')
+  save('pr')
+  const before = ['main', 'pr'].map(ref => git('rev-parse', ref).trim())
+  git('switch', '-q', 'main')
+  point('2')
+  save('main')
+  const tip = git('rev-parse', 'HEAD').trim()
+  git('switch', '-q', 'pr')
+  git('merge', '-q', '--no-edit', 'main')
+  const alone = git('rev-parse', 'HEAD').trim()
+  point('3')
+  git('commit', '-q', '--amend', '--no-edit')
+  const edited = git('rev-parse', 'HEAD').trim()
+  const diffs = {
+    [DEPLOY]: ['diff', ...(/full PR diffs from each merge base with `(--[^`]+)` match/.exec(read(DEPLOY))?.[1].split(' ') ?? [])],
+    'docs/specs/workflow.md': /`git (diff [^`]*) <base>\.\.\.<head>`/.exec(read('docs/specs/workflow.md'))[1].split(' '),
+  }
+  for (const [rel, args] of Object.entries(diffs)) {
+    const full = (base, head) => git(...args, `${base}...${head}`)
+    assert.equal(full(tip, alone), full(...before), rel)
+    assert.notEqual(full(tip, edited), full(...before), rel)
+    const show = /`git (show [^`]*--remerge-diff[^`]*) <merge>`/.exec(read(rel))[1].split(' ')
+    assert.equal(git(...show, alone), '', rel)
+    assert.match(git(...show, edited), /^\+Subproject commit 3{40}$/m, rel)
   }
 })
 

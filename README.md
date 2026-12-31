@@ -54,7 +54,7 @@ reproduced: [host facts](docs/research/host-facts.md)). Remove any earlier manua
 
 ### Session band in Claude Code
 
-Claude Code shows one line above the prompt with the stage of your change and what the session uses, in two rows where a terminal is
+Claude Code shows one line above the prompt with the stage of your change and what the session uses, in two rows or more where the window is
 narrow. The desktop app names the branch and model itself, so its line leaves them out. Codex has none.
 
 ```text

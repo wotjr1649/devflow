@@ -449,11 +449,7 @@ test('the plain line, before and after the first response', async () => {
 
 test('the desktop line leaves out what the app shows itself, but not what the change needs', async () => {
   const { rows, textOf } = await text
-  const at = (repo, state) => {
-    const drawn = rows({ ...repo, devflow: state }, USAGE, 908_000, MODEL, 10, null, true)
-    assert.equal(drawn.length, 1, 'the app wraps a line itself')
-    return textOf(drawn[0])
-  }
+  const at = (repo, state) => rows({ ...repo, devflow: state }, USAGE, 908_000, MODEL, 200, null, true).map(textOf).join('\n')
   assert.equal(at(REPO, devflow('approved', 'editing')), `🔨 In progress │ ${CTX} │ 🪙 908K`)
   assert.equal(at(REPO, null), `${CTX} │ 🪙 908K`)
   assert.equal(at(MAIN, devflow(null, 'none')), `${CTX} │ 🪙 908K`)
@@ -537,9 +533,51 @@ test('a line too wide takes two rows, and only a second row still too wide drops
   assert.ok(cells(both[1]) > cells(both[0]))
   assert.deepEqual(at(cells(both[1])), both)
   assert.deepEqual(at(cells(both[1]) - 1), [change, figures])
-  assert.deepEqual(at(1), [change, figures], 'the rest stays')
+  // Too wide still, the figures go on in a further row, broken between two of them.
+  assert.deepEqual(at(cells(figures) - 1), [change, ...figures.split(/ │ (?=💰)/)])
+  assert.deepEqual(at(1), [...change.split(' │ '), ...figures.split(' │ ')], 'the rest stays')
   // Every sign the line uses takes two cells.
   assert.deepEqual(['📝', '👍', '🔨', '🔍', '✅', '❔', '🪙'].map(cells), Array(7).fill(2))
+})
+
+test('the desktop app gets the stage, then the figures, unless one row leaves room to spare', async () => {
+  const { cells, rows, textOf } = await text
+  const usage = { ...USAGE, tokens: 86_000, percent: 9, limits: [{ kind: 'seven_day', percent: 54, resetsAt: null }], cost: 150.92 }
+  const at = (columns, state = devflow('approved', 'merged', { isEdited: false })) =>
+    rows({ ...REPO, devflow: state }, usage, 133_000, MODEL, columns, 45_000, true).map(textOf)
+  const figures = '🧠 86K/1M │ 🧊 45K to cache again │ 📅 54% │ 🪙 133K │ 💰 $150.92'
+  const all = '✅ Done │ ' + figures
+  // The app reported 75 cells and wrapped this row of 75; four fifths of 94 hold it.
+  assert.equal(cells(all), 75)
+  assert.deepEqual(at(94), [all])
+  assert.deepEqual(at(93), ['✅ Done', figures])
+  assert.deepEqual(at(93, devflow('missing', 'editing')), ['📝 Planning · needs approval', figures])
+  // The app wraps the figures itself, and without a stage they are the only row.
+  assert.deepEqual(at(1), ['✅ Done', figures])
+  assert.deepEqual(at(1, null), [figures])
+})
+
+test('at any width no figure is lost, no row is empty and none of a terminal is wider than it must be', async () => {
+  const { cells, rows, textOf } = await text
+  const limits = [{ kind: 'five_hour', percent: 88, resetsAt: '2026-12-31T05:30:00Z' }, { kind: 'seven_day', percent: 71, resetsAt: '2027-01-02T05:30:00Z' }]
+  for (const isDesktop of [true, false]) {
+    for (const state of [null, devflow('missing', 'editing')]) {
+      const at = columns => rows({ ...REPO, devflow: state }, { ...USAGE, limits, cost: 12.4 }, 908_000, MODEL, columns, 230_000, isDesktop)
+      const [everything] = at(1000)
+      for (let columns = 1; columns <= 200; columns++) {
+        const drawn = at(columns)
+        const kept = drawn.flat()
+        // The model alone may go, and only in a terminal.
+        const hasModel = kept.some(part => part.label === '🤖')
+        assert.deepEqual(kept, hasModel ? everything : everything.filter(part => part.label !== '🤖'))
+        if (isDesktop) assert.equal(kept.length, everything.length)
+        for (const parts of drawn) {
+          assert.ok(parts.length > 0)
+          if (!isDesktop) assert.ok(parts.length === 1 || cells(textOf(parts)) <= columns, columns + ': ' + textOf(parts))
+        }
+      }
+    }
+  }
 })
 
 test('counts and model names read short', async () => {

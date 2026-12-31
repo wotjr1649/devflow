@@ -26,8 +26,10 @@ the model does not see it, and no gate, approval or review relies on it.
   inside a subscription. It shows from zero on. Context and limits change colour at 70% and 85%. `🧊` appears once the prompt cache has
   expired, with the tokens to be cached again. The terminal adds the branch 🌿
   and the model 🤖, which the desktop app shows itself.
-- **Width.** A terminal too narrow for one row gets two: branch and stage, then the figures and the model. Only a second row
-  still too wide drops the model.
+- **Width.** Where one row is too wide there are two: branch and stage, then the figures and the model. A terminal separates the entries with
+  `│`. Its second row still too wide drops the model. Either row too wide even then goes on in a further one, broken between two entries.
+  The desktop app draws proportional text, so the width it reports in cells does not tell what fits. It gets one row only where that needs at most four
+  fifths of that width or there is no stage. Its entries stand apart without `│`, so a row the app wraps itself still reads well.
 - **Switch.** The plugin option `band`, on by default and listed in `/config`, turns off the band alone. It hides no status line, setting or other plugin's row.
 - **Limits on itself.** It writes no file and uses no network. Model responses pass on unchanged even when counting them fails. Only in a
   devflow project does it start a process, at most once a second: the plugin's own `hooks/band/state.cjs`. That runs Git like the
@@ -38,6 +40,5 @@ the model does not see it, and no gate, approval or review relies on it.
 It is a hint. `In review` follows a push, seen in the local `origin/<branch>`, so it can show before a pull request exists and tells nothing of its
 reviews or checks. `Done` proves neither a passed review nor a deployment. It needs a merge commit and a fetch: a squash merge
 never shows it, a fast-forward shows none, and neither does a branch first checked out here after its merge or without its reflog. Changes made outside the session show at the next message. A Git LFS file can read as edited where the repository configures the
-filter or an extension. The state is unknown without `origin/<default branch>` and in a reftable repository. A narrow window can wrap the line, and
-another plugin's band adds its own. The contract is not named, so one whose name differs from the branch shows only by its state.
+filter or an extension. The state is unknown without `origin/<default branch>` and in a reftable repository. Another plugin's band adds its own row. The contract is not named, so one whose name differs from the branch shows only by its state.
 [Checks](../development.md#session-band).

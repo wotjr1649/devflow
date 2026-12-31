@@ -12,13 +12,13 @@
 ## How it works
 
 Everyday changes follow the blue line. A change takes the yellow detour only when it touches a path you list, needs several pull
-requests or you ask for it: the agent first writes a **contract**, one page with the goal, done criteria, scope, decisions, risks and
-undo, and writes code after you approve.
+requests or you ask for a **contract**: one page with the goal, done criteria, scope, decisions, risks and undo. On the detour the
+agent writes the contract first, and writes code after you approve it.
 
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/assets/flow-narrow.svg">
-    <img src="docs/assets/flow.svg" alt="Everyday changes go straight from agreeing on what counts as done, to building, to one review by another AI, to a merge you decide on. Only changes to paths you list, work that needs several pull requests, or your request take a detour, where you approve a contract before building. If the contract has parts left after a merge, building starts again with the next one." width="860">
+    <img src="docs/assets/flow.svg" alt="Everyday changes go straight from agreeing on what counts as done, to building on a task branch, to one review per pull request by another AI agent, to a merge you decide on. Only changes to paths you list, work that needs several pull requests, and changes you ask a contract for take a detour, where you approve a contract before building. If the contract has parts left after a merge, the next part starts." width="860">
   </picture>
 </p>
 

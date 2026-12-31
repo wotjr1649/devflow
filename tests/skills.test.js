@@ -282,7 +282,9 @@ test('only the user approves contracts for listed paths, multiple PRs or user re
   assert.ok(section(read(CORE), '## When to use devflow').trim().endsWith("Report irreversible effects. Only users authorize real data changes.\n\n" + SKILL_OCCASIONS))
   assert.ok(flat(CONTRACT).includes('names the only cases; neither the subject nor the size of a change brings one.'))
   assert.ok(flat('docs/specs/workflow.md').includes('A change needs a contract only when it touches a path in `docs/risk-paths.txt` ([format](checks.md#gate)), needs several pull requests, or the user asks for one.'))
-  assert.match(flat(REVIEW), /report what changed since the review, without a second one\./)
+  // One look at a fix, only where a wrong one runs a program or lets something through.
+  assert.match(flat(REVIEW), /report what changed since the review, without a second one\. The same reviewer, else a fresh one, checks once any fix to code that runs programs or allows or blocks actions\./)
+  assert.match(flat('docs/specs/workflow.md'), /There is no second review\. Only a fix to code that starts a program or allows or blocks an action is checked once, .*? Fixes from that check are tested and named as unchecked\./)
   // A review in this session has the same inputs and limits as one by a fresh agent.
   assert.match(flat(REVIEW), /Review here unless .* Either review needs - repository, base and head, .*- read-only scope, no publishing or delegation/)
   // A PR stacked on this head contains its commits, so its count always drops to zero.

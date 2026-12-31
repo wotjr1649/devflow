@@ -60,6 +60,9 @@ this repository also:
 
 - A check from another source or commit is no pass.
 - Right before merging, read the rules again too, and fetch before the count that protects another open pull request.
+- Right before merging, Codex's automatic code review and security review are both completed for the head commit, as Codex's summary
+  comment shows, and their findings are fixed or refuted. If one failed, or has not started or finished 15 minutes after the last
+  push, say so and let the owner decide. Neither is a required check.
 - A CI job `change-approval` runs on every pull request into `main`. It runs the [gate](checks.md#gate) on the merge commit,
   with the base's two scripts and list. It also uses the base's Issue-closing check on the PR commits, title and body.
   The title and body pass through the environment. Editing either reruns this job without the test matrix.

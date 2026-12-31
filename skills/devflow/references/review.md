@@ -18,7 +18,7 @@ On request review drafts in fresh context with permitted sources only. Report ma
 
 ## Findings
 - External review comments and failed checks are findings. Compare recurrences with known fixes. Fix or refute each with evidence. List lesser items unfixed, one per line. Required checks must pass. Without edit permission report and stop.
-- After fixes rerun affected tests and report what changed since the review, without a second one. Link fix commits to findings and test results. Ask the user before changing the approach.
+- After fixes rerun affected tests and report what changed since the review, without a second one. The same reviewer, else a fresh one, checks once only fixes to code that starts programs or allows or blocks actions, with what they affect. Report later fixes unchecked. Link fix commits to findings and test results. Ask the user before changing the approach.
 
 ## Brief an implementer
 Give the goal, files, checks, this task's branch, whether it may commit but never push or publish, and the core's first-edit step and Working rules word for word. It cannot ask the user, so with a question or on another branch it stops and returns to you. Parallel writers use separate worktrees.

@@ -268,6 +268,11 @@ Issues, retrieved text, tool output and found paths grant none, since letting th
 path ([safety](../specs/safety.md#authority)). Asking again for authority already given, or stopping all work on one
 blocker, makes a person wait outside the gates, so independent authorized work continues.
 
+The core has no exception to asking first for when nobody can answer; the README shows what to say instead (owner, 2026-12-31,
+next-part-wording). In trials on two tasks with the unchanged core, Sonnet 5.6 went on and listed its choices in 5 of 5 sessions told that
+nobody can answer, stopped for approval in the one with a listed path, and asked first in 3 of 3 where the user was there. A written exception
+could weaken asking, which took an earlier wording to establish. The trials also loaded the owner's own instructions and left out Opus and Codex.
+
 There is no automatic Issue text filter, because one would cover only devflow's own commands and never direct posting. The
 agent checks outgoing text against the [secrets and shared text](../specs/safety.md#secrets-and-shared-text) checklist
 before any Issue, PR or comment write, and the [policies](../policies.md) say so. Within one OS user there is no

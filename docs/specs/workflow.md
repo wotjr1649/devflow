@@ -72,8 +72,7 @@ need no such lookup.
 - Before asking for approval, make each observable done criterion clear from the draft and permitted sources: the situation,
   expected result and check. Explain consequential technical choices and dependencies in Decisions, and compatibility,
   failure signals and recovery in Risks and undo as applicable. Report material gaps.
-  On request, review a draft read-only in a fresh context. Report if
-  independence cannot be established. Draft feedback grants no implementation permission.
+  On request, review a draft read-only in a fresh context and report unproven independence. Draft feedback grants no implementation permission.
 - While a decision that only the user can make is open, a draft stays unchanged, even where it has an obvious gap. The agent
   names the gap in its reply.
 - Build order goes in the pull request body, and changed rules go into the owning spec in the same pull request.
@@ -118,11 +117,11 @@ need no such lookup.
   and the affected test commands and results. For a default branch merge show instead, and hold on missing proof:
   - It has exactly two parents: the preceding PR head, then one reachable from the default branch tip recorded for that time
     in the PR evidence, not just from the current tip.
-  - The full PR diffs right before and after it match, from the merge bases of the recorded base and head with the same
-    options (for example `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames <base>...<head>`).
+  - The full PR diffs right before and after it match, from the merge bases of the recorded base and head, by
+    `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames --ignore-submodules=none <base>...<head>`.
     Matching added and removed lines are not enough.
   - If they differ, as whenever both sides changed one file, the merge passes if Git made it alone:
-    `git show --format= --remerge-diff --no-ext-diff --no-textconv <merge>` prints no output or error and no merge driver is configured, since one can
+    `git show --format= --remerge-diff --no-ext-diff --no-textconv --ignore-submodules=none <merge>` prints no output or error and no merge driver is configured, since one can
     drop a change unseen. Otherwise, or with a Git before 2.35, it gets the one check above.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.
@@ -207,7 +206,7 @@ read only skill files from the first call and report gaps. Keep required checks 
 ### Follow-up
 
 For a recurring signal or review finding, compare known earlier fixes and their checks. Identify which case escaped or
-report missing evidence. Repairs follow normal change rules. Recheck the original symptom and keep a regression test.
+report missing evidence. Recheck the original symptom and keep a regression test.
 
 ## Session start
 
@@ -234,7 +233,7 @@ limit ([host facts](../research/host-facts.md#claude-code)). It writes nothing e
 
 The one `PreToolUse` registration runs `hooks/guard.cjs` before Claude Code `Edit`, `Write` and `NotebookEdit` and Codex
 `apply_patch`, also in the shell forms Codex intercepts. It holds the default-branch part of the [branch rule](#branch) in
-every repository, also one that never adopted devflow. It is a guardrail, not an enforcement boundary.
+every repository, also without devflow. It is a guardrail, not an enforcement boundary.
 
 - **Protected** are `main`, `master` and the branch the local `origin/HEAD` names, compared without case. A default such as `develop`
   without `origin/HEAD`, or renamed on the server since, is not.

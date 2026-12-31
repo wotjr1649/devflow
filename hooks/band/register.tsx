@@ -1,9 +1,9 @@
-// The session band (docs/specs/band.md): one line above the prompt, in Claude Code only.
+// The session band (docs/specs/band.md): one line above the prompt, two where a terminal is narrow, in Claude Code only.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, ModelUsage, Register, SessionCost, SessionPromptCache, SessionRateLimit } from 'claude-code'
 
 import type { Model, Usage } from './types'
-import { SEPARATOR, line, modelName } from './line'
+import { SEPARATOR, modelName, rows } from './line'
 import type { Tone } from './line'
 import { readRepo } from './repo'
 
@@ -14,7 +14,7 @@ const model = atom({ plugin: 'devflow', key: 'model' } as const, null, { shape: 
 const spent = atom({ plugin: 'devflow', key: 'spent' } as const, 0, { shape: 'spent-1' })
 const cold = atom({ plugin: 'devflow', key: 'cold' } as const, null, { shape: 'cold-1' })
 
-const COLOR = { plain: undefined, dim: undefined, good: 'success', warning: 'warning', error: 'error' } as const satisfies Record<Tone, unknown>
+const COLOR = { plain: undefined, dim: undefined, warning: 'warning', error: 'error' } as const satisfies Record<Tone, unknown>
 const CHANGES_FILES = new Set(['Bash', 'PowerShell', 'Edit', 'Write', 'NotebookEdit'])
 
 const usageOf = (from: { context: { tokens?: number; window: number; percent?: number }; rateLimits: readonly SessionRateLimit[]; cost?: SessionCost }): Usage => ({
@@ -161,22 +161,27 @@ export const register: Register = (on, options) => {
     const found = await read($, repo)
     if (e.props.hasSurvey || !found) return next(e)
     const figures = [await read($, usage), await read($, spent), await read($, model)] as const
-    const parts = line(found, ...figures, e.props.bodyColumns, await read($, cold), e.surface === 'desktop')
+    const drawn = rows(found, ...figures, e.props.bodyColumns, await read($, cold), e.surface === 'desktop')
 
     const { Box, Text } = $.ui.resolve(e)
     return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
-        {parts.map((part, index) => (
-          <Box flexDirection="row" alignItems="center" columnGap={1}>
-            {index > 0 && <Text dimColor>{SEPARATOR}</Text>}
-            {part.label !== undefined && (
-              <Text color={COLOR[part.tone]} dimColor={part.tone === 'dim'}>
-                {part.label}
-              </Text>
-            )}
-            <Text color={COLOR[part.tone]} dimColor={part.tone === 'dim'}>
-              {part.text}
-            </Text>
+      <Box flexDirection="column">
+        {drawn.map(parts => (
+          <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
+            {parts.map(({ label, text, tone, needs }, index) => (
+              <Box flexDirection="row" alignItems="center" columnGap={1}>
+                {index > 0 && <Text dimColor>{SEPARATOR}</Text>}
+                {label !== undefined && (
+                  <Text color={COLOR[tone]} dimColor={tone === 'dim'}>
+                    {label}
+                  </Text>
+                )}
+                <Text color={COLOR[tone]} dimColor={tone === 'dim'}>
+                  {text}
+                </Text>
+                {needs !== undefined && <Text color={COLOR.warning}>· {needs}</Text>}
+              </Box>
+            ))}
           </Box>
         ))}
       </Box>

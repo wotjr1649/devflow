@@ -15,7 +15,7 @@
     "band": {
       "type": "boolean",
       "title": "Session band",
-      "description": "Show one line above the prompt with the change's stage, context, plan limits, tokens and estimated cost.",
+      "description": "Show above the prompt the change's stage and next need, context, plan limits, tokens and estimated cost.",
       "default": true
     }
   }

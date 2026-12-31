@@ -31,9 +31,9 @@ shell writes are not covered. It needs Claude Code 2.1.295 or later and Codex 0.
 also outside Git. Claude Code cannot turn off this hook alone: disabling the plugin or all hooks also removes the core rules. In Codex an update
 may block every patch until you trust the hooks again.
 
-In Claude Code 2.1.304 or later a session band, one line above the prompt, shows the stage of your change (draft, approved, in
-progress, committed, pushed), what holds it up, the context, the plan limits your account has, the session's tokens and its estimated cost. It reads local Git state
-and figures Claude Code already holds, writes no file and uses no network. To turn off the band alone, set **Session band** to
+In Claude Code 2.1.304 or later a session band above the prompt shows the stage of your change (`Planning`, `Approved`,
+`In progress`, `In review` once pushed, `Done` once merged), what it needs next, the context, the plan limits your account has, the session's tokens and its estimated cost. A narrow terminal gets two
+rows. The band reads local Git state and figures Claude Code already holds, writes no file and uses no network. To turn off the band alone, set **Session band** to
 false in `/config` in a terminal session. Codex has no band.
 
 Enable the plugin in a trusted folder. Review `SessionStart` and `PreToolUse` in Codex

@@ -48,6 +48,23 @@ function approval(folder, top) {
   return found === 'approved' && !/^build: ready$/m.test(out) ? 'unknown' : found
 }
 
+// A merged branch is on the default branch, but not on that branch's own line of commits, where a new branch starts.
+function isMerged(top, base) {
+  const [head] = git(top, 'rev-parse', 'HEAD')
+  const [ahead] = git(top, 'rev-list', '-1', 'HEAD', '--not', 'origin/' + base, '--')
+  const [line = ''] = git(top, 'rev-list', '--first-parent', '--topo-order', '--parents', 'HEAD..origin/' + base, '--')
+  const [, parent] = line.trim().split('\n').pop().split(' ')
+  return !ahead && parent !== undefined && parent !== head.trim()
+}
+
+// A new branch can start where a merged one ended; the branch's own log tells whether anything was done on it.
+function hasMoved(top, branch) {
+  // Not `git reflog`: like `git log` it can check signatures, with a program the repository names.
+  const log = git(top, 'rev-list', '--walk-reflogs', 'refs/heads/' + branch, '--').join('').trim().split('\n')
+  const start = log.pop()
+  return start !== '' && start !== git(top, 'rev-parse', 'HEAD')[0].trim()
+}
+
 function state(top, branch, base) {
   withoutFilters(top)
   // `dirty`: a submodule is a project of its own, and its status would run there.
@@ -58,7 +75,6 @@ function state(top, branch, base) {
   // The branch's own ref on the remote holds HEAD, whatever upstream the branch follows.
   const own = 'refs/remotes/origin/' + branch
   const isPushed = () => branch && git(top, 'for-each-ref', '--contains', 'HEAD', '--format=%(refname)%00', own).some(ref => ref.trim() === own)
-  const work = files.every(file => CHANGE.test(file)) ? 'none' : dirty.length ? 'editing' : isPushed() ? 'pushed' : 'committed'
 
   const list = path.join(top, LIST)
   const entries = [LIST, ...(fs.existsSync(list) ? fs.readFileSync(list, 'utf8') : '').split('\n').map(line => line.split('#')[0].trim()).filter(Boolean)].map(fold)
@@ -77,6 +93,8 @@ function state(top, branch, base) {
     active = fs.readdirSync(root).filter(id => SLUG.test(id)).map(id => ['docs/changes/' + id, id]).filter(([folder]) => isActive(folder))
   }
   const changes = active.map(([folder, id]) => ({ id, approval: approval(folder, top) }))
+  const isUntouched = active.length > 0 && files.every(file => active.some(([folder]) => file.startsWith(folder + '/')))
+  const work = !files.length ? (branch && isMerged(top, base) && hasMoved(top, branch) ? 'merged' : 'none') : isUntouched ? 'none' : dirty.length ? 'editing' : isPushed() ? 'pushed' : 'committed'
   return { changes, isEdited: files.length > 0, risks, work }
 }
 

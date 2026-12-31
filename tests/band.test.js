@@ -68,6 +68,110 @@ test('a change goes through every stage, from Git and the helper alone', () => {
   assert.equal(at()[0], 'invalid')
 })
 
+test('one change reads from Planning to Done', async () => {
+  const { rows } = await text
+  const { write, git, commit, state, approve } = project()
+  const shown = () => {
+    const [stage] = rows({ ...REPO, devflow: state('fix/login') }, USAGE, 0, null, 200, null, true)[0]
+    return stage.text + (stage.needs ? ' · ' + stage.needs : '')
+  }
+  git('switch', '-qc', 'fix/login')
+  write('docs/changes/login/contract.md', '# Contract\n')
+  const seen = [shown()]
+  approve('login')
+  seen.push(shown())
+  write('hooks/a.js', '1\n')
+  seen.push(shown())
+  commit()
+  git('push', '-q', 'origin', 'fix/login')
+  seen.push(shown())
+  write('docs/changes/login/contract.md', '# Another\n')
+  seen.push(shown())
+  approve('login')
+  commit()
+  seen.push(shown())
+  git('push', '-q', 'origin', 'fix/login')
+  git('switch', '-q', 'main')
+  git('merge', '-q', '--no-ff', '-m', 'x', 'fix/login')
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-q', 'fix/login')
+  seen.push(shown())
+  assert.deepEqual(seen, ['📝 Planning', '👍 Approved', '🔨 In progress', '🔍 In review', '📝 Planning · needs new approval', '🔨 In progress', '✅ Done'])
+})
+
+test('a merged branch is told from a new one, only after a fetch', () => {
+  const { dir, work, write, git, commit, state, approve } = project()
+  const at = branch => state(branch).work
+  git('switch', '-qc', 'fix/login')
+  write('docs/changes/login/contract.md', '# Contract\n')
+  approve('login')
+  write('hooks/a.js', '1\n')
+  commit()
+  git('push', '-q', 'origin', 'fix/login')
+  // Someone merges on the server.
+  run(dir, 'clone', '-q', 'remote.git', 'other')
+  const other = path.join(dir, 'other')
+  run(other, 'merge', '-q', '--no-ff', '-m', 'x', 'origin/fix/login')
+  run(other, 'push', '-q', 'origin', 'main')
+  assert.equal(at('fix/login'), 'pushed')
+  git('fetch', '-q', 'origin')
+  assert.deepEqual(state('fix/login'), { changes: [], isEdited: false, risks: 0, work: 'merged' })
+  write('hooks/a.js', '2\n')
+  assert.equal(at('fix/login'), 'editing')
+  git('checkout', '-q', '--', 'hooks/a.js')
+  // A branch from the default branch as it is now, or as it was before the merge, holds nothing merged.
+  git('switch', '-qc', 'fix/new', 'origin/main')
+  assert.equal(at('fix/new'), 'none')
+  git('switch', '-qc', 'fix/behind', 'main')
+  assert.equal(at('fix/behind'), 'none')
+  // Nor does one started where the merged branch ended. The merged one stays merged once its remote branch is gone.
+  git('switch', '-qc', 'fix/next', 'fix/login')
+  assert.equal(at('fix/next'), 'none')
+  // Its own remote branch proves no work either.
+  git('push', '-q', 'origin', 'fix/next')
+  assert.equal(at('fix/next'), 'none')
+  git('-c', 'core.logAllRefUpdates=false', 'switch', '-qc', 'fix/no-log')
+  assert.equal(at('fix/no-log'), 'none')
+  git('push', '-q', 'origin', ':fix/login')
+  git('switch', '-q', 'fix/login')
+  assert.equal(at('fix/login'), 'merged')
+  git('switch', '-q', 'fix/behind')
+  assert.equal(fs.existsSync(path.join(work, 'hooks/a.js')), false)
+})
+
+test('a merged branch under an open contract is merged all the same', () => {
+  const { write, git, commit, state, approve } = project()
+  git('switch', '-qc', 'fix/login')
+  write('docs/changes/login/contract.md', '# Contract\n')
+  write('docs/changes/login/open', '')
+  approve('login')
+  commit()
+  git('switch', '-q', 'main')
+  git('merge', '-q', '--no-ff', '-m', 'x', 'fix/login')
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-q', 'fix/login')
+  assert.deepEqual(state('fix/login'), { changes: [{ id: 'login', approval: 'approved' }], isEdited: false, risks: 0, work: 'merged' })
+})
+
+test("an edit in another change's folder is work under the contract at hand", () => {
+  const { write, git, state, approve } = project()
+  git('switch', '-qc', 'fix/login')
+  write('docs/changes/login/contract.md', '# Contract\n')
+  approve('login')
+  write('docs/changes/old/notes.md', 'a\n')
+  assert.equal(state('fix/login').work, 'editing')
+})
+
+test('an edit to a finished contract is work like any other', () => {
+  const { write, git, commit, state } = project()
+  write('docs/changes/login/notes.md', 'a\n')
+  commit()
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-qc', 'fix/tidy')
+  write('docs/changes/login/notes.md', 'b\n')
+  assert.deepEqual(state('fix/tidy'), { changes: [], isEdited: true, risks: 0, work: 'editing' })
+})
+
 test('a finished contract counts for no new work, one marked open does', () => {
   const { write, git, commit, state } = project()
   write('docs/changes/login/contract.md', '# Contract\n')
@@ -190,6 +294,31 @@ test('the index keeps its bytes, so no hook of the repository runs', () => {
   assert.equal(fs.existsSync(ran), true)
 })
 
+test('no program the repository names checks a signature', () => {
+  const { dir, git, state } = project()
+  git('switch', '-qc', 'fix/login')
+  const signed = git('cat-file', 'commit', 'HEAD').replace('\n\n', '\nparent ' + git('rev-parse', 'HEAD').trim() + '\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----\n\n')
+    .replace(/^(tree .*\n)([^]*?)(parent .*\n)/, '$1$3$2')
+  fs.writeFileSync(path.join(dir, 'signed'), signed)
+  git('reset', '-q', '--hard', git('hash-object', '-t', 'commit', '-w', path.join(dir, 'signed')).trim())
+  git('switch', '-q', 'main')
+  git('merge', '-q', '--no-ff', '-m', 'x', 'fix/login')
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-q', 'fix/login')
+  git('config', 'log.showSignature', 'true')
+  git('config', 'gpg.program', 'devflow-no-such-program')
+  // Git's own trace, which only the user's configuration can ask for, names what it tries to start.
+  const trace = path.join(dir, 'trace')
+  fs.mkdirSync(path.join(dir, 'home'))
+  fs.writeFileSync(path.join(dir, 'home/.gitconfig'), `[trace2]\n\tnormalTarget = ${trace.replace(/\\/g, '/')}\n`)
+  const home = { HOME: path.join(dir, 'home'), USERPROFILE: path.join(dir, 'home'), XDG_CONFIG_HOME: path.join(dir, 'home') }
+  assert.equal(state('fix/login', home).work, 'merged')
+  assert.doesNotMatch(fs.readFileSync(trace, 'utf8'), /no-such-program/)
+  // The fixture works: a command of the log family tries to start it.
+  spawnSync('git', ['log', '-1'], { cwd: path.join(dir, 'work'), env: { ...process.env, ...home } })
+  assert.match(fs.readFileSync(trace, 'utf8'), /no-such-program/)
+})
+
 test("a user's filter runs, but not where the repository names commands for Git LFS to run", () => {
   const { dir, write, git, commit, state } = project()
   const ran = path.join(dir, 'ran')
@@ -258,27 +387,27 @@ function engine(root) {
 }
 
 test('a linked worktree has its own branch, a detached HEAD no stage', async () => {
-  const [{ readRepo }, { line, textOf }] = await Promise.all([repo, text])
+  const [{ readRepo }, { rows, textOf }] = await Promise.all([repo, text])
   const { dir, work, git } = project()
   git('worktree', 'add', '-q', '-b', 'fix/other', path.join(dir, 'tree'))
   const tree = engine(path.join(dir, 'tree'))
   const found = await readRepo(tree.$)
-  assert.deepEqual([found.folder, found.branch, found.isDefault, found.isDetached], ['tree', 'fix/other', false, false])
+  assert.deepEqual([found.branch, found.isDefault, found.isDetached], ['fix/other', false, false])
   assert.deepEqual(tree.ran.map(args => args.slice(1)), [['fix/other', 'main']])
 
   git('switch', '-q', '--detach')
   const detached = await readRepo(engine(work).$)
   const head = git('rev-parse', 'HEAD').slice(0, 7)
-  assert.equal(textOf(line(detached, USAGE, 0, null, 200)), `📁 work │ 🌿 HEAD ${head} │ ${CTX} │ ${NONE}`)
+  assert.equal(textOf(rows(detached, USAGE, 0, null, 200).flat()), `🌿 HEAD ${head} │ ${CTX}`)
 })
 
 test('a repository whose branch only Git can read is said to be unknown', async () => {
-  const [{ readRepo }, { line, textOf }] = await Promise.all([repo, text])
+  const [{ readRepo }, { rows, textOf }] = await Promise.all([repo, text])
   const { work, write } = project()
   // What Git leaves there in a reftable repository.
   write('.git/HEAD', 'ref: refs/heads/.invalid\n')
   const { $, ran } = engine(work)
-  assert.equal(textOf(line(await readRepo($), USAGE, 0, null, 200)), `📁 work │ 🚨 devflow state unknown │ ${CTX} │ ${NONE}`)
+  assert.equal(textOf(rows(await readRepo($), USAGE, 0, null, 200).flat()), `❔ Stage unknown │ ${CTX}`)
   assert.deepEqual(ran, [])
 })
 
@@ -298,90 +427,119 @@ test('a .git file that points to a network share is not followed', async () => {
   }
 })
 
-const REPO = { folder: 'app', branch: 'fix/login', isDefault: false, isDetached: false, devflow: null }
+const REPO = { branch: 'fix/login', isDefault: false, isDetached: false, devflow: null }
 const MAIN = { ...REPO, branch: 'main', isDefault: true }
 const USAGE = { tokens: 410_000, window: 1_000_000, percent: 41, limits: [], cost: null }
 const MODEL = { name: 'Opus 5.6', effort: 'high' }
 const CTX = '🧠 410K/1M'
-const NONE = '🪙 0'
+// The line where nothing has to go.
+const wide = async (...args) => (await text).rows(...args).flat()
 const devflow = (approval, work, more = {}) =>
   ({ changes: approval ? [{ id: 'login', approval }] : [], isEdited: work !== 'none', risks: 0, work, ...more })
 
 test('the plain line, before and after the first response', async () => {
-  const { line, textOf } = await text
-  assert.equal(textOf(line(REPO, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200)),
-    `📁 app │ 🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high`)
-  // Tokens and cost show from zero on; a host that keeps no cost shows none.
+  const { textOf } = await text
+  assert.equal(textOf(await wide(REPO, { ...USAGE, cost: 12.4 }, 908_000, MODEL, 200)),
+    `🌿 fix/login │ ${CTX} │ 🪙 908K │ 💰 ~$12.40 │ 🤖 Opus 5.6 high`)
+  // The cost shows from zero on, the tokens once there are any; a host that keeps no cost shows none.
   const none = { tokens: null, window: 0, percent: null, limits: [], cost: 0 }
-  assert.equal(textOf(line(REPO, none, 0, null, 200)), '📁 app │ 🌿 fix/login │ 🧠 – │ 🪙 0 │ 💰 ~$0.00')
-  assert.equal(textOf(line({ ...REPO, branch: null }, USAGE, 0, null, 200)), `📁 app │ ${CTX} │ ${NONE}`)
+  assert.equal(textOf(await wide(REPO, none, 0, null, 200)), '🌿 fix/login │ 🧠 – │ 💰 ~$0.00')
+  assert.equal(textOf(await wide({ ...REPO, branch: null }, USAGE, 0, null, 200)), `${CTX}`)
 })
 
-test('the desktop line leaves out what the app shows itself, but no warning', async () => {
-  const { line, textOf } = await text
-  const at = (repo, state) => textOf(line({ ...repo, devflow: state }, USAGE, 908_000, MODEL, 200, null, true))
+test('the desktop line leaves out what the app shows itself, but not what the change needs', async () => {
+  const { rows, textOf } = await text
+  const at = (repo, state) => {
+    const drawn = rows({ ...repo, devflow: state }, USAGE, 908_000, MODEL, 10, null, true)
+    assert.equal(drawn.length, 1, 'the app wraps a line itself')
+    return textOf(drawn[0])
+  }
   assert.equal(at(REPO, devflow('approved', 'editing')), `🔨 In progress │ ${CTX} │ 🪙 908K`)
   assert.equal(at(REPO, null), `${CTX} │ 🪙 908K`)
   assert.equal(at(MAIN, devflow(null, 'none')), `${CTX} │ 🪙 908K`)
-  assert.equal(at(MAIN, devflow(null, 'editing')), `🚨 editing main │ ${CTX} │ 🪙 908K`)
+  assert.equal(at(MAIN, devflow(null, 'editing')), `🔨 In progress · needs branch │ ${CTX} │ 🪙 908K`)
 })
+
+const stageAt = async (state, repo = REPO) => {
+  const all = (await text).textOf(await wide({ ...repo, devflow: state }, USAGE, 0, null, 200))
+  return all.replace(/^🌿 \S+ │ /, '').replace(CTX, '').replace(/ │ $/, '')
+}
 
 test('the stage follows the work', async () => {
-  const { line } = await text
-  const at = (state, repo = REPO) => line({ ...repo, devflow: state }, USAGE, 0, null, 200)[2].text
-  assert.equal(at(devflow('missing', 'none')), '📝 Draft')
-  assert.equal(at(devflow('approved', 'none')), '👍 Approved')
-  const after = ['🔨 In progress', '📦 Committed', '🚀 Pushed']
+  assert.equal(await stageAt(devflow('missing', 'none')), '📝 Planning')
+  assert.equal(await stageAt(devflow('approved', 'none')), '👍 Approved')
   // The same words with a contract and without one.
-  for (const approval of ['approved', null]) assert.deepEqual(['editing', 'committed', 'pushed'].map(work => at(devflow(approval, work))), after)
-  // No stage: nothing changed, the default branch, another project.
-  for (const [state, repo] of [[devflow(null, 'none')], [devflow(null, 'committed'), MAIN], [null]]) assert.equal(at(state, repo), '410K/1M')
+  for (const approval of ['approved', null]) {
+    assert.equal(await stageAt(devflow(approval, 'editing')), '🔨 In progress')
+    assert.equal(await stageAt(devflow(approval, 'committed')), '🔨 In progress')
+    assert.equal(await stageAt(devflow(approval, 'pushed')), '🔍 In review')
+    assert.equal(await stageAt(devflow(approval, 'merged', { isEdited: false })), '✅ Done')
+  }
+  // No stage: nothing changed, the default branch without edits, a detached HEAD, another project.
+  assert.equal(await stageAt(devflow(null, 'none')), '')
+  assert.equal(await stageAt(devflow(null, 'none'), MAIN), '')
+  assert.equal(await stageAt(devflow('approved', 'none', { isEdited: false }), MAIN), '')
+  assert.equal(await stageAt(devflow('missing', 'editing'), { ...REPO, isDetached: true }), '')
+  assert.equal(await stageAt(null), '')
+  assert.equal(await stageAt(null, MAIN), '')
 })
 
-test('a problem takes the place of the stage and only it is coloured', async () => {
-  const { line, textOf } = await text
-  const at = (state, repo = REPO) => textOf(line({ ...repo, devflow: state }, USAGE, 0, null, 200)).split(' │ ' + CTX)[0]
-  const here = '📁 app │ 🌿 fix/login │ 🚨 '
-  assert.equal(at(devflow('missing', 'editing')), here + 'not approved')
-  assert.equal(at(devflow('stale', 'pushed')), here + 'changed after approval')
-  assert.equal(at(devflow('invalid', 'none')), here + 'approval record invalid')
-  assert.equal(at(devflow('unknown', 'committed')), here + 'approval unknown')
-  assert.equal(at(devflow(null, 'editing', { risks: 2 })), here + 'no contract for 2 listed paths')
-  assert.equal(at(devflow(null, 'editing', { risks: 1 })), here + 'no contract for 1 listed path')
-  assert.equal(at(devflow('approved', 'editing', { changes: ['a', 'b'].map(id => ({ id, approval: 'approved' })) })), here + '2 contracts')
-  assert.equal(at('unknown'), here + 'devflow state unknown')
-  assert.equal(at(devflow(null, 'editing'), MAIN), '📁 app │ 🚨 editing main')
-  assert.equal(at(devflow(null, 'none'), MAIN), '📁 app │ 🌿 main')
-  assert.equal(at(null, MAIN), '📁 app │ 🌿 main')
-  assert.deepEqual(line({ ...MAIN, devflow: devflow(null, 'editing') }, USAGE, 0, null, 200).map(part => part.tone), ['plain', 'warning', 'dim', 'dim'])
+test('what the change needs stands beside the stage, one thing at a time, and only it is coloured', async () => {
+  assert.equal(await stageAt(devflow('missing', 'editing')), '📝 Planning · needs approval')
+  assert.equal(await stageAt(devflow('missing', 'pushed')), '📝 Planning · needs approval')
+  assert.equal(await stageAt(devflow('invalid', 'editing')), '📝 Planning · needs approval')
+  assert.equal(await stageAt(devflow('invalid', 'none')), '📝 Planning')
+  assert.equal(await stageAt(devflow('stale', 'none')), '📝 Planning · needs new approval')
+  assert.equal(await stageAt(devflow('stale', 'pushed')), '📝 Planning · needs new approval')
+  assert.equal(await stageAt(devflow(null, 'editing', { risks: 2 })), '📝 Planning · needs contract')
+  const two = (...approvals) => ({ changes: approvals.map((approval, i) => ({ id: 'c' + i, approval })) })
+  assert.equal(await stageAt(devflow(null, 'editing', two('approved', 'approved'))), '🔨 In progress · needs one contract')
+  assert.equal(await stageAt(devflow(null, 'editing', two('approved', 'stale'))), '📝 Planning · needs one contract')
+  // The branch comes first: nothing else can go on without it.
+  assert.equal(await stageAt(devflow(null, 'committed'), MAIN), '🔨 In progress · needs branch')
+  assert.equal(await stageAt(devflow(null, 'editing', { risks: 1 }), MAIN), '📝 Planning · needs branch')
+  assert.equal(await stageAt(devflow('missing', 'none', { isEdited: true }), MAIN), '📝 Planning · needs branch')
+  const parts = await wide({ ...MAIN, devflow: devflow(null, 'editing') }, USAGE, 0, null, 200)
+  assert.deepEqual(parts.map(part => [part.tone, part.needs]), [['plain', undefined], ['plain', 'needs branch'], ['dim', undefined]])
+})
+
+test('a stage that cannot be told is said to be unknown', async () => {
+  assert.equal(await stageAt('unknown'), '❔ Stage unknown')
+  assert.equal(await stageAt('unknown', MAIN), '❔ Stage unknown')
+  for (const work of ['none', 'committed']) assert.equal(await stageAt(devflow('unknown', work)), '❔ Stage unknown')
 })
 
 test('a limit shows only when the account has it, its reset and colour from 70%', async () => {
-  const { line, textOf } = await text
+  const { rows, textOf } = await text
   const resetsAt = new Date(2026, 11, 30, 14, 30).toISOString()
-  const parts = (...limits) => line(REPO, { ...USAGE, limits }, 0, null, 200, null, true)
-  assert.equal(textOf(parts({ kind: 'seven_day', percent: 12.4, resetsAt })), `${CTX} │ 📅 12% │ ${NONE}`)
+  const parts = (...limits) => rows(REPO, { ...USAGE, limits }, 0, null, 200, null, true)[0]
+  assert.equal(textOf(parts({ kind: 'seven_day', percent: 12.4, resetsAt })), `${CTX} │ 📅 12%`)
   assert.equal(textOf(parts({ kind: 'five_hour', percent: 70, resetsAt }, { kind: 'seven_day', percent: 90, resetsAt })),
-    `${CTX} │ 🕔 70% 🔄 14:30 │ 📅 90% 🔄 12/30 14:30 │ ${NONE}`)
+    `${CTX} │ 🕔 70% 🔄 14:30 │ 📅 90% 🔄 12/30 14:30`)
   assert.deepEqual([69, 70, 84, 85].map(percent => parts({ kind: 'five_hour', percent, resetsAt })[1].tone), ['dim', 'warning', 'warning', 'error'])
 })
 
 test('an expired cache is named with what is cached again', async () => {
-  const { line, textOf } = await text
-  assert.equal(textOf(line(REPO, USAGE, 0, null, 200, 230_000)), `📁 app │ 🌿 fix/login │ ${CTX} │ 🧊 230K to cache again │ ${NONE}`)
+  const { textOf } = await text
+  assert.equal(textOf(await wide(REPO, USAGE, 0, null, 200, 230_000)), `🌿 fix/login │ ${CTX} │ 🧊 230K to cache again`)
 })
 
-test('a narrow line drops the model, then the folder', async () => {
-  const { cells, line, textOf } = await text
+test('a line too wide takes two rows, and only a second row still too wide drops the model', async () => {
+  const { cells, rows, textOf } = await text
   const usage = { ...USAGE, limits: [{ kind: 'five_hour', percent: 35, resetsAt: null }], cost: 12.4 }
-  const at = columns => textOf(line({ ...REPO, devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000))
-  const rest = `🌿 fix/login │ 🚨 not approved │ ${CTX} │ 🧊 230K to cache again │ 🕔 35% │ 🪙 908K │ 💰 ~$12.40`
-  const all = at(200)
-  assert.equal(all, `📁 app │ ${rest} │ 🤖 Opus 5.6 high`)
-  assert.equal(at(cells(all)), all)
-  assert.equal(at(cells(all) - 1), '📁 app │ ' + rest)
-  assert.equal(at(cells('📁 app │ ' + rest) - 1), rest)
-  assert.equal(at(1), rest, 'the rest stays')
+  const at = columns => rows({ ...REPO, devflow: devflow('missing', 'editing') }, usage, 908_000, MODEL, columns, 230_000).map(textOf)
+  const change = '🌿 fix/login │ 📝 Planning · needs approval'
+  const figures = `${CTX} │ 🧊 230K to cache again │ 🕔 35% │ 🪙 908K │ 💰 ~$12.40`
+  const both = [change, figures + ' │ 🤖 Opus 5.6 high']
+  const all = both.join(' │ ')
+  assert.deepEqual(at(cells(all)), [all])
+  assert.deepEqual(at(cells(all) - 1), both)
+  assert.ok(cells(both[1]) > cells(both[0]))
+  assert.deepEqual(at(cells(both[1])), both)
+  assert.deepEqual(at(cells(both[1]) - 1), [change, figures])
+  assert.deepEqual(at(1), [change, figures], 'the rest stays')
+  // Every sign the line uses takes two cells.
+  assert.deepEqual(['📝', '👍', '🔨', '🔍', '✅', '❔', '🪙'].map(cells), Array(7).fill(2))
 })
 
 test('counts and model names read short', async () => {

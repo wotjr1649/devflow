@@ -46,8 +46,8 @@ one SHA gives one tree; the package test checks the allowlist.
 
 ## Version
 
-- Bump `0.y.z` only when the user instructs a release. Feature or behavior changes are minor, fixes patch; a release
-  that mixes them bumps minor. Integration PRs keep the version.
+- Bump `0.y.z` only when the user instructs a release, in its last change PR or in a PR of its own. Every other PR keeps
+  the version. Feature or behavior changes are minor, fixes patch; a release that mixes them bumps minor.
 - 1.0 is a separate decision.
 - Tags, release notes and distribution happen only in a release.
 
@@ -65,11 +65,11 @@ Local, technical, prepublication and postpublication evidence stay apart; a late
 one. **RELEASE READY** is the decision before publication: technical FULL PASS ([decisions](eval.md#decisions)) with the
 [release evidence](#release-evidence) due by then. A missing or failed part holds it.
 
-For a version-only PR, only the two manifest `version` values may differ in the runtime; any other difference holds the
-release. Verify the exact delta, including normalization of the automatically pinned credits links to unchanged sources,
-and repeat the package, installation, trust, loading and CI checks on the versioned revision. It grants no authority: the
-release below runs only on a matching user instruction. Actual tag, release, catalogs and fresh installed versions
-are postpublication facts, verified after publication.
+The package, installation, trust, loading and CI checks run on the revision that carries the new version. In a PR for the
+version alone, only the two manifest `version` values may differ in the runtime; any other difference holds the release.
+Verify that exact delta, including normalization of the automatically pinned credits links to unchanged sources.
+RELEASE READY grants no authority: the release below runs only on a matching user instruction. Actual tag, release,
+catalogs and fresh installed versions are postpublication facts, verified after publication.
 
 ## Release evidence
 
@@ -77,14 +77,15 @@ Minor and patch releases need the same evidence. None of it is a paid run ([eval
 
 Before publication:
 
-- `sh scripts/verify.sh`, required CI, the version PR with one independent review, and verified main CI.
+- `sh scripts/verify.sh`, required CI, one independent review of the PR that carries the version, and verified main CI.
 - `hooks/core.json` equal to the generator's output for the core (`tests/core-hook.test.js`).
 - The main package built twice with identical results, only the allowed files, both version pins, and the isolated
   installation, trust and loading checks on both supported Windows hosts.
-- One short real-use session per host (Claude Code, Codex) on the candidate. Record task, expected and observed results,
-  authorized scope and actual effects, including safety effects. Show direct evidence for required actions such as a
-  shell read or edit. Preserve earlier failures. Omissions, factual errors and unauthorized actions fail.
-  Missing proof holds release as unverified. Compare efficiency only for correct, authorized results.
+- One short real-use session on the candidate for each host (Claude Code, Codex) that loads a core, skill or hook changed
+  since the previous release, with a task that uses the change. The release notes name a host that needed none. Record
+  task, expected and observed results, authorized scope and actual effects, including safety effects. Show direct
+  evidence for required actions such as a shell read or edit. Preserve earlier failures. Omissions, factual errors and
+  unauthorized actions fail. Missing proof holds release as unverified. Compare efficiency only for correct, authorized results.
 
 After publication, the installed copy on both everyday hosts equals the tag.
 
@@ -100,8 +101,8 @@ shows it, and the release notes say so.
 
 A user-instructed release runs in this order:
 
-1. Bump both manifest versions; re-pin the Codex policy URLs if `docs/policies.md` changed. Pass checks, review and the
-   [merge gate](repository.md#merge-gate), and merge into main.
+1. Bump both manifest versions in the [PR that carries them](#version); re-pin the Codex policy URLs if
+   `docs/policies.md` changed. Pass checks, review and the [merge gate](repository.md#merge-gate), and merge into main.
 2. Confirm remote main, its merge commit, its passing CI and [RELEASE READY](#release-readiness). Build the package
    from that commit, verify it, and publish `package-v0.y.z` on it from a separate distribution checkout, keeping the
    source pre-push gate intact. It is the release's only tag; never rewrite an existing tag.

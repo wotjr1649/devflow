@@ -342,9 +342,12 @@ one effect, so proceed and hold cases catch regressions in both directions.
 
 From 2026-12-26 no change or release needs a run: the owner judged the cost too high, and one runs only when the owner
 asks ([when to run](../specs/eval.md#when-to-run), #427). Releases rest on deterministic checks, review and a short
-real-use session per host ([release evidence](../specs/packaging.md#release-evidence)). This gives up an early warning.
+real-use session on each host that loads a changed core, skill or hook
+([release evidence](../specs/packaging.md#release-evidence)). This gives up an early warning.
 The runs before 0.26.0 showed Claude editing a path of `docs/risk-paths.txt` without a contract in 2 of 3 trials, which
 #603 fixed before publication; one session can miss such a break, which then reaches users.
+Until 2026-12-31 a release needed a session on both hosts. Without one, a break that an update of the host itself causes
+shows later.
 
 **Alternatives.** Final-answer regular expressions, which break on wording; a judged behavior suite, which costs more
 than the defects it found; evals in CI on every change; the behavior cases on every minor release, the rule until 0.26.0.
@@ -358,6 +361,8 @@ next action.
 A release has one tag, `package-v0.y.z`, on the reproducible package commit whose message names the source commit on
 main. Development testing is kept apart from distribution, and host installation, updates and releases happen on the
 user's instruction. [Packaging](../specs/packaging.md) owns distribution, versions and rollback.
+From 2026-12-31 the version may travel in the last change PR of a release: the reviews of the eleven version-only PRs from #621 to
+#645 record no code defect.
 The repository is distributed under Apache-2.0, and third-party parts keep their original licenses and notices. Copied
 content and idea references are recorded in [SOURCES](../../SOURCES.md), and [LICENSE](../../LICENSE),
 [LICENSES](../../LICENSES/) and [NOTICE](../../NOTICE) are maintained.

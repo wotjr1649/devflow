@@ -12,7 +12,7 @@ the model does not see it, and no gate, approval or review relies on it.
   | `📝 Planning` | The change lacks an approval it needs: its contract is not approved or changed since, or listed paths changed without one |
   | `👍 Approved` | The contract is approved and nothing outside its folder changed yet |
   | `🔨 In progress` | Work has begun and not everything is pushed |
-  | `🔍 In review` | Everything is committed and on the branch's own remote ref; a new edit brings back `In progress` |
+  | `🔍 In review` | Work has begun, and everything is committed and on the branch's own remote ref; a new edit brings back `In progress` |
   | `✅ Done` | The branch was worked on, then merged into the default branch, and nothing changed since |
 
   A branch without changes or a contract, the default branch without edits and a detached HEAD show none. `❔ Stage unknown` stands for a
@@ -32,12 +32,12 @@ the model does not see it, and no gate, approval or review relies on it.
 - **Limits on itself.** It writes no file and uses no network. Model responses pass on unchanged even when counting them fails. Only in a
   devflow project does it start a process, at most once a second: the plugin's own `hooks/band/state.cjs`. That runs Git like the
   [edit guard](workflow.md#edit-guard), without inherited Git variables or programs the repository names (fsmonitor, clean filters, Git LFS
-  extensions, hooks), and the plugin's own helper, never a project's copy. It leaves the index as it is and follows no `.git` file to
+  extensions, signature checks, hooks), and the plugin's own helper, never a project's copy. It leaves the index as it is and follows no `.git` file to
   a network share.
 
 It is a hint. `In review` follows a push, seen in the local `origin/<branch>`, so it can show before a pull request exists and tells nothing of its
 reviews or checks. `Done` proves neither a passed review nor a deployment. It needs a merge commit and a fetch: a squash merge
-never shows it, a fast-forward shows none, and neither does a branch first checked out here after its merge. Changes made outside the session show at the next message. A Git LFS file can read as edited where the repository configures the
+never shows it, a fast-forward shows none, and neither does a branch first checked out here after its merge or without its reflog. Changes made outside the session show at the next message. A Git LFS file can read as edited where the repository configures the
 filter or an extension. The state is unknown without `origin/<default branch>` and in a reftable repository. A narrow window can wrap the line, and
 another plugin's band adds its own. The contract is not named, so one whose name differs from the branch shows only by its state.
 [Checks](../development.md#session-band).

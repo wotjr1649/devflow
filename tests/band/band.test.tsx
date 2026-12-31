@@ -80,6 +80,8 @@ test('a narrow terminal draws two rows, and what the change needs beside its sta
   const texts = rows.map(row => row.text)
   expect(texts).toContain('🌿fix/login│📝 Planning· needs approval')
   expect(texts).toContain('🧠410K/1M│📅12%│💰~$1.24│🤖Opus 5.6 high')
+  const yellow = (await ui.findAll({ type: 'Text' })).filter(part => part.props.color === 'warning')
+  expect(yellow.map(part => part.text)).toEqual(['· needs approval'])
   await ui.unmount()
 })
 

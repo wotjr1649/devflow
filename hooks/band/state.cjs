@@ -59,7 +59,8 @@ function isMerged(top, base) {
 
 // A new branch can start where a merged one ended; the branch's own log tells whether anything was done on it.
 function hasMoved(top, branch) {
-  const log = git(top, 'reflog', 'show', '--format=%H', 'refs/heads/' + branch, '--').join('').trim().split('\n')
+  // Not `git reflog`: like `git log` it can check signatures, with a program the repository names.
+  const log = git(top, 'rev-list', '--walk-reflogs', 'refs/heads/' + branch, '--').join('').trim().split('\n')
   const start = log.pop()
   return start !== '' && start !== git(top, 'rev-parse', 'HEAD')[0].trim()
 }

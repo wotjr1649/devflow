@@ -294,6 +294,31 @@ test('the index keeps its bytes, so no hook of the repository runs', () => {
   assert.equal(fs.existsSync(ran), true)
 })
 
+test('no program the repository names checks a signature', () => {
+  const { dir, git, state } = project()
+  git('switch', '-qc', 'fix/login')
+  const signed = git('cat-file', 'commit', 'HEAD').replace('\n\n', '\nparent ' + git('rev-parse', 'HEAD').trim() + '\ngpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----\n\n')
+    .replace(/^(tree .*\n)([^]*?)(parent .*\n)/, '$1$3$2')
+  fs.writeFileSync(path.join(dir, 'signed'), signed)
+  git('reset', '-q', '--hard', git('hash-object', '-t', 'commit', '-w', path.join(dir, 'signed')).trim())
+  git('switch', '-q', 'main')
+  git('merge', '-q', '--no-ff', '-m', 'x', 'fix/login')
+  git('push', '-q', 'origin', 'main')
+  git('switch', '-q', 'fix/login')
+  git('config', 'log.showSignature', 'true')
+  git('config', 'gpg.program', 'devflow-no-such-program')
+  // Git's own trace, which only the user's configuration can ask for, names what it tries to start.
+  const trace = path.join(dir, 'trace')
+  fs.mkdirSync(path.join(dir, 'home'))
+  fs.writeFileSync(path.join(dir, 'home/.gitconfig'), `[trace2]\n\tnormalTarget = ${trace.replace(/\\/g, '/')}\n`)
+  const home = { HOME: path.join(dir, 'home'), USERPROFILE: path.join(dir, 'home'), XDG_CONFIG_HOME: path.join(dir, 'home') }
+  assert.equal(state('fix/login', home).work, 'merged')
+  assert.doesNotMatch(fs.readFileSync(trace, 'utf8'), /no-such-program/)
+  // The fixture works: a command of the log family tries to start it.
+  spawnSync('git', ['log', '-1'], { cwd: path.join(dir, 'work'), env: { ...process.env, ...home } })
+  assert.match(fs.readFileSync(trace, 'utf8'), /no-such-program/)
+})
+
 test("a user's filter runs, but not where the repository names commands for Git LFS to run", () => {
   const { dir, write, git, commit, state } = project()
   const ran = path.join(dir, 'ran')

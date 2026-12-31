@@ -176,6 +176,8 @@ test('each read waits and copies the active skill directory verbatim for one lin
   assert.ok(entry.indexOf(rule) < entry.indexOf('references/'))
   assert.ok(entry.includes('[Contract](references/contract.md) for contracts. [Adoption](references/adopt.md) only on request.'))
   assert.ok(entry.includes('Status checks approval, branch diff and PR read-only. User handoffs are requests, not grants: start now within gates.'))
+  // The gate cuts a line at #, so a path with one would name another folder.
+  assert.ok(section(entry, '## Risk paths').includes('# starts comments. UTF-8 root-relative paths cover descendants and reject # * ? [ ], edge whitespace,'))
 })
 
 test('prefixing the entry directory once identifies each shipped file without path resolution', () => {

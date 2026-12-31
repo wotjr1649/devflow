@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="910" height="390" viewBox="0 0 910 390" role="img" aria-label="Everyday changes go straight from agreeing on what counts as done, to building on a task branch, to one review per pull request by another AI agent, to a merge you decide on. Only changes to paths you list, work that needs several pull requests, and changes you ask a contract for take a detour, where you approve a contract before building. If the contract has parts left after a merge, the next part starts.">
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="390" viewBox="0 0 910 390" role="img" aria-label="Everyday changes go straight from agreeing on what counts as done, to building on a task branch, to one review per pull request by another AI agent, to a merge you decide on. Only changes to paths you list, work that needs several pull requests, and changes you request a contract for take a detour, where you approve a contract before building. If the contract has parts left after a merge, the next part starts.">
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#94a3b8"/></marker>
     <linearGradient id="both"><stop offset="0.5" stop-color="#38bdf8"/><stop offset="0.5" stop-color="#fbbf24"/></linearGradient>
@@ -25,19 +25,19 @@
   <text x="585" y="133" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">If the contract has parts left, the next part starts</text>
   <text x="110" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">Agree</text>
   <text x="110" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">Settle what counts as done</text>
-  <rect x="44" y="344" width="132" height="27" rx="13.5" fill="none" stroke="url(#both)" stroke-width="1.5"/>
+  <rect x="32" y="344" width="156" height="27" rx="13.5" fill="none" stroke="url(#both)" stroke-width="1.5"/>
   <text x="110" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">You + AI agent</text>
   <text x="340" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">Build</text>
   <text x="340" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">Edit and test on a task branch</text>
-  <rect x="274" y="344" width="132" height="27" rx="13.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="262" y="344" width="156" height="27" rx="13.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
   <text x="340" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">AI agent</text>
   <text x="570" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">Review</text>
   <text x="570" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">Once per pull request</text>
-  <rect x="504" y="344" width="132" height="27" rx="13.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="492" y="344" width="156" height="27" rx="13.5" fill="none" stroke="#38bdf8" stroke-width="1.5"/>
   <text x="570" y="363" font-size="14.5" fill="#e2e8f0" font-weight="400" text-anchor="middle">Another AI agent</text>
   <text x="800" y="304" font-size="20" fill="#e2e8f0" font-weight="700" text-anchor="middle">Merge</text>
   <text x="800" y="330" font-size="16" fill="#a8b5c7" font-weight="400" text-anchor="middle">Only when you ask</text>
-  <rect x="734" y="344" width="132" height="27" rx="13.5" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+  <rect x="722" y="344" width="156" height="27" rx="13.5" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
   <text x="800" y="363" font-size="14.5" fill="#fde68a" font-weight="400" text-anchor="middle">You decide</text>
   </g>
 </svg>

@@ -23,7 +23,7 @@
   <text x="178" y="146" font-size="18" font-weight="700" fill="#fde68a">계약<tspan dx="9" font-size="14.5" font-weight="400">사용자가 승인</tspan></text>
   <text x="178" y="168" font-size="15" fill="#a8b5c7" font-weight="400" text-anchor="start">지정한 경로, 여러 PR,</text>
   <text x="178" y="187" font-size="15" fill="#a8b5c7" font-weight="400" text-anchor="start">계약을 요청했을 때만</text>
-  <text x="154" y="58" font-size="19" font-weight="700" fill="#e2e8f0">합의<tspan dx="9" font-size="14.5" font-weight="400" fill="#e2e8f0">사용자 + AI</tspan></text>
+  <text x="154" y="58" font-size="19" font-weight="700" fill="#e2e8f0">합의<tspan dx="9" font-size="14.5" font-weight="400" fill="#e2e8f0">사용자 + AI 에이전트</tspan></text>
   <text x="154" y="82" font-size="15.5" fill="#a8b5c7" font-weight="400" text-anchor="start">완료 기준을 정합니다</text>
   <text x="116" y="260" font-size="19" font-weight="700" fill="#e2e8f0">구현<tspan dx="9" font-size="14.5" font-weight="400" fill="#7dd3fc">AI 에이전트</tspan></text>
   <text x="116" y="284" font-size="15.5" fill="#a8b5c7" font-weight="400" text-anchor="start">작업 브랜치에서 수정과 테스트</text>

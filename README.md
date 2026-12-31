@@ -18,7 +18,7 @@ agent writes the contract first, and writes code after you approve it.
 <p align="center">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/assets/flow-narrow.svg">
-    <img src="docs/assets/flow.svg" alt="Everyday changes go straight from agreeing on what counts as done, to building on a task branch, to one review per pull request by another AI agent, to a merge you decide on. Only changes to paths you list, work that needs several pull requests, and changes you ask a contract for take a detour, where you approve a contract before building. If the contract has parts left after a merge, the next part starts." width="860">
+    <img src="docs/assets/flow.svg" alt="Everyday changes go straight from agreeing on what counts as done, to building on a task branch, to one review per pull request by another AI agent, to a merge you decide on. Only changes to paths you list, work that needs several pull requests, and changes you request a contract for take a detour, where you approve a contract before building. If the contract has parts left after a merge, the next part starts." width="860">
   </picture>
 </p>
 

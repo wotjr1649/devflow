@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" role="img" aria-label="devflow: small changes move fast, risky ones wait for you">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="240" rx="20" fill="url(#bg)"/>
+  <g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M110 120H270" stroke="#38bdf8"/>
+    <path d="M110 120C150 120 145 66 190 66S230 120 270 120" stroke="#fbbf24"/>
+  </g>
+  <circle cx="110" cy="120" r="15" fill="#38bdf8"/>
+  <circle cx="190" cy="66" r="15" fill="#fbbf24"/>
+  <circle cx="276" cy="120" r="27" fill="#34d399"/>
+  <path d="M264 121l9 9 16-18" fill="none" stroke="#0f172a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif">
+    <text x="350" y="128" font-size="76" font-weight="700" fill="#f8fafc">devflow</text>
+    <text x="354" y="172" font-size="24" fill="#cbd5e1">Small changes move fast. Risky ones wait for you.</text>
+  </g>
+</svg>

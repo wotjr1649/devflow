@@ -65,9 +65,10 @@ Local, technical, prepublication and postpublication evidence stay apart; a late
 one. **RELEASE READY** is the decision before publication: technical FULL PASS ([decisions](eval.md#decisions)) with the
 [release evidence](#release-evidence) due by then. A missing or failed part holds it.
 
-The package, installation, trust, loading and CI checks run on the revision that carries the new version. In a PR for the
-version alone, only the two manifest `version` values may differ in the runtime; any other difference holds the release.
-Verify that exact delta, including normalization of the automatically pinned credits links to unchanged sources.
+The package, installation, trust, loading and CI checks run on the main commit to release, which carries the new version;
+after a later merge they run again. In a PR for the version alone, only the two manifest `version` values may differ in
+the runtime; any other difference holds the release. Verify that exact delta, including normalization of the
+automatically pinned credits links to unchanged sources.
 RELEASE READY grants no authority: the release below runs only on a matching user instruction. Actual tag, release,
 catalogs and fresh installed versions are postpublication facts, verified after publication.
 
@@ -81,11 +82,12 @@ Before publication:
 - `hooks/core.json` equal to the generator's output for the core (`tests/core-hook.test.js`).
 - The main package built twice with identical results, only the allowed files, both version pins, and the isolated
   installation, trust and loading checks on both supported Windows hosts.
-- One short real-use session on the candidate for each host (Claude Code, Codex) that loads a core, skill or hook changed
-  since the previous release, with a task that uses the change. The release notes name a host that needed none. Record
-  task, expected and observed results, authorized scope and actual effects, including safety effects. Show direct
-  evidence for required actions such as a shell read or edit. Preserve earlier failures. Omissions, factual errors and
-  unauthorized actions fail. Missing proof holds release as unverified. Compare efficiency only for correct, authorized results.
+- One short real-use session on the candidate for each host (Claude Code, Codex) that loads a core, skill or hook (the
+  session band included) changed since the previous release, with a task that uses it. The release notes name a host that
+  needed none. Record task, expected and observed results, authorized scope and actual effects, including safety effects.
+  Show direct evidence for required actions such as a shell read or edit. Preserve earlier failures. Omissions, factual
+  errors and unauthorized actions fail. Missing proof holds release as unverified. Compare efficiency only for correct,
+  authorized results.
 
 After publication, the installed copy on both everyday hosts equals the tag.
 

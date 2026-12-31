@@ -27,7 +27,7 @@ the model does not see it, and no gate, approval or review relies on it.
   expired, with the tokens to be cached again. The terminal adds the branch 🌿
   and the model 🤖, which the desktop app shows itself.
 - **Width.** Where one row is too wide there are two: branch and stage, then the figures and the model. A terminal separates the entries with
-  `│`. Its second row still too wide drops the model, and what is too wide even then goes on in a further row, broken between two entries.
+  `│`. Its second row still too wide drops the model. Either row too wide even then goes on in a further one, broken between two entries.
   The desktop app draws proportional text, so the width it reports in cells does not tell what fits. It gets one row only where that needs at most four
   fifths of that width or there is no stage. Its entries stand apart without `│`, so a row the app wraps itself still reads well.
 - **Switch.** The plugin option `band`, on by default and listed in `/config`, turns off the band alone. It hides no status line, setting or other plugin's row.

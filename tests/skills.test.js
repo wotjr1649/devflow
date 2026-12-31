@@ -6,7 +6,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
-const { execFileSync } = require('node:child_process')
+const { execFileSync, spawnSync } = require('node:child_process')
 const tmpdir = require('./tmpdir')
 
 const root = path.join(__dirname, '..')
@@ -301,16 +301,17 @@ test('a merge into the pull request and a risky fix have a way through the merge
   const flat = rel => read(rel).replace(/\s+/g, ' ')
   const merge = section(read(DEPLOY), '## Merge').replace(/\s+/g, ' ')
   assert.match(merge, /Later commits only fix findings or merge the default branch with two parents: the prior PR head, then one reachable from the default tip recorded then\./)
-  assert.match(merge, /- A reviewer not their author checked once fixes to code that starts programs or allows or blocks actions, and those merges unless full PR diffs from each merge base match or without merge or diff drivers `git show [^`]+` prints nothing\. Later fixes are tested and named unchecked\./)
+  assert.match(merge, /- A reviewer not their author checked once fixes to code that starts programs or allows or blocks actions, and those merges unless full PR diffs from each merge base match or without merge or diff drivers `git show [^`]+` prints no output or error\. Later fixes are tested and named unchecked\./)
   assert.match(merge, /`gh pr merge <n> --match-head-commit <sha>` with the project's method, else `--merge`,/)
   const spec = flat('docs/specs/workflow.md')
   assert.match(spec, /exactly two parents: the preceding PR head, then one reachable from the default branch tip recorded for that time in the PR evidence, not just from the current tip\./)
-  assert.match(spec, /the merge passes if Git made it alone: `git show --format= --remerge-diff --no-ext-diff --no-textconv <merge>` prints nothing and no merge driver is configured/)
+  assert.match(spec, /the merge passes if Git made it alone: `git show --format= --remerge-diff --no-ext-diff --no-textconv <merge>` prints no output or error and no merge driver is configured/)
   assert.match(spec, /Otherwise, or with a Git before 2\.35, it gets the one check above\./)
   assert.match(flat('docs/specs/repository.md'), /- Merge commits only, to keep reviewed commits\./)
 })
 
-test('the documented command prints nothing for a merge Git made alone and something for one edited by hand', () => {
+// Without a place for its temporary objects, as in a Codex sandbox, Git leaves an error alone and, from 2.47, exits 0 (merge-check-errors).
+test('the documented command is silent only for a merge Git made alone, not for one edited by hand or one it could not repeat', () => {
   const cwd = tmpdir('remerge-')
   const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(cwd, 'empty') }
   const git = (...argv) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...argv], { cwd, env, encoding: 'utf8' })
@@ -329,10 +330,17 @@ test('the documented command prints nothing for a merge Git made alone and somet
   fs.appendFileSync(path.join(cwd, 'f'), 'by hand\n')
   git('commit', '-qa', '--amend', '--no-edit')
   const edited = git('rev-parse', 'HEAD').trim()
+  const noObjects = path.join(cwd, 'a-file')
+  fs.writeFileSync(noObjects, '', { mode: 0o755 })
   for (const rel of [DEPLOY, 'docs/specs/workflow.md']) {
     const args = /`git (show [^`]*--remerge-diff[^`]*) <merge>`/.exec(read(rel))[1].split(' ')
-    assert.equal(git(...args, alone), '', rel)
-    assert.match(git(...args, edited), /by hand/, rel)
+    const show = (merge, extra = {}) => { const { status, stdout, stderr } = spawnSync('git', [...args, merge], { cwd, env: { ...env, ...extra }, encoding: 'utf8' }); return { status, stdout, stderr } }
+    assert.deepEqual(show(alone), { status: 0, stdout: '', stderr: '' }, rel)
+    assert.match(show(edited).stdout, /by hand/, rel)
+    const unable = show(edited, { GIT_OBJECT_DIRECTORY: noObjects, GIT_ALTERNATE_OBJECT_DIRECTORIES: path.join(cwd, '.git/objects') })
+    assert.equal(unable.stdout, '', rel)
+    assert.match(unable.stderr, /^(?:error|fatal): unable to create temporary object directory$/m, rel)
+    assert.equal(unable.status, /^fatal: /m.test(unable.stderr) ? 128 : 0, rel)
   }
 })
 

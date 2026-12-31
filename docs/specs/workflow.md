@@ -122,7 +122,7 @@ need no such lookup.
     options (for example `git diff --no-ext-diff --no-textconv --binary --full-index --no-renames <base>...<head>`).
     Matching added and removed lines are not enough.
   - If they differ, as whenever both sides changed one file, the merge passes if Git made it alone:
-    `git show --format= --remerge-diff --no-ext-diff --no-textconv <merge>` prints nothing and no merge driver is configured, since one can
+    `git show --format= --remerge-diff --no-ext-diff --no-textconv <merge>` prints no output or error and no merge driver is configured, since one can
     drop a change unseen. Otherwise, or with a Git before 2.35, it gets the one check above.
 - Without a pull request, a contract change gets the full run and the review before it is reported as done, and an ordinary
   change gets the full run only.

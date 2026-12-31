@@ -481,10 +481,14 @@ describe('PowerShell starts the first Node.js on PATH', { concurrency: 4, skip: 
       const script = bin('script', 'node.cmd'), program = bin('program', 'node.exe'), several = bin('several', 'node.cmd', 'node.bat', 'node.exe')
       const spaced = bin('with space', 'node.cmd'), bare = bin('bare', 'node'), folder = bin('folder')
       fs.mkdirSync(path.join(folder, 'node.exe'))
+      const plugin = path.join(task, 'plugin')
+      put(path.join(plugin, 'hooks', 'guard.cjs'), fs.readFileSync(guard))
+      // Without a folder in front, this extension leads from the root of the drive to a script.
+      const fromRoot = '.\\..' + path.join(script, 'node.cmd').slice(2) + ';.CMD'
       const environment = Object.fromEntries(Object.keys(process.env).filter(key => /^(path|pathext)$/i.test(key)).map(key => [key, undefined]))
-      const started = async (entries, extensions = '.COM;.EXE;.BAT;.CMD') => {
+      const started = async (entries, extensions = '.COM;.EXE;.BAT;.CMD', last = [system]) => {
         const r = await start(file, [...args, text], { cwd: program, input: JSON.stringify(claude(path.join(task, 'a.txt'))),
-          env: { ...environment, CLAUDE_PLUGIN_ROOT: root, PATH: [...entries, system].join(';'), PATHEXT: extensions } })
+          env: { ...environment, CLAUDE_PLUGIN_ROOT: plugin, PATH: [...entries, ...last].join(';'), PATHEXT: extensions } })
         if (r.status === 2) return /edit blocked\. Check Node\.js/.test(r.stderr) ? 'blocked' : r.stderr
         return r.status === 3 ? r.stdout.trim() : r.status === 0 && /require\('node:/.test(r.stdout) ? 'node.exe' : JSON.stringify(r)
       }
@@ -500,9 +504,12 @@ describe('PowerShell starts the first Node.js on PATH', { concurrency: 4, skip: 
         'relative entries': [['.', 'program', '', script], 'node.cmd'],
         'a quoted entry': [['"' + spaced + '"'], 'node.cmd'],
         'a file without an extension': [[bare, script], 'node.cmd'],
+        'a quoted entry with a semicolon': [['"' + spaced + ';x"', program], 'node.exe'],
+        'only relative entries': [['.', 'program'], 'blocked', fromRoot, []],
+        'an empty PATH': [[], 'blocked', fromRoot, []],
         'none': [[folder], 'blocked']
       }
-      const found = await Promise.all(Object.values(cases).map(([entries, , extensions]) => started(entries, extensions)))
+      const found = await Promise.all(Object.values(cases).map(([entries, , ...rest]) => started(entries, ...rest)))
       assert.deepEqual(Object.fromEntries(Object.keys(cases).map((key, i) => [key, found[i]])), Object.fromEntries(Object.entries(cases).map(([key, [, want]]) => [key, want])))
     })
   }

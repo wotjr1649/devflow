@@ -26,8 +26,10 @@ the model does not see it, and no gate, approval or review relies on it.
   inside a subscription. It shows from zero on. Context and limits change colour at 70% and 85%. `🧊` appears once the prompt cache has
   expired, with the tokens to be cached again. The terminal adds the branch 🌿
   and the model 🤖, which the desktop app shows itself.
-- **Width.** Where one row is too wide there are two, in the terminal and the desktop app: branch and stage, then the figures and the model. A
-  terminal's second row still too wide drops the model. What is too wide even then goes on in a further row, broken between two entries.
+- **Width.** Where one row is too wide there are two: branch and stage, then the figures and the model. A terminal separates the entries with
+  `│`. Its second row still too wide drops the model, and what is too wide even then goes on in a further row, broken between two entries.
+  The desktop app draws proportional text, so the width it reports in cells does not tell what fits. It gets one row only where that needs at most four
+  fifths of that width or there is no stage. Its entries stand apart without `│`, so a row the app wraps itself still reads well.
 - **Switch.** The plugin option `band`, on by default and listed in `/config`, turns off the band alone. It hides no status line, setting or other plugin's row.
 - **Limits on itself.** It writes no file and uses no network. Model responses pass on unchanged even when counting them fails. Only in a
   devflow project does it start a process, at most once a second: the plugin's own `hooks/band/state.cjs`. That runs Git like the

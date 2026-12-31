@@ -105,8 +105,8 @@ function fold(parts: readonly Part[], columns: number): Part[][] {
 }
 
 /**
- * One row, or where it is too wide two: the change, then the figures. Either goes on in a further row only where it is
- * still too wide. The desktop app names the branch, model and effort itself.
+ * One row, or where it is too wide two: the change, then the figures. In a terminal either goes on in a further row only
+ * where it is still too wide. The desktop app names the branch, model and effort itself.
  */
 export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null, columns: number, cold: Cold = null, isDesktop = false): Part[][] {
   const change: Part[] = []
@@ -127,8 +127,11 @@ export function rows(repo: Repo, usage: Usage, spent: Spent, model: Model | null
   if (model && !isDesktop) figures.push({ label: ICON.model, text: model.name + (model.effort ? ' ' + model.effort : ''), tone: 'dim' })
 
   const all = [...change, ...figures]
+  // The app draws proportional text, so its columns do not tell what fits: a row of 75 cells wrapped in 75. It wraps the
+  // rows itself, which reads well because they are drawn without separators.
+  if (isDesktop) return change.length && !fits(all, columns * 0.8) ? [change, figures] : [all]
   if (fits(all, columns)) return [all]
-  // Only the model may go, which the desktop app's figures never hold.
+  // Only the model may go.
   const second = fits(figures, columns) ? figures : figures.filter(part => part.label !== ICON.model)
   return [...fold(change, columns), ...fold(second, columns)]
 }

@@ -161,16 +161,17 @@ export const register: Register = (on, options) => {
     const found = await read($, repo)
     if (e.props.hasSurvey || !found) return next(e)
     const figures = [await read($, usage), await read($, spent), await read($, model)] as const
-    const drawn = rows(found, ...figures, e.props.bodyColumns, await read($, cold), e.surface === 'desktop')
+    const isDesktop = e.surface === 'desktop'
+    const drawn = rows(found, ...figures, e.props.bodyColumns, await read($, cold), isDesktop)
 
     const { Box, Text } = $.ui.resolve(e)
     return (
       <Box flexDirection="column">
         {drawn.map(parts => (
-          <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
+          <Box flexDirection="row" flexWrap="wrap" columnGap={isDesktop ? 3 : 1}>
             {parts.map(({ label, text, tone, needs }, index) => (
               <Box flexDirection="row" alignItems="center" columnGap={1}>
-                {index > 0 && <Text dimColor>{SEPARATOR}</Text>}
+                {index > 0 && !isDesktop && <Text dimColor>{SEPARATOR}</Text>}
                 {label !== undefined && (
                   <Text color={COLOR[tone]} dimColor={tone === 'dim'}>
                     {label}

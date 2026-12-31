@@ -540,24 +540,24 @@ test('a line too wide takes two rows, and only a second row still too wide drops
   assert.deepEqual(['📝', '👍', '🔨', '🔍', '✅', '❔', '🪙'].map(cells), Array(7).fill(2))
 })
 
-test('the desktop app gets the stage, then the figures, where one row is too narrow', async () => {
+test('the desktop app gets the stage, then the figures, unless one row leaves room to spare', async () => {
   const { cells, rows, textOf } = await text
   const usage = { ...USAGE, tokens: 86_000, percent: 9, limits: [{ kind: 'seven_day', percent: 54, resetsAt: null }], cost: 150.92 }
   const at = (columns, state = devflow('approved', 'merged', { isEdited: false })) =>
     rows({ ...REPO, devflow: state }, usage, 133_000, MODEL, columns, 45_000, true).map(textOf)
   const figures = '🧠 86K/1M │ 🧊 45K to cache again │ 📅 54% │ 🪙 133K │ 💰 $150.92'
   const all = '✅ Done │ ' + figures
-  assert.deepEqual(at(cells(all)), [all])
-  assert.deepEqual(at(cells(all) - 1), ['✅ Done', figures])
-  assert.deepEqual(at(cells(figures)), ['✅ Done', figures])
-  assert.deepEqual(at(cells(figures) - 1), ['✅ Done', ...figures.split(/ │ (?=💰)/)])
-  assert.deepEqual(at(cells(all) - 1, devflow('missing', 'editing')), ['📝 Planning · needs approval', figures])
-  // Without a stage the figures are the first row.
-  assert.deepEqual(at(cells(figures), null), [figures])
-  assert.deepEqual(at(cells(figures) - 1, null), figures.split(/ │ (?=💰)/))
+  // The app reported 75 cells and wrapped this row of 75; four fifths of 94 hold it.
+  assert.equal(cells(all), 75)
+  assert.deepEqual(at(94), [all])
+  assert.deepEqual(at(93), ['✅ Done', figures])
+  assert.deepEqual(at(93, devflow('missing', 'editing')), ['📝 Planning · needs approval', figures])
+  // The app wraps the figures itself, and without a stage they are the only row.
+  assert.deepEqual(at(1), ['✅ Done', figures])
+  assert.deepEqual(at(1, null), [figures])
 })
 
-test('at any width no figure is lost, no row is empty and none is wider than it must be', async () => {
+test('at any width no figure is lost, no row is empty and none of a terminal is wider than it must be', async () => {
   const { cells, rows, textOf } = await text
   const limits = [{ kind: 'five_hour', percent: 88, resetsAt: '2026-12-31T05:30:00Z' }, { kind: 'seven_day', percent: 71, resetsAt: '2027-01-02T05:30:00Z' }]
   for (const isDesktop of [true, false]) {
@@ -573,7 +573,7 @@ test('at any width no figure is lost, no row is empty and none is wider than it 
         if (isDesktop) assert.equal(kept.length, everything.length)
         for (const parts of drawn) {
           assert.ok(parts.length > 0)
-          assert.ok(parts.length === 1 || cells(textOf(parts)) <= columns, columns + ': ' + textOf(parts))
+          if (!isDesktop) assert.ok(parts.length === 1 || cells(textOf(parts)) <= columns, columns + ': ' + textOf(parts))
         }
       }
     }
